@@ -135,3 +135,8 @@ Keep route components thin. The registry and server services own domain decision
 - Duplicate requests and slug collisions do not create unintended duplicate sites.
 - Catalogue browsing and preview are read-only.
 - CI and disposable local Auth/database integration pass; Production `main` and hosted Supabase remain untouched.
+
+
+## Legacy editor reference
+
+The template-first catalogue and preview are the entry point to the multi-mode editor experience recovered from the previous `work/unified-activation` branch. The editor must preserve the Easy, Simple, Advanced Visual and Professional editing modes where the selected package supports them. See [Visual Editor Parity Architecture](visual-editor-parity-architecture.md) and [Legacy Branch Integration Audit](legacy-branch-integration-audit.md). AI Assist remains excluded.
