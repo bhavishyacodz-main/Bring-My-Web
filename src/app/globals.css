@@ -579,3 +579,18 @@ h1 {
 .bmw-editor-easy-section-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
 .bmw-editor-easy-section-tabs button { font-size: .68rem; }
 .bmw-editor-inspector select { width: 100%; }
+
+
+.bmw-easy-design-panel { display: grid; gap: 14px; }
+.bmw-easy-design-panel h3 { margin: 12px 0 0; color: #f2f4f7; font-size: .86rem; }
+.bmw-easy-design-panel p { margin: 0; color: #98a2b3; font-size: .72rem; line-height: 1.5; }
+.bmw-easy-choice-grid,
+.bmw-easy-palette-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.bmw-easy-choice-grid button,
+.bmw-easy-palette-grid button { display: grid; gap: 7px; min-width: 0; padding: 10px; text-align: left; }
+.bmw-easy-choice-grid button strong,
+.bmw-easy-palette-grid button strong { font-size: .72rem; }
+.bmw-easy-choice-grid button small { color: #98a2b3; font-size: .64rem; }
+.bmw-easy-palette-swatches { display: grid; grid-template-columns: repeat(4, 1fr); height: 27px; overflow: hidden; border: 1px solid #475467; border-radius: 6px; }
+.bmw-easy-palette-swatches i { display: block; }
+@media (max-width: 650px) { .bmw-easy-choice-grid, .bmw-easy-palette-grid { grid-template-columns: minmax(0, 1fr); } }
