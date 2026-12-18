@@ -31,6 +31,8 @@ CREATE POLICY profiles_update_own
   USING ((SELECT auth.uid()) = id)
   WITH CHECK ((SELECT auth.uid()) = id);
 
+-- Remove Supabase's broad default table ACLs, then grant only required operations.
+REVOKE ALL ON public.profiles FROM anon, authenticated;
 GRANT SELECT, INSERT, UPDATE ON public.profiles TO authenticated;
 GRANT ALL ON public.profiles TO service_role;
 

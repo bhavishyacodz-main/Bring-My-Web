@@ -19,8 +19,27 @@ BEGIN
   IF NOT (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid = 'public.sites'::regclass) THEN
     RAISE EXCEPTION 'RLS is not enabled on public.sites';
   END IF;
+  IF has_table_privilege('anon', 'public.profiles', 'SELECT')
+     OR has_table_privilege('anon', 'public.profiles', 'INSERT')
+     OR has_table_privilege('anon', 'public.profiles', 'UPDATE')
+     OR has_table_privilege('anon', 'public.sites', 'SELECT')
+     OR has_table_privilege('anon', 'public.sites', 'INSERT')
+     OR has_table_privilege('anon', 'public.sites', 'UPDATE')
+     OR has_table_privilege('anon', 'public.sites', 'DELETE') THEN
+    RAISE EXCEPTION 'anon has unexpected table privileges on application tables';
+  END IF;
+
+  IF has_table_privilege('authenticated', 'public.profiles', 'DELETE')
+     OR has_table_privilege('authenticated', 'public.profiles', 'TRUNCATE')
+     OR has_table_privilege('authenticated', 'public.profiles', 'REFERENCES')
+     OR has_table_privilege('authenticated', 'public.profiles', 'TRIGGER')
+     OR has_table_privilege('authenticated', 'public.sites', 'TRUNCATE')
+     OR has_table_privilege('authenticated', 'public.sites', 'REFERENCES')
+     OR has_table_privilege('authenticated', 'public.sites', 'TRIGGER') THEN
+    RAISE EXCEPTION 'authenticated has excessive table privileges on application tables';
+  END IF;
 END;
-$$;
+$;
 
 SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);

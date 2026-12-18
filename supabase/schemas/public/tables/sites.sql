@@ -59,6 +59,8 @@ CREATE POLICY sites_delete_own
   TO authenticated
   USING ((SELECT auth.uid()) = user_id);
 
+-- Remove Supabase's broad default table ACLs, then grant only required operations.
+REVOKE ALL ON public.sites FROM anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.sites TO authenticated;
 GRANT ALL ON public.sites TO service_role;
 

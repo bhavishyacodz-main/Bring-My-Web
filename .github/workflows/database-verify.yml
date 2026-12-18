@@ -68,7 +68,15 @@ jobs:
         run: npx supabase db reset
 
       - name: Verify cross-user RLS and ownership protections
-        run: npx supabase db query --file supabase/tests/rls.sql
+        shell: bash
+        run: |
+          mapfile -t db_containers < <(docker ps --filter "name=supabase_db_" --format '{{.ID}}')
+          if [ "${#db_containers[@]}" -ne 1 ]; then
+            echo "Expected exactly one isolated Supabase database container."
+            docker ps --format 'table {{.ID}}\t{{.Names}}'
+            exit 1
+          fi
+          docker exec -i "${db_containers[0]}" psql --username postgres --dbname postgres --set ON_ERROR_STOP=1 < supabase/tests/rls.sql
 
       - name: Run Supabase database advisors
         run: npx supabase db advisors --type all
