@@ -95,6 +95,15 @@ This is intentionally not a feature-parity claim. Easy and Simple currently shar
 
 The initial editor slice was committed after workflow `50411419845` started. That run's verify job passed, but its local-auth job remained in progress at disposable Supabase startup when last checked. No workflow run was returned for the subsequent editor commits; a fresh full CI run and mounted browser tests are still required before this slice is considered verified.
 
+
+## Simple collection controls and Advanced Visual model foundation
+
+The initial workspace now has schema-driven collection editing for object arrays with stable `id` fields. It supports item creation from trusted schema defaults, primitive field editing, remove/reorder operations, and declared min/max item limits. Every operation is validated against the package document schema. Image collection fields and richer per-template Easy flows are still not migrated.
+
+The first Advanced Visual model foundation is in `src/features/templates/advanced-editor-model.ts`. It provides immutable initialization of the legacy-style `metadata.advancedEditor` state, section visibility/locking, per-viewport section style overrides, and bounded per-element geometry storage. Tests cover validation and separation of viewport state. This is not a mounted Advanced Visual editor: canvas hit-testing/selection, drag/resize interaction, element layer operations, named groups, keyboard controls, renderer application of geometry and persistence/conflict handling remain future work. Advanced mode must remain disabled until those behaviors are implemented and accepted.
+
+The Easy mode still needs its package-specific guided workflows, smart-start flow, BioStudio crop/photo panel, SkillBridge enquiry form controls, recovery and upload interactions migrated. The shared Easy/Simple field inspector is only a starting point and must not be described as parity.
+
 ## Explicit exclusions and guardrails
 
 - AI Assist and AI-provider integration are excluded. Do not port Assist UI, providers, prompts, AI workflows or dependencies.
