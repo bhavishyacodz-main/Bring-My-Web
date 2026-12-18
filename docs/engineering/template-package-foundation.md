@@ -2,7 +2,7 @@
 
 ## Scope
 
-Phase 1 of the clean-slate template-first flow establishes trusted, versioned package contracts and migrates the two launch templates from the legacy unified branch. It does not yet create sites or render customer-facing previews.
+Phase 1 of the clean-slate template-first flow establishes trusted, versioned package contracts and migrates the two launch templates from the legacy unified branch. It does not yet create sites or publish customer-facing templates. Both launch renderers and their read-only catalogue preview adapter have now been migrated; they remain unpublished pending browser acceptance.
 
 Implementation branch: `bhavishyacodz-main/Bring-My-Web` / `rebuild/clean-slate`.
 
@@ -17,7 +17,7 @@ Source repository: `black-jee/bringmyweb-backup`, branch `work/unified-activatio
 
 The original JSON schemas and default documents are preserved byte-for-byte under `src/features/templates/packages/<slug>/v1/`. The source design palettes and style/layout choices are migrated into `design-presets.ts`.
 
-The old package renderer JSX and CSS have not yet been ported. These packages are marked unpublished in the new app until their new renderer/preview path is implemented and verified. Their upstream source status is retained as `active`; this is not equivalent to clean-slate release readiness.
+The original BioStudio and SkillBridge Education renderer JSX, package CSS, design presets and sample-preview support have been ported into the versioned package folders. The renderers are connected through template-renderers.tsx; catalogue-only sample content is created in memory and is never a draft persistence input. Both packages remain unpublished until mounted browser acceptance is complete. Their upstream source status is retained as active; this is not equivalent to clean-slate release readiness.
 
 ## Contracts and registry
 
@@ -29,6 +29,15 @@ The old package renderer JSX and CSS have not yet been ported. These packages ar
 - `validate-template-document.ts` checks root/site/section structure, section identity and uniqueness, allowed section types, required and singleton sections, package-specific section props, JSON-only metadata and unknown fields.
 - `tests/templates.test.ts` covers the two exact packages, starter validation, ID/slug resolution, defensive cloning, unknown packages/sections, duplicate IDs, required sections and rejected extra fields.
 
+## Renderer migration
+
+- BioStudio: original Template.jsx, styles.css, design-presets.js and whatsapp.js were copied from the unified branch; only the shared link and sample-image imports were adapted to the clean-slate runtime.
+- SkillBridge Education: original Template.jsx, styles.css, reconstructed.css and design-presets.js were copied. The default launch document's complete set of 14 enabled/disabled sections is rendered by the migrated component, including responsive section variants, navigation, pricing, FAQ, admission enquiry and contact details.
+- The original sample-preview helper and six curated SVG fallback assets were migrated. Sample content is explicitly catalogue-only and is not used to create or mutate customer drafts.
+- template-renderers.tsx resolves only the two registered package IDs/slugs and fails closed for unknown IDs. tests/template-renderers.test.tsx exercises server-rendered output for both packages.
+- The optional legacy universal_form section was not present in the SkillBridge launch document. A local preview-only compatibility component exists for that optional type; the legacy shared form-library submission integration is not claimed as migrated.
+- These are template renderer migrations, not the unified visual editor migration. BioStudio's old customization panels and SkillBridge's full stack tools are not yet wired into the new editor workspace. No editing toolbar or editor parity claim is made by this tranche.
+
 ## Publication gate
 
 The upstream register lists BioStudio and SkillBridge Education as the two active launch templates. The clean-slate registry deliberately marks them `unpublished` until the new React renderers, accessible preview pages and mounted browser acceptance exist. `listPublishedTemplates()` therefore returns no customer-visible packages yet; internal package discovery remains available for migration tests.
@@ -37,10 +46,10 @@ The upstream register lists BioStudio and SkillBridge Education as the two activ
 
 A direct schema/default-document compatibility check was run against both original package files: BioStudio (8 document sections / 8 schema section definitions) and SkillBridge Education (14 document sections / 15 schema section definitions) both passed, with no validation issues. The extra SkillBridge schema section is optional.
 
-CI workflow `50407273840` ran against the initial registry commit. Its TypeScript, lint, synthetic tests, dependency audit and production build steps completed successfully; the separate disposable local Supabase/Auth job was still in progress at the time of this report. Follow-up workflow `50407445941` targets the tightened validator commit and must complete before claiming the final Phase 1 CI result.
+CI workflow `50407273840` ran against the initial registry commit. Its TypeScript, lint, synthetic tests, dependency audit and production build steps completed successfully; the separate disposable local Supabase/Auth job was still in progress at the time of this report. Follow-up workflow 50407445941 was cancelled before jobs started. Subsequent CI exposed a missing sourceStatus field on the SkillBridge manifest and required callback props on the new renderer wrapper; both code issues were corrected. The latest post-fix CI is queued and must complete before claiming Phase 1 verification.
 
 ## Explicit exclusions
 
 - No AI Assist UI, provider, model dependency, prompt or AI workflow.
-- No site creation writes, template-version database migration, customer preview route or renderer yet.
+- No site creation writes or template-version database migration. The renderer component and in-memory preview adapter exist, but there is not yet a mounted catalogue/preview route or browser acceptance.
 - No legacy repository changes, Production `main`, hosted Supabase, secrets, deployments, payments or customer data changes.
