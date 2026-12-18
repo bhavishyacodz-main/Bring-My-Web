@@ -66,3 +66,71 @@ jobs:
 
       - name: Build production application
         run: npm run build
+
+  local-auth:
+    if: github.ref == 'refs/heads/rebuild/clean-slate'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out development branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: rebuild/clean-slate
+
+      - name: Set up Node.js and npm
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Install exact locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Validate local Supabase configuration
+        run: |
+          test "$(npx supabase --version)" = "3.7.0"
+          npx supabase config validate
+
+      - name: Start disposable local Supabase stack
+        run: npx supabase start
+
+      - name: Export local-only Supabase connection settings
+        shell: bash
+        run: |
+          status="$(npx supabase status -o env)"
+          api_url="$(printf '%s\n' "$status" | sed -n 's/^API_URL=//p' | tr -d '"')"
+          publishable_key="$(printf '%s\n' "$status" | sed -n 's/^PUBLISHABLE_KEY=//p' | tr -d '"')"
+          test "$api_url" = "http://127.0.0.1:54321"
+          case "$publishable_key" in sb_publishable_*) ;; *) echo "Local Supabase did not return a publishable key"; exit 1;; esac
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$api_url"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$publishable_key"
+            echo "APP_URL=http://localhost:3000"
+            echo "MAILPIT_URL=http://127.0.0.1:54324"
+          } >> "$GITHUB_ENV"
+
+      - name: Build application against local Supabase
+        run: npm run build
+
+      - name: Start local Next.js application
+        shell: bash
+        run: |
+          npm run start > /tmp/bringmyweb-next.log 2>&1 &
+          echo "$!" > /tmp/bringmyweb-next.pid
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail http://localhost:3000/login >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/bringmyweb-next.log
+          exit 1
+
+      - name: Run real local GoTrue, email confirmation, PKCE, cookie, and dashboard tests
+        run: npm run test:local-auth
+
+      - name: Stop disposable local Supabase stack
+        if: always()
+        run: |
+          if [ -f /tmp/bringmyweb-next.pid ]; then kill "$(cat /tmp/bringmyweb-next.pid)" || true; fi
+          npx supabase stop --no-backup
