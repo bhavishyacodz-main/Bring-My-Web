@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import type { MouseEvent } from "react";
 import TemplatePreviewRenderer from "./template-renderers";
 import { getTemplatePackage } from "./template-registry";
 import type { JsonValue, SiteDocument, TemplatePackage } from "./template-types";
@@ -28,12 +29,15 @@ function writePath<T>(value: T, path: string, nextValue: JsonValue): T {
   }
   const update = (current: unknown, index: number): unknown => {
     const key = parts[index];
-    if (key.startsWith("@")) {
-      if (!Array.isArray(current)) return current;
-      return current.map((item) => item && typeof item === "object" && "id" in item && (item as { id?: unknown }).id === key.slice(1)
-        ? update(item, index + 1) : item);
+    if (Array.isArray(current)) {
+      if (key.startsWith("@")) return current.map((item) => item && typeof item === "object" && "id" in item && (item as { id?: unknown }).id === key.slice(1) ? update(item, index + 1) : item);
+      if (!/^(0|[1-9][0-9]*)$/.test(key)) return current;
+      const next = current.slice();
+      const arrayIndex = Number(key);
+      next[arrayIndex] = index === parts.length - 1 ? nextValue : update(next[arrayIndex], index + 1);
+      return next;
     }
-    const source = current && typeof current === "object" && !Array.isArray(current) ? current as Record<string, unknown> : {};
+    const source = current && typeof current === "object" ? current as Record<string, unknown> : {};
     if (index === parts.length - 1) return { ...source, [key]: nextValue };
     return { ...source, [key]: update(source[key], index + 1) };
   };
@@ -68,8 +72,8 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
   const validation = useMemo(() => template ? validateTemplateDocument(document, template) : { valid: false, issues: [{ path: "$", message: "Template not found" }] }, [document, template]);
   const selectedSection = document.sections.find((section) => section.id === selectedSectionId) ?? document.sections[0];
   const selectedDefinition = template?.schema.sections.find((section) => section.type === selectedSection?.type);
-  const fields = Object.entries(selectedDefinition?.propsSchema.properties ?? {}).filter(([, schema]) => {
-    const value = selectedSection ? selectedSection.props[Object.keys(selectedDefinition?.propsSchema.properties ?? {}).find((key) => selectedDefinition?.propsSchema.properties?.[key] === schema) ?? ""] : undefined;
+  const fields = Object.entries(selectedDefinition?.propsSchema.properties ?? {}).filter(([key, schema]) => {
+    const value = selectedSection?.props[key];
     return schema.type && ["string", "number", "integer", "boolean"].includes(schema.type) && isEditablePrimitive(value);
   });
   const viewportWidth = viewport === "mobile" ? "390px" : viewport === "tablet" ? "820px" : "100%";
@@ -138,7 +142,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
     setNotice("Local change restored");
   };
 
-  const selectFromCanvas = (event: React.MouseEvent<HTMLDivElement>) => {
+  const selectFromCanvas = (event: MouseEvent<HTMLDivElement>) => {
     const target = (event.target as HTMLElement).closest<HTMLElement>("[data-av-path], [data-section-id]");
     if (!target) return;
     const sectionNode = target.closest<HTMLElement>("[data-section-id]");
