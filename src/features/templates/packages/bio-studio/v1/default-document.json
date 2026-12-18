@@ -1,0 +1,170 @@
+{
+  "site": {
+    "title": "Your Little Shop",
+    "description": "Discover our collection and message us directly."
+  },
+  "sections": [
+    {
+      "id": "sec_header",
+      "type": "header",
+      "enabled": true,
+      "props": {
+        "brandName": "Your Little Shop",
+        "tagline": "A little shop with a lot of heart",
+        "logoAssetId": "",
+        "logoAltText": "Your business logo",
+        "navItems": [],
+        "ctaLabel": "Get in touch",
+        "ctaHref": "#sec_contact_info",
+        "showCta": false
+      }
+    },
+    {
+      "id": "sec_hero",
+      "type": "hero",
+      "enabled": true,
+      "props": {
+        "eyebrow": "WELCOME TO OUR SHOP",
+        "headline": "Find your next favourite.",
+        "subheadline": "Explore our collection and message us directly to order.",
+        "primaryCtaLabel": "Browse products",
+        "primaryCtaHref": "#sec_products",
+        "secondaryCtaLabel": "Contact us",
+        "secondaryCtaHref": "#sec_contact_info",
+        "heroImageAssetId": "",
+        "heroImageAlt": "Business introduction image",
+        "layoutVariant": "centered"
+      }
+    },
+    {
+      "id": "sec_products",
+      "type": "products",
+      "enabled": true,
+      "props": {
+        "title": "Shop the collection",
+        "subtitle": "Example products — replace with your own photos and prices.",
+        "items": [
+          {
+            "id": "product_01",
+            "title": "Your first product",
+            "description": "Add a short description.",
+            "price": "₹299",
+            "priceNote": "Example price",
+            "assetId": "",
+            "altText": "",
+            "ctaLabel": "Ask on WhatsApp",
+            "ctaHref": "#sec_contact_info"
+          },
+          {
+            "id": "product_02",
+            "title": "Your second product",
+            "description": "Add a short description.",
+            "price": "₹499",
+            "priceNote": "Example price",
+            "assetId": "",
+            "altText": "",
+            "ctaLabel": "Ask on WhatsApp",
+            "ctaHref": "#sec_contact_info"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sec_services",
+      "type": "services",
+      "enabled": false,
+      "props": {
+        "title": "What we do",
+        "subtitle": "Clear, useful solutions shaped around your needs.",
+        "items": [
+          {
+            "id": "service_01",
+            "title": "Your main service",
+            "description": "Describe the outcome customers can expect from this service.",
+            "label": "Popular",
+            "assetId": "",
+            "altText": "",
+            "priceOrMeta": "Enquire for details",
+            "ctaHref": "#sec_contact_info"
+          },
+          {
+            "id": "service_02",
+            "title": "Another service",
+            "description": "Explain what is included and who this service is for.",
+            "label": "Flexible",
+            "assetId": "",
+            "altText": "",
+            "priceOrMeta": "Custom options",
+            "ctaHref": "#sec_contact_info"
+          },
+          {
+            "id": "service_03",
+            "title": "Specialist support",
+            "description": "Highlight another way your business helps customers.",
+            "label": "Personalised",
+            "assetId": "",
+            "altText": "",
+            "priceOrMeta": "Get a quote",
+            "ctaHref": "#sec_contact_info"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sec_about",
+      "type": "about",
+      "enabled": false,
+      "props": {
+        "eyebrow": "ABOUT US",
+        "title": "A business built around people.",
+        "body": "Share your story, your approach, and the difference customers can expect when they work with you.",
+        "imageAssetId": "",
+        "imageAlt": "About our business",
+        "highlights": []
+      }
+    },
+    {
+      "id": "sec_testimonials",
+      "type": "testimonials",
+      "enabled": false,
+      "props": {
+        "title": "What customers say",
+        "items": []
+      }
+    },
+    {
+      "id": "sec_contact_info",
+      "type": "contact_info",
+      "enabled": true,
+      "props": {
+        "title": "Let's chat",
+        "addressLine": "",
+        "phone": "",
+        "email": "",
+        "whatsapp": "",
+        "website": "",
+        "businessHours": [],
+        "noteTitle": "Order directly",
+        "noteBody": "Add your WhatsApp number to receive product enquiries."
+      }
+    },
+    {
+      "id": "sec_footer",
+      "type": "footer",
+      "enabled": true,
+      "props": {
+        "tagline": "Thanks for visiting our little shop.",
+        "copyrightText": "© Your Little Shop",
+        "socialLinks": []
+      }
+    }
+  ],
+  "registration": {
+    "fields": []
+  },
+  "metadata": {
+    "locale": "en-IN",
+    "templateFamily": "bio-studio",
+    "starterVersion": 1
+  }
+}

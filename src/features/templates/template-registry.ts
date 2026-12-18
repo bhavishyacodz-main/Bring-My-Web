@@ -1,0 +1,101 @@
+import bioSchemaJson from "./packages/bio-studio/v1/source-schema.json";
+import bioDefaultJson from "./packages/bio-studio/v1/default-document.json";
+import skillSchemaJson from "./packages/skillbridge-education/v1/source-schema.json";
+import skillDefaultJson from "./packages/skillbridge-education/v1/default-document.json";
+import type { LegacyTemplateSchema, SiteDocument, TemplatePackage, TemplatePackageManifest } from "./template-types";
+import { validateTemplateDocument } from "./validate-template-document";
+
+const SOURCE_TREE_SHA = "df3ae0d94f3dc206c12d376768836899f4210112";
+
+const bioManifest: TemplatePackageManifest = {
+  id: "tpl_biostudio_v1",
+  slug: "bio-studio",
+  version: "1.0.0",
+  documentSchemaVersion: 1,
+  name: "BioStudio — Instagram Storefront",
+  description: "A mobile-first storefront for small sellers and creators, with product photos, prices and direct WhatsApp enquiries.",
+  category: "business",
+  tags: ["instagram", "bio-link", "products", "whatsapp", "small-business"],
+  useCases: ["Instagram seller", "Home bakery", "Jewellery shop", "Makeup artist", "Independent creator"],
+  publicationStatus: "published",
+  editorModes: ["easy", "simple", "advanced", "professional"],
+  modeReadiness: { easy: "schema-backed", simple: "schema-backed", advanced: "planned", professional: "limited" },
+  source: {
+    repository: "black-jee/bringmyweb-backup",
+    branch: "work/unified-activation",
+    treeSha: SOURCE_TREE_SHA,
+    schemaBlobSha: "97084aefd48a411930eb658d84bb5ab63737b433",
+    defaultDocumentBlobSha: "882d54d73802315a63187c02e926c367cc787be1"
+  }
+};
+
+const skillManifest: TemplatePackageManifest = {
+  id: "tpl_skillbridge_education_v1",
+  slug: "skillbridge-education",
+  version: "1.0.0",
+  documentSchemaVersion: 1,
+  name: "SkillBridge — Education & Coaching",
+  description: "An education website with editable courses, fees, faculty profiles and admission enquiries.",
+  category: "education",
+  tags: ["education", "coaching", "courses", "tutoring", "admissions"],
+  useCases: ["Coaching institute", "Private tutor", "Training centre", "Education academy"],
+  publicationStatus: "published",
+  editorModes: ["easy", "simple", "advanced", "professional"],
+  modeReadiness: { easy: "schema-backed", simple: "schema-backed", advanced: "planned", professional: "limited" },
+  source: {
+    repository: "black-jee/bringmyweb-backup",
+    branch: "work/unified-activation",
+    treeSha: SOURCE_TREE_SHA,
+    schemaBlobSha: "1519f09050e85f90cdbc8e2fdaa7266a38b556cd",
+    defaultDocumentBlobSha: "e539d25f11cb23693ec32a2de7dae01e262b8ebf"
+  }
+};
+
+function deepFreeze<T>(value: T): T {
+  if (value && typeof value === "object" && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child);
+  }
+  return value;
+}
+
+function makePackage(manifest: TemplatePackageManifest, schema: unknown, document: unknown): TemplatePackage {
+  const template = {
+    manifest: deepFreeze(manifest),
+    schema: deepFreeze(schema as LegacyTemplateSchema),
+    defaultDocument: deepFreeze(document as SiteDocument)
+  };
+  const result = validateTemplateDocument(template.defaultDocument, template);
+  if (!result.valid) throw new Error(`Invalid bundled template ${manifest.id}: ${result.issues.map((issue) => issue.path).join(", ")}`);
+  if (template.schema.packageId !== manifest.id || template.schema.packageVersion !== manifest.version ||
+      template.schema.documentSchemaVersion !== manifest.documentSchemaVersion) {
+    throw new Error(`Template manifest identity does not match its schema: ${manifest.id}`);
+  }
+  return deepFreeze(template);
+}
+
+const packages = [
+  makePackage(bioManifest, bioSchemaJson, bioDefaultJson),
+  makePackage(skillManifest, skillSchemaJson, skillDefaultJson)
+] as const;
+
+const byId = new Map(packages.map((template) => [template.manifest.id, template]));
+const bySlug = new Map(packages.map((template) => [template.manifest.slug, template]));
+
+export function listTemplatePackages(): readonly TemplatePackage[] {
+  return packages;
+}
+
+export function listPublishedTemplates(): readonly TemplatePackage[] {
+  return packages.filter((template) => template.manifest.publicationStatus === "published");
+}
+
+export function getTemplatePackage(idOrSlug: string): TemplatePackage | undefined {
+  return byId.get(idOrSlug) ?? bySlug.get(idOrSlug);
+}
+
+export function validateDocumentForTemplate(idOrSlug: string, document: unknown) {
+  const template = getTemplatePackage(idOrSlug);
+  if (!template) return { valid: false as const, issues: [{ path: "$", message: "Template is not registered" }] };
+  return validateTemplateDocument(document, template);
+}

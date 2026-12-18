@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import { getTemplatePackage, listPublishedTemplates, listTemplatePackages, validateDocumentForTemplate } from "@/features/templates/template-registry";
+import { cloneTemplateDefaultDocument } from "@/features/templates/validate-template-document";
+
+describe("trusted template package registry", () => {
+  it("registers only the two approved launch packages", () => {
+    expect(listTemplatePackages().map((item) => item.manifest.slug)).toEqual(["bio-studio", "skillbridge-education"]);
+    expect(listPublishedTemplates()).toHaveLength(2);
+  });
+
+  it.each(["bio-studio", "skillbridge-education"])("bundled %s document validates against its exact package schema", (slug) => {
+    const template = getTemplatePackage(slug);
+    expect(template).toBeDefined();
+    expect(validateDocumentForTemplate(slug, template!.defaultDocument)).toEqual({ valid: true, issues: [] });
+  });
+
+  it("resolves stable package IDs and slugs but rejects unknown packages", () => {
+    expect(getTemplatePackage("tpl_biostudio_v1")?.manifest.slug).toBe("bio-studio");
+    expect(getTemplatePackage("not-a-template")).toBeUndefined();
+    expect(validateDocumentForTemplate("not-a-template", {})).toMatchObject({ valid: false });
+  });
+
+  it("returns independent mutable copies of a starter document", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const first = cloneTemplateDefaultDocument(template);
+    const second = cloneTemplateDefaultDocument(template);
+    first.site.title = "Customer website";
+    expect(second.site.title).toBe("Your Little Shop");
+    expect(template.defaultDocument.site.title).toBe("Your Little Shop");
+  });
+
+  it("rejects unknown sections, duplicate IDs, and missing required sections", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const unknown = cloneTemplateDefaultDocument(template);
+    unknown.sections.push({ id: "x", type: "script", enabled: true, props: {} });
+    expect(validateDocumentForTemplate("bio-studio", unknown)).toMatchObject({ valid: false });
+
+    const duplicate = cloneTemplateDefaultDocument(template);
+    duplicate.sections[1] = { ...duplicate.sections[1], id: duplicate.sections[0].id };
+    expect(validateDocumentForTemplate("bio-studio", duplicate)).toMatchObject({ valid: false });
+
+    const missing = cloneTemplateDefaultDocument(template);
+    missing.sections = missing.sections.filter((section) => section.type !== "hero");
+    expect(validateDocumentForTemplate("bio-studio", missing)).toMatchObject({ valid: false });
+  });
+
+  it("rejects extra properties and invalid values inside section props", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const invalid = cloneTemplateDefaultDocument(template);
+    invalid.sections[0].props.untrustedMarkup = "<script>bad()</script>";
+    expect(validateDocumentForTemplate("bio-studio", invalid)).toMatchObject({ valid: false });
+  });
+
+  it("keeps mode readiness honest while preserving the four-mode product contract", () => {
+    for (const template of listTemplatePackages()) {
+      expect(template.manifest.editorModes).toEqual(["easy", "simple", "advanced", "professional"]);
+      expect(template.manifest.modeReadiness.advanced).toBe("planned");
+      expect(template.manifest.modeReadiness.professional).toBe("limited");
+    }
+  });
+});
