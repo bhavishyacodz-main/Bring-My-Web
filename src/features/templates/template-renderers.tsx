@@ -17,10 +17,10 @@ export default function TemplatePreviewRenderer({ templateId, document, assetUrl
   switch (templateId) {
     case "tpl_biostudio_v1":
     case "bio-studio":
-      return <BioStudioTemplate document={sample.document} assetUrls={sample.assetUrls} preview />;
+      return <BioStudioTemplate document={sample.document} assetUrls={sample.assetUrls} preview onSubmitEnquiry={undefined} previewContextDocument={undefined} />;
     case "tpl_skillbridge_education_v1":
     case "skillbridge-education":
-      return <SkillBridgeEducationTemplate document={sample.document} assetUrls={sample.assetUrls} preview />;
+      return <SkillBridgeEducationTemplate document={sample.document} assetUrls={sample.assetUrls} preview onSubmitEnquiry={undefined} onSubmitUnifiedForm={undefined} onCustomerTest={undefined} />;
     default:
       return null;
   }
