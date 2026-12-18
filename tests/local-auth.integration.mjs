@@ -150,13 +150,39 @@ async function main() {
   assert.ifError(currentUser.error);
   assert.equal(currentUser.data.user.id, signup.data.user.id, "Cookie-backed session identifies the wrong user");
 
+  const emptyDashboard = await fetch(`${appUrl}/dashboard`, {
+    headers: { cookie: cookieHeader() },
+    redirect: "manual",
+  });
+  absorbResponseCookies(emptyDashboard);
+  assert.equal(emptyDashboard.status, 200, "Authenticated cookie did not unlock the protected dashboard");
+  assert.match(await emptyDashboard.text(), /No websites yet/, "Empty workspace state was not rendered");
+
+  const syntheticSlug = `synthetic-${randomUUID().slice(0, 8)}`;
+  const createdSite = await verifiedClient
+    .from("sites")
+    .insert({
+      user_id: currentUser.data.user.id,
+      name: "Synthetic integration website",
+      slug: syntheticSlug,
+      template_id: "starter",
+      draft_content: {},
+    })
+    .select("id")
+    .single();
+  assert.ifError(createdSite.error);
+  assert.ok(createdSite.data?.id, "Authenticated owner could not create a synthetic site row");
+
   const dashboard = await fetch(`${appUrl}/dashboard`, {
     headers: { cookie: cookieHeader() },
     redirect: "manual",
   });
   absorbResponseCookies(dashboard);
   assert.equal(dashboard.status, 200, "Authenticated cookie did not unlock the protected dashboard");
-  assert.match(await dashboard.text(), /Workspace ready/);
+  const dashboardHtml = await dashboard.text();
+  assert.match(dashboardHtml, /Workspace ready/);
+  assert.match(dashboardHtml, /Synthetic integration website/, "Dashboard did not list the owner's site");
+  assert.match(dashboardHtml, new RegExp(syntheticSlug), "Dashboard did not render the owner's site slug");
 
   const signOut = await verifiedClient.auth.signOut();
   assert.ifError(signOut.error);
@@ -190,7 +216,7 @@ async function main() {
   console.log("PASS: confirmation email was captured by local Mailpit; no email left the local stack");
   console.log("PASS: email verification returned a PKCE code and the application callback exchanged it");
   console.log("PASS: SSR verifier/session cookies persisted and auth.getUser verified the synthetic identity");
-  console.log("PASS: protected dashboard allowed the session and rejected it after sign-out");
+  console.log("PASS: protected dashboard listed the owner's RLS-protected site and rejected access after sign-out");
   console.log("PASS: password sign-in persisted a cookie-backed session and unlocked the dashboard");
   console.log("Synthetic user ID:", signup.data.user.id);
 }

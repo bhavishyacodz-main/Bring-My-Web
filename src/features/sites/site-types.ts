@@ -1,0 +1,28 @@
+export type SiteRecord = {
+  id: string;
+  name: string;
+  slug: string;
+  template_id: string;
+  status: string;
+  updated_at: string;
+};
+
+export type SiteSummary = {
+  id: string;
+  name: string;
+  slug: string;
+  templateId: string;
+  status: string;
+  updatedAt: string;
+};
+
+export function toSiteSummary(record: SiteRecord): SiteSummary {
+  return {
+    id: record.id,
+    name: record.name,
+    slug: record.slug,
+    templateId: record.template_id,
+    status: record.status,
+    updatedAt: record.updated_at,
+  };
+}
