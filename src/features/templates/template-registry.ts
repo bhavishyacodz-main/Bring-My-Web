@@ -17,7 +17,8 @@ const bioManifest: TemplatePackageManifest = {
   category: "business",
   tags: ["instagram", "bio-link", "products", "whatsapp", "small-business"],
   useCases: ["Instagram seller", "Home bakery", "Jewellery shop", "Makeup artist", "Independent creator"],
-  publicationStatus: "published",
+  sourceStatus: "active",
+  publicationStatus: "unpublished",
   editorModes: ["easy", "simple", "advanced", "professional"],
   modeReadiness: { easy: "schema-backed", simple: "schema-backed", advanced: "planned", professional: "limited" },
   source: {

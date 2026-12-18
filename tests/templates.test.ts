@@ -5,7 +5,7 @@ import { cloneTemplateDefaultDocument } from "@/features/templates/validate-temp
 describe("trusted template package registry", () => {
   it("registers only the two approved launch packages", () => {
     expect(listTemplatePackages().map((item) => item.manifest.slug)).toEqual(["bio-studio", "skillbridge-education"]);
-    expect(listPublishedTemplates()).toHaveLength(2);
+    expect(listPublishedTemplates()).toHaveLength(0);
   });
 
   it.each(["bio-studio", "skillbridge-education"])("bundled %s document validates against its exact package schema", (slug) => {

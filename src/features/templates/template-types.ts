@@ -59,6 +59,7 @@ export interface TemplatePackageManifest {
   category: TemplateCategory;
   tags: readonly string[];
   useCases: readonly string[];
+  sourceStatus: "active";
   publicationStatus: TemplatePublicationStatus;
   editorModes: readonly EditorMode[];
   modeReadiness: Readonly<Record<EditorMode, "schema-backed" | "planned" | "limited">>;
