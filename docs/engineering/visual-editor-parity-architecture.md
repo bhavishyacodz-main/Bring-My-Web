@@ -124,3 +124,8 @@ Source reference: `docs/engineering/legacy-branch-integration-audit.md` in the c
 The shared editor now has a template-aware Easy navigation layer, not a separate editor implementation. BioStudio groups profile/home, services, products, reviews and contact/footer content. SkillBridge groups academy identity, courses/fees, faculty, admission enquiries and contact details. Groups resolve against the current document so missing optional sections are not offered. The selected group routes into the same section inspector and canonical document used by Simple Editing.
 
 The SkillBridge admission form keeps name and message required and requires at least one of email or phone to remain visible. Schema enum fields use select controls and long text fields use bounded textareas. The original BioStudio design/colour preset engine, photo crop/upload tools and full guided customization screens remain separate migration tasks; the current Easy layer is navigation and schema-backed editing, not complete legacy parity.
+
+
+### Original design and palette preset controls
+
+Easy mode exposes Design and Colours panels for both migrated packages. BioStudio applies the original complete style presets, palette choices, typography choices and supported section layout variants through the migrated package functions. SkillBridge applies its original complete academy styles and palettes. These updates mutate the same validated document and are covered by preset regression tests. This is not a separate theme editor or a parallel editor state.
