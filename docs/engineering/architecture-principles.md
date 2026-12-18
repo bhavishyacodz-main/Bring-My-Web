@@ -66,6 +66,18 @@ For external services such as payment, email, messaging, analytics, and file del
 - Separate static inspection, unit/integration tests, database execution, provider-signed tests, and browser acceptance evidence.
 - A feature is complete only when its required verification evidence is recorded.
 
-## 9. Decision rule
+## 9. Frontend framework boundary
+
+The approved application foundation is **Next.js App Router + React + TypeScript** (see ADR 0001).
+
+- Use server rendering/static generation for public pages where it improves delivery and discoverability.
+- Use client components for genuinely interactive experiences, including the visual editor.
+- Treat server/client component boundaries and caching behavior as explicit design decisions.
+- Keep tenant-specific and personalized responses out of shared caches unless isolation is proven.
+- Keep core business rules independent of React and Next.js: payments, subscriptions/entitlements, affiliates, publishing lifecycle, authorization policy, and financial reconciliation.
+- Next.js is not a requirement to host on Vercel; Render remains a viable target.
+- Do not assume the framework automatically provides security, performance, or correct authorization.
+
+## 10. Decision rule
 
 Choose the simplest design that satisfies current requirements while preserving a credible path to likely future needs. Record material architecture decisions and their trade-offs. Do not sacrifice correctness or security for abstraction, and do not hardcode policies merely to ship faster.
