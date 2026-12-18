@@ -39,7 +39,7 @@ BEGIN
     RAISE EXCEPTION 'authenticated has excessive table privileges on application tables';
   END IF;
 END;
-$;
+$$;
 
 SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
