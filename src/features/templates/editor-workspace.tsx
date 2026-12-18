@@ -103,6 +103,19 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
     commit({ ...document, sections }, "Section visibility changed locally");
   };
 
+  const removeSection = (index: number) => {
+    const section = document.sections[index];
+    if (!section) return;
+    const definition = template.schema.sections.find((item) => item.type === section.type);
+    if (definition?.required) {
+      setNotice("This required section is part of the template and cannot be removed.");
+      return;
+    }
+    const sections = document.sections.filter((item) => item.id !== section.id);
+    commit({ ...document, sections }, "Optional section removed locally");
+    if (selectedSectionId === section.id) setSelectedSectionId(sections[0]?.id ?? "");
+  };
+
   const addSection = (type: string) => {
     const definition = template.schema.sections.find((section) => section.type === type);
     if (!definition || definition.required || (definition.singleton && document.sections.some((section) => section.type === type))) return;
@@ -177,6 +190,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
                 <button type="button" aria-label={`Move ${section.type} up`} disabled={index === 0} onClick={() => moveSection(index, -1)}>↑</button>
                 <button type="button" aria-label={`Move ${section.type} down`} disabled={index === document.sections.length - 1} onClick={() => moveSection(index, 1)}>↓</button>
                 <button type="button" onClick={() => toggleSection(index)}>{section.enabled ? "Hide" : "Show"}</button>
+                <button type="button" onClick={() => removeSection(index)} disabled={Boolean(template.schema.sections.find((item) => item.type === section.type)?.required)}>Remove</button>
               </div>
             </li>)}
           </ol> : null}
