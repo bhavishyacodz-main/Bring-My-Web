@@ -1,5 +1,3 @@
-import "server-only";
-
 export type SupabasePublicEnvironment = {
   url: string;
   publishableKey: string;
@@ -22,7 +20,11 @@ export function getSupabasePublicEnvironment(): SupabasePublicEnvironment {
     throw new Error("NEXT_PUBLIC_SUPABASE_URL must be a valid URL.");
   }
 
-  if (parsedUrl.protocol !== "https:" && parsedUrl.hostname !== "localhost" && parsedUrl.hostname !== "127.0.0.1") {
+  if (
+    parsedUrl.protocol !== "https:" &&
+    parsedUrl.hostname !== "localhost" &&
+    parsedUrl.hostname !== "127.0.0.1"
+  ) {
     throw new Error("NEXT_PUBLIC_SUPABASE_URL must use HTTPS outside local development.");
   }
 
