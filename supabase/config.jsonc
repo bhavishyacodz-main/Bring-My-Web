@@ -15,10 +15,9 @@
     "site_url": "http://localhost:3000",
     "additional_redirect_urls": ["http://localhost:3000/auth/callback"],
     "email": {
-      "enable_signup": true,
+      "enabled": true,
       "enable_confirmations": true,
       "double_confirm_changes": true,
-      "enable_reauthentication": true
     }
   },
   "local_smtp": {
