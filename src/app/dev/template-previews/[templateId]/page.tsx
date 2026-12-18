@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import TemplatePreviewRenderer from "@/features/templates/template-renderers";
+import TemplateEditorWorkspace from "@/features/templates/editor-workspace";
 import { getTemplatePackage } from "@/features/templates/template-registry";
 
 export const dynamic = "force-dynamic";
@@ -33,14 +33,12 @@ export default async function DevelopmentTemplatePreviewPage({
         </div>
         <span className="template-preview-status">{template.manifest.publicationStatus}</span>
       </header>
-      <section className="template-preview-stage" aria-label={`${template.manifest.name} template preview`}>
-        <TemplatePreviewRenderer
-          templateId={template.manifest.id}
-          document={template.defaultDocument}
-        />
-      </section>
+      <TemplateEditorWorkspace
+        templateId={template.manifest.id}
+        initialDocument={template.defaultDocument}
+      />
       <p className="template-dev-warning">
-        Preview-only content is generated in memory. No website draft, database row, upload or publication is created.
+        This development editor edits an in-memory copy only. No website draft, database row, upload or publication is created.
       </p>
     </main>
   );
