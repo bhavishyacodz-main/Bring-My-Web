@@ -44,6 +44,17 @@ describe("trusted template package registry", () => {
     expect(validateDocumentForTemplate("bio-studio", missing)).toMatchObject({ valid: false });
   });
 
+  it("rejects unknown document and section fields", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const extraRoot = cloneTemplateDefaultDocument(template) as typeof template.defaultDocument & { executable?: string };
+    extraRoot.executable = "not allowed";
+    expect(validateDocumentForTemplate("bio-studio", extraRoot)).toMatchObject({ valid: false });
+
+    const extraSection = cloneTemplateDefaultDocument(template);
+    (extraSection.sections[0] as unknown as Record<string, unknown>).renderer = "untrusted";
+    expect(validateDocumentForTemplate("bio-studio", extraSection)).toMatchObject({ valid: false });
+  });
+
   it("rejects extra properties and invalid values inside section props", () => {
     const template = getTemplatePackage("bio-studio")!;
     const invalid = cloneTemplateDefaultDocument(template);

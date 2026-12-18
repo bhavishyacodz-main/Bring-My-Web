@@ -64,14 +64,30 @@ function isJsonValue(value: unknown): value is JsonValue {
 export function validateTemplateDocument(document: unknown, template: TemplatePackage): ValidationResult {
   const issues: ValidationIssue[] = [];
   if (!isRecord(document)) return { valid: false, issues: [{ path: "$", message: "Document must be an object" }] };
+  const checkKeys = (value: Record<string, unknown>, allowed: readonly string[], path: string) => {
+    for (const key of Object.keys(value)) {
+      if (!allowed.includes(key)) issues.push({ path: `${path}.${key}`, message: "Unknown field" });
+    }
+  };
+  checkKeys(document, ["site", "sections", "registration", "metadata"], "$");
   if (!isRecord(document.site) || typeof document.site.title !== "string" || typeof document.site.description !== "string") {
     issues.push({ path: "$.site", message: "Site title and description are required" });
+  } else {
+    checkKeys(document.site, ["title", "description"], "$.site");
+    if (document.site.title.length > 120) issues.push({ path: "$.site.title", message: "Site title is too long" });
+    if (document.site.description.length > 320) issues.push({ path: "$.site.description", message: "Site description is too long" });
   }
   if (!Array.isArray(document.sections)) {
     issues.push({ path: "$.sections", message: "Sections must be an array" });
   }
   if (!isRecord(document.registration) || !Array.isArray(document.registration.fields)) {
     issues.push({ path: "$.registration.fields", message: "Registration fields must be an array" });
+  } else {
+    checkKeys(document.registration, ["fields"], "$.registration");
+    const maxFields = (template.schema.registration as { maxFields?: number } | undefined)?.maxFields ?? 8;
+    if (document.registration.fields.length > maxFields) {
+      issues.push({ path: "$.registration.fields", message: `At most ${maxFields} registration fields are allowed` });
+    }
   }
   if (!isRecord(document.metadata) || !isJsonValue(document.metadata)) {
     issues.push({ path: "$.metadata", message: "Metadata must contain JSON data only" });
@@ -88,8 +104,9 @@ export function validateTemplateDocument(document: unknown, template: TemplatePa
       issues.push({ path, message: "Section must be an object" });
       return;
     }
+    checkKeys(rawSection, ["id", "type", "enabled", "props"], path);
     const { id, type, enabled, props } = rawSection;
-    if (typeof id !== "string" || !id.trim()) issues.push({ path: `${path}.id`, message: "Section ID is required" });
+    if (typeof id !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(id)) issues.push({ path: `${path}.id`, message: "Section ID must use 1–80 letters, numbers, underscores or hyphens" });
     else if (ids.has(id)) issues.push({ path: `${path}.id`, message: "Section IDs must be unique" });
     else ids.add(id);
     if (typeof type !== "string") {
