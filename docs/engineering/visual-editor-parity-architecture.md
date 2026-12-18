@@ -117,3 +117,10 @@ The Easy mode still needs its package-specific guided workflows, smart-start flo
 The editor is not considered feature-parity complete until a real local authenticated user can choose a supported template, open each supported mode, edit and preview the same document, use responsive views, save/reopen without loss, recover safely, handle revision conflicts, upload and replace only their own assets, and publish only through the separately authorized publishing lifecycle. Include negative cross-user/site tests, keyboard/accessibility checks and mobile/desktop mounted tests.
 
 Source reference: `docs/engineering/legacy-branch-integration-audit.md` in the clean-slate repository, plus the exact legacy files listed in that audit.
+
+
+## Template-specific Easy Editing slice
+
+The shared editor now has a template-aware Easy navigation layer, not a separate editor implementation. BioStudio groups profile/home, services, products, reviews and contact/footer content. SkillBridge groups academy identity, courses/fees, faculty, admission enquiries and contact details. Groups resolve against the current document so missing optional sections are not offered. The selected group routes into the same section inspector and canonical document used by Simple Editing.
+
+The SkillBridge admission form keeps name and message required and requires at least one of email or phone to remain visible. Schema enum fields use select controls and long text fields use bounded textareas. The original BioStudio design/colour preset engine, photo crop/upload tools and full guided customization screens remain separate migration tasks; the current Easy layer is navigation and schema-backed editing, not complete legacy parity.
