@@ -1,0 +1,110 @@
+import type { JsonValue, SiteDocument } from "./template-types";
+
+export const ADVANCED_VIEWPORTS = ["desktop", "tablet", "mobile"] as const;
+export type AdvancedViewport = (typeof ADVANCED_VIEWPORTS)[number];
+type JsonObject = Record<string, JsonValue>;
+type ResponsiveStyle = { width?: string | number; minHeight?: string | number; padding?: string | number; gap?: string | number; columns?: string | number; align?: string; justify?: string };
+
+const forbidden = new Set(["__proto__", "prototype", "constructor"]);
+
+function objectValue(value: JsonValue | undefined): JsonObject {
+  return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+}
+
+function isRecord(value: JsonValue | undefined): value is JsonObject {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+export function ensureAdvancedEditorState(document: SiteDocument): SiteDocument {
+  const metadata = { ...document.metadata };
+  const existing = objectValue(metadata.advancedEditor);
+  const elements = { ...objectValue(existing.elements) };
+  for (const [index, section] of document.sections.entries()) {
+    const previous = objectValue(elements[section.id]);
+    const responsive = objectValue(previous.responsive);
+    elements[section.id] = {
+      ...previous,
+      visible: previous.visible !== false,
+      locked: previous.locked === true,
+      order: typeof previous.order === "number" ? previous.order : index,
+      responsive: {
+        desktop: objectValue(responsive.desktop),
+        tablet: objectValue(responsive.tablet),
+        mobile: objectValue(responsive.mobile)
+      }
+    };
+  }
+  metadata.advancedEditor = {
+    ...existing,
+    schemaVersion: 1,
+    elements
+  };
+  return { ...document, metadata };
+}
+
+function updateSectionState(document: SiteDocument, sectionId: string, update: (state: JsonObject) => JsonObject): SiteDocument {
+  const next = ensureAdvancedEditorState(document);
+  const advanced = objectValue(next.metadata.advancedEditor);
+  const elements = { ...objectValue(advanced.elements) };
+  if (!elements[sectionId]) throw new Error("The selected section no longer exists.");
+  elements[sectionId] = update(objectValue(elements[sectionId]));
+  return { ...next, metadata: { ...next.metadata, advancedEditor: { ...advanced, elements } } };
+}
+
+export function updateAdvancedSectionState(document: SiteDocument, sectionId: string, patch: { visible?: boolean; locked?: boolean }): SiteDocument {
+  if (!patch || typeof patch !== "object" || Object.keys(patch).some((key) => !["visible", "locked"].includes(key))) {
+    throw new TypeError("Unsupported advanced section state.");
+  }
+  for (const value of Object.values(patch)) if (typeof value !== "boolean") throw new TypeError("Section state values must be boolean.");
+  return updateSectionState(document, sectionId, (state) => ({ ...state, ...patch }));
+}
+
+export function updateResponsiveSectionStyle(document: SiteDocument, sectionId: string, viewport: AdvancedViewport, patch: ResponsiveStyle): SiteDocument {
+  if (!ADVANCED_VIEWPORTS.includes(viewport)) throw new TypeError("Unsupported viewport.");
+  if (!patch || typeof patch !== "object" || Array.isArray(patch) || !Object.keys(patch).length) throw new TypeError("A style patch is required.");
+  const allowed = new Set(["width", "minHeight", "padding", "gap", "columns", "align", "justify"]);
+  for (const [key, value] of Object.entries(patch)) {
+    if (!allowed.has(key) || (typeof value !== "string" && (typeof value !== "number" || !Number.isFinite(value)))) throw new TypeError("Unsupported responsive style value.");
+    if (typeof value === "string" && (value.length > 64 || /[<>;{}]|url\\s*\\(|expression\\s*\\(/i.test(value))) throw new TypeError("Unsafe style values are not allowed.");
+    if (["padding", "gap", "minHeight"].includes(key) && typeof value === "number" && (value < 0 || value > 2000)) throw new RangeError("Responsive dimensions must be between 0 and 2000.");
+    if (key === "columns" && value !== "" && (!Number.isInteger(Number(value)) || Number(value) < 1 || Number(value) > 4)) throw new RangeError("Grid columns must be between 1 and 4.");
+    if (key === "align" && !["", "start", "center", "end", "stretch"].includes(String(value))) throw new TypeError("Unsupported alignment.");
+    if (key === "justify" && !["", "start", "center", "end", "space-between", "space-around"].includes(String(value))) throw new TypeError("Unsupported justification.");
+  }
+  return updateSectionState(document, sectionId, (state) => {
+    const responsive = objectValue(state.responsive);
+    const current = objectValue(responsive[viewport]);
+    return { ...state, responsive: { ...responsive, [viewport]: { ...current, ...patch } as JsonValue } };
+  });
+}
+
+export function resolveResponsiveSectionStyle(document: SiteDocument, sectionId: string, viewport: AdvancedViewport): ResponsiveStyle {
+  if (!ADVANCED_VIEWPORTS.includes(viewport)) throw new TypeError("Unsupported viewport.");
+  const advanced = objectValue(document.metadata.advancedEditor);
+  const elements = objectValue(advanced.elements);
+  const state = objectValue(elements[sectionId]);
+  const responsive = objectValue(state.responsive);
+  const style = responsive[viewport];
+  return isRecord(style) ? style as ResponsiveStyle : {};
+}
+
+export function updateElementLayout(document: SiteDocument, sectionId: string, elementPath: string, patch: { x?: number; y?: number; rotation?: number; width?: number; height?: number }, viewport: AdvancedViewport = "desktop"): SiteDocument {
+  const parts = elementPath.startsWith("props.") ? elementPath.slice(6).split(".") : [];
+  if (!parts.length || parts.some((part) => !/^(?:[A-Za-z][A-Za-z0-9_]*|[0-9]+|@[A-Za-z0-9_-]{1,40})$/.test(part) || forbidden.has(part))) throw new TypeError("A valid template element path is required.");
+  if (!patch || typeof patch !== "object" || Object.keys(patch).some((key) => !["x", "y", "rotation", "width", "height"].includes(key))) throw new TypeError("Unsupported element layout patch.");
+  for (const [key, value] of Object.entries(patch)) {
+    if (typeof value !== "number" || !Number.isFinite(value)) throw new TypeError("Element layout values must be finite numbers.");
+    if ((key === "x" || key === "y") && Math.abs(value) > 2000) throw new RangeError("Element movement exceeds the allowed bounds.");
+    if (key === "rotation" && (value < -180 || value > 180)) throw new RangeError("Rotation must be between -180 and 180 degrees.");
+    if (key === "width" && value !== 0 && (value < 40 || value > 2000)) throw new RangeError("Element width is outside the allowed range.");
+    if (key === "height" && value !== 0 && (value < 24 || value > 2000)) throw new RangeError("Element height is outside the allowed range.");
+  }
+  return updateSectionState(document, sectionId, (state) => {
+    const key = viewport === "desktop" ? "elementLayouts" : "responsiveElementLayouts";
+    const allLayouts = objectValue(state[key]);
+    const viewportLayouts = viewport === "desktop" ? allLayouts : objectValue(allLayouts[viewport]);
+    const current = objectValue(viewportLayouts[elementPath]);
+    const nextViewport = { ...viewportLayouts, [elementPath]: { ...current, ...patch } };
+    return { ...state, [key]: viewport === "desktop" ? nextViewport : { ...allLayouts, [viewport]: nextViewport } };
+  });
+}
