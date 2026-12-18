@@ -38,6 +38,13 @@ The original BioStudio and SkillBridge Education renderer JSX, package CSS, desi
 - The optional legacy universal_form section was not present in the SkillBridge launch document. A local preview-only compatibility component exists for that optional type; the legacy shared form-library submission integration is not claimed as migrated.
 - These are template renderer migrations, not the unified visual editor migration. BioStudio's old customization panels and SkillBridge's full stack tools are not yet wired into the new editor workspace. No editing toolbar or editor parity claim is made by this tranche.
 
+## Development-only preview routes
+
+- `/dev/template-previews` lists the registered packages for local visual review, and `/dev/template-previews/[templateId]` renders a read-only package preview using the same migrated React renderer.
+- Both routes call `notFound()` unless `NODE_ENV=development`. They are not a customer-facing catalogue and do not make unpublished packages selectable for site creation.
+- Preview rendering uses the immutable bundled default document and in-memory catalogue sample content only; no draft, site row, media upload or publication action is performed.
+- The route commits were added after the successful renderer/package CI run. No new workflow run was returned for those commits at the time of this report, so route-level TypeScript/build verification and mounted browser acceptance remain pending.
+
 ## Publication gate
 
 The upstream register lists BioStudio and SkillBridge Education as the two active launch templates. The clean-slate registry deliberately marks them `unpublished` until the new React renderers, accessible preview pages and mounted browser acceptance exist. `listPublishedTemplates()` therefore returns no customer-visible packages yet; internal package discovery remains available for migration tests.
@@ -51,5 +58,5 @@ CI workflow `50407273840` passed its initial verify job and later completed its 
 ## Explicit exclusions
 
 - No AI Assist UI, provider, model dependency, prompt or AI workflow.
-- No site creation writes or template-version database migration. The renderer component and in-memory preview adapter exist, but there is not yet a mounted catalogue/preview route or browser acceptance.
+- No site creation writes or template-version database migration. Development-only preview routes exist, but there is no customer-facing catalogue/preview route or mounted browser acceptance.
 - No legacy repository changes, Production `main`, hosted Supabase, secrets, deployments, payments or customer data changes.
