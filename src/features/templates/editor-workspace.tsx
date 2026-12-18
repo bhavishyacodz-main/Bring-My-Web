@@ -7,6 +7,7 @@ import { getTemplatePackage } from "./template-registry";
 import type { JsonValue, SiteDocument } from "./template-types";
 import { validateTemplateDocument } from "./validate-template-document";
 import { getEasyEditingGroups } from "./easy-editing-config";
+import EasyDesignControls from "./easy-design-controls";
 
 type Mode = "easy" | "simple" | "advanced" | "professional";
 type Viewport = "desktop" | "tablet" | "mobile";
@@ -284,7 +285,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
         <aside className="bmw-editor-inspector">
           <p className="bmw-editor-kicker">{mode === "easy" ? "Guided editing" : "Simple editing"}</p>
           <h2>{selectedSection ? labelFor(selectedSection.type) : "Select a section"}</h2>
-          {selectedSection ? <>
+          {mode === "easy" && activeEasyGroup && (activeEasyGroup.id === "design" || activeEasyGroup.id === "colours") ? <EasyDesignControls templateId={template.manifest.id} document={document} panel={activeEasyGroup.id} onChange={(next, message) => commit(next, message)} /> : selectedSection ? <>
             <p className="bmw-editor-help">Choose a section on the canvas or from the section list, then edit its content here.</p>
             {fields.map(([key, schema]) => {
               const value = selectedSection.props[key];
