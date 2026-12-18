@@ -1,7 +1,7 @@
 "use client";
 
 import type { SiteDocument } from "./template-types";
-import { BIO_PALETTES, BIO_STYLES, BIO_FONTS, BIO_BUTTONS, BIO_HEADERS, BIO_PRODUCTS, BIO_CONTACTS, BIO_FOOTERS, resolveBioDesign, applyBioDesign, applyBioStyle, SKILL_PALETTES, SKILL_STYLES, skillPalette, applySkillPalette, applySkillStyle } from "./design-presets";
+import { BIO_PALETTES, BIO_STYLES, BIO_FONTS, BIO_HEADERS, BIO_PRODUCTS, BIO_CONTACTS, BIO_FOOTERS, resolveBioDesign, applyBioDesign, applyBioStyle, SKILL_PALETTES, SKILL_STYLES, skillPalette, applySkillPalette, applySkillStyle } from "./design-presets";
 
 interface Props { templateId: string; document: SiteDocument; panel: "design" | "colours"; onChange: (document: SiteDocument, message: string) => void; }
 
