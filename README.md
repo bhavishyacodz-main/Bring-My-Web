@@ -1,27 +1,54 @@
 # BringMyWeb
 
-Clean-slate rebuild of BringMyWeb.
+BringMyWeb is being rebuilt from a clean foundation.
 
-## Repository model
+## Application foundation
 
-- `main` is the Production branch. Changes reach it only through an explicitly reviewed and approved release.
-- `rebuild/clean-slate` is the active development branch.
-- Development, verification, and preview work must not silently promote itself to Production.
-- The single designated Supabase project is Production. Do not use it for destructive tests or synthetic test fixtures.
-- No live payment processing, refunds, payouts, or Production deployment changes without explicit owner approval.
+- Next.js App Router
+- React
+- TypeScript
+- Node.js 22.13.0 or later
 
-## Engineering principles
+## Local development
 
-Build modular, secure, reliable, flexible systems with clear interfaces and documented contracts. Prefer provider abstractions and configurable policies where they provide real value. Avoid hardcoded business rules and avoid unnecessary abstraction.
+Install dependencies with the repository's chosen package manager, then run:
 
-## Change discipline
+```bash
+npm install
+npm run dev
+```
 
-- Every database change must have an ordered, reviewable migration.
-- Never claim a migration is applied without direct verification.
-- Keep secrets out of source control, logs, and reports.
-- Record meaningful work, decisions, verification evidence, failures, and blockers in dated reports under `docs/daily-reports/`.
-- Mark work complete only when the required evidence exists.
+Open http://localhost:3000.
 
-## Current status
+## Validation commands
 
-Repository initialization is in progress. No application runtime or database schema is declared production-ready by this README.
+```bash
+npm run typecheck
+npm run lint
+npm run build
+```
+
+## Initial structure
+
+- `src/app/` — route segments, layouts, metadata, and global styles.
+- `src/components/` — shared presentation components.
+- `src/features/` — product feature modules.
+- `src/server/` — server-only orchestration and application services.
+- `src/lib/` — small shared infrastructure utilities.
+- `docs/` — engineering decisions and dated project reports.
+
+## Architecture boundaries
+
+The initial application is a modular monolith. Do not split services prematurely.
+
+Core business capabilities (payments, subscriptions and entitlements, affiliates, publishing lifecycle, authorization policy, and financial reconciliation) must remain independent of React and Next.js. The database and external providers are not connected in this initial scaffold.
+
+## Safety and release policy
+
+- `main` is the Production branch.
+- Work on `rebuild/clean-slate`.
+- Do not apply schema changes to the Production database without an independently reviewed migration and explicit approval.
+- Do not enable live payment, refund, payout, or Production release actions without explicit approval.
+- Never commit secrets or real customer data.
+
+See `docs/engineering/` for architecture and release policies.
