@@ -556,3 +556,26 @@ h1 {
 .bmw-editor-collection-item { margin: 8px 0; border: 1px solid #344054; border-radius: 8px; padding: 8px; }
 .bmw-editor-collection-item summary { cursor: pointer; overflow-wrap: anywhere; color: #f2f4f7; font-size: .75rem; font-weight: 650; }
 .bmw-editor-collection-item .bmw-editor-section-actions { flex-wrap: wrap; margin: 8px 0; }
+
+
+.bmw-editor-easy-nav {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 12px 16px;
+  border-bottom: 1px solid #344054;
+  background: #182230;
+}
+.bmw-editor-easy-nav button {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 4px;
+  min-width: 150px;
+  max-width: 210px;
+  text-align: left;
+}
+.bmw-editor-easy-nav button strong { font-size: .76rem; }
+.bmw-editor-easy-nav button small { color: #98a2b3; font-size: .65rem; line-height: 1.35; white-space: normal; }
+.bmw-editor-easy-section-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
+.bmw-editor-easy-section-tabs button { font-size: .68rem; }
+.bmw-editor-inspector select { width: 100%; }
