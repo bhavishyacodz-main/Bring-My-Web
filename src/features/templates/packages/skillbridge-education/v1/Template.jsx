@@ -1,3 +1,4 @@
+"use client";
 import { CustomerPreviewLink, recoverSampleImage, sampleImageFallback } from "../template-runtime.jsx";
 import React, { useEffect, useRef, useState } from "react";
 
