@@ -1,5 +1,6 @@
 import React from "react";
-import { CustomerPreviewLink, recoverSampleImage, sampleImageFallback } from "../template-runtime.jsx";
+import { CustomerPreviewLink } from "../../../template-runtime.jsx";
+import { recoverSampleImage, sampleImageFallback } from "../../../sample-preview.js";
 
 import {resolveBioDesign,bioThemeVariables} from "./design-presets.js";
 import { whatsappLink } from "./whatsapp.js";

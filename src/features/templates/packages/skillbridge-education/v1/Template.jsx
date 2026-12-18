@@ -1,5 +1,6 @@
 "use client";
-import { CustomerPreviewLink, recoverSampleImage, sampleImageFallback } from "../template-runtime.jsx";
+import { CustomerPreviewLink } from "../../../template-runtime.jsx";
+import { recoverSampleImage, sampleImageFallback } from "../../../sample-preview.js";
 import React, { useEffect, useRef, useState } from "react";
 
 import UniversalFormSection from "./UniversalFormSection.jsx";

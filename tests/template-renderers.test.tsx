@@ -10,7 +10,7 @@ describe("migrated launch template renderers", () => {
       <TemplatePreviewRenderer templateId={template.manifest.id} document={template.defaultDocument} />
     );
     expect(html).toContain('class="bio-studio"');
-    expect(html).toContain("Your Little Shop");
+    expect(html).toContain("The Bloom Store");
     expect(html).toContain("bio-card");
     expect(html).toContain("WhatsApp not configured");
   });
