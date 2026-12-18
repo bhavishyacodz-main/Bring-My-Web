@@ -134,7 +134,9 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
         else if (fieldSchema.type === "object") item[key] = {};
         else item[key] = "";
       }
-      item.id = "item_" + (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID().replace(/-/g, "").slice(0, 24) : Date.now().toString(36) + "_" + String(next.length + 1));
+      let generatedId = "item_" + (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID().replace(/-/g, "").slice(0, 24) : selectedSection.id + "_" + String(next.length + 1));
+      while (next.some((entry) => entry && typeof entry === "object" && !Array.isArray(entry) && entry.id === generatedId)) generatedId += "_next";
+      item.id = generatedId;
       next.push(item);
     } else {
       const index = next.findIndex((item) => item && typeof item === "object" && !Array.isArray(item) && item.id === itemId);
