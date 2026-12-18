@@ -46,6 +46,12 @@ jobs:
       - name: Install exact locked dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Validate pinned Supabase CLI and local configuration
+        shell: bash
+        run: |
+          test "$(npx supabase --version)" = "3.7.0"
+          npx supabase config validate
+
       - name: Check TypeScript
         run: npm run typecheck
 

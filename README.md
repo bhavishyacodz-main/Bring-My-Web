@@ -21,6 +21,20 @@ npm run dev
 
 Open http://localhost:3000.
 
+## Local database development
+
+The Supabase project is local-first and requires Docker. The committed configuration has no hosted project reference or credentials.
+
+```bash
+npx supabase start
+npx supabase status
+# After migrations are generated and reviewed:
+npx supabase db reset
+npx supabase stop
+```
+
+Database definitions live under `supabase/schemas/`; reviewed migrations are generated under `supabase/migrations/`. Never use the Production project for local iteration or test data.
+
 ## Validation commands
 
 ```bash
