@@ -58,6 +58,9 @@ jobs:
       - name: Check lint
         run: npm run lint
 
+      - name: Run synthetic authentication flow tests
+        run: npm test
+
       - name: Audit dependency vulnerabilities
         run: npm audit --audit-level=high
 
