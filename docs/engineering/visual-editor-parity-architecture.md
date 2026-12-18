@@ -1,0 +1,92 @@
+# Visual Editor Parity Architecture — 2026-12-19
+
+## Decision
+
+The previous `black-jee/bringmyweb-backup` branch `work/unified-activation` is the functional reference for the customer-facing Site Studio and its editor. The clean-slate product must preserve the multi-mode editing experience, not replace it with a simplified template form or a Production-derived editor.
+
+Implementation target: `bhavishyacodz-main/Bring-My-Web` on `rebuild/clean-slate` only.
+
+The previous app is Vite/React. The clean-slate app is Next.js App Router. Port behavior, data contracts and tested invariants into the new architecture; do not transplant the old application shell, routing assumptions, Supabase browser initialization or deployment configuration.
+
+## Reference editor modes
+
+The unified branch has four distinct editing experiences:
+
+1. **Easy Editing** — template-specific guided controls, collections, image/crop tools, guided steps, sample content and recovery where supported.
+2. **Simple Editing** — universal schema-driven editor with inspector controls, preview selection, section controls, collection editing, validation and undo/redo.
+3. **Advanced Visual Editing** — visual canvas, section/element selection, visibility/lock state, ordering/layers/groups, layout and responsive overrides, resizing, desktop/tablet/mobile viewports and zoom.
+4. **Professional Editing** — operation-based editing contract, inspector controls, canvas selection/geometry, responsive viewport, grid/guides, bounded undo/redo history, save snapshots and explicit conflict handling.
+
+The mode-selection experience and per-template capability checks are part of the product. A mode must not be shown as available for a package until its editor manifest and renderer support the required contract. If a package cannot support a mode, explain that safely and preserve the draft.
+
+## Canonical document and template contract
+
+- Every website draft is structured JSON for a trusted, versioned template package.
+- A package has stable package ID, package version, schema version, validated default document, renderer and explicit editor capability/field manifest.
+- The renderer is trusted application code. The document is data; do not execute arbitrary customer HTML, JavaScript, import paths or component names.
+- All modes edit the same canonical document. Editor-specific UI state (open panels, selected element, zoom, current viewport, guides) must remain separate unless it represents actual responsive website content.
+- Advanced responsive layout overrides must be explicit, schema-validated and versioned. Do not serialize transient canvas selection or arbitrary DOM measurements into the website document.
+- Required template sections and package-specific invariants must be enforced by the document validator, not only hidden or disabled in the UI.
+
+## Draft lifecycle and reliability
+
+Port these contracts from the unified source:
+
+- Draft service is independent of the persistence transport adapter.
+- Load is scoped to the exact authenticated owner and selected site/draft; the result is zero or one matching record.
+- Save includes the selected site/draft identity, expected current revision, package ID/version, schema version and validated document.
+- Server persistence atomically compares the expected revision and accepts only the next consecutive revision. Stale writes surface a conflict; never blindly retry or silently overwrite another tab's work.
+- A saved receipt may advance revision but cannot change owner, site, draft or package identity.
+- Navigation/account/site changes invalidate old asynchronous loads and delayed save callbacks. A stale response must not overwrite the newly selected site.
+- Autosave is scoped to the active owner/site/draft, pauses while offline, invalid, conflicted or in a modal/preview flow, and reports honest save/recovery state.
+- Local recovery is a separate, explicitly scoped recovery copy. Never merge an old recovery snapshot over a newer server revision automatically.
+- Undo/redo must operate on validated document changes and have a bounded history. Save/restore/discard behavior must be explicit.
+- Draft edits do not require a publishing entitlement. Publishing is a separate, server-authorized lifecycle and creates an immutable published snapshot.
+
+## Image and asset contract
+
+- Image upload is an explicit asset workflow, not an arbitrary URL field.
+- Upload, read, transform/crop metadata, replacement and deletion are owner/site scoped and validated by the server.
+- Asset references in documents use stable IDs, not long-lived signed URLs. Resolve temporary read URLs at the presentation boundary.
+- Handle stale image loads, project switching, upload cancellation/uncertain outcomes, orphan cleanup and quotas without leaking another site's assets.
+- Do not begin editor image integration until the new asset authorization and lifecycle contract is reviewed and locally tested.
+
+## Next.js implementation boundaries
+
+- Server Components load authenticated workspace/site metadata through server-only services.
+- A client-side editor workspace owns canvas interaction, selection, panel state, undo/redo and optimistic local document state.
+- Server Actions or narrow Route Handlers are the only write boundary for draft creation and persistence. They call `requireUser()`, derive owner identity from the verified session, validate the package and document on the server, and use the session-bound Supabase client plus RLS.
+- Never trust a client-supplied owner ID, package definition, version, schema or entitlement result.
+- No service-role key in browser bundles or routine customer writes.
+- Keep editor mode components behind typed interfaces so Easy, Simple, Advanced and Professional modes share document, asset, save, publish and exit contracts without duplicating persistence logic.
+
+## Launch package scope
+
+The unified register identifies BioStudio and SkillBridge Education as the two launch template packages. The legacy registry contains retired packages too; retired packages are not selectable merely because their source files remain present.
+
+The new catalogue remains template-first, as already decided. It must show only reviewed/published packages with supported editing capabilities. A template preview is read-only and does not create a site.
+
+## Delivery phases
+
+1. **Template foundations:** define package types, trusted registry, schema validation, capability manifest and tests for the two launch packages. Build read-only catalogue and template preview. No customer draft writes yet.
+2. **Draft contract:** add package-version persistence and migration on the local Supabase development stack; test RLS, revision conflicts, exact-site binding, stale-load cancellation and owner isolation.
+3. **Simple/Easy editor:** implement the shared editor shell, guided and schema-driven controls, document history, scoped recovery and real local Auth/site integration.
+4. **Advanced visual editor:** port canvas selection, section/layer operations, responsive overrides, visibility/locking, resize and groups through the same canonical document validator.
+5. **Professional editor:** port the operation contract, inspector, grid/guides, geometry, bounded history and save snapshots.
+6. **Asset integration:** add secure image upload/read/crop/replacement after asset contract acceptance.
+7. **Publishing and public renderer:** separately integrate server-authorized publishing, immutable versions, public read restrictions and site-specific entitlement.
+8. **Domain and Forge:** domain engine after durable provider-neutral contracts; Forge Live Studio after site, asset, deletion, review and delivery boundaries are stable.
+
+## Explicit exclusions and guardrails
+
+- AI Assist and AI-provider integration are excluded. Do not port Assist UI, providers, prompts, AI workflows or dependencies.
+- Non-AI Connect/support is a separate optional scope and must not pull in Assist dependencies.
+- Domain branch proposals are not active registrar operations. No purchases, DNS mutations or automation activation until provider and operational contracts are separately accepted.
+- Forge branch evidence is not full mounted/live acceptance. No customer assignment or public delivery until deletion, recovery, signing and delivery gates pass.
+- No Production `main`, hosted Supabase, live payments/refunds, secrets, deployments or legacy source branches may be modified as part of these phases.
+
+## Acceptance standard
+
+The editor is not considered feature-parity complete until a real local authenticated user can choose a supported template, open each supported mode, edit and preview the same document, use responsive views, save/reopen without loss, recover safely, handle revision conflicts, upload and replace only their own assets, and publish only through the separately authorized publishing lifecycle. Include negative cross-user/site tests, keyboard/accessibility checks and mobile/desktop mounted tests.
+
+Source reference: `docs/engineering/legacy-branch-integration-audit.md` in the clean-slate repository, plus the exact legacy files listed in that audit.
