@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { MouseEvent } from "react";
 import TemplatePreviewRenderer from "./template-renderers";
 import { getTemplatePackage } from "./template-registry";
-import type { JsonValue, SiteDocument, TemplatePackage } from "./template-types";
+import type { JsonValue, SiteDocument } from "./template-types";
 import { validateTemplateDocument } from "./validate-template-document";
 
 type Mode = "easy" | "simple" | "advanced" | "professional";
@@ -12,14 +12,6 @@ type Viewport = "desktop" | "tablet" | "mobile";
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
-}
-
-function readPath(value: unknown, path: string): unknown {
-  return path.split(".").reduce<unknown>((current, key) => {
-    if (key.startsWith("@") && Array.isArray(current)) return current.find((item) => Boolean(item && typeof item === "object" && "id" in item && (item as { id?: unknown }).id === key.slice(1)));
-    if (!current || typeof current !== "object") return undefined;
-    return (current as Record<string, unknown>)[key];
-  }, value);
 }
 
 function writePath<T>(value: T, path: string, nextValue: JsonValue): T {
