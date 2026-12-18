@@ -168,7 +168,7 @@ async function main() {
     redirect: "manual",
   });
   assert.ok([307, 308].includes(afterSignOut.status), "Protected dashboard remained accessible after sign-out");
-  assert.match(afterSignOut.headers.get("location") ?? "", /\\/login/);
+  assert.match(afterSignOut.headers.get("location") ?? "", /\/login/);
 
   const signInClient = createSsrClient();
   const signedIn = await signInClient.auth.signInWithPassword({ email, password });
