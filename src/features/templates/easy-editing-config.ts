@@ -1,0 +1,38 @@
+import type { SiteDocument } from "./template-types";
+
+export interface EasyEditingGroup {
+  id: string;
+  label: string;
+  description: string;
+  sectionTypes: readonly string[];
+}
+
+const BIO_STUDIO_GROUPS: readonly EasyEditingGroup[] = [
+  { id: "profile", label: "Profile & home", description: "Your shop identity and first impression", sectionTypes: ["header", "hero", "about"] },
+  { id: "services", label: "Services", description: "Explain what your business offers", sectionTypes: ["services"] },
+  { id: "products", label: "Products", description: "Manage products, photos and prices", sectionTypes: ["products"] },
+  { id: "reviews", label: "Customer reviews", description: "Show testimonials and feedback", sectionTypes: ["testimonials"] },
+  { id: "contact", label: "Contact & footer", description: "Help customers reach your business", sectionTypes: ["contact_info", "footer"] }
+];
+
+const SKILLBRIDGE_GROUPS: readonly EasyEditingGroup[] = [
+  { id: "academy", label: "Academy identity", description: "Set your academy name and introduction", sectionTypes: ["header", "hero", "about"] },
+  { id: "courses", label: "Courses & fees", description: "Manage programmes, descriptions and fee details", sectionTypes: ["services"] },
+  { id: "faculty", label: "Faculty", description: "Introduce teachers and mentors", sectionTypes: ["portfolio"] },
+  { id: "admissions", label: "Admission enquiries", description: "Configure the public enquiry form", sectionTypes: ["enquiry_form"] },
+  { id: "contact", label: "Contact details", description: "Set admissions contact information", sectionTypes: ["contact_info", "footer"] }
+];
+
+export function getEasyEditingGroups(templateId: string, document: SiteDocument): EasyEditingGroup[] {
+  const source = templateId === "tpl_biostudio_v1"
+    ? BIO_STUDIO_GROUPS
+    : templateId === "tpl_skillbridge_education_v1"
+      ? SKILLBRIDGE_GROUPS
+      : document.sections.map((section) => ({
+          id: section.type,
+          label: section.type.replace(/[_-]/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()),
+          description: "Edit this part of your website",
+          sectionTypes: [section.type]
+        }));
+  return source.filter((group) => group.sectionTypes.some((type) => document.sections.some((section) => section.type === type)));
+}
