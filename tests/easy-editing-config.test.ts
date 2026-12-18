@@ -7,7 +7,7 @@ describe("template-specific Easy Editing navigation", () => {
     const template = getTemplatePackage("bio-studio");
     expect(template).toBeDefined();
     const groups = getEasyEditingGroups(template!.manifest.id, template!.defaultDocument);
-    expect(groups.map((group) => group.id)).toEqual(["profile", "services", "products", "reviews", "contact"]);
+    expect(groups.map((group) => group.id)).toEqual(["design", "colours", "profile", "services", "products", "reviews", "contact"]);
     expect(groups.find((group) => group.id === "products")?.sectionTypes).toContain("products");
   });
 
@@ -15,7 +15,7 @@ describe("template-specific Easy Editing navigation", () => {
     const template = getTemplatePackage("skillbridge-education");
     expect(template).toBeDefined();
     const groups = getEasyEditingGroups(template!.manifest.id, template!.defaultDocument);
-    expect(groups.map((group) => group.id)).toEqual(["academy", "courses", "faculty", "admissions", "contact"]);
+    expect(groups.map((group) => group.id)).toEqual(["design", "colours", "academy", "courses", "faculty", "admissions", "contact"]);
     expect(groups.find((group) => group.id === "admissions")?.sectionTypes).toEqual(["enquiry_form"]);
   });
 
