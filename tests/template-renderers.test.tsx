@@ -12,7 +12,7 @@ describe("migrated launch template renderers", () => {
     expect(html).toContain('class="bio-studio"');
     expect(html).toContain("Your Little Shop");
     expect(html).toContain("bio-card");
-    expect(html).toContain("Message on WhatsApp");
+    expect(html).toContain("WhatsApp not configured");
   });
 
   it("renders the original SkillBridge education sections and responsive visual root", () => {
