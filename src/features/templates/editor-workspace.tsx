@@ -68,6 +68,9 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
     const value = selectedSection?.props[key];
     return schema.type && ["string", "number", "integer", "boolean"].includes(schema.type) && isEditablePrimitive(value);
   });
+  const collections = Object.entries(selectedDefinition?.propsSchema.properties ?? {}).filter(([key, schema]) =>
+    schema.type === "array" && schema.items?.type === "object" && Boolean(schema.items.properties?.id) && Array.isArray(selectedSection?.props[key])
+  );
   const viewportWidth = viewport === "mobile" ? "390px" : viewport === "tablet" ? "820px" : "100%";
 
   if (!template) return <main className="editor-error"><h1>Template unavailable</h1><p>This template is not registered in the trusted package registry.</p></main>;
@@ -88,6 +91,49 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
     if (!selectedSection) return;
     const sectionPath = "sections." + document.sections.findIndex((section) => section.id === selectedSection.id) + "." + path;
     commit(writePath(document, sectionPath, value), "Unsaved local change");
+  };
+
+  const updateCollectionField = (collectionKey: string, itemId: string, fieldKey: string, value: JsonValue) => {
+    updateField("props." + collectionKey + ".@" + itemId + "." + fieldKey, value);
+  };
+
+  const changeCollection = (collectionKey: string, operation: "add" | "remove" | "up" | "down", itemId?: string) => {
+    if (!selectedSection || !selectedDefinition) return;
+    const schema = selectedDefinition.propsSchema.properties?.[collectionKey];
+    const current = selectedSection.props[collectionKey];
+    if (schema?.type !== "array" || schema.items?.type !== "object" || !Array.isArray(current)) return;
+    const maxItems = typeof schema.maxItems === "number" ? schema.maxItems : 20;
+    const minItems = typeof schema.minItems === "number" ? schema.minItems : 0;
+    const next = current.slice();
+    if (operation === "add") {
+      if (next.length >= maxItems) { setNotice("This list has reached its " + maxItems + "-item limit."); return; }
+      const properties = schema.items.properties ?? {};
+      const item: Record<string, JsonValue> = {};
+      for (const [key, fieldSchema] of Object.entries(properties)) {
+        if (key === "id") continue;
+        if (fieldSchema.default !== undefined) item[key] = fieldSchema.default as JsonValue;
+        else if (fieldSchema.type === "boolean") item[key] = false;
+        else if (fieldSchema.type === "number" || fieldSchema.type === "integer") item[key] = 0;
+        else if (fieldSchema.type === "array") item[key] = [];
+        else if (fieldSchema.type === "object") item[key] = {};
+        else item[key] = "";
+      }
+      item.id = "item_" + (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID().replace(/-/g, "").slice(0, 24) : Date.now().toString(36) + "_" + String(next.length + 1));
+      next.push(item);
+    } else {
+      const index = next.findIndex((item) => item && typeof item === "object" && !Array.isArray(item) && item.id === itemId);
+      if (index < 0) return;
+      if (operation === "remove") {
+        if (next.length <= minItems) { setNotice("This list must contain at least " + minItems + " items."); return; }
+        next.splice(index, 1);
+      } else {
+        const target = index + (operation === "up" ? -1 : 1);
+        if (target < 0 || target >= next.length) return;
+        [next[index], next[target]] = [next[target], next[index]];
+      }
+    }
+    const sections = document.sections.map((section) => section.id === selectedSection.id ? { ...section, props: { ...section.props, [collectionKey]: next } } : section);
+    commit({ ...document, sections }, operation === "add" ? "List item added locally" : operation === "remove" ? "List item removed locally" : "List order changed locally");
   };
 
   const moveSection = (index: number, direction: -1 | 1) => {
@@ -230,9 +276,45 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
                   <input id={fieldId} type={schema.type === "number" || schema.type === "integer" ? "number" : "text"} value={String(value)} onChange={(event) => updateField(path, schema.type === "number" || schema.type === "integer" ? Number(event.target.value) : event.target.value)} />}
               </label>;
             })}
+
+            {collections.map(([collectionKey, schema]) => {
+              const items = selectedSection.props[collectionKey] as JsonValue[];
+              const properties = schema.items?.properties ?? {};
+              const editable = Object.entries(properties).filter(([key, fieldSchema]) => key !== "id" && ["string", "number", "integer", "boolean"].includes(fieldSchema.type ?? ""));
+              return <section className="bmw-editor-collection" key={collectionKey}>
+                <div className="bmw-editor-collection-heading"><strong>{labelFor(collectionKey)}</strong><button type="button" onClick={() => changeCollection(collectionKey, "add")} disabled={items.length >= (schema.maxItems ?? 20)}>Add item</button></div>
+                <p className="bmw-editor-collection-count">{items.length} / {schema.maxItems ?? 20} items</p>
+                {items.map((item, index) => {
+                  if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+                  const record = item as Record<string, JsonValue>;
+                  const itemId = String(record.id ?? index);
+                  const titleKey = ["title", "name", "label", "question", "quote", "heading", "value"].find((key) => typeof record[key] === "string");
+                  const title = titleKey ? String(record[titleKey]) : "Item " + (index + 1);
+                  return <details className="bmw-editor-collection-item" key={itemId}>
+                    <summary>{title || "Untitled item"}</summary>
+                    <div className="bmw-editor-section-actions">
+                      <button type="button" disabled={index === 0} onClick={() => changeCollection(collectionKey, "up", itemId)}>Move up</button>
+                      <button type="button" disabled={index === items.length - 1} onClick={() => changeCollection(collectionKey, "down", itemId)}>Move down</button>
+                      <button type="button" disabled={items.length <= (schema.minItems ?? 0)} onClick={() => changeCollection(collectionKey, "remove", itemId)}>Remove</button>
+                    </div>
+                    {editable.map(([fieldKey, fieldSchema]) => {
+                      const value = record[fieldKey];
+                      const id = "bmw-collection-" + collectionKey + "-" + itemId + "-" + fieldKey;
+                      if (!isEditablePrimitive(value)) return null;
+                      return <label className="bmw-editor-field" key={fieldKey} htmlFor={id}>
+                        <span>{labelFor(fieldKey)}</span>
+                        {fieldSchema.type === "boolean" ? <input id={id} type="checkbox" checked={Boolean(value)} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, event.target.checked)} /> :
+                          typeof value === "string" && (value.length > 120 || /description|body|quote|answer|caption/i.test(fieldKey)) ? <textarea id={id} rows={3} value={value} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, event.target.value)} /> :
+                          <input id={id} type={fieldSchema.type === "number" || fieldSchema.type === "integer" ? "number" : "text"} value={String(value)} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, fieldSchema.type === "number" || fieldSchema.type === "integer" ? Number(event.target.value) : event.target.value)} />}
+                      </label>;
+                    })}
+                  </details>;
+                })}
+              </section>;
+            })}
             {selectedPath ? <p className="bmw-editor-selected-path">Selected canvas field: {selectedPath}</p> : null}
           </> : <p>Select a section to begin.</p>}
-          <p className="bmw-editor-inspector-note">Image uploads, full collection editing, responsive style overrides and persistence are not connected in this first editor slice.</p>
+          <p className="bmw-editor-inspector-note">Collection content and ordering are now editable. Image tools, template-specific guided workflows, responsive style overrides and persistence remain pending.</p>
         </aside>
       </div>
     </main>
