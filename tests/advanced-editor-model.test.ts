@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { getTemplatePackage } from "@/features/templates/template-registry";
+import { ensureAdvancedEditorState, resolveResponsiveSectionStyle, updateAdvancedSectionState, updateElementLayout, updateResponsiveSectionStyle } from "@/features/templates/advanced-editor-model";
+import { cloneTemplateDefaultDocument } from "@/features/templates/validate-template-document";
+
+describe("advanced editor document model", () => {
+  const createDocument = () => {
+    const template = getTemplatePackage("bio-studio")!;
+    return cloneTemplateDefaultDocument(template);
+  };
+
+  it("initializes section state without changing template content", () => {
+    const document = createDocument();
+    const next = ensureAdvancedEditorState(document);
+    expect(next.metadata.advancedEditor).toBeDefined();
+    expect(next.sections).toEqual(document.sections);
+    expect(next.metadata).not.toBe(document.metadata);
+  });
+
+  it("stores independent responsive section styles by viewport", () => {
+    const document = createDocument();
+    const sectionId = document.sections[0].id;
+    const next = updateResponsiveSectionStyle(document, sectionId, "mobile", { padding: 24, columns: 1, align: "center" });
+    expect(resolveResponsiveSectionStyle(next, sectionId, "mobile")).toEqual({ padding: 24, columns: 1, align: "center" });
+    expect(resolveResponsiveSectionStyle(next, sectionId, "desktop")).toEqual({});
+    expect(document.metadata.advancedEditor).toBeUndefined();
+  });
+
+  it("rejects unsafe and out-of-range responsive style values", () => {
+    const document = createDocument();
+    const sectionId = document.sections[0].id;
+    expect(() => updateResponsiveSectionStyle(document, sectionId, "mobile", { width: "url(https://example.test)" })).toThrow();
+    expect(() => updateResponsiveSectionStyle(document, sectionId, "tablet", { columns: 9 })).toThrow();
+    expect(() => updateResponsiveSectionStyle(document, sectionId, "desktop", { padding: -1 })).toThrow();
+  });
+
+  it("stores bounded element layout per viewport", () => {
+    const document = createDocument();
+    const sectionId = document.sections[0].id;
+    const next = updateElementLayout(document, sectionId, "props.title", { x: 24, y: 18, width: 480 }, "mobile");
+    const state = (next.metadata.advancedEditor as Record<string, unknown>).elements as Record<string, Record<string, unknown>>;
+    const responsive = state[sectionId].responsiveElementLayouts as Record<string, Record<string, unknown>>;
+    expect(responsive.mobile?.["props.title"]).toEqual({ x: 24, y: 18, width: 480 });
+    expect(() => updateElementLayout(document, sectionId, "props.title", { width: 12 })).toThrow();
+    expect(() => updateElementLayout(document, sectionId, "props.__proto__.x", { x: 0 })).toThrow();
+  });
+
+  it("tracks advanced section visibility and lock state", () => {
+    const document = createDocument();
+    const sectionId = document.sections[0].id;
+    const next = updateAdvancedSectionState(document, sectionId, { visible: false, locked: true });
+    const state = (next.metadata.advancedEditor as Record<string, unknown>).elements as Record<string, Record<string, unknown>>;
+    expect(state[sectionId]).toMatchObject({ visible: false, locked: true });
+  });
+});
