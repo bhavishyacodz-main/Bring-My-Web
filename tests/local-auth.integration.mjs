@@ -79,7 +79,7 @@ function extractConfirmationUrl(message) {
     .filter((value) => typeof value === "string");
   const candidates = [];
   for (const source of sources) {
-    for (const match of source.matchAll(/https?:\\/\\/[^\\s"'<>]+/g)) {
+    for (const match of source.matchAll(/https?:\/\/[^\s"'<>]+/g)) {
       candidates.push(match[0].replaceAll("&amp;", "&").replace(/[),.]+$/, ""));
     }
   }
