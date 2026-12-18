@@ -93,6 +93,17 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
 
   const updateField = (path: string, value: JsonValue) => {
     if (!selectedSection) return;
+    if (selectedSection.type === "enquiry_form") {
+      if (["props.nameRequired", "props.messageRequired"].includes(path)) return;
+      if (path === "props.showEmail" && value === false && selectedSection.props.showPhone !== true) {
+        setNotice("Keep email or phone enabled so families can receive an admissions response.");
+        return;
+      }
+      if (path === "props.showPhone" && value === false && selectedSection.props.showEmail !== true) {
+        setNotice("Keep email or phone enabled so families can receive an admissions response.");
+        return;
+      }
+    }
     const sectionPath = "sections." + document.sections.findIndex((section) => section.id === selectedSection.id) + "." + path;
     commit(writePath(document, sectionPath, value), "Unsaved local change");
   };
