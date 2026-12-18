@@ -24,11 +24,21 @@ Start with a modular monolith. One deployable application keeps the initial oper
 - `src/components`: shared presentation components.
 - `src/server`: server-only application orchestration and integration entry points.
 - `src/lib`: small shared infrastructure helpers.
-- `docs`: durable engineering decisions, policies, and daily reports.
 
 ## Dependency policy
 
 Add dependencies only when a concrete requirement exists. Prefer platform/framework capabilities where sufficient. Every new runtime dependency should have a clear owner, purpose, maintenance posture, and security review. Commit the npm lockfile and use `npm ci` for repeatable installs.
+
+## Supabase SSR boundary
+
+- Use the official `@supabase/ssr` package with `@supabase/supabase-js`; do not use the deprecated Auth Helpers packages.
+- Browser clients are created only for browser code. Server clients are created per request and are never stored in module-global state.
+- Only the project URL and publishable key are exposed to browser code. Service-role/secret keys are not part of the web application configuration.
+- `proxy.ts` refreshes cookie-backed sessions with `auth.getClaims()` and propagates refreshed cookies to the request and response.
+- Proxy refresh is not an authorization boundary. Protected Server Components, Server Actions, and Route Handlers independently call `auth.getUser()` before user-specific operations.
+- Server Component cookie writes are best-effort because the rendering context may be read-only; the Proxy handles refresh persistence.
+- Auth callback routes exchange one-time PKCE codes on the server. Redirect destinations are restricted to local absolute paths to prevent open redirects.
+- Missing or malformed public environment configuration fails with an explicit configuration error. No hosted project values or secrets are committed.
 
 ## Server/client boundary
 
@@ -40,7 +50,7 @@ Add dependencies only when a concrete requirement exists. Prefer platform/framew
 
 ## Data and external services
 
-No Supabase client, database schema, payment provider, authentication provider, storage, or deployment integration is included in this initial scaffold. Add each only after its requirements, access model, and verification strategy are defined.
+The initial database contains only the profiles/sites slice and the minimal Auth-user profile trigger. Payment, storage, and deployment integrations remain separate milestones with their own access models and verification strategies.
 
 ## Rendering and caching
 
@@ -48,4 +58,4 @@ Public pages may use static or server rendering as appropriate. Personalized, au
 
 ## Verification
 
-GitHub Actions workflow `.github/workflows/verify.yml` generates/updates the npm lockfile using the pinned Node/npm toolchain, commits only the lockfile to `rebuild/clean-slate`, then runs `npm ci`, typecheck, lint, a high-severity npm audit, and the production build. The lockfile and checks are considered verified only when the workflow run completes successfully.
+GitHub Actions workflow `.github/workflows/verify.yml` generates/updates the npm lockfile using the pinned Node/npm toolchain, commits only that file to `rebuild/clean-slate`, then runs `npm ci`, typecheck, lint, a high-severity npm audit, and the production build. The lockfile and checks are considered verified only when the workflow run completes successfully.
