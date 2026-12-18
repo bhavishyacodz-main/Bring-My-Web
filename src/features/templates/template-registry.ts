@@ -40,7 +40,8 @@ const skillManifest: TemplatePackageManifest = {
   category: "education",
   tags: ["education", "coaching", "courses", "tutoring", "admissions"],
   useCases: ["Coaching institute", "Private tutor", "Training centre", "Education academy"],
-  publicationStatus: "published",
+  sourceStatus: "active",
+  publicationStatus: "unpublished",
   editorModes: ["easy", "simple", "advanced", "professional"],
   modeReadiness: { easy: "schema-backed", simple: "schema-backed", advanced: "planned", professional: "limited" },
   source: {
