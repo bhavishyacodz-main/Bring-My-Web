@@ -77,6 +77,24 @@ The new catalogue remains template-first, as already decided. It must show only 
 7. **Publishing and public renderer:** separately integrate server-authorized publishing, immutable versions, public read restrictions and site-specific entitlement.
 8. **Domain and Forge:** domain engine after durable provider-neutral contracts; Forge Live Studio after site, asset, deletion, review and delivery boundaries are stable.
 
+
+## First implementation slice — development editor workspace
+
+The development-only template preview route now mounts a local editor shell against an in-memory clone of the trusted template default document. It uses the actual migrated BioStudio or SkillBridge renderer, not a separate mock preview.
+
+Implemented in this slice:
+- shared editor chrome and readiness-gated mode selector;
+- schema-backed primitive inspector fields for the selected section;
+- canvas marker and section-list selection;
+- optional section add/remove, section visibility, and section reorder;
+- bounded local undo/redo history;
+- desktop/tablet/mobile preview widths;
+- full document validation before applying each change.
+
+This is intentionally not a feature-parity claim. Easy and Simple currently share the initial schema-backed inspector; template-specific guided flows still need migration. Advanced Visual and Professional modes remain disabled until their responsive layout, selection/geometry, layers/groups, operation contract and save/conflict behavior are implemented. Collection editing, image tools, autosave, recovery, persistence, site binding, revision conflicts and publishing are not connected. Changes are discarded when the development preview session ends. No database writes occur.
+
+The initial editor slice was committed after workflow `50411419845` started. That run's verify job passed, but its local-auth job remained in progress at disposable Supabase startup when last checked. No workflow run was returned for the subsequent editor commits; a fresh full CI run and mounted browser tests are still required before this slice is considered verified.
+
 ## Explicit exclusions and guardrails
 
 - AI Assist and AI-provider integration are excluded. Do not port Assist UI, providers, prompts, AI workflows or dependencies.
