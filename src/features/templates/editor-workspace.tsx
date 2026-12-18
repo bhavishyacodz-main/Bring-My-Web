@@ -6,6 +6,7 @@ import TemplatePreviewRenderer from "./template-renderers";
 import { getTemplatePackage } from "./template-registry";
 import type { JsonValue, SiteDocument } from "./template-types";
 import { validateTemplateDocument } from "./validate-template-document";
+import { getEasyEditingGroups } from "./easy-editing-config";
 
 type Mode = "easy" | "simple" | "advanced" | "professional";
 type Viewport = "desktop" | "tablet" | "mobile";
@@ -55,6 +56,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
   const [history, setHistory] = useState<SiteDocument[]>([]);
   const [future, setFuture] = useState<SiteDocument[]>([]);
   const [mode, setMode] = useState<Mode>("simple");
+  const [easyGroupId, setEasyGroupId] = useState("");
   const [viewport, setViewport] = useState<Viewport>("desktop");
   const [selectedSectionId, setSelectedSectionId] = useState(initialDocument.sections[0]?.id ?? "");
   const [selectedPath, setSelectedPath] = useState("");
@@ -64,6 +66,8 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
   const validation = useMemo(() => template ? validateTemplateDocument(document, template) : { valid: false, issues: [{ path: "$", message: "Template not found" }] }, [document, template]);
   const selectedSection = document.sections.find((section) => section.id === selectedSectionId) ?? document.sections[0];
   const selectedDefinition = template?.schema.sections.find((section) => section.type === selectedSection?.type);
+  const easyGroups = getEasyEditingGroups(templateId, document);
+  const activeEasyGroup = easyGroups.find((group) => group.id === easyGroupId) ?? easyGroups.find((group) => group.sectionTypes.includes(selectedSection?.type ?? "")) ?? easyGroups[0];
   const fields = Object.entries(selectedDefinition?.propsSchema.properties ?? {}).filter(([key, schema]) => {
     const value = selectedSection?.props[key];
     return schema.type && ["string", "number", "integer", "boolean"].includes(schema.type) && isEditablePrimitive(value);
@@ -224,6 +228,13 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
         })}
       </nav>
       <div className="bmw-editor-notice" role="status">{notice}</div>
+      {mode === "easy" ? <nav className="bmw-editor-easy-nav" aria-label={template.manifest.id === "tpl_biostudio_v1" ? "Storefront editing areas" : "Website editing areas"}>
+        {easyGroups.map((group) => <button key={group.id} type="button" className={activeEasyGroup?.id === group.id ? "active" : ""} aria-pressed={activeEasyGroup?.id === group.id} onClick={() => {
+          setEasyGroupId(group.id);
+          const nextSection = document.sections.find((section) => group.sectionTypes.includes(section.type));
+          if (nextSection) { setSelectedSectionId(nextSection.id); setSelectedPath(""); }
+        }}><strong>{group.label}</strong><small>{group.description}</small></button>)}
+      </nav> : null}
       <div className="bmw-editor-layout">
         <aside className="bmw-editor-sidebar">
           <div className="bmw-editor-sidebar-heading"><h2>Sections</h2><button type="button" onClick={() => setShowSections((value) => !value)}>{showSections ? "Hide" : "Show"}</button></div>
@@ -271,9 +282,10 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
               if (!isEditablePrimitive(value)) return null;
               return <label className="bmw-editor-field" key={key} htmlFor={fieldId}>
                 <span>{labelFor(key)}</span>
-                {schema.type === "boolean" ? <input id={fieldId} type="checkbox" checked={Boolean(value)} onChange={(event) => updateField(path, event.target.checked)} /> :
-                  typeof value === "string" && value.length > 100 ? <textarea id={fieldId} rows={4} value={value} onChange={(event) => updateField(path, event.target.value)} /> :
-                  <input id={fieldId} type={schema.type === "number" || schema.type === "integer" ? "number" : "text"} value={String(value)} onChange={(event) => updateField(path, schema.type === "number" || schema.type === "integer" ? Number(event.target.value) : event.target.value)} />}
+                {schema.type === "boolean" ? <input id={fieldId} type="checkbox" checked={Boolean(value)} disabled={selectedSection.type === "enquiry_form" && ["nameRequired", "messageRequired"].includes(key)} onChange={(event) => updateField(path, event.target.checked)} /> :
+                  schema.enum ? <select id={fieldId} value={String(value)} onChange={(event) => updateField(path, event.target.value)}>{schema.enum.map((option) => <option key={String(option)} value={String(option)}>{labelFor(String(option))}</option>)}</select> :
+                  typeof value === "string" && (value.length > 100 || (schema.maxLength ?? 0) >= 240) ? <textarea id={fieldId} rows={4} maxLength={schema.maxLength} value={value} onChange={(event) => updateField(path, event.target.value)} /> :
+                  <input id={fieldId} type={schema.type === "number" || schema.type === "integer" ? "number" : "text"} maxLength={schema.maxLength} value={String(value)} onChange={(event) => updateField(path, schema.type === "number" || schema.type === "integer" ? Number(event.target.value) : event.target.value)} />}
               </label>;
             })}
 
@@ -314,7 +326,8 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
             })}
             {selectedPath ? <p className="bmw-editor-selected-path">Selected canvas field: {selectedPath}</p> : null}
           </> : <p>Select a section to begin.</p>}
-          <p className="bmw-editor-inspector-note">Collection content and ordering are now editable. Image tools, template-specific guided workflows, responsive style overrides and persistence remain pending.</p>
+          {selectedSection?.type === "enquiry_form" ? <p className="bmw-editor-help">Name and message remain required fields for a usable admission enquiry. You can choose whether email and phone are shown; at least one contact method must stay enabled.</p> : null}
+          <p className="bmw-editor-inspector-note">Template-specific Easy Editing navigation and schema-backed Simple Editing share this one workspace. Image tools, full design preset application, responsive canvas tools and draft persistence remain pending.</p>
         </aside>
       </div>
     </main>
