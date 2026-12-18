@@ -28,12 +28,10 @@ The current `public.sites` table is the persistence boundary:
 
 The workspace read path uses only the public Supabase client under the user's cookie-backed session. It does not use a service-role key or bypass RLS.
 
-## Explicitly deferred product decisions
+## Site creation product decision
 
-Site creation is the next vertical slice. Before implementing its user experience, decide whether first-time creation should:
-- create a minimal blank draft immediately, or
-- ask the user to choose from a template catalogue first.
+The user selected **template catalogue first**. Site creation must require an explicit selection from published templates; there is no blank-draft shortcut or inferred default. The initial schema's `starter` identifier in synthetic database tests remains a fixture, not approval of a customer-facing template.
 
-The initial schema's `starter` identifier in synthetic database tests is a fixture, not approval of a customer-facing default template. Do not treat it as a product decision.
+The architecture and staged implementation plan are documented in [Template-First Site Creation Architecture](template-first-site-creation.md). The next work is to define and validate the catalogue contract and initial template content/preview before adding any site-creation write path. The current workspace remains read-only.
 
 Editing, media uploads, domains, publishing, plan limits, and deletion remain separate workflows with their own invariants and verification.
