@@ -1,0 +1,202 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { createServerClient } from "@supabase/ssr";
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const appUrl = process.env.APP_URL ?? "http://localhost:3000";
+const mailpitUrl = process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
+assert.ok(supabaseUrl?.startsWith("http://127.0.0.1:"), "Auth tests must target loopback Supabase only");
+assert.ok(publishableKey?.startsWith("sb_publishable_"), "Expected local publishable key");
+assert.equal(new URL(appUrl).hostname, "localhost", "App origin must remain local");
+
+const cookieJar = new Map();
+const cookieAdapter = {
+  getAll() {
+    return [...cookieJar.entries()].map(([name, value]) => ({ name, value }));
+  },
+  setAll(cookies) {
+    for (const cookie of cookies) {
+      if (cookie.options?.maxAge === 0) cookieJar.delete(cookie.name);
+      else cookieJar.set(cookie.name, cookie.value);
+    }
+  },
+};
+
+function createSsrClient() {
+  return createServerClient(supabaseUrl, publishableKey, {
+    cookies: cookieAdapter,
+    auth: { autoRefreshToken: false, detectSessionInUrl: false, persistSession: true },
+  });
+}
+
+function cookieHeader() {
+  return [...cookieJar.entries()].map(([name, value]) => `${name}=${value}`).join("; ");
+}
+
+function absorbResponseCookies(response) {
+  for (const raw of response.headers.getSetCookie()) {
+    const first = raw.split(";")[0];
+    const separator = first.indexOf("=");
+    if (separator < 1) continue;
+    const name = first.slice(0, separator);
+    const value = first.slice(separator + 1);
+    if (/Max-Age=0/i.test(raw) || /Expires=Thu, 01 Jan 1970/i.test(raw)) cookieJar.delete(name);
+    else cookieJar.set(name, value);
+  }
+}
+
+async function waitForMail(email) {
+  const mailbox = email.split("@")[0];
+  const deadline = Date.now() + 45_000;
+  let lastError = "no message";
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(`${mailpitUrl}/api/v1/messages?limit=50`);
+      assert.ok(response.ok, `Mailpit API returned ${response.status}`);
+      const payload = await response.json();
+      const messages = payload.messages ?? payload.Messages ?? [];
+      const match = messages.find((message) =>
+        JSON.stringify(message.To ?? message.to ?? []).toLowerCase().includes(email.toLowerCase()) ||
+        JSON.stringify(message).toLowerCase().includes(email.toLowerCase())
+      );
+      if (match) {
+        const id = match.ID ?? match.id;
+        const detailResponse = await fetch(`${mailpitUrl}/api/v1/message/${encodeURIComponent(id)}`);
+        assert.ok(detailResponse.ok, "Could not read synthetic confirmation email from local Mailpit");
+        return detailResponse.json();
+      }
+      lastError = `message not yet visible; total=${payload.total ?? "unknown"}`;
+    } catch (error) {
+      lastError = String(error);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error(`Timed out waiting for local confirmation email: ${lastError}`);
+}
+
+function extractConfirmationUrl(message) {
+  const sources = [message.Text, message.HTML, message.text, message.html, JSON.stringify(message)]
+    .filter((value) => typeof value === "string");
+  const candidates = [];
+  for (const source of sources) {
+    for (const match of source.matchAll(/https?:\\/\\/[^\\s"'<>]+/g)) {
+      candidates.push(match[0].replaceAll("&amp;", "&").replace(/[),.]+$/, ""));
+    }
+  }
+  const candidate = candidates.find((value) => {
+    try {
+      const url = new URL(value);
+      return url.pathname.includes("/auth/v1/verify") && url.searchParams.has("token");
+    } catch {
+      return false;
+    }
+  });
+  assert.ok(candidate, "Confirmation email did not contain a local Auth verification link");
+  const url = new URL(candidate);
+  assert.equal(url.origin, new URL(supabaseUrl).origin, "Confirmation link escaped local Supabase");
+  return url;
+}
+
+async function waitForApp() {
+  const deadline = Date.now() + 45_000;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(`${appUrl}/login`, { redirect: "manual" });
+      if (response.status < 500) return;
+    } catch {}
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error("Next.js application did not become ready");
+}
+
+async function main() {
+  await waitForApp();
+  const email = `auth-${randomUUID()}@example.test`;
+  const password = "Synthetic-local-auth-2026!";
+  const client = createSsrClient();
+
+  const signup = await client.auth.signUp({
+    email,
+    password,
+    options: { emailRedirectTo: `${appUrl}/auth/callback?next=%2Fdashboard` },
+  });
+  assert.ifError(signup.error);
+  assert.equal(signup.data.session, null, "Confirmation-enabled signup must not create a session yet");
+  assert.ok(signup.data.user?.id, "GoTrue did not create the synthetic user");
+  assert.ok(cookieJar.size > 0, "PKCE signup did not persist its verifier cookie");
+
+  const emailMessage = await waitForMail(email);
+  const confirmationUrl = extractConfirmationUrl(emailMessage);
+  const verification = await fetch(confirmationUrl, { redirect: "manual" });
+  assert.ok([302, 303, 307, 308].includes(verification.status), `Unexpected verify status ${verification.status}`);
+  const callbackLocation = verification.headers.get("location");
+  assert.ok(callbackLocation, "Auth verification did not redirect to the application callback");
+  const callbackUrl = new URL(callbackLocation, appUrl);
+  assert.equal(callbackUrl.origin, new URL(appUrl).origin, "Auth verification redirected outside local app");
+  assert.equal(callbackUrl.pathname, "/auth/callback", "Email did not return to the PKCE callback");
+  assert.ok(callbackUrl.searchParams.has("code"), "Email confirmation did not return a PKCE code");
+
+  const callbackResponse = await fetch(callbackUrl, {
+    headers: { cookie: cookieHeader() },
+    redirect: "manual",
+  });
+  absorbResponseCookies(callbackResponse);
+  assert.equal(callbackResponse.status, 307, "Application PKCE callback did not redirect");
+  assert.equal(callbackResponse.headers.get("location"), `${appUrl}/dashboard`);
+  assert.ok([...cookieJar.keys()].some((name) => name.includes("auth-token")), "Callback did not persist the authenticated session cookies");
+
+  const verifiedClient = createSsrClient();
+  const currentUser = await verifiedClient.auth.getUser();
+  assert.ifError(currentUser.error);
+  assert.equal(currentUser.data.user.id, signup.data.user.id, "Cookie-backed session identifies the wrong user");
+
+  const dashboard = await fetch(`${appUrl}/dashboard`, {
+    headers: { cookie: cookieHeader() },
+    redirect: "manual",
+  });
+  absorbResponseCookies(dashboard);
+  assert.equal(dashboard.status, 200, "Authenticated cookie did not unlock the protected dashboard");
+  assert.match(await dashboard.text(), /Workspace ready/);
+
+  const signOut = await verifiedClient.auth.signOut();
+  assert.ifError(signOut.error);
+  for (const [name, value] of cookieJar) {
+    if (name.includes("auth-token")) cookieJar.delete(name);
+  }
+  const afterSignOut = await fetch(`${appUrl}/dashboard`, {
+    headers: { cookie: cookieHeader() },
+    redirect: "manual",
+  });
+  assert.ok([307, 308].includes(afterSignOut.status), "Protected dashboard remained accessible after sign-out");
+  assert.match(afterSignOut.headers.get("location") ?? "", /\\/login/);
+
+  const signInClient = createSsrClient();
+  const signedIn = await signInClient.auth.signInWithPassword({ email, password });
+  assert.ifError(signedIn.error);
+  assert.equal(signedIn.data.user.id, signup.data.user.id);
+  const signInUser = await signInClient.auth.getUser();
+  assert.ifError(signInUser.error);
+  assert.equal(signInUser.data.user.id, signup.data.user.id, "Sign-in session did not persist in SSR cookies");
+  const signedInDashboard = await fetch(`${appUrl}/dashboard`, {
+    headers: { cookie: cookieHeader() },
+    redirect: "manual",
+  });
+  assert.equal(signedInDashboard.status, 200, "Password sign-in did not unlock protected dashboard");
+
+  const finalSignOut = await signInClient.auth.signOut();
+  assert.ifError(finalSignOut.error);
+
+  console.log("PASS: local GoTrue signup created an unconfirmed synthetic user");
+  console.log("PASS: confirmation email was captured by local Mailpit; no email left the local stack");
+  console.log("PASS: email verification returned a PKCE code and the application callback exchanged it");
+  console.log("PASS: SSR verifier/session cookies persisted and auth.getUser verified the synthetic identity");
+  console.log("PASS: protected dashboard allowed the session and rejected it after sign-out");
+  console.log("PASS: password sign-in persisted a cookie-backed session and unlocked the dashboard");
+  console.log("Synthetic user ID:", signup.data.user.id);
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
