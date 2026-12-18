@@ -47,7 +47,6 @@ function absorbResponseCookies(response) {
 }
 
 async function waitForMail(email) {
-  const mailbox = email.split("@")[0];
   const deadline = Date.now() + 45_000;
   let lastError = "no message";
   while (Date.now() < deadline) {
