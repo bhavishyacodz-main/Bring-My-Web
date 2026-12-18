@@ -11,5 +11,7 @@ BEGIN
 END;
 $$;
 
--- Trigger functions are invoked by their owning triggers; API roles must not call this directly.
-REVOKE EXECUTE ON FUNCTION public.set_updated_at() FROM PUBLIC, anon, authenticated;
+-- Trigger functions cannot be invoked as ordinary RPC functions. Grant execution
+-- only to roles that can update the protected application tables.
+REVOKE EXECUTE ON FUNCTION public.set_updated_at() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.set_updated_at() TO authenticated, service_role;

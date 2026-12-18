@@ -1,0 +1,89 @@
+name: Verify local database
+
+on:
+  push:
+    branches:
+      - rebuild/clean-slate
+    paths:
+      - "supabase/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/database-verify.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bringmyweb-database-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  database:
+    if: github.ref == 'refs/heads/rebuild/clean-slate'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Check out development branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: rebuild/clean-slate
+
+      - name: Set up Node.js and npm
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Install exact locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Validate pinned CLI and local configuration
+        shell: bash
+        run: |
+          test "$(npx supabase --version)" = "3.7.0"
+          npx supabase config validate
+
+      - name: Start isolated local Supabase stack
+        run: npx supabase start
+
+      - name: Generate migration from declarative schema without applying
+        run: npx supabase db schema declarative sync --no-apply --fail-on-destructive --strict-coverage --name initial_profiles_sites
+
+      - name: Inspect generated migration
+        shell: bash
+        run: |
+          shopt -s nullglob
+          migrations=(supabase/migrations/*.sql)
+          test "${#migrations[@]}" -ge 1
+          for migration in "${migrations[@]}"; do
+            test -s "$migration"
+            if grep -Eiq '^[[:space:]]*(DROP[[:space:]]+(TABLE|COLUMN|SCHEMA|FUNCTION|POLICY)|TRUNCATE)[[:space:]]' "$migration"; then
+              echo "Unexpected destructive SQL in $migration"
+              exit 1
+            fi
+          done
+
+      - name: Apply all migrations to a clean local database
+        run: npx supabase db reset
+
+      - name: Verify cross-user RLS and ownership protections
+        run: npx supabase db query --file supabase/tests/rls.sql
+
+      - name: Run Supabase database advisors
+        run: npx supabase db advisors --type all
+
+      - name: Commit generated migration when changed
+        shell: bash
+        run: |
+          git add supabase/migrations
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "db: add reviewed initial profiles and sites migration"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Stop local Supabase stack
+        if: always()
+        run: npx supabase stop --no-backup
