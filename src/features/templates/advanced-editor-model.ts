@@ -65,7 +65,7 @@ export function updateResponsiveSectionStyle(document: SiteDocument, sectionId: 
   const allowed = new Set(["width", "minHeight", "padding", "gap", "columns", "align", "justify"]);
   for (const [key, value] of Object.entries(patch)) {
     if (!allowed.has(key) || (typeof value !== "string" && (typeof value !== "number" || !Number.isFinite(value)))) throw new TypeError("Unsupported responsive style value.");
-    if (typeof value === "string" && (value.length > 64 || /[<>;{}]|url\\s*\\(|expression\\s*\\(/i.test(value))) throw new TypeError("Unsafe style values are not allowed.");
+    if (typeof value === "string" && (value.length > 64 || /[<>;{}]|url\s*\(|expression\s*\(/i.test(value))) throw new TypeError("Unsafe style values are not allowed.");
     if (["padding", "gap", "minHeight"].includes(key) && typeof value === "number" && (value < 0 || value > 2000)) throw new RangeError("Responsive dimensions must be between 0 and 2000.");
     if (key === "columns" && value !== "" && (!Number.isInteger(Number(value)) || Number(value) < 1 || Number(value) > 4)) throw new RangeError("Grid columns must be between 1 and 4.");
     if (key === "align" && !["", "start", "center", "end", "stretch"].includes(String(value))) throw new TypeError("Unsupported alignment.");
