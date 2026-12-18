@@ -1,0 +1,29 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { AuthForm } from "@/features/auth/auth-form";
+
+export const metadata: Metadata = {
+  title: "Sign in",
+};
+
+type LoginPageProps = {
+  searchParams: Promise<{ message?: string }>;
+};
+
+export default async function LoginPage({ searchParams }: LoginPageProps) {
+  const { message } = await searchParams;
+
+  return (
+    <main className="page-shell">
+      <div className="auth-layout">
+        {message === "check-email" ? (
+          <p className="form-message form-success" role="status">
+            If the address can be registered, a confirmation email is on its way. Follow its link to finish signing in.
+          </p>
+        ) : null}
+        <AuthForm mode="login" />
+        <Link className="back-link" href="/">Back to home</Link>
+      </div>
+    </main>
+  );
+}

@@ -7,9 +7,8 @@
 - TypeScript
 - Node.js 24.24.0 baseline (pinned in `.nvmrc`)
 - npm 11.21.3 (pinned with the `packageManager` field)
+- Supabase JavaScript SDK 2.120.1 and SSR adapter 0.12.7
 - ESLint with the Next.js Core Web Vitals and TypeScript configurations
-
-Node.js 24.24.0 is a current Node 24 LTS security release as of 2026-12-19. The Node 24 line is in Maintenance LTS and has a planned end-of-life of 2028-04-30. Keep runtime pins current with security releases; do not leave old patch versions pinned indefinitely.
 
 Framework and React runtime versions are exact in `package.json`. The npm lockfile is committed and CI verifies it with `npm ci`.
 
@@ -29,16 +28,19 @@ Start with a modular monolith. One deployable application keeps the initial oper
 
 Add dependencies only when a concrete requirement exists. Prefer platform/framework capabilities where sufficient. Every new runtime dependency should have a clear owner, purpose, maintenance posture, and security review. Commit the npm lockfile and use `npm ci` for repeatable installs.
 
-## Supabase SSR boundary
+## Supabase SSR and authentication
 
-- Use the official `@supabase/ssr` package with `@supabase/supabase-js`; do not use the deprecated Auth Helpers packages.
+- Use `@supabase/ssr` with `@supabase/supabase-js`; do not use deprecated Auth Helpers.
 - Browser clients are created only for browser code. Server clients are created per request and are never stored in module-global state.
-- Only the project URL and publishable key are exposed to browser code. Service-role/secret keys are not part of the web application configuration.
-- `proxy.ts` refreshes cookie-backed sessions with `auth.getClaims()` and propagates refreshed cookies to the request and response.
+- Only the project URL and publishable key are exposed to browser code. Service-role/secret keys are not part of web application configuration.
+- Root `proxy.ts` refreshes cookie-backed sessions with `auth.getClaims()` and propagates refreshed cookies to the request and response.
 - Proxy refresh is not an authorization boundary. Protected Server Components, Server Actions, and Route Handlers independently call `auth.getUser()` before user-specific operations.
-- Server Component cookie writes are best-effort because the rendering context may be read-only; the Proxy handles refresh persistence.
+- Server Component cookie writes are best-effort because the rendering context may be read-only; Proxy handles refresh persistence.
 - Auth callback routes exchange one-time PKCE codes on the server. Redirect destinations are restricted to local absolute paths to prevent open redirects.
-- Missing or malformed public environment configuration fails with an explicit configuration error. No hosted project values or secrets are committed.
+- Signup uses a server-configured canonical `APP_URL` for email confirmation links; never construct confirmation destinations from untrusted form input or Host headers.
+- Signup responses avoid disclosing whether an email is already registered. Email-confirmation messaging is generic.
+- Passwords are handled only by Supabase Auth, validated server-side, and never stored in BringMyWeb tables or logs.
+- Missing or malformed public environment configuration fails with explicit configuration errors. No hosted project values or secrets are committed.
 
 ## Server/client boundary
 
@@ -54,8 +56,8 @@ The initial database contains only the profiles/sites slice and the minimal Auth
 
 ## Rendering and caching
 
-Public pages may use static or server rendering as appropriate. Personalized, authenticated, or tenant-owned content must not be placed in shared caches without a proven isolation strategy. Cache policy must be explicit for every data-bearing route.
+Public pages may use static or server rendering as appropriate. Personalized, authenticated, or tenant-owned content must not be placed in shared caches without a proven isolation strategy. The dashboard is forced dynamic and derives its identity from the server-verified user.
 
 ## Verification
 
-GitHub Actions workflow `.github/workflows/verify.yml` generates/updates the npm lockfile using the pinned Node/npm toolchain, commits only that file to `rebuild/clean-slate`, then runs `npm ci`, typecheck, lint, a high-severity npm audit, and the production build. The lockfile and checks are considered verified only when the workflow run completes successfully.
+GitHub Actions workflow `.github/workflows/verify.yml` generates/updates the npm lockfile using the pinned Node/npm toolchain, commits only that file to `rebuild/clean-slate`, then runs `npm ci`, typecheck, lint, a high-severity npm audit, and the production build.

@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function HomePage() {
   return (
     <main className="page-shell">
@@ -7,14 +9,13 @@ export default function HomePage() {
         <p className="intro">
           A fresh start for creating, managing, and publishing websites.
         </p>
-        <div className="status-row" role="status">
-          <span className="status-dot" aria-hidden="true" />
-          Application foundation
-          <span className="status-label">Initialized</span>
+        <div className="home-actions">
+          <Link className="primary-button" href="/signup">Create account</Link>
+          <Link className="secondary-button" href="/login">Sign in</Link>
         </div>
       </section>
       <footer className="page-footer">
-        Built with Next.js, React, and TypeScript.
+        Built with Next.js, React, TypeScript, and Supabase.
       </footer>
     </main>
   );
