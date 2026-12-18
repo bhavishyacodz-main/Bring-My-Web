@@ -20,6 +20,7 @@ export interface JsonSchema {
   additionalProperties?: boolean;
   items?: JsonSchema;
   enum?: JsonValue[];
+  default?: JsonValue;
   minLength?: number;
   maxLength?: number;
   minItems?: number;
