@@ -8,6 +8,8 @@ export interface EasyEditingGroup {
 }
 
 const BIO_STUDIO_GROUPS: readonly EasyEditingGroup[] = [
+  { id: "design", label: "Design", description: "Choose a complete storefront look", sectionTypes: [] },
+  { id: "colours", label: "Colours & type", description: "Choose a colour palette and typography", sectionTypes: [] },
   { id: "profile", label: "Profile & home", description: "Your shop identity and first impression", sectionTypes: ["header", "hero", "about"] },
   { id: "services", label: "Services", description: "Explain what your business offers", sectionTypes: ["services"] },
   { id: "products", label: "Products", description: "Manage products, photos and prices", sectionTypes: ["products"] },
@@ -16,6 +18,8 @@ const BIO_STUDIO_GROUPS: readonly EasyEditingGroup[] = [
 ];
 
 const SKILLBRIDGE_GROUPS: readonly EasyEditingGroup[] = [
+  { id: "design", label: "Website style", description: "Choose a complete academy layout", sectionTypes: [] },
+  { id: "colours", label: "Colour palette", description: "Choose your academy colour palette", sectionTypes: [] },
   { id: "academy", label: "Academy identity", description: "Set your academy name and introduction", sectionTypes: ["header", "hero", "about"] },
   { id: "courses", label: "Courses & fees", description: "Manage programmes, descriptions and fee details", sectionTypes: ["services"] },
   { id: "faculty", label: "Faculty", description: "Introduce teachers and mentors", sectionTypes: ["portfolio"] },
@@ -34,5 +38,5 @@ export function getEasyEditingGroups(templateId: string, document: SiteDocument)
           description: "Edit this part of your website",
           sectionTypes: [section.type]
         }));
-  return source.filter((group) => group.sectionTypes.some((type) => document.sections.some((section) => section.type === type)));
+  return source.filter((group) => group.sectionTypes.length === 0 || group.sectionTypes.some((type) => document.sections.some((section) => section.type === type)));
 }
