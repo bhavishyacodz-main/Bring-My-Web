@@ -30,7 +30,15 @@ function credentials(overrides: Record<string, string> = {}): FormData {
   return data;
 }
 
-function authClient(overrides: Record<string, unknown> = {}) {
+type AuthOverrides = Partial<{
+  signInWithPassword: ReturnType<typeof vi.fn>;
+  signUp: ReturnType<typeof vi.fn>;
+  signOut: ReturnType<typeof vi.fn>;
+  exchangeCodeForSession: ReturnType<typeof vi.fn>;
+  getUser: ReturnType<typeof vi.fn>;
+}>;
+
+function authClient(overrides: AuthOverrides = {}) {
   return {
     auth: {
       signInWithPassword: vi.fn().mockResolvedValue({ error: null }),
