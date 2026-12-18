@@ -7,14 +7,15 @@ BringMyWeb is being rebuilt from a clean foundation.
 - Next.js App Router
 - React
 - TypeScript
-- Node.js 22.13.0 or later
+- Node.js 24.24.0 or later
+- npm 11.21.3
 
 ## Local development
 
-Install dependencies with the repository's chosen package manager, then run:
+Use the Node.js and npm versions pinned in `.nvmrc` and `package.json`. After cloning the repository, install the exact committed dependency graph:
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -25,6 +26,7 @@ Open http://localhost:3000.
 ```bash
 npm run typecheck
 npm run lint
+npm audit --audit-level=high
 npm run build
 ```
 

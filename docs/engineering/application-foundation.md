@@ -5,10 +5,13 @@
 - Next.js App Router 16.5.3
 - React and React DOM 19.3.1
 - TypeScript
-- Node.js 22.13.0 baseline
+- Node.js 24.24.0 baseline (pinned in `.nvmrc`)
+- npm 11.21.3 (pinned with the `packageManager` field)
 - ESLint with the Next.js Core Web Vitals and TypeScript configurations
 
-Versions are pinned for the framework and React runtime at scaffold time. Recheck advisories and compatibility before upgrades.
+Node.js 24.24.0 is a current Node 24 LTS security release as of 2026-12-19. The Node 24 line is in Maintenance LTS and has a planned end-of-life of 2028-04-30. Keep runtime pins current with security releases; do not leave old patch versions pinned indefinitely.
+
+Framework and React runtime versions are exact in `package.json`. The npm lockfile is committed and CI verifies it with `npm ci`.
 
 ## Architecture style
 
@@ -25,7 +28,7 @@ Start with a modular monolith. One deployable application keeps the initial oper
 
 ## Dependency policy
 
-Add dependencies only when a concrete requirement exists. Prefer platform/framework capabilities where sufficient. Every new runtime dependency should have a clear owner, purpose, maintenance posture, and security review.
+Add dependencies only when a concrete requirement exists. Prefer platform/framework capabilities where sufficient. Every new runtime dependency should have a clear owner, purpose, maintenance posture, and security review. Commit the npm lockfile and use `npm ci` for repeatable installs.
 
 ## Server/client boundary
 
@@ -43,6 +46,6 @@ No Supabase client, database schema, payment provider, authentication provider, 
 
 Public pages may use static or server rendering as appropriate. Personalized, authenticated, or tenant-owned content must not be placed in shared caches without a proven isolation strategy. Cache policy must be explicit for every data-bearing route.
 
-## Verification status
+## Verification
 
-This document records the intended foundation. It does not claim that dependencies have been installed or that lint, typecheck, build, browser, or deployment checks have passed. Those checks require an executable environment and lockfile.
+GitHub Actions workflow `.github/workflows/verify.yml` generates/updates the npm lockfile using the pinned Node/npm toolchain, commits only the lockfile to `rebuild/clean-slate`, then runs `npm ci`, typecheck, lint, a high-severity npm audit, and the production build. The lockfile and checks are considered verified only when the workflow run completes successfully.
