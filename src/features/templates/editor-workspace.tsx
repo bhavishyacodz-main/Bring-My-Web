@@ -18,6 +18,7 @@ type Viewport = "desktop" | "tablet" | "mobile";
 type ResizeEdges = ReturnType<typeof getCanvasResizeEdges>;
 type CanvasDrag = { sectionId: string; path: string; target: HTMLElement; kind: "move" | "resize"; edges: ResizeEdges; startX: number; startY: number; originX: number; originY: number; originWidth: number; originHeight: number; pointerId: number };
 type SnapGuides = { x: number | null; y: number | null };
+type CanvasElementOption = { path: string; label: string };
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -75,6 +76,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const [viewport, setViewport] = useState<Viewport>("desktop");
   const [selectedSectionId, setSelectedSectionId] = useState(initialDocument.sections[0]?.id ?? "");
   const [selectedPath, setSelectedPath] = useState("");
+  const [canvasElements, setCanvasElements] = useState<CanvasElementOption[]>([]);
   const [showSections, setShowSections] = useState(true);
   const [notice, setNotice] = useState(siteId ? "Your changes are saved only when you choose Save draft." : "Changes are local to this preview. No website draft is connected.");
   const canvasDrag = useRef<CanvasDrag | null>(null);
@@ -154,6 +156,26 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
       queueMicrotask(() => setNotice("Browser recovery storage is unavailable. Use Save draft to keep your work on the server."));
     }
   }, [siteId, recoveryChecked, hasUnsavedChanges, template, revision, document, recoveryState]);
+
+  useEffect(() => {
+    if (mode !== "advanced" || !canvasRef.current || !selectedSectionId) {
+      setCanvasElements([]);
+      return;
+    }
+    const seen = new Set<string>();
+    const inventory: CanvasElementOption[] = [];
+    const nodes = Array.from(canvasRef.current.querySelectorAll<HTMLElement>("[data-av-path]"));
+    for (const node of nodes) {
+      const path = node.dataset.avPath ?? "";
+      const ownerSectionId = node.closest<HTMLElement>("[data-section-id]")?.dataset.sectionId ?? "";
+      if (!path || ownerSectionId !== selectedSectionId || seen.has(path) || node.closest('[hidden], [aria-hidden="true"]') || node.getClientRects().length === 0) continue;
+      seen.add(path);
+      const visibleText = (node.getAttribute("aria-label") || node.textContent || "").replace(/\\s+/g, " ").trim();
+      const fallback = labelFor(path.split(".").at(-1) ?? "element");
+      inventory.push({ path, label: visibleText ? visibleText.slice(0, 56) : fallback });
+    }
+    setCanvasElements(inventory);
+  }, [document, mode, selectedSectionId]);
 
   if (!template) return <main className="editor-error"><h1>Template unavailable</h1><p>This template is not registered in the trusted package registry.</p></main>;
 
@@ -363,6 +385,17 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
     setNotice("Local change restored");
   };
 
+  const selectCanvasElement = (path: string) => {
+    setSelectedPath(path);
+    const target = Array.from(canvasRef.current?.querySelectorAll<HTMLElement>("[data-av-path]") ?? []).find((node) =>
+      node.dataset.avPath === path &&
+      node.closest<HTMLElement>("[data-section-id]")?.dataset.sectionId === selectedSectionId &&
+      !node.closest('[hidden], [aria-hidden="true"]')
+    );
+    target?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    canvasRef.current?.focus();
+  };
+
   const selectAdjacentCanvasElement = (direction: "previous" | "next") => {
     if (mode !== "advanced" || !canvasRef.current) return;
     const candidates = Array.from(canvasRef.current.querySelectorAll<HTMLElement>("[data-av-path]"))
@@ -407,7 +440,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
     const sectionId = sectionNode?.dataset.sectionId;
     if (sectionId) setSelectedSectionId(sectionId);
     const path = target.dataset.avPath;
-    if (path) setSelectedPath(path);
+    setSelectedPath(path ?? "");
   };
   
   const beginCanvasDrag = (event: PointerEvent<HTMLDivElement>) => {
@@ -656,7 +689,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
         <aside className="bmw-editor-inspector">
           <p className="bmw-editor-kicker">{mode === "easy" ? "Guided editing" : mode === "advanced" ? "Advanced visual editing" : mode === "professional" ? "Professional operations · local preview" : "Simple editing"}</p>
           <h2>{selectedSection ? labelFor(selectedSection.type) : "Select a section"}</h2>
-          {mode === "advanced" && selectedSection ? <AdvancedEditorControls document={document} sectionId={selectedSection.id} selectedPath={selectedPath} viewport={viewport} onViewportChange={setViewport} onChange={(next, message) => commit(next, message)} onNotice={setNotice} /> : mode === "easy" && activeEasyGroup && (activeEasyGroup.id === "design" || activeEasyGroup.id === "colours") ? <EasyDesignControls templateId={template.manifest.id} document={document} panel={activeEasyGroup.id} onChange={(next, message) => commit(next, message)} /> : selectedSection ? <>
+          {mode === "advanced" && selectedSection ? <AdvancedEditorControls document={document} sectionId={selectedSection.id} selectedPath={selectedPath} elements={canvasElements} onSelectElement={selectCanvasElement} viewport={viewport} onViewportChange={setViewport} onChange={(next, message) => commit(next, message)} onNotice={setNotice} /> : mode === "easy" && activeEasyGroup && (activeEasyGroup.id === "design" || activeEasyGroup.id === "colours") ? <EasyDesignControls templateId={template.manifest.id} document={document} panel={activeEasyGroup.id} onChange={(next, message) => commit(next, message)} /> : selectedSection ? <>
             <p className="bmw-editor-help">Choose a section on the canvas or from the section list, then edit its content here.</p>
             {fields.map(([key, schema]) => {
               const value = selectedSection.props[key];
