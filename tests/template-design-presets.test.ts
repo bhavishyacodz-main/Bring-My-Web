@@ -12,7 +12,7 @@ describe("migrated template design presets", () => {
     const recoloured = applyBioDesign(styled, { palette: "sage" });
     expect(recoloured.metadata.bioDesign).toMatchObject({ header: "compact", products: "bento", font: "modern", button: "rounded" });
     expect(recoloured.metadata.theme).toMatchObject({ preset: "sage", overrides: {} });
-    expect(recoloured.sections.find((section) => section.type === "products")?.props.items).toEqual(originalProducts);
+    expect(recoloured.sections.find((section: SiteDocument["sections"][number]) => section.type === "products")?.props.items).toEqual(originalProducts);
     expect(validateDocumentForTemplate("bio-studio", recoloured).valid).toBe(true);
   });
 
@@ -22,10 +22,10 @@ describe("migrated template design presets", () => {
     const originalCourses = template!.defaultDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "services")?.props.items;
     const styled = applySkillStyle(template!.defaultDocument, "mentor");
     const recoloured = applySkillPalette(styled, "teal");
-    expect(recoloured.sections.find((section) => section.type === "services")?.props.layoutVariant).toBe("horizontal-editorial");
+    expect(recoloured.sections.find((section: SiteDocument["sections"][number]) => section.type === "services")?.props.layoutVariant).toBe("horizontal-editorial");
     expect(recoloured.sections.find((section: SiteDocument["sections"][number]) => section.type === "enquiry_form")?.props.layoutVariant).toBe("centered-card");
     expect(recoloured.metadata.theme).toMatchObject({ preset: "teal", overrides: {} });
-    expect(recoloured.sections.find((section) => section.type === "services")?.props.items).toEqual(originalCourses);
+    expect(recoloured.sections.find((section: SiteDocument["sections"][number]) => section.type === "services")?.props.items).toEqual(originalCourses);
     expect(validateDocumentForTemplate("skillbridge-education", recoloured).valid).toBe(true);
   });
 });
