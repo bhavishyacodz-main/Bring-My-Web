@@ -84,7 +84,7 @@ function advancedLayoutCss(document: SiteDocument): string {
     }
     if (scoped.length) rules.push(viewport.query ? viewport.query + scoped.join("") + "}" : scoped.join(""));
   }
-  return rules.join("\\n");
+  return rules.join(" ");
 }
 
 export default function TemplatePreviewRenderer({ templateId, document, assetUrls = {} }: TemplatePreviewRendererProps) {
