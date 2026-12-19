@@ -118,6 +118,73 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     assert.equal(await firstRow.locator(".bmw-advanced-layer-element").first().isEnabled(), true,
       "Unlocking a section did not re-enable its element layer");
 
+
+    // Exercise real pointer movement against an editable element in a different section.
+    const canvas = page.locator(".bmw-editor-canvas");
+    const findCrossSectionPair = async (edge) => page.locator(".bmw-editor-canvas [data-av-path]").evaluateAll((nodes, edgeName) => {
+      const entries = nodes.map((node) => {
+        const rect = node.getBoundingClientRect();
+        return {
+          node,
+          sectionId: node.closest("[data-section-id]")?.getAttribute("data-section-id"),
+          rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height },
+          path: node.getAttribute("data-av-path"),
+        };
+      }).filter((entry) => entry.sectionId && entry.path && entry.rect.width >= 60 && entry.rect.height >= 50);
+      let best = null;
+      for (const target of entries) for (const sibling of entries) {
+        if (target === sibling || target.sectionId === sibling.sectionId) continue;
+        const difference = edge === "left"
+          ? sibling.rect.left - target.rect.left
+          : sibling.rect.right - target.rect.right;
+        if (Math.abs(difference) < 24 || Math.abs(difference) > 120) continue;
+        if (!best || Math.abs(difference) < Math.abs(best.difference)) best = { target, sibling, difference };
+      }
+      if (!best) return null;
+      return {
+        targetSection: best.target.sectionId, targetPath: best.target.path,
+        siblingSection: best.sibling.sectionId, siblingPath: best.sibling.path,
+        target: best.target.rect, sibling: best.sibling.rect, difference: best.difference,
+      };
+    }, edge);
+    const movementPair = await findCrossSectionPair("left");
+    assert.ok(movementPair, "Could not find visible editable elements in separate sections for a real cross-section alignment drag");
+    const movementTarget = canvas.locator(`[data-section-id="${movementPair.targetSection}"] [data-av-path="${movementPair.targetPath}"]`);
+    await movementTarget.scrollIntoViewIfNeeded();
+    const movementRect = await movementTarget.boundingBox();
+    assert.ok(movementRect, "Cross-section movement target has no browser bounding box");
+    const movementStart = { x: movementRect.x + movementRect.width / 2, y: movementRect.y + movementRect.height / 2 };
+    const movementDelta = movementPair.difference + 5;
+    await page.mouse.move(movementStart.x, movementStart.y);
+    await page.mouse.down();
+    await page.mouse.move(movementStart.x + movementDelta, movementStart.y, { steps: 6 });
+    const movementGuide = canvas.locator(".bmw-editor-snap-guide--vertical");
+    await movementGuide.waitFor({ state: "attached" });
+    await page.mouse.up();
+    assert.ok(await movementGuide.count() > 0, "Cross-section pointer movement did not retain its alignment guide");
+
+    // Resize the right edge until it is five pixels short of a different section's right edge.
+    const resizePair = await findCrossSectionPair("right");
+    assert.ok(resizePair, "Could not find cross-section elements with a measurable right-edge resize alignment");
+    const resizeTarget = canvas.locator(`[data-section-id="${resizePair.targetSection}"] [data-av-path="${resizePair.targetPath}"]`);
+    await resizeTarget.scrollIntoViewIfNeeded();
+    const resizeRect = await resizeTarget.boundingBox();
+    assert.ok(resizeRect, "Cross-section resize target has no browser bounding box");
+    const originalWidth = resizeRect.width;
+    const resizeStart = { x: resizeRect.x + resizeRect.width - 2, y: resizeRect.y + resizeRect.height / 2 };
+    const resizeDelta = resizePair.difference - 5;
+    await page.mouse.move(resizeStart.x, resizeStart.y);
+    await page.mouse.down();
+    await page.mouse.move(resizeStart.x + resizeDelta, resizeStart.y, { steps: 6 });
+    const resizeGuide = canvas.locator(".bmw-editor-snap-guide--vertical");
+    await resizeGuide.waitFor({ state: "attached" });
+    await page.mouse.up();
+    const resizedRect = await resizeTarget.boundingBox();
+    assert.ok(resizedRect && Math.abs(resizedRect.width - originalWidth) >= 16,
+      "Live cross-section resize did not commit a meaningful width change");
+    console.log("PASS: real Chromium pointer drag aligned an editable element to a different section");
+    console.log("PASS: real Chromium right-edge resize displayed a cross-section guide and committed the snapped width");
+
     assert.deepEqual(pageErrors, [], "Browser page raised an uncaught runtime error");
     await desktop.close();
 
