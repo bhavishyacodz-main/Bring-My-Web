@@ -68,6 +68,10 @@ describe("trusted template package registry", () => {
     unsafe.sections[0].props.ctaHref = "javascript:alert(1)";
     expect(validateDocumentForTemplate("bio-studio", unsafe)).toMatchObject({ valid: false });
 
+    const whitespaceScheme = cloneTemplateDefaultDocument(template);
+    whitespaceScheme.sections[0].props.ctaHref = " javascript:alert(1)";
+    expect(validateDocumentForTemplate("bio-studio", whitespaceScheme)).toMatchObject({ valid: false });
+
     const protocolRelative = cloneTemplateDefaultDocument(template);
     protocolRelative.sections[0].props.ctaHref = "//attacker.example/path";
     expect(validateDocumentForTemplate("bio-studio", protocolRelative)).toMatchObject({ valid: false });
