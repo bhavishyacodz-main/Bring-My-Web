@@ -73,3 +73,22 @@ export function getReadyMadeSectionGroup(templateId: string, sectionType: string
 export function isReadyMadeSectionVariant(templateId: string, sectionType: string, variantId: string): boolean {
   return getReadyMadeSectionGroup(templateId, sectionType)?.variants.some((variant) => variant.id === variantId) ?? false;
 }
+
+export function applyReadyMadeSectionVariant(
+  document: import("./template-types").SiteDocument,
+  templateId: string,
+  sectionId: string,
+  variantId: string
+): import("./template-types").SiteDocument {
+  const section = document.sections.find((item) => item.id === sectionId);
+  if (!section) throw new Error("The selected section is not part of this website.");
+  if (!isReadyMadeSectionVariant(templateId, section.type, variantId)) {
+    throw new Error("This design is not available for the selected template section.");
+  }
+  return {
+    ...document,
+    sections: document.sections.map((item) => item.id === sectionId
+      ? { ...item, props: { ...item.props, layoutVariant: variantId } }
+      : item)
+  };
+}
