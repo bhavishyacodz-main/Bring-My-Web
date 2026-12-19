@@ -11,7 +11,7 @@ import EasyDesignControls from "./easy-design-controls";
 import AdvancedEditorControls from "./advanced-editor-controls";
 import { getCanvasResizeEdges, getKeyboardLayoutPatch, isAdvancedSectionLocked, resolveElementLayout, snapCanvasValue, updateElementLayout } from "./advanced-editor-model";
 import { applyProfessionalOperation } from "./professional-editor-model";
-import { assessDraftRecovery, createDraftRecoveryRecord, getDraftRecoveryKey, type DraftRecoveryRecord } from "./draft-recovery";
+import { clearDraftRecovery, createDraftRecoveryRecord, readDraftRecovery, writeDraftRecovery, type DraftRecoveryRecord } from "./draft-recovery";
 
 type Mode = "easy" | "simple" | "advanced" | "professional";
 type Viewport = "desktop" | "tablet" | "mobile";
@@ -111,21 +111,14 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
 
     if (siteId && template) {
       try {
-        const key = getDraftRecoveryKey(siteId);
-        const assessment = assessDraftRecovery(window.localStorage.getItem(key), {
+        const assessment = readDraftRecovery(window.localStorage, {
           siteId,
           templateId: template.manifest.id,
           currentRevision: initialRevision,
-        });
-        if (assessment.status === "invalid") {
-          window.localStorage.removeItem(key);
-        } else if (assessment.status === "current" || assessment.status === "stale") {
-          if (validateTemplateDocument(assessment.record.document, template).valid) {
-            nextRecord = assessment.record;
-            nextState = assessment.status === "current" ? "available" : "stale";
-          } else {
-            window.localStorage.removeItem(key);
-          }
+        }, (candidate) => validateTemplateDocument(candidate, template).valid);
+        if (assessment.status === "current" || assessment.status === "stale") {
+          nextRecord = assessment.record;
+          nextState = assessment.status === "current" ? "available" : "stale";
         }
       } catch {
         recoveryNotice = "Local draft recovery is unavailable in this browser. Your saved server draft is safe.";
@@ -145,7 +138,6 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   useEffect(() => {
     if (!siteId || !recoveryChecked || !template) return;
     try {
-      const key = getDraftRecoveryKey(siteId);
       if (hasUnsavedChanges) {
         const record = createDraftRecoveryRecord({
           siteId,
@@ -153,9 +145,9 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
           baseRevision: revision,
           document,
         });
-        window.localStorage.setItem(key, JSON.stringify(record));
+        writeDraftRecovery(window.localStorage, record);
       } else if (recoveryState === "none") {
-        window.localStorage.removeItem(key);
+        clearDraftRecovery(window.localStorage, siteId);
       }
     } catch {
       queueMicrotask(() => setNotice("Browser recovery storage is unavailable. Use Save draft to keep your work on the server."));
@@ -187,7 +179,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
       setSavedDocument(clone(document));
       setRecoveryState("none");
       setRecoveryRecord(null);
-      try { window.localStorage.removeItem(getDraftRecoveryKey(siteId)); } catch { /* Recovery storage is best-effort. */ }
+      try { clearDraftRecovery(window.localStorage, siteId); } catch { /* Recovery storage is best-effort. */ }
       setNotice("Draft saved · revision " + result.revision);
     } catch {
       setNotice("The draft could not be saved. Check your connection; your local changes are still here.");
