@@ -199,8 +199,6 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     const movedRect = await movementTarget.boundingBox();
     assert.ok(movedRect && Math.abs(movedRect.x - originalMovementX) >= 8,
       "Cross-section drag did not commit a visible geometry change");
-    const undoButton = page.getByRole("button", { name: "Undo", exact: true });
-    const redoButton = page.getByRole("button", { name: "Redo", exact: true });
     await undoButton.click();
     const undoneMovementRect = await movementTarget.boundingBox();
     assert.ok(undoneMovementRect && Math.abs(undoneMovementRect.x - originalMovementX) <= 2,
