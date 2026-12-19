@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getTemplatePackage } from "@/features/templates/template-registry";
-import { ensureAdvancedEditorState, isAdvancedSectionLocked, resolveElementLayout, resolveResponsiveSectionStyle, updateAdvancedSectionState, updateElementLayout, updateResponsiveSectionStyle } from "@/features/templates/advanced-editor-model";
+import { ensureAdvancedEditorState, isAdvancedSectionLocked, resolveElementLayout, resolveResponsiveSectionStyle, snapCanvasValue, updateAdvancedSectionState, updateElementLayout, updateResponsiveSectionStyle } from "@/features/templates/advanced-editor-model";
 import { cloneTemplateDefaultDocument } from "@/features/templates/validate-template-document";
 
 describe("advanced editor document model", () => {
@@ -47,6 +47,14 @@ describe("advanced editor document model", () => {
     expect(() => updateElementLayout(document, sectionId, "props.__proto__.x", { x: 0 })).toThrow();
     expect(() => updateElementLayout(document, sectionId, "props.title", { x: 0 }, "wide" as "desktop")).toThrow();
     expect(() => updateElementLayout(document, sectionId, "props.title", {})).toThrow();
+  });
+
+  it("snaps canvas values to a bounded grid", () => {
+    expect(snapCanvasValue(13)).toBe(16);
+    expect(snapCanvasValue(-13)).toBe(-16);
+    expect(snapCanvasValue(22, 10)).toBe(20);
+    expect(() => snapCanvasValue(Number.NaN)).toThrow();
+    expect(() => snapCanvasValue(10, 0)).toThrow();
   });
 
   it("tracks advanced section visibility and lock state", () => {
