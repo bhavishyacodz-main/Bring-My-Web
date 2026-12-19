@@ -253,3 +253,11 @@ The hierarchy uses native buttons and labelled checkboxes rather than custom cli
 ## Cross-section alignment and live resize guides — 2026-12-19
 
 Advanced Visual alignment now compares renderer-bound editable elements across the full canvas rather than restricting guide candidates to the selected section. The same geometry helper calculates live alignment guides for movement and active resize axes. On pointer release, nearby edge/center matches adjust final geometry before the existing 8px grid fallback; inactive resize axes do not produce guides. The helper is isolated and covered for movement, right/bottom resize alignment, left/top opposite-edge anchoring, tolerance and invalid scale. These remain local preview edits through the shared validator and undo history; no hosted data or publishing path is introduced.
+
+
+### BioStudio button-style controls — 2026-12-19
+
+- Restored the original BioStudio button-style choices (soft, rounded, outline, pill and square) to the template-owned Easy → Colours & type panel.
+- The choices use the existing BioStudio preset module and update only the canonical document's BioStudio design metadata through the shared validated commit/undo path. They do not add a shared/global button vocabulary or affect SkillBridge.
+- Unit coverage checks every package-owned button style preserves product content and passes the BioStudio document validator. The mounted Chromium editor suite checks selecting Pill and Undo/Redo restoration.
+- This is one targeted parity slice; image upload/crop remains blocked on the separately reviewed secure asset lifecycle, and motion controls remain unavailable until package-owned motion and reduced-motion contracts are implemented.

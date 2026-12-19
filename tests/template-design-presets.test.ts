@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getTemplatePackage, validateDocumentForTemplate } from "../src/features/templates/template-registry";
-import { applyBioDesign, applyBioStyle, applySkillPalette, applySkillStyle } from "../src/features/templates/design-presets";
+import { BIO_BUTTONS, applyBioDesign, applyBioStyle, applySkillPalette, applySkillStyle } from "../src/features/templates/design-presets";
 import type { SiteDocument } from "../src/features/templates/template-types";
 
 describe("migrated template design presets", () => {
@@ -14,6 +14,19 @@ describe("migrated template design presets", () => {
     expect(recoloured.metadata.theme).toMatchObject({ preset: "sage", overrides: {} });
     expect(recoloured.sections.find((section: SiteDocument["sections"][number]) => section.type === "products")?.props.items).toEqual(originalProducts);
     expect(validateDocumentForTemplate("bio-studio", recoloured).valid).toBe(true);
+  });
+
+  it("applies every original BioStudio button style without changing storefront content", () => {
+    const template = getTemplatePackage("bio-studio");
+    expect(template).toBeDefined();
+    const originalProducts = template!.defaultDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "products")?.props.items;
+
+    for (const button of BIO_BUTTONS) {
+      const updated = applyBioDesign(template!.defaultDocument, { button });
+      expect(updated.metadata.bioDesign).toMatchObject({ button });
+      expect(updated.sections.find((section: SiteDocument["sections"][number]) => section.type === "products")?.props.items).toEqual(originalProducts);
+      expect(validateDocumentForTemplate("bio-studio", updated).valid).toBe(true);
+    }
   });
 
   it("applies SkillBridge style layouts and palette while retaining course content", () => {

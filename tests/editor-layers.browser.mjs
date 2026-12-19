@@ -52,6 +52,24 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     assert.equal(await heroCanvasSection.getAttribute("data-layout-variant"), originalHeroVariant,
       "Final Undo did not restore the original section design");
 
+    // BioStudio keeps its own original button-style choices in the Colours panel.
+    await page.getByRole("button", { name: "Easy", exact: true }).click();
+    await page.getByRole("button", { name: "Colours & type" }).click();
+    await page.getByRole("heading", { name: "Buttons", exact: true }).waitFor();
+    const pillStyle = page.getByRole("button", { name: "Pill", exact: true });
+    await pillStyle.click();
+    assert.equal(await pillStyle.getAttribute("aria-pressed"), "true",
+      "BioStudio Pill button style did not become the active choice");
+    await undoButton.click();
+    assert.equal(await pillStyle.getAttribute("aria-pressed"), "false",
+      "Undo did not restore the previous BioStudio button style");
+    await redoButton.click();
+    assert.equal(await pillStyle.getAttribute("aria-pressed"), "true",
+      "Redo did not reapply the BioStudio button style");
+    await undoButton.click();
+    assert.equal(await pillStyle.getAttribute("aria-pressed"), "false",
+      "Final Undo did not restore the original BioStudio button style");
+
     await page.getByRole("button", { name: /^Advanced/ }).click();
 
     const layers = page.locator("nav.bmw-advanced-layer-tree:visible").last();
