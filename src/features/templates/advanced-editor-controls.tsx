@@ -6,7 +6,7 @@ import { ADVANCED_VIEWPORTS, ensureAdvancedEditorState, resolveResponsiveSection
 interface CanvasElementOption { path: string; label: string; }
 
 interface Props {
-  elements: CanvasElementOption[];
+  canvasElements: CanvasElementOption[];
   onSelectElement: (path: string) => void;
   document: SiteDocument;
   sectionId: string;
@@ -20,7 +20,7 @@ interface Props {
 const dimensionFields = ["width", "minHeight", "padding", "gap"] as const;
 const elementFields = ["x", "y", "rotation", "width", "height"] as const;
 
-export default function AdvancedEditorControls({ document, sectionId, selectedPath, viewport, elements, onSelectElement, onViewportChange, onChange, onNotice }: Props) {
+export default function AdvancedEditorControls({ document, sectionId, selectedPath, viewport, canvasElements, onSelectElement, onViewportChange, onChange, onNotice }: Props) {
   const current = document.sections.find((section) => section.id === sectionId);
   const stateDocument = ensureAdvancedEditorState(document);
   const advanced = stateDocument.metadata.advancedEditor;
@@ -62,7 +62,7 @@ export default function AdvancedEditorControls({ document, sectionId, selectedPa
     <p className="bmw-editor-selected-path" aria-live="polite">{selectedPath ? "Selected element: " + selectedPath : "No individual element selected"}</p>
     <section className="bmw-advanced-element-list" aria-label="Editable canvas elements">
       <h3>Elements</h3>
-      {elements.length ? <ul>{elements.map((element) => <li key={element.path}>
+      {canvasElements.length ? <ul>{canvasElements.map((element) => <li key={element.path}>
         <button type="button" className={selectedPath === element.path ? "active" : ""} aria-pressed={selectedPath === element.path} onClick={() => onSelectElement(element.path)}>
           <span>{element.label}</span><small>{element.path}</small>
         </button>
