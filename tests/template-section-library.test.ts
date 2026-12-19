@@ -35,10 +35,10 @@ describe("template-isolated ready-made section library", () => {
     const bio = getTemplatePackage("bio-studio")!.defaultDocument;
     const hero = bio.sections.find((section) => section.type === "hero")!;
     const other = bio.sections.find((section) => section.id !== hero.id)!;
-    const next = applyReadyMadeSectionVariant(bio, "bio-studio", hero.id, "centered");
-    expect(next.sections.find((section) => section.id === hero.id)?.props.layoutVariant).toBe("centered");
+    const next = applyReadyMadeSectionVariant(bio, "bio-studio", hero.id, "full-bleed");
+    expect(next.sections.find((section) => section.id === hero.id)?.props.layoutVariant).toBe("full-bleed");
     expect(next.sections.find((section) => section.id === other.id)).toEqual(other);
-    expect(hero.props.layoutVariant).not.toBe("centered");
+    expect(hero.props.layoutVariant).not.toBe("full-bleed");
     expect(() => applyReadyMadeSectionVariant(bio, "skillbridge-education", hero.id, "centered")).toThrow();
     expect(() => applyReadyMadeSectionVariant(bio, "bio-studio", hero.id, "horizontal-editorial")).toThrow();
     expect(() => applyReadyMadeSectionVariant(bio, "bio-studio", "missing", "centered")).toThrow();
