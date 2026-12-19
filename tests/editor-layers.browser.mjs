@@ -106,7 +106,9 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     const secondSectionRow = secondSectionSelect.locator('xpath=ancestor::li[contains(@class, "bmw-advanced-layer-section")]');
     assert.equal(await secondSectionRow.locator(".bmw-advanced-layer-disclosure").getAttribute("aria-expanded"), "true",
       "Selecting a section did not automatically expand its layer to reveal its elements");
-    assert.match(await page.locator(".bmw-editor-selected-path").textContent() ?? "",
+    const selectedPathStatus = page.locator(".bmw-editor-selected-path").last();
+    await selectedPathStatus.waitFor();
+    assert.match(await selectedPathStatus.textContent() ?? "",
       /^Selected section:/, "Selecting another section did not clear element selection");
 
     const visibilityInputs = layers.locator('input[type="checkbox"][aria-label^="Hide "]');
