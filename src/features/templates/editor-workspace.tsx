@@ -345,9 +345,9 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
     try {
       if (drag.kind === "resize") {
         const patch: { x?: number; y?: number; width?: number; height?: number } = {};
-        if (drag.edges.left) { patch.width = Math.max(40, snapCanvasValue(drag.originWidth - dx)); patch.x = snapCanvasValue(drag.originX + dx); }
+        if (drag.edges.left) { patch.width = Math.max(40, snapCanvasValue(drag.originWidth - dx)); patch.x = snapCanvasValue(drag.originX + drag.originWidth - patch.width); }
         if (drag.edges.right) patch.width = Math.max(40, snapCanvasValue(drag.originWidth + dx));
-        if (drag.edges.top) { patch.height = Math.max(24, snapCanvasValue(drag.originHeight - dy)); patch.y = snapCanvasValue(drag.originY + dy); }
+        if (drag.edges.top) { patch.height = Math.max(24, snapCanvasValue(drag.originHeight - dy)); patch.y = snapCanvasValue(drag.originY + drag.originHeight - patch.height); }
         if (drag.edges.bottom) patch.height = Math.max(24, snapCanvasValue(drag.originHeight + dy));
         commit(updateElementLayout(document, drag.sectionId, drag.path, patch, viewport), "Canvas element resized with 8px grid snapping");
         setSnapGuides({ x: null, y: null });
