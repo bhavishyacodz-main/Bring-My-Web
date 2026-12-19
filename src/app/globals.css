@@ -628,3 +628,56 @@ h1 {
 .bmw-editor-snap-guide { position: absolute; z-index: 30; pointer-events: none; background: #f79009; opacity: .9; }
 .bmw-editor-snap-guide--vertical { top: 0; bottom: 0; width: 1px; border-left: 1px dashed #f79009; }
 .bmw-editor-snap-guide--horizontal { left: 0; right: 0; height: 1px; border-top: 1px dashed #f79009; }
+
+
+.bmw-editor-recovery {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 12px 20px;
+  padding: 14px 16px;
+  border: 1px solid #84adff;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #173b70;
+}
+.bmw-editor-recovery p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.bmw-editor-recovery > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bmw-editor-recovery button {
+  border: 1px solid #175cd3;
+  border-radius: 7px;
+  padding: 8px 11px;
+  background: #175cd3;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+.bmw-editor-recovery button.secondary {
+  border-color: #98a2b3;
+  background: white;
+  color: #344054;
+}
+.bmw-editor-recovery--stale {
+  border-color: #fdb022;
+  background: #fffaeb;
+  color: #7a2e0e;
+}
+@media (max-width: 700px) {
+  .bmw-editor-recovery {
+    align-items: stretch;
+    flex-direction: column;
+    margin: 10px;
+  }
+  .bmw-editor-recovery > div:last-child {
+    flex-direction: column;
+  }
+}
