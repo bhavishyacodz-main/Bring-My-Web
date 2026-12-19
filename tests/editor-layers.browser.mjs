@@ -171,6 +171,7 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     await page.waitForTimeout(100);
     const lockTrace = await page.evaluate(() => window.__bringMyWebLockTrace);
     const lockNotice = await page.locator(".bmw-editor-notice").textContent().catch(() => "");
+    console.log("LOCK TRACE", JSON.stringify(lockTrace), "EDITOR NOTICE", lockNotice);
     assert.equal(lockTrace.changed, true, `Lock checkbox did not emit change; trace=${JSON.stringify(lockTrace)} notice=${lockNotice}`);
     await expect(lockCheckbox).toBeChecked();
     await expect(firstRow.locator(".bmw-advanced-layer-element").first()).toBeDisabled();
