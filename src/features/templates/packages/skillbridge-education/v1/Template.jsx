@@ -194,7 +194,7 @@ function Contact({section}) {
 }
 function Enquiry({section,preview,onSubmitEnquiry,customerTest,onCustomerTest}) {
  const p=section.props||{};
- const fields=getSkillFormFields(p),email=fields.find(f=>f.key==="email"),phone=fields.find(f=>f.key==="phone");
+ const fields=getSkillFormFields(p),name=fields.find(f=>f.key==="name"),email=fields.find(f=>f.key==="email"),phone=fields.find(f=>f.key==="phone"),message=fields.find(f=>f.key==="message");
  const [busy,setBusy]=useState(false),[success,setSuccess]=useState(""),[error,setError]=useState("");
  const submitLock=useRef(false);
  const submit=async(event)=>{
