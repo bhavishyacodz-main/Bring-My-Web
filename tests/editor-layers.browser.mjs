@@ -153,14 +153,18 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     await firstRowElement.click();
     const lockControl = firstRow.locator('input[type="checkbox"][aria-label^="Lock "]');
     await lockControl.focus();
-    await page.keyboard.press("Space");
+    assert.equal(await lockControl.evaluate((node) => node === document.activeElement), true,
+      "Lock safeguard checkbox did not receive keyboard focus");
+    await lockControl.press("Space");
     const unlockControl = firstRow.locator('input[type="checkbox"][aria-label^="Unlock "]');
     await expect(unlockControl).toBeChecked();
     await expect(firstRow.locator(".bmw-advanced-layer-element").first()).toBeDisabled();
     await expect(page.getByRole("spinbutton").first()).toBeDisabled();
 
     await unlockControl.focus();
-    await page.keyboard.press("Space");
+    assert.equal(await unlockControl.evaluate((node) => node === document.activeElement), true,
+      "Unlock safeguard checkbox did not receive keyboard focus");
+    await unlockControl.press("Space");
     const relockControl = firstRow.locator('input[type="checkbox"][aria-label^="Lock "]');
     await expect(relockControl).not.toBeChecked();
     await expect(firstRow.locator(".bmw-advanced-layer-element").first()).toBeEnabled();
