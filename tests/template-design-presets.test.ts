@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getTemplatePackage, validateDocumentForTemplate } from "../src/features/templates/template-registry";
 import { BIO_BUTTONS, applyBioDesign, applyBioStyle, applySkillPalette, applySkillStyle } from "../src/features/templates/design-presets";
 import type { SiteDocument } from "../src/features/templates/template-types";
+import { getSkillFormFields, skillFormPayload } from "../src/features/templates/packages/skillbridge-education/v1/flow-form.js";
 
 describe("migrated template design presets", () => {
   it("applies a BioStudio complete style and palette without changing section content", () => {
@@ -40,5 +41,32 @@ describe("migrated template design presets", () => {
     expect(recoloured.metadata.theme).toMatchObject({ preset: "teal", overrides: {} });
     expect(recoloured.sections.find((section: SiteDocument["sections"][number]) => section.type === "services")?.props.items).toEqual(originalCourses);
     expect(validateDocumentForTemplate("skillbridge-education", recoloured).valid).toBe(true);
+  });
+});
+
+describe("SkillBridge admission enquiry settings", () => {
+  it("keeps name and message required by default and requires a visible contact method", () => {
+    expect(getSkillFormFields()).toEqual([
+      { key: "name", visible: true, required: true },
+      { key: "email", visible: true, required: true },
+      { key: "phone", visible: false, required: false },
+      { key: "message", visible: true, required: true }
+    ]);
+    expect(getSkillFormFields({ showEmail: false, showPhone: true }).find((field) => field.key === "phone")?.required).toBe(true);
+  });
+
+  it("honours optional name and message settings in both field metadata and payload validation", () => {
+    const props = { nameRequired: false, messageRequired: false, showEmail: true, showPhone: true };
+    expect(getSkillFormFields(props).find((field) => field.key === "name")?.required).toBe(false);
+    expect(getSkillFormFields(props).find((field) => field.key === "message")?.required).toBe(false);
+    expect(skillFormPayload({ name: "  ", email: "student@example.com", phone: "", message: "  " }, props)).toEqual({
+      name: "", email: "student@example.com", phone: "", message: ""
+    });
+  });
+
+  it("still validates supplied contact details and enforces required fields", () => {
+    expect(() => skillFormPayload({ name: "", email: "student@example.com", message: "Question" })).toThrow("Please enter your name.");
+    expect(() => skillFormPayload({ name: "Student", email: "not-an-email", message: "Question" })).toThrow("Please enter a valid email address.");
+    expect(() => skillFormPayload({ name: "Student", email: "student@example.com", phone: "abc", message: "Question" }, { showPhone: true })).toThrow("Please enter a valid phone number.");
   });
 });
