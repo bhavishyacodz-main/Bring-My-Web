@@ -155,3 +155,11 @@ Advanced mode now offers a lower-right resize affordance for selected template-b
 The Advanced canvas displays eight resize affordances on the selected/hovered editable field. Pointer proximity determines north/east/south/west edges and their corner combinations. Edge resizing updates one dimension; corner resizing updates both. West/north resize keeps the opposite edge anchored by updating x/y as well as width/height. A shared model helper calculates handle regions and is unit-tested for all eight directions and the center drag region. Directional cursors communicate the active handle.
 
 While an element is moved, the workspace calculates live alignment guides against sibling editable fields in the same section, matching left/right/center and top/bottom/center edges. Release snaps to a nearby alignment when within tolerance, otherwise to the 8px grid. Resize remains grid-snapped; live sibling alignment during resize and cross-section alignment are future enhancements. These edits still modify only the in-memory document and shared undo history.
+
+
+### Keyboard-accessible Advanced Visual canvas editing
+
+- Selecting an editable canvas field moves keyboard focus to the canvas region. In Advanced mode, arrow keys move the selected field by one canvas unit; Shift+Arrow moves it by eight units. Alt+Arrow resizes the selected field by one unit, and Alt+Shift+Arrow resizes by eight.
+- Keyboard geometry changes use the same bounded updateElementLayout model, current responsive viewport, shared validation and undo/redo history as pointer interactions. Locked sections remain non-editable. Unsupported keys do not intercept normal browser behavior.
+- getKeyboardLayoutPatch is a pure, bounded model helper with tests for movement, resize, unsupported keys, limits and invalid step sizes.
+- This improves keyboard access for fields already exposed through the template renderer data-av-path contract. It does not yet constitute a complete keyboard-only editor: focusable canvas selection, layer navigation, keyboard section reordering and screen-reader announcements for live geometry remain future work.
