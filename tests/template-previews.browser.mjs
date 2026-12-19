@@ -48,6 +48,9 @@ async function stopServer(server) {
     }
     await Promise.race([exited, delay(2_000)]);
   }
+  if (server.exitCode === null && server.signalCode === null) {
+    throw new Error("Isolated Next.js development preview server did not stop after SIGTERM/SIGKILL.");
+  }
 }
 
 export async function runTemplatePreviewBrowserTests() {
@@ -146,7 +149,11 @@ export async function runTemplatePreviewBrowserTests() {
     console.log("PASS: previews exposed no Save draft action and issued no site mutation requests");
     console.log("PASS: unknown template IDs returned 404 and browser execution had no uncaught page errors");
   } finally {
-    if (browser) await browser.close();
-    await stopServer(server);
+    try {
+      if (browser) await browser.close();
+    } finally {
+      await stopServer(server);
+      console.log("PASS: isolated Next.js development preview server exited cleanly");
+    }
   }
 }
