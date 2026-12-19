@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getTemplatePackage } from "@/features/templates/template-registry";
-import { ensureAdvancedEditorState, resolveResponsiveSectionStyle, updateAdvancedSectionState, updateElementLayout, updateResponsiveSectionStyle } from "@/features/templates/advanced-editor-model";
+import { ensureAdvancedEditorState, isAdvancedSectionLocked, resolveResponsiveSectionStyle, updateAdvancedSectionState, updateElementLayout, updateResponsiveSectionStyle } from "@/features/templates/advanced-editor-model";
 import { cloneTemplateDefaultDocument } from "@/features/templates/validate-template-document";
 
 describe("advanced editor document model", () => {
@@ -43,6 +43,8 @@ describe("advanced editor document model", () => {
     expect(responsive.mobile?.["props.title"]).toEqual({ x: 24, y: 18, width: 480 });
     expect(() => updateElementLayout(document, sectionId, "props.title", { width: 12 })).toThrow();
     expect(() => updateElementLayout(document, sectionId, "props.__proto__.x", { x: 0 })).toThrow();
+    expect(() => updateElementLayout(document, sectionId, "props.title", { x: 0 }, "wide" as "desktop")).toThrow();
+    expect(() => updateElementLayout(document, sectionId, "props.title", {})).toThrow();
   });
 
   it("tracks advanced section visibility and lock state", () => {
@@ -51,5 +53,7 @@ describe("advanced editor document model", () => {
     const next = updateAdvancedSectionState(document, sectionId, { visible: false, locked: true });
     const state = (next.metadata.advancedEditor as Record<string, unknown>).elements as Record<string, Record<string, unknown>>;
     expect(state[sectionId]).toMatchObject({ visible: false, locked: true });
+    expect(isAdvancedSectionLocked(next, sectionId)).toBe(true);
+    expect(isAdvancedSectionLocked(document, sectionId)).toBe(false);
   });
 });
