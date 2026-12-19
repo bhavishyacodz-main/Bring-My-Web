@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import TemplatePreviewRenderer from "@/features/templates/template-renderers";
+import AdvancedEditorControls from "@/features/templates/advanced-editor-controls";
 import { getTemplatePackage } from "@/features/templates/template-registry";
 import { updateAdvancedSectionState, updateElementLayout, updateResponsiveSectionStyle } from "@/features/templates/advanced-editor-model";
 
@@ -53,6 +54,31 @@ describe("migrated launch template renderers", () => {
       <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
     );
     expect(html).not.toContain('data-section-id="' + section.id + '"');
+  });
+
+  it("renders an accessible renderer-backed Advanced element inventory", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const section = template.defaultDocument.sections.find((item) => item.type === "hero")!;
+    const html = renderToStaticMarkup(
+      <AdvancedEditorControls
+        document={template.defaultDocument}
+        sectionId={section.id}
+        selectedPath="props.headline"
+        elements={[
+          { path: "props.headline", label: "Welcome to our store" },
+          { path: "props.subheadline", label: "Discover our collection" },
+        ]}
+        onSelectElement={() => undefined}
+        viewport="desktop"
+        onViewportChange={() => undefined}
+        onChange={() => undefined}
+        onNotice={() => undefined}
+      />
+    );
+    expect(html).toContain('aria-label="Editable canvas elements"');
+    expect(html).toContain("Welcome to our store");
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain("props.subheadline");
   });
 
   it("fails closed for unknown renderer IDs", () => {
