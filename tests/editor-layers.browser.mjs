@@ -126,9 +126,15 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     );
     const sectionName = (await optionalVisibility.getAttribute("aria-label") ?? "").replace(/^Hide /, "");
     const sectionDisclosure = initialSectionRow.locator(".bmw-advanced-layer-disclosure");
-    if (await sectionDisclosure.getAttribute("aria-expanded") !== "true") await sectionDisclosure.click();
-    const elementListId = await initialSectionRow.locator(".bmw-advanced-layer-elements").getAttribute("id");
+    const elementListId = await sectionDisclosure.getAttribute("aria-controls");
     assert.ok(elementListId?.startsWith("bmw-layer-elements-"), "Could not resolve the section layer identity");
+    if (await sectionDisclosure.getAttribute("aria-expanded") !== "true") {
+      await sectionDisclosure.click();
+      await page.waitForFunction((id) =>
+        document.querySelector(`.bmw-advanced-layer-disclosure[aria-controls="${id}"]`)?.getAttribute("aria-expanded") === "true",
+      elementListId);
+    }
+    await layers.locator(`#${elementListId}`).waitFor();
     const sectionId = elementListId.slice("bmw-layer-elements-".length);
     // Anchor subsequent lookups to the stable section identity. The Hide checkbox
     // is replaced by a Show checkbox after the visibility state changes.
