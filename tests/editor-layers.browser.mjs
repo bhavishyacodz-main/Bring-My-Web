@@ -154,6 +154,7 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     const movementRect = await movementTarget.boundingBox();
     assert.ok(movementRect, "Cross-section movement target has no browser bounding box");
     const movementStart = { x: movementRect.x + movementRect.width / 2, y: movementRect.y + movementRect.height / 2 };
+    const originalMovementX = movementRect.x;
     const movementDelta = movementPair.difference + 5;
     await page.mouse.move(movementStart.x, movementStart.y);
     await page.mouse.down();
@@ -162,6 +163,19 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     await movementGuide.waitFor({ state: "attached" });
     await page.mouse.up();
     assert.ok(await movementGuide.count() > 0, "Cross-section pointer movement did not retain its alignment guide");
+    const movedRect = await movementTarget.boundingBox();
+    assert.ok(movedRect && Math.abs(movedRect.x - originalMovementX) >= 8,
+      "Cross-section drag did not commit a visible geometry change");
+    const undoButton = page.getByRole("button", { name: "Undo", exact: true });
+    const redoButton = page.getByRole("button", { name: "Redo", exact: true });
+    await undoButton.click();
+    const undoneMovementRect = await movementTarget.boundingBox();
+    assert.ok(undoneMovementRect && Math.abs(undoneMovementRect.x - originalMovementX) <= 2,
+      "Undo did not restore the element's pre-drag position");
+    await redoButton.click();
+    const redoneMovementRect = await movementTarget.boundingBox();
+    assert.ok(redoneMovementRect && movedRect && Math.abs(redoneMovementRect.x - movedRect.x) <= 2,
+      "Redo did not restore the cross-section drag position");
 
     // Resize the right edge until it is five pixels short of a different section's right edge.
     const resizePair = await findCrossSectionPair("right");
@@ -182,7 +196,16 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     const resizedRect = await resizeTarget.boundingBox();
     assert.ok(resizedRect && Math.abs(resizedRect.width - originalWidth) >= 16,
       "Live cross-section resize did not commit a meaningful width change");
+    await undoButton.click();
+    const undoneResizeRect = await resizeTarget.boundingBox();
+    assert.ok(undoneResizeRect && Math.abs(undoneResizeRect.width - originalWidth) <= 2,
+      "Undo did not restore the element's pre-resize width");
+    await redoButton.click();
+    const redoneResizeRect = await resizeTarget.boundingBox();
+    assert.ok(redoneResizeRect && resizedRect && Math.abs(redoneResizeRect.width - resizedRect.width) <= 2,
+      "Redo did not restore the cross-section snapped width");
     console.log("PASS: real Chromium pointer drag aligned an editable element to a different section");
+    console.log("PASS: real Chromium Undo/Redo restored and reapplied cross-section movement and resize geometry");
     console.log("PASS: real Chromium right-edge resize displayed a cross-section guide and committed the snapped width");
 
     assert.deepEqual(pageErrors, [], "Browser page raised an uncaught runtime error");
