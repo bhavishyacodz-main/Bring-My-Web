@@ -9,7 +9,7 @@ import { validateTemplateDocument } from "./validate-template-document";
 import { getEasyEditingGroups } from "./easy-editing-config";
 import EasyDesignControls from "./easy-design-controls";
 import AdvancedEditorControls from "./advanced-editor-controls";
-import { getCanvasResizeEdges, isAdvancedSectionLocked, resolveElementLayout, snapCanvasValue, updateElementLayout } from "./advanced-editor-model";
+import { getCanvasResizeEdges, getKeyboardLayoutPatch, isAdvancedSectionLocked, resolveElementLayout, snapCanvasValue, updateElementLayout } from "./advanced-editor-model";
 
 type Mode = "easy" | "simple" | "advanced" | "professional";
 type Viewport = "desktop" | "tablet" | "mobile";
@@ -237,6 +237,24 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
     setNotice("Local change restored");
   };
 
+  const handleCanvasKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (mode !== "advanced" || !selectedSectionId || !selectedPath) return;
+    if (event.target !== event.currentTarget) return;
+    const section = document.sections.find((item) => item.id === selectedSectionId);
+    if (!section || isAdvancedSectionLocked(document, section.id)) return;
+    const step = event.shiftKey ? 8 : 1;
+    const current = resolveElementLayout(document, section.id, selectedPath, viewport);
+    const patch = getKeyboardLayoutPatch(event.key, current, step, event.altKey);
+    if (!patch) return;
+    event.preventDefault();
+    try {
+      commit(updateElementLayout(document, section.id, selectedPath, patch, viewport),
+        event.altKey ? "Element resized with keyboard controls" : "Element moved with keyboard controls");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "That keyboard layout change could not be applied.");
+    }
+  };
+
   const selectFromCanvas = (event: MouseEvent<HTMLDivElement>) => {
     const target = (event.target as HTMLElement).closest<HTMLElement>("[data-av-path], [data-section-id]");
     if (!target) return;
@@ -444,7 +462,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
             </div>
           </div>
           <div className="bmw-editor-canvas-scroll">
-            <div className={"bmw-editor-canvas bmw-editor-canvas--" + viewport + " bmw-editor-canvas--editor-mode-" + mode} data-selected-section={selectedSection?.id ?? ""} style={{ width: viewportWidth }} onClick={selectFromCanvas} onPointerDown={beginCanvasDrag} onPointerMove={updateCanvasDragPreview} onPointerUp={finishCanvasDrag} onPointerCancel={(event) => { canvasDrag.current = null; event.currentTarget.style.cursor = ""; setSnapGuides({ x: null, y: null }); }} onPointerLeave={(event) => { if (!canvasDrag.current) event.currentTarget.style.cursor = ""; }}>
+            <div className={"bmw-editor-canvas bmw-editor-canvas--" + viewport + " bmw-editor-canvas--editor-mode-" + mode} data-selected-section={selectedSection?.id ?? ""} style={{ width: viewportWidth }} tabIndex={0} role="region" aria-label="Visual editor canvas. Select an element, then use arrow keys to move it, Shift plus arrow for larger steps, or Alt plus arrow to resize." onKeyDown={handleCanvasKeyDown} onClick={selectFromCanvas} onPointerDown={beginCanvasDrag} onPointerMove={updateCanvasDragPreview} onPointerUp={finishCanvasDrag} onPointerCancel={(event) => { canvasDrag.current = null; event.currentTarget.style.cursor = ""; setSnapGuides({ x: null, y: null }); }} onPointerLeave={(event) => { if (!canvasDrag.current) event.currentTarget.style.cursor = ""; }}>
               <style>{selectedOutline + selectedElementOutline}</style>
               {mode === "advanced" && snapGuides.x !== null ? <span aria-hidden="true" className="bmw-editor-snap-guide bmw-editor-snap-guide--vertical" style={{ left: snapGuides.x }} /> : null}
               {mode === "advanced" && snapGuides.y !== null ? <span aria-hidden="true" className="bmw-editor-snap-guide bmw-editor-snap-guide--horizontal" style={{ top: snapGuides.y }} /> : null}
