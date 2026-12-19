@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { SiteDocument } from "./template-types";
 import { ADVANCED_VIEWPORTS, ensureAdvancedEditorState, resolveResponsiveSectionStyle, updateAdvancedSectionState, updateAdvancedSectionVisibility, updateElementLayout, updateResponsiveSectionStyle, toggleExpandedLayerIds, type AdvancedViewport } from "./advanced-editor-model";
 
@@ -43,6 +43,9 @@ export default function AdvancedEditorControls({ document, sectionId, selectedPa
   const style = resolveResponsiveSectionStyle(stateDocument, sectionId, viewport);
   const [expandedSections, setExpandedSections] = useState<string[]>([sectionId]);
 
+  useEffect(() => {
+    if (sectionId) setExpandedSections((items) => items.includes(sectionId) ? items : [...items, sectionId]);
+  }, [sectionId]);
 
   const updateElement = (key: (typeof elementFields)[number], value: number) => {
     if (selectedState.locked === true) {
