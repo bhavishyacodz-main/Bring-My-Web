@@ -9,7 +9,7 @@ import { validateTemplateDocument } from "./validate-template-document";
 import { getEasyEditingGroups } from "./easy-editing-config";
 import EasyDesignControls from "./easy-design-controls";
 import AdvancedEditorControls from "./advanced-editor-controls";
-import { getCanvasResizeEdges, getKeyboardLayoutPatch, isAdvancedSectionLocked, resolveElementLayout, snapCanvasValue, updateElementLayout } from "./advanced-editor-model";
+import { getAdjacentElementPath, getCanvasResizeEdges, getKeyboardLayoutPatch, isAdvancedSectionLocked, resolveElementLayout, snapCanvasValue, updateElementLayout } from "./advanced-editor-model";
 import { applyProfessionalOperation } from "./professional-editor-model";
 import { clearDraftRecovery, createDraftRecoveryRecord, readDraftRecovery, writeDraftRecovery, type DraftRecoveryRecord } from "./draft-recovery";
 
@@ -78,6 +78,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const [showSections, setShowSections] = useState(true);
   const [notice, setNotice] = useState(siteId ? "Your changes are saved only when you choose Save draft." : "Changes are local to this preview. No website draft is connected.");
   const canvasDrag = useRef<CanvasDrag | null>(null);
+  const canvasRef = useRef<HTMLDivElement | null>(null);
   const [snapGuides, setSnapGuides] = useState<SnapGuides>({ x: null, y: null });
   const [recoveryChecked, setRecoveryChecked] = useState(false);
   const [recoveryState, setRecoveryState] = useState<"none" | "available" | "stale">("none");
@@ -362,6 +363,24 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
     setNotice("Local change restored");
   };
 
+  const selectAdjacentCanvasElement = (direction: "previous" | "next") => {
+    if (mode !== "advanced" || !canvasRef.current) return;
+    const candidates = Array.from(canvasRef.current.querySelectorAll<HTMLElement>("[data-av-path]"))
+      .map((node) => ({
+        path: node.dataset.avPath ?? "",
+        sectionId: node.closest<HTMLElement>("[data-section-id]")?.dataset.sectionId ?? ""
+      }))
+      .filter((item) => item.path && item.sectionId === selectedSectionId);
+    const nextPath = getAdjacentElementPath(candidates.map((item) => item.path), selectedPath, direction);
+    if (!nextPath) {
+      setNotice(direction === "next" ? "You are at the last editable element in this section." : "You are at the first editable element in this section.");
+      return;
+    }
+    setSelectedPath(nextPath);
+    setNotice("Selected " + labelFor(nextPath.split(".").at(-1) ?? "element") + " in " + labelFor(selectedSection?.type ?? "section") + ". Use arrow keys to move it, Shift plus arrow for larger steps, or Alt plus arrow to resize.");
+    canvasRef.current.focus();
+  };
+
   const handleCanvasKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (mode !== "advanced" || !selectedSectionId || !selectedPath) return;
     if (event.target !== event.currentTarget) return;
@@ -620,9 +639,13 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
             <div aria-label="Preview size">
               {(["desktop", "tablet", "mobile"] as const).map((item) => <button key={item} type="button" className={viewport === item ? "active" : ""} onClick={() => setViewport(item)}>{labelFor(item)}</button>)}
             </div>
+            {mode === "advanced" ? <div className="bmw-editor-canvas-navigation" aria-label="Canvas element navigation">
+              <button type="button" onClick={() => selectAdjacentCanvasElement("previous")} disabled={!selectedSection}>Previous element</button>
+              <button type="button" onClick={() => selectAdjacentCanvasElement("next")} disabled={!selectedSection}>Next element</button>
+            </div> : null}
           </div>
           <div className="bmw-editor-canvas-scroll">
-            <div className={"bmw-editor-canvas bmw-editor-canvas--" + viewport + " bmw-editor-canvas--editor-mode-" + mode} data-selected-section={selectedSection?.id ?? ""} style={{ width: viewportWidth }} tabIndex={0} role="region" aria-label="Visual editor canvas. Select an element, then use arrow keys to move it, Shift plus arrow for larger steps, or Alt plus arrow to resize." onKeyDown={handleCanvasKeyDown} onClick={selectFromCanvas} onPointerDown={beginCanvasDrag} onPointerMove={updateCanvasDragPreview} onPointerUp={finishCanvasDrag} onPointerCancel={(event) => { canvasDrag.current = null; event.currentTarget.style.cursor = ""; setSnapGuides({ x: null, y: null }); }} onPointerLeave={(event) => { if (!canvasDrag.current) event.currentTarget.style.cursor = ""; }}>
+            <div ref={canvasRef} className={"bmw-editor-canvas bmw-editor-canvas--" + viewport + " bmw-editor-canvas--editor-mode-" + mode} data-selected-section={selectedSection?.id ?? ""} style={{ width: viewportWidth }} tabIndex={0} role="region" aria-label="Visual editor canvas. Select an element, then use arrow keys to move it, Shift plus arrow for larger steps, or Alt plus arrow to resize." onKeyDown={handleCanvasKeyDown} onClick={selectFromCanvas} onPointerDown={beginCanvasDrag} onPointerMove={updateCanvasDragPreview} onPointerUp={finishCanvasDrag} onPointerCancel={(event) => { canvasDrag.current = null; event.currentTarget.style.cursor = ""; setSnapGuides({ x: null, y: null }); }} onPointerLeave={(event) => { if (!canvasDrag.current) event.currentTarget.style.cursor = ""; }}>
               <style>{selectedOutline + selectedElementOutline}</style>
               {mode === "advanced" && snapGuides.x !== null ? <span aria-hidden="true" className="bmw-editor-snap-guide bmw-editor-snap-guide--vertical" style={{ left: snapGuides.x }} /> : null}
               {mode === "advanced" && snapGuides.y !== null ? <span aria-hidden="true" className="bmw-editor-snap-guide bmw-editor-snap-guide--horizontal" style={{ top: snapGuides.y }} /> : null}
