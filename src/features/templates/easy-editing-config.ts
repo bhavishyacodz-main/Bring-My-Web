@@ -22,8 +22,12 @@ const SKILLBRIDGE_GROUPS: readonly EasyEditingGroup[] = [
   { id: "colours", label: "Colour palette", description: "Choose your academy colour palette", sectionTypes: [] },
   { id: "academy", label: "Academy identity", description: "Set your academy name and introduction", sectionTypes: ["header", "hero", "about"] },
   { id: "courses", label: "Courses & fees", description: "Manage programmes, descriptions and fee details", sectionTypes: ["services"] },
+  { id: "student-confidence", label: "Student confidence", description: "Present academy strengths, proof points and student feedback", sectionTypes: ["trust_bar", "why_choose_us", "testimonials"] },
+  { id: "courses", label: "Courses & fees", description: "Manage programmes, descriptions and fee details", sectionTypes: ["services", "pricing"] },
+  { id: "questions", label: "Common questions", description: "Answer the questions families ask before enquiring", sectionTypes: ["faq"] },
   { id: "faculty", label: "Faculty", description: "Introduce teachers and mentors", sectionTypes: ["portfolio"] },
   { id: "admissions", label: "Admission enquiries", description: "Configure the public enquiry form", sectionTypes: ["enquiry_form"] },
+  { id: "next-step", label: "Final call to action", description: "Guide visitors to the next step", sectionTypes: ["final_cta"] },
   { id: "contact", label: "Contact details", description: "Set admissions contact information", sectionTypes: ["contact_info", "footer"] }
 ];
 

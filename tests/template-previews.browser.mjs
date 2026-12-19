@@ -124,6 +124,27 @@ export async function runTemplatePreviewBrowserTests() {
         assert.equal(await modebar.getByRole("button", { name: new RegExp("^" + mode) }).count(), 1,
           template.slug + " preview did not mount the unified " + mode + " mode control");
       }
+      await modebar.getByRole("button", { name: /^Easy/ }).click();
+      const easyNav = page.getByRole("navigation", {
+        name: template.slug === "bio-studio" ? "Storefront editing areas" : "Website editing areas",
+      });
+      if (template.slug === "bio-studio") {
+        await easyNav.getByRole("button", { name: /Products/ }).click();
+        assert.equal(await page.locator(".bmw-editor-inspector h2").textContent(), "Products",
+          "BioStudio product workflow must open its package-owned product section");
+      } else {
+        for (const [group, section] of [
+          ["Student confidence", "Trust bar"],
+          ["Courses & fees", "Services"],
+          ["Common questions", "Faq"],
+          ["Admission enquiries", "Enquiry form"],
+          ["Final call to action", "Final cta"],
+        ]) {
+          await easyNav.getByRole("button", { name: new RegExp(group) }).click();
+          assert.equal(await page.locator(".bmw-editor-inspector h2").textContent(), section,
+            "SkillBridge guided area " + group + " must select its package-owned section");
+        }
+      }
       await modebar.getByRole("button", { name: /^Advanced/ }).click();
       await page.getByRole("navigation", { name: "Page layers" }).waitFor();
       assert.ok(await page.locator(".bmw-advanced-layer-section").count() > 0,
