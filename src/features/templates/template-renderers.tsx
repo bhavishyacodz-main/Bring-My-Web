@@ -19,7 +19,9 @@ function record(value: JsonValue | undefined): JsonRecord {
 
 function cssValue(value: JsonValue | undefined): string | undefined {
   if (typeof value === "number" && Number.isFinite(value)) return String(value) + "px";
-  if (typeof value !== "string" || value.length > 64 || !/^[0-9a-zA-Z.%\\s(),-]+$/.test(value) || /url\\s*\\(|expression\\s*\\(/i.test(value)) return undefined;
+  if (typeof value !== "string" || value.length > 64 || !/^[0-9a-zA-Z.% ()-]+$/.test(value)) return undefined;
+  const lower = value.toLowerCase();
+  if (lower.includes("url(") || lower.includes("expression(")) return undefined;
   return value;
 }
 
@@ -63,8 +65,8 @@ function advancedLayoutCss(document: SiteDocument): string {
       if (typeof style.align === "string" && ["start", "center", "end", "stretch"].includes(style.align)) declarations.push("align-items:" + (style.align === "start" ? "flex-start" : style.align === "end" ? "flex-end" : style.align));
       if (typeof style.justify === "string" && ["start", "center", "end", "space-between", "space-around"].includes(style.justify)) declarations.push("justify-content:" + (style.justify === "start" ? "flex-start" : style.justify === "end" ? "flex-end" : style.justify));
       if (declarations.length) {
-        const escapedId = section.id.replace(/\\\\/g, "\\\\\\\").replace(/"/g, "\\\\"");
-        scoped.push('[data-section-id="' + escapedId + '"]{' + declarations.join(";") + "}");
+        if (!/^[A-Za-z0-9_-]+$/.test(section.id)) continue;
+        scoped.push('[data-section-id="' + section.id + '"]{' + declarations.join(";") + "}");
       }
     }
     if (scoped.length) rules.push(viewport.query ? viewport.query + scoped.join("") + "}" : scoped.join(""));
