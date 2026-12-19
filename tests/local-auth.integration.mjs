@@ -208,6 +208,28 @@ async function main() {
   });
   assert.equal(oversizedSave.status, 413, "Oversized draft snapshot was not rejected with HTTP 413");
 
+  const malformedJson = await fetch(`${appUrl}/api/sites/${createdSite.data.id}/draft`, {
+    method: "PUT",
+    headers: { cookie: cookieHeader(), "content-type": "application/json" },
+    body: "{not-json",
+  });
+  assert.equal(malformedJson.status, 400, "Malformed draft JSON was not rejected");
+
+  const oversizedStreamBody = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(" ".repeat(1_100_001)));
+      controller.close();
+    },
+  });
+  const oversizedStream = await fetch(`${appUrl}/api/sites/${createdSite.data.id}/draft`, {
+    method: "PUT",
+    headers: { cookie: cookieHeader(), "content-type": "application/json" },
+    body: oversizedStreamBody,
+    duplex: "half",
+  });
+  assert.equal(oversizedStream.status, 413,
+    "Oversized streamed request without Content-Length was not rejected before JSON parsing");
+
   const staleSnapshot = structuredClone(firstSnapshot);
   staleSnapshot.site.title = "Stale writer must not overwrite";
   const staleSave = await fetch(`${appUrl}/api/sites/${createdSite.data.id}/draft`, {
@@ -313,7 +335,8 @@ async function main() {
   console.log("PASS: SSR verifier/session cookies persisted and auth.getUser verified the synthetic identity");
   console.log("PASS: authenticated owner opened the unified editor with Professional mode and Save draft");
   console.log("PASS: authenticated draft save persisted a versioned snapshot and incremented its revision");
-  console.log("PASS: draft snapshots above 1 MB were rejected with HTTP 413");
+  console.log("PASS: oversized draft snapshots and streamed requests without Content-Length were rejected with HTTP 413");
+  console.log("PASS: malformed draft JSON was rejected with HTTP 400");
   console.log("PASS: stale draft revision returned 409 and could not overwrite the latest snapshot");
   console.log("PASS: concurrent same-revision writers produced exactly one save and one conflict");
   console.log("PASS: protected dashboard listed the owner's RLS-protected site and rejected access after sign-out");
