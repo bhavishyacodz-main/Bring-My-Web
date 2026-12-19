@@ -13,7 +13,8 @@ import { isAdvancedSectionLocked, resolveElementLayout, snapCanvasValue, updateE
 
 type Mode = "easy" | "simple" | "advanced" | "professional";
 type Viewport = "desktop" | "tablet" | "mobile";
-type CanvasDrag = { sectionId: string; path: string; target: HTMLElement; kind: "move" | "resize"; startX: number; startY: number; originX: number; originY: number; originWidth: number; originHeight: number; pointerId: number };
+type ResizeEdges = { top: boolean; right: boolean; bottom: boolean; left: boolean };
+type CanvasDrag = { sectionId: string; path: string; target: HTMLElement; kind: "move" | "resize"; edges: ResizeEdges; startX: number; startY: number; originX: number; originY: number; originWidth: number; originHeight: number; pointerId: number };
 type SnapGuides = { x: number | null; y: number | null };
 
 function clone<T>(value: T): T {
@@ -87,7 +88,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
     ? '[data-section-id="' + selectedSection.id + '"]{outline:2px solid #84adff;outline-offset:-2px;}'
     : "";
   const selectedElementOutline = selectedPath && /^[A-Za-z0-9_.@-]+$/.test(selectedPath)
-    ? '[data-av-path="' + selectedPath + '"]{outline:2px solid #fdb022;outline-offset:2px;cursor:grab;}'
+    ? '[data-av-path="' + selectedPath + '"]{outline:2px solid #fdb022;outline-offset:2px;position:relative;cursor:grab;}[data-av-path="' + selectedPath + '"]::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 0 0,#1570ef 0 4px,transparent 5px),radial-gradient(circle at 50% 0,#1570ef 0 4px,transparent 5px),radial-gradient(circle at 100% 0,#1570ef 0 4px,transparent 5px),radial-gradient(circle at 0 50%,#1570ef 0 4px,transparent 5px),radial-gradient(circle at 100% 50%,#1570ef 0 4px,transparent 5px),radial-gradient(circle at 0 100%,#1570ef 0 4px,transparent 5px),radial-gradient(circle at 50% 100%,#1570ef 0 4px,transparent 5px),radial-gradient(circle at 100% 100%,#1570ef 0 4px,transparent 5px);}'
     : "";
 
   if (!template) return <main className="editor-error"><h1>Template unavailable</h1><p>This template is not registered in the trusted package registry.</p></main>;
@@ -261,10 +262,17 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
     }
     const rect = target.getBoundingClientRect();
     const scale = rect.width / Math.max(target.offsetWidth, 1);
-    const resizeHandle = event.clientX >= rect.right - 16 * scale && event.clientY >= rect.bottom - 16 * scale;
+    const handle = Math.min(16 * (scale || 1), rect.width / 4, rect.height / 4);
+    const edges: ResizeEdges = {
+      top: event.clientY <= rect.top + handle,
+      right: event.clientX >= rect.right - handle,
+      bottom: event.clientY >= rect.bottom - handle,
+      left: event.clientX <= rect.left + handle
+    };
+    const isResize = edges.top || edges.right || edges.bottom || edges.left;
     const layout = resolveElementLayout(document, sectionId, path, viewport);
     canvasDrag.current = {
-      sectionId, path, target, kind: resizeHandle ? "resize" : "move",
+      sectionId, path, target, kind: isResize ? "resize" : "move", edges,
       startX: event.clientX, startY: event.clientY,
       originX: layout.x ?? 0, originY: layout.y ?? 0,
       originWidth: layout.width ?? rect.width / (scale || 1),
@@ -276,6 +284,42 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
     setSnapGuides({ x: null, y: null });
     event.currentTarget.setPointerCapture(event.pointerId);
     event.preventDefault();
+  };
+
+  const getLiveAlignmentGuides = (event: PointerEvent<HTMLDivElement>, drag: CanvasDrag): SnapGuides => {
+    if (drag.kind !== "move") return { x: null, y: null };
+    const canvasBounds = event.currentTarget.getBoundingClientRect();
+    const factor = canvasBounds.width / Math.max(event.currentTarget.offsetWidth, 1) || 1;
+    const rect = drag.target.getBoundingClientRect();
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    const left = rect.left + dx;
+    const top = rect.top + dy;
+    const centerX = left + rect.width / 2;
+    const centerY = top + rect.height / 2;
+    const right = left + rect.width;
+    const bottom = top + rect.height;
+    let bestX = 8;
+    let bestY = 8;
+    let guideX: number | null = null;
+    let guideY: number | null = null;
+    const siblings = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("[data-av-path]")).filter((node) =>
+      node !== drag.target && node.closest("[data-section-id]")?.getAttribute("data-section-id") === drag.sectionId
+    );
+    for (const sibling of siblings) {
+      const other = sibling.getBoundingClientRect();
+      const xValues = [other.left - left, other.right - right, other.left + other.width / 2 - centerX];
+      const yValues = [other.top - top, other.bottom - bottom, other.top + other.height / 2 - centerY];
+      for (const delta of xValues) if (Math.abs(delta) < bestX) { bestX = Math.abs(delta); guideX = (left + delta - canvasBounds.left) / factor; }
+      for (const delta of yValues) if (Math.abs(delta) < bestY) { bestY = Math.abs(delta); guideY = (top + delta - canvasBounds.top) / factor; }
+    }
+    return { x: guideX, y: guideY };
+  };
+
+  const updateCanvasDragPreview = (event: PointerEvent<HTMLDivElement>) => {
+    const drag = canvasDrag.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    setSnapGuides(getLiveAlignmentGuides(event, drag));
   };
 
   const finishCanvasDrag = (event: PointerEvent<HTMLDivElement>) => {
@@ -290,12 +334,16 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
     if (Math.abs(dx) < 1 && Math.abs(dy) < 1) { setSnapGuides({ x: null, y: null }); return; }
     try {
       if (drag.kind === "resize") {
-        const width = Math.max(40, snapCanvasValue(drag.originWidth + dx));
-        const height = Math.max(24, snapCanvasValue(drag.originHeight + dy));
-        commit(updateElementLayout(document, drag.sectionId, drag.path, { width, height }, viewport), "Canvas element resized and snapped to 8px grid");
+        const patch: { x?: number; y?: number; width?: number; height?: number } = {};
+        if (drag.edges.left) { patch.width = Math.max(40, snapCanvasValue(drag.originWidth - dx)); patch.x = snapCanvasValue(drag.originX + dx); }
+        if (drag.edges.right) patch.width = Math.max(40, snapCanvasValue(drag.originWidth + dx));
+        if (drag.edges.top) { patch.height = Math.max(24, snapCanvasValue(drag.originHeight - dy)); patch.y = snapCanvasValue(drag.originY + dy); }
+        if (drag.edges.bottom) patch.height = Math.max(24, snapCanvasValue(drag.originHeight + dy));
+        commit(updateElementLayout(document, drag.sectionId, drag.path, patch, viewport), "Canvas element resized with 8px grid snapping");
         setSnapGuides({ x: null, y: null });
         return;
       }
+      const guides = getLiveAlignmentGuides(event, drag);
       const movedRect = drag.target.getBoundingClientRect();
       const siblings = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("[data-av-path]")).filter((node) =>
         node !== drag.target && node.closest("[data-section-id]")?.getAttribute("data-section-id") === drag.sectionId
@@ -308,40 +356,20 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
       const predictedBottom = predictedTop + movedRect.height;
       let bestDeltaX: number | null = null;
       let bestDeltaY: number | null = null;
-      let guideX: number | null = null;
-      let guideY: number | null = null;
       for (const sibling of siblings) {
         const other = sibling.getBoundingClientRect();
-        const xMatches = [
-          { delta: other.left - predictedLeft, guide: other.left },
-          { delta: other.right - predictedRight, guide: other.right },
-          { delta: other.left + other.width / 2 - predictedCenterX, guide: other.left + other.width / 2 }
-        ];
-        const yMatches = [
-          { delta: other.top - predictedTop, guide: other.top },
-          { delta: other.bottom - predictedBottom, guide: other.bottom },
-          { delta: other.top + other.height / 2 - predictedCenterY, guide: other.top + other.height / 2 }
-        ];
-        for (const match of xMatches) {
-          if (Math.abs(match.delta) <= 8 && (bestDeltaX === null || Math.abs(match.delta) < Math.abs(bestDeltaX))) {
-            bestDeltaX = match.delta;
-            guideX = (match.guide - canvasBounds.left) / scale;
-          }
+        for (const delta of [other.left - predictedLeft, other.right - predictedRight, other.left + other.width / 2 - predictedCenterX]) {
+          if (Math.abs(delta) <= 8 && (bestDeltaX === null || Math.abs(delta) < Math.abs(bestDeltaX))) bestDeltaX = delta;
         }
-        for (const match of yMatches) {
-          if (Math.abs(match.delta) <= 8 && (bestDeltaY === null || Math.abs(match.delta) < Math.abs(bestDeltaY))) {
-            bestDeltaY = match.delta;
-            guideY = (match.guide - canvasBounds.top) / scale;
-          }
+        for (const delta of [other.top - predictedTop, other.bottom - predictedBottom, other.top + other.height / 2 - predictedCenterY]) {
+          if (Math.abs(delta) <= 8 && (bestDeltaY === null || Math.abs(delta) < Math.abs(bestDeltaY))) bestDeltaY = delta;
         }
       }
       const nextX = bestDeltaX === null ? snapCanvasValue(drag.originX + dx) : drag.originX + dx + bestDeltaX / scale;
       const nextY = bestDeltaY === null ? snapCanvasValue(drag.originY + dy) : drag.originY + dy + bestDeltaY / scale;
-      setSnapGuides({ x: guideX, y: guideY });
-      commit(
-        updateElementLayout(document, drag.sectionId, drag.path, { x: nextX, y: nextY }, viewport),
-        bestDeltaX !== null || bestDeltaY !== null ? "Element aligned with nearby content" : "Element moved and snapped to 8px grid"
-      );
+      setSnapGuides(guides);
+      commit(updateElementLayout(document, drag.sectionId, drag.path, { x: nextX, y: nextY }, viewport),
+        bestDeltaX !== null || bestDeltaY !== null ? "Element aligned with nearby content" : "Element moved and snapped to 8px grid");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "That element layout could not be applied.");
       setSnapGuides({ x: null, y: null });
@@ -406,7 +434,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
             </div>
           </div>
           <div className="bmw-editor-canvas-scroll">
-            <div className={"bmw-editor-canvas bmw-editor-canvas--" + viewport + " bmw-editor-canvas--editor-mode-" + mode} data-selected-section={selectedSection?.id ?? ""} style={{ width: viewportWidth }} onClick={selectFromCanvas} onPointerDown={beginCanvasDrag} onPointerUp={finishCanvasDrag} onPointerCancel={() => { canvasDrag.current = null; }}>
+            <div className={"bmw-editor-canvas bmw-editor-canvas--" + viewport + " bmw-editor-canvas--editor-mode-" + mode} data-selected-section={selectedSection?.id ?? ""} style={{ width: viewportWidth }} onClick={selectFromCanvas} onPointerDown={beginCanvasDrag} onPointerMove={updateCanvasDragPreview} onPointerUp={finishCanvasDrag} onPointerCancel={() => { canvasDrag.current = null; setSnapGuides({ x: null, y: null }); }}>
               <style>{selectedOutline + selectedElementOutline}</style>
               {mode === "advanced" && snapGuides.x !== null ? <span aria-hidden="true" className="bmw-editor-snap-guide bmw-editor-snap-guide--vertical" style={{ left: snapGuides.x }} /> : null}
               {mode === "advanced" && snapGuides.y !== null ? <span aria-hidden="true" className="bmw-editor-snap-guide bmw-editor-snap-guide--horizontal" style={{ top: snapGuides.y }} /> : null}
