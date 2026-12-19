@@ -62,7 +62,8 @@ const groups = Object.freeze([...bioGroups, ...skillGroups].map((group) => Objec
 
 export function listReadyMadeSectionGroups(templateId: string): readonly ReadyMadeSectionGroup[] {
   if (!getTemplatePackage(templateId)) return [];
-  return groups.filter((group) => group.templateId === templateId);
+  const canonicalId = getTemplatePackage(templateId)?.manifest.id;
+  return groups.filter((group) => group.templateId === canonicalId);
 }
 
 export function getReadyMadeSectionGroup(templateId: string, sectionType: string): ReadyMadeSectionGroup | undefined {
