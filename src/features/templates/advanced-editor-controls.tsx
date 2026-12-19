@@ -93,7 +93,7 @@ export default function AdvancedEditorControls({ document, sectionId, selectedPa
           const required = requiredSectionIds.includes(section.id);
           const visible = section.enabled !== false && state.visible !== false;
           const sectionElements = canvasElements.filter((element) => element.sectionId === section.id);
-          return <li className="bmw-advanced-layer-section" key={section.id}>
+          return <li className="bmw-advanced-layer-section" key={section.id} data-section-id={section.id}>
             <div className={"bmw-advanced-layer-row" + (selected ? " selected" : "")}>
               <button type="button" className="bmw-advanced-layer-disclosure" aria-label={(expanded ? "Collapse " : "Expand ") + sectionLabel(section.type)} aria-expanded={expanded} aria-controls={"bmw-layer-elements-" + section.id} onClick={() => toggleExpanded(section.id)} onKeyDown={(event) => {
                 if (event.key === " " || event.code === "Space" || event.key === "Enter") {
