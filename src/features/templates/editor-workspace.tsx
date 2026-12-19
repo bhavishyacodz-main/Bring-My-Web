@@ -18,7 +18,7 @@ type Viewport = "desktop" | "tablet" | "mobile";
 type ResizeEdges = ReturnType<typeof getCanvasResizeEdges>;
 type CanvasDrag = { sectionId: string; path: string; target: HTMLElement; kind: "move" | "resize"; edges: ResizeEdges; startX: number; startY: number; originX: number; originY: number; originWidth: number; originHeight: number; pointerId: number };
 type SnapGuides = { x: number | null; y: number | null };
-type CanvasElementOption = { path: string; label: string };
+type CanvasElementOption = { sectionId: string; path: string; label: string };
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -408,7 +408,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
 
   const selectAdjacentCanvasElement = (direction: "previous" | "next") => {
     if (mode !== "advanced" || !canvasRef.current) return;
-    const nextPath = getAdjacentElementPath(canvasElements.map((item) => item.path), selectedPath, direction);
+    const nextPath = getAdjacentElementPath(canvasElements.filter((item) => item.sectionId === selectedSectionId).map((item) => item.path), selectedPath, direction);
     if (!nextPath) {
       setNotice(direction === "next" ? "You are at the last editable element in this section." : "You are at the first editable element in this section.");
       return;
