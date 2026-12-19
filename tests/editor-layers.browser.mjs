@@ -22,6 +22,36 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
       { waitUntil: "networkidle" },
     );
     assert.equal(response?.status(), 200, "Authenticated editor route did not return HTTP 200");
+
+    // Verify the ready-made picker previews a temporary variant before Apply,
+    // and that applying it participates in the existing Undo/Redo history.
+    const heroRow = page.locator(".bmw-editor-section-list li").filter({ hasText: "Hero" }).first();
+    await heroRow.locator("button").first().click();
+    const sectionPicker = page.locator('[aria-label="Ready-made section designs"]');
+    await sectionPicker.waitFor();
+    const heroCanvasSection = page.locator(".bmw-editor-canvas [data-section-type='hero']").first();
+    const originalHeroVariant = await heroCanvasSection.getAttribute("data-layout-variant");
+    const heroLayoutSelect = sectionPicker.getByLabel("Hero layout");
+    await heroLayoutSelect.selectOption("centered");
+    await sectionPicker.getByRole("button", { name: "Preview design" }).click();
+    await sectionPicker.getByText("Previewing: Centered").waitFor();
+    assert.equal(await heroCanvasSection.getAttribute("data-layout-variant"), originalHeroVariant,
+      "Previewing a ready-made section design changed the live editor document before Apply");
+    await sectionPicker.getByRole("button", { name: "Apply design" }).click();
+    assert.equal(await heroCanvasSection.getAttribute("data-layout-variant"), "centered",
+      "Applying a ready-made section design did not update the selected section");
+    const undoButton = page.getByRole("button", { name: "Undo", exact: true });
+    const redoButton = page.getByRole("button", { name: "Redo", exact: true });
+    await undoButton.click();
+    assert.equal(await heroCanvasSection.getAttribute("data-layout-variant"), originalHeroVariant,
+      "Undo did not restore the original section design");
+    await redoButton.click();
+    assert.equal(await heroCanvasSection.getAttribute("data-layout-variant"), "centered",
+      "Redo did not reapply the ready-made section design");
+    await undoButton.click();
+    assert.equal(await heroCanvasSection.getAttribute("data-layout-variant"), originalHeroVariant,
+      "Final Undo did not restore the original section design");
+
     await page.getByRole("button", { name: /^Advanced/ }).click();
 
     const layers = page.getByRole("navigation", { name: "Page layers" });
