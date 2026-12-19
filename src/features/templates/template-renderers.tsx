@@ -2,7 +2,7 @@
 
 import BioStudioTemplate from "./packages/bio-studio/v1/Template.jsx";
 import SkillBridgeEducationTemplate from "./packages/skillbridge-education/v1/Template.jsx";
-import type { SiteDocument } from "./template-types";
+import type { JsonValue, SiteDocument } from "./template-types";
 import { buildCatalogueSamplePreview } from "./sample-preview.js";
 
 export interface TemplatePreviewRendererProps {
@@ -11,16 +11,80 @@ export interface TemplatePreviewRendererProps {
   assetUrls?: Record<string, string>;
 }
 
+type JsonRecord = Record<string, JsonValue>;
+
+function record(value: JsonValue | undefined): JsonRecord {
+  return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+}
+
+function cssValue(value: JsonValue | undefined): string | undefined {
+  if (typeof value === "number" && Number.isFinite(value)) return String(value) + "px";
+  if (typeof value !== "string" || value.length > 64 || !/^[0-9a-zA-Z.%\\s(),-]+$/.test(value) || /url\\s*\\(|expression\\s*\\(/i.test(value)) return undefined;
+  return value;
+}
+
+function advancedPreviewDocument(document: SiteDocument): SiteDocument {
+  const advanced = record(document.metadata.advancedEditor);
+  const elements = record(advanced.elements);
+  return {
+    ...document,
+    sections: document.sections.map((section) => {
+      const state = record(elements[section.id]);
+      return { ...section, enabled: section.enabled && state.visible !== false };
+    })
+  };
+}
+
+function advancedLayoutCss(document: SiteDocument): string {
+  const advanced = record(document.metadata.advancedEditor);
+  const elements = record(advanced.elements);
+  const rules: string[] = [];
+  const viewportQueries = [
+    { key: "desktop", query: "" },
+    { key: "tablet", query: "@media (max-width: 900px) {" },
+    { key: "mobile", query: "@media (max-width: 600px) {" }
+  ] as const;
+  for (const viewport of viewportQueries) {
+    const scoped: string[] = [];
+    for (const section of document.sections) {
+      const state = record(elements[section.id]);
+      const responsive = record(state.responsive);
+      const style = record(responsive[viewport.key]);
+      const declarations: string[] = [];
+      for (const key of ["width", "minHeight", "padding", "gap"] as const) {
+        const value = cssValue(style[key]);
+        if (value !== undefined && value !== "") declarations.push((key === "minHeight" ? "min-height" : key) + ":" + value);
+      }
+      const columns = style.columns;
+      if (columns !== undefined && columns !== "") {
+        const count = Number(columns);
+        if (Number.isInteger(count) && count >= 1 && count <= 4) declarations.push("display:grid", "grid-template-columns:repeat(" + count + ",minmax(0,1fr))");
+      }
+      if (typeof style.align === "string" && ["start", "center", "end", "stretch"].includes(style.align)) declarations.push("align-items:" + (style.align === "start" ? "flex-start" : style.align === "end" ? "flex-end" : style.align));
+      if (typeof style.justify === "string" && ["start", "center", "end", "space-between", "space-around"].includes(style.justify)) declarations.push("justify-content:" + (style.justify === "start" ? "flex-start" : style.justify === "end" ? "flex-end" : style.justify));
+      if (declarations.length) {
+        const escapedId = section.id.replace(/\\\\/g, "\\\\\\\").replace(/"/g, "\\\\"");
+        scoped.push('[data-section-id="' + escapedId + '"]{' + declarations.join(";") + "}");
+      }
+    }
+    if (scoped.length) rules.push(viewport.query ? viewport.query + scoped.join("") + "}" : scoped.join(""));
+  }
+  return rules.join("\\n");
+}
+
 export default function TemplatePreviewRenderer({ templateId, document, assetUrls = {} }: TemplatePreviewRendererProps) {
   const packageId = templateId === "bio-studio" ? "tpl_biostudio_v1" : templateId === "skillbridge-education" ? "tpl_skillbridge_education_v1" : templateId;
-  const sample = buildCatalogueSamplePreview(packageId, document, assetUrls, true);
+  const effectiveDocument = advancedPreviewDocument(document);
+  const sample = buildCatalogueSamplePreview(packageId, effectiveDocument, assetUrls, true);
+  const advancedCss = advancedLayoutCss(document);
+  const styles = advancedCss ? <style>{advancedCss}</style> : null;
   switch (templateId) {
     case "tpl_biostudio_v1":
     case "bio-studio":
-      return <BioStudioTemplate document={sample.document} assetUrls={sample.assetUrls} preview onSubmitEnquiry={undefined} previewContextDocument={undefined} />;
+      return <>{styles}<BioStudioTemplate document={sample.document} assetUrls={sample.assetUrls} preview onSubmitEnquiry={undefined} previewContextDocument={undefined} /></>;
     case "tpl_skillbridge_education_v1":
     case "skillbridge-education":
-      return <SkillBridgeEducationTemplate document={sample.document} assetUrls={sample.assetUrls} preview onSubmitEnquiry={undefined} onSubmitUnifiedForm={undefined} onCustomerTest={undefined} />;
+      return <>{styles}<SkillBridgeEducationTemplate document={sample.document} assetUrls={sample.assetUrls} preview onSubmitEnquiry={undefined} onSubmitUnifiedForm={undefined} onCustomerTest={undefined} /></>;
     default:
       return null;
   }
