@@ -61,6 +61,42 @@ function isJsonValue(value: unknown): value is JsonValue {
   return Object.values(value).every(isJsonValue);
 }
 
+function isSafeUrl(value: string): boolean {
+  if (value === "") return true;
+  if (/[\\u0000-\\u001f\\u007f\\\\]/.test(value)) return false;
+  if (value.startsWith("#") || (value.startsWith("/") && !value.startsWith("//")) ||
+      value.startsWith("./") || value.startsWith("../")) return true;
+  if (value.startsWith("//")) return false;
+
+  const scheme = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(value)?.[1]?.toLowerCase();
+  if (scheme && !["http", "https", "mailto", "tel"].includes(scheme)) return false;
+  if (scheme === "http" || scheme === "https") {
+    try {
+      const parsed = new URL(value);
+      return (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+        parsed.hostname.length > 0 && !parsed.username && !parsed.password;
+    } catch {
+      return false;
+    }
+  }
+  return !scheme;
+}
+
+function validateSafeUrlFields(value: unknown, path: string, issues: ValidationIssue[]): void {
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => validateSafeUrlFields(item, `${path}[${index}]`, issues));
+    return;
+  }
+  if (!isRecord(value)) return;
+  for (const [key, child] of Object.entries(value)) {
+    const childPath = `${path}.${key}`;
+    if (typeof child === "string" && /(?:url|href|website)$/i.test(key) && !isSafeUrl(child)) {
+      issues.push({ path: childPath, message: "URL must use a safe web, mail, telephone or local-link destination" });
+    }
+    validateSafeUrlFields(child, childPath, issues);
+  }
+}
+
 export function validateTemplateDocument(document: unknown, template: TemplatePackage): ValidationResult {
   const issues: ValidationIssue[] = [];
   if (!isRecord(document)) return { valid: false, issues: [{ path: "$", message: "Document must be an object" }] };
@@ -70,6 +106,7 @@ export function validateTemplateDocument(document: unknown, template: TemplatePa
     }
   };
   checkKeys(document, ["site", "sections", "registration", "metadata"], "$");
+  validateSafeUrlFields(document, "$", issues);
   if (!isRecord(document.site) || typeof document.site.title !== "string" || typeof document.site.description !== "string") {
     issues.push({ path: "$.site", message: "Site title and description are required" });
   } else {
