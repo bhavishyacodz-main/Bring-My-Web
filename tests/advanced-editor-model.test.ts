@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getTemplatePackage } from "@/features/templates/template-registry";
-import { ensureAdvancedEditorState, isAdvancedSectionLocked, resolveElementLayout, resolveResponsiveSectionStyle, snapCanvasValue, updateAdvancedSectionState, updateElementLayout, updateResponsiveSectionStyle } from "@/features/templates/advanced-editor-model";
+import { ensureAdvancedEditorState, getCanvasResizeEdges, isAdvancedSectionLocked, resolveElementLayout, resolveResponsiveSectionStyle, snapCanvasValue, updateAdvancedSectionState, updateElementLayout, updateResponsiveSectionStyle } from "@/features/templates/advanced-editor-model";
 import { cloneTemplateDefaultDocument } from "@/features/templates/validate-template-document";
 
 describe("advanced editor document model", () => {
@@ -47,6 +47,20 @@ describe("advanced editor document model", () => {
     expect(() => updateElementLayout(document, sectionId, "props.__proto__.x", { x: 0 })).toThrow();
     expect(() => updateElementLayout(document, sectionId, "props.title", { x: 0 }, "wide" as "desktop")).toThrow();
     expect(() => updateElementLayout(document, sectionId, "props.title", {})).toThrow();
+  });
+
+  it("detects all eight resize handles and leaves the center for dragging", () => {
+    const rect = { left: 100, top: 100, right: 300, bottom: 200, width: 200, height: 100 };
+    expect(getCanvasResizeEdges(rect, 101, 101)).toEqual({ top: true, right: false, bottom: false, left: true });
+    expect(getCanvasResizeEdges(rect, 200, 101)).toEqual({ top: true, right: false, bottom: false, left: false });
+    expect(getCanvasResizeEdges(rect, 299, 101)).toEqual({ top: true, right: true, bottom: false, left: false });
+    expect(getCanvasResizeEdges(rect, 101, 150)).toEqual({ top: false, right: false, bottom: false, left: true });
+    expect(getCanvasResizeEdges(rect, 299, 150)).toEqual({ top: false, right: true, bottom: false, left: false });
+    expect(getCanvasResizeEdges(rect, 101, 199)).toEqual({ top: false, right: false, bottom: true, left: true });
+    expect(getCanvasResizeEdges(rect, 200, 199)).toEqual({ top: false, right: false, bottom: true, left: false });
+    expect(getCanvasResizeEdges(rect, 299, 199)).toEqual({ top: false, right: true, bottom: true, left: false });
+    expect(getCanvasResizeEdges(rect, 200, 150)).toEqual({ top: false, right: false, bottom: false, left: false });
+    expect(() => getCanvasResizeEdges(rect, 200, 150, 0)).toThrow();
   });
 
   it("snaps canvas values to a bounded grid", () => {
