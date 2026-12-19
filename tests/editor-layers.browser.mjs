@@ -158,13 +158,15 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     const firstRowElement = firstRow.locator(".bmw-advanced-layer-element").first();
     await firstRowElement.focus();
     await firstRowElement.press("Enter");
+    await expect(firstRowElement).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".bmw-editor-selected-path").last()).toContainText("Selected element:");
     // Use a stable checkbox locator because its accessible name changes from
     // "Lock" to "Unlock" as the checked state changes.
     const lockCheckbox = firstRow.locator('input[type="checkbox"]').nth(1);
     await lockCheckbox.check();
     await expect(lockCheckbox).toBeChecked();
     await expect(firstRow.locator(".bmw-advanced-layer-element").first()).toBeDisabled();
-    await expect(page.getByRole("spinbutton").first()).toBeDisabled();
+    await expect(page.locator(".bmw-advanced-controls .bmw-editor-field input[type='number']").first()).toBeDisabled();
 
     await lockCheckbox.uncheck();
     await expect(lockCheckbox).not.toBeChecked();
