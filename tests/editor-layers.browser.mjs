@@ -134,7 +134,7 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
       let best = null;
       for (const target of entries) for (const sibling of entries) {
         if (target === sibling || target.sectionId === sibling.sectionId) continue;
-        const difference = edge === "left"
+        const difference = edgeName === "left"
           ? sibling.rect.left - target.rect.left
           : sibling.rect.right - target.rect.right;
         if (Math.abs(difference) < 24 || Math.abs(difference) > 120) continue;
