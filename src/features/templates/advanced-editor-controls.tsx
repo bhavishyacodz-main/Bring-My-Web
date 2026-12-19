@@ -3,7 +3,11 @@
 import type { SiteDocument } from "./template-types";
 import { ADVANCED_VIEWPORTS, ensureAdvancedEditorState, resolveResponsiveSectionStyle, updateAdvancedSectionState, updateElementLayout, updateResponsiveSectionStyle, type AdvancedViewport } from "./advanced-editor-model";
 
+interface CanvasElementOption { path: string; label: string; }
+
 interface Props {
+  elements: CanvasElementOption[];
+  onSelectElement: (path: string) => void;
   document: SiteDocument;
   sectionId: string;
   selectedPath: string;
@@ -16,7 +20,7 @@ interface Props {
 const dimensionFields = ["width", "minHeight", "padding", "gap"] as const;
 const elementFields = ["x", "y", "rotation", "width", "height"] as const;
 
-export default function AdvancedEditorControls({ document, sectionId, selectedPath, viewport, onViewportChange, onChange, onNotice }: Props) {
+export default function AdvancedEditorControls({ document, sectionId, selectedPath, viewport, elements, onSelectElement, onViewportChange, onChange, onNotice }: Props) {
   const current = document.sections.find((section) => section.id === sectionId);
   const stateDocument = ensureAdvancedEditorState(document);
   const advanced = stateDocument.metadata.advancedEditor;
@@ -56,6 +60,14 @@ export default function AdvancedEditorControls({ document, sectionId, selectedPa
     </div>
     <p className="bmw-editor-help">Select a text or content element directly on the canvas to inspect its template field. Layout settings below apply to the selected section.</p>
     <p className="bmw-editor-selected-path">{selectedPath ? "Selected element: " + selectedPath : "No individual element selected"}</p>
+    <section className="bmw-advanced-element-list" aria-label="Editable canvas elements">
+      <h3>Elements</h3>
+      {elements.length ? <ul>{elements.map((element) => <li key={element.path}>
+        <button type="button" className={selectedPath === element.path ? "active" : ""} aria-pressed={selectedPath === element.path} onClick={() => onSelectElement(element.path)}>
+          <span>{element.label}</span><small>{element.path}</small>
+        </button>
+      </li>)}</ul> : <p className="bmw-editor-help">No visible editable elements are registered in this section.</p>}
+    </section>
     {selectedPath ? <>
       <h3>Element layout</h3>
       {elementFields.map((key) => <label className="bmw-editor-field" key={key}>
