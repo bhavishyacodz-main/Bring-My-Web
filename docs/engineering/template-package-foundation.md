@@ -2,7 +2,7 @@
 
 ## Scope
 
-Phase 1 of the clean-slate template-first flow establishes trusted, versioned package contracts and migrates the two launch templates from the legacy unified branch. It does not yet create sites or publish customer-facing templates. Both launch renderers and their read-only catalogue preview adapter have now been migrated; they remain unpublished pending browser acceptance.
+Phase 1 of the clean-slate template-first flow establishes trusted, versioned package contracts and migrates the two launch templates from the legacy unified branch. It does not yet create sites or publish customer-facing templates. Both launch renderers and their read-only internal catalogue/preview adapter have been migrated and passed mounted Chromium acceptance; they remain unpublished pending a separate customer-facing catalogue and release gate.
 
 Implementation branch: `bhavishyacodz-main/Bring-My-Web` / `rebuild/clean-slate`.
 
@@ -43,11 +43,11 @@ The original BioStudio and SkillBridge Education renderer JSX, package CSS, desi
 - `/dev/template-previews` lists the registered packages for local visual review, and `/dev/template-previews/[templateId]` renders a read-only package preview using the same migrated React renderer.
 - Both routes call `notFound()` unless `NODE_ENV=development`. They are not a customer-facing catalogue and do not make unpublished packages selectable for site creation.
 - Preview rendering uses the immutable bundled default document and in-memory catalogue sample content only; no draft, site row, media upload or publication action is performed.
-- The route commits were added after the successful renderer/package CI run. No new workflow run was returned for those commits at the time of this report, so route-level TypeScript/build verification and mounted browser acceptance remain pending.
+- Workflow 50481292193 passed route-level TypeScript/build verification and mounted Chromium acceptance on exact commit 20362c71b2f0583d51901d1c418da7bb9fdbd87e. The browser suite mounted the internal catalogue and both package previews, exercised the shared editor mode controls, Advanced section layers and mobile preview, confirmed no draft-save control or site mutation requests, and verified unknown IDs fail closed. A separate production-mode check confirmed both development-only routes return 404.
 
 ## Publication gate
 
-The upstream register lists BioStudio and SkillBridge Education as the two active launch templates. The clean-slate registry deliberately marks them `unpublished` until the new React renderers, accessible preview pages and mounted browser acceptance exist. `listPublishedTemplates()` therefore returns no customer-visible packages yet; internal package discovery remains available for migration tests.
+The upstream register lists BioStudio and SkillBridge Education as the two active launch templates. Their migrated renderers, accessible internal preview pages and mounted browser acceptance are complete, but the clean-slate registry deliberately keeps both `unpublished` until a customer-facing catalogue, product selection flow and explicit release review are complete. `listPublishedTemplates()` therefore returns no customer-visible packages; internal package discovery remains available for migration tests.
 
 ## Verification status
 
@@ -55,8 +55,12 @@ A direct schema/default-document compatibility check was run against both origin
 
 CI workflow `50407273840` passed its initial verify job and later completed its disposable local-auth job successfully. Subsequent CI exposed a missing `sourceStatus` field and renderer-wrapper callback typing issues; both were corrected. Workflow `50409150950` passed TypeScript, lint, all 28 tests across four files, dependency audit and production build, but its local-auth job encountered a transient Docker image rate limit during stack startup. The later full workflow `50409337416` passed both jobs: TypeScript, lint, 28 tests, zero dependency vulnerabilities, production build, and the complete disposable local Supabase/Auth integration. Earlier full workflows `50408572292` and `50408680752` also passed both jobs.
 
+### Latest exact-tip browser acceptance — 2026-12-19
+
+Workflow 50481292193 completed successfully on rebuild/clean-slate at 20362c71b2f0583d51901d1c418da7bb9fdbd87e: Verify job 155763711316 and Local Auth job 155763711590 both succeeded. Verify passed TypeScript, ESLint (0 errors / 11 warnings), 10 Vitest files / 66 tests, npm audit (0 vulnerabilities) and the production build; lockfile refresh was a no-op. Local Auth started disposable local Supabase, built and started the production-mode app, passed the existing real GoTrue/PKCE/draft/editor suite, and then mounted the development-only preview server on a separate build directory in Chromium. Both template previews rendered in the shared editor with all four mode controls, Advanced layers and mobile preview. The tests confirmed unpublished status, no Save draft control, no site-write requests, unknown-ID 404 behavior, production-mode route 404 behavior, no browser page errors, and clean exit of the isolated preview server. Cleanup stopped disposable Supabase (Stopped supabase local development setup.), stopped the recorded Next.js process and runner cleanup terminated the remaining next-server process.
+
 ## Explicit exclusions
 
 - No AI Assist UI, provider, model dependency, prompt or AI workflow.
-- No site creation writes or template-version database migration. Development-only preview routes exist, but there is no customer-facing catalogue/preview route or mounted browser acceptance.
+- No site creation writes or template-version database migration. Development-only preview routes and mounted Chromium acceptance exist; there is still no customer-facing catalogue/preview route or selectable published package.
 - No legacy repository changes, Production `main`, hosted Supabase, secrets, deployments, payments or customer data changes.
