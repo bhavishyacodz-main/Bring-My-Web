@@ -59,15 +59,20 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     const disclosures = layers.locator(".bmw-advanced-layer-disclosure");
     assert.ok(await disclosures.count() > 1, "Expected multiple section layers");
     const firstDisclosure = disclosures.first();
+    if (await firstDisclosure.getAttribute("aria-expanded") !== "true") {
+      await firstDisclosure.click();
+    }
+    assert.equal(await firstDisclosure.getAttribute("aria-expanded"), "true",
+      "The disclosure must be expanded before keyboard collapse is tested");
 
     await firstDisclosure.focus();
     assert.equal(await firstDisclosure.evaluate((node) => node === document.activeElement), true,
       "Section disclosure did not receive keyboard focus");
-    await firstDisclosure.press("Enter");
+    await firstDisclosure.press("Space");
     await page.waitForFunction((node) => node.getAttribute("aria-expanded") === "false",
       await firstDisclosure.elementHandle());
     assert.equal(await firstDisclosure.getAttribute("aria-expanded"), "false",
-      "Enter did not collapse the focused section layer");
+      "Space did not collapse the focused section layer");
     await firstDisclosure.press("Enter");
     await page.waitForFunction((node) => node.getAttribute("aria-expanded") === "true",
       await firstDisclosure.elementHandle());
