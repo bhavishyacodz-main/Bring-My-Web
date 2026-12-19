@@ -62,6 +62,7 @@ describe("SkillBridge admission enquiry settings", () => {
     expect(() => skillFormPayload({ name: "Student", email: "", phone: "", message: "Question" }, { showEmail: false, showPhone: false })).toThrow("Please enter your email address.");
     expect(() => skillFormPayload({ name: "Student", email: "", phone: "", message: "Question" }, { showEmail: false, showPhone: true })).toThrow("Please enter your phone number.");
     expect(() => skillFormPayload({ name: "Student", email: "", phone: "", message: "Question" })).toThrow("Please enter your email address.");
+    expect(() => skillFormPayload({ name: "Student", email: "", phone: "", message: "Question" }, { showEmail: true, showPhone: true })).toThrow("Please provide an email address or phone number.");
   });
 
   it("honours optional name and message settings in both field metadata and payload validation", () => {
