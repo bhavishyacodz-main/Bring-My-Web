@@ -59,6 +59,9 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     await page.keyboard.press("Enter");
     assert.equal(await secondSectionSelect.getAttribute("aria-current"), "true",
       "Keyboard section selection did not update the current-layer indicator");
+    const secondSectionRow = secondSectionSelect.locator('xpath=ancestor::li[contains(@class, "bmw-advanced-layer-section")]');
+    assert.equal(await secondSectionRow.locator(".bmw-advanced-layer-disclosure").getAttribute("aria-expanded"), "true",
+      "Selecting a section did not automatically expand its layer to reveal its elements");
     assert.match(await page.locator(".bmw-editor-selected-path").textContent() ?? "",
       /^Selected section:/, "Selecting another section did not clear element selection");
 
