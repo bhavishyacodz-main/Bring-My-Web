@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getTemplatePackage } from "@/features/templates/template-registry";
-import { ensureAdvancedEditorState, getAdjacentElementPath, getCanvasResizeEdges, getKeyboardLayoutPatch, isAdvancedSectionLocked, resolveElementLayout, resolveResponsiveSectionStyle, snapCanvasValue, updateAdvancedSectionState, updateAdvancedSectionVisibility, updateElementLayout, updateResponsiveSectionStyle } from "@/features/templates/advanced-editor-model";
+import { ensureAdvancedEditorState, getAdjacentElementPath, getCanvasResizeEdges, getKeyboardLayoutPatch, isAdvancedSectionLocked, resolveElementLayout, resolveResponsiveSectionStyle, snapCanvasValue, toggleExpandedLayerIds, updateAdvancedSectionState, updateAdvancedSectionVisibility, updateElementLayout, updateResponsiveSectionStyle } from "@/features/templates/advanced-editor-model";
 import { cloneTemplateDefaultDocument } from "@/features/templates/validate-template-document";
 
 describe("advanced editor document model", () => {
@@ -97,6 +97,14 @@ describe("advanced editor document model", () => {
     expect(getAdjacentElementPath(paths, "missing", "next")).toBe("props.headline");
     expect(getAdjacentElementPath(paths, "missing", "previous")).toBe("props.actions.@primary.label");
     expect(getAdjacentElementPath([], "", "next")).toBeNull();
+  });
+
+  it("toggles expanded layer IDs immutably without duplicates", () => {
+    const original = ["hero", "about", "hero"];
+    expect(toggleExpandedLayerIds(original, "hero")).toEqual(["about"]);
+    expect(toggleExpandedLayerIds(original, "contact")).toEqual(["hero", "about", "contact"]);
+    expect(original).toEqual(["hero", "about", "hero"]);
+    expect(() => toggleExpandedLayerIds(original, "")).toThrow();
   });
 
   it("snaps canvas values to a bounded grid", () => {
