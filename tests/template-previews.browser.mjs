@@ -1,0 +1,152 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { chromium } from "@playwright/test";
+
+const appUrl = "http://127.0.0.1:3001";
+const packages = [
+  { slug: "bio-studio", heading: "BioStudio — Instagram Storefront", root: ".bio-studio", sample: "The Bloom Store" },
+  { slug: "skillbridge-education", heading: "SkillBridge — Education & Coaching", root: ".skillbridge-template", sample: "Bright Future Academy" },
+];
+
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function waitForServer(server, readOutput) {
+  const deadline = Date.now() + 90_000;
+  while (Date.now() < deadline) {
+    if (server.exitCode !== null) {
+      throw new Error("Isolated Next.js development server exited early:\n" + readOutput());
+    }
+    try {
+      const response = await fetch(appUrl + "/dev/template-previews", { redirect: "manual" });
+      if (response.status === 200) return;
+      if (response.status >= 500) await delay(500);
+    } catch {
+      await delay(500);
+    }
+  }
+  throw new Error("Timed out waiting for isolated Next.js preview server:\n" + readOutput());
+}
+
+async function stopServer(server) {
+  if (server.exitCode !== null || server.signalCode !== null) return;
+  const exited = new Promise((resolve) => server.once("exit", resolve));
+  try {
+    if (server.pid && process.platform !== "win32") process.kill(-server.pid, "SIGTERM");
+    else server.kill("SIGTERM");
+  } catch {
+    server.kill("SIGTERM");
+  }
+  await Promise.race([exited, delay(5_000)]);
+  if (server.exitCode === null && server.signalCode === null) {
+    try {
+      if (server.pid && process.platform !== "win32") process.kill(-server.pid, "SIGKILL");
+      else server.kill("SIGKILL");
+    } catch {
+      server.kill("SIGKILL");
+    }
+    await Promise.race([exited, delay(2_000)]);
+  }
+}
+
+export async function runTemplatePreviewBrowserTests() {
+  let output = "";
+  const server = spawn(
+    process.execPath,
+    ["node_modules/next/dist/bin/next", "dev", "--hostname", "127.0.0.1", "--port", "3001"],
+    {
+      cwd: process.cwd(),
+      detached: process.platform !== "win32",
+      env: { ...process.env, NEXT_DIST_DIR: ".next-template-preview" },
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  );
+  server.stdout.setEncoding("utf8");
+  server.stderr.setEncoding("utf8");
+  server.stdout.on("data", (chunk) => { output += chunk; });
+  server.stderr.on("data", (chunk) => { output += chunk; });
+
+  let browser;
+  try {
+    await waitForServer(server, () => output);
+    browser = await chromium.launch({ headless: true });
+    const context = await browser.newContext({ viewport: { width: 1365, height: 900 } });
+    const page = await context.newPage();
+    const pageErrors = [];
+    const mutatingSiteRequests = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    page.on("request", (request) => {
+      const method = request.method().toUpperCase();
+      if (["POST", "PUT", "PATCH", "DELETE"].includes(method) &&
+          new URL(request.url()).pathname.startsWith("/api/sites")) {
+        mutatingSiteRequests.push(method + " " + request.url());
+      }
+    });
+
+    const indexResponse = await page.goto(appUrl + "/dev/template-previews", { waitUntil: "networkidle" });
+    assert.equal(indexResponse?.status(), 200, "Development template catalogue did not return HTTP 200");
+    assert.match(await page.locator("h1").first().textContent() ?? "", /Template previews/);
+    const cards = page.locator(".template-dev-card");
+    assert.equal(await cards.count(), packages.length, "Catalogue must expose exactly the two approved launch packages");
+    const cardText = await cards.allTextContents();
+    for (const template of packages) {
+      assert.ok(cardText.some((value) => value.includes(template.heading)),
+        "Catalogue is missing approved package " + template.slug);
+      assert.ok(cardText.some((value) => value.includes("unpublished")),
+        "Internal catalogue must clearly mark packages as unpublished");
+      assert.equal(await page.locator('a[href="/dev/template-previews/' + template.slug + '"]').count(), 1,
+        "Catalogue preview link did not resolve the stable template slug");
+    }
+
+    for (const template of packages) {
+      const response = await page.goto(appUrl + "/dev/template-previews/" + template.slug, { waitUntil: "networkidle" });
+      assert.equal(response?.status(), 200, template.slug + " preview did not return HTTP 200");
+      assert.match(await page.locator("h1").first().textContent() ?? "", new RegExp(template.heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+      assert.equal(await page.locator(".template-preview-status").textContent(), "unpublished",
+        template.slug + " must remain unpublished during internal preview acceptance");
+      const canvas = page.getByRole("region", { name: /Visual editor canvas/ });
+      await canvas.waitFor();
+      assert.ok(await canvas.locator(template.root).count() === 1,
+        template.slug + " renderer was not mounted inside the shared editor canvas");
+      assert.ok((await canvas.innerText()).includes(template.sample),
+        template.slug + " did not render its representative starter content");
+      assert.equal(await page.getByRole("button", { name: "Preview only" }).count(), 1,
+        "Preview must be explicitly marked as non-persistent");
+      assert.equal(await page.getByRole("button", { name: "Save draft" }).count(), 0,
+        "Read-only catalogue preview must not expose draft persistence");
+      assert.match(await page.getByRole("status").textContent() ?? "", /Changes are local to this preview/);
+      const modebar = page.getByRole("navigation", { name: "Editing mode" });
+      for (const mode of ["Easy", "Simple", "Advanced", "Professional"]) {
+        assert.equal(await modebar.getByRole("button", { name: new RegExp("^" + mode) }).count(), 1,
+          template.slug + " preview did not mount the unified " + mode + " mode control");
+      }
+      await modebar.getByRole("button", { name: /^Advanced/ }).click();
+      await page.getByRole("navigation", { name: "Page layers" }).waitFor();
+      assert.ok(await page.locator(".bmw-advanced-layer-section").count() > 0,
+        template.slug + " Advanced preview did not expose the section hierarchy");
+      await modebar.getByRole("button", { name: /^Professional/ }).click();
+      assert.match(await page.locator(".bmw-editor-kicker").textContent() ?? "", /Professional operations/);
+      const previewSize = page.locator(".bmw-editor-canvas-toolbar").getByRole("button", { name: "Mobile" });
+      await previewSize.click();
+      assert.ok((await canvas.getAttribute("class") ?? "").includes("bmw-editor-canvas--mobile"),
+        template.slug + " mobile preview size did not activate");
+      assert.equal(await page.getByRole("button", { name: "Save draft" }).count(), 0,
+        "Changing editor modes in an internal preview must not enable draft persistence");
+    }
+
+    const unknown = await page.goto(appUrl + "/dev/template-previews/not-a-template", { waitUntil: "networkidle" });
+    assert.equal(unknown?.status(), 404, "Unknown template preview ID must fail closed");
+    assert.deepEqual(mutatingSiteRequests, [], "Read-only template previews issued a site mutation request");
+    assert.deepEqual(pageErrors, [], "Template preview browser raised an uncaught runtime error");
+    await context.close();
+    console.log("PASS: real Chromium mounted the development-only catalogue and exactly two approved unpublished template cards");
+    console.log("PASS: BioStudio and SkillBridge previews rendered their migrated package content inside the shared editor");
+    console.log("PASS: both previews exposed Easy, Simple, Advanced and Professional modes with section layers and responsive preview");
+    console.log("PASS: previews exposed no Save draft action and issued no site mutation requests");
+    console.log("PASS: unknown template IDs returned 404 and browser execution had no uncaught page errors");
+  } finally {
+    if (browser) await browser.close();
+    await stopServer(server);
+  }
+}

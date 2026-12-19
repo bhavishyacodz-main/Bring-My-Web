@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServerClient } from "@supabase/ssr";
 import { runEditorLayerBrowserTests } from "./editor-layers.browser.mjs";
+import { runTemplatePreviewBrowserTests } from "./template-previews.browser.mjs";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -292,6 +293,16 @@ async function main() {
   assert.equal(signedInDashboard.status, 200, "Password sign-in did not unlock protected dashboard");
 
   await runEditorLayerBrowserTests({ appUrl, cookieJar, siteId: createdSite.data.id });
+
+  const productionPreviewIndex = await fetch(`${appUrl}/dev/template-previews`, { redirect: "manual" });
+  assert.equal(productionPreviewIndex.status, 404,
+    "Development-only template catalogue must not be reachable from the production-mode app");
+  const productionPreviewDetail = await fetch(`${appUrl}/dev/template-previews/bio-studio`, { redirect: "manual" });
+  assert.equal(productionPreviewDetail.status, 404,
+    "Development-only template detail must not be reachable from the production-mode app");
+  console.log("PASS: production-mode Next.js hides development-only template catalogue and detail routes");
+
+  await runTemplatePreviewBrowserTests();
 
   const finalSignOut = await signInClient.auth.signOut();
   assert.ifError(finalSignOut.error);
