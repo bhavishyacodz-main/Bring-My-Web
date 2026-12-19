@@ -239,3 +239,12 @@ The clean-slate shared workspace now brings that behavior into Advanced mode wit
 - Both migrated launch renderers provide trusted `data-av-path` bindings; the inventory does not infer editable fields from arbitrary HTML or user-authored markup.
 
 Regression coverage renders the inventory and checks its accessible name, selected state and element labels. Pure navigation tests cover order, duplicate/invalid paths, initial selection, boundaries and empty lists. Browser-mounted focus/scroll behavior and screen-reader QA remain outstanding; the current test is server-rendered component coverage, not an end-to-end browser test.
+
+
+## Hierarchical Advanced layers — 2026-12-19
+
+The shared Advanced inspector now presents a two-level page-structure hierarchy: all registered sections are parent rows, and each expanded section contains its visible renderer-backed editable elements. The selected section expands automatically when selection moves; each disclosure button independently expands/collapses its child list. Selecting a parent section clears element selection and scrolls the section into view. Selecting a child selects its section and element together, scrolls the element into view, and returns focus to the canvas.
+
+Layer rows expose selected/current state, visible/hidden state and locked/unlocked state. Required sections cannot be hidden from this panel. Visibility updates both the document's existing `section.enabled` flag and Advanced section metadata, preventing a previously hidden section from remaining hidden after the layer panel says it is visible. Locking disables element selection from the layer list and disables layout controls; the existing canvas drag guard and shared edit commit guard remain in force. Unlock remains available directly from the layer row.
+
+The hierarchy uses native buttons and labelled checkboxes rather than custom clickable containers, with disclosure `aria-expanded` / `aria-controls`, selected-state semantics, focus-visible outlines and 44px/48px touch targets. Native button and checkbox keyboard activation is preserved (Tab, Enter/Space, and checkbox Space). Regression tests cover the hierarchy's expanded/collapsed states, section selection semantics, required-section visibility protection, locked element/layout controls and synchronized visibility state. These are server-rendered component and pure-model tests; real browser keyboard/touch automation and assistive-technology QA are still required before claiming full interaction parity.
