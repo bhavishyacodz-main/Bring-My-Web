@@ -130,7 +130,7 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
           rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height },
           path: node.getAttribute("data-av-path"),
         };
-      }).filter((entry) => entry.sectionId && entry.path && entry.rect.width >= 60 && entry.rect.height >= 50);
+      }).filter((entry) => entry.sectionId && entry.path && entry.rect.width >= 60 && entry.rect.height >= 40);
       let best = null;
       for (const target of entries) for (const sibling of entries) {
         if (target === sibling || target.sectionId === sibling.sectionId) continue;
