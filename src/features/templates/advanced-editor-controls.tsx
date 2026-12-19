@@ -95,7 +95,12 @@ export default function AdvancedEditorControls({ document, sectionId, selectedPa
           const sectionElements = canvasElements.filter((element) => element.sectionId === section.id);
           return <li className="bmw-advanced-layer-section" key={section.id}>
             <div className={"bmw-advanced-layer-row" + (selected ? " selected" : "")}>
-              <button type="button" className="bmw-advanced-layer-disclosure" aria-label={(expanded ? "Collapse " : "Expand ") + sectionLabel(section.type)} aria-expanded={expanded} aria-controls={"bmw-layer-elements-" + section.id} onClick={() => toggleExpanded(section.id)}>{expanded ? "▾" : "▸"}</button>
+              <button type="button" className="bmw-advanced-layer-disclosure" aria-label={(expanded ? "Collapse " : "Expand ") + sectionLabel(section.type)} aria-expanded={expanded} aria-controls={"bmw-layer-elements-" + section.id} onClick={() => toggleExpanded(section.id)} onKeyDown={(event) => {
+                if (event.key === " " || event.code === "Space" || event.key === "Enter") {
+                  event.preventDefault();
+                  toggleExpanded(section.id);
+                }
+              }}>{expanded ? "▾" : "▸"}</button>
               <button type="button" className="bmw-advanced-layer-select" aria-current={selected ? "true" : undefined} onClick={() => selectSection(section.id)}>
                 <span className="bmw-advanced-layer-index">{String(index + 1).padStart(2, "0")}</span>
                 <span>{sectionLabel(section.type)}</span>
