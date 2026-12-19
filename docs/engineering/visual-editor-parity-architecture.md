@@ -224,3 +224,18 @@ The earlier milestone notes above are historical snapshots and some describe cap
 Advanced mode now exposes explicit **Previous element** and **Next element** controls in the live-preview toolbar. These controls enumerate the selected section's renderer-bound `data-av-path` fields in document order, move the selected outline/inspector binding without pointer use, and return focus to the canvas so existing arrow-key movement and Alt+Arrow resizing can continue. Navigation does not wrap at section boundaries. The pure `getAdjacentElementPath` helper filters invalid field paths, removes duplicates, supports initial selection from either direction, and is covered for forward/backward order, boundaries and empty lists.
 
 This is a targeted keyboard navigation improvement, not a claim that every template control or every editor workflow is fully keyboard/screen-reader complete. Focus order, announcements, image controls and browser-mounted accessibility testing remain acceptance work. CI for the navigation slice is pending.
+
+
+## Renderer-backed element layers and keyboard selection — 2026-12-19
+
+The legacy `work/unified-activation` Professional Editing contract's renderer-selection milestone was reviewed as the behavior reference. It specifies an element inventory sourced from visible renderer-authored `data-av-path` nodes, scoped to registered document sections, deduplicated by section and path, excluding hidden/aria-hidden nodes, and supporting canvas-to-layer and layer-to-canvas selection.
+
+The clean-slate shared workspace now brings that behavior into Advanced mode without creating a separate Professional workspace:
+
+- The inspector builds an element inventory from the active rendered canvas after each document/section/mode update. Entries must belong to the currently selected registered section and have a visible layout box; hidden and aria-hidden nodes are excluded. Paths are deduplicated.
+- Each inventory row is a keyboard-operable button with a visible text label, renderer path, focus-visible styling and `aria-pressed` selected state. Selecting a row updates the same selected-path state, scrolls the renderer node into view and returns focus to the canvas.
+- The live-preview toolbar also exposes Previous element / Next element. Navigation uses the same visible inventory and does not wrap at section boundaries.
+- The selected element path is announced through a polite live region. Selecting a section container clears a previously selected element path.
+- Both migrated launch renderers provide trusted `data-av-path` bindings; the inventory does not infer editable fields from arbitrary HTML or user-authored markup.
+
+Regression coverage renders the inventory and checks its accessible name, selected state and element labels. Pure navigation tests cover order, duplicate/invalid paths, initial selection, boundaries and empty lists. Browser-mounted focus/scroll behavior and screen-reader QA remain outstanding; the current test is server-rendered component coverage, not an end-to-end browser test.
