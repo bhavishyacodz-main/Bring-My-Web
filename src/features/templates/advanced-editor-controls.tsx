@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { SiteDocument } from "./template-types";
-import { ADVANCED_VIEWPORTS, ensureAdvancedEditorState, resolveResponsiveSectionStyle, updateAdvancedSectionState, updateElementLayout, updateResponsiveSectionStyle, type AdvancedViewport } from "./advanced-editor-model";
+import { ADVANCED_VIEWPORTS, ensureAdvancedEditorState, resolveResponsiveSectionStyle, updateAdvancedSectionState, updateAdvancedSectionVisibility, updateElementLayout, updateResponsiveSectionStyle, type AdvancedViewport } from "./advanced-editor-model";
 
 interface CanvasElementOption { sectionId: string; path: string; label: string; }
 
@@ -91,7 +91,7 @@ export default function AdvancedEditorControls({ document, sectionId, selectedPa
           const selected = section.id === sectionId;
           const locked = state.locked === true;
           const required = requiredSectionIds.includes(section.id);
-          const visible = state.visible !== false;
+          const visible = section.enabled !== false && state.visible !== false;
           const sectionElements = canvasElements.filter((element) => element.sectionId === section.id);
           return <li className="bmw-advanced-layer-section" key={section.id}>
             <div className={"bmw-advanced-layer-row" + (selected ? " selected" : "")}>
@@ -102,7 +102,7 @@ export default function AdvancedEditorControls({ document, sectionId, selectedPa
                 {selected ? <span className="bmw-advanced-layer-selected" aria-label="Selected section">Selected</span> : null}
               </button>
               <label className="bmw-advanced-layer-toggle" title={visible ? "Hide section" : "Show section"}>
-                <input type="checkbox" aria-label={(visible ? "Hide " : "Show ") + sectionLabel(section.type)} checked={visible} disabled={required} onChange={(event) => onChange(updateAdvancedSectionState(document, section.id, { visible: event.target.checked }), event.target.checked ? "Section shown" : "Section hidden")} />
+                <input type="checkbox" aria-label={(visible ? "Hide " : "Show ") + sectionLabel(section.type)} checked={visible} disabled={required} onChange={(event) => onChange(updateAdvancedSectionVisibility(document, section.id, event.target.checked), event.target.checked ? "Section shown" : "Section hidden")} />
                 <span aria-hidden="true">{visible ? "Visible" : "Hidden"}</span>
               </label>
               <label className="bmw-advanced-layer-toggle" title={locked ? "Unlock section" : "Lock section"}>
