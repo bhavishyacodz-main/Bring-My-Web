@@ -209,7 +209,7 @@ async function main() {
   const foreignWrite = await fetch(`${appUrl}/api/sites/${foreignSite.data.id}/draft`, {
     method: "PUT",
     headers: { cookie: cookieHeader(), "content-type": "application/json" },
-    body: JSON.stringify({ expectedRevision: 0, document: firstSnapshot }),
+    body: JSON.stringify({ expectedRevision: 0, document: bioStudioDocument }),
   });
   assert.equal(foreignWrite.status, 404,
     "User A API request must not access User B's site even with its real siteId");
