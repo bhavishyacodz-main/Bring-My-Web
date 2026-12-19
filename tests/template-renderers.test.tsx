@@ -18,6 +18,36 @@ describe("migrated launch template renderers", () => {
     expect(html).toContain("WhatsApp not configured");
   });
 
+  it("keeps a required contact route visible in the SkillBridge admission renderer", () => {
+    const template = getTemplatePackage("skillbridge-education")!;
+    const document = {
+      ...template.defaultDocument,
+      sections: template.defaultDocument.sections.map((section) => section.type === "enquiry_form"
+        ? { ...section, props: { ...section.props, showEmail: false, showPhone: false } }
+        : section)
+    };
+    const html = renderToStaticMarkup(
+      <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
+    );
+    expect(html).toMatch(/name="email"[^>]*required=""/);
+    expect(html).not.toContain('name="phone"');
+  });
+
+  it("requires the phone field when SkillBridge email contact is disabled", () => {
+    const template = getTemplatePackage("skillbridge-education")!;
+    const document = {
+      ...template.defaultDocument,
+      sections: template.defaultDocument.sections.map((section) => section.type === "enquiry_form"
+        ? { ...section, props: { ...section.props, showEmail: false, showPhone: true } }
+        : section)
+    };
+    const html = renderToStaticMarkup(
+      <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
+    );
+    expect(html).toMatch(/name="phone"[^>]*required=""/);
+    expect(html).not.toContain('name="email"');
+  });
+
   it("renders the original SkillBridge education sections and responsive visual root", () => {
     const template = getTemplatePackage("skillbridge-education")!;
     const html = renderToStaticMarkup(
