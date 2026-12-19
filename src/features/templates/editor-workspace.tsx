@@ -79,6 +79,9 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
     schema.type === "array" && schema.items?.type === "object" && Boolean(schema.items.properties?.id) && Array.isArray(selectedSection?.props[key])
   );
   const viewportWidth = viewport === "mobile" ? "390px" : viewport === "tablet" ? "820px" : "100%";
+  const selectedOutline = selectedSection && /^[A-Za-z0-9_-]+$/.test(selectedSection.id)
+    ? '[data-section-id="' + selectedSection.id + '"]{outline:2px solid #84adff;outline-offset:-2px;}'
+    : "";
 
   if (!template) return <main className="editor-error"><h1>Template unavailable</h1><p>This template is not registered in the trusted package registry.</p></main>;
 
@@ -295,7 +298,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
           </div>
           <div className="bmw-editor-canvas-scroll">
             <div className={"bmw-editor-canvas bmw-editor-canvas--" + viewport} data-selected-section={selectedSection?.id ?? ""} style={{ width: viewportWidth }} onClick={selectFromCanvas}>
-              <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
+              <style>{selectedOutline}</style>\n              <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
             </div>
           </div>
         </section>
