@@ -111,7 +111,7 @@ export default function AdvancedEditorControls({ document, sectionId, selectedPa
                 <span aria-hidden="true">{visible ? "Visible" : "Hidden"}</span>
               </label>
               <label className="bmw-advanced-layer-toggle" title={locked ? "Unlock section" : "Lock section"}>
-                <input type="checkbox" aria-label={(locked ? "Unlock " : "Lock ") + sectionLabel(section.type)} checked={locked} onChange={(event) => onChange(updateAdvancedSectionState(document, section.id, { locked: event.target.checked }), event.target.checked ? "Section locked" : "Section unlocked")} />
+                <input type="checkbox" aria-label={(locked ? "Unlock " : "Lock ") + sectionLabel(section.type)} checked={locked} onKeyDown={(event) => { if (event.key === " " || event.code === "Space") { event.preventDefault(); event.currentTarget.click(); } }} onChange={(event) => onChange(updateAdvancedSectionState(document, section.id, { locked: event.target.checked }), event.target.checked ? "Section locked" : "Section unlocked")} />
                 <span aria-hidden="true">{locked ? "Locked" : "Unlocked"}</span>
               </label>
             </div>
