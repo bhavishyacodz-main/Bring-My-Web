@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { getTemplatePackage } from "../src/features/templates/template-registry";
 import {
+  applyReadyMadeSectionVariant,
   getReadyMadeSectionGroup,
   isReadyMadeSectionVariant,
   listReadyMadeSectionGroups
@@ -26,6 +28,20 @@ describe("template-isolated ready-made section library", () => {
     expect(isReadyMadeSectionVariant("skillbridge-education", "hero", "split")).toBe(false);
     expect(isReadyMadeSectionVariant("skillbridge-education", "services", "horizontal-editorial")).toBe(true);
     expect(isReadyMadeSectionVariant("bio-studio", "services", "horizontal-editorial")).toBe(false);
+  });
+
+
+  it("applies only a variant owned by the selected template and section", () => {
+    const bio = getTemplatePackage("bio-studio")!.defaultDocument;
+    const hero = bio.sections.find((section) => section.type === "hero")!;
+    const other = bio.sections.find((section) => section.id !== hero.id)!;
+    const next = applyReadyMadeSectionVariant(bio, "bio-studio", hero.id, "centered");
+    expect(next.sections.find((section) => section.id === hero.id)?.props.layoutVariant).toBe("centered");
+    expect(next.sections.find((section) => section.id === other.id)).toEqual(other);
+    expect(hero.props.layoutVariant).not.toBe("centered");
+    expect(() => applyReadyMadeSectionVariant(bio, "skillbridge-education", hero.id, "centered")).toThrow();
+    expect(() => applyReadyMadeSectionVariant(bio, "bio-studio", hero.id, "horizontal-editorial")).toThrow();
+    expect(() => applyReadyMadeSectionVariant(bio, "bio-studio", "missing", "centered")).toThrow();
   });
 
   it("returns no choices for unknown templates and unknown section groups", () => {
