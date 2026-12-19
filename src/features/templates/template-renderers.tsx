@@ -68,6 +68,19 @@ function advancedLayoutCss(document: SiteDocument): string {
         if (!/^[A-Za-z0-9_-]+$/.test(section.id)) continue;
         scoped.push('[data-section-id="' + section.id + '"]{' + declarations.join(";") + "}");
       }
+      const elementLayouts = viewport.key === "desktop" ? record(state.elementLayouts) : record(record(state.responsiveElementLayouts)[viewport.key]);
+      for (const [path, layoutValue] of Object.entries(elementLayouts)) {
+        if (!/^props\\.[A-Za-z0-9_.@-]+$/.test(path)) continue;
+        const layout = record(layoutValue);
+        const elementDeclarations: string[] = [];
+        const x = layout.x;
+        const y = layout.y;
+        if (typeof x === "number" || typeof y === "number") elementDeclarations.push("translate:" + String(typeof x === "number" ? x : 0) + "px " + String(typeof y === "number" ? y : 0) + "px");
+        if (typeof layout.rotation === "number" && layout.rotation >= -180 && layout.rotation <= 180) elementDeclarations.push("rotate:" + layout.rotation + "deg");
+        if (typeof layout.width === "number" && layout.width >= 40 && layout.width <= 2000) elementDeclarations.push("width:" + layout.width + "px");
+        if (typeof layout.height === "number" && layout.height >= 24 && layout.height <= 2000) elementDeclarations.push("height:" + layout.height + "px");
+        if (elementDeclarations.length && /^[A-Za-z0-9_-]+$/.test(section.id)) scoped.push('[data-section-id="' + section.id + '"] [data-av-path="' + path + '"]{' + elementDeclarations.join(";") + "}");
+      }
     }
     if (scoped.length) rules.push(viewport.query ? viewport.query + scoped.join("") + "}" : scoped.join(""));
   }
