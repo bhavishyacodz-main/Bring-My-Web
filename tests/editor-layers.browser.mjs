@@ -147,13 +147,17 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
       "Touch activation did not expand a section layer");
 
     const mobileOptional = mobileLayers.locator('input[type="checkbox"][aria-label^="Hide "]:not(:disabled)').first();
-    const mobileRow = mobileOptional.locator(
-      'xpath=ancestor::li[contains(@class, "bmw-advanced-layer-section")]',
-    );
     const mobileVisibilityTarget = mobileOptional.locator("xpath=ancestor::label");
     const visibilityBox = await mobileVisibilityTarget.boundingBox();
     assert.ok(visibilityBox && visibilityBox.height >= 44,
       "Visibility toggle touch target is smaller than the 44px minimum");
+    const mobileElementsId = await mobileLayers.locator(
+      "li.bmw-advanced-layer-section",
+    ).filter({ has: mobileOptional }).locator(".bmw-advanced-layer-disclosure").getAttribute("aria-controls");
+    assert.ok(mobileElementsId, "Optional section layer is missing its stable elements-list ID");
+    const mobileRow = mobileLayers.locator("li.bmw-advanced-layer-section").filter({
+      has: mobileLayers.locator(`.bmw-advanced-layer-disclosure[aria-controls="${mobileElementsId}"]`),
+    });
     await mobileVisibilityTarget.tap();
     const mobileShow = mobileRow.locator('input[type="checkbox"][aria-label^="Show "]');
     assert.equal(await mobileShow.isChecked(), false,
