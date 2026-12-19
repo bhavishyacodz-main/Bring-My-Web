@@ -570,7 +570,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
           setRecoveryRecord(null);
           setNotice("Local changes restored. Review them and choose Save draft when ready.");
         }}>Restore local changes</button><button type="button" className="secondary" onClick={() => {
-          try { window.localStorage.removeItem(getDraftRecoveryKey(siteId)); } catch { /* Best-effort cleanup. */ }
+          try { clearDraftRecovery(window.localStorage, siteId); } catch { /* Best-effort cleanup. */ }
           setRecoveryState("none");
           setRecoveryRecord(null);
           setNotice("Local recovery snapshot discarded. The saved server draft was not changed.");
