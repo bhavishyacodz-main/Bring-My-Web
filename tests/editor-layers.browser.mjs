@@ -166,7 +166,7 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     await lockCheckbox.check();
     await expect(lockCheckbox).toBeChecked();
     await expect(firstRow.locator(".bmw-advanced-layer-element").first()).toBeDisabled();
-    const activeAdvancedControls = page.locator(".bmw-advanced-controls:visible").last();
+    const activeAdvancedControls = layers.locator("xpath=..");
     const lockedElementLayout = activeAdvancedControls.getByLabel("Horizontal position");
     await expect(lockedElementLayout).toBeDisabled();
 
