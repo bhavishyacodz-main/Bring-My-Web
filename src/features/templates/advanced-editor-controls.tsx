@@ -59,7 +59,7 @@ export default function AdvancedEditorControls({ document, sectionId, selectedPa
       <label><input type="checkbox" checked={state.locked === true} onChange={(event) => onChange(updateAdvancedSectionState(document, sectionId, { locked: event.target.checked }), event.target.checked ? "Section locked" : "Section unlocked")} /> Lock section content</label>
     </div>
     <p className="bmw-editor-help">Select a text or content element directly on the canvas to inspect its template field. Layout settings below apply to the selected section.</p>
-    <p className="bmw-editor-selected-path">{selectedPath ? "Selected element: " + selectedPath : "No individual element selected"}</p>
+    <p className="bmw-editor-selected-path" aria-live="polite">{selectedPath ? "Selected element: " + selectedPath : "No individual element selected"}</p>
     <section className="bmw-advanced-element-list" aria-label="Editable canvas elements">
       <h3>Elements</h3>
       {elements.length ? <ul>{elements.map((element) => <li key={element.path}>
