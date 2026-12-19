@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { SiteDocument } from "./template-types";
-import { ADVANCED_VIEWPORTS, ensureAdvancedEditorState, resolveResponsiveSectionStyle, updateAdvancedSectionState, updateAdvancedSectionVisibility, updateElementLayout, updateResponsiveSectionStyle, type AdvancedViewport } from "./advanced-editor-model";
+import { ADVANCED_VIEWPORTS, ensureAdvancedEditorState, resolveResponsiveSectionStyle, updateAdvancedSectionState, updateAdvancedSectionVisibility, updateElementLayout, updateResponsiveSectionStyle, toggleExpandedLayerIds, type AdvancedViewport } from "./advanced-editor-model";
 
 interface CanvasElementOption { sectionId: string; path: string; label: string; }
 
@@ -68,7 +68,7 @@ export default function AdvancedEditorControls({ document, sectionId, selectedPa
     }
   };
 
-  const toggleExpanded = (id: string) => setExpandedSections((items) => items.includes(id) ? items.filter((item) => item !== id) : [...items, id]);
+  const toggleExpanded = (id: string) => setExpandedSections((items) => toggleExpandedLayerIds(items, id));
 
   if (!current) return <p>Select a section to edit its advanced layout.</p>;
 
