@@ -108,3 +108,10 @@ export function updateElementLayout(document: SiteDocument, sectionId: string, e
     return { ...state, [key]: viewport === "desktop" ? nextViewport : { ...allLayouts, [viewport]: nextViewport } };
   });
 }
+
+export function isAdvancedSectionLocked(document: SiteDocument, sectionId: string): boolean {
+  const advanced = objectValue(document.metadata.advancedEditor);
+  const elements = objectValue(advanced.elements);
+  const state = objectValue(elements[sectionId]);
+  return state.locked === true;
+}
