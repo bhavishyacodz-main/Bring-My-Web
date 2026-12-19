@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServerClient } from "@supabase/ssr";
+import { runEditorLayerBrowserTests } from "./editor-layers.browser.mjs";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -289,6 +290,8 @@ async function main() {
     redirect: "manual",
   });
   assert.equal(signedInDashboard.status, 200, "Password sign-in did not unlock protected dashboard");
+
+  await runEditorLayerBrowserTests({ appUrl, cookieJar, siteId: createdSite.data.id });
 
   const finalSignOut = await signInClient.auth.signOut();
   assert.ifError(finalSignOut.error);
