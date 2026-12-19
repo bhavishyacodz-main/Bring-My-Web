@@ -213,3 +213,14 @@ The recovery parser/model is isolated in `draft-recovery.ts` and covered by unit
 ### Recovery storage lifecycle and reload coverage
 
 The browser snapshot lifecycle now uses a small storage adapter (readDraftRecovery, writeDraftRecovery, clearDraftRecovery) shared by the workspace and unit tests. Reads re-assess site/template/revision identity and run the full trusted template-document validator before exposing a snapshot. Invalid or schema-invalid records are removed. A valid record survives a simulated editor/browser reload through persisted storage; an older base revision is classified stale and remains ineligible for restore. Successful server saves clear the record. These tests exercise storage persistence and revision assessment without claiming a real-browser automation run.
+
+
+## Current implementation status — 2026-12-19
+
+The earlier milestone notes above are historical snapshots and some describe capabilities before subsequent implementation. Current verified code includes the shared authenticated editor, four editing modes (with Professional still explicitly limited), Advanced pointer movement and eight-direction resize, same-section live movement guides, keyboard geometry edits, responsive layout overrides, versioned authenticated draft saves, optimistic revision conflicts, and revision-aware local recovery. The local-auth workflow also exercises the Professional editor and durable draft-save path.
+
+### Keyboard-accessible canvas element navigation
+
+Advanced mode now exposes explicit **Previous element** and **Next element** controls in the live-preview toolbar. These controls enumerate the selected section's renderer-bound `data-av-path` fields in document order, move the selected outline/inspector binding without pointer use, and return focus to the canvas so existing arrow-key movement and Alt+Arrow resizing can continue. Navigation does not wrap at section boundaries. The pure `getAdjacentElementPath` helper filters invalid field paths, removes duplicates, supports initial selection from either direction, and is covered for forward/backward order, boundaries and empty lists.
+
+This is a targeted keyboard navigation improvement, not a claim that every template control or every editor workflow is fully keyboard/screen-reader complete. Focus order, announcements, image controls and browser-mounted accessibility testing remain acceptance work. CI for the navigation slice is pending.
