@@ -85,6 +85,31 @@ describe("migrated launch template renderers", () => {
     expect(html).toContain("props.subheadline");
   });
 
+  it("keeps required sections visible and prevents locked layer edits", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const section = template.defaultDocument.sections.find((item) => item.type === "hero")!;
+    const lockedDocument = updateAdvancedSectionState(template.defaultDocument, section.id, { locked: true });
+    const html = renderToStaticMarkup(
+      <AdvancedEditorControls
+        document={lockedDocument}
+        sectionId={section.id}
+        selectedPath="props.headline"
+        requiredSectionIds={[section.id]}
+        onSelectSection={() => undefined}
+        canvasElements={[{ sectionId: section.id, path: "props.headline", label: "Welcome to our store" }]}
+        onSelectElement={() => undefined}
+        viewport="desktop"
+        onViewportChange={() => undefined}
+        onChange={() => undefined}
+        onNotice={() => undefined}
+      />
+    );
+    expect(html).toMatch(/aria-label="Hide Hero"[^>]*disabled=""/);
+    expect(html).toMatch(/aria-label="Unlock Hero"[^>]*checked=""/);
+    expect(html).toMatch(/aria-pressed="true"[^>]*disabled=""/);
+    expect(html).toMatch(/type="number"[^>]*disabled=""/);
+  });
+
   it("fails closed for unknown renderer IDs", () => {
     const template = getTemplatePackage("bio-studio")!;
     expect(renderToStaticMarkup(
