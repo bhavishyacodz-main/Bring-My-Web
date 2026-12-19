@@ -7,7 +7,7 @@ import type { SiteDocument } from "@/features/templates/template-types";
 
 export type SaveSiteDraftResult =
   | { ok: true; siteId: string; revision: number; updatedAt: string }
-  | { ok: false; reason: "not-found" | "conflict" | "invalid"; currentRevision?: number; message: string };
+  | { ok: false; reason: "not-found" | "conflict" | "invalid" | "too-large"; currentRevision?: number; message: string };
 
 const MAX_DRAFT_BYTES = 1_000_000;
 
@@ -27,8 +27,11 @@ export async function saveSiteDraft(input: {
   } catch {
     return { ok: false, reason: "invalid", message: "The draft document must be valid JSON." };
   }
-  if (typeof encoded !== "string" || new TextEncoder().encode(encoded).byteLength > MAX_DRAFT_BYTES) {
-    return { ok: false, reason: "invalid", message: "The draft document exceeds the 1 MB save limit." };
+  if (typeof encoded !== "string") {
+    return { ok: false, reason: "invalid", message: "The draft document must be valid JSON." };
+  }
+  if (new TextEncoder().encode(encoded).byteLength > MAX_DRAFT_BYTES) {
+    return { ok: false, reason: "too-large", message: "The draft document exceeds the 1 MB save limit." };
   }
 
   const supabase = await createClient();
