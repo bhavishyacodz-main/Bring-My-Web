@@ -77,8 +77,8 @@ function advancedLayoutCss(document: SiteDocument): string {
         const y = layout.y;
         if (typeof x === "number" || typeof y === "number") elementDeclarations.push("translate:" + String(typeof x === "number" ? x : 0) + "px " + String(typeof y === "number" ? y : 0) + "px");
         if (typeof layout.rotation === "number" && layout.rotation >= -180 && layout.rotation <= 180) elementDeclarations.push("rotate:" + layout.rotation + "deg");
-        if (typeof layout.width === "number" && layout.width >= 40 && layout.width <= 2000) elementDeclarations.push("width:" + layout.width + "px");
-        if (typeof layout.height === "number" && layout.height >= 24 && layout.height <= 2000) elementDeclarations.push("height:" + layout.height + "px");
+        if (typeof layout.width === "number" && layout.width >= 40 && layout.width <= 2000) elementDeclarations.push("display:inline-block", "width:" + layout.width + "px");
+        if (typeof layout.height === "number" && layout.height >= 24 && layout.height <= 2000) elementDeclarations.push("display:inline-block", "height:" + layout.height + "px");
         if (elementDeclarations.length && /^[A-Za-z0-9_-]+$/.test(section.id)) scoped.push('[data-section-id="' + section.id + '"] [data-av-path="' + path + '"]{' + elementDeclarations.join(";") + "}");
       }
     }
