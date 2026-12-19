@@ -1,0 +1,78 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { listCustomerTemplates } from "@/server/templates/customer-catalogue";
+import { getTemplatePackage } from "@/features/templates/template-registry";
+import TemplatePreviewFrame from "@/features/templates/template-preview-frame";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  title: "Website templates",
+  description: "Browse published BringMyWeb website templates and preview them before creating your website.",
+};
+
+export default async function TemplatesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; category?: string }>;
+}) {
+  const params = await searchParams;
+  const category = params.category === "business" || params.category === "education" ? params.category : undefined;
+  const query = typeof params.q === "string" ? params.q.slice(0, 80) : "";
+  const templates = listCustomerTemplates({ query, category });
+
+  return (
+    <main className="customer-catalogue-shell">
+      <header className="customer-catalogue-heading">
+        <p className="eyebrow">BringMyWeb templates</p>
+        <h1>Choose a starting point for your website</h1>
+        <p>Explore the published designs, see how they look on different screens, then choose a template before creating your website.</p>
+      </header>
+      <form className="customer-catalogue-filters" action="/templates" method="get" role="search">
+        <label>
+          <span>Search templates</span>
+          <input type="search" name="q" maxLength={80} placeholder="Try coaching, products or business" defaultValue={query} />
+        </label>
+        <label>
+          <span>Category</span>
+          <select name="category" defaultValue={category ?? ""}>
+            <option value="">All categories</option>
+            <option value="business">Business</option>
+            <option value="education">Education</option>
+          </select>
+        </label>
+        <button className="primary-button" type="submit">Search</button>
+        {(query || category) ? <Link className="secondary-button" href="/templates">Clear filters</Link> : null}
+      </form>
+
+      {templates.length ? (
+        <ul className="customer-template-grid">
+          {templates.map((template) => {
+            const templatePackage = getTemplatePackage(template.id);
+            if (!templatePackage) return null;
+            return (
+              <li className="customer-template-card" key={template.id}>
+                <TemplatePreviewFrame templateId={template.id} document={templatePackage.defaultDocument} compact />
+                <div className="customer-template-card-copy">
+                  <p className="template-dev-meta">{template.category} · version {template.version}</p>
+                  <h2>{template.name}</h2>
+                  <p>{template.description}</p>
+                  <ul className="customer-template-tags">{template.tags.slice(0, 5).map((tag) => <li key={tag}>{tag}</li>)}</ul>
+                  <Link className="primary-button" href={"/templates/" + template.slug}>Preview template</Link>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <section className="customer-catalogue-empty" aria-live="polite">
+          <h2>{query || category ? "No matching published templates" : "New templates are being prepared"}</h2>
+          <p>{query || category
+            ? "Try a different search or category. Only templates approved for release appear here."
+            : "Our first website designs are going through their final release checks. They will appear here once they are approved and published."}</p>
+          {(query || category) ? <Link className="secondary-button" href="/templates">View all published templates</Link> : null}
+        </section>
+      )}
+      <p className="customer-catalogue-note">Only released templates appear in this catalogue. Previewing a template never creates a website or saves a draft.</p>
+    </main>
+  );
+}

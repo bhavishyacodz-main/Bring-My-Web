@@ -23,6 +23,10 @@ export default async function DashboardPage() {
           Signed in as <strong>{user.email ?? "your account"}</strong>.
         </p>
 
+        <div className="home-actions" style={{ margin: "20px 0 28px" }}>
+          <Link className="primary-button" href="/templates">Browse website templates</Link>
+        </div>
+
         <section className="workspace-sites" aria-labelledby="sites-title">
           <div className="workspace-section-heading">
             <div>

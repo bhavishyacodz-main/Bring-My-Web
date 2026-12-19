@@ -736,3 +736,99 @@ h1 {
 @media (max-width: 520px) {
   .bmw-editor .bmw-advanced-layer-element { min-height: 48px; }
 }
+
+/* Customer-facing published template catalogue and read-only preview. */
+.customer-catalogue-shell,
+.customer-template-detail-shell {
+  width: min(100%, 1320px);
+  margin: 0 auto;
+  padding: clamp(28px, 5vw, 64px) 22px;
+}
+.customer-catalogue-heading { max-width: 780px; margin-bottom: 30px; }
+.customer-catalogue-heading h1,
+.customer-template-detail-heading h1 {
+  margin: 0;
+  font-size: clamp(2.2rem, 6vw, 4rem);
+  letter-spacing: -.06em;
+  line-height: 1.05;
+}
+.customer-catalogue-heading > p:last-child,
+.customer-template-detail-heading > p {
+  max-width: 700px;
+  color: var(--muted);
+  font-size: 1.05rem;
+  line-height: 1.7;
+}
+.customer-catalogue-filters {
+  display: flex; flex-wrap: wrap; align-items: end; gap: 12px;
+  margin: 0 0 28px; padding: 18px;
+  border: 1px solid var(--border); border-radius: 16px; background: var(--surface);
+}
+.customer-catalogue-filters label { display: grid; flex: 1 1 240px; gap: 7px; color: var(--muted); font-size: .82rem; }
+.customer-catalogue-filters input,
+.customer-catalogue-filters select {
+  width: 100%; min-height: 46px; border: 1px solid var(--border); border-radius: 10px;
+  padding: 0 12px; background: #101828; color: var(--text); font: inherit;
+}
+.customer-template-grid {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 22px;
+  margin: 0; padding: 0; list-style: none;
+}
+.customer-template-card {
+  min-width: 0; overflow: hidden; border: 1px solid var(--border);
+  border-radius: 18px; background: var(--surface);
+}
+.customer-template-card-copy { padding: 22px; }
+.customer-template-card-copy h2 { margin: 4px 0 8px; font-size: 1.4rem; letter-spacing: -.03em; }
+.customer-template-card-copy > p:not(.template-dev-meta) { color: var(--muted); line-height: 1.6; }
+.customer-template-tags,
+.customer-template-use-cases { display: flex; flex-wrap: wrap; gap: 7px; margin: 16px 0; padding: 0; list-style: none; }
+.customer-template-tags li,
+.customer-template-use-cases span {
+  border: 1px solid var(--border); border-radius: 999px; padding: 6px 10px;
+  color: var(--muted); font-size: .75rem;
+}
+.customer-catalogue-empty {
+  border: 1px dashed var(--border); border-radius: 18px; padding: clamp(28px,5vw,52px);
+  background: rgb(24 34 48 / 55%);
+}
+.customer-catalogue-empty h2 { margin: 0 0 10px; font-size: 1.5rem; }
+.customer-catalogue-empty p,
+.customer-catalogue-note { color: var(--muted); line-height: 1.7; }
+.customer-catalogue-note { margin: 24px 0 0; font-size: .86rem; }
+.customer-template-detail-heading { max-width: 850px; margin: 20px 0 28px; }
+.customer-template-preview {
+  overflow: hidden; border: 1px solid var(--border); border-radius: 18px;
+  background: var(--surface); box-shadow: 0 20px 60px rgb(0 0 0 / 18%);
+}
+.customer-template-preview-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 16px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: .8rem;
+}
+.customer-template-preview-toolbar > div { display: flex; gap: 6px; }
+.customer-template-preview-toolbar button {
+  min-height: 38px; border: 1px solid var(--border); border-radius: 8px;
+  padding: 0 12px; background: transparent; color: var(--text); cursor: pointer;
+}
+.customer-template-preview-toolbar button[aria-pressed="true"] { border-color: var(--accent); background: #263d60; }
+.customer-template-preview-viewport {
+  max-height: 78vh; overflow: auto; padding: 18px; background: #101828;
+}
+.customer-template-preview-document {
+  min-height: 600px; margin: 0 auto; overflow: hidden; background: #fff; color: #101828;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 22%);
+}
+.customer-template-preview-document--compact {
+  min-height: 720px; max-width: none; transform: scale(.36); transform-origin: top left;
+  pointer-events: none;
+}
+.customer-template-preview--compact { height: 270px; border: 0; border-radius: 0; box-shadow: none; }
+.customer-template-preview--compact .customer-template-preview-viewport { height: 270px; max-height: none; padding: 0; overflow: hidden; }
+.customer-template-preview--compact .customer-template-preview-document--compact { width: 1200px; }
+@media (max-width: 760px) {
+  .customer-template-grid { grid-template-columns: minmax(0,1fr); }
+  .customer-catalogue-filters { align-items: stretch; flex-direction: column; }
+  .customer-catalogue-filters label { flex-basis: auto; }
+  .customer-template-preview-toolbar { align-items: flex-start; flex-direction: column; }
+  .customer-template-preview-viewport { padding: 8px; }
+}

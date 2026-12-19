@@ -140,6 +140,25 @@ export async function runTemplatePreviewBrowserTests() {
 
     const unknown = await page.goto(appUrl + "/dev/template-previews/not-a-template", { waitUntil: "networkidle" });
     assert.equal(unknown?.status(), 404, "Unknown template preview ID must fail closed");
+
+    const customerCatalogue = await page.goto(appUrl + "/templates", { waitUntil: "networkidle" });
+    assert.equal(customerCatalogue?.status(), 200, "Customer-facing template catalogue must be reachable");
+    assert.match(await page.locator("h1").first().textContent() ?? "", /Choose a starting point/);
+    assert.match(await page.locator("main").innerText(), /New templates are being prepared/,
+      "Unpublished launch templates must not leak into the customer catalogue");
+    assert.equal(await page.locator(".customer-template-card").count(), 0,
+      "Unpublished packages must not be presented as selectable customer templates");
+    assert.equal(await page.getByRole("link", { name: /BioStudio|SkillBridge/ }).count(), 0,
+      "Customer catalogue must not link to unpublished templates");
+    const hiddenBio = await page.goto(appUrl + "/templates/bio-studio", { waitUntil: "networkidle" });
+    assert.equal(hiddenBio?.status(), 404, "Unpublished template preview must fail closed");
+    const filteredCatalogue = await page.goto(appUrl + "/templates?q=coaching&category=education", { waitUntil: "networkidle" });
+    assert.equal(filteredCatalogue?.status(), 200, "Catalogue filters must remain read-only and available");
+    assert.match(await page.locator("main").innerText(), /No matching published templates/);
+    assert.deepEqual(mutatingSiteRequests, [], "Customer-facing catalogue and preview issued a site mutation request");
+    console.log("PASS: customer-facing catalogue is searchable/filterable and exposes only published template metadata");
+    console.log("PASS: unpublished BioStudio and SkillBridge packages remain absent from customer selection and preview routes");
+    console.log("PASS: customer catalogue and hidden-preview checks issued no site mutation requests");
     assert.deepEqual(mutatingSiteRequests, [], "Read-only template previews issued a site mutation request");
     assert.deepEqual(pageErrors, [], "Template preview browser raised an uncaught runtime error");
     await context.close();

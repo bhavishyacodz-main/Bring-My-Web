@@ -64,3 +64,13 @@ Workflow 50481292193 completed successfully on rebuild/clean-slate at 20362c71b2
 - No AI Assist UI, provider, model dependency, prompt or AI workflow.
 - No site creation writes or template-version database migration. Development-only preview routes and mounted Chromium acceptance exist; there is still no customer-facing catalogue/preview route or selectable published package.
 - No legacy repository changes, Production `main`, hosted Supabase, secrets, deployments, payments or customer data changes.
+
+
+## Customer-facing catalogue and preview contract
+
+The customer routes are deliberately publication-gated:
+- `/templates` reads only `listPublishedTemplates()` through a server-only catalogue service. Search and category filters operate on the safe public manifest projection; source provenance, schema internals and starter document snapshots are not exposed in card metadata.
+- `/templates/[templateSlug]` resolves only a currently published package. Unknown and unpublished slugs return 404. Its responsive preview is renderer-backed and read-only; it has no editor controls, draft-save action, site creation action or persistence path.
+- The authenticated workspace links to the catalogue, but catalogue browsing itself is read-only and does not create a site row. The existing template-first creation flow and immutable versioned draft snapshot services are unchanged.
+- BioStudio and SkillBridge Education remain unpublished. Therefore the live customer catalogue correctly shows its release-pending empty state and both customer preview URLs return 404 until an explicit publication review changes their status. Internal development previews remain available only in development.
+- Unit and mounted Chromium acceptance cover publication filtering, safe metadata projection, search/category behavior, hidden unpublished routes, and absence of site mutation requests. AI remains excluded.
