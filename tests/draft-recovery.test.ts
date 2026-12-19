@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { assessDraftRecovery, clearDraftRecovery, createDraftRecoveryRecord, getDraftRecoveryKey, readDraftRecovery, writeDraftRecovery } from "@/features/templates/draft-recovery";
 import { getTemplatePackage } from "@/features/templates/template-registry";
+import { validateTemplateDocument } from "@/features/templates/validate-template-document";
 
 const template = getTemplatePackage("tpl_biostudio_v1");
 if (!template) throw new Error("BioStudio fixture template is unavailable");
