@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assessDraftRecovery, createDraftRecoveryRecord, getDraftRecoveryKey } from "@/features/templates/draft-recovery";
+import { assessDraftRecovery, clearDraftRecovery, createDraftRecoveryRecord, getDraftRecoveryKey, readDraftRecovery, writeDraftRecovery } from "@/features/templates/draft-recovery";
 import { getTemplatePackage } from "@/features/templates/template-registry";
 
 const template = getTemplatePackage("tpl_biostudio_v1");
@@ -44,5 +44,104 @@ describe("draft recovery", () => {
     expect(assessDraftRecovery(null, {
       siteId: "site-a", templateId: template.manifest.id, currentRevision: 4,
     }).status).toBe("none");
+  });
+});
+
+
+describe("browser reload recovery lifecycle", () => {
+  function createMemoryStorage() {
+    const values = new Map<string, string>();
+    return {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value); },
+      removeItem: (key: string) => { values.delete(key); },
+    };
+  }
+
+  it("restores a validated unsaved snapshot after a simulated browser reload", () => {
+    const storage = createMemoryStorage();
+    const unsaved = structuredClone(document);
+    unsaved.site.title = "Unsaved edit recovered after reload";
+    const record = createDraftRecoveryRecord({
+      siteId: "site-reload",
+      templateId: template.manifest.id,
+      baseRevision: 7,
+      document: unsaved,
+      savedAt: "2026-12-19T07:00:00.000Z",
+    });
+
+    // First editor instance writes before the browser/tab is closed.
+    writeDraftRecovery(storage, record);
+
+    // A fresh editor instance reads the same persisted browser storage.
+    const afterReload = readDraftRecovery(storage, {
+      siteId: "site-reload",
+      templateId: template.manifest.id,
+      currentRevision: 7,
+    }, (candidate) => validateTemplateDocument(candidate, template).valid);
+
+    expect(afterReload.status).toBe("current");
+    if (afterReload.status !== "current") throw new Error("Expected a current recovery record");
+    expect(afterReload.record.document.site.title).toBe("Unsaved edit recovered after reload");
+    expect(afterReload.record.baseRevision).toBe(7);
+  });
+
+  it("never offers an old snapshot after another save advances the server revision", () => {
+    const storage = createMemoryStorage();
+    const unsaved = structuredClone(document);
+    unsaved.site.title = "Older unsaved browser edit";
+    writeDraftRecovery(storage, createDraftRecoveryRecord({
+      siteId: "site-stale",
+      templateId: template.manifest.id,
+      baseRevision: 7,
+      document: unsaved,
+    }));
+
+    // Another tab/user save advances the authenticated server draft to revision 8.
+    const afterReload = readDraftRecovery(storage, {
+      siteId: "site-stale",
+      templateId: template.manifest.id,
+      currentRevision: 8,
+    }, (candidate) => validateTemplateDocument(candidate, template).valid);
+
+    expect(afterReload.status).toBe("stale");
+    if (afterReload.status !== "stale") throw new Error("Expected a stale recovery record");
+    expect(afterReload.record.baseRevision).toBe(7);
+    expect(afterReload.record.document.site.title).toBe("Older unsaved browser edit");
+  });
+
+  it("clears browser recovery after a successful server save", () => {
+    const storage = createMemoryStorage();
+    const record = createDraftRecoveryRecord({
+      siteId: "site-saved",
+      templateId: template.manifest.id,
+      baseRevision: 8,
+      document,
+    });
+    writeDraftRecovery(storage, record);
+    clearDraftRecovery(storage, "site-saved");
+    expect(readDraftRecovery(storage, {
+      siteId: "site-saved",
+      templateId: template.manifest.id,
+      currentRevision: 9,
+    }, () => true).status).toBe("none");
+  });
+
+  it("removes a schema-invalid persisted snapshot instead of offering it", () => {
+    const storage = createMemoryStorage();
+    const record = createDraftRecoveryRecord({
+      siteId: "site-invalid",
+      templateId: template.manifest.id,
+      baseRevision: 2,
+      document,
+    });
+    writeDraftRecovery(storage, record);
+    const invalid = readDraftRecovery(storage, {
+      siteId: "site-invalid",
+      templateId: template.manifest.id,
+      currentRevision: 2,
+    }, () => false);
+    expect(invalid.status).toBe("invalid");
+    expect(storage.getItem(getDraftRecoveryKey("site-invalid"))).toBeNull();
   });
 });
