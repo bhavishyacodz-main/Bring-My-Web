@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chromium } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
 
 export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) {
   const browser = await chromium.launch({ headless: true });
@@ -132,9 +132,7 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
       const sectionSelect = initialSectionRow.locator(".bmw-advanced-layer-select");
       await sectionSelect.focus();
       await sectionSelect.press("Enter");
-      await page.waitForFunction((id) =>
-        document.querySelector(`.bmw-advanced-layer-disclosure[aria-controls="${id}"]`)?.getAttribute("aria-expanded") === "true",
-      elementListId);
+      await expect(sectionDisclosure).toHaveAttribute("aria-expanded", "true");
     }
     await layers.locator(`#${elementListId}`).waitFor();
     const sectionId = elementListId.slice("bmw-layer-elements-".length);
