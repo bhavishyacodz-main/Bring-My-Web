@@ -475,7 +475,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
               <div className="bmw-editor-section-actions">
                 <button type="button" aria-label={`Move ${section.type} up`} disabled={index === 0} onClick={() => moveSection(index, -1)}>↑</button>
                 <button type="button" aria-label={`Move ${section.type} down`} disabled={index === document.sections.length - 1} onClick={() => moveSection(index, 1)}>↓</button>
-                <button type="button" onClick={() => toggleSection(index)}>{section.enabled ? "Hide" : "Show"}</button>
+                <button type="button" onClick={() => toggleSection(index)} disabled={Boolean(template.schema.sections.find((item) => item.type === section.type)?.required)}>{section.enabled ? "Hide" : "Show"}</button>
                 {mode !== "professional" ? <button type="button" onClick={() => removeSection(index)} disabled={Boolean(template.schema.sections.find((item) => item.type === section.type)?.required)}>Remove</button> : null}
               </div>
             </li>)}
