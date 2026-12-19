@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import TemplatePreviewRenderer from "./template-renderers";
 import { getTemplatePackage } from "./template-registry";
@@ -11,6 +11,7 @@ import EasyDesignControls from "./easy-design-controls";
 import AdvancedEditorControls from "./advanced-editor-controls";
 import { getCanvasResizeEdges, getKeyboardLayoutPatch, isAdvancedSectionLocked, resolveElementLayout, snapCanvasValue, updateElementLayout } from "./advanced-editor-model";
 import { applyProfessionalOperation } from "./professional-editor-model";
+import { assessDraftRecovery, createDraftRecoveryRecord, getDraftRecoveryKey, type DraftRecoveryRecord } from "./draft-recovery";
 
 type Mode = "easy" | "simple" | "advanced" | "professional";
 type Viewport = "desktop" | "tablet" | "mobile";
@@ -78,6 +79,9 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const [notice, setNotice] = useState(siteId ? "Your changes are saved only when you choose Save draft." : "Changes are local to this preview. No website draft is connected.");
   const canvasDrag = useRef<CanvasDrag | null>(null);
   const [snapGuides, setSnapGuides] = useState<SnapGuides>({ x: null, y: null });
+  const [recoveryChecked, setRecoveryChecked] = useState(false);
+  const [recoveryState, setRecoveryState] = useState<"none" | "available" | "stale">("none");
+  const [recoveryRecord, setRecoveryRecord] = useState<DraftRecoveryRecord | null>(null);
 
   const validation = useMemo(() => template ? validateTemplateDocument(document, template) : { valid: false, issues: [{ path: "$", message: "Template not found" }] }, [document, template]);
   const selectedSection = document.sections.find((section) => section.id === selectedSectionId) ?? document.sections[0];
@@ -98,6 +102,55 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const selectedElementOutline = selectedPath && /^[A-Za-z0-9_.@-]+$/.test(selectedPath)
     ? '[data-av-path="' + selectedPath + '"]{outline:2px solid #fdb022;outline-offset:2px;position:relative;cursor:grab;}[data-av-path="' + selectedPath + '"]::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 0 0,#1570ef 0 4px,transparent 5px),radial-gradient(circle at 50% 0,#1570ef 0 4px,transparent 5px),radial-gradient(circle at 100% 0,#1570ef 0 4px,transparent 5px),radial-gradient(circle at 0 50%,#1570ef 0 4px,transparent 5px),radial-gradient(circle at 100% 50%,#1570ef 0 4px,transparent 5px),radial-gradient(circle at 0 100%,#1570ef 0 4px,transparent 5px),radial-gradient(circle at 50% 100%,#1570ef 0 4px,transparent 5px),radial-gradient(circle at 100% 100%,#1570ef 0 4px,transparent 5px);}'
     : "";
+
+  useEffect(() => {
+    if (!siteId) {
+      setRecoveryChecked(true);
+      return;
+    }
+    try {
+      const key = getDraftRecoveryKey(siteId);
+      const assessment = assessDraftRecovery(window.localStorage.getItem(key), {
+        siteId,
+        templateId: template.manifest.id,
+        currentRevision: initialRevision,
+      });
+      if (assessment.status === "invalid") {
+        window.localStorage.removeItem(key);
+      } else if (assessment.status === "current" || assessment.status === "stale") {
+        if (validateTemplateDocument(assessment.record.document, template).valid) {
+          setRecoveryRecord(assessment.record);
+          setRecoveryState(assessment.status === "current" ? "available" : "stale");
+        } else {
+          window.localStorage.removeItem(key);
+        }
+      }
+    } catch {
+      setNotice("Local draft recovery is unavailable in this browser. Your saved server draft is safe.");
+    } finally {
+      setRecoveryChecked(true);
+    }
+  }, [siteId, template, initialRevision]);
+
+  useEffect(() => {
+    if (!siteId || !recoveryChecked) return;
+    try {
+      const key = getDraftRecoveryKey(siteId);
+      if (hasUnsavedChanges) {
+        const record = createDraftRecoveryRecord({
+          siteId,
+          templateId: template.manifest.id,
+          baseRevision: revision,
+          document,
+        });
+        window.localStorage.setItem(key, JSON.stringify(record));
+      } else if (recoveryState === "none") {
+        window.localStorage.removeItem(key);
+      }
+    } catch {
+      setNotice("Browser recovery storage is unavailable. Use Save draft to keep your work on the server.");
+    }
+  }, [siteId, recoveryChecked, hasUnsavedChanges, template, revision, document, recoveryState]);
 
   if (!template) return <main className="editor-error"><h1>Template unavailable</h1><p>This template is not registered in the trusted package registry.</p></main>;
 
@@ -122,6 +175,9 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
       }
       setRevision(result.revision);
       setSavedDocument(clone(document));
+      setRecoveryState("none");
+      setRecoveryRecord(null);
+      try { window.localStorage.removeItem(getDraftRecoveryKey(siteId)); } catch { /* Recovery storage is best-effort. */ }
       setNotice("Draft saved · revision " + result.revision);
     } catch {
       setNotice("The draft could not be saved. Check your connection; your local changes are still here.");
@@ -495,6 +551,38 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
         })}
       </nav>
       <div className="bmw-editor-notice" role="status">{notice}</div>
+      {siteId && recoveryState === "available" && recoveryRecord ? <section className="bmw-editor-recovery" aria-label="Recovered local draft">
+        <div><strong>Unsaved local changes found</strong><p>Saved in this browser on {new Date(recoveryRecord.savedAt).toLocaleString()}. Its base revision matches the current server draft (revision {revision}).</p></div>
+        <div><button type="button" onClick={() => {
+          if (recoveryRecord.baseRevision !== revision || !validateTemplateDocument(recoveryRecord.document, template).valid) {
+            setRecoveryState("stale");
+            setNotice("This recovery snapshot no longer matches the current draft revision.");
+            return;
+          }
+          setHistory((items) => [...items.slice(-49), clone(document)]);
+          setFuture([]);
+          setDocument(clone(recoveryRecord.document));
+          setSelectedSectionId(recoveryRecord.document.sections[0]?.id ?? "");
+          setSelectedPath("");
+          setRecoveryState("none");
+          setRecoveryRecord(null);
+          setNotice("Local changes restored. Review them and choose Save draft when ready.");
+        }}>Restore local changes</button><button type="button" className="secondary" onClick={() => {
+          try { window.localStorage.removeItem(getDraftRecoveryKey(siteId)); } catch { /* Best-effort cleanup. */ }
+          setRecoveryState("none");
+          setRecoveryRecord(null);
+          setNotice("Local recovery snapshot discarded. The saved server draft was not changed.");
+        }}>Discard recovery</button></div>
+      </section> : null}
+      {siteId && recoveryState === "stale" && recoveryRecord ? <section className="bmw-editor-recovery bmw-editor-recovery--stale" aria-label="Outdated local recovery">
+        <div><strong>Older local recovery snapshot</strong><p>This browser snapshot is based on revision {recoveryRecord.baseRevision}, but the server draft is now revision {revision}. It has not been restored, so newer saved work cannot be overwritten accidentally.</p></div>
+        <div><button type="button" className="secondary" onClick={() => {
+          try { window.localStorage.removeItem(getDraftRecoveryKey(siteId)); } catch { /* Best-effort cleanup. */ }
+          setRecoveryState("none");
+          setRecoveryRecord(null);
+          setNotice("Outdated local recovery discarded. The latest server draft remains unchanged.");
+        }}>Discard outdated recovery</button></div>
+      </section> : null}
       {mode === "easy" ? <nav className="bmw-editor-easy-nav" aria-label={template.manifest.id === "tpl_biostudio_v1" ? "Storefront editing areas" : "Website editing areas"}>
         {easyGroups.map((group) => <button key={group.id} type="button" className={activeEasyGroup?.id === group.id ? "active" : ""} aria-pressed={activeEasyGroup?.id === group.id} onClick={() => {
           setEasyGroupId(group.id);
