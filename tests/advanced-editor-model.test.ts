@@ -74,6 +74,17 @@ describe("advanced editor document model", () => {
     expect(() => getKeyboardLayoutPatch("ArrowRight", {}, 65)).toThrow();
   });
 
+  it("navigates editable canvas fields in document order without wrapping", () => {
+    const paths = ["props.headline", "props.subtitle", "props.actions.@primary.label", "props.headline", "invalid"];
+    expect(getAdjacentElementPath(paths, "props.headline", "next")).toBe("props.subtitle");
+    expect(getAdjacentElementPath(paths, "props.subtitle", "next")).toBe("props.actions.@primary.label");
+    expect(getAdjacentElementPath(paths, "props.actions.@primary.label", "next")).toBeNull();
+    expect(getAdjacentElementPath(paths, "props.subtitle", "previous")).toBe("props.headline");
+    expect(getAdjacentElementPath(paths, "missing", "next")).toBe("props.headline");
+    expect(getAdjacentElementPath(paths, "missing", "previous")).toBe("props.actions.@primary.label");
+    expect(getAdjacentElementPath([], "", "next")).toBeNull();
+  });
+
   it("snaps canvas values to a bounded grid", () => {
     expect(snapCanvasValue(13)).toBe(16);
     expect(snapCanvasValue(-13)).toBe(-16);
