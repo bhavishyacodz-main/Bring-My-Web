@@ -54,7 +54,7 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
 
     await page.getByRole("button", { name: /^Advanced/ }).click();
 
-    const layers = page.getByRole("navigation", { name: "Page layers" });
+    const layers = page.getByRole("navigation", { name: "Page layers" }).first();
     await layers.waitFor();
     const disclosures = layers.locator(".bmw-advanced-layer-disclosure");
     assert.ok(await disclosures.count() > 1, "Expected multiple section layers");
@@ -161,18 +161,7 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     // Use a stable checkbox locator because its accessible name changes from
     // "Lock" to "Unlock" as the checked state changes.
     const lockCheckbox = firstRow.locator('input[type="checkbox"]').nth(1);
-    await lockCheckbox.evaluate((node) => {
-      const trace = { clicked: false, changed: false, checked: node.checked };
-      window.__bringMyWebLockTrace = trace;
-      node.addEventListener("click", () => { trace.clicked = true; });
-      node.addEventListener("change", () => { trace.changed = true; trace.checked = node.checked; });
-    });
-    await lockCheckbox.click();
-    await page.waitForTimeout(100);
-    const lockTrace = await page.evaluate(() => window.__bringMyWebLockTrace);
-    const lockNotice = await page.locator(".bmw-editor-notice").textContent().catch(() => "");
-    console.log("LOCK TRACE", JSON.stringify(lockTrace), "EDITOR NOTICE", lockNotice);
-    assert.equal(lockTrace.changed, true, `Lock checkbox did not emit change; trace=${JSON.stringify(lockTrace)} notice=${lockNotice}`);
+    await lockCheckbox.check();
     await expect(lockCheckbox).toBeChecked();
     await expect(firstRow.locator(".bmw-advanced-layer-element").first()).toBeDisabled();
     await expect(page.getByRole("spinbutton").first()).toBeDisabled();
