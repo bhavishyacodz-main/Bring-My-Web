@@ -476,15 +476,15 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
                 <button type="button" aria-label={`Move ${section.type} up`} disabled={index === 0} onClick={() => moveSection(index, -1)}>↑</button>
                 <button type="button" aria-label={`Move ${section.type} down`} disabled={index === document.sections.length - 1} onClick={() => moveSection(index, 1)}>↓</button>
                 <button type="button" onClick={() => toggleSection(index)}>{section.enabled ? "Hide" : "Show"}</button>
-                <button type="button" onClick={() => removeSection(index)} disabled={Boolean(template.schema.sections.find((item) => item.type === section.type)?.required)}>Remove</button>
+                {mode !== "professional" ? <button type="button" onClick={() => removeSection(index)} disabled={Boolean(template.schema.sections.find((item) => item.type === section.type)?.required)}>Remove</button> : null}
               </div>
             </li>)}
           </ol> : null}
-          <label className="bmw-editor-add-label" htmlFor="bmw-add-section">Add optional section</label>
-          <select id="bmw-add-section" defaultValue="" onChange={(event) => { if (event.target.value) addSection(event.target.value); event.target.value = ""; }}>
+          {mode !== "professional" ? <label className="bmw-editor-add-label" htmlFor="bmw-add-section">Add optional section</label> : null}
+          {mode !== "professional" ? <select id="bmw-add-section" defaultValue="" onChange={(event) => { if (event.target.value) addSection(event.target.value); event.target.value = ""; }}>
             <option value="">Choose section…</option>
             {template.schema.sections.filter((definition) => !definition.required && (!definition.singleton || !document.sections.some((section) => section.type === definition.type))).map((definition) => <option key={definition.type} value={definition.type}>{labelFor(definition.type)}</option>)}
-          </select>
+          </select> : null}
         </aside>
         <section className="bmw-editor-canvas-area">
           <div className="bmw-editor-canvas-toolbar">
@@ -521,7 +521,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
               </label>;
             })}
 
-            {collections.map(([collectionKey, schema]) => {
+            {mode !== "professional" ? collections.map(([collectionKey, schema]) => {
               const items = selectedSection.props[collectionKey] as JsonValue[];
               const properties = schema.items?.properties ?? {};
               const editable = Object.entries(properties).filter(([key, fieldSchema]) => key !== "id" && ["string", "number", "integer", "boolean"].includes(fieldSchema.type ?? ""));
@@ -555,11 +555,11 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
                   </details>;
                 })}
               </section>;
-            })}
+            }) : null}
             {selectedPath ? <p className="bmw-editor-selected-path">Selected canvas field: {selectedPath}</p> : null}
           </> : <p>Select a section to begin.</p>}
           {selectedSection?.type === "enquiry_form" ? <p className="bmw-editor-help">Name and message remain required fields for a usable admission enquiry. You can choose whether email and phone are shown; at least one contact method must stay enabled.</p> : null}
-          <p className="bmw-editor-inspector-note">Easy, Simple and Advanced Visual use one workspace and one validated document. Image tools and durable draft persistence remain pending.</p>
+          <p className="bmw-editor-inspector-note">All four modes use one workspace and one validated document. Professional mode currently limits edits to registered fields, section visibility and ordering; save/publish and durable draft persistence remain pending.</p>
         </aside>
       </div>
     </main>
