@@ -46,14 +46,19 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
 
     const firstElement = layers.locator(".bmw-advanced-layer-element").first();
     await firstElement.waitFor();
-    await firstElement.click();
+    await firstElement.focus();
+    await page.keyboard.press("Enter");
     assert.equal(await page.locator(".bmw-editor-canvas").evaluate(
       (node) => node === document.activeElement,
-    ), true, "Selecting an element from Layers did not restore focus to the canvas");
+    ), true, "Keyboard selection of an element from Layers did not restore focus to the canvas");
     assert.equal(await firstElement.getAttribute("aria-pressed"), "true",
       "Selected element layer did not expose its selected state");
 
-    await layers.locator(".bmw-advanced-layer-select").nth(1).click();
+    const secondSectionSelect = layers.locator(".bmw-advanced-layer-select").nth(1);
+    await secondSectionSelect.focus();
+    await page.keyboard.press("Enter");
+    assert.equal(await secondSectionSelect.getAttribute("aria-current"), "true",
+      "Keyboard section selection did not update the current-layer indicator");
     assert.match(await page.locator(".bmw-editor-selected-path").textContent() ?? "",
       /^Selected section:/, "Selecting another section did not clear element selection");
 
@@ -78,11 +83,13 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     const sectionId = elementListId.slice("bmw-layer-elements-".length);
     const canvasSection = page.locator(`.bmw-editor-canvas [data-section-id="${sectionId}"]`);
     assert.equal(await canvasSection.count(), 1, `${sectionName} should initially be present in the preview`);
-    await optionalVisibility.click();
-    assert.equal(await canvasSection.count(), 0, "Hiding a layer did not remove its section from the live preview");
+    await optionalVisibility.focus();
+    await page.keyboard.press("Space");
+    await canvasSection.waitFor({ state: "detached" });
     const showControl = sectionRow.locator('input[type="checkbox"][aria-label^="Show "]');
-    await showControl.click();
-    assert.equal(await canvasSection.count(), 1, "Showing a layer did not restore its section in the live preview");
+    await showControl.focus();
+    await page.keyboard.press("Space");
+    await canvasSection.waitFor({ state: "attached" });
 
     const disabledVisibility = layers.locator('input[type="checkbox"][aria-label^="Hide "]:disabled');
     assert.ok(await disabledVisibility.count() > 0,
@@ -94,13 +101,15 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     const firstRowElement = firstRow.locator(".bmw-advanced-layer-element").first();
     await firstRowElement.click();
     const lockControl = firstRow.locator('input[type="checkbox"][aria-label^="Lock "]');
-    await lockControl.click();
+    await lockControl.focus();
+    await page.keyboard.press("Space");
     assert.equal(await firstRow.locator(".bmw-advanced-layer-element").first().isDisabled(), true,
       "Locking a section did not disable its element layer");
     assert.equal(await page.getByRole("spinbutton").first().isDisabled(), true,
       "Locking a section did not disable element layout inputs");
     const unlockControl = firstRow.locator('input[type="checkbox"][aria-label^="Unlock "]');
-    await unlockControl.click();
+    await unlockControl.focus();
+    await page.keyboard.press("Space");
     assert.equal(await firstRow.locator(".bmw-advanced-layer-element").first().isEnabled(), true,
       "Unlocking a section did not re-enable its element layer");
 
@@ -136,11 +145,15 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     const mobileRow = mobileOptional.locator(
       'xpath=ancestor::li[contains(@class, "bmw-advanced-layer-section")]',
     );
-    await mobileOptional.tap();
+    const mobileVisibilityTarget = mobileOptional.locator("xpath=ancestor::label");
+    const visibilityBox = await mobileVisibilityTarget.boundingBox();
+    assert.ok(visibilityBox && visibilityBox.height >= 44,
+      "Visibility toggle touch target is smaller than the 44px minimum");
+    await mobileVisibilityTarget.tap();
     const mobileShow = mobileRow.locator('input[type="checkbox"][aria-label^="Show "]');
     assert.equal(await mobileShow.isChecked(), false,
       "Touch activation did not hide an optional section");
-    await mobileShow.tap();
+    await mobileShow.locator("xpath=ancestor::label").tap();
     assert.equal(await mobileRow.locator('input[type="checkbox"][aria-label^="Hide "]').isChecked(), true,
       "Touch activation did not restore section visibility");
     const mobileElement = mobileLayers.locator(".bmw-advanced-layer-element").first();
