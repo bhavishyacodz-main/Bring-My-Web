@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { SiteDocument } from "./template-types";
-import { getReadyMadeSectionGroup } from "./section-library";
+import { applyReadyMadeSectionVariant, getReadyMadeSectionGroup } from "./section-library";
 import TemplatePreviewRenderer from "./template-renderers";
 
 interface Props {
@@ -34,12 +34,12 @@ export default function ReadyMadeSectionPicker({ templateId, document, sectionId
   const apply = () => {
     if (!group.variants.some((variant) => variant.id === selectedVariant)) return;
     if (selectedVariant === currentVariant) return;
-    const next: SiteDocument = {
-      ...document,
-      sections: document.sections.map((item) => item.id === sectionId
-        ? { ...item, props: { ...item.props, layoutVariant: selectedVariant } }
-        : item)
-    };
+    let next: SiteDocument;
+    try {
+      next = applyReadyMadeSectionVariant(document, templateId, sectionId, selectedVariant);
+    } catch {
+      return;
+    }
     onApply(next, "Ready-made " + group.label.toLowerCase() + " layout applied. Undo is available.");
     setPreviewVariant("");
   };
