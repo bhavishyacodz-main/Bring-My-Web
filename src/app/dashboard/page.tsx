@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { signOutAction } from "@/features/auth/actions";
 import { listSitesForUser } from "@/server/sites/list-sites";
 import { requireUser } from "@/server/auth/require-user";
@@ -46,7 +47,7 @@ export default async function DashboardPage() {
               {sites.map((site) => (
                 <li className="site-list-item" key={site.id}>
                   <div className="site-list-copy">
-                    <h3>{site.name}</h3>
+                    <h3><Link href={'/dashboard/sites/' + site.id + '/edit'}>{site.name}</Link></h3>
                     <p>/{site.slug}</p>
                   </div>
                   <span className="site-status">{site.status}</span>
