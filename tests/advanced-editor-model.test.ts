@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getTemplatePackage } from "@/features/templates/template-registry";
-import { ensureAdvancedEditorState, getCanvasResizeEdges, getKeyboardLayoutPatch, isAdvancedSectionLocked, resolveElementLayout, resolveResponsiveSectionStyle, snapCanvasValue, updateAdvancedSectionState, updateElementLayout, updateResponsiveSectionStyle } from "@/features/templates/advanced-editor-model";
+import { ensureAdvancedEditorState, getAdjacentElementPath, getCanvasResizeEdges, getKeyboardLayoutPatch, isAdvancedSectionLocked, resolveElementLayout, resolveResponsiveSectionStyle, snapCanvasValue, updateAdvancedSectionState, updateElementLayout, updateResponsiveSectionStyle } from "@/features/templates/advanced-editor-model";
 import { cloneTemplateDefaultDocument } from "@/features/templates/validate-template-document";
 
 describe("advanced editor document model", () => {
