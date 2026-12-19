@@ -173,21 +173,23 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     assert.equal(await mobileRow.locator('input[type="checkbox"][aria-label^="Hide "]').isChecked(), true,
       "Touch activation did not restore section visibility");
     const mobileElement = mobileLayers.locator(".bmw-advanced-layer-element").first();
-    if (await mobileElement.count()) {
-      const elementBox = await mobileElement.boundingBox();
-      assert.ok(elementBox && elementBox.height >= 48,
-        "Mobile element layer touch target is smaller than the 48px minimum");
-      await mobileElement.tap();
-      assert.equal(await mobilePage.locator(".bmw-editor-canvas").evaluate(
-        (node) => node === document.activeElement,
-      ), true, "Touch selection did not restore focus to the canvas");
-    }
+    assert.equal(await mobileElement.count() > 0, true,
+      "Mobile layer hierarchy did not expose a renderer-backed element to test");
+    const elementBox = await mobileElement.boundingBox();
+    assert.ok(elementBox && elementBox.height >= 48,
+      "Mobile element layer touch target is smaller than the 48px minimum");
+    await mobileElement.tap();
+    assert.equal(await mobilePage.locator(".bmw-editor-canvas").evaluate(
+      (node) => node === document.activeElement,
+    ), true, "Touch selection did not restore focus to the canvas");
+    assert.equal(await mobileElement.getAttribute("aria-pressed"), "true",
+      "Touch selection did not mark the mobile element layer as selected");
     await mobile.close();
 
     console.log("PASS: Chromium browser exercised real authenticated editor section and element layers");
     console.log("PASS: Enter/Space expand-collapse, Tab order, selection indicators, section selection and canvas focus restoration");
     console.log("PASS: live preview visibility, required-section visibility guard, and locked element/layout safeguards");
-    console.log("PASS: mobile touch activation, visibility restoration, and minimum 44px layer targets");
+    console.log("PASS: mobile touch activation, visibility restoration, 44px disclosure/visibility targets, and 48px element target with focus restoration");
   } finally {
     await browser.close();
   }
