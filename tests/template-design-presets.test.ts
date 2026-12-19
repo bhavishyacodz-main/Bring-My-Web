@@ -56,7 +56,7 @@ describe("migrated template design presets", () => {
       }
       const updated = applySkillStyle(template!.defaultDocument, styleId);
       for (const sectionType of styledTypes) {
-        const section = updated.sections.find((item) => item.type === sectionType);
+        const section = updated.sections.find((item: SiteDocument["sections"][number]) => item.type === sectionType);
         expect(section?.props.layoutVariant).toBe(style.layouts[sectionType as keyof typeof style.layouts]);
       }
       expect(validateDocumentForTemplate("skillbridge-education", updated).valid).toBe(true);
