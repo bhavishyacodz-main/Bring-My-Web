@@ -162,17 +162,19 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
       setCanvasElements([]);
       return;
     }
+    const registeredSections = new Set(document.sections.map((section) => section.id));
     const seen = new Set<string>();
     const inventory: CanvasElementOption[] = [];
-    const nodes = Array.from(canvasRef.current.querySelectorAll<HTMLElement>("[data-av-path]"));
+    const nodes = Array.from(canvasRef.current.querySelectorAll<HTMLElement>("[data-av-path^='props.']"));
     for (const node of nodes) {
       const path = node.dataset.avPath ?? "";
       const ownerSectionId = node.closest<HTMLElement>("[data-section-id]")?.dataset.sectionId ?? "";
-      if (!path || ownerSectionId !== selectedSectionId || seen.has(path) || node.closest('[hidden], [aria-hidden="true"]') || node.getClientRects().length === 0) continue;
-      seen.add(path);
-      const visibleText = (node.getAttribute("aria-label") || node.textContent || "").replace(/\\s+/g, " ").trim();
+      const key = ownerSectionId + "::" + path;
+      if (!path || !registeredSections.has(ownerSectionId) || seen.has(key) || node.closest('[hidden], [aria-hidden="true"]') || node.getClientRects().length === 0) continue;
+      seen.add(key);
+      const visibleText = (node.getAttribute("aria-label") || node.getAttribute("alt") || node.textContent || "").replace(/\\s+/g, " ").trim();
       const fallback = labelFor(path.split(".").at(-1) ?? "element");
-      inventory.push({ path, label: visibleText ? visibleText.slice(0, 56) : fallback });
+      inventory.push({ sectionId: ownerSectionId, path, label: visibleText ? visibleText.slice(0, 56) : fallback });
     }
     setCanvasElements(inventory);
   }, [document, mode, selectedSectionId]);
@@ -385,11 +387,19 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
     setNotice("Local change restored");
   };
 
-  const selectCanvasElement = (path: string) => {
+  const selectCanvasSection = (nextSectionId: string) => {
+    setSelectedSectionId(nextSectionId);
+    setSelectedPath("");
+    const target = Array.from(canvasRef.current?.querySelectorAll<HTMLElement>("[data-section-id]") ?? []).find((node) => node.dataset.sectionId === nextSectionId);
+    target?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
+
+  const selectCanvasElement = (path: string, ownerSectionId: string) => {
+    setSelectedSectionId(ownerSectionId);
     setSelectedPath(path);
     const target = Array.from(canvasRef.current?.querySelectorAll<HTMLElement>("[data-av-path]") ?? []).find((node) =>
       node.dataset.avPath === path &&
-      node.closest<HTMLElement>("[data-section-id]")?.dataset.sectionId === selectedSectionId &&
+      node.closest<HTMLElement>("[data-section-id]")?.dataset.sectionId === ownerSectionId &&
       !node.closest('[hidden], [aria-hidden="true"]')
     );
     target?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -683,7 +693,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
         <aside className="bmw-editor-inspector">
           <p className="bmw-editor-kicker">{mode === "easy" ? "Guided editing" : mode === "advanced" ? "Advanced visual editing" : mode === "professional" ? "Professional operations · local preview" : "Simple editing"}</p>
           <h2>{selectedSection ? labelFor(selectedSection.type) : "Select a section"}</h2>
-          {mode === "advanced" && selectedSection ? <AdvancedEditorControls document={document} sectionId={selectedSection.id} selectedPath={selectedPath} canvasElements={canvasElements} onSelectElement={selectCanvasElement} viewport={viewport} onViewportChange={setViewport} onChange={(next, message) => commit(next, message)} onNotice={setNotice} /> : mode === "easy" && activeEasyGroup && (activeEasyGroup.id === "design" || activeEasyGroup.id === "colours") ? <EasyDesignControls templateId={template.manifest.id} document={document} panel={activeEasyGroup.id} onChange={(next, message) => commit(next, message)} /> : selectedSection ? <>
+          {mode === "advanced" && selectedSection ? <AdvancedEditorControls document={document} sectionId={selectedSection.id} selectedPath={selectedPath} canvasElements={canvasElements} requiredSectionIds={template.schema.sections.filter((definition) => definition.required).map((definition) => document.sections.find((section) => section.type === definition.type)?.id).filter((id): id is string => Boolean(id))} onSelectSection={selectCanvasSection} onSelectElement={selectCanvasElement} viewport={viewport} onViewportChange={setViewport} onChange={(next, message) => commit(next, message)} onNotice={setNotice} /> : mode === "easy" && activeEasyGroup && (activeEasyGroup.id === "design" || activeEasyGroup.id === "colours") ? <EasyDesignControls templateId={template.manifest.id} document={document} panel={activeEasyGroup.id} onChange={(next, message) => commit(next, message)} /> : selectedSection ? <>
             <p className="bmw-editor-help">Choose a section on the canvas or from the section list, then edit its content here.</p>
             {fields.map(([key, schema]) => {
               const value = selectedSection.props[key];
