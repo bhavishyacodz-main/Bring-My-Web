@@ -22,7 +22,7 @@ Existing design customisation is not uniform by design: BioStudio has its own pa
 
 ## Implementation plan
 
-### Step 1 — package-scoped section discovery (started)
+### Step 1 — package-scoped section discovery (implemented)
 
 - Add a read-only section-library contract that returns ready-made groups for one exact registered template.
 - Build each package's catalogue from its existing package-owned choices; do not invent cross-template compatibility.
@@ -30,13 +30,13 @@ Existing design customisation is not uniform by design: BioStudio has its own pa
 - Return immutable catalogues and fail closed for unknown package IDs, section groups and variants.
 - Add tests proving isolation, alias resolution, unknown-template rejection and immutable results.
 
-### Step 2 — safe editor integration
+### Step 2 — safe editor integration (first UI slice implemented)
 
-- Add a template-aware section-variant browser to the shared editor.
+- Added `ReadyMadeSectionPicker` to the shared editor inspector. It only displays variants for the active template and selected section type.
 - Only render choices returned for the active site's immutable template ID/version.
-- Preview a choice before applying it; apply only after explicit confirmation.
-- Keep content, section IDs, ordering, visibility, lock state, draft revision and undo/redo history intact.
-- Validate the resulting document against the exact package schema before committing the editor state.
+- Added an explicit Preview design action that renders a temporary document snapshot; Apply design is enabled only for the selected, previewed package-owned variant.
+- Applying uses `applyReadyMadeSectionVariant`, which rejects unknown sections and cross-package variants, changes only the selected section layout, and leaves all other sections untouched. The editor commit path adds the change to existing undo history and clears redo history.
+- The shared editor commit path validates the resulting document against the active trusted package schema and retains existing locked-section safeguards.
 - Preserve the existing save/revision conflict and recovery boundaries.
 
 ### Step 3 — expand package-owned libraries
@@ -54,7 +54,7 @@ Existing design customisation is not uniform by design: BioStudio has its own pa
 - Keep all template publication statuses unchanged (unpublished) until a separate release review.
 - Update this document and the dated daily report with exact-tip evidence.
 
-## First implementation slice
+## Implemented discovery and editor slice
 
 Added `src/features/templates/section-library.ts` as a shared read-only discovery boundary. It derives BioStudio choices from BioStudio's own preset module and SkillBridge choices from SkillBridge's own style definitions. It exposes canonical-ID/slug lookup and package-scoped variant checks, without changing either template's schema, default document, renderer, publication status or customer data.
 
