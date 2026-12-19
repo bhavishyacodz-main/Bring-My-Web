@@ -89,9 +89,10 @@ export function resolveResponsiveSectionStyle(document: SiteDocument, sectionId:
 }
 
 export function updateElementLayout(document: SiteDocument, sectionId: string, elementPath: string, patch: { x?: number; y?: number; rotation?: number; width?: number; height?: number }, viewport: AdvancedViewport = "desktop"): SiteDocument {
+  if (!ADVANCED_VIEWPORTS.includes(viewport)) throw new TypeError("Unsupported viewport.");
   const parts = elementPath.startsWith("props.") ? elementPath.slice(6).split(".") : [];
   if (!parts.length || parts.some((part) => !/^(?:[A-Za-z][A-Za-z0-9_]*|[0-9]+|@[A-Za-z0-9_-]{1,40})$/.test(part) || forbidden.has(part))) throw new TypeError("A valid template element path is required.");
-  if (!patch || typeof patch !== "object" || Object.keys(patch).some((key) => !["x", "y", "rotation", "width", "height"].includes(key))) throw new TypeError("Unsupported element layout patch.");
+  if (!patch || typeof patch !== "object" || !Object.keys(patch).length || Object.keys(patch).some((key) => !["x", "y", "rotation", "width", "height"].includes(key))) throw new TypeError("Unsupported element layout patch.");
   for (const [key, value] of Object.entries(patch)) {
     if (typeof value !== "number" || !Number.isFinite(value)) throw new TypeError("Element layout values must be finite numbers.");
     if ((key === "x" || key === "y") && Math.abs(value) > 2000) throw new RangeError("Element movement exceeds the allowed bounds.");
