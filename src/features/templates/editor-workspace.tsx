@@ -398,13 +398,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
 
   const selectAdjacentCanvasElement = (direction: "previous" | "next") => {
     if (mode !== "advanced" || !canvasRef.current) return;
-    const candidates = Array.from(canvasRef.current.querySelectorAll<HTMLElement>("[data-av-path]"))
-      .map((node) => ({
-        path: node.dataset.avPath ?? "",
-        sectionId: node.closest<HTMLElement>("[data-section-id]")?.dataset.sectionId ?? ""
-      }))
-      .filter((item) => item.path && item.sectionId === selectedSectionId);
-    const nextPath = getAdjacentElementPath(candidates.map((item) => item.path), selectedPath, direction);
+    const nextPath = getAdjacentElementPath(canvasElements.map((item) => item.path), selectedPath, direction);
     if (!nextPath) {
       setNotice(direction === "next" ? "You are at the last editable element in this section." : "You are at the first editable element in this section.");
       return;
