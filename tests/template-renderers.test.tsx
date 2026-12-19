@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import TemplatePreviewRenderer from "@/features/templates/template-renderers";
 import AdvancedEditorControls from "@/features/templates/advanced-editor-controls";
+import ReadyMadeSectionPicker from "@/features/templates/ready-made-section-picker";
 import { getTemplatePackage } from "@/features/templates/template-registry";
 import { updateAdvancedSectionState, updateElementLayout, updateResponsiveSectionStyle } from "@/features/templates/advanced-editor-model";
 
@@ -113,6 +114,30 @@ describe("migrated launch template renderers", () => {
     expect(html).toMatch(/aria-label="Unlock Hero"[^>]*checked=""/);
     expect(html).toMatch(/aria-pressed="true"[^>]*disabled=""/);
     expect(html).toMatch(/type="number"[^>]*disabled=""/);
+  });
+
+
+  it("renders only the active template section's ready-made options without applying them", () => {
+    const bio = getTemplatePackage("bio-studio")!;
+    const bioHero = bio.defaultDocument.sections.find((section) => section.type === "hero")!;
+    const bioHtml = renderToStaticMarkup(
+      <ReadyMadeSectionPicker templateId={bio.manifest.id} document={bio.defaultDocument} sectionId={bioHero.id} onApply={() => undefined} />
+    );
+    expect(bioHtml).toContain("Ready-made designs");
+    expect(bioHtml).toContain("Full Bleed");
+    expect(bioHtml).toContain("Preview design");
+    expect(bioHtml).toContain("Apply design");
+    expect(bioHtml).not.toContain("Previewing:");
+    expect(bioHtml).not.toContain("horizontal-editorial");
+    expect(bio.defaultDocument.sections.find((section) => section.id === bioHero.id)?.props.layoutVariant).not.toBe("full-bleed");
+
+    const skill = getTemplatePackage("skillbridge-education")!;
+    const skillServices = skill.defaultDocument.sections.find((section) => section.type === "services")!;
+    const skillHtml = renderToStaticMarkup(
+      <ReadyMadeSectionPicker templateId={skill.manifest.id} document={skill.defaultDocument} sectionId={skillServices.id} onApply={() => undefined} />
+    );
+    expect(skillHtml).toContain("Horizontal Editorial");
+    expect(skillHtml).not.toContain("Full Bleed");
   });
 
   it("fails closed for unknown renderer IDs", () => {
