@@ -55,6 +55,14 @@ jobs:
           test "$(npx supabase --version)" = "3.7.0"
           npx supabase config validate
 
+      - name: Ensure no pre-existing Supabase CLI runtime metadata
+        id: cli-state
+        shell: bash
+        run: |
+          test ! -e supabase/.branches
+          test ! -e supabase/.temp
+          echo "created=true" >> "$GITHUB_OUTPUT"
+
       - name: Start isolated local Supabase stack
         run: npx supabase start
 
@@ -89,17 +97,17 @@ jobs:
       - name: Verify declarative schema has no drift without writing migrations
         shell: bash
         run: |
-          before="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort)"
+          migration_manifest() {
+            find supabase/migrations -maxdepth 1 -type f -name '*.sql' -print0 |
+              sort -z |
+              xargs -0 -r sha256sum
+          }
+          before="$(migration_manifest)"
           npx supabase db schema declarative sync --no-apply --fail-on-destructive --strict-coverage --name pr_drift_check
-          after="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort)"
+          after="$(migration_manifest)"
           if [ "$before" != "$after" ]; then
-            echo "Schema drift detected: declarative sync proposed a migration."
-            diff -u <(printf '%s\n' "$before") <(printf '%s\n' "$after") || true
-            exit 1
-          fi
-          if [ -n "$(git status --porcelain)" ]; then
-            echo "Database verification modified the checkout; refusing to continue."
-            git status --short
+            echo "Schema drift detected: declarative sync created or modified migration files."
+            diff -u <(printf '%s\\n' "$before") <(printf '%s\\n' "$after") || true
             exit 1
           fi
           echo "Committed migrations and declarative schema are in sync."
@@ -110,3 +118,14 @@ jobs:
       - name: Stop disposable local Supabase stack
         if: always()
         run: npx supabase stop --no-backup
+
+      - name: Remove disposable Supabase CLI metadata and verify checkout is clean
+        if: always() && steps.cli-state.outputs.created == 'true'
+        shell: bash
+        run: |
+          rm -rf supabase/.branches supabase/.temp
+          if [ -n "$(git status --porcelain --untracked-files=all)" ]; then
+            echo "Database verification left unexpected checkout changes."
+            git status --short
+            exit 1
+          fi
