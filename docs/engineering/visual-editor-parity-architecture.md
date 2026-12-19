@@ -91,7 +91,7 @@ Implemented in this slice:
 - desktop/tablet/mobile preview widths;
 - full document validation before applying each change.
 
-This is intentionally not a feature-parity claim. Easy and Simple currently share the initial schema-backed inspector; template-specific guided flows still need migration. Advanced Visual and Professional modes remain disabled until their responsive layout, selection/geometry, layers/groups, operation contract and save/conflict behavior are implemented. Collection editing, image tools, autosave, recovery, persistence, site binding, revision conflicts and publishing are not connected. Changes are discarded when the development preview session ends. No database writes occur.
+This is intentionally not a feature-parity claim. Easy and Simple currently share the initial schema-backed inspector; template-specific guided flows still need migration. Advanced Visual is available in the shared workspace. Professional is now an explicitly limited local preview while its authenticated save/conflict lifecycle remains unimplemented. Collection editing, image tools, autosave, recovery, persistence, site binding, revision conflicts and publishing are not connected. Changes are discarded when the development preview session ends. No database writes occur.
 
 The initial editor slice was committed after workflow `50411419845` started. That run's verify job passed, but its local-auth job remained in progress at disposable Supabase startup when last checked. No workflow run was returned for the subsequent editor commits; a fresh full CI run and mounted browser tests are still required before this slice is considered verified.
 
@@ -163,3 +163,19 @@ While an element is moved, the workspace calculates live alignment guides agains
 - Keyboard geometry changes use the same bounded updateElementLayout model, current responsive viewport, shared validation and undo/redo history as pointer interactions. Locked sections remain non-editable. Unsupported keys do not intercept normal browser behavior.
 - getKeyboardLayoutPatch is a pure, bounded model helper with tests for movement, resize, unsupported keys, limits and invalid step sizes.
 - This improves keyboard access for fields already exposed through the template renderer data-av-path contract. It does not yet constitute a complete keyboard-only editor: focusable canvas selection, layer navigation, keyboard section reordering and screen-reader announcements for live geometry remain future work.
+
+
+## Professional Editing — first operation-contract port
+
+The legacy Professional operation boundary is now implemented as a pure module in `src/features/templates/professional-editor-model.ts` and is mounted as a mode in the existing `editor-workspace.tsx`. It does not create a second editor or a second document format.
+
+Implemented operations:
+- `set-section-property`: accepts only a direct `props.<registeredProperty>` path declared by the selected section's trusted package schema; applies immutable updates and validates the complete resulting document.
+- `set-section-enabled`: accepts only a boolean and rejects disabling package-required sections.
+- `move-section`: accepts only `up` or `down`, rejects unknown sections and treats document boundaries as no-ops.
+
+All operations reject unknown operation keys and unsupported operation types. The shared workspace routes Professional primitive-field edits, section visibility and section ordering through this operation contract and then through the same document validation, lock checks and shared undo/redo history. Professional preview intentionally omits collection editing and section add/remove because those operations are not in this first ported contract. Other modes retain their existing behavior.
+
+The Professional mode is selectable but visibly labelled **Local preview · no save** while manifest readiness remains `limited`. This is intentional: no save, autosave, draft recovery, revision conflict, or publish controls are claimed or enabled. The legacy save snapshot and optimistic-revision semantics are documented as the next persistence milestone, to be implemented only against the clean-slate authenticated draft service.
+
+Tests added in `tests/professional-editor-model.test.ts` cover registered-property mutation and immutability, unregistered property rejection, extra operation fields, required-section protection, optional visibility, reorder/boundary behavior, missing sections and unknown operations. CI execution for this new module is pending the workflow triggered by the current development tip.
