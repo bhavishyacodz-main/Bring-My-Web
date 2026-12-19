@@ -215,6 +215,27 @@ async function main() {
   assert.equal(afterConflict.data.draft_content.site.title, "Synthetic saved draft snapshot",
     "A stale writer overwrote the latest saved snapshot");
 
+  const concurrentSnapshots = ["Concurrent writer A", "Concurrent writer B"].map((title) => {
+    const snapshot = structuredClone(firstSnapshot);
+    snapshot.site.title = title;
+    return snapshot;
+  });
+  const concurrentResults = await Promise.all(concurrentSnapshots.map((snapshot) => fetch(`${appUrl}/api/sites/${createdSite.data.id}/draft`, {
+    method: "PUT",
+    headers: { cookie: cookieHeader(), "content-type": "application/json" },
+    body: JSON.stringify({ expectedRevision: 1, document: snapshot }),
+  })));
+  assert.deepEqual(concurrentResults.map((response) => response.status).sort(), [200, 409],
+    "Two concurrent writers using the same revision must yield one save and one conflict");
+  const concurrentConflict = await Promise.all(concurrentResults.map(async (response) =>
+    response.status === 409 ? response.json() : null));
+  assert.equal(concurrentConflict.find(Boolean)?.currentRevision, 2);
+  const concurrentWinner = await verifiedClient.from("sites")
+    .select("revision, draft_content").eq("id", createdSite.data.id).single();
+  assert.ifError(concurrentWinner.error);
+  assert.equal(Number(concurrentWinner.data.revision), 2);
+  assert.ok(["Concurrent writer A", "Concurrent writer B"].includes(concurrentWinner.data.draft_content.site.title));
+
   const dashboard = await fetch(`${appUrl}/dashboard`, {
     headers: { cookie: cookieHeader() },
     redirect: "manual",
@@ -270,6 +291,7 @@ async function main() {
   console.log("PASS: authenticated owner opened the unified editor with Professional mode and Save draft");
   console.log("PASS: authenticated draft save persisted a versioned snapshot and incremented its revision");
   console.log("PASS: stale draft revision returned 409 and could not overwrite the latest snapshot");
+  console.log("PASS: concurrent same-revision writers produced exactly one save and one conflict");
   console.log("PASS: protected dashboard listed the owner's RLS-protected site and rejected access after sign-out");
   console.log("PASS: password sign-in persisted a cookie-backed session and unlocked the dashboard");
   console.log("Synthetic user ID:", signup.data.user.id);
