@@ -137,9 +137,10 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
       'xpath=ancestor::li[contains(@class, "bmw-advanced-layer-section")]',
     );
     await mobileOptional.tap();
-    assert.equal(await mobileOptional.isChecked(), false,
+    const mobileShow = mobileRow.locator('input[type="checkbox"][aria-label^="Show "]');
+    assert.equal(await mobileShow.isChecked(), false,
       "Touch activation did not hide an optional section");
-    await mobileRow.locator('input[type="checkbox"][aria-label^="Show "]').tap();
+    await mobileShow.tap();
     assert.equal(await mobileRow.locator('input[type="checkbox"][aria-label^="Hide "]').isChecked(), true,
       "Touch activation did not restore section visibility");
     const mobileElement = mobileLayers.locator(".bmw-advanced-layer-element").first();
