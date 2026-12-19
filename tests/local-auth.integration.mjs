@@ -197,6 +197,15 @@ async function main() {
   assert.equal(persistedDraft.data.content_schema_version, 1);
   assert.equal(persistedDraft.data.draft_content.site.title, "Synthetic saved draft snapshot");
 
+  const oversizedSnapshot = structuredClone(firstSnapshot);
+  oversizedSnapshot.metadata = { payload: "x".repeat(1_010_000) };
+  const oversizedSave = await fetch(`${appUrl}/api/sites/${createdSite.data.id}/draft`, {
+    method: "PUT",
+    headers: { cookie: cookieHeader(), "content-type": "application/json" },
+    body: JSON.stringify({ expectedRevision: 1, document: oversizedSnapshot }),
+  });
+  assert.equal(oversizedSave.status, 413, "Oversized draft snapshot was not rejected with HTTP 413");
+
   const staleSnapshot = structuredClone(firstSnapshot);
   staleSnapshot.site.title = "Stale writer must not overwrite";
   const staleSave = await fetch(`${appUrl}/api/sites/${createdSite.data.id}/draft`, {
@@ -290,6 +299,7 @@ async function main() {
   console.log("PASS: SSR verifier/session cookies persisted and auth.getUser verified the synthetic identity");
   console.log("PASS: authenticated owner opened the unified editor with Professional mode and Save draft");
   console.log("PASS: authenticated draft save persisted a versioned snapshot and incremented its revision");
+  console.log("PASS: draft snapshots above 1 MB were rejected with HTTP 413");
   console.log("PASS: stale draft revision returned 409 and could not overwrite the latest snapshot");
   console.log("PASS: concurrent same-revision writers produced exactly one save and one conflict");
   console.log("PASS: protected dashboard listed the owner's RLS-protected site and rejected access after sign-out");
