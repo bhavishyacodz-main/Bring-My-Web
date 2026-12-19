@@ -25,23 +25,34 @@ export function getCanvasAlignmentGuides(input: CanvasAlignmentInput): CanvasAli
   const bottom = top + height;
   const centerX = left + width / 2;
   const centerY = top + height / 2;
-  let deltaX: number | null = null;
-  let deltaY: number | null = null;
-  if (input.kind === "move" || edges.left || edges.right) {
-    for (const sibling of input.siblings) {
-      const candidates = input.kind === "move"
-        ? [sibling.left - left, sibling.left + sibling.width - right, sibling.left + sibling.width / 2 - centerX]
-        : [edges.left ? sibling.left - left : sibling.left + sibling.width - right, sibling.left + sibling.width / 2 - centerX];
-      for (const candidate of candidates) if (Math.abs(candidate) <= tolerance && (deltaX === null || Math.abs(candidate) < Math.abs(deltaX))) deltaX = candidate;
-    }
+  let bestX: { pointerDelta: number; guide: number } | null = null;
+  let bestY: { pointerDelta: number; guide: number } | null = null;
+  for (const sibling of input.siblings) {
+    const siblingRight = sibling.left + sibling.width;
+    const siblingBottom = sibling.top + sibling.height;
+    const siblingCenterX = sibling.left + sibling.width / 2;
+    const siblingCenterY = sibling.top + sibling.height / 2;
+    const xCandidates = input.kind === "move"
+      ? [{ pointerDelta: sibling.left - left, guide: sibling.left }, { pointerDelta: siblingRight - right, guide: siblingRight }, { pointerDelta: siblingCenterX - centerX, guide: siblingCenterX }]
+      : edges.left
+        ? [{ pointerDelta: sibling.left - left, guide: sibling.left }, { pointerDelta: 2 * (siblingCenterX - centerX), guide: siblingCenterX }]
+        : edges.right
+          ? [{ pointerDelta: siblingRight - right, guide: siblingRight }, { pointerDelta: 2 * (siblingCenterX - centerX), guide: siblingCenterX }]
+          : [];
+    const yCandidates = input.kind === "move"
+      ? [{ pointerDelta: sibling.top - top, guide: sibling.top }, { pointerDelta: siblingBottom - bottom, guide: siblingBottom }, { pointerDelta: siblingCenterY - centerY, guide: siblingCenterY }]
+      : edges.top
+        ? [{ pointerDelta: sibling.top - top, guide: sibling.top }, { pointerDelta: 2 * (siblingCenterY - centerY), guide: siblingCenterY }]
+        : edges.bottom
+          ? [{ pointerDelta: siblingBottom - bottom, guide: siblingBottom }, { pointerDelta: 2 * (siblingCenterY - centerY), guide: siblingCenterY }]
+          : [];
+    for (const candidate of xCandidates) if (Math.abs(candidate.pointerDelta) <= tolerance && (!bestX || Math.abs(candidate.pointerDelta) < Math.abs(bestX.pointerDelta))) bestX = candidate;
+    for (const candidate of yCandidates) if (Math.abs(candidate.pointerDelta) <= tolerance && (!bestY || Math.abs(candidate.pointerDelta) < Math.abs(bestY.pointerDelta))) bestY = candidate;
   }
-  if (input.kind === "move" || edges.top || edges.bottom) {
-    for (const sibling of input.siblings) {
-      const candidates = input.kind === "move"
-        ? [sibling.top - top, sibling.top + sibling.height - bottom, sibling.top + sibling.height / 2 - centerY]
-        : [edges.top ? sibling.top - top : sibling.top + sibling.height - bottom, sibling.top + sibling.height / 2 - centerY];
-      for (const candidate of candidates) if (Math.abs(candidate) <= tolerance && (deltaY === null || Math.abs(candidate) < Math.abs(deltaY))) deltaY = candidate;
-    }
-  }
-  return { x: deltaX === null ? null : (left + deltaX - input.canvasLeft) / scale, y: deltaY === null ? null : (top + deltaY - input.canvasTop) / scale, deltaX, deltaY };
+  return {
+    x: bestX ? (bestX.guide - input.canvasLeft) / scale : null,
+    y: bestY ? (bestY.guide - input.canvasTop) / scale : null,
+    deltaX: bestX?.pointerDelta ?? null,
+    deltaY: bestY?.pointerDelta ?? null
+  };
 }
