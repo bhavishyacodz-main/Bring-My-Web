@@ -4,6 +4,15 @@ on:
   push:
     branches:
       - rebuild/clean-slate
+      - automation/pr-verification
+    paths:
+      - "supabase/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/database-verify.yml"
+  pull_request:
+    branches:
+      - rebuild/clean-slate
     paths:
       - "supabase/**"
       - "package.json"
@@ -12,22 +21,24 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: bringmyweb-database-${{ github.ref }}
+  group: bringmyweb-database-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
   database:
-    if: github.ref == 'refs/heads/rebuild/clean-slate'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
-      - name: Check out development branch
+      - name: Check out exact event commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: rebuild/clean-slate
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
 
       - name: Set up Node.js and npm
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -38,7 +49,7 @@ jobs:
       - name: Install exact locked dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Validate pinned CLI and local configuration
+      - name: Validate pinned Supabase CLI and local configuration
         shell: bash
         run: |
           test "$(npx supabase --version)" = "3.7.0"
@@ -47,44 +58,7 @@ jobs:
       - name: Start isolated local Supabase stack
         run: npx supabase start
 
-      - name: Generate declarative migration without applying
-        run: npx supabase db schema declarative sync --no-apply --fail-on-destructive --strict-coverage --name initial_profiles_sites
-
-      - name: Generate auth profile lifecycle migration
-        shell: bash
-        run: |
-          if ! grep -Rql "on_auth_user_created" supabase/migrations --include='*.sql'; then
-            npx supabase migration new auth_profile_lifecycle
-            migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_auth_profile_lifecycle.sql' -print -quit)"
-            test -n "$migration_file"
-            cat > "$migration_file" <<'SQL'
-          -- Create one minimal profile atomically with every Auth user.
-          -- The function reads no user-editable metadata and exposes no RPC capability.
-          CREATE OR REPLACE FUNCTION public.handle_new_user()
-          RETURNS trigger
-          LANGUAGE plpgsql
-          SECURITY DEFINER
-          SET search_path = ''
-          AS $$
-          BEGIN
-            INSERT INTO public.profiles (id) VALUES (NEW.id);
-            RETURN NEW;
-          END;
-          $$;
-
-          REVOKE EXECUTE ON FUNCTION public.handle_new_user()
-            FROM PUBLIC, anon, authenticated;
-          GRANT EXECUTE ON FUNCTION public.handle_new_user()
-            TO supabase_auth_admin;
-
-          CREATE TRIGGER on_auth_user_created
-            AFTER INSERT ON auth.users
-            FOR EACH ROW
-            EXECUTE FUNCTION public.handle_new_user();
-          SQL
-          fi
-
-      - name: Inspect generated migrations
+      - name: Inspect committed migrations for unexpected destructive SQL
         shell: bash
         run: |
           shopt -s nullglob
@@ -98,21 +72,8 @@ jobs:
             fi
           done
 
-      - name: Apply all migrations to a clean local database
+      - name: Apply committed migrations to a clean local database
         run: npx supabase db reset
-
-      - name: Verify declarative schema has no post-migration drift
-        shell: bash
-        run: |
-          before="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\\n' | sort)"
-          npx supabase db schema declarative sync --no-apply --fail-on-destructive --strict-coverage --name post_migration_drift_check
-          after="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\\n' | sort)"
-          if [ "$before" != "$after" ]; then
-            echo "Declarative schema drift detected after applying committed migrations."
-            diff -u <(printf '%s\\n' "$before") <(printf '%s\\n' "$after") || true
-            exit 1
-          fi
-          echo "Committed migrations and declarative schema are in sync."
 
       - name: Verify auth profile lifecycle, RLS, and ownership
         shell: bash
@@ -125,20 +86,27 @@ jobs:
           fi
           docker exec -i "${db_containers[0]}" psql --username postgres --dbname postgres --set ON_ERROR_STOP=1 < supabase/tests/rls.sql
 
+      - name: Verify declarative schema has no drift without writing migrations
+        shell: bash
+        run: |
+          before="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort)"
+          npx supabase db schema declarative sync --no-apply --fail-on-destructive --strict-coverage --name pr_drift_check
+          after="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort)"
+          if [ "$before" != "$after" ]; then
+            echo "Schema drift detected: declarative sync proposed a migration."
+            diff -u <(printf '%s\n' "$before") <(printf '%s\n' "$after") || true
+            exit 1
+          fi
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "Database verification modified the checkout; refusing to continue."
+            git status --short
+            exit 1
+          fi
+          echo "Committed migrations and declarative schema are in sync."
+
       - name: Run Supabase database advisors
         run: npx supabase db advisors --type all
 
-      - name: Commit generated migrations when changed
-        shell: bash
-        run: |
-          git add supabase/migrations
-          if ! git diff --cached --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "db: add auth profile lifecycle migration"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
-
-      - name: Stop local Supabase stack
+      - name: Stop disposable local Supabase stack
         if: always()
         run: npx supabase stop --no-backup

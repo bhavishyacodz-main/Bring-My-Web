@@ -4,44 +4,42 @@ on:
   push:
     branches:
       - rebuild/clean-slate
+      - automation/pr-verification
+  pull_request:
+    branches:
+      - rebuild/clean-slate
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: bringmyweb-verify-${{ github.ref }}-${{ github.sha }}
+  group: bringmyweb-verify-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
   verify:
-    if: github.ref == 'refs/heads/rebuild/clean-slate'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - name: Check out development branch
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out exact event commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.2.0
         with:
-          ref: rebuild/clean-slate
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
 
       - name: Set up Node.js and npm
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
-
-      - name: Generate and commit npm lockfile
-        shell: bash
-        run: |
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          test -s package-lock.json
-          git add package-lock.json
-          if ! git diff --cached --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "chore: refresh npm dependency lockfile"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
 
       - name: Install exact locked dependencies
         run: npm ci --no-audit --no-fund
@@ -68,17 +66,19 @@ jobs:
         run: npm run build
 
   local-auth:
-    if: github.ref == 'refs/heads/rebuild/clean-slate'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - name: Check out development branch
+      - name: Check out exact event commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: rebuild/clean-slate
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
 
       - name: Set up Node.js and npm
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.0.1
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
@@ -101,9 +101,9 @@ jobs:
         shell: bash
         run: |
           status="$(npx supabase status -o env)"
-          api_url="$(printf '%s\\n' "$status" | sed -n 's/^API_URL=//p' | tr -d '"')"
-          publishable_key="$(printf '%s\\n' "$status" | sed -n 's/^PUBLISHABLE_KEY=//p' | tr -d '"')"
-          service_role_key="$(printf '%s\\n' "$status" | sed -n 's/^SERVICE_ROLE_KEY=//p' | tr -d '"')"
+          api_url="$(printf '%s\n' "$status" | sed -n 's/^API_URL=//p' | tr -d '"')"
+          publishable_key="$(printf '%s\n' "$status" | sed -n 's/^PUBLISHABLE_KEY=//p' | tr -d '"')"
+          service_role_key="$(printf '%s\n' "$status" | sed -n 's/^SERVICE_ROLE_KEY=//p' | tr -d '"')"
           test "$api_url" = "http://127.0.0.1:54321"
           case "$publishable_key" in sb_publishable_*) ;; *) echo "Local Supabase did not return a publishable key"; exit 1;; esac
           test -n "$service_role_key"
@@ -135,8 +135,11 @@ jobs:
       - name: Run real local GoTrue, PKCE, draft, and browser-mounted editor tests
         run: npm run test:local-auth
 
-      - name: Stop disposable local Supabase stack
+      - name: Stop disposable local services
         if: always()
+        shell: bash
         run: |
-          if [ -f /tmp/bringmyweb-next.pid ]; then kill "$(cat /tmp/bringmyweb-next.pid)" || true; fi
+          if [ -f /tmp/bringmyweb-next.pid ]; then
+            kill "$(cat /tmp/bringmyweb-next.pid)" 2>/dev/null || true
+          fi
           npx supabase stop --no-backup
