@@ -146,11 +146,18 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     assert.ok(await disabledVisibility.count() > 0,
       "Required section visibility safeguards were not exposed as disabled controls");
 
-    const firstRow = layers.locator(".bmw-advanced-layer-section").first();
+    // The first row is the required Header section, whose lock state is protected.
+    // Use the optional Hero section to verify that locking is genuinely actionable.
+    const firstRow = layers.locator(".bmw-advanced-layer-section").nth(1);
     const firstRowDisclosure = firstRow.locator(".bmw-advanced-layer-disclosure");
-    if (await firstRowDisclosure.getAttribute("aria-expanded") !== "true") await firstRowDisclosure.click();
+    if (await firstRowDisclosure.getAttribute("aria-expanded") !== "true") {
+      await firstRowDisclosure.focus();
+      await firstRowDisclosure.press("Space");
+      await expect(firstRowDisclosure).toHaveAttribute("aria-expanded", "true");
+    }
     const firstRowElement = firstRow.locator(".bmw-advanced-layer-element").first();
-    await firstRowElement.click();
+    await firstRowElement.focus();
+    await firstRowElement.press("Enter");
     const lockControl = firstRow.locator('input[type="checkbox"][aria-label^="Lock "]');
     await lockControl.focus();
     assert.equal(await lockControl.evaluate((node) => node === document.activeElement), true,
