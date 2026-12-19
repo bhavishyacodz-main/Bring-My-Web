@@ -54,7 +54,7 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
 
     await page.getByRole("button", { name: /^Advanced/ }).click();
 
-    const layers = page.getByRole("navigation", { name: "Page layers" }).first();
+    const layers = page.locator("nav.bmw-advanced-layer-tree:visible").last();
     await layers.waitFor();
     const disclosures = layers.locator(".bmw-advanced-layer-disclosure");
     assert.ok(await disclosures.count() > 1, "Expected multiple section layers");
