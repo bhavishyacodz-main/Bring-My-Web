@@ -9,11 +9,11 @@ import { validateTemplateDocument } from "./validate-template-document";
 import { getEasyEditingGroups } from "./easy-editing-config";
 import EasyDesignControls from "./easy-design-controls";
 import AdvancedEditorControls from "./advanced-editor-controls";
-import { isAdvancedSectionLocked, resolveElementLayout, snapCanvasValue, updateElementLayout } from "./advanced-editor-model";
+import { getCanvasResizeEdges, isAdvancedSectionLocked, resolveElementLayout, snapCanvasValue, updateElementLayout } from "./advanced-editor-model";
 
 type Mode = "easy" | "simple" | "advanced" | "professional";
 type Viewport = "desktop" | "tablet" | "mobile";
-type ResizeEdges = { top: boolean; right: boolean; bottom: boolean; left: boolean };
+type ResizeEdges = ReturnType<typeof getCanvasResizeEdges>;
 type CanvasDrag = { sectionId: string; path: string; target: HTMLElement; kind: "move" | "resize"; edges: ResizeEdges; startX: number; startY: number; originX: number; originY: number; originWidth: number; originHeight: number; pointerId: number };
 type SnapGuides = { x: number | null; y: number | null };
 
@@ -262,13 +262,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
     }
     const rect = target.getBoundingClientRect();
     const scale = rect.width / Math.max(target.offsetWidth, 1);
-    const handle = Math.min(16 * (scale || 1), rect.width / 4, rect.height / 4);
-    const edges: ResizeEdges = {
-      top: event.clientY <= rect.top + handle,
-      right: event.clientX >= rect.right - handle,
-      bottom: event.clientY >= rect.bottom - handle,
-      left: event.clientX <= rect.left + handle
-    };
+    const edges = getCanvasResizeEdges(rect, event.clientX, event.clientY, 16 * (scale || 1));
     const isResize = edges.top || edges.right || edges.bottom || edges.left;
     const layout = resolveElementLayout(document, sectionId, path, viewport);
     canvasDrag.current = {
