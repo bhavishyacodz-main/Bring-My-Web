@@ -226,6 +226,15 @@ async function main() {
   assert.match(dashboardHtml, /Synthetic integration website/, "Dashboard did not list the owner's site");
   assert.match(dashboardHtml, new RegExp(syntheticSlug), "Dashboard did not render the owner's site slug");
 
+  const editPage = await fetch(`${appUrl}/dashboard/sites/${createdSite.data.id}/edit`, {
+    headers: { cookie: cookieHeader() },
+    redirect: "manual",
+  });
+  assert.equal(editPage.status, 200, "Owner could not open the authenticated unified editor route");
+  const editHtml = await editPage.text();
+  assert.match(editHtml, /Save draft/, "Authenticated editor did not expose draft saving");
+  assert.match(editHtml, /Professional/, "Unified editor did not expose the Professional mode");
+
   const signOut = await verifiedClient.auth.signOut();
   assert.ifError(signOut.error);
   for (const [name, value] of cookieJar) {
@@ -258,6 +267,7 @@ async function main() {
   console.log("PASS: confirmation email was captured by local Mailpit; no email left the local stack");
   console.log("PASS: email verification returned a PKCE code and the application callback exchanged it");
   console.log("PASS: SSR verifier/session cookies persisted and auth.getUser verified the synthetic identity");
+  console.log("PASS: authenticated owner opened the unified editor with Professional mode and Save draft");
   console.log("PASS: authenticated draft save persisted a versioned snapshot and incremented its revision");
   console.log("PASS: stale draft revision returned 409 and could not overwrite the latest snapshot");
   console.log("PASS: protected dashboard listed the owner's RLS-protected site and rejected access after sign-out");
