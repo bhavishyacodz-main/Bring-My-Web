@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getTemplatePackage } from "@/features/templates/template-registry";
-import { ensureAdvancedEditorState, getCanvasResizeEdges, isAdvancedSectionLocked, resolveElementLayout, resolveResponsiveSectionStyle, snapCanvasValue, updateAdvancedSectionState, updateElementLayout, updateResponsiveSectionStyle } from "@/features/templates/advanced-editor-model";
+import { ensureAdvancedEditorState, getCanvasResizeEdges, getKeyboardLayoutPatch, isAdvancedSectionLocked, resolveElementLayout, resolveResponsiveSectionStyle, snapCanvasValue, updateAdvancedSectionState, updateElementLayout, updateResponsiveSectionStyle } from "@/features/templates/advanced-editor-model";
 import { cloneTemplateDefaultDocument } from "@/features/templates/validate-template-document";
 
 describe("advanced editor document model", () => {
@@ -61,6 +61,17 @@ describe("advanced editor document model", () => {
     expect(getCanvasResizeEdges(rect, 299, 199)).toEqual({ top: false, right: true, bottom: true, left: false });
     expect(getCanvasResizeEdges(rect, 200, 150)).toEqual({ top: false, right: false, bottom: false, left: false });
     expect(() => getCanvasResizeEdges(rect, 200, 150, 0)).toThrow();
+  });
+
+  it("supports accessible keyboard movement and resizing with bounded steps", () => {
+    expect(getKeyboardLayoutPatch("ArrowRight", { x: 10, y: 20 }, 1)).toEqual({ x: 11 });
+    expect(getKeyboardLayoutPatch("ArrowUp", { x: 10, y: 20 }, 8)).toEqual({ y: 12 });
+    expect(getKeyboardLayoutPatch("ArrowLeft", { width: 120 }, 8, true)).toEqual({ width: 112 });
+    expect(getKeyboardLayoutPatch("ArrowDown", { height: 80 }, 1, true)).toEqual({ height: 81 });
+    expect(getKeyboardLayoutPatch("Enter", {}, 1)).toBeNull();
+    expect(getKeyboardLayoutPatch("ArrowLeft", { x: -2000 }, 8)).toEqual({ x: -2000 });
+    expect(getKeyboardLayoutPatch("ArrowUp", { height: 24 }, 8, true)).toEqual({ height: 24 });
+    expect(() => getKeyboardLayoutPatch("ArrowRight", {}, 65)).toThrow();
   });
 
   it("snaps canvas values to a bounded grid", () => {
