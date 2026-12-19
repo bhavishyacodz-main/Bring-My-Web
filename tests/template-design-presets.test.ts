@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getTemplatePackage, validateDocumentForTemplate } from "../src/features/templates/template-registry";
-import { BIO_BUTTONS, applyBioDesign, applyBioStyle, applySkillPalette, applySkillStyle } from "../src/features/templates/design-presets";
+import { BIO_BUTTONS, SKILL_STYLES, applyBioDesign, applyBioStyle, applySkillPalette, applySkillStyle } from "../src/features/templates/design-presets";
 import type { SiteDocument } from "../src/features/templates/template-types";
 import { getSkillFormFields, skillFormPayload } from "../src/features/templates/packages/skillbridge-education/v1/flow-form.js";
 
@@ -41,6 +41,26 @@ describe("migrated template design presets", () => {
     expect(recoloured.metadata.theme).toMatchObject({ preset: "teal", overrides: {} });
     expect(recoloured.sections.find((section: SiteDocument["sections"][number]) => section.type === "services")?.props.items).toEqual(originalCourses);
     expect(validateDocumentForTemplate("skillbridge-education", recoloured).valid).toBe(true);
+  });
+
+  it("styles every enabled SkillBridge section with a package-supported layout in every complete preset", () => {
+    const template = getTemplatePackage("skillbridge-education");
+    expect(template).toBeDefined();
+    const styledTypes = template!.defaultDocument.sections
+      .filter((section) => section.enabled !== false && typeof section.props.layoutVariant === "string")
+      .map((section) => section.type);
+
+    for (const [styleId, style] of Object.entries(SKILL_STYLES)) {
+      for (const sectionType of styledTypes) {
+        expect(style.layouts[sectionType as keyof typeof style.layouts], `${styleId} should style ${sectionType}`).toBeDefined();
+      }
+      const updated = applySkillStyle(template!.defaultDocument, styleId);
+      for (const sectionType of styledTypes) {
+        const section = updated.sections.find((item) => item.type === sectionType);
+        expect(section?.props.layoutVariant).toBe(style.layouts[sectionType as keyof typeof style.layouts]);
+      }
+      expect(validateDocumentForTemplate("skillbridge-education", updated).valid).toBe(true);
+    }
   });
 });
 
