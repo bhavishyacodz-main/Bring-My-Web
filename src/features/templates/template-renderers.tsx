@@ -70,7 +70,7 @@ function advancedLayoutCss(document: SiteDocument): string {
       }
       const elementLayouts = viewport.key === "desktop" ? record(state.elementLayouts) : record(record(state.responsiveElementLayouts)[viewport.key]);
       for (const [path, layoutValue] of Object.entries(elementLayouts)) {
-        if (!/^props\\.[A-Za-z0-9_.@-]+$/.test(path)) continue;
+        if (!path.startsWith("props.") || !/^[A-Za-z0-9_.@-]+$/.test(path.slice(6))) continue;
         const layout = record(layoutValue);
         const elementDeclarations: string[] = [];
         const x = layout.x;
