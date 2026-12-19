@@ -579,7 +579,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
       {siteId && recoveryState === "stale" && recoveryRecord ? <section className="bmw-editor-recovery bmw-editor-recovery--stale" aria-label="Outdated local recovery">
         <div><strong>Older local recovery snapshot</strong><p>This browser snapshot is based on revision {recoveryRecord.baseRevision}, but the server draft is now revision {revision}. It has not been restored, so newer saved work cannot be overwritten accidentally.</p></div>
         <div><button type="button" className="secondary" onClick={() => {
-          try { window.localStorage.removeItem(getDraftRecoveryKey(siteId)); } catch { /* Best-effort cleanup. */ }
+          try { clearDraftRecovery(window.localStorage, siteId); } catch { /* Best-effort cleanup. */ }
           setRecoveryState("none");
           setRecoveryRecord(null);
           setNotice("Outdated local recovery discarded. The latest server draft remains unchanged.");
