@@ -394,8 +394,8 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
           <div className="bmw-editor-canvas-scroll">
             <div className={"bmw-editor-canvas bmw-editor-canvas--" + viewport + " bmw-editor-canvas--editor-mode-" + mode} data-selected-section={selectedSection?.id ?? ""} style={{ width: viewportWidth }} onClick={selectFromCanvas} onPointerDown={beginCanvasDrag} onPointerUp={finishCanvasDrag} onPointerCancel={() => { canvasDrag.current = null; }}>
               <style>{selectedOutline + selectedElementOutline}</style>
-              {mode === "advanced" && snapGuides.x !== null ? <span className="bmw-editor-snap-guide bmw-editor-snap-guide--vertical" style={{ left: snapGuides.x }} /> : null}
-              {mode === "advanced" && snapGuides.y !== null ? <span className="bmw-editor-snap-guide bmw-editor-snap-guide--horizontal" style={{ top: snapGuides.y }} /> : null}
+              {mode === "advanced" && snapGuides.x !== null ? <span aria-hidden="true" className="bmw-editor-snap-guide bmw-editor-snap-guide--vertical" style={{ left: snapGuides.x }} /> : null}
+              {mode === "advanced" && snapGuides.y !== null ? <span aria-hidden="true" className="bmw-editor-snap-guide bmw-editor-snap-guide--horizontal" style={{ top: snapGuides.y }} /> : null}
               <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
             </div>
           </div>
