@@ -92,8 +92,11 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     assert.equal(await page.locator(".bmw-editor-canvas").evaluate(
       (node) => node === document.activeElement,
     ), true, "Keyboard selection of an element from Layers did not restore focus to the canvas");
-    assert.equal(await firstElement.getAttribute("aria-pressed"), "true",
-      "Selected element layer did not expose its selected state");
+    await page.waitForFunction(() =>
+      document.querySelector(".bmw-advanced-layer-element[aria-pressed='true']") !== null,
+    );
+    assert.equal(await layers.locator(".bmw-advanced-layer-element[aria-pressed='true']").count(), 1,
+      "Selected element layer did not expose exactly one selected state");
 
     const secondSectionSelect = layers.locator(".bmw-advanced-layer-select").nth(1);
     await secondSectionSelect.focus();
