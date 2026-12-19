@@ -138,3 +138,24 @@ export function snapCanvasValue(value: number, grid = 8): number {
   }
   return Math.round(value / grid) * grid;
 }
+
+export type CanvasResizeEdges = { top: boolean; right: boolean; bottom: boolean; left: boolean };
+
+export function getCanvasResizeEdges(
+  rect: { left: number; top: number; right: number; bottom: number; width: number; height: number },
+  clientX: number,
+  clientY: number,
+  handleSize = 16
+): CanvasResizeEdges {
+  if (![rect.left, rect.top, rect.right, rect.bottom, rect.width, rect.height, clientX, clientY, handleSize].every(Number.isFinite) ||
+      rect.width <= 0 || rect.height <= 0 || handleSize <= 0 || handleSize > 64) {
+    throw new RangeError("Canvas resize bounds and pointer coordinates must be finite and positive.");
+  }
+  const handle = Math.min(handleSize, rect.width / 4, rect.height / 4);
+  return {
+    top: clientY <= rect.top + handle,
+    right: clientX >= rect.right - handle,
+    bottom: clientY >= rect.bottom - handle,
+    left: clientX <= rect.left + handle
+  };
+}
