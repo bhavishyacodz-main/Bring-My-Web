@@ -29,7 +29,7 @@ describe("migrated launch template renderers", () => {
     const html = renderToStaticMarkup(
       <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
     );
-    expect(html).toMatch(/name="email"[^>]*required=""/);
+    expect(html).toMatch(/<input(?=[^>]*name="email")(?=[^>]*required="")[^>]*>/);
     expect(html).not.toContain('name="phone"');
   });
 
@@ -44,7 +44,7 @@ describe("migrated launch template renderers", () => {
     const html = renderToStaticMarkup(
       <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
     );
-    expect(html).toMatch(/name="phone"[^>]*required=""/);
+    expect(html).toMatch(/<input(?=[^>]*name="phone")(?=[^>]*required="")[^>]*>/);
     expect(html).not.toContain('name="email"');
   });
 
