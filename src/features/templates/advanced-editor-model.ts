@@ -177,6 +177,12 @@ export function getAdjacentElementPath(paths: readonly string[], currentPath: st
   return nextIndex >= 0 && nextIndex < unique.length ? unique[nextIndex] : null;
 }
 
+export function toggleExpandedLayerIds(expandedIds: readonly string[], sectionId: string): string[] {
+  if (!sectionId || typeof sectionId !== "string") throw new TypeError("A section ID is required.");
+  const unique = [...new Set(expandedIds.filter((id) => typeof id === "string" && id.length > 0))];
+  return unique.includes(sectionId) ? unique.filter((id) => id !== sectionId) : [...unique, sectionId];
+}
+
 export function snapCanvasValue(value: number, grid = 8): number {
   if (!Number.isFinite(value) || !Number.isFinite(grid) || grid <= 0 || grid > 128) {
     throw new RangeError("Canvas snap values must be finite and the grid must be between 0 and 128.");
