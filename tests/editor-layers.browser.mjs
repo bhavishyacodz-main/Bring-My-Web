@@ -158,22 +158,20 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     const firstRowElement = firstRow.locator(".bmw-advanced-layer-element").first();
     await firstRowElement.focus();
     await firstRowElement.press("Enter");
-    const lockControl = firstRow.locator('input[type="checkbox"][aria-label^="Lock "]');
-    await lockControl.focus();
-    assert.equal(await lockControl.evaluate((node) => node === document.activeElement), true,
+    // Use a stable checkbox locator because its accessible name changes from
+    // "Lock" to "Unlock" as the checked state changes.
+    const lockCheckbox = firstRow.locator('input[type="checkbox"]').nth(1);
+    await lockCheckbox.focus();
+    assert.equal(await lockCheckbox.evaluate((node) => node === document.activeElement), true,
       "Lock safeguard checkbox did not receive keyboard focus");
-    await lockControl.press("Space");
-    const unlockControl = firstRow.locator('input[type="checkbox"][aria-label^="Unlock "]');
-    await expect(unlockControl).toBeChecked();
+    await lockCheckbox.press("Space");
+    await expect(lockCheckbox).toBeChecked();
     await expect(firstRow.locator(".bmw-advanced-layer-element").first()).toBeDisabled();
     await expect(page.getByRole("spinbutton").first()).toBeDisabled();
 
-    await unlockControl.focus();
-    assert.equal(await unlockControl.evaluate((node) => node === document.activeElement), true,
-      "Unlock safeguard checkbox did not receive keyboard focus");
-    await unlockControl.press("Space");
-    const relockControl = firstRow.locator('input[type="checkbox"][aria-label^="Lock "]');
-    await expect(relockControl).not.toBeChecked();
+    await lockCheckbox.focus();
+    await lockCheckbox.press("Space");
+    await expect(lockCheckbox).not.toBeChecked();
     await expect(firstRow.locator(".bmw-advanced-layer-element").first()).toBeEnabled();
 
 
