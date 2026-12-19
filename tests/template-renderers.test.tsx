@@ -32,7 +32,7 @@ describe("migrated launch template renderers", () => {
     const template = getTemplatePackage("bio-studio")!;
     const section = template.defaultDocument.sections.find((item) => typeof item.props.title === "string")!;
     let document = updateResponsiveSectionStyle(template.defaultDocument, section.id, "mobile", { padding: 28, columns: 2 });
-    document = updateElementLayout(document, section.id, "props.title", { x: 18, y: 12 }, "mobile");
+    document = updateElementLayout(document, section.id, "props.title", { x: 18, y: 12, width: 360, height: 120 }, "mobile");
     const html = renderToStaticMarkup(
       <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
     );
@@ -40,6 +40,9 @@ describe("migrated launch template renderers", () => {
     expect(html).toContain("grid-template-columns:repeat(2,minmax(0,1fr))");
     expect(html).toContain('data-av-path="props.title"');
     expect(html).toContain("translate:18px 12px");
+    expect(html).toContain("width:360px");
+    expect(html).toContain("height:120px");
+    expect(html).toContain("display:inline-block");
   });
 
   it("omits a section hidden by Advanced Visual state", () => {
