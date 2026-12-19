@@ -39,7 +39,7 @@ export function applyProfessionalOperation(
     if (!section) throw new Error("The selected section no longer exists.");
     const definition = template.schema.sections.find((item) => item.type === section.type);
     if (!definition) throw new Error("The selected section is not registered by this template.");
-    if (!/^props\\.[A-Za-z][A-Za-z0-9_]*$/.test(operation.path)) {
+    if (!/^props\.[A-Za-z][A-Za-z0-9_]*$/.test(operation.path)) {
       throw new TypeError("Professional Editing only accepts a direct, registered section property path.");
     }
     const key = operation.path.slice("props.".length);
