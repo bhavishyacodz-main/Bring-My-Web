@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import TemplatePreviewRenderer from "@/features/templates/template-renderers";
 import { getTemplatePackage } from "@/features/templates/template-registry";
+import { updateAdvancedSectionState, updateElementLayout, updateResponsiveSectionStyle } from "@/features/templates/advanced-editor-model";
 
 describe("migrated launch template renderers", () => {
   it("renders the original BioStudio storefront sections and visual root", () => {
@@ -25,6 +26,30 @@ describe("migrated launch template renderers", () => {
     expect(html).toContain("dimw-hero");
     expect(html).toContain("dimw-enquiry");
     expect(html).toContain("dimw-pricing");
+  });
+
+  it("renders Advanced responsive section and element layout overrides", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const section = template.defaultDocument.sections.find((item) => typeof item.props.title === "string")!;
+    let document = updateResponsiveSectionStyle(template.defaultDocument, section.id, "mobile", { padding: 28, columns: 2 });
+    document = updateElementLayout(document, section.id, "props.title", { x: 18, y: 12 }, "mobile");
+    const html = renderToStaticMarkup(
+      <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
+    );
+    expect(html).toContain("@media (max-width: 600px)");
+    expect(html).toContain("grid-template-columns:repeat(2,minmax(0,1fr))");
+    expect(html).toContain('data-av-path="props.title"');
+    expect(html).toContain("translate:18px 12px");
+  });
+
+  it("omits a section hidden by Advanced Visual state", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const section = template.defaultDocument.sections.find((item) => item.type === "products")!;
+    const document = updateAdvancedSectionState(template.defaultDocument, section.id, { visible: false });
+    const html = renderToStaticMarkup(
+      <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
+    );
+    expect(html).not.toContain('data-section-id="' + section.id + '"');
   });
 
   it("fails closed for unknown renderer IDs", () => {
