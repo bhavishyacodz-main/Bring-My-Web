@@ -72,15 +72,20 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
       }
     }
     assert.ok(optionalVisibility, "Expected at least one optional section with an enabled visibility control");
-    const sectionRow = optionalVisibility.locator(
+    const initialSectionRow = optionalVisibility.locator(
       'xpath=ancestor::li[contains(@class, "bmw-advanced-layer-section")]',
     );
     const sectionName = (await optionalVisibility.getAttribute("aria-label") ?? "").replace(/^Hide /, "");
-    const sectionDisclosure = sectionRow.locator(".bmw-advanced-layer-disclosure");
+    const sectionDisclosure = initialSectionRow.locator(".bmw-advanced-layer-disclosure");
     if (await sectionDisclosure.getAttribute("aria-expanded") !== "true") await sectionDisclosure.click();
-    const elementListId = await sectionRow.locator(".bmw-advanced-layer-elements").getAttribute("id");
+    const elementListId = await initialSectionRow.locator(".bmw-advanced-layer-elements").getAttribute("id");
     assert.ok(elementListId?.startsWith("bmw-layer-elements-"), "Could not resolve the section layer identity");
     const sectionId = elementListId.slice("bmw-layer-elements-".length);
+    // Anchor subsequent lookups to the stable section identity. The Hide checkbox
+    // is replaced by a Show checkbox after the visibility state changes.
+    const sectionRow = layers.locator(`#${elementListId}`).locator(
+      'xpath=ancestor::li[contains(@class, "bmw-advanced-layer-section")]',
+    );
     const canvasSection = page.locator(`.bmw-editor-canvas [data-section-id="${sectionId}"]`);
     assert.equal(await canvasSection.count(), 1, `${sectionName} should initially be present in the preview`);
     await optionalVisibility.focus();
