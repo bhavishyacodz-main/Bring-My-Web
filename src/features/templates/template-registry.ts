@@ -20,7 +20,7 @@ const bioManifest: TemplatePackageManifest = {
   sourceStatus: "active",
   publicationStatus: "unpublished",
   editorModes: ["easy", "simple", "advanced", "professional"],
-  modeReadiness: { easy: "schema-backed", simple: "schema-backed", advanced: "planned", professional: "limited" },
+  modeReadiness: { easy: "schema-backed", simple: "schema-backed", advanced: "schema-backed", professional: "limited" },
   source: {
     repository: "black-jee/bringmyweb-backup",
     branch: "work/unified-activation",
@@ -43,7 +43,7 @@ const skillManifest: TemplatePackageManifest = {
   sourceStatus: "active",
   publicationStatus: "unpublished",
   editorModes: ["easy", "simple", "advanced", "professional"],
-  modeReadiness: { easy: "schema-backed", simple: "schema-backed", advanced: "planned", professional: "limited" },
+  modeReadiness: { easy: "schema-backed", simple: "schema-backed", advanced: "schema-backed", professional: "limited" },
   source: {
     repository: "black-jee/bringmyweb-backup",
     branch: "work/unified-activation",
