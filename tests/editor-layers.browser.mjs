@@ -154,15 +154,16 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     const lockControl = firstRow.locator('input[type="checkbox"][aria-label^="Lock "]');
     await lockControl.focus();
     await page.keyboard.press("Space");
-    assert.equal(await firstRow.locator(".bmw-advanced-layer-element").first().isDisabled(), true,
-      "Locking a section did not disable its element layer");
-    assert.equal(await page.getByRole("spinbutton").first().isDisabled(), true,
-      "Locking a section did not disable element layout inputs");
     const unlockControl = firstRow.locator('input[type="checkbox"][aria-label^="Unlock "]');
+    await expect(unlockControl).toBeChecked();
+    await expect(firstRow.locator(".bmw-advanced-layer-element").first()).toBeDisabled();
+    await expect(page.getByRole("spinbutton").first()).toBeDisabled();
+
     await unlockControl.focus();
     await page.keyboard.press("Space");
-    assert.equal(await firstRow.locator(".bmw-advanced-layer-element").first().isEnabled(), true,
-      "Unlocking a section did not re-enable its element layer");
+    const relockControl = firstRow.locator('input[type="checkbox"][aria-label^="Lock "]');
+    await expect(relockControl).not.toBeChecked();
+    await expect(firstRow.locator(".bmw-advanced-layer-element").first()).toBeEnabled();
 
 
     // Exercise real pointer movement against an editable element in a different section.
