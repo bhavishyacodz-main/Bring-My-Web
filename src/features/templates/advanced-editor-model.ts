@@ -158,7 +158,7 @@ export function getKeyboardLayoutPatch(
 }
 
 export function getAdjacentElementPath(paths: readonly string[], currentPath: string, direction: "previous" | "next"): string | null {
-  const unique = [...new Set(paths.filter((path) => typeof path === "string" && /^props\\.[A-Za-z0-9_.@-]+$/.test(path)))];
+  const unique = [...new Set(paths.filter((path) => typeof path === "string" && /^props\.[A-Za-z0-9_.@-]+$/.test(path)))];
   if (!unique.length) return null;
   const currentIndex = unique.indexOf(currentPath);
   if (currentIndex < 0) return direction === "next" ? unique[0] : unique[unique.length - 1];
