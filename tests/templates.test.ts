@@ -65,7 +65,7 @@ describe("trusted template package registry", () => {
   it("keeps mode readiness honest while preserving the four-mode product contract", () => {
     for (const template of listTemplatePackages()) {
       expect(template.manifest.editorModes).toEqual(["easy", "simple", "advanced", "professional"]);
-      expect(template.manifest.modeReadiness.advanced).toBe("planned");
+      expect(template.manifest.modeReadiness.advanced).toBe("schema-backed");
       expect(template.manifest.modeReadiness.professional).toBe("limited");
     }
   });
