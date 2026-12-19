@@ -193,3 +193,18 @@ The unified workspace now accepts an optional persisted-site context. Developmen
 - The dashboard links owned sites to the authenticated editor. The development-only template preview route still has no database write path.
 
 Local integration coverage now creates a synthetic owner-owned BioStudio draft, opens the authenticated editor, saves a valid versioned snapshot, verifies revision 1 and persisted schema/template versions, then submits a stale revision 0 snapshot and proves it receives 409 without overwriting the saved content. The synthetic user is still signed out and removed through the disposable local Auth lifecycle; no hosted data is involved.
+
+
+## Revision-aware local draft recovery
+
+The unified editor keeps a best-effort browser recovery snapshot for an authenticated persisted draft while the document differs from its last saved server snapshot.
+
+- Recovery records are versioned and namespaced by site ID in browser local storage. Each record includes the trusted template ID, exact server revision it was based on, timestamp and validated full document snapshot.
+- On editor load, recovery is offered only when its site/template identity is exact, its document passes the registered template validator, and its base revision equals the latest server revision loaded by the authenticated page.
+- A matching recovery is never applied automatically. The user must choose **Restore local changes** or **Discard recovery**.
+- A snapshot based on an older server revision is marked stale and is never restored automatically or offered as a normal restore. The UI explains the mismatch and only offers discarding it; the latest server draft remains intact.
+- Restoring a matching snapshot places it into the shared editor document and undo history. It remains unsaved until the user explicitly chooses Save draft.
+- Successful server save clears the browser recovery record. A transport failure keeps the local snapshot. After a 409, reloading loads the newest server revision and classifies the old local snapshot as stale, preventing accidental overwrite.
+- This is browser-local crash/tab recovery, not cloud backup, cross-device sync, autosave to the server, or publishing. Browser storage can be unavailable or cleared; explicit Save draft remains the durable path.
+
+The recovery parser/model is isolated in `draft-recovery.ts` and covered by unit tests for site scoping, exact revision matching, stale revision classification, malformed records, and cross-site/template rejection.
