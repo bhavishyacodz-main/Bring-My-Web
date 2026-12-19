@@ -157,6 +157,15 @@ export function getKeyboardLayoutPatch(
   return null;
 }
 
+export function getAdjacentElementPath(paths: readonly string[], currentPath: string, direction: "previous" | "next"): string | null {
+  const unique = [...new Set(paths.filter((path) => typeof path === "string" && /^props\\.[A-Za-z0-9_.@-]+$/.test(path)))];
+  if (!unique.length) return null;
+  const currentIndex = unique.indexOf(currentPath);
+  if (currentIndex < 0) return direction === "next" ? unique[0] : unique[unique.length - 1];
+  const nextIndex = currentIndex + (direction === "next" ? 1 : -1);
+  return nextIndex >= 0 && nextIndex < unique.length ? unique[nextIndex] : null;
+}
+
 export function snapCanvasValue(value: number, grid = 8): number {
   if (!Number.isFinite(value) || !Number.isFinite(grid) || grid <= 0 || grid > 128) {
     throw new RangeError("Canvas snap values must be finite and the grid must be between 0 and 128.");
