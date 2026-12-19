@@ -64,9 +64,11 @@ describe("migrated launch template renderers", () => {
         document={template.defaultDocument}
         sectionId={section.id}
         selectedPath="props.headline"
+        requiredSectionIds={[]}
+        onSelectSection={() => undefined}
         canvasElements={[
-          { path: "props.headline", label: "Welcome to our store" },
-          { path: "props.subheadline", label: "Discover our collection" },
+          { sectionId: section.id, path: "props.headline", label: "Welcome to our store" },
+          { sectionId: section.id, path: "props.subheadline", label: "Discover our collection" },
         ]}
         onSelectElement={() => undefined}
         viewport="desktop"
@@ -75,7 +77,9 @@ describe("migrated launch template renderers", () => {
         onNotice={() => undefined}
       />
     );
-    expect(html).toContain('aria-label="Editable canvas elements"');
+    expect(html).toContain('aria-label="Page layers"');
+    expect(html).toContain('aria-expanded="true"');
+    expect(html).toContain("Page structure");
     expect(html).toContain("Welcome to our store");
     expect(html).toContain('aria-pressed="true"');
     expect(html).toContain("props.subheadline");
