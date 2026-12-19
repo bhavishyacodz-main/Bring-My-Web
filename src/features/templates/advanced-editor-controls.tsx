@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { SiteDocument } from "./template-types";
 import { ADVANCED_VIEWPORTS, ensureAdvancedEditorState, resolveResponsiveSectionStyle, updateAdvancedSectionState, updateAdvancedSectionVisibility, updateElementLayout, updateResponsiveSectionStyle, toggleExpandedLayerIds, type AdvancedViewport } from "./advanced-editor-model";
 
@@ -43,10 +43,6 @@ export default function AdvancedEditorControls({ document, sectionId, selectedPa
   const style = resolveResponsiveSectionStyle(stateDocument, sectionId, viewport);
   const [expandedSections, setExpandedSections] = useState<string[]>([sectionId]);
 
-  useEffect(() => {
-    if (sectionId) setExpandedSections((items) => items.includes(sectionId) ? items : [...items, sectionId]);
-  }, [sectionId]);
-
   const updateElement = (key: (typeof elementFields)[number], value: number) => {
     if (selectedState.locked === true) {
       onNotice("Unlock this section before changing its element layout.");
@@ -72,6 +68,10 @@ export default function AdvancedEditorControls({ document, sectionId, selectedPa
   };
 
   const toggleExpanded = (id: string) => setExpandedSections((items) => toggleExpandedLayerIds(items, id));
+  const selectSection = (id: string) => {
+    setExpandedSections((items) => items.includes(id) ? items : [...items, id]);
+    onSelectSection(id);
+  };
 
   if (!current) return <p>Select a section to edit its advanced layout.</p>;
 
@@ -96,7 +96,7 @@ export default function AdvancedEditorControls({ document, sectionId, selectedPa
           return <li className="bmw-advanced-layer-section" key={section.id}>
             <div className={"bmw-advanced-layer-row" + (selected ? " selected" : "")}>
               <button type="button" className="bmw-advanced-layer-disclosure" aria-label={(expanded ? "Collapse " : "Expand ") + sectionLabel(section.type)} aria-expanded={expanded} aria-controls={"bmw-layer-elements-" + section.id} onClick={() => toggleExpanded(section.id)}>{expanded ? "▾" : "▸"}</button>
-              <button type="button" className="bmw-advanced-layer-select" aria-current={selected ? "true" : undefined} onClick={() => onSelectSection(section.id)}>
+              <button type="button" className="bmw-advanced-layer-select" aria-current={selected ? "true" : undefined} onClick={() => selectSection(section.id)}>
                 <span className="bmw-advanced-layer-index">{String(index + 1).padStart(2, "0")}</span>
                 <span>{sectionLabel(section.type)}</span>
                 {selected ? <span className="bmw-advanced-layer-selected" aria-label="Selected section">Selected</span> : null}
