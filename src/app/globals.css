@@ -605,3 +605,6 @@ h1 {
 .bmw-editor-canvas[data-selected-section] [data-section-id] { transition: outline-color .12s ease; }
 .bmw-editor-canvas[data-selected-section] [data-section-id]:hover { outline: 1px dashed #98a2b3; outline-offset: -2px; cursor: crosshair; }
 .bmw-editor-canvas[data-selected-section] [data-section-id][id] { scroll-margin-top: 18px; }
+
+.bmw-editor-canvas--editor-mode-advanced [data-av-path] { cursor: grab; }
+.bmw-editor-canvas--editor-mode-advanced [data-av-path]:active { cursor: grabbing; }
