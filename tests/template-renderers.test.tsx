@@ -64,7 +64,7 @@ describe("migrated launch template renderers", () => {
         document={template.defaultDocument}
         sectionId={section.id}
         selectedPath="props.headline"
-        elements={[
+        canvasElements={[
           { path: "props.headline", label: "Welcome to our store" },
           { path: "props.subheadline", label: "Discover our collection" },
         ]}
