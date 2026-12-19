@@ -148,3 +148,10 @@ Advanced mode now supports pointer dragging for template-bound fields that expos
 ### Canvas resizing and alignment
 
 Advanced mode now offers a lower-right resize affordance for selected template-bound fields. Pointer resizing writes width/height into the same viewport-specific element layout metadata; movement writes x/y. The renderer applies bounded dimensions to text fields and uses `inline-block` where necessary. Movement snaps to an 8px grid by default and can align same-section sibling fields by matching left/right/center and top/bottom/center edges within an 8px tolerance. Alignment guides render at matched coordinates. These are local preview edits committed through the shared document validator and undo stack; no durable draft save exists yet. Cross-section snapping, live guides while dragging, full multi-edge resize handles and browser-level interaction coverage remain future work.
+
+
+### Eight-direction handles and live alignment guides
+
+The Advanced canvas displays eight resize affordances on the selected/hovered editable field. Pointer proximity determines north/east/south/west edges and their corner combinations. Edge resizing updates one dimension; corner resizing updates both. West/north resize keeps the opposite edge anchored by updating x/y as well as width/height. A shared model helper calculates handle regions and is unit-tested for all eight directions and the center drag region. Directional cursors communicate the active handle.
+
+While an element is moved, the workspace calculates live alignment guides against sibling editable fields in the same section, matching left/right/center and top/bottom/center edges. Release snaps to a nearby alignment when within tolerance, otherwise to the 8px grid. Resize remains grid-snapped; live sibling alignment during resize and cross-section alignment are future enhancements. These edits still modify only the in-memory document and shared undo history.
