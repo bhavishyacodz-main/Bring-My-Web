@@ -49,12 +49,6 @@ jobs:
       - name: Install exact locked dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Validate pinned Supabase CLI and local configuration
-        shell: bash
-        run: |
-          test "$(npx supabase --version)" = "3.7.0"
-          npx supabase config validate
-
       - name: Ensure no pre-existing Supabase CLI runtime metadata
         id: cli-state
         shell: bash
@@ -62,6 +56,12 @@ jobs:
           test ! -e supabase/.branches
           test ! -e supabase/.temp
           echo "created=true" >> "$GITHUB_OUTPUT"
+
+      - name: Validate pinned Supabase CLI and local configuration
+        shell: bash
+        run: |
+          test "$(npx supabase --version)" = "3.7.0"
+          npx supabase config validate
 
       - name: Start isolated local Supabase stack
         run: npx supabase start
