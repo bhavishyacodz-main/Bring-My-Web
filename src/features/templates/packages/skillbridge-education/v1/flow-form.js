@@ -23,6 +23,7 @@ export function skillFormPayload(values, props = {}) {
   if (input.name.length > 100) throw new TypeError("Please enter your name (up to 100 characters).");
   if (emailField.required && !input.email) throw new TypeError("Please enter your email address.");
   if (phoneField.required && !input.phone) throw new TypeError("Please enter your phone number.");
+  if (!input.email && !input.phone) throw new TypeError("Please provide an email address or phone number.");
   if (messageField.required && !input.message) throw new TypeError("Please enter a message.");
   if (input.message.length > 4000) throw new TypeError("Please enter a message (up to 4000 characters).");
   if (input.email && (input.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email))) throw new TypeError("Please enter a valid email address.");
