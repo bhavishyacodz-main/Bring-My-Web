@@ -59,6 +59,17 @@ export function updateAdvancedSectionState(document: SiteDocument, sectionId: st
   return updateSectionState(document, sectionId, (state) => ({ ...state, ...patch }));
 }
 
+export function updateAdvancedSectionVisibility(document: SiteDocument, sectionId: string, visible: boolean): SiteDocument {
+  if (typeof visible !== "boolean") throw new TypeError("Section visibility must be boolean.");
+  const section = document.sections.find((item) => item.id === sectionId);
+  if (!section) throw new Error("The selected section no longer exists.");
+  const next = updateAdvancedSectionState(document, sectionId, { visible });
+  return {
+    ...next,
+    sections: next.sections.map((item) => item.id === sectionId ? { ...item, enabled: visible } : item)
+  };
+}
+
 export function updateResponsiveSectionStyle(document: SiteDocument, sectionId: string, viewport: AdvancedViewport, patch: ResponsiveStyle): SiteDocument {
   if (!ADVANCED_VIEWPORTS.includes(viewport)) throw new TypeError("Unsupported viewport.");
   if (!patch || typeof patch !== "object" || Array.isArray(patch) || !Object.keys(patch).length) throw new TypeError("A style patch is required.");
