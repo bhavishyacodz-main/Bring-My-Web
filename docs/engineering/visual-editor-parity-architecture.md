@@ -138,3 +138,8 @@ Advanced Visual is a mode within the existing shared editor workspace, not a sep
 The Advanced inspector provides section visibility and lock state, selected template-field inspection, per-viewport section width/minimum height/padding/gap/grid-column/alignment/justification settings, and per-viewport element geometry (x/y/rotation/width/height) for fields exposing the template's `data-av-path` binding. The preview renderer applies safe responsive CSS to the corresponding section and element. Locked sections cannot have content or structure changed through Easy, Simple or Advanced mode; layout metadata remains adjustable.
 
 This slice does not yet provide direct pointer drag/resize handles, snapping/guides, image upload/crop, durable autosave/recovery, revision conflict handling or publishing. Element geometry currently uses numeric inspector controls. Do not describe this as full legacy editor parity until those capabilities are migrated and verified.
+
+
+### Direct canvas movement
+
+Advanced mode now supports pointer dragging for template-bound fields that expose `data-av-path`. The editor resolves the selected field and section, computes movement relative to the preview scale, and commits x/y geometry through the validated shared document and undo history. Locked sections reject movement. Rotation and dimensions remain inspector-controlled; direct resize handles, snapping and alignment guides remain future work.
