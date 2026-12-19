@@ -143,3 +143,8 @@ This slice does not yet provide direct pointer drag/resize handles, snapping/gui
 ### Direct canvas movement
 
 Advanced mode now supports pointer dragging for template-bound fields that expose `data-av-path`. The editor resolves the selected field and section, computes movement relative to the preview scale, and commits x/y geometry through the validated shared document and undo history. Locked sections reject movement. Rotation and dimensions remain inspector-controlled; direct resize handles, snapping and alignment guides remain future work.
+
+
+### Canvas resizing and alignment
+
+Advanced mode now offers a lower-right resize affordance for selected template-bound fields. Pointer resizing writes width/height into the same viewport-specific element layout metadata; movement writes x/y. The renderer applies bounded dimensions to text fields and uses `inline-block` where necessary. Movement snaps to an 8px grid by default and can align same-section sibling fields by matching left/right/center and top/bottom/center edges within an 8px tolerance. Alignment guides render at matched coordinates. These are local preview edits committed through the shared document validator and undo stack; no durable draft save exists yet. Cross-section snapping, live guides while dragging, full multi-edge resize handles and browser-level interaction coverage remain future work.
