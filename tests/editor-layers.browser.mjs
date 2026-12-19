@@ -1,0 +1,164 @@
+import assert from "node:assert/strict";
+import { chromium } from "@playwright/test";
+
+export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const cookies = [...cookieJar.entries()].map(([name, value]) => ({
+      name,
+      value,
+      url: appUrl,
+      sameSite: "Lax",
+    }));
+
+    const desktop = await browser.newContext({ viewport: { width: 1365, height: 900 } });
+    await desktop.addCookies(cookies);
+    const page = await desktop.newPage();
+    const pageErrors = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+
+    const response = await page.goto(
+      `${appUrl}/dashboard/sites/${encodeURIComponent(siteId)}/edit`,
+      { waitUntil: "networkidle" },
+    );
+    assert.equal(response?.status(), 200, "Authenticated editor route did not return HTTP 200");
+    await page.getByRole("button", { name: /^Advanced/ }).click();
+
+    const layers = page.getByRole("navigation", { name: "Page layers" });
+    await layers.waitFor();
+    const disclosures = layers.locator(".bmw-advanced-layer-disclosure");
+    assert.ok(await disclosures.count() > 1, "Expected multiple section layers");
+    const firstDisclosure = disclosures.first();
+
+    await firstDisclosure.focus();
+    await page.keyboard.press("Space");
+    assert.equal(await firstDisclosure.getAttribute("aria-expanded"), "false",
+      "Space did not collapse the focused section layer");
+    await page.keyboard.press("Enter");
+    assert.equal(await firstDisclosure.getAttribute("aria-expanded"), "true",
+      "Enter did not expand the focused section layer");
+
+    await firstDisclosure.focus();
+    await page.keyboard.press("Tab");
+    const firstSectionSelect = layers.locator(".bmw-advanced-layer-select").first();
+    assert.equal(await firstSectionSelect.evaluate((node) => node === document.activeElement), true,
+      "Tab did not move focus from the disclosure to section selection");
+
+    const firstElement = layers.locator(".bmw-advanced-layer-element").first();
+    await firstElement.waitFor();
+    await firstElement.click();
+    assert.equal(await page.locator(".bmw-editor-canvas").evaluate(
+      (node) => node === document.activeElement,
+    ), true, "Selecting an element from Layers did not restore focus to the canvas");
+    assert.equal(await firstElement.getAttribute("aria-pressed"), "true",
+      "Selected element layer did not expose its selected state");
+
+    await layers.locator(".bmw-advanced-layer-select").nth(1).click();
+    assert.match(await page.locator(".bmw-editor-selected-path").textContent() ?? "",
+      /^Selected section:/, "Selecting another section did not clear element selection");
+
+    const visibilityInputs = layers.locator('input[type="checkbox"][aria-label^="Hide "]');
+    let optionalVisibility = null;
+    for (let index = 0; index < await visibilityInputs.count(); index += 1) {
+      const candidate = visibilityInputs.nth(index);
+      if (await candidate.isEnabled()) {
+        optionalVisibility = candidate;
+        break;
+      }
+    }
+    assert.ok(optionalVisibility, "Expected at least one optional section with an enabled visibility control");
+    const sectionRow = optionalVisibility.locator(
+      'xpath=ancestor::li[contains(@class, "bmw-advanced-layer-section")]',
+    );
+    const sectionName = (await optionalVisibility.getAttribute("aria-label") ?? "").replace(/^Hide /, "");
+    const sectionDisclosure = sectionRow.locator(".bmw-advanced-layer-disclosure");
+    if (await sectionDisclosure.getAttribute("aria-expanded") !== "true") await sectionDisclosure.click();
+    const elementListId = await sectionRow.locator(".bmw-advanced-layer-elements").getAttribute("id");
+    assert.ok(elementListId?.startsWith("bmw-layer-elements-"), "Could not resolve the section layer identity");
+    const sectionId = elementListId.slice("bmw-layer-elements-".length);
+    const canvasSection = page.locator(`.bmw-editor-canvas [data-section-id="${sectionId}"]`);
+    assert.equal(await canvasSection.count(), 1, `${sectionName} should initially be present in the preview`);
+    await optionalVisibility.click();
+    assert.equal(await canvasSection.count(), 0, "Hiding a layer did not remove its section from the live preview");
+    const showControl = sectionRow.locator('input[type="checkbox"][aria-label^="Show "]');
+    await showControl.click();
+    assert.equal(await canvasSection.count(), 1, "Showing a layer did not restore its section in the live preview");
+
+    const disabledVisibility = layers.locator('input[type="checkbox"][aria-label^="Hide "]:disabled');
+    assert.ok(await disabledVisibility.count() > 0,
+      "Required section visibility safeguards were not exposed as disabled controls");
+
+    const firstRow = layers.locator(".bmw-advanced-layer-section").first();
+    const firstRowDisclosure = firstRow.locator(".bmw-advanced-layer-disclosure");
+    if (await firstRowDisclosure.getAttribute("aria-expanded") !== "true") await firstRowDisclosure.click();
+    const firstRowElement = firstRow.locator(".bmw-advanced-layer-element").first();
+    await firstRowElement.click();
+    const lockControl = firstRow.locator('input[type="checkbox"][aria-label^="Lock "]');
+    await lockControl.click();
+    assert.equal(await firstRow.locator(".bmw-advanced-layer-element").first().isDisabled(), true,
+      "Locking a section did not disable its element layer");
+    assert.equal(await page.getByRole("spinbutton").first().isDisabled(), true,
+      "Locking a section did not disable element layout inputs");
+    const unlockControl = firstRow.locator('input[type="checkbox"][aria-label^="Unlock "]');
+    await unlockControl.click();
+    assert.equal(await firstRow.locator(".bmw-advanced-layer-element").first().isEnabled(), true,
+      "Unlocking a section did not re-enable its element layer");
+
+    assert.deepEqual(pageErrors, [], "Browser page raised an uncaught runtime error");
+    await desktop.close();
+
+    const mobile = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    await mobile.addCookies(cookies);
+    const mobilePage = await mobile.newPage();
+    const mobileResponse = await mobilePage.goto(
+      `${appUrl}/dashboard/sites/${encodeURIComponent(siteId)}/edit`,
+      { waitUntil: "networkidle" },
+    );
+    assert.equal(mobileResponse?.status(), 200, "Mobile editor route did not return HTTP 200");
+    await mobilePage.getByRole("button", { name: /^Advanced/ }).tap();
+    const mobileLayers = mobilePage.getByRole("navigation", { name: "Page layers" });
+    const mobileDisclosure = mobileLayers.locator(".bmw-advanced-layer-disclosure").first();
+    const touchBox = await mobileDisclosure.boundingBox();
+    assert.ok(touchBox && touchBox.height >= 44,
+      "Section disclosure touch target is smaller than the 44px minimum");
+    await mobileDisclosure.tap();
+    assert.equal(await mobileDisclosure.getAttribute("aria-expanded"), "false",
+      "Touch activation did not collapse a section layer");
+    await mobileDisclosure.tap();
+    assert.equal(await mobileDisclosure.getAttribute("aria-expanded"), "true",
+      "Touch activation did not expand a section layer");
+
+    const mobileOptional = mobileLayers.locator('input[type="checkbox"][aria-label^="Hide "]:not(:disabled)').first();
+    const mobileRow = mobileOptional.locator(
+      'xpath=ancestor::li[contains(@class, "bmw-advanced-layer-section")]',
+    );
+    await mobileOptional.tap();
+    assert.equal(await mobileOptional.isChecked(), false,
+      "Touch activation did not hide an optional section");
+    await mobileRow.locator('input[type="checkbox"][aria-label^="Show "]').tap();
+    assert.equal(await mobileRow.locator('input[type="checkbox"][aria-label^="Hide "]').isChecked(), true,
+      "Touch activation did not restore section visibility");
+    const mobileElement = mobileLayers.locator(".bmw-advanced-layer-element").first();
+    if (await mobileElement.count()) {
+      const elementBox = await mobileElement.boundingBox();
+      assert.ok(elementBox && elementBox.height >= 44,
+        "Element layer touch target is smaller than the 44px minimum");
+      await mobileElement.tap();
+      assert.equal(await mobilePage.locator(".bmw-editor-canvas").evaluate(
+        (node) => node === document.activeElement,
+      ), true, "Touch selection did not restore focus to the canvas");
+    }
+    await mobile.close();
+
+    console.log("PASS: Chromium browser exercised real authenticated editor section and element layers");
+    console.log("PASS: Enter/Space expand-collapse, Tab order, selection indicators, section selection and canvas focus restoration");
+    console.log("PASS: live preview visibility, required-section visibility guard, and locked element/layout safeguards");
+    console.log("PASS: mobile touch activation, visibility restoration, and minimum 44px layer targets");
+  } finally {
+    await browser.close();
+  }
+}
