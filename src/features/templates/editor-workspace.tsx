@@ -13,7 +13,8 @@ import { isAdvancedSectionLocked, resolveElementLayout, updateElementLayout } fr
 
 type Mode = "easy" | "simple" | "advanced" | "professional";
 type Viewport = "desktop" | "tablet" | "mobile";
-type CanvasDrag = { sectionId: string; path: string; startX: number; startY: number; originX: number; originY: number; pointerId: number };
+type CanvasDrag = { sectionId: string; path: string; target: HTMLElement; kind: "move" | "resize"; startX: number; startY: number; originX: number; originY: number; originWidth: number; originHeight: number; pointerId: number };
+type SnapGuides = { x: number | null; y: number | null };
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -67,6 +68,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
   const [showSections, setShowSections] = useState(true);
   const [notice, setNotice] = useState("Changes are local to this preview. Draft saving is not connected yet.");
   const canvasDrag = useRef<CanvasDrag | null>(null);
+  const [snapGuides, setSnapGuides] = useState<SnapGuides>({ x: null, y: null });
 
   const validation = useMemo(() => template ? validateTemplateDocument(document, template) : { valid: false, issues: [{ path: "$", message: "Template not found" }] }, [document, template]);
   const selectedSection = document.sections.find((section) => section.id === selectedSectionId) ?? document.sections[0];
@@ -254,13 +256,24 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
     if (isAdvancedSectionLocked(document, sectionId)) {
       setSelectedSectionId(sectionId);
       setSelectedPath(path);
-      setNotice("Unlock this section before moving its elements.");
+      setNotice("Unlock this section before changing its layout.");
       return;
     }
+    const rect = target.getBoundingClientRect();
+    const scale = rect.width / Math.max(target.offsetWidth, 1);
+    const resizeHandle = event.clientX >= rect.right - 16 * scale && event.clientY >= rect.bottom - 16 * scale;
     const layout = resolveElementLayout(document, sectionId, path, viewport);
-    canvasDrag.current = { sectionId, path, startX: event.clientX, startY: event.clientY, originX: layout.x ?? 0, originY: layout.y ?? 0, pointerId: event.pointerId };
+    canvasDrag.current = {
+      sectionId, path, target, kind: resizeHandle ? "resize" : "move",
+      startX: event.clientX, startY: event.clientY,
+      originX: layout.x ?? 0, originY: layout.y ?? 0,
+      originWidth: layout.width ?? rect.width / (scale || 1),
+      originHeight: layout.height ?? rect.height / (scale || 1),
+      pointerId: event.pointerId
+    };
     setSelectedSectionId(sectionId);
     setSelectedPath(path);
+    setSnapGuides({ x: null, y: null });
     event.currentTarget.setPointerCapture(event.pointerId);
     event.preventDefault();
   };
@@ -269,15 +282,55 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
     const drag = canvasDrag.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     canvasDrag.current = null;
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const scale = bounds.width / Math.max(event.currentTarget.offsetWidth, 1);
-    const dx = (event.clientX - drag.startX) / (scale || 1);
-    const dy = (event.clientY - drag.startY) / (scale || 1);
-    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    const canvasBounds = event.currentTarget.getBoundingClientRect();
+    const canvasScale = canvasBounds.width / Math.max(event.currentTarget.offsetWidth, 1);
+    const dx = (event.clientX - drag.startX) / (canvasScale || 1);
+    const dy = (event.clientY - drag.startY) / (canvasScale || 1);
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) { setSnapGuides({ x: null, y: null }); return; }
     try {
-      commit(updateElementLayout(document, drag.sectionId, drag.path, { x: drag.originX + dx, y: drag.originY + dy }, viewport), "Canvas element moved locally");
+      if (drag.kind === "resize") {
+        const width = Math.max(40, Math.round((drag.originWidth + dx) / 8) * 8);
+        const height = Math.max(24, Math.round((drag.originHeight + dy) / 8) * 8);
+        commit(updateElementLayout(document, drag.sectionId, drag.path, { width, height }, viewport), "Canvas element resized and snapped to 8px grid");
+        setSnapGuides({ x: null, y: null });
+        return;
+      }
+      let nextX = drag.originX + dx;
+      let nextY = drag.originY + dy;
+      const movedRect = drag.target.getBoundingClientRect();
+      const siblings = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("[data-av-path]")).filter((node) => node !== drag.target && node.closest("[data-section-id]")?.getAttribute("data-section-id") === drag.sectionId);
+      let guideX: number | null = null;
+      let guideY: number | null = null;
+      let bestX = 8 / (canvasScale || 1);
+      let bestY = 8 / (canvasScale || 1);
+      const predictedLeft = movedRect.left + dx * canvasScale;
+      const predictedTop = movedRect.top + dy * canvasScale;
+      const predictedCenterX = predictedLeft + movedRect.width / 2;
+      const predictedCenterY = predictedTop + movedRect.height / 2;
+      const predictedRight = predictedLeft + movedRect.width;
+      const predictedBottom = predictedTop + movedRect.height;
+      for (const sibling of siblings) {
+        const other = sibling.getBoundingClientRect();
+        const xMatches = [
+          { delta: other.left - predictedLeft, guide: other.left },
+          { delta: other.right - predictedRight, guide: other.right },
+          { delta: other.left + other.width / 2 - predictedCenterX, guide: other.left + other.width / 2 }
+        ];
+        const yMatches = [
+          { delta: other.top - predictedTop, guide: other.top },
+          { delta: other.bottom - predictedBottom, guide: other.bottom },
+          { delta: other.top + other.height / 2 - predictedCenterY, guide: other.top + other.height / 2 }
+        ];
+        for (const match of xMatches) if (Math.abs(match.delta) < bestX) { bestX = Math.abs(match.delta); nextX += match.delta / (canvasScale || 1); guideX = (match.guide - canvasBounds.left) / (canvasScale || 1); }
+        for (const match of yMatches) if (Math.abs(match.delta) < bestY) { bestY += 0; nextY += match.delta / (canvasScale || 1); bestY = Math.abs(match.delta); guideY = (match.guide - canvasBounds.top) / (canvasScale || 1); }
+      }
+      if (guideX === null) nextX = Math.round(nextX / 8) * 8;
+      if (guideY === null) nextY = Math.round(nextY / 8) * 8;
+      setSnapGuides({ x: guideX, y: guideY });
+      commit(updateElementLayout(document, drag.sectionId, drag.path, { x: nextX, y: nextY }, viewport), guideX !== null || guideY !== null ? "Element aligned with nearby content" : "Element moved and snapped to 8px grid");
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "That element cannot be moved.");
+      setNotice(error instanceof Error ? error.message : "That element layout could not be applied.");
+      setSnapGuides({ x: null, y: null });
     }
   };
 
@@ -340,7 +393,10 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
           </div>
           <div className="bmw-editor-canvas-scroll">
             <div className={"bmw-editor-canvas bmw-editor-canvas--" + viewport + " bmw-editor-canvas--editor-mode-" + mode} data-selected-section={selectedSection?.id ?? ""} style={{ width: viewportWidth }} onClick={selectFromCanvas} onPointerDown={beginCanvasDrag} onPointerUp={finishCanvasDrag} onPointerCancel={() => { canvasDrag.current = null; }}>
-              <style>{selectedOutline + selectedElementOutline}</style>\n              <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
+              <style>{selectedOutline + selectedElementOutline}</style>
+              {mode === "advanced" && snapGuides.x !== null ? <span className="bmw-editor-snap-guide bmw-editor-snap-guide--vertical" style={{ left: snapGuides.x }} /> : null}
+              {mode === "advanced" && snapGuides.y !== null ? <span className="bmw-editor-snap-guide bmw-editor-snap-guide--horizontal" style={{ top: snapGuides.y }} /> : null}
+              <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
             </div>
           </div>
         </section>
