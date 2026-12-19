@@ -104,6 +104,10 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
     : "";
 
   useEffect(() => {
+    if (!template) {
+      setRecoveryChecked(true);
+      return;
+    }
     if (!siteId) {
       setRecoveryChecked(true);
       return;
@@ -133,7 +137,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   }, [siteId, template, initialRevision]);
 
   useEffect(() => {
-    if (!siteId || !recoveryChecked) return;
+    if (!siteId || !recoveryChecked || !template) return;
     try {
       const key = getDraftRecoveryKey(siteId);
       if (hasUnsavedChanges) {
