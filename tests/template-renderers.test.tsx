@@ -59,6 +59,8 @@ describe("migrated launch template renderers", () => {
   it("renders an accessible renderer-backed Advanced element inventory", () => {
     const template = getTemplatePackage("bio-studio")!;
     const section = template.defaultDocument.sections.find((item) => item.type === "hero")!;
+    const otherSection = template.defaultDocument.sections.find((item) => item.id !== section.id)!;
+    const otherLabel = otherSection.type.replace(/_/g, " ").replace(/^./, (letter) => letter.toUpperCase());
     const html = renderToStaticMarkup(
       <AdvancedEditorControls
         document={template.defaultDocument}
@@ -79,6 +81,9 @@ describe("migrated launch template renderers", () => {
     );
     expect(html).toContain('aria-label="Page layers"');
     expect(html).toContain('aria-expanded="true"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('aria-current="true"');
+    expect(html).toContain(otherLabel);
     expect(html).toContain("Page structure");
     expect(html).toContain("Welcome to our store");
     expect(html).toContain('aria-pressed="true"');
