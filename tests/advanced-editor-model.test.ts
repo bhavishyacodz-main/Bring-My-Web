@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getTemplatePackage } from "@/features/templates/template-registry";
-import { ensureAdvancedEditorState, getAdjacentElementPath, getCanvasResizeEdges, getKeyboardLayoutPatch, isAdvancedSectionLocked, resolveElementLayout, resolveResponsiveSectionStyle, snapCanvasValue, updateAdvancedSectionState, updateElementLayout, updateResponsiveSectionStyle } from "@/features/templates/advanced-editor-model";
+import { ensureAdvancedEditorState, getAdjacentElementPath, getCanvasResizeEdges, getKeyboardLayoutPatch, isAdvancedSectionLocked, resolveElementLayout, resolveResponsiveSectionStyle, snapCanvasValue, updateAdvancedSectionState, updateAdvancedSectionVisibility, updateElementLayout, updateResponsiveSectionStyle } from "@/features/templates/advanced-editor-model";
 import { cloneTemplateDefaultDocument } from "@/features/templates/validate-template-document";
 
 describe("advanced editor document model", () => {
@@ -15,6 +15,20 @@ describe("advanced editor document model", () => {
     expect(next.metadata.advancedEditor).toBeDefined();
     expect(next.sections).toEqual(document.sections);
     expect(next.metadata).not.toBe(document.metadata);
+  });
+
+  it("keeps layer visibility and the shared enabled flag in sync", () => {
+    const document = createDocument();
+    const sectionId = document.sections[0].id;
+    const initiallyHidden = { ...document, sections: document.sections.map((section, index) => index === 0 ? { ...section, enabled: false } : section) };
+    const shown = updateAdvancedSectionVisibility(initiallyHidden, sectionId, true);
+    expect(shown.sections[0].enabled).toBe(true);
+    expect((shown.metadata.advancedEditor as Record<string, unknown>).elements).toMatchObject({ [sectionId]: { visible: true } });
+    const hidden = updateAdvancedSectionVisibility(shown, sectionId, false);
+    expect(hidden.sections[0].enabled).toBe(false);
+    expect((hidden.metadata.advancedEditor as Record<string, unknown>).elements).toMatchObject({ [sectionId]: { visible: false } });
+    expect(initiallyHidden.sections[0].enabled).toBe(false);
+    expect(() => updateAdvancedSectionVisibility(document, "missing", true)).toThrow();
   });
 
   it("stores independent responsive section styles by viewport", () => {
