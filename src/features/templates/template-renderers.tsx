@@ -62,8 +62,8 @@ function advancedLayoutCss(document: SiteDocument): string {
         const count = Number(columns);
         if (Number.isInteger(count) && count >= 1 && count <= 4) declarations.push("display:grid", "grid-template-columns:repeat(" + count + ",minmax(0,1fr))");
       }
-      if (typeof style.align === "string" && ["start", "center", "end", "stretch"].includes(style.align)) declarations.push("align-items:" + (style.align === "start" ? "flex-start" : style.align === "end" ? "flex-end" : style.align));
-      if (typeof style.justify === "string" && ["start", "center", "end", "space-between", "space-around"].includes(style.justify)) declarations.push("justify-content:" + (style.justify === "start" ? "flex-start" : style.justify === "end" ? "flex-end" : style.justify));
+      if (typeof style.align === "string" && ["start", "center", "end", "stretch"].includes(style.align)) declarations.push("display:flex", "flex-direction:column", "align-items:" + (style.align === "start" ? "flex-start" : style.align === "end" ? "flex-end" : style.align));
+      if (typeof style.justify === "string" && ["start", "center", "end", "space-between", "space-around"].includes(style.justify)) declarations.push("display:flex", "flex-direction:column", "justify-content:" + (style.justify === "start" ? "flex-start" : style.justify === "end" ? "flex-end" : style.justify));
       if (declarations.length) {
         if (!/^[A-Za-z0-9_-]+$/.test(section.id)) continue;
         scoped.push('[data-section-id="' + section.id + '"]{' + declarations.join(";") + "}");
