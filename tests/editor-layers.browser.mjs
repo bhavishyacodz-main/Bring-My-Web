@@ -129,9 +129,8 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     const elementListId = await sectionDisclosure.getAttribute("aria-controls");
     assert.ok(elementListId?.startsWith("bmw-layer-elements-"), "Could not resolve the section layer identity");
     if (await sectionDisclosure.getAttribute("aria-expanded") !== "true") {
-      const sectionSelect = initialSectionRow.locator(".bmw-advanced-layer-select");
-      await sectionSelect.focus();
-      await sectionSelect.press("Enter");
+      await sectionDisclosure.focus();
+      await sectionDisclosure.press("Space");
       await expect(sectionDisclosure).toHaveAttribute("aria-expanded", "true");
     }
     await layers.locator(`#${elementListId}`).waitFor();
