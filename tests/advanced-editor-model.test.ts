@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getTemplatePackage } from "@/features/templates/template-registry";
-import { ensureAdvancedEditorState, isAdvancedSectionLocked, resolveResponsiveSectionStyle, updateAdvancedSectionState, updateElementLayout, updateResponsiveSectionStyle } from "@/features/templates/advanced-editor-model";
+import { ensureAdvancedEditorState, isAdvancedSectionLocked, resolveElementLayout, resolveResponsiveSectionStyle, updateAdvancedSectionState, updateElementLayout, updateResponsiveSectionStyle } from "@/features/templates/advanced-editor-model";
 import { cloneTemplateDefaultDocument } from "@/features/templates/validate-template-document";
 
 describe("advanced editor document model", () => {
@@ -41,6 +41,8 @@ describe("advanced editor document model", () => {
     const state = (next.metadata.advancedEditor as Record<string, unknown>).elements as Record<string, Record<string, unknown>>;
     const responsive = state[sectionId].responsiveElementLayouts as Record<string, Record<string, unknown>>;
     expect(responsive.mobile?.["props.title"]).toEqual({ x: 24, y: 18, width: 480 });
+    expect(resolveElementLayout(next, sectionId, "props.title", "mobile")).toEqual({ x: 24, y: 18, width: 480 });
+    expect(resolveElementLayout(next, sectionId, "props.title", "desktop")).toEqual({});
     expect(() => updateElementLayout(document, sectionId, "props.title", { width: 12 })).toThrow();
     expect(() => updateElementLayout(document, sectionId, "props.__proto__.x", { x: 0 })).toThrow();
     expect(() => updateElementLayout(document, sectionId, "props.title", { x: 0 }, "wide" as "desktop")).toThrow();
