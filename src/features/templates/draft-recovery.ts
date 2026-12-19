@@ -63,3 +63,44 @@ export function assessDraftRecovery(
     return { status: "invalid" };
   }
 }
+
+
+export interface DraftRecoveryStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+/** Re-read the browser snapshot on each editor mount, as after a reload. */
+export function readDraftRecovery(
+  storage: Pick<DraftRecoveryStorage, "getItem" | "removeItem">,
+  expected: { siteId: string; templateId: string; currentRevision: number },
+  validateDocument: (document: SiteDocument) => boolean,
+): DraftRecoveryAssessment {
+  const key = getDraftRecoveryKey(expected.siteId);
+  const assessment = assessDraftRecovery(storage.getItem(key), expected);
+  if (assessment.status === "invalid") {
+    storage.removeItem(key);
+    return assessment;
+  }
+  if ((assessment.status === "current" || assessment.status === "stale") &&
+      !validateDocument(assessment.record.document)) {
+    storage.removeItem(key);
+    return { status: "invalid" };
+  }
+  return assessment;
+}
+
+export function writeDraftRecovery(
+  storage: Pick<DraftRecoveryStorage, "setItem">,
+  record: DraftRecoveryRecord,
+): void {
+  storage.setItem(getDraftRecoveryKey(record.siteId), JSON.stringify(record));
+}
+
+export function clearDraftRecovery(
+  storage: Pick<DraftRecoveryStorage, "removeItem">,
+  siteId: string,
+): void {
+  storage.removeItem(getDraftRecoveryKey(siteId));
+}
