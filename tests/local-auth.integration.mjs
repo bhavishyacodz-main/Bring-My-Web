@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { createServerClient } from "@supabase/ssr";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const appUrl = process.env.APP_URL ?? "http://localhost:3000";
 const mailpitUrl = process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
+const bioStudioDocument = JSON.parse(readFileSync(new URL("../src/features/templates/packages/bio-studio/v1/default-document.json", import.meta.url), "utf8"));
 assert.ok(supabaseUrl?.startsWith("http://127.0.0.1:"), "Auth tests must target loopback Supabase only");
 assert.ok(publishableKey?.startsWith("sb_publishable_"), "Expected local publishable key");
 assert.equal(new URL(appUrl).hostname, "localhost", "App origin must remain local");
@@ -165,13 +167,53 @@ async function main() {
       user_id: currentUser.data.user.id,
       name: "Synthetic integration website",
       slug: syntheticSlug,
-      template_id: "starter",
-      draft_content: {},
+      template_id: "tpl_biostudio_v1",
+      template_version: "1.0.0",
+      content_schema_version: 1,
+      draft_content: bioStudioDocument,
     })
     .select("id")
     .single();
   assert.ifError(createdSite.error);
   assert.ok(createdSite.data?.id, "Authenticated owner could not create a synthetic site row");
+
+  const firstSnapshot = structuredClone(bioStudioDocument);
+  firstSnapshot.site.title = "Synthetic saved draft snapshot";
+  const firstSave = await fetch(`${appUrl}/api/sites/${createdSite.data.id}/draft`, {
+    method: "PUT",
+    headers: { cookie: cookieHeader(), "content-type": "application/json" },
+    body: JSON.stringify({ expectedRevision: 0, document: firstSnapshot }),
+  });
+  assert.equal(firstSave.status, 200, "Authenticated owner could not save a valid versioned draft");
+  const firstSaveResult = await firstSave.json();
+  assert.equal(firstSaveResult.revision, 1, "First draft save did not increment revision to one");
+
+  const persistedDraft = await verifiedClient.from("sites")
+    .select("revision, template_version, content_schema_version, draft_content")
+    .eq("id", createdSite.data.id).single();
+  assert.ifError(persistedDraft.error);
+  assert.equal(Number(persistedDraft.data.revision), 1);
+  assert.equal(persistedDraft.data.template_version, "1.0.0");
+  assert.equal(persistedDraft.data.content_schema_version, 1);
+  assert.equal(persistedDraft.data.draft_content.site.title, "Synthetic saved draft snapshot");
+
+  const staleSnapshot = structuredClone(firstSnapshot);
+  staleSnapshot.site.title = "Stale writer must not overwrite";
+  const staleSave = await fetch(`${appUrl}/api/sites/${createdSite.data.id}/draft`, {
+    method: "PUT",
+    headers: { cookie: cookieHeader(), "content-type": "application/json" },
+    body: JSON.stringify({ expectedRevision: 0, document: staleSnapshot }),
+  });
+  assert.equal(staleSave.status, 409, "Stale draft revision was not rejected as a conflict");
+  const conflict = await staleSave.json();
+  assert.equal(conflict.currentRevision, 1);
+
+  const afterConflict = await verifiedClient.from("sites")
+    .select("revision, draft_content").eq("id", createdSite.data.id).single();
+  assert.ifError(afterConflict.error);
+  assert.equal(Number(afterConflict.data.revision), 1);
+  assert.equal(afterConflict.data.draft_content.site.title, "Synthetic saved draft snapshot",
+    "A stale writer overwrote the latest saved snapshot");
 
   const dashboard = await fetch(`${appUrl}/dashboard`, {
     headers: { cookie: cookieHeader() },
@@ -216,6 +258,8 @@ async function main() {
   console.log("PASS: confirmation email was captured by local Mailpit; no email left the local stack");
   console.log("PASS: email verification returned a PKCE code and the application callback exchanged it");
   console.log("PASS: SSR verifier/session cookies persisted and auth.getUser verified the synthetic identity");
+  console.log("PASS: authenticated draft save persisted a versioned snapshot and incremented its revision");
+  console.log("PASS: stale draft revision returned 409 and could not overwrite the latest snapshot");
   console.log("PASS: protected dashboard listed the owner's RLS-protected site and rejected access after sign-out");
   console.log("PASS: password sign-in persisted a cookie-backed session and unlocked the dashboard");
   console.log("Synthetic user ID:", signup.data.user.id);
