@@ -7,13 +7,13 @@ describe("Professional Editing operation contract", () => {
   it("changes only a property declared by the selected section schema", () => {
     const template = getTemplatePackage("bio-studio")!;
     const document = cloneTemplateDefaultDocument(template);
-    const section = document.sections.find((item) => template.schema.sections.find((definition) => definition.type === item.type)?.propsSchema.properties?.title);
+    const section = document.sections.find((item) => template.schema.sections.find((definition) => definition.type === item.type)?.propsSchema.properties?.headline);
     expect(section).toBeDefined();
     const next = applyProfessionalOperation(document, template, {
-      type: "set-section-property", sectionId: section!.id, path: "props.title", value: "Updated title"
+      type: "set-section-property", sectionId: section!.id, path: "props.headline", value: "Updated title"
     });
-    expect(next.sections.find((item) => item.id === section!.id)?.props.title).toBe("Updated title");
-    expect(document.sections.find((item) => item.id === section!.id)?.props.title).not.toBe("Updated title");
+    expect(next.sections.find((item) => item.id === section!.id)?.props.headline).toBe("Updated title");
+    expect(document.sections.find((item) => item.id === section!.id)?.props.headline).not.toBe("Updated title");
   });
 
   it("rejects unregistered paths and extra operation fields", () => {
