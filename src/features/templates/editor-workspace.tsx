@@ -8,6 +8,8 @@ import type { JsonValue, SiteDocument } from "./template-types";
 import { validateTemplateDocument } from "./validate-template-document";
 import { getEasyEditingGroups } from "./easy-editing-config";
 import EasyDesignControls from "./easy-design-controls";
+import AdvancedEditorControls from "./advanced-editor-controls";
+import { isAdvancedSectionLocked } from "./advanced-editor-model";
 
 type Mode = "easy" | "simple" | "advanced" | "professional";
 type Viewport = "desktop" | "tablet" | "mobile";
@@ -77,6 +79,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
     schema.type === "array" && schema.items?.type === "object" && Boolean(schema.items.properties?.id) && Array.isArray(selectedSection?.props[key])
   );
   const viewportWidth = viewport === "mobile" ? "390px" : viewport === "tablet" ? "820px" : "100%";
+  const selectedSectionLocked = selectedSection ? isAdvancedSectionLocked(document, selectedSection.id) : false;
 
   if (!template) return <main className="editor-error"><h1>Template unavailable</h1><p>This template is not registered in the trusted package registry.</p></main>;
 
@@ -94,6 +97,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
 
   const updateField = (path: string, value: JsonValue) => {
     if (!selectedSection) return;
+    if (isAdvancedSectionLocked(document, selectedSection.id)) { setNotice("Unlock this section before editing its content."); return; }
     if (selectedSection.type === "enquiry_form") {
       if (["props.nameRequired", "props.messageRequired"].includes(path)) return;
       if (path === "props.showEmail" && value === false && selectedSection.props.showPhone !== true) {
@@ -115,6 +119,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
 
   const changeCollection = (collectionKey: string, operation: "add" | "remove" | "up" | "down", itemId?: string) => {
     if (!selectedSection || !selectedDefinition) return;
+    if (isAdvancedSectionLocked(document, selectedSection.id)) { setNotice("Unlock this section before changing its content."); return; }
     const schema = selectedDefinition.propsSchema.properties?.[collectionKey];
     const current = selectedSection.props[collectionKey];
     if (schema?.type !== "array" || schema.items?.type !== "object" || !Array.isArray(current)) return;
@@ -155,6 +160,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
   };
 
   const moveSection = (index: number, direction: -1 | 1) => {
+    if (isAdvancedSectionLocked(document, document.sections[index]?.id ?? "")) { setNotice("Unlock this section before moving it."); return; }
     const target = index + direction;
     if (target < 0 || target >= document.sections.length) return;
     const sections = document.sections.slice();
@@ -163,11 +169,13 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
   };
 
   const toggleSection = (index: number) => {
+    if (isAdvancedSectionLocked(document, document.sections[index]?.id ?? "")) { setNotice("Unlock this section before changing its visibility."); return; }
     const sections = document.sections.map((section, position) => position === index ? { ...section, enabled: !section.enabled } : section);
     commit({ ...document, sections }, "Section visibility changed locally");
   };
 
   const removeSection = (index: number) => {
+    if (isAdvancedSectionLocked(document, document.sections[index]?.id ?? "")) { setNotice("Unlock this section before removing it."); return; }
     const section = document.sections[index];
     if (!section) return;
     const definition = template.schema.sections.find((item) => item.type === section.type);
@@ -279,7 +287,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
             </div>
           </div>
           <div className="bmw-editor-canvas-scroll">
-            <div className={"bmw-editor-canvas bmw-editor-canvas--" + viewport} style={{ width: viewportWidth }} onClick={selectFromCanvas}>
+            <div className={"bmw-editor-canvas bmw-editor-canvas--" + viewport} data-selected-section={selectedSection?.id ?? ""} style={{ width: viewportWidth }} onClick={selectFromCanvas}>
               <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
             </div>
           </div>
@@ -287,7 +295,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
         <aside className="bmw-editor-inspector">
           <p className="bmw-editor-kicker">{mode === "easy" ? "Guided editing" : "Simple editing"}</p>
           <h2>{selectedSection ? labelFor(selectedSection.type) : "Select a section"}</h2>
-          {mode === "easy" && activeEasyGroup && (activeEasyGroup.id === "design" || activeEasyGroup.id === "colours") ? <EasyDesignControls templateId={template.manifest.id} document={document} panel={activeEasyGroup.id} onChange={(next, message) => commit(next, message)} /> : selectedSection ? <>
+          {mode === "advanced" && selectedSection ? <AdvancedEditorControls document={document} sectionId={selectedSection.id} selectedPath={selectedPath} viewport={viewport} onViewportChange={setViewport} onChange={(next, message) => commit(next, message)} /> : mode === "easy" && activeEasyGroup && (activeEasyGroup.id === "design" || activeEasyGroup.id === "colours") ? <EasyDesignControls templateId={template.manifest.id} document={document} panel={activeEasyGroup.id} onChange={(next, message) => commit(next, message)} /> : selectedSection ? <>
             <p className="bmw-editor-help">Choose a section on the canvas or from the section list, then edit its content here.</p>
             {fields.map(([key, schema]) => {
               const value = selectedSection.props[key];
@@ -341,7 +349,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
             {selectedPath ? <p className="bmw-editor-selected-path">Selected canvas field: {selectedPath}</p> : null}
           </> : <p>Select a section to begin.</p>}
           {selectedSection?.type === "enquiry_form" ? <p className="bmw-editor-help">Name and message remain required fields for a usable admission enquiry. You can choose whether email and phone are shown; at least one contact method must stay enabled.</p> : null}
-          <p className="bmw-editor-inspector-note">Template-specific Easy Editing navigation and schema-backed Simple Editing share this one workspace. Image tools, full design preset application, responsive canvas tools and draft persistence remain pending.</p>
+          <p className="bmw-editor-inspector-note">Easy, Simple and Advanced Visual use one workspace and one validated document. Image tools and durable draft persistence remain pending.</p>
         </aside>
       </div>
     </main>
