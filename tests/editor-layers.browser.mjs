@@ -32,13 +32,13 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     const heroCanvasSection = page.locator(".bmw-editor-canvas [data-section-type='hero']").first();
     const originalHeroVariant = await heroCanvasSection.getAttribute("data-layout-variant");
     const heroLayoutSelect = sectionPicker.getByLabel("Hero layout");
-    await heroLayoutSelect.selectOption("centered");
+    await heroLayoutSelect.selectOption("full-bleed");
     await sectionPicker.getByRole("button", { name: "Preview design" }).click();
-    await sectionPicker.getByText("Previewing: Centered").waitFor();
+    await sectionPicker.getByText("Previewing: Full Bleed").waitFor();
     assert.equal(await heroCanvasSection.getAttribute("data-layout-variant"), originalHeroVariant,
       "Previewing a ready-made section design changed the live editor document before Apply");
     await sectionPicker.getByRole("button", { name: "Apply design" }).click();
-    assert.equal(await heroCanvasSection.getAttribute("data-layout-variant"), "centered",
+    assert.equal(await heroCanvasSection.getAttribute("data-layout-variant"), "full-bleed",
       "Applying a ready-made section design did not update the selected section");
     const undoButton = page.getByRole("button", { name: "Undo", exact: true });
     const redoButton = page.getByRole("button", { name: "Redo", exact: true });
@@ -46,7 +46,7 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     assert.equal(await heroCanvasSection.getAttribute("data-layout-variant"), originalHeroVariant,
       "Undo did not restore the original section design");
     await redoButton.click();
-    assert.equal(await heroCanvasSection.getAttribute("data-layout-variant"), "centered",
+    assert.equal(await heroCanvasSection.getAttribute("data-layout-variant"), "full-bleed",
       "Redo did not reapply the ready-made section design");
     await undoButton.click();
     assert.equal(await heroCanvasSection.getAttribute("data-layout-variant"), originalHeroVariant,
