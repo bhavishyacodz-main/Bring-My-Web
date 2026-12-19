@@ -166,11 +166,14 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     await lockCheckbox.check();
     await expect(lockCheckbox).toBeChecked();
     await expect(firstRow.locator(".bmw-advanced-layer-element").first()).toBeDisabled();
-    await expect(page.locator(".bmw-advanced-controls .bmw-editor-field input[type='number']").first()).toBeDisabled();
+    const activeAdvancedControls = page.locator(".bmw-advanced-controls:visible").last();
+    const lockedElementLayout = activeAdvancedControls.getByLabel("Horizontal position");
+    await expect(lockedElementLayout).toBeDisabled();
 
     await lockCheckbox.uncheck();
     await expect(lockCheckbox).not.toBeChecked();
     await expect(firstRow.locator(".bmw-advanced-layer-element").first()).toBeEnabled();
+    await expect(lockedElementLayout).toBeEnabled();
 
 
     // Exercise real pointer movement against an editable element in a different section.
