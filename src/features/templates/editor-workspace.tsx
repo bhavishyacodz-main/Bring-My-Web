@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import type { MouseEvent, PointerEvent } from "react";
+import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import TemplatePreviewRenderer from "./template-renderers";
 import { getTemplatePackage } from "./template-registry";
 import type { JsonValue, SiteDocument } from "./template-types";
@@ -237,7 +237,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
     setNotice("Local change restored");
   };
 
-  const handleCanvasKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+  const handleCanvasKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (mode !== "advanced" || !selectedSectionId || !selectedPath) return;
     if (event.target !== event.currentTarget) return;
     const section = document.sections.find((item) => item.id === selectedSectionId);
@@ -258,6 +258,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
   const selectFromCanvas = (event: MouseEvent<HTMLDivElement>) => {
     const target = (event.target as HTMLElement).closest<HTMLElement>("[data-av-path], [data-section-id]");
     if (!target) return;
+    event.currentTarget.focus();
     const sectionNode = target.closest<HTMLElement>("[data-section-id]");
     const sectionId = sectionNode?.dataset.sectionId;
     if (sectionId) setSelectedSectionId(sectionId);
