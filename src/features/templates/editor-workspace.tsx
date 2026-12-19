@@ -9,6 +9,7 @@ import { validateTemplateDocument } from "./validate-template-document";
 import { getEasyEditingGroups } from "./easy-editing-config";
 import EasyDesignControls from "./easy-design-controls";
 import AdvancedEditorControls from "./advanced-editor-controls";
+import ReadyMadeSectionPicker from "./ready-made-section-picker";
 import { getAdjacentElementPath, getCanvasResizeEdges, getKeyboardLayoutPatch, isAdvancedSectionLocked, resolveElementLayout, snapCanvasValue, updateElementLayout } from "./advanced-editor-model";
 import { getCanvasAlignmentGuides } from "./alignment-guides";
 import { applyProfessionalOperation } from "./professional-editor-model";
@@ -732,6 +733,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
             }) : null}
             {selectedPath ? <p className="bmw-editor-selected-path">Selected canvas field: {selectedPath}</p> : null}
           </> : <p>Select a section to begin.</p>}
+          {selectedSection ? <ReadyMadeSectionPicker key={selectedSection.id} templateId={template.manifest.id} document={document} sectionId={selectedSection.id} onApply={(next, message) => commit(next, message)} /> : null}
           {selectedSection?.type === "enquiry_form" ? <p className="bmw-editor-help">Name and message remain required fields for a usable admission enquiry. You can choose whether email and phone are shown; at least one contact method must stay enabled.</p> : null}
           <p className="bmw-editor-inspector-note">All four modes use one workspace and one validated document. Professional edits are schema-validated; saved drafts use versioned snapshots and reject stale revisions. Publishing is not enabled.</p>
         </aside>
