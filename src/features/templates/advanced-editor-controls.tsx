@@ -75,7 +75,6 @@ export default function AdvancedEditorControls({ document, sectionId, selectedPa
 
   if (!current) return <p>Select a section to edit its advanced layout.</p>;
 
-  const advanced = stateDocument.metadata.advancedEditor;
   const allLayouts = viewport === "desktop"
     ? (selectedState.elementLayouts as Record<string, Record<string, number>> | undefined)
     : (selectedState.responsiveElementLayouts as Record<string, Record<string, Record<string, number>>> | undefined)?.[viewport];
