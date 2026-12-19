@@ -79,11 +79,18 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
     schema.type === "array" && schema.items?.type === "object" && Boolean(schema.items.properties?.id) && Array.isArray(selectedSection?.props[key])
   );
   const viewportWidth = viewport === "mobile" ? "390px" : viewport === "tablet" ? "820px" : "100%";
-  const selectedSectionLocked = selectedSection ? isAdvancedSectionLocked(document, selectedSection.id) : false;
 
   if (!template) return <main className="editor-error"><h1>Template unavailable</h1><p>This template is not registered in the trusted package registry.</p></main>;
 
   const commit = (next: SiteDocument, message: string) => {
+    for (const section of document.sections) {
+      if (!isAdvancedSectionLocked(document, section.id)) continue;
+      const updated = next.sections.find((item) => item.id === section.id);
+      if (!updated || JSON.stringify(updated) !== JSON.stringify(section)) {
+        setNotice("Unlock this section before changing its content or structure.");
+        return;
+      }
+    }
     const result = validateTemplateDocument(next, template);
     if (!result.valid) {
       setNotice("That change was not applied because it would make the template document invalid.");
@@ -295,7 +302,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
         <aside className="bmw-editor-inspector">
           <p className="bmw-editor-kicker">{mode === "easy" ? "Guided editing" : "Simple editing"}</p>
           <h2>{selectedSection ? labelFor(selectedSection.type) : "Select a section"}</h2>
-          {mode === "advanced" && selectedSection ? <AdvancedEditorControls document={document} sectionId={selectedSection.id} selectedPath={selectedPath} viewport={viewport} onViewportChange={setViewport} onChange={(next, message) => commit(next, message)} /> : mode === "easy" && activeEasyGroup && (activeEasyGroup.id === "design" || activeEasyGroup.id === "colours") ? <EasyDesignControls templateId={template.manifest.id} document={document} panel={activeEasyGroup.id} onChange={(next, message) => commit(next, message)} /> : selectedSection ? <>
+          {mode === "advanced" && selectedSection ? <AdvancedEditorControls document={document} sectionId={selectedSection.id} selectedPath={selectedPath} viewport={viewport} onViewportChange={setViewport} onChange={(next, message) => commit(next, message)} onNotice={setNotice} /> : mode === "easy" && activeEasyGroup && (activeEasyGroup.id === "design" || activeEasyGroup.id === "colours") ? <EasyDesignControls templateId={template.manifest.id} document={document} panel={activeEasyGroup.id} onChange={(next, message) => commit(next, message)} /> : selectedSection ? <>
             <p className="bmw-editor-help">Choose a section on the canvas or from the section list, then edit its content here.</p>
             {fields.map(([key, schema]) => {
               const value = selectedSection.props[key];
