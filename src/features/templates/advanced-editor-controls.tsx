@@ -1,13 +1,13 @@
 "use client";
 
 import type { SiteDocument } from "./template-types";
-import { ADVANCED_VIEWPORTS, ensureAdvancedEditorState, resolveResponsiveSectionStyle, updateAdvancedSectionState, updateResponsiveSectionStyle, type AdvancedViewport } from "./advanced-editor-model";
+import { ADVANCED_VIEWPORTS, ensureAdvancedEditorState, resolveResponsiveSectionStyle, updateAdvancedSectionState, updateElementLayout, updateResponsiveSectionStyle, type AdvancedViewport } from "./advanced-editor-model";
 
-interface Props { document: SiteDocument; sectionId: string; selectedPath: string; viewport: AdvancedViewport; onViewportChange: (viewport: AdvancedViewport) => void; onChange: (document: SiteDocument, message: string) => void; }
+interface Props { document: SiteDocument; sectionId: string; selectedPath: string; viewport: AdvancedViewport; onViewportChange: (viewport: AdvancedViewport) => void; onChange: (document: SiteDocument, message: string) => void; onNotice: (message: string) => void; }
 
 const dimensionFields = ["width", "minHeight", "padding", "gap"] as const;
 
-export default function AdvancedEditorControls({ document, sectionId, selectedPath, viewport, onViewportChange, onChange }: Props) {
+export default function AdvancedEditorControls({ document, sectionId, selectedPath, viewport, onViewportChange, onChange, onNotice }: Props) {
   const current = document.sections.find((section) => section.id === sectionId);
   const stateDocument = ensureAdvancedEditorState(document);
   const advanced = stateDocument.metadata.advancedEditor;
@@ -15,9 +15,9 @@ export default function AdvancedEditorControls({ document, sectionId, selectedPa
   const sectionState = elements && typeof elements === "object" && !Array.isArray(elements) ? elements[sectionId] : undefined;
   const state = sectionState && typeof sectionState === "object" && !Array.isArray(sectionState) ? sectionState : {};
   const style = resolveResponsiveSectionStyle(stateDocument, sectionId, viewport);
-  const updateStyle = (key: string, value: string | number) => {
+  const updateElement = (key: "x" | "y" | "rotation" | "width" | "height", value: number) => {\n    try { onChange(updateElementLayout(document, sectionId, selectedPath, { [key]: value }, viewport), "Advanced element layout updated locally"); }\n    catch (error) { onNotice(error instanceof Error ? error.message : "That element layout value is not supported."); }\n  };\n  const updateStyle = (key: string, value: string | number) => {
     try { onChange(updateResponsiveSectionStyle(document, sectionId, viewport, { [key]: value }), "Advanced responsive layout updated locally"); }
-    catch (error) { onChange(document, error instanceof Error ? error.message : "That layout value is not supported."); }
+    catch (error) { onNotice(error instanceof Error ? error.message : "That layout value is not supported."); }
   };
   if (!current) return <p>Select a section to edit its advanced layout.</p>;
   return <section className="bmw-advanced-controls">
@@ -27,7 +27,7 @@ export default function AdvancedEditorControls({ document, sectionId, selectedPa
     </div>
     <p className="bmw-editor-help">Select a text or content element directly on the canvas to inspect its template field. Layout settings below apply to the selected section.</p>
     <p className="bmw-editor-selected-path">{selectedPath ? "Selected element: " + selectedPath : "No individual element selected"}</p>
-    <h3>Responsive layout</h3>
+    {selectedPath ? <><h3>Element layout</h3>{(["x", "y", "rotation", "width", "height"] as const).map((key) => { const advancedState = state as Record<string, unknown>; const all = (viewport === "desktop" ? advancedState.elementLayouts : (advancedState.responsiveElementLayouts as Record<string, unknown> | undefined)?.[viewport]) as Record<string, Record<string, number>> | undefined; const value = all?.[selectedPath]?.[key]; return <label className="bmw-editor-field" key={key}><span>{key === "x" ? "Horizontal position" : key === "y" ? "Vertical position" : key[0].toUpperCase() + key.slice(1)}</span><input type="number" value={value ?? 0} onChange={(event) => updateElement(key, Number(event.target.value))} /></label>; })}</> : null}\n    <h3>Responsive layout</h3>
     <div className="bmw-advanced-viewport-tabs">{ADVANCED_VIEWPORTS.map((item) => <button key={item} type="button" className={viewport === item ? "active" : ""} aria-pressed={viewport === item} onClick={() => onViewportChange(item)}>{item[0].toUpperCase() + item.slice(1)}</button>)}</div>
     {dimensionFields.map((key) => <label className="bmw-editor-field" key={key}><span>{key === "minHeight" ? "Minimum height" : key[0].toUpperCase() + key.slice(1)}</span><input type="text" value={style[key] === undefined ? "" : String(style[key])} placeholder={key === "width" ? "100%" : "Default"} onChange={(event) => updateStyle(key, event.target.value)} /></label>)}
     <label className="bmw-editor-field"><span>Grid columns</span><select value={style.columns === undefined ? "" : String(style.columns)} onChange={(event) => updateStyle("columns", event.target.value === "" ? "" : Number(event.target.value))}><option value="">Template default</option>{[1, 2, 3, 4].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
