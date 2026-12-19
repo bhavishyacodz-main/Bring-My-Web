@@ -121,7 +121,7 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
 
     // Exercise real pointer movement against an editable element in a different section.
     const canvas = page.locator(".bmw-editor-canvas");
-    const findCrossSectionPair = async (edge) => page.locator(".bmw-editor-canvas [data-av-path]").evaluateAll((nodes, edgeName) => {
+    const findCrossSectionPair = async (alignmentEdge) => page.locator(".bmw-editor-canvas [data-av-path]").evaluateAll((nodes, options) => {
       const entries = nodes.map((node) => {
         const rect = node.getBoundingClientRect();
         return {
@@ -134,7 +134,7 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
       let best = null;
       for (const target of entries) for (const sibling of entries) {
         if (target === sibling || target.sectionId === sibling.sectionId) continue;
-        const difference = edgeName === "left"
+        const difference = options.alignmentEdge === "left"
           ? sibling.rect.left - target.rect.left
           : sibling.rect.right - target.rect.right;
         if (Math.abs(difference) < 24 || Math.abs(difference) > 120) continue;
@@ -146,7 +146,7 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
         siblingSection: best.sibling.sectionId, siblingPath: best.sibling.path,
         target: best.target.rect, sibling: best.sibling.rect, difference: best.difference,
       };
-    }, edge);
+    }, { alignmentEdge });
     const movementPair = await findCrossSectionPair("left");
     assert.ok(movementPair, "Could not find visible editable elements in separate sections for a real cross-section alignment drag");
     const movementTarget = canvas.locator(`[data-section-id="${movementPair.targetSection}"] [data-av-path="${movementPair.targetPath}"]`);
