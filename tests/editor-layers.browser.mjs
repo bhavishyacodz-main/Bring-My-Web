@@ -61,10 +61,16 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     const firstDisclosure = disclosures.first();
 
     await firstDisclosure.focus();
-    await page.keyboard.press("Space");
+    assert.equal(await firstDisclosure.evaluate((node) => node === document.activeElement), true,
+      "Section disclosure did not receive keyboard focus");
+    await firstDisclosure.press("Space");
+    await page.waitForFunction((node) => node.getAttribute("aria-expanded") === "false",
+      await firstDisclosure.elementHandle());
     assert.equal(await firstDisclosure.getAttribute("aria-expanded"), "false",
       "Space did not collapse the focused section layer");
-    await page.keyboard.press("Enter");
+    await firstDisclosure.press("Enter");
+    await page.waitForFunction((node) => node.getAttribute("aria-expanded") === "true",
+      await firstDisclosure.elementHandle());
     assert.equal(await firstDisclosure.getAttribute("aria-expanded"), "true",
       "Enter did not expand the focused section layer");
 
