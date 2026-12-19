@@ -53,6 +53,15 @@ describe("SkillBridge admission enquiry settings", () => {
       { key: "message", visible: true, required: true }
     ]);
     expect(getSkillFormFields({ showEmail: false, showPhone: true }).find((field) => field.key === "phone")?.required).toBe(true);
+    expect(getSkillFormFields({ showEmail: false, showPhone: false })).toEqual([
+      { key: "name", visible: true, required: true },
+      { key: "email", visible: true, required: true },
+      { key: "phone", visible: false, required: false },
+      { key: "message", visible: true, required: true }
+    ]);
+    expect(() => skillFormPayload({ name: "Student", email: "", phone: "", message: "Question" }, { showEmail: false, showPhone: false })).toThrow("Please enter your email address.");
+    expect(() => skillFormPayload({ name: "Student", email: "", phone: "", message: "Question" }, { showEmail: false, showPhone: true })).toThrow("Please enter your phone number.");
+    expect(() => skillFormPayload({ name: "Student", email: "", phone: "", message: "Question" })).toThrow("Please enter your email address.");
   });
 
   it("honours optional name and message settings in both field metadata and payload validation", () => {
