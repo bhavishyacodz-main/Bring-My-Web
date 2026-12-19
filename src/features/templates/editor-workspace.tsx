@@ -10,6 +10,7 @@ import { getEasyEditingGroups } from "./easy-editing-config";
 import EasyDesignControls from "./easy-design-controls";
 import AdvancedEditorControls from "./advanced-editor-controls";
 import { getCanvasResizeEdges, getKeyboardLayoutPatch, isAdvancedSectionLocked, resolveElementLayout, snapCanvasValue, updateElementLayout } from "./advanced-editor-model";
+import { applyProfessionalOperation } from "./professional-editor-model";
 
 type Mode = "easy" | "simple" | "advanced" | "professional";
 type Viewport = "desktop" | "tablet" | "mobile";
@@ -127,6 +128,16 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
         return;
       }
     }
+    if (mode === "professional") {
+      try {
+        commit(applyProfessionalOperation(document, template, {
+          type: "set-section-property", sectionId: selectedSection.id, path, value
+        }), "Professional operation validated locally");
+      } catch (error) {
+        setNotice(error instanceof Error ? error.message : "This Professional operation could not be applied.");
+      }
+      return;
+    }
     const sectionPath = "sections." + document.sections.findIndex((section) => section.id === selectedSection.id) + "." + path;
     commit(writePath(document, sectionPath, value), "Unsaved local change");
   };
@@ -181,6 +192,16 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
     if (isAdvancedSectionLocked(document, document.sections[index]?.id ?? "")) { setNotice("Unlock this section before moving it."); return; }
     const target = index + direction;
     if (target < 0 || target >= document.sections.length) return;
+    if (mode === "professional") {
+      try {
+        commit(applyProfessionalOperation(document, template, {
+          type: "move-section", sectionId: document.sections[index].id, direction: direction < 0 ? "up" : "down"
+        }), "Professional section-order operation validated locally");
+      } catch (error) {
+        setNotice(error instanceof Error ? error.message : "This section-order operation could not be applied.");
+      }
+      return;
+    }
     const sections = document.sections.slice();
     [sections[index], sections[target]] = [sections[target], sections[index]];
     commit({ ...document, sections }, "Section order changed locally");
@@ -188,6 +209,16 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
 
   const toggleSection = (index: number) => {
     if (isAdvancedSectionLocked(document, document.sections[index]?.id ?? "")) { setNotice("Unlock this section before changing its visibility."); return; }
+    if (mode === "professional") {
+      try {
+        commit(applyProfessionalOperation(document, template, {
+          type: "set-section-enabled", sectionId: document.sections[index].id, enabled: !document.sections[index].enabled
+        }), "Professional section-visibility operation validated locally");
+      } catch (error) {
+        setNotice(error instanceof Error ? error.message : "This visibility operation could not be applied.");
+      }
+      return;
+    }
     const sections = document.sections.map((section, position) => position === index ? { ...section, enabled: !section.enabled } : section);
     commit({ ...document, sections }, "Section visibility changed locally");
   };
@@ -419,9 +450,9 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
       <nav className="bmw-editor-modebar" aria-label="Editing mode">
         {(["easy", "simple", "advanced", "professional"] as const).map((item) => {
           const readiness = template.manifest.modeReadiness[item];
-          const available = readiness === "schema-backed";
+          const available = readiness === "schema-backed" || item === "professional";
           return <button key={item} type="button" className={mode === item ? "active" : ""} disabled={!available} onClick={() => setMode(item)}>
-            {labelFor(item)}{!available ? <small>{readiness === "planned" ? "In development" : "Limited"}</small> : null}
+            {labelFor(item)}{item === "professional" ? <small>Local preview · no save</small> : !available ? <small>{readiness === "planned" ? "In development" : "Limited"}</small> : null}
           </button>;
         })}
       </nav>
@@ -472,7 +503,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
           </div>
         </section>
         <aside className="bmw-editor-inspector">
-          <p className="bmw-editor-kicker">{mode === "easy" ? "Guided editing" : "Simple editing"}</p>
+          <p className="bmw-editor-kicker">{mode === "easy" ? "Guided editing" : mode === "advanced" ? "Advanced visual editing" : mode === "professional" ? "Professional operations · local preview" : "Simple editing"}</p>
           <h2>{selectedSection ? labelFor(selectedSection.type) : "Select a section"}</h2>
           {mode === "advanced" && selectedSection ? <AdvancedEditorControls document={document} sectionId={selectedSection.id} selectedPath={selectedPath} viewport={viewport} onViewportChange={setViewport} onChange={(next, message) => commit(next, message)} onNotice={setNotice} /> : mode === "easy" && activeEasyGroup && (activeEasyGroup.id === "design" || activeEasyGroup.id === "colours") ? <EasyDesignControls templateId={template.manifest.id} document={document} panel={activeEasyGroup.id} onChange={(next, message) => commit(next, message)} /> : selectedSection ? <>
             <p className="bmw-editor-help">Choose a section on the canvas or from the section list, then edit its content here.</p>
