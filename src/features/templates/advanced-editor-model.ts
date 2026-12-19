@@ -116,3 +116,18 @@ export function isAdvancedSectionLocked(document: SiteDocument, sectionId: strin
   const state = objectValue(elements[sectionId]);
   return state.locked === true;
 }
+
+export function resolveElementLayout(document: SiteDocument, sectionId: string, elementPath: string, viewport: AdvancedViewport): { x?: number; y?: number; rotation?: number; width?: number; height?: number } {
+  if (!ADVANCED_VIEWPORTS.includes(viewport)) throw new TypeError("Unsupported viewport.");
+  const advanced = objectValue(document.metadata.advancedEditor);
+  const elements = objectValue(advanced.elements);
+  const state = objectValue(elements[sectionId]);
+  const allLayouts = viewport === "desktop" ? objectValue(state.elementLayouts) : objectValue(objectValue(state.responsiveElementLayouts)[viewport]);
+  const layout = objectValue(allLayouts[elementPath]);
+  const result: { x?: number; y?: number; rotation?: number; width?: number; height?: number } = {};
+  for (const key of ["x", "y", "rotation", "width", "height"] as const) {
+    const value = layout[key];
+    if (typeof value === "number" && Number.isFinite(value)) result[key] = value;
+  }
+  return result;
+}
