@@ -62,6 +62,28 @@ describe("trusted template package registry", () => {
     expect(validateDocumentForTemplate("bio-studio", invalid)).toMatchObject({ valid: false });
   });
 
+  it("rejects unsafe URL schemes in template-controlled link fields", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const unsafe = cloneTemplateDefaultDocument(template);
+    unsafe.sections[0].props.ctaHref = "javascript:alert(1)";
+    expect(validateDocumentForTemplate("bio-studio", unsafe)).toMatchObject({ valid: false });
+
+    const protocolRelative = cloneTemplateDefaultDocument(template);
+    protocolRelative.sections[0].props.ctaHref = "//attacker.example/path";
+    expect(validateDocumentForTemplate("bio-studio", protocolRelative)).toMatchObject({ valid: false });
+  });
+
+  it("continues to accept safe local and HTTPS section links", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const safe = cloneTemplateDefaultDocument(template);
+    safe.sections[0].props.ctaHref = "#sec_contact_info";
+    expect(validateDocumentForTemplate("bio-studio", safe)).toEqual({ valid: true, issues: [] });
+
+    const external = cloneTemplateDefaultDocument(template);
+    external.sections[0].props.ctaHref = "https://example.com/contact";
+    expect(validateDocumentForTemplate("bio-studio", external)).toEqual({ valid: true, issues: [] });
+  });
+
   it("keeps mode readiness honest while preserving the four-mode product contract", () => {
     for (const template of listTemplatePackages()) {
       expect(template.manifest.editorModes).toEqual(["easy", "simple", "advanced", "professional"]);
