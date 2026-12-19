@@ -2,16 +2,19 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServerClient } from "@supabase/ssr";
+import { createClient } from "@supabase/supabase-js";
 import { runEditorLayerBrowserTests } from "./editor-layers.browser.mjs";
 import { runTemplatePreviewBrowserTests } from "./template-previews.browser.mjs";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const serviceRoleKey = process.env.LOCAL_SUPABASE_SERVICE_ROLE_KEY;
 const appUrl = process.env.APP_URL ?? "http://localhost:3000";
 const mailpitUrl = process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
 const bioStudioDocument = JSON.parse(readFileSync(new URL("../src/features/templates/packages/bio-studio/v1/default-document.json", import.meta.url), "utf8"));
 assert.ok(supabaseUrl?.startsWith("http://127.0.0.1:"), "Auth tests must target loopback Supabase only");
 assert.ok(publishableKey?.startsWith("sb_publishable_"), "Expected local publishable key");
+assert.ok(serviceRoleKey, "Expected ephemeral local Supabase service role key for ownership integration tests");
 assert.equal(new URL(appUrl).hostname, "localhost", "App origin must remain local");
 
 const cookieJar = new Map();
@@ -118,6 +121,9 @@ async function main() {
   const email = `auth-${randomUUID()}@example.test`;
   const password = "Synthetic-local-auth-2026!";
   const client = createSsrClient();
+  const admin = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+  });
 
   const signup = await client.auth.signUp({
     email,
@@ -178,6 +184,41 @@ async function main() {
     .single();
   assert.ifError(createdSite.error);
   assert.ok(createdSite.data?.id, "Authenticated owner could not create a synthetic site row");
+
+  const foreignUser = await admin.auth.admin.createUser({
+    email: `foreign-${randomUUID()}@example.test`,
+    password: `Synthetic-foreign-${randomUUID()}!`,
+    email_confirm: true,
+  });
+  assert.ifError(foreignUser.error);
+  assert.ok(foreignUser.data.user?.id, "Could not create the second synthetic local user");
+  const foreignSite = await admin.from("sites").insert({
+    user_id: foreignUser.data.user.id,
+    name: "Synthetic foreign-owner website",
+    slug: `foreign-${randomUUID().slice(0, 8)}`,
+    template_id: "tpl_biostudio_v1",
+    template_version: "1.0.0",
+    content_schema_version: 1,
+    draft_content: bioStudioDocument,
+  }).select("id").single();
+  assert.ifError(foreignSite.error);
+  const foreignBefore = await admin.from("sites")
+    .select("revision, draft_content").eq("id", foreignSite.data.id).single();
+  assert.ifError(foreignBefore.error);
+
+  const foreignWrite = await fetch(`${appUrl}/api/sites/${foreignSite.data.id}/draft`, {
+    method: "PUT",
+    headers: { cookie: cookieHeader(), "content-type": "application/json" },
+    body: JSON.stringify({ expectedRevision: 0, document: firstSnapshot }),
+  });
+  assert.equal(foreignWrite.status, 404,
+    "User A API request must not access User B's site even with its real siteId");
+  const foreignAfter = await admin.from("sites")
+    .select("revision, draft_content").eq("id", foreignSite.data.id).single();
+  assert.ifError(foreignAfter.error);
+  assert.equal(Number(foreignAfter.data.revision), Number(foreignBefore.data.revision));
+  assert.deepEqual(foreignAfter.data.draft_content, foreignBefore.data.draft_content,
+    "Foreign site draft changed after an unauthorized API request");
 
   const firstSnapshot = structuredClone(bioStudioDocument);
   firstSnapshot.site.title = "Synthetic saved draft snapshot";
@@ -335,6 +376,7 @@ async function main() {
   console.log("PASS: SSR verifier/session cookies persisted and auth.getUser verified the synthetic identity");
   console.log("PASS: authenticated owner opened the unified editor with Professional mode and Save draft");
   console.log("PASS: authenticated draft save persisted a versioned snapshot and incremented its revision");
+  console.log("PASS: User A could not write User B site through the authenticated draft API; foreign row remained unchanged");
   console.log("PASS: oversized draft snapshots and streamed requests without Content-Length were rejected with HTTP 413");
   console.log("PASS: malformed draft JSON was rejected with HTTP 400");
   console.log("PASS: stale draft revision returned 409 and could not overwrite the latest snapshot");
