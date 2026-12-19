@@ -55,11 +55,18 @@ function isEditablePrimitive(value: unknown): value is string | number | boolean
 export interface TemplateEditorWorkspaceProps {
   templateId: string;
   initialDocument: SiteDocument;
+  siteId?: string;
+  initialRevision?: number;
 }
 
-export default function TemplateEditorWorkspace({ templateId, initialDocument }: TemplateEditorWorkspaceProps) {
+export default function TemplateEditorWorkspace({ templateId, initialDocument, siteId, initialRevision = 0 }: TemplateEditorWorkspaceProps) {
   const template = getTemplatePackage(templateId);
   const [document, setDocument] = useState(() => clone(initialDocument));
+  const [savedDocument, setSavedDocument] = useState(() => clone(initialDocument));
+  const [revision, setRevision] = useState(initialRevision);
+  const [saving, setSaving] = useState(false);
+  const [saveConflict, setSaveConflict] = useState(false);
+  const hasUnsavedChanges = JSON.stringify(document) !== JSON.stringify(savedDocument);
   const [history, setHistory] = useState<SiteDocument[]>([]);
   const [future, setFuture] = useState<SiteDocument[]>([]);
   const [mode, setMode] = useState<Mode>("simple");
@@ -68,7 +75,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
   const [selectedSectionId, setSelectedSectionId] = useState(initialDocument.sections[0]?.id ?? "");
   const [selectedPath, setSelectedPath] = useState("");
   const [showSections, setShowSections] = useState(true);
-  const [notice, setNotice] = useState("Changes are local to this preview. Draft saving is not connected yet.");
+  const [notice, setNotice] = useState(siteId ? "Your changes are saved only when you choose Save draft." : "Changes are local to this preview. No website draft is connected.");
   const canvasDrag = useRef<CanvasDrag | null>(null);
   const [snapGuides, setSnapGuides] = useState<SnapGuides>({ x: null, y: null });
 
@@ -93,6 +100,35 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
     : "";
 
   if (!template) return <main className="editor-error"><h1>Template unavailable</h1><p>This template is not registered in the trusted package registry.</p></main>;
+
+  const saveDraft = async () => {
+    if (!siteId || !validation.valid || saving || saveConflict || !hasUnsavedChanges) return;
+    setSaving(true);
+    try {
+      const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/draft", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ expectedRevision: revision, document }),
+      });
+      const result = await response.json() as { revision?: number; updatedAt?: string; currentRevision?: number; message?: string };
+      if (response.status === 409) {
+        setSaveConflict(true);
+        setNotice(result.message ?? "This draft changed elsewhere. Reload the latest version before saving.");
+        return;
+      }
+      if (!response.ok || typeof result.revision !== "number") {
+        setNotice(result.message ?? "The draft could not be saved. Your local changes are still here.");
+        return;
+      }
+      setRevision(result.revision);
+      setSavedDocument(clone(document));
+      setNotice("Draft saved · revision " + result.revision);
+    } catch {
+      setNotice("The draft could not be saved. Check your connection; your local changes are still here.");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const commit = (next: SiteDocument, message: string) => {
     for (const section of document.sections) {
@@ -444,7 +480,9 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
           <span className={validation.valid ? "bmw-editor-valid" : "bmw-editor-invalid"}>{validation.valid ? "Document valid" : "Needs attention"}</span>
           <button type="button" onClick={undo} disabled={!history.length}>Undo</button>
           <button type="button" onClick={redo} disabled={!future.length}>Redo</button>
-          <button type="button" className="bmw-editor-exit" onClick={() => setNotice("This preview has no saved draft to exit to.")}>Preview only</button>
+          {siteId ? <button type="button" onClick={saveDraft} disabled={!hasUnsavedChanges || saving || saveConflict || !validation.valid}>{saving ? "Saving…" : "Save draft"}</button> : null}
+          {saveConflict ? <button type="button" onClick={() => window.location.reload()}>Reload latest</button> : null}
+          {!siteId ? <button type="button" className="bmw-editor-exit" onClick={() => setNotice("This preview has no saved draft to exit to.")}>Preview only</button> : null}
         </div>
       </header>
       <nav className="bmw-editor-modebar" aria-label="Editing mode">
@@ -452,7 +490,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
           const readiness = template.manifest.modeReadiness[item];
           const available = readiness === "schema-backed" || item === "professional";
           return <button key={item} type="button" className={mode === item ? "active" : ""} disabled={!available} onClick={() => setMode(item)}>
-            {labelFor(item)}{item === "professional" ? <small>Local preview · no save</small> : !available ? <small>{readiness === "planned" ? "In development" : "Limited"}</small> : null}
+            {labelFor(item)}{item === "professional" ? <small>{siteId ? "Versioned draft" : "Local preview · no save"}</small> : !available ? <small>{readiness === "planned" ? "In development" : "Limited"}</small> : null}
           </button>;
         })}
       </nav>
@@ -559,7 +597,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
             {selectedPath ? <p className="bmw-editor-selected-path">Selected canvas field: {selectedPath}</p> : null}
           </> : <p>Select a section to begin.</p>}
           {selectedSection?.type === "enquiry_form" ? <p className="bmw-editor-help">Name and message remain required fields for a usable admission enquiry. You can choose whether email and phone are shown; at least one contact method must stay enabled.</p> : null}
-          <p className="bmw-editor-inspector-note">All four modes use one workspace and one validated document. Professional mode currently limits edits to registered fields, section visibility and ordering; save/publish and durable draft persistence remain pending.</p>
+          <p className="bmw-editor-inspector-note">All four modes use one workspace and one validated document. Professional edits are schema-validated; saved drafts use versioned snapshots and reject stale revisions. Publishing is not enabled.</p>
         </aside>
       </div>
     </main>
