@@ -104,36 +104,42 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
     : "";
 
   useEffect(() => {
-    if (!template) {
-      setRecoveryChecked(true);
-      return;
-    }
-    if (!siteId) {
-      setRecoveryChecked(true);
-      return;
-    }
-    try {
-      const key = getDraftRecoveryKey(siteId);
-      const assessment = assessDraftRecovery(window.localStorage.getItem(key), {
-        siteId,
-        templateId: template.manifest.id,
-        currentRevision: initialRevision,
-      });
-      if (assessment.status === "invalid") {
-        window.localStorage.removeItem(key);
-      } else if (assessment.status === "current" || assessment.status === "stale") {
-        if (validateTemplateDocument(assessment.record.document, template).valid) {
-          setRecoveryRecord(assessment.record);
-          setRecoveryState(assessment.status === "current" ? "available" : "stale");
-        } else {
+    let active = true;
+    let nextState: "none" | "available" | "stale" = "none";
+    let nextRecord: DraftRecoveryRecord | null = null;
+    let recoveryNotice: string | null = null;
+
+    if (siteId && template) {
+      try {
+        const key = getDraftRecoveryKey(siteId);
+        const assessment = assessDraftRecovery(window.localStorage.getItem(key), {
+          siteId,
+          templateId: template.manifest.id,
+          currentRevision: initialRevision,
+        });
+        if (assessment.status === "invalid") {
           window.localStorage.removeItem(key);
+        } else if (assessment.status === "current" || assessment.status === "stale") {
+          if (validateTemplateDocument(assessment.record.document, template).valid) {
+            nextRecord = assessment.record;
+            nextState = assessment.status === "current" ? "available" : "stale";
+          } else {
+            window.localStorage.removeItem(key);
+          }
         }
+      } catch {
+        recoveryNotice = "Local draft recovery is unavailable in this browser. Your saved server draft is safe.";
       }
-    } catch {
-      setNotice("Local draft recovery is unavailable in this browser. Your saved server draft is safe.");
-    } finally {
-      setRecoveryChecked(true);
     }
+
+    queueMicrotask(() => {
+      if (!active) return;
+      setRecoveryRecord(nextRecord);
+      setRecoveryState(nextState);
+      if (recoveryNotice) setNotice(recoveryNotice);
+      setRecoveryChecked(true);
+    });
+    return () => { active = false; };
   }, [siteId, template, initialRevision]);
 
   useEffect(() => {
@@ -152,7 +158,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
         window.localStorage.removeItem(key);
       }
     } catch {
-      setNotice("Browser recovery storage is unavailable. Use Save draft to keep your work on the server.");
+      queueMicrotask(() => setNotice("Browser recovery storage is unavailable. Use Save draft to keep your work on the server."));
     }
   }, [siteId, recoveryChecked, hasUnsavedChanges, template, revision, document, recoveryState]);
 
