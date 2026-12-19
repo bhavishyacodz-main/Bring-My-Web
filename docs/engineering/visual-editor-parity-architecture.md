@@ -179,3 +179,17 @@ All operations reject unknown operation keys and unsupported operation types. Th
 The Professional mode is selectable but visibly labelled **Local preview · no save** while manifest readiness remains `limited`. This is intentional: no save, autosave, draft recovery, revision conflict, or publish controls are claimed or enabled. The legacy save snapshot and optimistic-revision semantics are documented as the next persistence milestone, to be implemented only against the clean-slate authenticated draft service.
 
 Tests added in `tests/professional-editor-model.test.ts` cover registered-property mutation and immutability, unregistered property rejection, extra operation fields, required-section protection, optional visibility, reorder/boundary behavior, missing sections and unknown operations. CI execution for this new module is pending the workflow triggered by the current development tip.
+
+
+## Authenticated versioned draft persistence
+
+The unified workspace now accepts an optional persisted-site context. Development template previews remain in-memory only; owner-scoped site editing loads the exact stored document and revision from `/dashboard/sites/[siteId]/edit`.
+
+- Migration `20261219070000_versioned_site_drafts.sql` adds `template_version`, `content_schema_version`, and monotonic `revision` columns. Existing rows are marked `legacy-unversioned` and cannot silently be opened against a different current package version.
+- `getSiteDraftForUser` scopes reads to both the authenticated user ID and site ID, requires exact registered template and schema versions, and validates the stored document before rendering.
+- `saveSiteDraft` re-reads the owner-scoped row, validates the 1 MB JSON snapshot against the trusted package schema, and uses a single conditional UPDATE constrained by site ID, owner ID and expected revision. The database row update is the compare-and-swap boundary; exactly one concurrent writer can advance a given revision.
+- `PUT /api/sites/[siteId]/draft` independently verifies the cookie-backed identity with `auth.getUser()`. It does not accept a user ID or template ID from the client. It returns 409 on stale revisions, 404 for unavailable owner-scoped drafts, 422 for schema/version errors, and 401 for unauthenticated requests.
+- The shared editor displays Save draft only when loaded with a persisted site ID, tracks the last saved snapshot/revision, preserves local edits on network errors, and blocks a stale editor after 409 until the user reloads the latest revision. It does not autosave or publish.
+- The dashboard links owned sites to the authenticated editor. The development-only template preview route still has no database write path.
+
+Local integration coverage now creates a synthetic owner-owned BioStudio draft, opens the authenticated editor, saves a valid versioned snapshot, verifies revision 1 and persisted schema/template versions, then submits a stale revision 0 snapshot and proves it receives 409 without overwriting the saved content. The synthetic user is still signed out and removed through the disposable local Auth lifecycle; no hosted data is involved.
