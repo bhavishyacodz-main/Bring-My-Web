@@ -151,13 +151,20 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     const visibilityBox = await mobileVisibilityTarget.boundingBox();
     assert.ok(visibilityBox && visibilityBox.height >= 44,
       "Visibility toggle touch target is smaller than the 44px minimum");
-    const mobileRow = mobileOptional.locator(
+    const initialMobileRow = mobileOptional.locator(
       "xpath=ancestor::li[contains(concat(' ', normalize-space(@class), ' '), ' bmw-advanced-layer-section ')]",
     );
-    const mobileElementsId = await mobileRow.locator(
+    const mobileElementsId = await initialMobileRow.locator(
       ".bmw-advanced-layer-disclosure",
     ).getAttribute("aria-controls");
     assert.ok(mobileElementsId, "Optional section layer is missing its stable elements-list ID");
+    // Resolve the row from its stable disclosure ID, not the Hide checkbox,
+    // whose accessible name changes to Show after the first tap.
+    const mobileRow = mobileLayers.locator(
+      `.bmw-advanced-layer-disclosure[aria-controls="${mobileElementsId}"]`,
+    ).locator(
+      "xpath=ancestor::li[contains(concat(' ', normalize-space(@class), ' '), ' bmw-advanced-layer-section ')]",
+    );
     await mobileVisibilityTarget.tap();
     const mobileShow = mobileRow.locator('input[type="checkbox"][aria-label^="Show "]');
     assert.equal(await mobileShow.isChecked(), false,
@@ -168,8 +175,8 @@ export async function runEditorLayerBrowserTests({ appUrl, cookieJar, siteId }) 
     const mobileElement = mobileLayers.locator(".bmw-advanced-layer-element").first();
     if (await mobileElement.count()) {
       const elementBox = await mobileElement.boundingBox();
-      assert.ok(elementBox && elementBox.height >= 44,
-        "Element layer touch target is smaller than the 44px minimum");
+      assert.ok(elementBox && elementBox.height >= 48,
+        "Mobile element layer touch target is smaller than the 48px minimum");
       await mobileElement.tap();
       assert.equal(await mobilePage.locator(".bmw-editor-canvas").evaluate(
         (node) => node === document.activeElement,
