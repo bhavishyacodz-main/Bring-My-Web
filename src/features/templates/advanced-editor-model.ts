@@ -132,6 +132,31 @@ export function resolveElementLayout(document: SiteDocument, sectionId: string, 
   return result;
 }
 
+export function getKeyboardLayoutPatch(
+  key: string,
+  current: { x?: number; y?: number; width?: number; height?: number },
+  step = 1,
+  resize = false
+): { x?: number; y?: number; width?: number; height?: number } | null {
+  if (!Number.isFinite(step) || step <= 0 || step > 64) throw new RangeError("Keyboard layout steps must be between 0 and 64.");
+  const x = current.x ?? 0;
+  const y = current.y ?? 0;
+  const width = current.width ?? 40;
+  const height = current.height ?? 24;
+  if (resize) {
+    if (key === "ArrowLeft") return { width: Math.max(40, Math.min(2000, width - step)) };
+    if (key === "ArrowRight") return { width: Math.max(40, Math.min(2000, width + step)) };
+    if (key === "ArrowUp") return { height: Math.max(24, Math.min(2000, height - step)) };
+    if (key === "ArrowDown") return { height: Math.max(24, Math.min(2000, height + step)) };
+  } else {
+    if (key === "ArrowLeft") return { x: Math.max(-2000, Math.min(2000, x - step)) };
+    if (key === "ArrowRight") return { x: Math.max(-2000, Math.min(2000, x + step)) };
+    if (key === "ArrowUp") return { y: Math.max(-2000, Math.min(2000, y - step)) };
+    if (key === "ArrowDown") return { y: Math.max(-2000, Math.min(2000, y + step)) };
+  }
+  return null;
+}
+
 export function snapCanvasValue(value: number, grid = 8): number {
   if (!Number.isFinite(value) || !Number.isFinite(grid) || grid <= 0 || grid > 128) {
     throw new RangeError("Canvas snap values must be finite and the grid must be between 0 and 128.");
