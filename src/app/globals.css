@@ -614,8 +614,16 @@ h1 {
 .bmw-editor-canvas--editor-mode-advanced [data-av-path] { position: relative; }
 .bmw-editor-canvas--editor-mode-advanced [data-av-path]:hover::after,
 .bmw-editor-canvas--editor-mode-advanced [data-av-path][data-bmw-selected="true"]::after {
-  content: ""; position: absolute; right: -5px; bottom: -5px; width: 10px; height: 10px;
-  border: 2px solid #fff; border-radius: 2px; background: #1570ef; cursor: nwse-resize;
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(circle at 0 0, #1570ef 0 4px, transparent 5px),
+    radial-gradient(circle at 50% 0, #1570ef 0 4px, transparent 5px),
+    radial-gradient(circle at 100% 0, #1570ef 0 4px, transparent 5px),
+    radial-gradient(circle at 0 50%, #1570ef 0 4px, transparent 5px),
+    radial-gradient(circle at 100% 50%, #1570ef 0 4px, transparent 5px),
+    radial-gradient(circle at 0 100%, #1570ef 0 4px, transparent 5px),
+    radial-gradient(circle at 50% 100%, #1570ef 0 4px, transparent 5px),
+    radial-gradient(circle at 100% 100%, #1570ef 0 4px, transparent 5px);
 }
 .bmw-editor-snap-guide { position: absolute; z-index: 30; pointer-events: none; background: #f79009; opacity: .9; }
 .bmw-editor-snap-guide--vertical { top: 0; bottom: 0; width: 1px; border-left: 1px dashed #f79009; }
