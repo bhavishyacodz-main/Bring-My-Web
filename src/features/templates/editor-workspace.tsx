@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import type { MouseEvent } from "react";
+import { useMemo, useRef, useState } from "react";
+import type { MouseEvent, PointerEvent } from "react";
 import TemplatePreviewRenderer from "./template-renderers";
 import { getTemplatePackage } from "./template-registry";
 import type { JsonValue, SiteDocument } from "./template-types";
@@ -9,10 +9,11 @@ import { validateTemplateDocument } from "./validate-template-document";
 import { getEasyEditingGroups } from "./easy-editing-config";
 import EasyDesignControls from "./easy-design-controls";
 import AdvancedEditorControls from "./advanced-editor-controls";
-import { isAdvancedSectionLocked } from "./advanced-editor-model";
+import { isAdvancedSectionLocked, resolveElementLayout, updateElementLayout } from "./advanced-editor-model";
 
 type Mode = "easy" | "simple" | "advanced" | "professional";
 type Viewport = "desktop" | "tablet" | "mobile";
+type CanvasDrag = { sectionId: string; path: string; startX: number; startY: number; originX: number; originY: number; pointerId: number };
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -65,6 +66,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
   const [selectedPath, setSelectedPath] = useState("");
   const [showSections, setShowSections] = useState(true);
   const [notice, setNotice] = useState("Changes are local to this preview. Draft saving is not connected yet.");
+  const canvasDrag = useRef<CanvasDrag | null>(null);
 
   const validation = useMemo(() => template ? validateTemplateDocument(document, template) : { valid: false, issues: [{ path: "$", message: "Template not found" }] }, [document, template]);
   const selectedSection = document.sections.find((section) => section.id === selectedSectionId) ?? document.sections[0];
@@ -81,6 +83,9 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
   const viewportWidth = viewport === "mobile" ? "390px" : viewport === "tablet" ? "820px" : "100%";
   const selectedOutline = selectedSection && /^[A-Za-z0-9_-]+$/.test(selectedSection.id)
     ? '[data-section-id="' + selectedSection.id + '"]{outline:2px solid #84adff;outline-offset:-2px;}'
+    : "";
+  const selectedElementOutline = selectedPath && /^[A-Za-z0-9_.@-]+$/.test(selectedPath)
+    ? '[data-av-path="' + selectedPath + '"]{outline:2px solid #fdb022;outline-offset:2px;cursor:grab;}'
     : "";
 
   if (!template) return <main className="editor-error"><h1>Template unavailable</h1><p>This template is not registered in the trusted package registry.</p></main>;
@@ -238,6 +243,43 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
     const path = target.dataset.avPath;
     if (path) setSelectedPath(path);
   };
+  
+  const beginCanvasDrag = (event: PointerEvent<HTMLDivElement>) => {
+    if (mode !== "advanced" || event.button !== 0) return;
+    const target = (event.target as HTMLElement).closest<HTMLElement>("[data-av-path]");
+    if (!target) return;
+    const sectionId = target.closest<HTMLElement>("[data-section-id]")?.dataset.sectionId;
+    const path = target.dataset.avPath;
+    if (!sectionId || !path) return;
+    if (isAdvancedSectionLocked(document, sectionId)) {
+      setSelectedSectionId(sectionId);
+      setSelectedPath(path);
+      setNotice("Unlock this section before moving its elements.");
+      return;
+    }
+    const layout = resolveElementLayout(document, sectionId, path, viewport);
+    canvasDrag.current = { sectionId, path, startX: event.clientX, startY: event.clientY, originX: layout.x ?? 0, originY: layout.y ?? 0, pointerId: event.pointerId };
+    setSelectedSectionId(sectionId);
+    setSelectedPath(path);
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  };
+
+  const finishCanvasDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const drag = canvasDrag.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    canvasDrag.current = null;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const scale = bounds.width / Math.max(event.currentTarget.offsetWidth, 1);
+    const dx = (event.clientX - drag.startX) / (scale || 1);
+    const dy = (event.clientY - drag.startY) / (scale || 1);
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    try {
+      commit(updateElementLayout(document, drag.sectionId, drag.path, { x: drag.originX + dx, y: drag.originY + dy }, viewport), "Canvas element moved locally");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "That element cannot be moved.");
+    }
+  };
 
   return (
     <main className="bmw-editor">
@@ -297,8 +339,8 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
             </div>
           </div>
           <div className="bmw-editor-canvas-scroll">
-            <div className={"bmw-editor-canvas bmw-editor-canvas--" + viewport} data-selected-section={selectedSection?.id ?? ""} style={{ width: viewportWidth }} onClick={selectFromCanvas}>
-              <style>{selectedOutline}</style>\n              <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
+            <div className={"bmw-editor-canvas bmw-editor-canvas--" + viewport + " bmw-editor-canvas--editor-mode-" + mode} data-selected-section={selectedSection?.id ?? ""} style={{ width: viewportWidth }} onClick={selectFromCanvas} onPointerDown={beginCanvasDrag} onPointerUp={finishCanvasDrag} onPointerCancel={() => { canvasDrag.current = null; }}>
+              <style>{selectedOutline + selectedElementOutline}</style>\n              <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
             </div>
           </div>
         </section>
