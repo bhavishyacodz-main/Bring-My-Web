@@ -129,3 +129,12 @@ The SkillBridge admission form keeps name and message required and requires at l
 ### Original design and palette preset controls
 
 Easy mode exposes Design and Colours panels for both migrated packages. BioStudio applies the original complete style presets, palette choices, typography choices and supported section layout variants through the migrated package functions. SkillBridge applies its original complete academy styles and palettes. These updates mutate the same validated document and are covered by preset regression tests. This is not a separate theme editor or a parallel editor state.
+
+
+## Advanced Visual editor — first functional slice
+
+Advanced Visual is a mode within the existing shared editor workspace, not a separate editor. It uses the same validated `SiteDocument`, selection state, undo/redo history and migrated BioStudio / SkillBridge renderers. Both template manifests now mark Advanced mode schema-backed.
+
+The Advanced inspector provides section visibility and lock state, selected template-field inspection, per-viewport section width/minimum height/padding/gap/grid-column/alignment/justification settings, and per-viewport element geometry (x/y/rotation/width/height) for fields exposing the template's `data-av-path` binding. The preview renderer applies safe responsive CSS to the corresponding section and element. Locked sections cannot have content or structure changed through Easy, Simple or Advanced mode; layout metadata remains adjustable.
+
+This slice does not yet provide direct pointer drag/resize handles, snapping/guides, image upload/crop, durable autosave/recovery, revision conflict handling or publishing. Element geometry currently uses numeric inspector controls. Do not describe this as full legacy editor parity until those capabilities are migrated and verified.
