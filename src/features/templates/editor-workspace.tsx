@@ -312,7 +312,22 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
 
   const updateCanvasDragPreview = (event: PointerEvent<HTMLDivElement>) => {
     const drag = canvasDrag.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
+    if (!drag) {
+      if (mode !== "advanced") { event.currentTarget.style.cursor = ""; return; }
+      const target = (event.target as HTMLElement).closest<HTMLElement>("[data-av-path]");
+      if (!target) { event.currentTarget.style.cursor = ""; return; }
+      const rect = target.getBoundingClientRect();
+      const scale = rect.width / Math.max(target.offsetWidth, 1) || 1;
+      const edges = getCanvasResizeEdges(rect, event.clientX, event.clientY, Math.min(16 * scale, 64));
+      if ((edges.top && edges.left) || (edges.bottom && edges.right)) event.currentTarget.style.cursor = "nwse-resize";
+      else if ((edges.top && edges.right) || (edges.bottom && edges.left)) event.currentTarget.style.cursor = "nesw-resize";
+      else if (edges.left || edges.right) event.currentTarget.style.cursor = "ew-resize";
+      else if (edges.top || edges.bottom) event.currentTarget.style.cursor = "ns-resize";
+      else event.currentTarget.style.cursor = "grab";
+      return;
+    }
+    if (drag.pointerId !== event.pointerId) return;
+    event.currentTarget.style.cursor = drag.kind === "resize" ? "nwse-resize" : "grabbing";
     setSnapGuides(getLiveAlignmentGuides(event, drag));
   };
 
@@ -320,6 +335,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
     const drag = canvasDrag.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     canvasDrag.current = null;
+    event.currentTarget.style.cursor = "grab";
     const canvasBounds = event.currentTarget.getBoundingClientRect();
     const canvasScale = canvasBounds.width / Math.max(event.currentTarget.offsetWidth, 1);
     const scale = canvasScale || 1;
@@ -428,7 +444,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument }:
             </div>
           </div>
           <div className="bmw-editor-canvas-scroll">
-            <div className={"bmw-editor-canvas bmw-editor-canvas--" + viewport + " bmw-editor-canvas--editor-mode-" + mode} data-selected-section={selectedSection?.id ?? ""} style={{ width: viewportWidth }} onClick={selectFromCanvas} onPointerDown={beginCanvasDrag} onPointerMove={updateCanvasDragPreview} onPointerUp={finishCanvasDrag} onPointerCancel={() => { canvasDrag.current = null; setSnapGuides({ x: null, y: null }); }}>
+            <div className={"bmw-editor-canvas bmw-editor-canvas--" + viewport + " bmw-editor-canvas--editor-mode-" + mode} data-selected-section={selectedSection?.id ?? ""} style={{ width: viewportWidth }} onClick={selectFromCanvas} onPointerDown={beginCanvasDrag} onPointerMove={updateCanvasDragPreview} onPointerUp={finishCanvasDrag} onPointerCancel={(event) => { canvasDrag.current = null; event.currentTarget.style.cursor = ""; setSnapGuides({ x: null, y: null }); }} onPointerLeave={(event) => { if (!canvasDrag.current) event.currentTarget.style.cursor = ""; }}>
               <style>{selectedOutline + selectedElementOutline}</style>
               {mode === "advanced" && snapGuides.x !== null ? <span aria-hidden="true" className="bmw-editor-snap-guide bmw-editor-snap-guide--vertical" style={{ left: snapGuides.x }} /> : null}
               {mode === "advanced" && snapGuides.y !== null ? <span aria-hidden="true" className="bmw-editor-snap-guide bmw-editor-snap-guide--horizontal" style={{ top: snapGuides.y }} /> : null}
