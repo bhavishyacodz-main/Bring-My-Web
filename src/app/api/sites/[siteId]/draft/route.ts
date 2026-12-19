@@ -4,6 +4,55 @@ import { saveSiteDraft } from "@/server/sites/save-site-draft";
 
 export const dynamic = "force-dynamic";
 
+const MAX_REQUEST_BYTES = 1_100_000;
+
+type ReadBodyResult =
+  | { ok: true; text: string }
+  | { ok: false; status: 400 | 413 };
+
+async function readBoundedBody(request: Request): Promise<ReadBodyResult> {
+  const contentLength = request.headers.get("content-length");
+  if (contentLength !== null) {
+    if (!/^\d+$/.test(contentLength)) return { ok: false, status: 400 };
+    if (Number(contentLength) > MAX_REQUEST_BYTES) return { ok: false, status: 413 };
+  }
+
+  if (!request.body) return { ok: false, status: 400 };
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_REQUEST_BYTES) {
+        await reader.cancel();
+        return { ok: false, status: 413 };
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return { ok: false, status: 400 };
+  } finally {
+    reader.releaseLock();
+  }
+
+  const combined = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  try {
+    return { ok: true, text: new TextDecoder("utf-8", { fatal: true }).decode(combined) };
+  } catch {
+    return { ok: false, status: 400 };
+  }
+}
+
 export async function PUT(
   request: Request,
   context: { params: Promise<{ siteId: string }> }
@@ -14,14 +63,17 @@ export async function PUT(
     return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   }
 
-  const contentLength = Number(request.headers.get("content-length") ?? 0);
-  if (contentLength > 1_100_000) {
-    return NextResponse.json({ error: "The draft document exceeds the 1 MB save limit." }, { status: 413 });
+  const boundedBody = await readBoundedBody(request);
+  if (!boundedBody.ok) {
+    if (boundedBody.status === 413) {
+      return NextResponse.json({ error: "The draft document exceeds the 1 MB save limit." }, { status: 413 });
+    }
+    return NextResponse.json({ error: "A valid JSON draft payload is required." }, { status: 400 });
   }
 
   let body: unknown;
   try {
-    body = await request.json();
+    body = JSON.parse(boundedBody.text);
   } catch {
     return NextResponse.json({ error: "A valid JSON draft payload is required." }, { status: 400 });
   }
