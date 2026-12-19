@@ -598,6 +598,14 @@ h1 {
 
 .bmw-advanced-controls { display: grid; gap: 12px; }
 .bmw-advanced-controls h3 { margin: 12px 0 0; color: #f2f4f7; font-size: .84rem; }
+.bmw-advanced-element-list { display: grid; gap: 8px; }
+.bmw-advanced-element-list h3 { margin: 4px 0 0; }
+.bmw-advanced-element-list ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.bmw-advanced-element-list button { display: grid; gap: 4px; width: 100%; min-width: 0; padding: 9px 10px; text-align: left; border: 1px solid #344054; border-radius: 8px; background: #101828; color: #e4e7ec; }
+.bmw-advanced-element-list button.active { border-color: #84adff; background: #182b4d; }
+.bmw-advanced-element-list button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .72rem; }
+.bmw-advanced-element-list button small { overflow-wrap: anywhere; color: #98a2b3; font-size: .61rem; }
+.bmw-advanced-element-list button:focus-visible { outline: 2px solid #84adff; outline-offset: 2px; }
 .bmw-advanced-section-state { display: grid; gap: 9px; padding: 12px; border: 1px solid #344054; border-radius: 9px; }
 .bmw-advanced-section-state label { display: flex; align-items: center; gap: 9px; color: #e4e7ec; font-size: .72rem; }
 .bmw-advanced-viewport-tabs { display: flex; gap: 6px; }
