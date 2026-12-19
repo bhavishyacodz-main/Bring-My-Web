@@ -208,3 +208,8 @@ The unified editor keeps a best-effort browser recovery snapshot for an authenti
 - This is browser-local crash/tab recovery, not cloud backup, cross-device sync, autosave to the server, or publishing. Browser storage can be unavailable or cleared; explicit Save draft remains the durable path.
 
 The recovery parser/model is isolated in `draft-recovery.ts` and covered by unit tests for site scoping, exact revision matching, stale revision classification, malformed records, and cross-site/template rejection.
+
+
+### Recovery storage lifecycle and reload coverage
+
+The browser snapshot lifecycle now uses a small storage adapter (readDraftRecovery, writeDraftRecovery, clearDraftRecovery) shared by the workspace and unit tests. Reads re-assess site/template/revision identity and run the full trusted template-document validator before exposing a snapshot. Invalid or schema-invalid records are removed. A valid record survives a simulated editor/browser reload through persisted storage; an older base revision is classified stale and remains ineligible for restore. Successful server saves clear the record. These tests exercise storage persistence and revision assessment without claiming a real-browser automation run.
