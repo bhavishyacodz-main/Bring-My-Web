@@ -131,3 +131,10 @@ export function resolveElementLayout(document: SiteDocument, sectionId: string, 
   }
   return result;
 }
+
+export function snapCanvasValue(value: number, grid = 8): number {
+  if (!Number.isFinite(value) || !Number.isFinite(grid) || grid <= 0 || grid > 128) {
+    throw new RangeError("Canvas snap values must be finite and the grid must be between 0 and 128.");
+  }
+  return Math.round(value / grid) * grid;
+}
