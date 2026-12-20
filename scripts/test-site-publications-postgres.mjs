@@ -30,7 +30,7 @@ async function rejected(label, action, code) {
   let failure;
   try { await action(); } catch (cause) { failure = cause; }
   assert(Boolean(failure), "Expected rejection: " + label);
-  if (code) assert(String(failure.message || failure).includes(code), label + " must use SQLSTATE " + code);
+  if (code) assert(failure.code === code || String(failure.message || failure).includes(code), label + " must use SQLSTATE " + code);
 }
 async function asUser(userId, sql, params = []) {
   await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub', $1, false)", [userId]);
