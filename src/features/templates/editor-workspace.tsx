@@ -79,6 +79,10 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const selectedDefinition = template?.schema.sections.find((section) => section.type === selectedSection?.type);
   const easyGroups = getEasyEditingGroups(templateId, document);
   const activeEasyGroup = easyGroups.find((group) => group.id === easyGroupId) ?? easyGroups.find((group) => group.sectionTypes.includes(selectedSection?.type ?? "")) ?? easyGroups[0];
+  useEffect(() => {
+    const matchingGroup = easyGroups.find((group) => group.sectionTypes.includes(selectedSection?.type ?? ""));
+    if (matchingGroup && matchingGroup.id !== easyGroupId) setEasyGroupId(matchingGroup.id);
+  }, [document, selectedSection?.id, selectedSection?.type, easyGroupId, easyGroups]);
   const fields = Object.entries(selectedDefinition?.propsSchema.properties ?? {}).filter(([key, schema]) => {
     const value = selectedSection?.props[key];
     const isPickerManagedAltText = ["logoAltText", "heroImageAlt", "imageAlt"].includes(key);
@@ -490,8 +494,8 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
                       return <label className="bmw-editor-field" key={fieldKey} htmlFor={id}>
                         <span>{labelFor(fieldKey)}</span>
                         {fieldSchema.type === "boolean" ? <input id={id} type="checkbox" checked={Boolean(value)} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, event.target.checked)} /> :
-                          typeof value === "string" && (value.length > 120 || /description|body|quote|answer|caption/i.test(fieldKey)) ? <textarea id={id} rows={3} value={value} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, event.target.value)} /> :
-                          <input id={id} type={fieldSchema.type === "number" || fieldSchema.type === "integer" ? "number" : "text"} value={String(value)} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, fieldSchema.type === "number" || fieldSchema.type === "integer" ? Number(event.target.value) : event.target.value)} />}
+                          typeof value === "string" && (value.length > 120 || /description|body|quote|answer|caption/i.test(fieldKey)) ? <textarea id={id} rows={3} maxLength={fieldSchema.maxLength} value={value} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, event.target.value)} /> :
+                          <input id={id} type={fieldSchema.type === "number" || fieldSchema.type === "integer" ? "number" : "text"} maxLength={fieldSchema.maxLength} value={String(value)} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, fieldSchema.type === "number" || fieldSchema.type === "integer" ? Number(event.target.value) : event.target.value)} />}
                       </label>;
                     })}
                   </details>;
