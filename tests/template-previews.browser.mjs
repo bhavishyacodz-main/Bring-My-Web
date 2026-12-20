@@ -362,6 +362,44 @@ export async function runTemplatePreviewBrowserTests() {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
         template.slug + " phone Preview view must not overflow horizontally");
 
+      // Selecting starter content from the narrow canvas must still update the guided editor.
+      const primaryContentHeading = canvas.locator(template.root).locator(
+        template.slug === "bio-studio"
+          ? '[data-section-type="products"] .bio-card h3'
+          : '[data-section-type="services"] .dimw-service-card h3',
+      ).first();
+      const selectedContentSection = await primaryContentHeading.evaluate((node) =>
+        node.closest("[data-section-id]")?.getAttribute("data-section-id") ?? "",
+      );
+      assert.ok(selectedContentSection, template.slug + " primary content must belong to a selectable section");
+      await primaryContentHeading.click();
+      assert.equal(await canvas.getAttribute("data-selected-section"), selectedContentSection,
+        template.slug + " mobile canvas click must select its containing section");
+      await mobileNav.getByRole("button", { name: "Edit" }).click();
+      assert.equal(await page.locator(".bmw-editor-inspector h2").textContent(),
+        template.slug === "bio-studio" ? "Products" : "Services",
+        template.slug + " mobile canvas selection must open the matching guided editor panel");
+      await mobileNav.getByRole("button", { name: "Preview" }).click();
+
+      if (template.slug === "skillbridge-education") {
+        const menuToggle = canvas.locator(template.root).getByRole("button", { name: "Open menu" });
+        assert.ok(await menuToggle.isVisible(), "SkillBridge mobile header must expose its menu toggle");
+        const menuToggleSize = await menuToggle.boundingBox();
+        assert.ok(menuToggleSize && menuToggleSize.width >= 40 && menuToggleSize.height >= 40,
+          "SkillBridge mobile menu toggle must remain a usable touch target");
+        await menuToggle.click();
+        const mobileSiteNav = canvas.locator(template.root).getByRole("navigation", { name: "Mobile navigation" });
+        assert.equal(await mobileSiteNav.isVisible(), true,
+          "SkillBridge mobile menu toggle must reveal the navigation links");
+        assert.ok(await mobileSiteNav.getByRole("link").count() >= 3,
+          "SkillBridge mobile navigation must retain its configured links");
+        await mobileSiteNav.getByRole("link").first().click();
+        assert.equal(await mobileSiteNav.isVisible(), false,
+          "Choosing a SkillBridge mobile navigation link must close the menu");
+        assert.equal(await canvas.locator(template.root).getByRole("button", { name: "Open menu" }).getAttribute("aria-expanded"), "false",
+          "SkillBridge mobile menu must report its collapsed state after navigation");
+      }
+
       assert.equal(await page.getByRole("button", { name: "Save draft" }).count(), 0,
         "Changing guided editing areas in an internal preview must not enable draft persistence");
     }
