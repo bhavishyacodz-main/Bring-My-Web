@@ -48,8 +48,7 @@ export async function runLocalMediaIntegration({
   let foreignAssetId;
   let foreignObjectPath;
   let originalBucketLimit;
-  const bucket = admin.from("storage.buckets");
-  const bucketResult = await bucket.select("file_size_limit").eq("id", "site-media").single();
+  const bucketResult = await admin.storage.getBucket("site-media");
   assert.ifError(bucketResult.error);
   originalBucketLimit = bucketResult.data.file_size_limit;
 
@@ -114,7 +113,7 @@ export async function runLocalMediaIntegration({
     });
     assert.ifError(foreignUpload.error);
 
-    const foreignAssetUrl = await fetch(`${appUrl}/api/sites/${foreignSiteId}/assets/${foreignAsset}/`, { headers: { cookie } });
+    const foreignAssetUrl = await fetch(`${appUrl}/api/sites/${foreignSiteId}/assets/${foreignAsset}`, { headers: { cookie } });
     assert.equal(foreignAssetUrl.status, 404, "A user must not resolve another owner's signed image URL");
     const foreignMetadataRead = await verifiedClient.from("site_assets").select("id").eq("id", foreignAsset);
     assert.ifError(foreignMetadataRead.error);
@@ -187,7 +186,7 @@ export async function runLocalMediaIntegration({
     const beforeFailure = await admin.storage.from("site-media").list(siteId);
     assert.ifError(beforeFailure.error);
     const beforeNames = new Set((beforeFailure.data ?? []).map((item) => item.name));
-    const bucketLimit = await bucket.update({ file_size_limit: 1 }).eq("id", "site-media");
+    const bucketLimit = await admin.storage.updateBucket("site-media", { fileSizeLimit: 1 });
     assert.ifError(bucketLimit.error);
     const failedUpload = await upload(appUrl, cookie, siteId, "forced-local-storage-limit-failure");
     assert.equal(failedUpload.status, 502, "Storage-level upload failure should be surfaced by the media API");
@@ -212,7 +211,7 @@ export async function runLocalMediaIntegration({
     return { replacementRevision: replacementResult.revision };
   } finally {
     // Restore the disposable local bucket even when an assertion fails.
-    await bucket.update({ file_size_limit: originalBucketLimit }).eq("id", "site-media");
+    await admin.storage.updateBucket("site-media", { fileSizeLimit: originalBucketLimit });
     for (const asset of assets) {
       await admin.storage.from("site-media").remove([asset.objectPath]);
       await admin.from("site_assets").delete().eq("id", asset.id);
