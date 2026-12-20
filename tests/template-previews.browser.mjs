@@ -87,8 +87,29 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       }
     });
 
+    const landingResponse = await page.goto(appUrl + "/", { waitUntil: "networkidle" });
+    assert.equal(landingResponse?.status(), 200, "The refreshed landing page must load before testing shared appearance");
+    const landingThemeToggle = page.locator(".lp-theme-toggle");
+    await landingThemeToggle.waitFor();
+    await page.waitForFunction(() => ["light", "dark"].includes(document.documentElement.dataset.theme ?? ""));
+    const landingThemeBefore = await page.evaluate(() => document.documentElement.dataset.theme);
+    await landingThemeToggle.click();
+    await page.waitForFunction((previous) => document.documentElement.dataset.theme !== previous, landingThemeBefore);
+    const landingThemeAfter = await page.evaluate(() => document.documentElement.dataset.theme);
+    assert.equal(await page.evaluate(() => localStorage.getItem("bmw-theme")), landingThemeAfter,
+      "Landing page appearance changes must persist before navigation");
+
     const indexResponse = await page.goto(appUrl + "/dev/template-previews", { waitUntil: "networkidle" });
     assert.equal(indexResponse?.status(), 200, "Development template catalogue did not return HTTP 200");
+    await page.waitForFunction(() => {
+      const mode = document.documentElement.dataset.theme;
+      const control = document.querySelector(".bmw-global-theme-toggle");
+      return (mode === "light" || mode === "dark") &&
+        control?.getAttribute("aria-label") === "Switch to " + (mode === "light" ? "dark" : "light") + " mode";
+    });
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), landingThemeAfter,
+      "Appearance selected on the landing page must survive navigation into the app");
+    console.log("PASS: landing and dashboard theme controls stay synchronized across route navigation");
     assert.match(await page.locator("h1").first().textContent() ?? "", /^Templates$/);
     const cards = page.locator(".template-dev-card");
     assert.equal(await cards.count(), packages.length, "Catalogue must expose exactly the two approved launch packages");
