@@ -76,6 +76,15 @@ INSERT INTO public.sites (
   '{"businessName":"User A"}'::jsonb
 );
 
+-- A synthetic approved template lets this transaction test the privileged
+-- registry path without publishing any real customer template.
+INSERT INTO public.site_template_registry (
+  template_id, template_version, content_schema_version, publication_status, default_document
+) VALUES (
+  'starter', '1.0.0', 1, 'published',
+  '{"site":{"title":"Canonical starter","description":""},"sections":[],"registration":{"fields":[]},"metadata":{}}'::jsonb
+);
+
 SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
 
@@ -204,8 +213,7 @@ DECLARE
 BEGIN
   SELECT count(*) INTO v_count
 FROM public.create_site_draft(
-  'User B site', 'user-b-site', 'starter', '1.0.0', 1,
-  '{"businessName":"User B"}'::jsonb
+  'User B site', 'user-b-site', 'starter'
 );
 IF v_count <> 1 THEN
   RAISE EXCEPTION 'Authenticated owner should create a site through the creation RPC';
