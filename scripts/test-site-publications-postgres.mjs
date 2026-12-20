@@ -82,6 +82,9 @@ try {
   const foreignHistory = await asUser(ownerB, "SELECT publication_version FROM public.site_publications WHERE site_id=$1::uuid", [siteA]);
   assert(foreignHistory.rows.length === 0, "another owner must not read foreign publication history");
   await rejected("foreign-site publish", () => asUser(ownerB, "SELECT * FROM public.publish_site_snapshot($1::uuid,7,NULL)", [siteA]), "P0002");
+  await db.query("UPDATE public.sites SET draft_content=$2::jsonb WHERE id=$1::uuid", [siteB, JSON.stringify(document)]);
+  await rejected("foreign-site media reference", () => asUser(ownerB,
+    "SELECT * FROM public.publish_site_snapshot($1::uuid,4,NULL)", [siteB]), "22023");
 
   await rejected("authenticated direct publication update", () => asUser(ownerA, "UPDATE public.site_publications SET snapshot='{}'::jsonb WHERE site_id=$1::uuid", [siteA]));
   await rejected("authenticated direct publication delete", () => asUser(ownerA, "DELETE FROM public.site_publications WHERE site_id=$1::uuid", [siteA]));
@@ -120,6 +123,8 @@ try {
   await db.exec("ALTER TABLE public.site_publications ENABLE TRIGGER site_publications_immutable_update_delete");
   const publicAfterTamper = await asAnon("SELECT * FROM public.get_public_site_snapshot($1::uuid)", [siteA]);
   assert(publicAfterTamper.rows.length === 0, "public resolver must fail closed when snapshot checksum mismatches");
+  const assetAfterTamper = await asAnon("SELECT public.is_public_site_asset($1::uuid,$2::uuid) AS allowed", [siteA, assetA]);
+  assert(assetAfterTamper.rows[0]?.allowed === false, "public asset access must fail closed when current snapshot checksum mismatches");
 
   process.stdout.write("Publication PostgreSQL/PGlite contracts: " + checks + " assertions passed in disposable memory database. Not hosted Supabase verification.\n");
 } finally {
