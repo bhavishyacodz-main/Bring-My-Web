@@ -26,7 +26,12 @@ export function skillFormPayload(values, props = {}) {
   if (!input.email && !input.phone) throw new TypeError("Please provide an email address or phone number.");
   if (messageField.required && !input.message) throw new TypeError("Please enter a message.");
   if (input.message.length > 4000) throw new TypeError("Please enter a message (up to 4000 characters).");
-  if (input.email && (input.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email))) throw new TypeError("Please enter a valid email address.");
-  if (input.phone && !/^\+?[0-9().\-\s]{5,30}$/.test(input.phone)) throw new TypeError("Please enter a valid phone number.");
+  if (input.email && (input.email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(input.email))) throw new TypeError("Please enter a valid email address.");
+  if (input.phone) {
+    const phoneDigits = input.phone.replace(/\\D/g, "");
+    if (!/^\\+?[0-9().\\-\\s]+$/.test(input.phone) || phoneDigits.length < 5 || phoneDigits.length > 15) {
+      throw new TypeError("Please enter a valid phone number.");
+    }
+  }
   return input;
 }
