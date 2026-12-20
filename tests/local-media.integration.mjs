@@ -1,0 +1,223 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { createClient } from "@supabase/supabase-js";
+
+const png = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=",
+  "base64",
+);
+
+function signedTokenExpiry(url) {
+  const token = new URL(url).searchParams.get("token");
+  assert.ok(token, "Storage signed URL must carry a signed token");
+  const payload = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8"));
+  assert.ok(Number.isSafeInteger(payload.exp), "Signed storage token must contain an expiry");
+  return payload.exp;
+}
+
+async function upload(appUrl, cookie, siteId, altText, bytes = png) {
+  const form = new FormData();
+  form.append("file", new Blob([bytes], { type: "image/png" }), "pixel.png");
+  form.append("altText", altText);
+  return fetch(`${appUrl}/api/sites/${siteId}/assets`, {
+    method: "POST",
+    headers: { cookie, origin: appUrl },
+    body: form,
+  });
+}
+
+export async function runLocalMediaIntegration({
+  appUrl,
+  supabaseUrl,
+  publishableKey,
+  serviceRoleKey,
+  cookie,
+  verifiedClient,
+  admin,
+  siteId,
+  foreignSiteId,
+  foreignUserId,
+}) {
+  assert.ok(supabaseUrl.startsWith("http://127.0.0.1:"), "Media integration tests must target loopback Supabase only");
+  assert.equal(new URL(appUrl).hostname, "localhost", "Media integration app origin must remain local");
+  assert.ok(publishableKey.startsWith("sb_publishable_"), "Expected local Supabase publishable key");
+  assert.ok(serviceRoleKey, "Expected ephemeral local service role key");
+
+  const assets = [];
+  let foreignAssetId;
+  let foreignObjectPath;
+  let originalBucketLimit;
+  const bucket = admin.from("storage.buckets");
+  const bucketResult = await bucket.select("file_size_limit").eq("id", "site-media").single();
+  assert.ifError(bucketResult.error);
+  originalBucketLimit = bucketResult.data.file_size_limit;
+
+  try {
+    const crossOrigin = await upload(appUrl, cookie, siteId, "cross-origin-media", png);
+    // The origin check runs before authentication or body processing.
+    assert.equal(crossOrigin.status, 403, "Cross-origin media uploads must be rejected");
+
+    const firstResponse = await upload(appUrl, cookie, siteId, "First site image");
+    assert.equal(firstResponse.status, 201, "Authenticated owner should upload an image");
+    const firstPayload = await firstResponse.json();
+    assert.ok(firstPayload.asset?.id && firstPayload.asset?.signedUrl && firstPayload.asset?.objectPath);
+    assets.push(firstPayload.asset);
+    assert.equal(firstPayload.asset.altText, "First site image");
+    assert.equal(firstPayload.asset.mimeType, "image/png");
+    assert.equal(firstPayload.asset.byteSize, png.byteLength);
+
+    const listingResponse = await fetch(`${appUrl}/api/sites/${siteId}/assets`, {
+      headers: { cookie },
+    });
+    assert.equal(listingResponse.status, 200, "Owner should list their site media");
+    const listing = await listingResponse.json();
+    const listedFirst = listing.assets.find((asset) => asset.id === firstPayload.asset.id);
+    assert.ok(listedFirst?.signedUrl, "Listing should resolve a private signed preview URL");
+    assert.equal(Object.hasOwn(listedFirst, "object_path"), false, "Listing must not expose internal object paths");
+
+    const now = Math.floor(Date.now() / 1000);
+    const apiExpiry = signedTokenExpiry(listedFirst.signedUrl);
+    assert.ok(apiExpiry >= now + 540 && apiExpiry <= now + 660,
+      "API preview URL should expire after approximately ten minutes");
+    const imageResponse = await fetch(listedFirst.signedUrl);
+    assert.equal(imageResponse.status, 200, "Authorized signed URL should serve private image bytes");
+    assert.deepEqual(Buffer.from(await imageResponse.arrayBuffer()), png);
+
+    const shortLived = await verifiedClient.storage.from("site-media").createSignedUrl(firstPayload.asset.objectPath, 1);
+    assert.ifError(shortLived.error);
+    assert.ok(shortLived.data?.signedUrl);
+    await new Promise((resolve) => setTimeout(resolve, 1800));
+    const expiredResponse = await fetch(shortLived.data.signedUrl);
+    assert.ok(!expiredResponse.ok, "Expired private storage signed URL must no longer grant access");
+
+    const foreignSiteResponse = await fetch(`${appUrl}/api/sites/${foreignSiteId}/assets`, { headers: { cookie } });
+    assert.equal(foreignSiteResponse.status, 404, "A user must not list another owner's media library");
+
+    const foreignAsset = randomUUID();
+    foreignAssetId = foreignAsset;
+    foreignObjectPath = `${foreignSiteId}/${foreignAsset}/image.png`;
+    const foreignMetadata = await admin.from("site_assets").insert({
+      id: foreignAsset,
+      site_id: foreignSiteId,
+      owner_id: foreignUserId,
+      bucket_id: "site-media",
+      object_path: foreignObjectPath,
+      mime_type: "image/png",
+      byte_size: png.byteLength,
+      alt_text: "Foreign owner image",
+    });
+    assert.ifError(foreignMetadata.error);
+    const foreignUpload = await admin.storage.from("site-media").upload(foreignObjectPath, png, {
+      contentType: "image/png",
+      upsert: false,
+    });
+    assert.ifError(foreignUpload.error);
+
+    const foreignAssetUrl = await fetch(`${appUrl}/api/sites/${foreignSiteId}/assets/${foreignAsset}/`, { headers: { cookie } });
+    assert.equal(foreignAssetUrl.status, 404, "A user must not resolve another owner's signed image URL");
+    const foreignMetadataRead = await verifiedClient.from("site_assets").select("id").eq("id", foreignAsset);
+    assert.ifError(foreignMetadataRead.error);
+    assert.equal(foreignMetadataRead.data.length, 0, "RLS must hide another site's asset metadata");
+    const foreignObjectRead = await verifiedClient.storage.from("site-media").download(foreignObjectPath);
+    assert.ok(foreignObjectRead.error || !foreignObjectRead.data,
+      "Storage RLS must prevent downloading another owner's private object");
+
+    const currentSite = await verifiedClient.from("sites").select("revision, draft_content").eq("id", siteId).single();
+    assert.ifError(currentSite.error);
+    const draft = structuredClone(currentSite.data.draft_content ?? JSON.parse(readFileSync(
+      new URL("../src/features/templates/packages/bio-studio/v1/default-document.json", import.meta.url), "utf8"
+    )));
+    const products = draft.sections.find((section) => section.type === "products");
+    assert.ok(products?.props?.items?.[0], "BioStudio integration draft must include a product image field");
+    products.props.items[0].assetId = firstPayload.asset.id;
+    products.props.items[0].altText = "First image alt text";
+    const validSave = await fetch(`${appUrl}/api/sites/${siteId}/draft`, {
+      method: "PUT",
+      headers: { cookie, origin: appUrl, "content-type": "application/json" },
+      body: JSON.stringify({ expectedRevision: Number(currentSite.data.revision), document: draft }),
+    });
+    assert.equal(validSave.status, 200, "Draft API should persist an asset belonging to the same site");
+    const validSavePayload = await validSave.json();
+
+    const invalidDraft = structuredClone(draft);
+    invalidDraft.sections.find((section) => section.type === "products").props.items[1].assetId = foreignAsset;
+    const invalidSave = await fetch(`${appUrl}/api/sites/${siteId}/draft`, {
+      method: "PUT",
+      headers: { cookie, origin: appUrl, "content-type": "application/json" },
+      body: JSON.stringify({ expectedRevision: validSavePayload.revision, document: invalidDraft }),
+    });
+    assert.equal(invalidSave.status, 422, "Draft API must reject an asset belonging to another site");
+    const afterInvalidSave = await verifiedClient.from("sites").select("revision, draft_content").eq("id", siteId).single();
+    assert.ifError(afterInvalidSave.error);
+    assert.equal(Number(afterInvalidSave.data.revision), validSavePayload.revision,
+      "Rejected foreign asset reference must not advance the saved draft revision");
+
+    const secondResponse = await upload(appUrl, cookie, siteId, "Replacement image");
+    assert.equal(secondResponse.status, 201, "Owner should upload a replacement image");
+    const secondPayload = await secondResponse.json();
+    assert.ok(secondPayload.asset?.id && secondPayload.asset?.signedUrl);
+    assets.push(secondPayload.asset);
+
+    const replacementDraft = structuredClone(draft);
+    replacementDraft.sections.find((section) => section.type === "products").props.items[0].assetId = secondPayload.asset.id;
+    replacementDraft.sections.find((section) => section.type === "products").props.items[0].altText = "Replacement image alt text";
+    const replacementSave = await fetch(`${appUrl}/api/sites/${siteId}/draft`, {
+      method: "PUT",
+      headers: { cookie, origin: appUrl, "content-type": "application/json" },
+      body: JSON.stringify({ expectedRevision: validSavePayload.revision, document: replacementDraft }),
+    });
+    assert.equal(replacementSave.status, 200, "Draft should accept a same-site replacement image");
+    const replacementResult = await replacementSave.json();
+    const persistedReplacement = await verifiedClient.from("sites").select("draft_content")
+      .eq("id", siteId).single();
+    assert.ifError(persistedReplacement.error);
+    assert.equal(persistedReplacement.data.draft_content.sections.find((section) => section.type === "products").props.items[0].assetId,
+      secondPayload.asset.id, "Replacement image reference must persist");
+
+    const deleteOld = await fetch(`${appUrl}/api/sites/${siteId}/assets/${firstPayload.asset.id}`, {
+      method: "DELETE", headers: { cookie, origin: appUrl },
+    });
+    assert.equal(deleteOld.status, 200, "Replaced, unused image should be deletable");
+    const deleteCurrent = await fetch(`${appUrl}/api/sites/${siteId}/assets/${secondPayload.asset.id}`, {
+      method: "DELETE", headers: { cookie, origin: appUrl },
+    });
+    assert.equal(deleteCurrent.status, 409, "An image still referenced by the saved draft must not be deleted");
+
+    const beforeFailure = await admin.storage.from("site-media").list(siteId);
+    assert.ifError(beforeFailure.error);
+    const beforeNames = new Set((beforeFailure.data ?? []).map((item) => item.name));
+    const bucketLimit = await bucket.update({ file_size_limit: 1 }).eq("id", "site-media");
+    assert.ifError(bucketLimit.error);
+    const failedUpload = await upload(appUrl, cookie, siteId, "forced-local-storage-limit-failure");
+    assert.equal(failedUpload.status, 502, "Storage-level upload failure should be surfaced by the media API");
+    const failedMetadata = await admin.from("site_assets").select("id")
+      .eq("site_id", siteId).eq("alt_text", "forced-local-storage-limit-failure");
+    assert.ifError(failedMetadata.error);
+    assert.equal(failedMetadata.data.length, 0, "Failed storage upload must clean up its pending metadata");
+    const afterFailure = await admin.storage.from("site-media").list(siteId);
+    assert.ifError(afterFailure.error);
+    assert.deepEqual((afterFailure.data ?? []).map((item) => item.name).sort(), [...beforeNames].sort(),
+      "Failed storage upload must not leave an orphaned object");
+
+    const unauthenticated = await fetch(`${appUrl}/api/sites/${siteId}/assets`);
+    assert.equal(unauthenticated.status, 401, "Unauthenticated media library access must be rejected");
+
+    console.log("PASS: authenticated private media upload, listing, signed preview and signed URL expiry");
+    console.log("PASS: site and storage RLS isolation blocks foreign-owner media access");
+    console.log("PASS: draft persistence accepts same-site assets and rejects foreign-site references");
+    console.log("PASS: image replacement persists the new reference and protects the active asset from deletion");
+    console.log("PASS: local Storage size-limit failure cleans pending metadata and leaves no orphan object");
+    console.log("PASS: unauthenticated media listing is rejected");
+    return { replacementRevision: replacementResult.revision };
+  } finally {
+    // Restore the disposable local bucket even when an assertion fails.
+    await bucket.update({ file_size_limit: originalBucketLimit }).eq("id", "site-media");
+    for (const asset of assets) {
+      await admin.storage.from("site-media").remove([asset.objectPath]);
+      await admin.from("site_assets").delete().eq("id", asset.id);
+    }
+    if (foreignObjectPath) await admin.storage.from("site-media").remove([foreignObjectPath]);
+    if (foreignAssetId) await admin.from("site_assets").delete().eq("id", foreignAssetId);
+  }
+}
