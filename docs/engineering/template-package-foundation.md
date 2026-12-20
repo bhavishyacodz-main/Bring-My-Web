@@ -45,24 +45,37 @@ The original BioStudio and SkillBridge Education renderer JSX, package CSS, desi
 - Preview rendering uses the immutable bundled default document and in-memory catalogue sample content only; no draft, site row, media upload or publication action is performed.
 - Workflow 50481292193 passed route-level TypeScript/build verification and mounted Chromium acceptance on exact commit 20362c71b2f0583d51901d1c418da7bb9fdbd87e. The browser suite mounted the internal catalogue and both package previews, exercised the shared editor mode controls, Advanced section layers and mobile preview, confirmed no draft-save control or site mutation requests, and verified unknown IDs fail closed. A separate production-mode check confirmed both development-only routes return 404.
 
-## Publication gate
+## Publication and creation gate
 
-The upstream register lists BioStudio and SkillBridge Education as the two active launch templates. Their migrated renderers, accessible internal preview pages, mounted browser acceptance, customer-facing catalogue, responsive previews and explicit product selection flow are complete. Both packages are approved for the first customer release. Their application manifests are `published`, and migration `20261220210000_publish_initial_customer_templates.sql` seeds the exact immutable validation schemas and starter documents into the privileged PostgreSQL registries before publishing both rows. The customer catalogue exposes only safe manifest metadata; PostgreSQL remains authoritative for creation eligibility and starter snapshots. Rollout order is database migration first, then application deployment; verify both registry rows and authenticated creation against the exact versions before directing customer traffic. This change set has not applied the migration to hosted Supabase or deployed the application.
+BioStudio and SkillBridge Education are the two approved launch packages. Their application manifests are `published`. Migration `20261220210000_publish_initial_customer_templates.sql` seeds the exact immutable validation schemas and starter documents into the privileged PostgreSQL registries, then publishes both database rows. The customer catalogue exposes only safe manifest metadata; PostgreSQL remains authoritative for creation eligibility and initial snapshots.
+
+The package foundation itself supplies trusted definitions, schemas, defaults and renderers. The wider site-creation flow is implemented separately: an explicit authenticated customer action posts to `/api/sites`, the server validates the selected application package and expected versions, and the database RPC inserts a draft using its authoritative registry snapshot. Catalogue browsing and preview remain read-only.
+
+Rollout order is database migration first, then application deployment. Verify both registry rows and authenticated creation against exact versions before directing customer traffic. This repository change set has not applied the migration to hosted Supabase or deployed the application.
 
 ## Verification status
 
-A direct schema/default-document compatibility check was run against both original package files: BioStudio (8 document sections / 8 schema section definitions) and SkillBridge Education (14 document sections / 15 schema section definitions) both passed, with no validation issues. The extra SkillBridge schema section is optional.
+### Historical renderer acceptance
 
-CI workflow `50407273840` passed its initial verify job and later completed its disposable local-auth job successfully. Subsequent CI exposed a missing `sourceStatus` field and renderer-wrapper callback typing issues; both were corrected. Workflow `50409150950` passed TypeScript, lint, all 28 tests across four files, dependency audit and production build, but its local-auth job encountered a transient Docker image rate limit during stack startup. The later full workflow `50409337416` passed both jobs: TypeScript, lint, 28 tests, zero dependency vulnerabilities, production build, and the complete disposable local Supabase/Auth integration. Earlier full workflows `50408572292` and `50408680752` also passed both jobs.
+The following records are historical results, not verification of the current publication-hardening commit:
 
-### Latest exact-tip browser acceptance — 2026-12-19
+- Workflow `50481292193` completed on commit `20362c71b2f0583d51901d1c418da7bb9fdbd87e` on 2026-12-19. It covered the development-only renderer catalogue/previews, editor mode controls, Advanced layers, mobile preview, no preview-triggered site writes and production-mode 404 behavior.
+- Earlier workflow records `50407273840`, `50409150950`, `50409337416`, `50408572292` and `50408680752` describe prior implementation stages. Their results do not prove the current customer publication, API integration or current-tip workflow changes.
 
-Workflow 50481292193 completed successfully on rebuild/clean-slate at 20362c71b2f0583d51901d1c418da7bb9fdbd87e: Verify job 155763711316 and Local Auth job 155763711590 both succeeded. Verify passed TypeScript, ESLint (0 errors / 11 warnings), 10 Vitest files / 66 tests, npm audit (0 vulnerabilities) and the production build; lockfile refresh was a no-op. Local Auth started disposable local Supabase, built and started the production-mode app, passed the existing real GoTrue/PKCE/draft/editor suite, and then mounted the development-only preview server on a separate build directory in Chromium. Both template previews rendered in the shared editor with all four mode controls, Advanced layers and mobile preview. The tests confirmed unpublished status, no Save draft control, no site-write requests, unknown-ID 404 behavior, production-mode route 404 behavior, no browser page errors, and clean exit of the isolated preview server. Cleanup stopped disposable Supabase (Stopped supabase local development setup.), stopped the recorded Next.js process and runner cleanup terminated the remaining next-server process.
+### Current publication-hardening coverage
+
+The repository now contains:
+- Unit coverage for both published packages, safe catalogue metadata and the application creation service.
+- `npm run test:postgres`, which runs the template/schema/RPC PGlite contract harness plus the separate site-media PGlite harness.
+- A real disposable local Supabase/Auth integration that verifies both database publication rows and both immutable schema rows, submits same-origin authenticated `POST /api/sites` requests for both packages, and checks owner, exact versions, revision and complete initial starter snapshots.
+- A verification workflow step that invokes `npm run test:postgres`, plus the existing disposable local Supabase job that runs `npm run test:local-auth`.
+
+These additions are test wiring and coverage, not test results. The current publication-hardening changes have not been executed in this review; no GitHub Actions workflow has been started. The PGlite template contract harness applies the relevant site/template migration subset; the site-media migration is covered by its own isolated PGlite harness rather than being applied in that template-contract database.
 
 ## Explicit exclusions
 
 - No AI Assist UI, provider, model dependency, prompt or AI workflow.
-- The release migration only seeds the two approved template/schema registry records; it does not create customer sites or mutate existing drafts. It must be applied through the normal reviewed migration process in each intended environment.
+- The release migration seeds the two approved template/schema registry records; it does not itself create customer sites or mutate existing drafts. Customer creation is handled by the separate authenticated site-creation API and database RPC. Apply the migration only through the normal reviewed process in each explicitly approved environment.
 - No legacy repository changes, Production `main`, hosted Supabase, secrets, deployments, payments or customer data changes.
 
 
@@ -71,6 +84,6 @@ Workflow 50481292193 completed successfully on rebuild/clean-slate at 20362c71b2
 The customer routes are deliberately publication-gated:
 - `/templates` reads only `listPublishedTemplates()` through a server-only catalogue service. Search and category filters operate on the safe public manifest projection; source provenance, schema internals and starter document snapshots are not exposed in card metadata.
 - `/templates/[templateSlug]` resolves only a currently published package. Unknown and unpublished slugs return 404. Its responsive preview is renderer-backed and read-only; the page presents site creation as a separate, explicit authenticated action, not as a side effect of previewing.
-- The authenticated workspace links to the catalogue, but catalogue browsing itself is read-only and does not create a site row. The existing template-first creation flow and immutable versioned draft snapshot services are unchanged.
+- The authenticated workspace links to the catalogue. Browsing and preview remain read-only; only the explicit authenticated create action creates a site row. The API and database RPC preserve the exact template/schema versions and initial starter snapshot.
 - BioStudio and SkillBridge Education are the two published launch packages. Their customer preview routes are renderer-backed and read-only; only the explicit authenticated create action can create a draft.
 - Unit and mounted Chromium acceptance cover publication filtering, safe metadata projection, search/category behavior, published customer preview rendering, and the absence of site mutation requests during browsing. AI remains excluded.
