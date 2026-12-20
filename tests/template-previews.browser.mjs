@@ -4,8 +4,8 @@ import { chromium } from "@playwright/test";
 
 const appUrl = "http://127.0.0.1:3001";
 const packages = [
-  { slug: "bio-studio", heading: "BioStudio — Instagram Storefront", root: ".bio-studio", sample: "The Bloom Store" },
-  { slug: "skillbridge-education", heading: "SkillBridge — Education & Coaching", root: ".skillbridge-template", sample: "Bright Future Academy" },
+  { slug: "bio-studio", heading: "BioStudio — Instagram Storefront", root: ".bio-studio", sample: "Your Little Shop" },
+  { slug: "skillbridge-education", heading: "SkillBridge — Education & Coaching", root: ".skillbridge-template", sample: "SkillBridge Academy" },
 ];
 
 function delay(ms) {

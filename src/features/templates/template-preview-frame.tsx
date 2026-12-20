@@ -35,7 +35,7 @@ export default function TemplatePreviewFrame({
       <div className="customer-template-preview-viewport">
         <div className={compact ? "customer-template-preview-document customer-template-preview-document--compact" : "customer-template-preview-document"}
           style={{ width: compact ? "1200px" : viewport === "desktop" ? "100%" : width + "px", maxWidth: compact ? "none" : "100%" }}>
-          <TemplatePreviewRenderer templateId={templateId} document={document} />
+          <TemplatePreviewRenderer templateId={templateId} document={document} cataloguePreview />
         </div>
       </div>
     </section>

@@ -61,9 +61,46 @@ describe("migrated launch template renderers", () => {
       <TemplatePreviewRenderer templateId={template.manifest.id} document={template.defaultDocument} />
     );
     expect(html).toContain('class="bio-studio"');
-    expect(html).toContain("The Bloom Store");
+    expect(html).toContain("Your Little Shop");
     expect(html).toContain("bio-card");
     expect(html).toContain("WhatsApp not configured");
+  });
+
+  it("shows actual draft copy in editor previews while keeping curated copy in catalogue previews", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const document = structuredClone(template.defaultDocument);
+    const header = document.sections.find((section) => section.type === "header")!;
+    const hero = document.sections.find((section) => section.type === "hero")!;
+    header.props.brandName = "My Customer Business";
+    hero.props.headline = "Our real customer headline";
+
+    const editorHtml = renderToStaticMarkup(
+      <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
+    );
+    expect(editorHtml).toContain("My Customer Business");
+    expect(editorHtml).toContain("Our real customer headline");
+    expect(editorHtml).not.toContain("The Bloom Store");
+    expect(editorHtml).not.toContain("Small treasures. Everyday joy.");
+
+    const catalogueHtml = renderToStaticMarkup(
+      <TemplatePreviewRenderer templateId={template.manifest.id} document={document} cataloguePreview />
+    );
+    expect(catalogueHtml).toContain("The Bloom Store");
+    expect(catalogueHtml).toContain("Small treasures. Everyday joy.");
+  });
+
+  it("uses supplied private asset URLs for customer-owned image fields without replacing them with samples", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const document = structuredClone(template.defaultDocument);
+    const products = document.sections.find((section) => section.type === "products")!;
+    const items = products.props.items as Array<Record<string, unknown>>;
+    items[0].assetId = "customer-private-asset";
+    const signedUrl = "https://storage.example.test/object/sign/private-image?token=example";
+    const html = renderToStaticMarkup(
+      <TemplatePreviewRenderer templateId={template.manifest.id} document={document} assetUrls={{ "customer-private-asset": signedUrl }} />
+    );
+    expect(html).toContain(signedUrl);
+    expect(html).toContain('data-av-path="props.items.@product_01.assetId"');
   });
 
   it("renders safe email and telephone links in BioStudio", () => {
@@ -118,7 +155,7 @@ describe("migrated launch template renderers", () => {
       <TemplatePreviewRenderer templateId={template.manifest.id} document={template.defaultDocument} />
     );
     expect(html).toContain('class="skillbridge-template"');
-    expect(html).toContain("Bright Future Academy");
+    expect(html).toContain("SkillBridge Academy");
     expect(html).toContain("dimw-hero");
     expect(html).toContain("dimw-enquiry");
     expect(html).toContain("dimw-pricing");

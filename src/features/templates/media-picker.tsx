@@ -13,7 +13,7 @@ type Props = {
   label: string;
   assetId: string;
   altText: string;
-  onChange: (assetId: string, altText: string) => void;
+  onChange: (assetId: string, altText: string, signedUrl?: string | null) => void;
 };
 
 export default function MediaPicker({ siteId, label, assetId, altText, onChange }: Props) {
@@ -104,7 +104,7 @@ export default function MediaPicker({ siteId, label, assetId, altText, onChange 
       const result = await response.json() as { asset?: { id: string; altText: string; signedUrl: string | null }; error?: string };
       if (!uploadRequests.isCurrent(requestId)) return;
       if (!response.ok || !result.asset) throw new Error(result.error ?? "The image could not be uploaded.");
-      onChange(result.asset.id, result.asset.altText);
+      onChange(result.asset.id, result.asset.altText, result.asset.signedUrl);
       setNotice("Image uploaded and selected.");
       await loadAssets();
     } catch (cause) {
@@ -122,7 +122,7 @@ export default function MediaPicker({ siteId, label, assetId, altText, onChange 
     <div className="bmw-media-field-preview">
       {assetId ? <span className="bmw-media-field-id" title={assetId}>Selected image · {assetId.slice(0, 8)}</span> : <span className="bmw-media-field-empty">No image selected</span>}
       <button ref={triggerRef} type="button" className="bmw-media-open" aria-label={"Choose image for " + label} onClick={openPicker}>Choose image</button>
-      {assetId ? <button type="button" className="bmw-media-remove" aria-label={"Remove selected image for " + label} onClick={() => onChange("", altText)}>Remove image</button> : null}
+      {assetId ? <button type="button" className="bmw-media-remove" aria-label={"Remove selected image for " + label} onClick={() => onChange("", altText, null)}>Remove image</button> : null}
     </div>
     <label className="bmw-editor-field bmw-media-alt-field">
       <span>Image alt text</span>
@@ -149,7 +149,7 @@ export default function MediaPicker({ siteId, label, assetId, altText, onChange 
               {asset.signedUrl ? <img src={asset.signedUrl} alt={asset.alt_text || "Uploaded site image"} loading="lazy" /> : <div className="bmw-media-unavailable">Preview unavailable</div>}
               <div className="bmw-media-card-copy"><strong>{asset.alt_text || "Untitled image"}</strong><small>{Math.ceil(asset.byte_size / 1024)} KB</small></div>
               <div className="bmw-media-card-actions">
-                <button type="button" onClick={() => { onChange(asset.id, asset.alt_text || altText); closePicker(); }}> {asset.id === assetId ? "Selected" : "Select"} </button>
+                <button type="button" onClick={() => { onChange(asset.id, asset.alt_text || altText, asset.signedUrl); closePicker(); }}> {asset.id === assetId ? "Selected" : "Select"} </button>
               </div>
             </article>)}
           </div>

@@ -76,6 +76,47 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const [recoveryChecked, setRecoveryChecked] = useState(false);
   const [recoveryState, setRecoveryState] = useState<"none" | "available" | "stale">("none");
   const [recoveryRecord, setRecoveryRecord] = useState<DraftRecoveryRecord | null>(null);
+  const [assetUrls, setAssetUrls] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!siteId) {
+      setAssetUrls({});
+      return;
+    }
+    let active = true;
+    let controller: AbortController | null = null;
+    const loadSiteAssets = async () => {
+      controller?.abort();
+      const request = new AbortController();
+      controller = request;
+      try {
+        const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets", {
+          cache: "no-store",
+          signal: request.signal,
+        });
+        const result = await response.json() as { assets?: Array<{ id: string; signedUrl: string | null }> };
+        if (!response.ok || !Array.isArray(result.assets)) return;
+        const urls = Object.fromEntries(result.assets
+          .filter((asset) => typeof asset.id === "string" && typeof asset.signedUrl === "string" && asset.signedUrl.length > 0)
+          .map((asset) => [asset.id, asset.signedUrl as string]));
+        if (active) setAssetUrls(urls);
+      } catch {
+        // Keep the last working previews if the private media request is temporarily unavailable.
+      }
+    };
+    void loadSiteAssets();
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void loadSiteAssets();
+    };
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      active = false;
+      controller?.abort();
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [siteId]);
 
   const validation = useMemo(() => template ? validateTemplateDocument(document, template) : { valid: false, issues: [{ path: "$", message: "Template not found" }] }, [document, template]);
   const selectedSection = document.sections.find((section) => section.id === selectedSectionId) ?? document.sections[0];
@@ -240,10 +281,11 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
     if (parsed !== currentValue) apply(parsed);
   };
 
-  const updateMediaField = (assetPath: string, altPath: string, assetId: string, altText: string) => {
+  const updateMediaField = (assetPath: string, altPath: string, assetId: string, altText: string, signedUrl?: string | null) => {
     if (!selectedSection) return;
     const sectionIndex = document.sections.findIndex((section) => section.id === selectedSection.id);
     const base = "sections." + sectionIndex + ".";
+    if (assetId && signedUrl) setAssetUrls((current) => ({ ...current, [assetId]: signedUrl }));
     commit(writePath(writePath(document, base + assetPath, assetId), base + altPath, altText), assetId ? "Image selected for this site" : "Image removed from this field");
   };
 
@@ -462,7 +504,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
           <div className="bmw-editor-canvas-scroll">
             <div className={"bmw-editor-canvas bmw-editor-canvas--" + viewport} data-selected-section={selectedSection?.id ?? ""} style={{ width: viewportWidth }} tabIndex={0} role="region" aria-label="Visual editor canvas" onClick={selectFromCanvas}>
               <style>{selectedOutline}</style>
-              <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
+              <TemplatePreviewRenderer templateId={template.manifest.id} document={document} assetUrls={assetUrls} />
             </div>
           </div>
         </section>
@@ -493,7 +535,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
               if (/AssetId$/i.test(key)) {
                 const altKey = altTextKeyForAsset(key);
                 return <MediaPicker key={key} siteId={siteId} label={labelFor(key)} assetId={String(value)} altText={String(selectedSection.props[altKey] ?? "")}
-                  onChange={(assetId, altText) => updateMediaField(path, "props." + altKey, assetId, altText)} />;
+                  onChange={(assetId, altText, signedUrl) => updateMediaField(path, "props." + altKey, assetId, altText, signedUrl)} />;
               }
               return <label className="bmw-editor-field" key={key} htmlFor={fieldId}>
                 <span>{labelFor(key)}</span>
@@ -540,7 +582,8 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
                       if (!isEditablePrimitive(value)) return null;
                       if (/assetId$/i.test(fieldKey)) {
                         return <MediaPicker key={fieldKey} siteId={siteId} label={labelFor(title) + " image"} assetId={String(value)} altText={String(record.altText ?? "")}
-                          onChange={(assetId, altText) => {
+                          onChange={(assetId, altText, signedUrl) => {
+                            if (assetId && signedUrl) setAssetUrls((current) => ({ ...current, [assetId]: signedUrl }));
                             const sectionIndex = document.sections.findIndex((section) => section.id === selectedSection.id);
                             const base = "sections." + sectionIndex + ".props." + collectionKey + ".@" + itemId + ".";
                             const next = writePath(writePath(document, base + fieldKey, assetId), base + "altText", altText);
@@ -569,7 +612,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
               </section>;
             })}
           </> : <p>Select a section to begin.</p>}
-          {selectedSection ? <ReadyMadeSectionPicker key={selectedSection.id} templateId={template.manifest.id} document={document} sectionId={selectedSection.id} onApply={(next, message) => commit(next, message)} /> : null}
+          {selectedSection ? <ReadyMadeSectionPicker key={selectedSection.id} templateId={template.manifest.id} document={document} assetUrls={assetUrls} sectionId={selectedSection.id} onApply={(next, message) => commit(next, message)} /> : null}
           {selectedSection?.type === "enquiry_form" ? <p className="bmw-editor-help">Name and message remain required fields for a usable admission enquiry. You can choose whether email and phone are shown; at least one contact method must stay enabled.</p> : null}
           <p className="bmw-editor-inspector-note">Easy Editor changes are schema-validated; saved drafts use versioned snapshots and reject stale revisions. Publishing is not enabled.</p>
         </aside>

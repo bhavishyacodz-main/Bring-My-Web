@@ -8,11 +8,12 @@ import TemplatePreviewRenderer from "./template-renderers";
 interface Props {
   templateId: string;
   document: SiteDocument;
+  assetUrls?: Record<string, string>;
   sectionId: string;
   onApply: (next: SiteDocument, message: string) => void;
 }
 
-export default function ReadyMadeSectionPicker({ templateId, document, sectionId, onApply }: Props) {
+export default function ReadyMadeSectionPicker({ templateId, document, assetUrls = {}, sectionId, onApply }: Props) {
   const section = document.sections.find((item) => item.id === sectionId);
   const group = section ? getReadyMadeSectionGroup(templateId, section.type) : undefined;
   const [selectedVariant, setSelectedVariant] = useState("");
@@ -62,7 +63,7 @@ export default function ReadyMadeSectionPicker({ templateId, document, sectionId
       {previewVariant && previewDocument ? <div className="bmw-editor-section-preview" aria-label={"Preview of " + previewVariant}>
         <p><strong>Previewing:</strong> {group.variants.find((variant) => variant.id === previewVariant)?.label}</p>
         <div className="bmw-editor-section-preview-canvas">
-          <TemplatePreviewRenderer templateId={templateId} document={previewDocument} />
+          <TemplatePreviewRenderer templateId={templateId} document={previewDocument} assetUrls={assetUrls} />
         </div>
       </div> : null}
       <p className="bmw-editor-help">Preview does not change your website. Apply adds one validated editor change to undo history; saving remains a separate action.</p>

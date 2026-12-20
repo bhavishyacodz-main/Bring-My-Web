@@ -3,12 +3,13 @@
 import BioStudioTemplate from "./packages/bio-studio/v1/Template.jsx";
 import SkillBridgeEducationTemplate from "./packages/skillbridge-education/v1/Template.jsx";
 import type { JsonValue, SiteDocument } from "./template-types";
-import { buildCatalogueSamplePreview } from "./sample-preview.js";
+import { buildCatalogueSamplePreview, buildSamplePreview } from "./sample-preview.js";
 
 export interface TemplatePreviewRendererProps {
   templateId: string;
   document: SiteDocument;
   assetUrls?: Record<string, string>;
+  cataloguePreview?: boolean;
 }
 
 type JsonRecord = Record<string, JsonValue>;
@@ -87,10 +88,12 @@ function legacyEditorLayoutCss(document: SiteDocument): string {
   return rules.join(" ");
 }
 
-export default function TemplatePreviewRenderer({ templateId, document, assetUrls = {} }: TemplatePreviewRendererProps) {
+export default function TemplatePreviewRenderer({ templateId, document, assetUrls = {}, cataloguePreview = false }: TemplatePreviewRendererProps) {
   const packageId = templateId === "bio-studio" ? "tpl_biostudio_v1" : templateId === "skillbridge-education" ? "tpl_skillbridge_education_v1" : templateId;
   const effectiveDocument = applyLegacyEditorVisibility(document);
-  const sample = buildCatalogueSamplePreview(packageId, effectiveDocument, assetUrls, true);
+  const sample = cataloguePreview
+    ? buildCatalogueSamplePreview(packageId, effectiveDocument, assetUrls, true)
+    : buildSamplePreview(packageId, effectiveDocument, assetUrls, true);
   const legacyLayoutCss = legacyEditorLayoutCss(document);
   const styles = legacyLayoutCss ? <style>{legacyLayoutCss}</style> : null;
   switch (templateId) {
