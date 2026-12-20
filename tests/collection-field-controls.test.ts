@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getNumericInputConstraints, resolveEnumOption } from "@/features/templates/collection-field-controls";
+import { getCollectionFieldDefault, getNumericInputConstraints, resolveEnumOption } from "@/features/templates/collection-field-controls";
 
 describe("collection field controls", () => {
   it("preserves enum value types", () => {
@@ -12,6 +12,15 @@ describe("collection field controls", () => {
   it("maps numeric schema bounds and increments to native input constraints", () => {
     expect(getNumericInputConstraints({ type: "number", minimum: 2, maximum: 12, multipleOf: 0.5 })).toEqual({ min: 2, max: 12, step: 0.5 });
     expect(getNumericInputConstraints({ type: "integer", minimum: 0 })).toEqual({ min: 0, max: undefined, step: 1 });
+  });
+
+  it("creates valid initial values for collection enum and constrained numeric fields", () => {
+    expect(getCollectionFieldDefault({ type: "string", enum: ["draft", "published"] })).toBe("draft");
+    expect(getCollectionFieldDefault({ type: "number", minimum: 2.5 })).toBe(2.5);
+    expect(getCollectionFieldDefault({ type: "integer", minimum: 2.2 })).toBe(3);
+    expect(getCollectionFieldDefault({ type: "number", minimum: 0.3, multipleOf: 0.2 })).toBe(0.4);
+    expect(getCollectionFieldDefault({ type: "boolean" })).toBe(false);
+    expect(getCollectionFieldDefault({ type: "string" })).toBe("");
   });
   it("ignores malformed numeric constraints", () => {
     expect(getNumericInputConstraints({ type: "number", minimum: Number.NaN, maximum: Infinity, multipleOf: 0 })).toEqual({ min: undefined, max: undefined, step: undefined });
