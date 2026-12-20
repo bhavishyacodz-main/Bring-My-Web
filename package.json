@@ -15,10 +15,13 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:local-auth": "node tests/local-auth.integration.mjs",
-    "check:all": "npm run typecheck && npm test && npm run lint && npm run test:local-safety && node --check tests/local-auth.integration.mjs && node --check tests/local-test-safety.mjs && node --check tests/local-test-safety.test.mjs && node --check tests/local-media.integration.mjs && node --check tests/template-previews.browser.mjs && npm run test:postgres && npm run build",
+    "check:all": "npm run typecheck && npm test && npm run lint && npm run test:local-safety && npm run test:next-wasm-code-frame-patch && npm run test:next-wasm-code-frame && node --check tests/local-auth.integration.mjs && node --check tests/local-test-safety.mjs && node --check tests/local-test-safety.test.mjs && node --check tests/local-media.integration.mjs && node --check tests/template-previews.browser.mjs && npm run test:postgres && npm run build",
     "test:postgres": "node scripts/test-template-schema-postgres.mjs && node scripts/test-customer-url-postgres.mjs && node scripts/test-site-assets-postgres.mjs",
     "test:local-safety": "node --test tests/local-test-safety.test.mjs",
-    "test:browser": "node tests/template-previews.browser.mjs"
+    "test:browser": "node tests/template-previews.browser.mjs",
+    "postinstall": "node scripts/patch-next-wasm-code-frame.mjs",
+    "test:next-wasm-code-frame-patch": "node --test tests/next-wasm-code-frame-patch.test.mjs",
+    "test:next-wasm-code-frame": "node scripts/test-next-wasm-code-frame-wasm.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
