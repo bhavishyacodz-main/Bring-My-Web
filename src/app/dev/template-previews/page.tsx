@@ -13,7 +13,7 @@ export default function DevelopmentTemplatePreviewIndexPage() {
     <main className="template-dev-shell">
       <header className="template-dev-heading">
         <p className="eyebrow">Development only · read-only</p>
-        <h1>Template previews</h1>
+        <h1>Templates</h1>
         <p>Inspect the migrated launch templates without publishing them or creating a site.</p>
       </header>
       <ul className="template-dev-list">
