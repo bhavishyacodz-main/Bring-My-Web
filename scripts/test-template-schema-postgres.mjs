@@ -731,7 +731,7 @@ try {
 
   process.stdout.write(
     "PostgreSQL template schema contract v1: " + checks +
-    " rejection/acceptance checks passed in PGlite for both templates; direct RPC validation and immutable schema checks passed.\n"
+    " rejection/acceptance checks passed in PGlite for both templates; site creation, draft RPCs, permission boundaries, and immutable schema checks passed.\n"
   );
 } finally {
   await database.close();
