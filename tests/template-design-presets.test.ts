@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getTemplatePackage, validateDocumentForTemplate } from "../src/features/templates/template-registry";
-import { BIO_BUTTONS, SKILL_STYLES, applyBioDesign, applyBioStyle, applySkillPalette, applySkillStyle, currentSkillStyle } from "../src/features/templates/design-presets";
+import { BIO_BUTTONS, SKILL_STYLES, applyBioDesign, applyBioStyle, applySkillPalette, applySkillStyle, currentSkillStyle, resolveBioDesign } from "../src/features/templates/design-presets";
 import type { SiteDocument } from "../src/features/templates/template-types";
 import { getSkillFormFields, skillFormPayload } from "../src/features/templates/packages/skillbridge-education/v1/flow-form.js";
 
@@ -23,6 +23,18 @@ describe("migrated template design presets", () => {
     expect(bioProducts.props.items).toHaveLength(2);
     expect(bioProducts.props.items.every((item: { assetId: string }) => item.assetId === "")).toBe(true);
     expect(bio!.defaultDocument.metadata.templateFamily).toBe("bio-studio");
+    expect(resolveBioDesign(bio!.defaultDocument)).toMatchObject({
+      palette: "rose",
+      header: "compact",
+      products: "grid",
+      font: "editorial",
+      button: "pill",
+      contact: "card",
+      footer: "split",
+    });
+    expect(bioHero.props.heroImageAssetId).toBe("");
+    expect(bioHeader.props.logoAssetId).toBe("");
+
 
     const skillHeader = skill!.defaultDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "header")!;
     const skillHero = skill!.defaultDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "hero")!;
@@ -33,6 +45,19 @@ describe("migrated template design presets", () => {
     expect(skillHero.props.layoutVariant).toBe("split-screen");
     expect(courses.props.layoutVariant).toBe("image-led-grid");
     expect(currentSkillStyle(skill!.defaultDocument)).toBe("academy");
+    const disabledLayoutMismatch = {
+      ...skill!.defaultDocument,
+      sections: skill!.defaultDocument.sections.map((section: SiteDocument["sections"][number]) =>
+        section.enabled === false
+          ? { ...section, props: { ...section.props, layoutVariant: "unselected-layout" } }
+          : section,
+      ),
+    };
+    expect(currentSkillStyle(disabledLayoutMismatch)).toBe("academy");
+    expect(skillHero.props.heroImageAssetId).toBe("");
+    expect(skillHeader.props.logoAssetId).toBe("");
+    expect(skill!.defaultDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "about")!.props.imageAssetId).toBe("");
+
     expect(courses.props.items).toHaveLength(3);
     expect(courses.props.items.every((item: { assetId: string }) => item.assetId === "")).toBe(true);
     expect(skill!.defaultDocument.metadata.templateFamily).toBe("skillbridge-education");
