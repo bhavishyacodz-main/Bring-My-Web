@@ -147,7 +147,7 @@ BEGIN
     SELECT 1
     FROM pg_catalog.jsonb_path_query(v_site.draft_content, '$.**.assetId') AS ref(value)
     WHERE pg_catalog.jsonb_typeof(ref.value) = 'string'
-      AND pg_catalog.btrim(ref.value #>> '{}') = v_asset.id::text
+      AND pg_catalog.lower(pg_catalog.btrim(ref.value #>> '{}')) = v_asset.id::text
   ) THEN
     RAISE EXCEPTION 'Cannot delete an asset referenced by the saved website draft'
       USING ERRCODE = '23514';
