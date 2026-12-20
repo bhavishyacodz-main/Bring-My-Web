@@ -228,7 +228,7 @@ describe("trusted template package registry", () => {
       { ...template.schema.sections[0], propsSchema: null },
     ];
     for (const definition of invalidSectionMetadata) {
-      const malformedTemplate = { ...template, schema: { ...template.schema, sections: [definition] } };
+      const malformedTemplate = { ...template, schema: { ...template.schema, sections: [definition] } } as unknown as typeof template;
       expect(validateTemplateDocument(cloneTemplateDefaultDocument(template), malformedTemplate).valid).toBe(false);
     }
     const duplicateTypes = { ...template, schema: { ...template.schema,
