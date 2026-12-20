@@ -44,6 +44,28 @@ describe("trusted template package registry", () => {
     expect(validateDocumentForTemplate("bio-studio", missing)).toMatchObject({ valid: false });
   });
 
+  it("rejects missing section props even when its schema has no type constraint", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const permissiveSchema = {
+      ...template,
+      schema: {
+        ...template.schema,
+        sections: template.schema.sections.map((section, index) => index === 0
+          ? { ...section, propsSchema: {} }
+          : section),
+      },
+    };
+    const document = cloneTemplateDefaultDocument(template);
+    delete (document.sections[0] as unknown as Record<string, unknown>).props;
+
+    const result = validateTemplateDocument(document, permissiveSchema);
+    expect(result.valid).toBe(false);
+    expect(result.issues).toContainEqual({
+      path: "$.sections[0].props",
+      message: "Section props are required",
+    });
+  });
+
   it("rejects unknown document and section fields", () => {
     const template = getTemplatePackage("bio-studio")!;
     const extraRoot = cloneTemplateDefaultDocument(template) as typeof template.defaultDocument & { executable?: string };
