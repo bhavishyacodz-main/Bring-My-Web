@@ -54,15 +54,27 @@ BEGIN
      OR has_table_privilege('authenticated', 'public.profiles', 'REFERENCES')
      OR has_table_privilege('authenticated', 'public.profiles', 'TRIGGER')
      OR has_table_privilege('authenticated', 'public.sites', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.sites', 'INSERT')
      OR has_table_privilege('authenticated', 'public.sites', 'TRUNCATE')
      OR has_table_privilege('authenticated', 'public.sites', 'REFERENCES')
      OR has_table_privilege('authenticated', 'public.sites', 'TRIGGER')
      OR has_function_privilege('anon', 'public.save_site_draft(uuid,bigint,jsonb,integer)', 'EXECUTE')
-     OR NOT has_function_privilege('authenticated', 'public.save_site_draft(uuid,bigint,jsonb,integer)', 'EXECUTE') THEN
+     OR NOT has_function_privilege('authenticated', 'public.save_site_draft(uuid,bigint,jsonb,integer)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.create_site_draft(text,text,text,text,integer,jsonb)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.create_site_draft(text,text,text,text,integer,jsonb)', 'EXECUTE') THEN
     RAISE EXCEPTION 'Unexpected application table or RPC privileges';
   END IF;
 END;
 $$;
+
+INSERT INTO public.sites (
+  id, user_id, name, slug, template_id, template_version, draft_content
+) VALUES (
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  '10000000-0000-4000-8000-000000000001',
+  'User A site', 'starter', 'starter', '1.0.0',
+  '{"businessName":"User A"}'::jsonb
+);
 
 SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
@@ -110,15 +122,6 @@ BEGIN
 END;
 $$;
 
-INSERT INTO public.sites (
-  id, user_id, name, slug, template_id, template_version, draft_content
-) VALUES (
-  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-  '10000000-0000-4000-8000-000000000001',
-  'User A site', 'starter', 'starter', '1.0.0',
-  '{"businessName":"User A"}'::jsonb
-);
-
 DO $$
 DECLARE
   v_count integer;
@@ -159,6 +162,14 @@ BEGIN
   END IF;
 
   BEGIN
+    INSERT INTO public.sites (user_id, name, slug, template_id, template_version, draft_content)
+    VALUES ('10000000-0000-4000-8000-000000000001', 'Direct insert', 'direct-insert', 'starter', '1.0.0', '{}'::jsonb);
+    RAISE EXCEPTION 'Direct authenticated site insert unexpectedly succeeded';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  BEGIN
     UPDATE public.sites SET revision = 99
     WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
     RAISE EXCEPTION 'Direct authenticated site update unexpectedly succeeded';
@@ -187,8 +198,20 @@ $$;
 
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', true);
 
-INSERT INTO public.sites (user_id, name, slug, template_id)
-VALUES ('20000000-0000-4000-8000-000000000002', 'User B site', 'starter', 'starter');
+DO $
+DECLARE
+  v_count integer;
+BEGIN
+  SELECT count(*) INTO v_count
+FROM public.create_site_draft(
+  'User B site', 'user-b-site', 'starter', '1.0.0', 1,
+  '{"businessName":"User B"}'::jsonb
+);
+IF v_count <> 1 THEN
+  RAISE EXCEPTION 'Authenticated owner should create a site through the creation RPC';
+END IF;
+END;
+$;
 
 DO $$
 DECLARE
