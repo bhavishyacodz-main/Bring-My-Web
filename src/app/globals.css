@@ -570,8 +570,6 @@ h1 {
 }
 .bmw-editor-easy-nav button strong { font-size: .76rem; }
 .bmw-editor-easy-nav button small { color: #98a2b3; font-size: .65rem; line-height: 1.35; white-space: normal; }
-.bmw-editor-easy-section-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
-.bmw-editor-easy-section-tabs button { font-size: .68rem; }
 .bmw-editor-inspector select { width: 100%; }
 
 
