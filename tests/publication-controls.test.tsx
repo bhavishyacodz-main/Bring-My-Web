@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import PublicationControls, { PublicationHistory } from "@/features/templates/publication-controls";
+
+const publications = [
+  {
+    publication_version: 4, source_draft_revision: 9, template_id: "tpl_bio",
+    template_version: "1.0.0", content_schema_version: 1, snapshot_checksum: "a".repeat(32),
+    action: "rollback" as const, based_on_publication_version: 1,
+    created_at: "2026-12-21T00:00:00.000Z",
+  },
+  {
+    publication_version: 3, source_draft_revision: 8, template_id: "tpl_bio",
+    template_version: "1.0.0", content_schema_version: 1, snapshot_checksum: "b".repeat(32),
+    action: "publish" as const, based_on_publication_version: null,
+    created_at: "2026-12-20T00:00:00.000Z",
+  },
+];
+
+describe("publication controls UI contracts", () => {
+  it("keeps publish disabled and explains the unsaved-draft gate", () => {
+    const html = renderToStaticMarkup(
+      <PublicationControls
+        siteId="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        draftRevision={9}
+        hasUnsavedChanges
+        saving={false}
+        documentValid
+      />,
+    );
+    expect(html).toContain("Save your draft before publishing.");
+    expect(html).toContain("Publish saved draft");
+    expect(html).toContain("disabled");
+  });
+
+  it("renders immutable version history and marks the current rollback as current", () => {
+    const html = renderToStaticMarkup(
+      <PublicationHistory
+        publications={publications}
+        currentVersion={4}
+        working={false}
+        onRollback={() => undefined}
+      />,
+    );
+    expect(html).toContain("Version 4");
+    expect(html).toContain("Rollback");
+    expect(html).toContain("Version 3");
+    expect(html).toContain("Published");
+    expect(html).toContain("Current");
+    expect(html).toContain("Restore this version");
+  });
+
+  it("does not offer restore for the current publication", () => {
+    const html = renderToStaticMarkup(
+      <PublicationHistory
+        publications={[publications[0]]}
+        currentVersion={4}
+        working={false}
+        onRollback={() => undefined}
+      />,
+    );
+    expect(html).toContain("Current");
+    expect(html).not.toContain("Restore this version");
+  });
+});

@@ -180,24 +180,44 @@ export default function PublicationControls({
       {readiness?.publicationEnabled ? (
         <div className="bmw-publication-history">
           <h3>Version history</h3>
-          {publications.length ? (
-            <ol>
-              {publications.map((publication) => (
-                <li key={publication.publication_version}>
-                  <div>
-                    <strong>Version {publication.publication_version}</strong>
-                    <span>{publication.action === "rollback" ? "Rollback" : "Published"} · draft revision {publication.source_draft_revision}</span>
-                    <time dateTime={publication.created_at}>{new Date(publication.created_at).toLocaleString()}</time>
-                  </div>
-                  {publication.publication_version === currentVersion ? <span className="bmw-publication-current">Current</span> : (
-                    <button type="button" disabled={working} onClick={() => void rollback(publication.publication_version)}>Restore this version</button>
-                  )}
-                </li>
-              ))}
-            </ol>
-          ) : <p>No publication versions yet.</p>}
+          <PublicationHistory
+            publications={publications}
+            currentVersion={currentVersion}
+            working={working}
+            onRollback={(version) => void rollback(version)}
+          />
         </div>
       ) : null}
     </section>
+  );
+}
+
+export function PublicationHistory({
+  publications,
+  currentVersion,
+  working,
+  onRollback,
+}: {
+  publications: Publication[];
+  currentVersion: number | null;
+  working: boolean;
+  onRollback: (version: number) => void;
+}) {
+  if (!publications.length) return <p>No publication versions yet.</p>;
+  return (
+    <ol>
+      {publications.map((publication) => (
+        <li key={publication.publication_version}>
+          <div>
+            <strong>Version {publication.publication_version}</strong>
+            <span>{publication.action === "rollback" ? "Rollback" : "Published"} · draft revision {publication.source_draft_revision}</span>
+            <time dateTime={publication.created_at}>{new Date(publication.created_at).toLocaleString()}</time>
+          </div>
+          {publication.publication_version === currentVersion ? <span className="bmw-publication-current">Current</span> : (
+            <button type="button" disabled={working} onClick={() => onRollback(publication.publication_version)}>Restore this version</button>
+          )}
+        </li>
+      ))}
+    </ol>
   );
 }

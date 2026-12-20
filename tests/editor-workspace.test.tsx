@@ -75,7 +75,7 @@ describe("Easy Editor workspace", () => {
     expect(preview).not.toContain("Save draft");
     expect(persisted).toContain("Save draft");
     expect(persisted).toContain("Publishing and version history");
-    expect(persisted).toContain("Checking publication readiness");
+    expect(persisted).toContain("Checking publication readiness");\n    expect(persisted).toContain("Publish saved draft");\n    expect(persisted).toContain("disabled");
     expect(preview).not.toContain("Publishing and version history");
   });
 

@@ -16,7 +16,7 @@ const userId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const assetId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const checksum = "a".repeat(32);
 
-function makeClient(options: { rpcData?: unknown; rpcError?: unknown; assetRows?: unknown[] } = {}) {
+function makeClient(options: { rpcData?: unknown; rpcError?: unknown; assetRows?: unknown[]; historyRows?: unknown[] } = {}) {
   const rpc = vi.fn().mockResolvedValue({ data: options.rpcData ?? [{
     site_id: siteId, publication_version: 2, source_draft_revision: 7,
     snapshot_checksum: checksum, created_at: "2026-12-21T00:00:00.000Z",
@@ -28,7 +28,7 @@ function makeClient(options: { rpcData?: unknown; rpcError?: unknown; assetRows?
   const siteQuery = { select: vi.fn(), eq: vi.fn(), maybeSingle: vi.fn().mockResolvedValue({ data: { id: siteId }, error: null }) };
   siteQuery.select.mockReturnValue(siteQuery);
   siteQuery.eq.mockReturnValue(siteQuery);
-  const historyQuery = { select: vi.fn(), eq: vi.fn(), order: vi.fn(), limit: vi.fn().mockResolvedValue({ data: [], error: null }) };
+  const historyQuery = { select: vi.fn(), eq: vi.fn(), order: vi.fn(), limit: vi.fn().mockResolvedValue({ data: options.historyRows ?? [], error: null }) };
   historyQuery.select.mockReturnValue(historyQuery);
   historyQuery.eq.mockReturnValue(historyQuery);
   historyQuery.order.mockReturnValue(historyQuery);
