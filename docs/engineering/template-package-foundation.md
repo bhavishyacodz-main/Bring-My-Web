@@ -2,7 +2,7 @@
 
 ## Scope
 
-Phase 1 of the clean-slate template-first flow establishes trusted, versioned package contracts and migrates the two launch templates from the legacy unified branch. It does not yet create sites or publish customer-facing templates. Both launch renderers and their read-only internal catalogue/preview adapter have been migrated and passed mounted Chromium acceptance; they remain unpublished pending a separate customer-facing catalogue and release gate.
+Phase 1 of the clean-slate template-first flow establishes trusted, versioned package contracts and migrates the two launch templates from the legacy unified branch. Both packages have now passed their release review and are published in the application registry; a reviewed database migration seeds their authoritative schemas and starter documents. This foundation does not create customer sites by itself. Both launch renderers and their internal catalogue/preview adapter have passed mounted Chromium acceptance.
 
 Implementation branch: `bhavishyacodz-main/Bring-My-Web` / `rebuild/clean-slate`.
 
@@ -70,7 +70,7 @@ Workflow 50481292193 completed successfully on rebuild/clean-slate at 20362c71b2
 
 The customer routes are deliberately publication-gated:
 - `/templates` reads only `listPublishedTemplates()` through a server-only catalogue service. Search and category filters operate on the safe public manifest projection; source provenance, schema internals and starter document snapshots are not exposed in card metadata.
-- `/templates/[templateSlug]` resolves only a currently published package. Unknown and unpublished slugs return 404. Its responsive preview is renderer-backed and read-only; it has no editor controls, draft-save action, site creation action or persistence path.
+- `/templates/[templateSlug]` resolves only a currently published package. Unknown and unpublished slugs return 404. Its responsive preview is renderer-backed and read-only; the page presents site creation as a separate, explicit authenticated action, not as a side effect of previewing.
 - The authenticated workspace links to the catalogue, but catalogue browsing itself is read-only and does not create a site row. The existing template-first creation flow and immutable versioned draft snapshot services are unchanged.
 - BioStudio and SkillBridge Education are the two published launch packages. Their customer preview routes are renderer-backed and read-only; only the explicit authenticated create action can create a draft.
-- Unit and mounted Chromium acceptance cover publication filtering, safe metadata projection, search/category behavior, hidden unpublished routes, and absence of site mutation requests. AI remains excluded.
+- Unit and mounted Chromium acceptance cover publication filtering, safe metadata projection, search/category behavior, published customer preview rendering, and the absence of site mutation requests during browsing. AI remains excluded.
