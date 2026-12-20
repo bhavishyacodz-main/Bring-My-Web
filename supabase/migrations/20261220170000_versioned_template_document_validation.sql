@@ -356,6 +356,11 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON FUNCTION public.utf16_code_units(text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.jsonb_within_template_limits(jsonb, integer, integer) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.jsonb_matches_template_schema(jsonb, jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.validate_template_document(jsonb, jsonb) FROM PUBLIC, anon, authenticated;
+
 -- A template may only become published when its exact immutable schema exists
 -- and its starter document validates against that schema.
 CREATE OR REPLACE FUNCTION public.require_published_template_schema()
@@ -386,7 +391,7 @@ $$;
 
 REVOKE ALL ON FUNCTION public.require_published_template_schema() FROM PUBLIC, anon, authenticated;
 CREATE TRIGGER site_template_registry_require_schema
-  BEFORE INSERT OR UPDATE OF publication_status, template_version, content_schema_version, default_document
+  BEFORE INSERT OR UPDATE OF template_id, publication_status, template_version, content_schema_version, default_document
   ON public.site_template_registry
   FOR EACH ROW EXECUTE FUNCTION public.require_published_template_schema();
 
