@@ -853,7 +853,7 @@ try {
       grants.legacy_create_removed !== true) {
     throw new Error("Final database table/function permissions do not match the customer write boundary: " + JSON.stringify(grants));
   }
-  checks += 84;
+  checks += 85;
 
   const created = await createDirect("Created through trusted RPC", "created-bio", packages[0].id);
   if (created.rows.length !== 1 || created.rows[0].template_version !== packages[0].version ||
