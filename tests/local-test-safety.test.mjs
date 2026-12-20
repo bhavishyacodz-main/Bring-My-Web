@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { assertLoopbackHttpUrl } from "./local-test-safety.mjs";
+import { assertLoopbackHttpUrl, isLocalAuthIntegrationSupported } from "./local-test-safety.mjs";
 
 test("accepts localhost and explicit loopback IPv4/IPv6 HTTP endpoints", () => {
   assert.equal(assertLoopbackHttpUrl("http://localhost:3000", "APP_URL").hostname, "localhost");
@@ -22,4 +22,13 @@ test("rejects hosted endpoints and non-local URL variants", () => {
   ]) {
     assert.throws(() => assertLoopbackHttpUrl(value, "test endpoint"), /local HTTP|loopback|credentials|path|query|fragment/);
   }
+});
+
+
+test("local authenticated integration is gated to supported desktop/server platforms", () => {
+  assert.equal(isLocalAuthIntegrationSupported("android"), false);
+  assert.equal(isLocalAuthIntegrationSupported("linux"), true);
+  assert.equal(isLocalAuthIntegrationSupported("darwin"), true);
+  assert.equal(isLocalAuthIntegrationSupported("win32"), true);
+  assert.equal(isLocalAuthIntegrationSupported("freebsd"), false);
 });
