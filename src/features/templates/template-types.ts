@@ -61,6 +61,7 @@ export interface TemplatePackageManifest {
   useCases: readonly string[];
   sourceStatus: "active";
   publicationStatus: TemplatePublicationStatus;
+  editorMode: "easy";
   source: {
     repository: "black-jee/bringmyweb-backup";
     branch: "work/unified-activation";
