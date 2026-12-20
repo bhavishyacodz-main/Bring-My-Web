@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import TemplatePreviewFrame from "@/features/templates/template-preview-frame";
+import CreateSiteForm from "@/features/templates/create-site-form";
 import { getCustomerTemplate } from "@/server/templates/customer-catalogue";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +38,11 @@ export default async function CustomerTemplatePreviewPage({
         </div>
       </header>
       <TemplatePreviewFrame templateId={template.manifest.id} document={template.defaultDocument} />
+      <section className="customer-template-create" aria-labelledby="create-site-title">
+        <h2 id="create-site-title">Make this template yours</h2>
+        <p>Start with a private draft, then customise your content in the editor.</p>
+        <CreateSiteForm templateId={template.manifest.id} templateName={template.manifest.name} />
+      </section>
       <p className="customer-catalogue-note">This is a read-only preview of the published template. Your website and its versioned content snapshot are created only after you choose this template in the creation flow.</p>
     </main>
   );
