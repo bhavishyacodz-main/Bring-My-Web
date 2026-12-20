@@ -110,6 +110,25 @@ export async function runTemplatePreviewBrowserTests() {
         template.slug + " must remain unpublished during internal preview acceptance");
       const canvas = page.getByRole("region", { name: /Visual editor canvas/ });
       await canvas.waitFor();
+      const theme = await page.evaluate(() => {
+        const root = getComputedStyle(document.documentElement);
+        const editor = document.querySelector(".bmw-editor");
+        const editorStyle = editor ? getComputedStyle(editor) : null;
+        return {
+          background: root.getPropertyValue("--background").trim(),
+          surface: root.getPropertyValue("--surface").trim(),
+          accent: root.getPropertyValue("--accent").trim(),
+          colorScheme: root.colorScheme,
+          editorBackground: editorStyle?.backgroundColor ?? "",
+          editorBorderRadius: editorStyle?.borderRadius ?? "",
+        };
+      });
+      assert.equal(theme.colorScheme, "dark", "BringMyWeb must preserve the dark color scheme");
+      assert.equal(theme.background, "#0b1020", "Dark theme background token must use the refreshed midnight palette");
+      assert.equal(theme.surface, "#111a2d", "Dark theme surface token must use the refreshed navy palette");
+      assert.equal(theme.accent, "#a5b4fc", "Dark theme accent token must use the refreshed indigo palette");
+      assert.ok(theme.editorBackground.length > 0 && theme.editorBorderRadius !== "0px",
+        "Editor must render with its refreshed dark surface and rounded workspace frame");
       assert.ok(await canvas.locator(template.root).count() === 1,
         template.slug + " renderer was not mounted inside the shared editor canvas");
       assert.ok((await canvas.innerText()).includes(template.sample),
