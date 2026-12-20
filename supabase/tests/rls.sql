@@ -218,8 +218,19 @@ FROM public.create_site_draft(
 IF v_count <> 1 THEN
   RAISE EXCEPTION 'Authenticated owner should create a site through the creation RPC';
 END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.sites
+    WHERE user_id = '20000000-0000-4000-8000-000000000002'
+      AND slug = 'user-b-site'
+      AND template_version = '1.0.0'
+      AND content_schema_version = 1
+      AND draft_content = '{"site":{"title":"Canonical starter","description":""},"sections":[],"registration":{"fields":[]},"metadata":{}}'::jsonb
+  ) THEN
+    RAISE EXCEPTION 'Creation RPC must use the approved registry version and canonical starter document';
+  END IF;
 END;
-$$;
+$;
 
 DO $$
 DECLARE
