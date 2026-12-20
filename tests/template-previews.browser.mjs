@@ -501,12 +501,12 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       assert.equal(await mediaDialog.count(), 0, template.slug + " Escape must close the media dialog");
       assert.equal(await page.evaluate(() => document.body.style.overflow), bodyOverflowBeforeMediaDialog,
         template.slug + " closing the media dialog must restore the previous body scroll state");
+      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), imagePickerLabel,
+        template.slug + " closing media dialog must return focus to its invoking control");
       if (themeBeforeMediaDialog !== "light") {
         await themeToggle.click();
         await page.waitForFunction((original) => document.documentElement.dataset.theme === original, themeBeforeMediaDialog);
       }
-      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), imagePickerLabel,
-        template.slug + " closing media dialog must return focus to its invoking control");
       await imagePicker.click();
       await mediaDialog.waitFor();
       await page.waitForFunction(() => document.body.style.overflow === "hidden");
