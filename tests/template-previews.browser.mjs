@@ -132,7 +132,7 @@ export async function runTemplatePreviewBrowserTests() {
       const editableText = page.locator('.bmw-editor-inspector .bmw-editor-field input[type="text"], .bmw-editor-inspector .bmw-editor-field textarea').first();
       assert.ok(await editableText.count() > 0, template.slug + " Easy Editor did not expose schema-backed text fields");
       const originalValue = await editableText.inputValue();
-      const changedValue = originalValue ? originalValue.slice(0, -1) + "X" : "Easy Editor";
+      const changedValue = originalValue ? originalValue.slice(0, -1) + (originalValue.endsWith("X") ? "Y" : "X") : "Easy Editor";
       await editableText.fill(changedValue);
       assert.equal(await editableText.inputValue(), changedValue, "Easy Editor field edit was not applied");
       await page.getByRole("button", { name: "Undo" }).click();
