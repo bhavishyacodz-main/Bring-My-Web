@@ -1,0 +1,128 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+type MediaAsset = {
+  id: string; mime_type: string; byte_size: number; alt_text: string;
+  created_at: string; signedUrl: string | null;
+};
+
+type Props = {
+  siteId?: string;
+  label: string;
+  assetId: string;
+  altText: string;
+  onChange: (assetId: string, altText: string) => void;
+};
+
+export default function MediaPicker({ siteId, label, assetId, altText, onChange }: Props) {
+  const [open, setOpen] = useState(false);
+  const [assets, setAssets] = useState<MediaAsset[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const loadAssets = async () => {
+    if (!siteId) return;
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets", { cache: "no-store" });
+      const result = await response.json() as { assets?: MediaAsset[]; error?: string };
+      if (!response.ok || !Array.isArray(result.assets)) throw new Error(result.error ?? "The media library could not be loaded.");
+      setAssets(result.assets);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The media library could not be loaded.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (open) void loadAssets();
+    // Opening the picker intentionally refreshes the current site's library.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, siteId]);
+
+  const upload = async (file?: File) => {
+    if (!file || !siteId) return;
+    setUploading(true);
+    setError("");
+    setNotice("");
+    try {
+      const form = new FormData();
+      form.set("file", file);
+      form.set("altText", altText);
+      const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets", { method: "POST", body: form });
+      const result = await response.json() as { asset?: { id: string; altText: string; signedUrl: string | null }; error?: string };
+      if (!response.ok || !result.asset) throw new Error(result.error ?? "The image could not be uploaded.");
+      onChange(result.asset.id, result.asset.altText);
+      setNotice("Image uploaded and selected.");
+      await loadAssets();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The image could not be uploaded.");
+    } finally {
+      setUploading(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
+  };
+
+  const remove = async (id: string) => {
+    if (!siteId) return;
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets/" + encodeURIComponent(id), { method: "DELETE" });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error ?? "The image could not be deleted.");
+      if (assetId === id) onChange("", altText);
+      setAssets((current) => current.filter((asset) => asset.id !== id));
+      setNotice("Image deleted.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The image could not be deleted.");
+    }
+  };
+
+  return <div className="bmw-media-field">
+    <div className="bmw-media-field-preview">
+      {assetId ? <span className="bmw-media-field-id" title={assetId}>Selected image · {assetId.slice(0, 8)}</span> : <span className="bmw-media-field-empty">No image selected</span>}
+      <button type="button" className="bmw-media-open" onClick={() => { setOpen(true); setNotice(""); }}>Choose image</button>
+    </div>
+    <label className="bmw-editor-field bmw-media-alt-field">
+      <span>Image alt text</span>
+      <input type="text" maxLength={500} value={altText} onChange={(event) => onChange(assetId, event.target.value)} />
+    </label>
+    {!siteId ? <small className="bmw-editor-field-help">Connect a saved website to browse and upload its private images.</small> : null}
+    {open ? <div className="bmw-media-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+      <section className="bmw-media-dialog" role="dialog" aria-modal="true" aria-labelledby="bmw-media-dialog-title">
+        <header className="bmw-media-dialog-header">
+          <div><p className="bmw-editor-kicker">Site media</p><h3 id="bmw-media-dialog-title">{label}</h3></div>
+          <button type="button" onClick={() => setOpen(false)} aria-label="Close media picker">Close</button>
+        </header>
+        {siteId ? <>
+          <div className="bmw-media-upload-row">
+            <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label="Upload an image" disabled={uploading} onChange={(event) => void upload(event.target.files?.[0])} />
+            <span>JPEG, PNG, WebP or AVIF · up to 10 MB</span>
+          </div>
+          {loading ? <p className="bmw-media-state" role="status">Loading your site's images…</p> : null}
+          {error ? <p className="bmw-media-error" role="alert">{error}</p> : null}
+          {notice ? <p className="bmw-media-state" role="status">{notice}</p> : null}
+          {!loading && !error && assets.length === 0 ? <p className="bmw-media-state">No images yet. Upload an image to get started.</p> : null}
+          <div className="bmw-media-grid" aria-label="Available site images">
+            {assets.map((asset) => <article className={"bmw-media-card" + (asset.id === assetId ? " is-selected" : "")} key={asset.id}>
+              {asset.signedUrl ? <img src={asset.signedUrl} alt={asset.alt_text || "Uploaded site image"} loading="lazy" /> : <div className="bmw-media-unavailable">Preview unavailable</div>}
+              <div className="bmw-media-card-copy"><strong>{asset.alt_text || "Untitled image"}</strong><small>{Math.ceil(asset.byte_size / 1024)} KB</small></div>
+              <div className="bmw-media-card-actions">
+                <button type="button" onClick={() => { onChange(asset.id, asset.alt_text); setOpen(false); }}> {asset.id === assetId ? "Selected" : "Select"} </button>
+                <button type="button" className="bmw-media-delete" onClick={() => void remove(asset.id)} aria-label={"Delete image " + (asset.alt_text || asset.id)}>Delete</button>
+              </div>
+            </article>)}
+          </div>
+          {uploading ? <p role="status" className="bmw-media-state">Uploading image…</p> : null}
+        </> : <p className="bmw-media-state">This preview is not connected to a saved website, so its private media library is unavailable.</p>}
+      </section>
+    </div> : null}
+  </div>;
+}
