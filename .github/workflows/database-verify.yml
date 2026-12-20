@@ -13,14 +13,14 @@ concurrency:
 
 jobs:
   database:
-    if: github.ref == 'refs/heads/rebuild/clean-slate'
+    if: github.ref == 'refs/heads/rebuild/clean-slate' || github.ref == 'refs/heads/work/bringmyweb-quality-20261220'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - name: Check out development branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: rebuild/clean-slate
+          ref: ${{ github.ref }}
 
       - name: Set up Node.js and npm
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -108,9 +108,9 @@ jobs:
       - name: Verify declarative schema has no post-migration drift
         shell: bash
         run: |
-          before="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\\n' | sort)"
+          before="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort)"
           npx supabase db schema declarative sync --no-apply --fail-on-destructive --strict-coverage --name post_migration_drift_check
-          after="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\\n' | sort)"
+          after="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort)"
           if [ "$before" != "$after" ]; then
             echo "Declarative schema drift detected after applying committed migrations."
               printf '%s\n' "$destructive_lines"
