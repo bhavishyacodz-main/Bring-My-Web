@@ -167,8 +167,25 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $$
+AS $
+DECLARE
+  v_site public.sites%ROWTYPE;
 BEGIN
+  SELECT s.* INTO v_site
+  FROM public.sites AS s
+  WHERE s.id = OLD.site_id
+  FOR UPDATE;
+
+  IF FOUND AND EXISTS (
+    SELECT 1
+    FROM pg_catalog.jsonb_path_query(v_site.draft_content, '$.**.assetId') AS ref(value)
+    WHERE pg_catalog.jsonb_typeof(ref.value) = 'string'
+      AND pg_catalog.lower(pg_catalog.btrim(ref.value #>> '{}')) = OLD.id::text
+  ) THEN
+    RAISE EXCEPTION 'Cannot delete metadata for an asset referenced by the saved website draft'
+      USING ERRCODE = '23514';
+  END IF;
+
   IF EXISTS (
     SELECT 1 FROM storage.objects AS object
     WHERE object.bucket_id = OLD.bucket_id
@@ -179,7 +196,7 @@ BEGIN
   END IF;
   RETURN OLD;
 END;
-$$;
+$;
 
 DROP TRIGGER IF EXISTS site_media_object_delete_guard ON storage.objects;
 CREATE TRIGGER site_media_object_delete_guard
