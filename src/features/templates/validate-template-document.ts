@@ -24,17 +24,43 @@ function matchesType(value: unknown, type: JsonSchema["type"]): boolean {
   }
 }
 
-function validateSchemaBounds(schema: JsonSchema, path: string, issues: ValidationIssue[]): void {
-  if (schema.minimum !== undefined && (typeof schema.minimum !== "number" || !Number.isFinite(schema.minimum))) {
-    issues.push({ path, message: "Schema minimum must be a finite number" });
+const SCHEMA_INTEGER_MAX = 2_147_483_647;
+const SCHEMA_TYPES = new Set(["object", "array", "string", "number", "integer", "boolean", "null"]);
+
+function validateSchemaContract(schema: unknown, path: string, issues: ValidationIssue[]): void {
+  if (!isRecord(schema)) {
+    issues.push({ path, message: "Schema node must be an object" });
+    return;
   }
-  if (schema.maximum !== undefined && (typeof schema.maximum !== "number" || !Number.isFinite(schema.maximum))) {
-    issues.push({ path, message: "Schema maximum must be a finite number" });
+  if (schema.type !== undefined && (typeof schema.type !== "string" || !SCHEMA_TYPES.has(schema.type))) {
+    issues.push({ path: path + ".type", message: "Schema type is not supported" });
   }
-  for (const [key, childSchema] of Object.entries(schema.properties ?? {})) {
-    validateSchemaBounds(childSchema, path + ".properties." + key, issues);
+  for (const key of ["minimum", "maximum"] as const) {
+    const bound = schema[key];
+    if (bound !== undefined && (typeof bound !== "number" || !Number.isFinite(bound))) {
+      issues.push({ path, message: `Schema ${key} must be a finite number` });
+    }
   }
-  if (schema.items) validateSchemaBounds(schema.items, path + ".items", issues);
+  for (const key of ["minLength", "maxLength", "minItems", "maxItems"] as const) {
+    const limit = schema[key];
+    if (limit !== undefined && (typeof limit !== "number" || !Number.isSafeInteger(limit) || limit < 0 || limit > SCHEMA_INTEGER_MAX)) {
+      issues.push({ path, message: `Schema ${key} must be a non-negative 32-bit integer` });
+    }
+  }
+  if (schema.properties !== undefined) {
+    if (!isRecord(schema.properties)) issues.push({ path: path + ".properties", message: "Schema properties must be an object" });
+    else for (const [key, childSchema] of Object.entries(schema.properties)) {
+      validateSchemaContract(childSchema, path + ".properties." + key, issues);
+    }
+  }
+  if (schema.items !== undefined) validateSchemaContract(schema.items, path + ".items", issues);
+  if (schema.required !== undefined && (!Array.isArray(schema.required) || !schema.required.every((item) => typeof item === "string"))) {
+    issues.push({ path: path + ".required", message: "Schema required must be an array of strings" });
+  }
+  if (schema.enum !== undefined && !Array.isArray(schema.enum)) issues.push({ path: path + ".enum", message: "Schema enum must be an array" });
+  if (schema.additionalProperties !== undefined && typeof schema.additionalProperties !== "boolean") {
+    issues.push({ path: path + ".additionalProperties", message: "Schema additionalProperties must be boolean" });
+  }
 }
 
 function validateValue(value: unknown, schema: JsonSchema, path: string, issues: ValidationIssue[]): void {
@@ -155,8 +181,12 @@ export function validateTemplateDocument(document: unknown, template: TemplatePa
     issues.push({ path: "$.registration.fields", message: "Registration fields must be an array" });
   } else {
     checkKeys(document.registration, ["fields"], "$.registration");
-    const maxFields = (template.schema.registration as { maxFields?: number } | undefined)?.maxFields ?? 8;
-    if (document.registration.fields.length > maxFields) {
+    const registrationSchema = template.schema.registration;
+    const configuredMaxFields = isRecord(registrationSchema) ? registrationSchema.maxFields : undefined;
+    const maxFields = configuredMaxFields === undefined ? 8 : configuredMaxFields;
+    if (typeof maxFields !== "number" || !Number.isSafeInteger(maxFields) || maxFields < 0 || maxFields > SCHEMA_INTEGER_MAX) {
+      issues.push({ path: "$.schema.registration.maxFields", message: "Registration maxFields must be a non-negative 32-bit integer" });
+    } else if (document.registration.fields.length > maxFields) {
       issues.push({ path: "$.registration.fields", message: `At most ${maxFields} registration fields are allowed` });
     }
   }
@@ -166,7 +196,7 @@ export function validateTemplateDocument(document: unknown, template: TemplatePa
   if (!Array.isArray(document.sections)) return { valid: false, issues };
 
   for (const definition of template.schema.sections) {
-    validateSchemaBounds(definition.propsSchema, "$.schema.sections." + definition.type, issues);
+    validateSchemaContract(definition.propsSchema, "$.schema.sections." + definition.type, issues);
   }
 
   const definitions = new Map(template.schema.sections.map((section) => [section.type, section]));
