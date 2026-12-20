@@ -180,7 +180,7 @@ export async function runTemplatePreviewBrowserTests() {
     await context.close();
     console.log("PASS: real Chromium mounted the development-only catalogue and exactly two approved unpublished template cards");
     console.log("PASS: BioStudio and SkillBridge previews rendered their migrated package content inside the shared editor");
-    console.log("PASS: both previews exposed Easy, Simple, Advanced and Professional modes with section layers and responsive preview");
+    console.log("PASS: both previews expose one Easy Editor with guided template areas and responsive preview");
     console.log("PASS: previews exposed no Save draft action and issued no site mutation requests");
     console.log("PASS: unknown template IDs returned 404 and browser execution had no uncaught page errors");
   } finally {
