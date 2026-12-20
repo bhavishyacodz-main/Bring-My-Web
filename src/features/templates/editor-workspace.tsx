@@ -339,7 +339,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
           setFuture([]);
           setDocument(clone(recoveryRecord.document));
           setSelectedSectionId(recoveryRecord.document.sections[0]?.id ?? "");
-                setRecoveryState("none");
+          setRecoveryState("none");
           setRecoveryRecord(null);
           setNotice("Local changes restored. Review them and choose Save draft when ready.");
         }}>Restore local changes</button><button type="button" className="secondary" onClick={() => {
@@ -362,7 +362,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
         {easyGroups.map((group) => <button key={group.id} type="button" className={activeEasyGroup?.id === group.id ? "active" : ""} aria-pressed={activeEasyGroup?.id === group.id} onClick={() => {
           setEasyGroupId(group.id);
           const nextSection = document.sections.find((section) => group.sectionTypes.includes(section.type));
-          if (nextSection) { setSelectedSectionId(nextSection.id); }
+          if (nextSection) setSelectedSectionId(nextSection.id);
         }}><strong>{group.label}</strong><small>{group.description}</small></button>)}
       </nav>
       <div className="bmw-editor-layout">
@@ -370,7 +370,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
           <div className="bmw-editor-sidebar-heading"><h2>Sections</h2><button type="button" onClick={() => setShowSections((value) => !value)}>{showSections ? "Hide" : "Show"}</button></div>
           {showSections ? <ol className="bmw-editor-section-list">
             {document.sections.map((section, index) => <li key={section.id}>
-              <button type="button" className={selectedSection?.id === section.id ? "selected" : ""} onClick={() => { setSelectedSectionId(section.id);  }}>
+              <button type="button" className={selectedSection?.id === section.id ? "selected" : ""} onClick={() => setSelectedSectionId(section.id)}>
                 <span>{labelFor(section.type)}</span><small>{section.enabled ? "Visible" : "Hidden"}</small>
               </button>
               <div className="bmw-editor-section-actions">
@@ -393,7 +393,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
             <div aria-label="Preview size">
               {(["desktop", "tablet", "mobile"] as const).map((item) => <button key={item} type="button" className={viewport === item ? "active" : ""} onClick={() => setViewport(item)}>{labelFor(item)}</button>)}
             </div>
-                      </div>
+          </div>
           <div className="bmw-editor-canvas-scroll">
             <div className={"bmw-editor-canvas bmw-editor-canvas--" + viewport} data-selected-section={selectedSection?.id ?? ""} style={{ width: viewportWidth }} tabIndex={0} role="region" aria-label="Visual editor canvas" onClick={selectFromCanvas}>
               <style>{selectedOutline}</style>
