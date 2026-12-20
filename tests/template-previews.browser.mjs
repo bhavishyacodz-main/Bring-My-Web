@@ -289,6 +289,42 @@ export async function runTemplatePreviewBrowserTests() {
             "SkillBridge guided area " + group + " must select its package-owned section");
         }
       }
+      // Collection editing must stay discoverable, keyboard-accessible and identity-safe.
+      const collection = page.locator(".bmw-editor-collection").filter({
+        has: page.getByRole("button", { name: "Add item to Items" }),
+      });
+      assert.equal(await collection.count(), 1,
+        template.slug + " primary editable collection must expose one clearly named Add item control");
+      const collectionItems = collection.locator("details.bmw-editor-collection-item");
+      const initialCollectionCount = await collectionItems.count();
+      assert.ok(initialCollectionCount >= (template.slug === "bio-studio" ? 2 : 3),
+        template.slug + " starter collection must contain its expected sample items");
+      await collectionItems.first().locator("summary").click();
+      const imageAssetField = collectionItems.first().getByPlaceholder("Paste image asset ID");
+      assert.equal(await imageAssetField.count(), 1,
+        template.slug + " collection image field must explain how an existing asset is referenced");
+      const imageHelpId = await imageAssetField.getAttribute("aria-describedby");
+      assert.ok(imageHelpId, template.slug + " collection image field must reference its helper text");
+      assert.match(await page.locator("#" + imageHelpId).textContent() ?? /./,
+        /existing image asset ID.*does not upload/i,
+        template.slug + " image field must clearly explain its current asset-ID-only behavior");
+      await collection.getByRole("button", { name: "Add item to Items" }).click();
+      assert.equal(await collectionItems.count(), initialCollectionCount + 1,
+        template.slug + " collection Add item must append one item");
+      const addedItem = collectionItems.last();
+      await addedItem.locator("summary").click();
+      const addedTitle = addedItem.getByLabel("Title", { exact: true });
+      assert.equal(await addedTitle.count(), 1,
+        template.slug + " collection title must have a programmatic label");
+      await addedTitle.fill("Editor regression item");
+      await addedItem.getByRole("button", { name: "Move Editor regression item up" }).click();
+      assert.match(await collectionItems.first().locator("summary").textContent() ?? "",
+        /Editor regression item/,
+        template.slug + " collection Move up must reorder the selected item");
+      await collection.getByRole("button", { name: "Remove Editor regression item" }).click();
+      assert.equal(await collectionItems.count(), initialCollectionCount,
+        template.slug + " collection Remove must delete only the selected item");
+
       const previewSize = page.locator(".bmw-editor-canvas-toolbar").getByRole("button", { name: "Mobile" });
       await previewSize.click();
       assert.ok((await canvas.getAttribute("class") ?? "").includes("bmw-editor-canvas--mobile"),
