@@ -139,10 +139,9 @@ AS $$
   FROM walk;
 $$;
 
--- Validate numeric bounds throughout the complete schema, including optional
--- properties absent from the starter document. Publication must not accept a
--- schema that only fails later when a customer first supplies that property.
-CREATE OR REPLACE FUNCTION public.jsonb_template_schema_bounds_are_valid(p_schema jsonb)
+-- Validate consumed schema keywords throughout the complete schema, including
+-- optional properties absent from the starter document. Malformed schemas fail closed.
+CREATE OR REPLACE FUNCTION public.jsonb_template_schema_contract_is_valid(p_schema jsonb)
 RETURNS boolean
 LANGUAGE sql
 IMMUTABLE
@@ -176,25 +175,54 @@ AS $$
       WHERE pg_catalog.jsonb_typeof(node.value->'items') = 'object'
     ) AS child
   )
-  SELECT NOT EXISTS (
-    SELECT 1
-    FROM schema_nodes
-    WHERE pg_catalog.jsonb_typeof(value) = 'object'
-      AND (
-        (value ? 'minimum' AND (
-          pg_catalog.jsonb_typeof(value->'minimum') IS DISTINCT FROM 'number'
-          OR NOT public.jsonb_numbers_are_js_finite(value->'minimum')
-        ))
-        OR
-        (value ? 'maximum' AND (
-          pg_catalog.jsonb_typeof(value->'maximum') IS DISTINCT FROM 'number'
-          OR NOT public.jsonb_numbers_are_js_finite(value->'maximum')
-        ))
+  SELECT
+    pg_catalog.jsonb_typeof(p_schema->'registration') = 'object'
+    AND (
+      NOT ((p_schema->'registration') ? 'maxFields')
+      OR (
+        pg_catalog.jsonb_typeof(p_schema #> '{registration,maxFields}') = 'number'
+        AND public.jsonb_numbers_are_js_finite(p_schema #> '{registration,maxFields}')
+        AND (p_schema #>> '{registration,maxFields}')::double precision BETWEEN 0 AND 2147483647
+        AND pg_catalog.trunc((p_schema #>> '{registration,maxFields}')::double precision)
+          = (p_schema #>> '{registration,maxFields}')::double precision
       )
-  );
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM schema_nodes
+      WHERE pg_catalog.jsonb_typeof(value) = 'object'
+        AND (
+          (value ? 'minimum' AND (pg_catalog.jsonb_typeof(value->'minimum') IS DISTINCT FROM 'number'
+            OR NOT public.jsonb_numbers_are_js_finite(value->'minimum')))
+          OR (value ? 'maximum' AND (pg_catalog.jsonb_typeof(value->'maximum') IS DISTINCT FROM 'number'
+            OR NOT public.jsonb_numbers_are_js_finite(value->'maximum')))
+          OR EXISTS (
+            SELECT 1 FROM pg_catalog.jsonb_each(value) AS keyword(key, setting)
+            WHERE keyword.key IN ('minLength', 'maxLength', 'minItems', 'maxItems')
+              AND (pg_catalog.jsonb_typeof(keyword.setting) IS DISTINCT FROM 'number'
+                OR NOT public.jsonb_numbers_are_js_finite(keyword.setting)
+                OR (keyword.setting #>> '{}')::double precision NOT BETWEEN 0 AND 2147483647
+                OR pg_catalog.trunc((keyword.setting #>> '{}')::double precision)
+                  <> (keyword.setting #>> '{}')::double precision)
+          )
+          OR (value ? 'type' AND (pg_catalog.jsonb_typeof(value->'type') <> 'string'
+            OR value->>'type' NOT IN ('object','array','string','number','integer','boolean','null')))
+          OR (value ? 'properties' AND pg_catalog.jsonb_typeof(value->'properties') <> 'object')
+          OR (value ? 'items' AND pg_catalog.jsonb_typeof(value->'items') <> 'object')
+          OR (value ? 'required' AND (
+            pg_catalog.jsonb_typeof(value->'required') <> 'array'
+            OR EXISTS (
+              SELECT 1 FROM pg_catalog.jsonb_array_elements(
+                CASE WHEN pg_catalog.jsonb_typeof(value->'required') = 'array' THEN value->'required' ELSE '[]'::jsonb END
+              ) AS required_item(item)
+              WHERE pg_catalog.jsonb_typeof(required_item.item) <> 'string'
+            )))
+          OR (value ? 'enum' AND pg_catalog.jsonb_typeof(value->'enum') <> 'array')
+          OR (value ? 'additionalProperties' AND pg_catalog.jsonb_typeof(value->'additionalProperties') <> 'boolean')
+        )
+    );
 $$;
 
-REVOKE ALL ON FUNCTION public.jsonb_template_schema_bounds_are_valid(jsonb)
+REVOKE ALL ON FUNCTION public.jsonb_template_schema_contract_is_valid(jsonb)
   FROM PUBLIC, anon, authenticated;
 
 -- Implements exactly the JSON-schema subset currently consumed by
@@ -354,7 +382,7 @@ BEGIN
   END IF;
 
   IF NOT public.jsonb_numbers_are_js_finite(p_document) THEN RETURN false; END IF;
-  IF NOT public.jsonb_template_schema_bounds_are_valid(p_validation_schema) THEN RETURN false; END IF;
+  IF NOT public.jsonb_template_schema_contract_is_valid(p_validation_schema) THEN RETURN false; END IF;
 
   IF EXISTS (
     SELECT 1 FROM pg_catalog.jsonb_object_keys(p_document) AS k(key)
@@ -383,7 +411,7 @@ BEGIN
     SELECT 1 FROM pg_catalog.jsonb_object_keys(p_document->'registration') AS k(key)
     WHERE k.key NOT IN ('fields')
   ) THEN RETURN false; END IF;
-  v_max_fields := COALESCE((p_validation_schema #>> '{registration,maxFields}')::integer, 8);
+  v_max_fields := CASE WHEN p_validation_schema #> '{registration,maxFields}' IS NULL THEN 8 ELSE (p_validation_schema #>> '{registration,maxFields}')::integer END;
   IF pg_catalog.jsonb_array_length(p_document #> '{registration,fields}') > v_max_fields THEN
     RETURN false;
   END IF;
