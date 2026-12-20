@@ -150,8 +150,9 @@ describe("site-scoped media references", () => {
     expect(imageSection).toBeDefined();
     const items = imageSection!.props.items as Array<Record<string, unknown>>;
     items[0].assetId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
-    const { rpc } = configureClient(siteRecord());
+    const { query, rpc } = configureClient(siteRecord());
     const result = await saveSiteDraft({ userId: "synthetic-user", siteId, expectedRevision: 3, document });
+    expect(query.in).toHaveBeenCalledWith("id", ["bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"]);
     expect(result).toMatchObject({ ok: false, reason: "invalid" });
     expect(rpc).not.toHaveBeenCalled();
   });
