@@ -474,6 +474,16 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
         assert.equal(await page.locator(".bmw-editor-section-list li").filter({ hasText: "Universal Form" }).count(), 2,
           "SkillBridge must allow multiple independently identified universal form sections");
       }
+      // Select a section with a populated primary collection before exercising collection controls.
+      // The preceding guided-group checks intentionally visit sections without collections.
+      const collectionSection = page.locator(".bmw-editor-section-list li").filter({
+        hasText: template.slug === "bio-studio" ? /^Products/ : /^Services/,
+      });
+      await collectionSection.getByRole("button").first().click();
+      assert.equal(await page.locator(".bmw-editor-inspector h2").textContent(),
+        template.slug === "bio-studio" ? "Products" : "Services",
+        template.slug + " collection workflow must open its populated primary collection section");
+
       // Collection editing must stay discoverable, keyboard-accessible and identity-safe.
       const collection = page.locator(".bmw-editor-collection").first();
       assert.equal(await collection.count(), 1,
