@@ -40,7 +40,7 @@ COMMENT ON COLUMN public.sites.template_version IS
 COMMENT ON COLUMN public.sites.content_schema_version IS
   'Version of the validated JSON document contract stored in draft_content.';
 COMMENT ON COLUMN public.sites.draft_content IS
-  'Editable draft JSON. Application-level Zod validation defines the template-specific contract.';
+  'Editable draft JSON. Application-level validation defines the template-specific contract.';
 COMMENT ON COLUMN public.sites.revision IS
   'Monotonically increasing optimistic concurrency token; every successful draft save increments it exactly once.';
 
@@ -74,9 +74,10 @@ CREATE POLICY sites_delete_own
   TO authenticated
   USING ((SELECT auth.uid()) = user_id);
 
--- Remove Supabase's broad default table ACLs, then grant only required operations.
+-- Authenticated clients cannot directly update any site column. Draft content,
+-- schema version and revision are changed only by public.save_site_draft().
 REVOKE ALL ON public.sites FROM anon, authenticated;
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.sites TO authenticated;
+GRANT SELECT, INSERT, DELETE ON public.sites TO authenticated;
 GRANT ALL ON public.sites TO service_role;
 
 CREATE TRIGGER sites_set_updated_at
