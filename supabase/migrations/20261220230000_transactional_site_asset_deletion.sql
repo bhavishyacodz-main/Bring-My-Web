@@ -1,6 +1,6 @@
 -- Serialize saved-draft writes and media deletion, and require Storage API
 -- removal before metadata can be finalized. Authenticated clients cannot issue
--- direct DELETE statements against metadata or Storage objects.
+-- direct client DELETE statements against metadata or Storage objects.
 ALTER TABLE public.site_assets
   ADD COLUMN IF NOT EXISTS deletion_token uuid;
 
