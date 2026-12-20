@@ -77,6 +77,30 @@ function stableJson(value) {
   return JSON.stringify(value);
 }
 
+function describeJsonDifferences(expected, actual, path = "$", differences = []) {
+  if (Array.isArray(expected) && Array.isArray(actual)) {
+    if (expected.length !== actual.length) {
+      differences.push(path + ".length: expected " + expected.length + ", got " + actual.length);
+    }
+    for (let index = 0; index < Math.min(expected.length, actual.length); index += 1) {
+      describeJsonDifferences(expected[index], actual[index], path + "[" + index + "]", differences);
+    }
+    return differences;
+  }
+  if (expected && actual && typeof expected === "object" && typeof actual === "object") {
+    for (const key of new Set([...Object.keys(expected), ...Object.keys(actual)])) {
+      if (!Object.hasOwn(expected, key)) differences.push(path + "." + key + ": unexpected key");
+      else if (!Object.hasOwn(actual, key)) differences.push(path + "." + key + ": missing key");
+      else describeJsonDifferences(expected[key], actual[key], path + "." + key, differences);
+    }
+    return differences;
+  }
+  if (expected !== actual) {
+    differences.push(path + ": expected " + JSON.stringify(expected) + ", got " + JSON.stringify(actual));
+  }
+  return differences;
+}
+
 function findUrlField(value, path = []) {
   if (Array.isArray(value)) {
     for (let index = 0; index < value.length; index += 1) {
@@ -279,7 +303,13 @@ try {
     );
     if (seededSchema.rows.length !== 1 ||
         stableJson(seededSchema.rows[0].validation_schema) !== stableJson(validationSchema)) {
-      throw new Error("Publication migration did not seed the exact immutable schema for " + template.id);
+      const differences = seededSchema.rows.length === 1
+        ? describeJsonDifferences(validationSchema, seededSchema.rows[0].validation_schema)
+        : ["expected exactly one registry row, got " + seededSchema.rows.length];
+      throw new Error(
+        "Publication migration did not seed the exact immutable schema for " + template.id +
+        ": " + differences.slice(0, 30).join("; ")
+      );
     }
 
     // Diagnose publication validation before the trigger so failures identify
