@@ -178,6 +178,14 @@ export async function runTemplatePreviewBrowserTests() {
         template.slug + " must provide multiple intentional image placements");
       assert.ok(starterComposition.imageLedItems >= (template.slug === "bio-studio" ? 2 : 3),
         template.slug + " must render images in its primary product/course cards");
+      const desktopHeroColumns = await canvas.locator(template.root).evaluate((root) => {
+        const hero = root.querySelector('[data-section-type="hero"]');
+        if (!hero) return 0;
+        const style = getComputedStyle(hero);
+        return style.display === "grid" ? style.gridTemplateColumns.split(" ").length : 0;
+      });
+      assert.ok(desktopHeroColumns >= 2,
+        template.slug + " desktop hero must preserve a distinct image-and-copy composition");
       if (template.slug === "bio-studio") {
         assert.equal(starterComposition.heroLayout, "split",
           "BioStudio default hero must reserve a clear image-and-copy composition");
@@ -298,6 +306,23 @@ export async function runTemplatePreviewBrowserTests() {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
         template.slug + " phone Edit view must not overflow horizontally");
       await mobileNav.getByRole("button", { name: "Preview" }).click();
+      const mobileHeroFlow = await canvas.locator(template.root).evaluate((root) => {
+        const bio = root.matches(".bio-studio");
+        const copy = root.querySelector(bio ? ".bio-hero-copy" : ".dimw-hero-copy");
+        const image = root.querySelector(bio ? '[data-section-type="hero"] .bio-photo' : ".dimw-hero-art");
+        const actions = bio ? root.querySelector(".bio-hero-actions") : null;
+        return {
+          copyTop: copy?.getBoundingClientRect().top ?? -1,
+          imageTop: image?.getBoundingClientRect().top ?? -1,
+          actionsTop: actions?.getBoundingClientRect().top ?? -1,
+        };
+      });
+      assert.ok(mobileHeroFlow.copyTop >= 0 && mobileHeroFlow.imageTop > mobileHeroFlow.copyTop,
+        template.slug + " mobile hero must stack copy before its image");
+      if (template.slug === "bio-studio") {
+        assert.ok(mobileHeroFlow.actionsTop > mobileHeroFlow.imageTop,
+          "BioStudio mobile hero actions must follow the image without overlapping it");
+      }
       const mobileComposition = await canvas.locator(template.root).evaluate((root) => {
         const grid = root.querySelector(root.matches(".bio-studio") ? "[data-section-type=products] .bio-grid" : "[data-section-type=services] .dimw-card-grid");
         const style = grid ? getComputedStyle(grid) : null;
