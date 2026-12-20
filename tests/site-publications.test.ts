@@ -108,8 +108,12 @@ describe("immutable site publication application contract", () => {
     await expect(listSitePublications(userId, siteId, 101)).resolves.toBeNull();
   });
 
-  it("rolls back by appending a new publication version rather than rewriting history", async () => {
-    const { rpc } = makeClient();
+  it("rolls back by appending a new publication version while preserving earlier history", async () => {
+    const historicalRows = [
+      { site_id: siteId, publication_version: 2, source_draft_revision: 7, template_id: "tpl", template_version: "1", content_schema_version: 1, snapshot_checksum: checksum, action: "rollback", based_on_publication_version: 1, created_by: userId, created_at: "2026-12-21T00:02:00.000Z" },
+      { site_id: siteId, publication_version: 1, source_draft_revision: 6, template_id: "tpl", template_version: "1", content_schema_version: 1, snapshot_checksum: checksum, action: "publish", based_on_publication_version: null, created_by: userId, created_at: "2026-12-21T00:01:00.000Z" },
+    ];
+    const { rpc, historyQuery } = makeClient({ historyRows: historicalRows });
     const result = await rollbackSitePublication({
       userId, siteId, targetPublicationVersion: 1, expectedPublicationVersion: 1,
     });
@@ -117,6 +121,11 @@ describe("immutable site publication application contract", () => {
       p_site_id: siteId, p_target_publication_version: 1, p_expected_publication_version: 1,
     });
     expect(result).toMatchObject({ ok: true, publication: { publication_version: 2 } });
+    const history = await listSitePublications(userId, siteId, 25);
+    expect(history?.map((entry) => entry.publication_version)).toEqual([2, 1]);
+    expect(history?.[0]).toMatchObject({ action: "rollback", based_on_publication_version: 1 });
+    expect(historyQuery.select).toHaveBeenCalledWith(expect.not.stringContaining("snapshot"));
+    expect(rpc).toHaveBeenCalledTimes(1);
   });
 
   it("rejects rollback to invalid versions", async () => {
