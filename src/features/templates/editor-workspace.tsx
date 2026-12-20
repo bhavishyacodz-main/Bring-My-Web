@@ -197,6 +197,10 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
     setNotice(message);
   };
 
+  const updateSiteField = (key: "title" | "description", value: string) => {
+    commit({ ...document, site: { ...document.site, [key]: value } }, "Website details changed locally");
+  };
+
   const updateField = (path: string, value: JsonValue) => {
     if (!selectedSection) return;
     if (selectedSection.type === "enquiry_form") {
@@ -463,6 +467,20 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
           </div>
         </section>
         <aside className="bmw-editor-inspector">
+          <section className="bmw-editor-site-details" aria-label="Website details">
+            <h3>Website details</h3>
+            <p className="bmw-editor-help">These details are saved with your website draft and are separate from the section headings below.</p>
+            <label className="bmw-editor-field" htmlFor="bmw-site-title">
+              <span>Website title</span>
+              <input id="bmw-site-title" type="text" maxLength={120} value={document.site.title}
+                onChange={(event) => updateSiteField("title", event.target.value)} />
+            </label>
+            <label className="bmw-editor-field" htmlFor="bmw-site-description">
+              <span>Website description</span>
+              <textarea id="bmw-site-description" rows={3} maxLength={320} value={document.site.description}
+                onChange={(event) => updateSiteField("description", event.target.value)} />
+            </label>
+          </section>
           <p className="bmw-editor-kicker">Guided editing</p>
           <h2>{selectedSection ? labelFor(selectedSection.type) : "Select a section"}</h2>
           {activeEasyGroup && (activeEasyGroup.id === "design" || activeEasyGroup.id === "colours") ? <EasyDesignControls templateId={template.manifest.id} document={document} panel={activeEasyGroup.id} onChange={(next, message) => commit(next, message)} /> : selectedSection ? <>

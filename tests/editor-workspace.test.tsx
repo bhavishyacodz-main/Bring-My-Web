@@ -37,6 +37,24 @@ describe("Easy Editor workspace", () => {
     expect(html).not.toContain("Next element");
   });
 
+  it.each(["bio-studio", "skillbridge-education"])("exposes validated website title and description controls for %s", (templateId) => {
+    const template = getTemplatePackage(templateId)!;
+    const html = renderToStaticMarkup(
+      <TemplateEditorWorkspace
+        templateId={template.manifest.id}
+        initialDocument={structuredClone(template.defaultDocument)}
+      />
+    );
+
+    expect(html).toContain('aria-label="Website details"');
+    expect(html).toContain('id="bmw-site-title"');
+    expect(html).toContain('id="bmw-site-description"');
+    expect(html).toContain('maxlength="120"');
+    expect(html).toContain('maxlength="320"');
+    expect(html).toContain(template.defaultDocument.site.title);
+    expect(html).toContain(template.defaultDocument.site.description);
+  });
+
   it("keeps persisted-draft actions gated by site context and document validity", () => {
     const template = getTemplatePackage("bio-studio")!;
     const preview = renderToStaticMarkup(
