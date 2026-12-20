@@ -125,7 +125,13 @@ export async function updatePasswordAction(
 
     const { error } = await supabase.auth.updateUser({ password });
     if (error) {
-      return { error: "We couldn't update your password. Request a new reset link and try again." };
+      if (error.code === "same_password") {
+        return { error: "Choose a new password that's different from your current password." };
+      }
+      if (error.code === "weak_password") {
+        return { error: "Choose a stronger password that meets your account's password requirements." };
+      }
+      return { error: "We couldn't update your password right now. Please try again shortly." };
     }
   } catch {
     return { error: "We couldn't update your password. Request a new reset link and try again." };
