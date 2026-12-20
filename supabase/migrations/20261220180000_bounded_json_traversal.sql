@@ -139,3 +139,41 @@ ALTER TABLE public.site_template_registry
 
 ALTER TABLE public.site_template_registry
   VALIDATE CONSTRAINT site_template_registry_default_document_size_check;
+
+-- Validate schemas before inserting them into the immutable registry. Without
+-- this trigger, a malformed service-role insert could permanently reserve a
+-- version key that cannot be corrected or deleted.
+CREATE OR REPLACE FUNCTION public.validate_template_schema_registry_insert()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+BEGIN
+  IF NOT public.jsonb_template_schema_contract_is_valid(NEW.validation_schema) THEN
+    RAISE EXCEPTION 'Template validation schema violates the supported contract'
+      USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.validate_template_schema_registry_insert()
+  FROM PUBLIC, anon, authenticated, service_role;
+
+DO $
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM public.site_template_schema_registry AS schema_row
+    WHERE NOT public.jsonb_template_schema_contract_is_valid(schema_row.validation_schema)
+  ) THEN
+    RAISE EXCEPTION 'Existing template validation schemas must satisfy the supported contract';
+  END IF;
+END;
+$;
+
+CREATE TRIGGER site_template_schema_registry_validate_insert
+  BEFORE INSERT ON public.site_template_schema_registry
+  FOR EACH ROW EXECUTE FUNCTION public.validate_template_schema_registry_insert();
+

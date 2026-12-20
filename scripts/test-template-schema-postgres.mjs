@@ -687,15 +687,19 @@ try {
   });
 
 
-  await database.query(
-    "INSERT INTO public.site_template_schema_registry (template_id, template_version, content_schema_version, validation_schema) VALUES ('invalid_schema_probe', '1.0.0', 1, $1::jsonb)",
-    [JSON.stringify({ registration: { maxFields: 8 }, sections: [{ type: "probe", propsSchema: { type: "unsupported" } }] })]
+  await expectRejected("service role registering a malformed immutable schema", () =>
+    serviceRoleQuery(
+      "INSERT INTO public.site_template_schema_registry (template_id, template_version, content_schema_version, validation_schema) VALUES ('invalid_schema_probe', '1.0.0', 1, $1::jsonb)",
+      [JSON.stringify({ registration: { maxFields: 8 }, sections: [{ type: "probe", propsSchema: { type: "unsupported" } }] })]
+    )
   );
-  await expectRejected("publishing with a malformed registered schema", async () => {
-    await database.query(
-      "INSERT INTO public.site_template_registry (template_id, template_version, content_schema_version, publication_status, default_document) VALUES ('invalid_schema_probe', '1.0.0', 1, 'published', '{}'::jsonb)"
-    );
-  });
+  const malformedSchemaCount = await database.query(
+    "SELECT pg_catalog.count(*)::integer AS count FROM public.site_template_schema_registry WHERE template_id = 'invalid_schema_probe'"
+  );
+  if (malformedSchemaCount.rows[0]?.count !== 0) {
+    throw new Error("Malformed immutable schema was stored despite the insert validation trigger");
+  }
+  checks += 1;
 
   const access = await database.query(`
     SELECT
@@ -760,6 +764,9 @@ try {
       pg_catalog.has_function_privilege('authenticated', 'public.reject_template_schema_mutation()', 'EXECUTE') AS authenticated_schema_trigger,
       pg_catalog.has_function_privilege('anon', 'public.require_published_template_schema()', 'EXECUTE') AS anon_publication_trigger,
       pg_catalog.has_function_privilege('authenticated', 'public.require_published_template_schema()', 'EXECUTE') AS authenticated_publication_trigger,
+      pg_catalog.has_function_privilege('anon', 'public.validate_template_schema_registry_insert()', 'EXECUTE') AS anon_schema_insert_trigger,
+      pg_catalog.has_function_privilege('authenticated', 'public.validate_template_schema_registry_insert()', 'EXECUTE') AS authenticated_schema_insert_trigger,
+      pg_catalog.has_function_privilege('service_role', 'public.validate_template_schema_registry_insert()', 'EXECUTE') AS service_schema_insert_trigger,
       pg_catalog.has_function_privilege('anon', 'public.handle_new_user()', 'EXECUTE') AS anon_auth_trigger,
       pg_catalog.has_function_privilege('authenticated', 'public.handle_new_user()', 'EXECUTE') AS authenticated_auth_trigger,
       pg_catalog.has_function_privilege('supabase_auth_admin', 'public.handle_new_user()', 'EXECUTE') AS auth_admin_auth_trigger,
@@ -814,6 +821,8 @@ try {
       grants.anon_contract_helper !== false || grants.anon_document_helper !== false ||
       grants.anon_schema_trigger !== false || grants.authenticated_schema_trigger !== false ||
       grants.anon_publication_trigger !== false || grants.authenticated_publication_trigger !== false ||
+      grants.anon_schema_insert_trigger !== false || grants.authenticated_schema_insert_trigger !== false ||
+      grants.service_schema_insert_trigger !== false ||
       grants.anon_auth_trigger !== false || grants.authenticated_auth_trigger !== false ||
       grants.auth_admin_auth_trigger !== true || grants.anon_url_validator !== false ||
       grants.authenticated_url_validator !== false || grants.authenticated_utf16_helper !== false ||
@@ -826,7 +835,7 @@ try {
       grants.authenticated_create !== true || grants.caller_supplied_create_removed !== true) {
     throw new Error("Final database table/function permissions do not match the customer write boundary: " + JSON.stringify(grants));
   }
-  checks += 81;
+  checks += 84;
 
   const created = await createDirect("Created through trusted RPC", "created-bio", packages[0].id);
   if (created.rows.length !== 1 || created.rows[0].template_version !== packages[0].version ||
