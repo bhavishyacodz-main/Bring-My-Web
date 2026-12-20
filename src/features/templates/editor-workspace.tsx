@@ -1,26 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 import TemplatePreviewRenderer from "./template-renderers";
 import { getTemplatePackage } from "./template-registry";
 import type { JsonValue, SiteDocument } from "./template-types";
 import { validateTemplateDocument } from "./validate-template-document";
 import { getEasyEditingGroups } from "./easy-editing-config";
 import EasyDesignControls from "./easy-design-controls";
-import AdvancedEditorControls from "./advanced-editor-controls";
 import ReadyMadeSectionPicker from "./ready-made-section-picker";
-import { getAdjacentElementPath, getCanvasResizeEdges, getKeyboardLayoutPatch, isAdvancedSectionLocked, resolveElementLayout, snapCanvasValue, updateElementLayout } from "./advanced-editor-model";
-import { getCanvasAlignmentGuides } from "./alignment-guides";
-import { applyProfessionalOperation } from "./professional-editor-model";
 import { clearDraftRecovery, createDraftRecoveryRecord, readDraftRecovery, writeDraftRecovery, type DraftRecoveryRecord } from "./draft-recovery";
 
-type Mode = "easy" | "simple" | "advanced" | "professional";
 type Viewport = "desktop" | "tablet" | "mobile";
-type ResizeEdges = ReturnType<typeof getCanvasResizeEdges>;
-type CanvasDrag = { sectionId: string; path: string; target: HTMLElement; kind: "move" | "resize"; edges: ResizeEdges; startX: number; startY: number; originX: number; originY: number; originWidth: number; originHeight: number; pointerId: number };
-type SnapGuides = { x: number | null; y: number | null };
-type CanvasElementOption = { sectionId: string; path: string; label: string };
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -73,17 +63,11 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const hasUnsavedChanges = JSON.stringify(document) !== JSON.stringify(savedDocument);
   const [history, setHistory] = useState<SiteDocument[]>([]);
   const [future, setFuture] = useState<SiteDocument[]>([]);
-  const [mode] = useState<Mode>("easy");
   const [easyGroupId, setEasyGroupId] = useState("");
   const [viewport, setViewport] = useState<Viewport>("desktop");
   const [selectedSectionId, setSelectedSectionId] = useState(initialDocument.sections[0]?.id ?? "");
-  const [selectedPath, setSelectedPath] = useState("");
-  const [canvasElements, setCanvasElements] = useState<CanvasElementOption[]>([]);
   const [showSections, setShowSections] = useState(true);
   const [notice, setNotice] = useState(siteId ? "Your changes are saved only when you choose Save draft." : "Changes are local to this preview. No website draft is connected.");
-  const canvasDrag = useRef<CanvasDrag | null>(null);
-  const canvasRef = useRef<HTMLDivElement | null>(null);
-  const [snapGuides, setSnapGuides] = useState<SnapGuides>({ x: null, y: null });
   const [recoveryChecked, setRecoveryChecked] = useState(false);
   const [recoveryState, setRecoveryState] = useState<"none" | "available" | "stale">("none");
   const [recoveryRecord, setRecoveryRecord] = useState<DraftRecoveryRecord | null>(null);
@@ -103,9 +87,6 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const viewportWidth = viewport === "mobile" ? "390px" : viewport === "tablet" ? "820px" : "100%";
   const selectedOutline = selectedSection && /^[A-Za-z0-9_-]+$/.test(selectedSection.id)
     ? '[data-section-id="' + selectedSection.id + '"]{outline:2px solid #84adff;outline-offset:-2px;}'
-    : "";
-  const selectedElementOutline = selectedPath && /^[A-Za-z0-9_.@-]+$/.test(selectedPath)
-    ? '[data-av-path="' + selectedPath + '"]{outline:2px solid #fdb022;outline-offset:2px;position:relative;cursor:grab;}[data-av-path="' + selectedPath + '"]::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 0 0,#1570ef 0 4px,transparent 5px),radial-gradient(circle at 50% 0,#1570ef 0 4px,transparent 5px),radial-gradient(circle at 100% 0,#1570ef 0 4px,transparent 5px),radial-gradient(circle at 0 50%,#1570ef 0 4px,transparent 5px),radial-gradient(circle at 100% 50%,#1570ef 0 4px,transparent 5px),radial-gradient(circle at 0 100%,#1570ef 0 4px,transparent 5px),radial-gradient(circle at 50% 100%,#1570ef 0 4px,transparent 5px),radial-gradient(circle at 100% 100%,#1570ef 0 4px,transparent 5px);}'
     : "";
 
   useEffect(() => {
@@ -159,27 +140,6 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
     }
   }, [siteId, recoveryChecked, hasUnsavedChanges, template, revision, document, recoveryState]);
 
-  useEffect(() => {
-    if (mode !== "advanced" || !canvasRef.current || !selectedSectionId) {
-      setCanvasElements([]);
-      return;
-    }
-    const registeredSections = new Set(document.sections.map((section) => section.id));
-    const seen = new Set<string>();
-    const inventory: CanvasElementOption[] = [];
-    const nodes = Array.from(canvasRef.current.querySelectorAll<HTMLElement>("[data-av-path^='props.']"));
-    for (const node of nodes) {
-      const path = node.dataset.avPath ?? "";
-      const ownerSectionId = node.closest<HTMLElement>("[data-section-id]")?.dataset.sectionId ?? "";
-      const key = ownerSectionId + "::" + path;
-      if (!path || !registeredSections.has(ownerSectionId) || seen.has(key) || node.closest('[hidden], [aria-hidden="true"]') || node.getClientRects().length === 0) continue;
-      seen.add(key);
-      const visibleText = (node.getAttribute("aria-label") || node.getAttribute("alt") || node.textContent || "").replace(/\\s+/g, " ").trim();
-      const fallback = labelFor(path.split(".").at(-1) ?? "element");
-      inventory.push({ sectionId: ownerSectionId, path, label: visibleText ? visibleText.slice(0, 56) : fallback });
-    }
-    setCanvasElements(inventory);
-  }, [document, mode, selectedSectionId]);
 
   if (!template) return <main className="editor-error"><h1>Template unavailable</h1><p>This template is not registered in the trusted package registry.</p></main>;
 
@@ -216,14 +176,6 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   };
 
   const commit = (next: SiteDocument, message: string) => {
-    for (const section of document.sections) {
-      if (!isAdvancedSectionLocked(document, section.id)) continue;
-      const updated = next.sections.find((item) => item.id === section.id);
-      if (!updated || JSON.stringify(updated) !== JSON.stringify(section)) {
-        setNotice("Unlock this section before changing its content or structure.");
-        return;
-      }
-    }
     const result = validateTemplateDocument(next, template);
     if (!result.valid) {
       setNotice("That change was not applied because it would make the template document invalid.");
@@ -237,7 +189,6 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
 
   const updateField = (path: string, value: JsonValue) => {
     if (!selectedSection) return;
-    if (isAdvancedSectionLocked(document, selectedSection.id)) { setNotice("Unlock this section before editing its content."); return; }
     if (selectedSection.type === "enquiry_form") {
       if (["props.nameRequired", "props.messageRequired"].includes(path)) return;
       if (path === "props.showEmail" && value === false && selectedSection.props.showPhone !== true) {
@@ -249,16 +200,6 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
         return;
       }
     }
-    if (mode === "professional") {
-      try {
-        commit(applyProfessionalOperation(document, template, {
-          type: "set-section-property", sectionId: selectedSection.id, path, value
-        }), "Professional operation validated locally");
-      } catch (error) {
-        setNotice(error instanceof Error ? error.message : "This Professional operation could not be applied.");
-      }
-      return;
-    }
     const sectionPath = "sections." + document.sections.findIndex((section) => section.id === selectedSection.id) + "." + path;
     commit(writePath(document, sectionPath, value), "Unsaved local change");
   };
@@ -269,7 +210,6 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
 
   const changeCollection = (collectionKey: string, operation: "add" | "remove" | "up" | "down", itemId?: string) => {
     if (!selectedSection || !selectedDefinition) return;
-    if (isAdvancedSectionLocked(document, selectedSection.id)) { setNotice("Unlock this section before changing its content."); return; }
     const schema = selectedDefinition.propsSchema.properties?.[collectionKey];
     const current = selectedSection.props[collectionKey];
     if (schema?.type !== "array" || schema.items?.type !== "object" || !Array.isArray(current)) return;
@@ -310,42 +250,19 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   };
 
   const moveSection = (index: number, direction: -1 | 1) => {
-    if (isAdvancedSectionLocked(document, document.sections[index]?.id ?? "")) { setNotice("Unlock this section before moving it."); return; }
     const target = index + direction;
     if (target < 0 || target >= document.sections.length) return;
-    if (mode === "professional") {
-      try {
-        commit(applyProfessionalOperation(document, template, {
-          type: "move-section", sectionId: document.sections[index].id, direction: direction < 0 ? "up" : "down"
-        }), "Professional section-order operation validated locally");
-      } catch (error) {
-        setNotice(error instanceof Error ? error.message : "This section-order operation could not be applied.");
-      }
-      return;
-    }
     const sections = document.sections.slice();
     [sections[index], sections[target]] = [sections[target], sections[index]];
     commit({ ...document, sections }, "Section order changed locally");
   };
 
   const toggleSection = (index: number) => {
-    if (isAdvancedSectionLocked(document, document.sections[index]?.id ?? "")) { setNotice("Unlock this section before changing its visibility."); return; }
-    if (mode === "professional") {
-      try {
-        commit(applyProfessionalOperation(document, template, {
-          type: "set-section-enabled", sectionId: document.sections[index].id, enabled: !document.sections[index].enabled
-        }), "Professional section-visibility operation validated locally");
-      } catch (error) {
-        setNotice(error instanceof Error ? error.message : "This visibility operation could not be applied.");
-      }
-      return;
-    }
     const sections = document.sections.map((section, position) => position === index ? { ...section, enabled: !section.enabled } : section);
     commit({ ...document, sections }, "Section visibility changed locally");
   };
 
   const removeSection = (index: number) => {
-    if (isAdvancedSectionLocked(document, document.sections[index]?.id ?? "")) { setNotice("Unlock this section before removing it."); return; }
     const section = document.sections[index];
     if (!section) return;
     const definition = template.schema.sections.find((item) => item.type === section.type);
@@ -389,188 +306,10 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
     setNotice("Local change restored");
   };
 
-  const selectCanvasSection = (nextSectionId: string) => {
-    setSelectedSectionId(nextSectionId);
-    setSelectedPath("");
-    const target = Array.from(canvasRef.current?.querySelectorAll<HTMLElement>("[data-section-id]") ?? []).find((node) => node.dataset.sectionId === nextSectionId);
-    target?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  };
-
-  const selectCanvasElement = (path: string, ownerSectionId: string) => {
-    setSelectedSectionId(ownerSectionId);
-    setSelectedPath(path);
-    const target = Array.from(canvasRef.current?.querySelectorAll<HTMLElement>("[data-av-path]") ?? []).find((node) =>
-      node.dataset.avPath === path &&
-      node.closest<HTMLElement>("[data-section-id]")?.dataset.sectionId === ownerSectionId &&
-      !node.closest('[hidden], [aria-hidden="true"]')
-    );
-    target?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    canvasRef.current?.focus();
-  };
-
-  const selectAdjacentCanvasElement = (direction: "previous" | "next") => {
-    if (mode !== "advanced" || !canvasRef.current) return;
-    const nextPath = getAdjacentElementPath(canvasElements.filter((item) => item.sectionId === selectedSectionId).map((item) => item.path), selectedPath, direction);
-    if (!nextPath) {
-      setNotice(direction === "next" ? "You are at the last editable element in this section." : "You are at the first editable element in this section.");
-      return;
-    }
-    setSelectedPath(nextPath);
-    setNotice("Selected " + labelFor(nextPath.split(".").at(-1) ?? "element") + " in " + labelFor(selectedSection?.type ?? "section") + ". Use arrow keys to move it, Shift plus arrow for larger steps, or Alt plus arrow to resize.");
-    canvasRef.current.focus();
-  };
-
-  const handleCanvasKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (mode !== "advanced" || !selectedSectionId || !selectedPath) return;
-    if (event.target !== event.currentTarget) return;
-    const section = document.sections.find((item) => item.id === selectedSectionId);
-    if (!section || isAdvancedSectionLocked(document, section.id)) return;
-    const step = event.shiftKey ? 8 : 1;
-    const current = resolveElementLayout(document, section.id, selectedPath, viewport);
-    const patch = getKeyboardLayoutPatch(event.key, current, step, event.altKey);
-    if (!patch) return;
-    event.preventDefault();
-    try {
-      commit(updateElementLayout(document, section.id, selectedPath, patch, viewport),
-        event.altKey ? "Element resized with keyboard controls" : "Element moved with keyboard controls");
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "That keyboard layout change could not be applied.");
-    }
-  };
-
-  const selectFromCanvas = (event: MouseEvent<HTMLDivElement>) => {
-    const target = (event.target as HTMLElement).closest<HTMLElement>("[data-av-path], [data-section-id]");
-    if (!target) return;
-    event.currentTarget.focus();
-    const sectionNode = target.closest<HTMLElement>("[data-section-id]");
-    const sectionId = sectionNode?.dataset.sectionId;
+  const selectFromCanvas = (event: { target: EventTarget }) => {
+    const target = (event.target as HTMLElement).closest<HTMLElement>("[data-section-id]");
+    const sectionId = target?.dataset.sectionId;
     if (sectionId) setSelectedSectionId(sectionId);
-    const path = target.dataset.avPath;
-    setSelectedPath(path ?? "");
-  };
-  
-  const beginCanvasDrag = (event: PointerEvent<HTMLDivElement>) => {
-    if (mode !== "advanced" || event.button !== 0) return;
-    const target = (event.target as HTMLElement).closest<HTMLElement>("[data-av-path]");
-    if (!target) return;
-    const sectionId = target.closest<HTMLElement>("[data-section-id]")?.dataset.sectionId;
-    const path = target.dataset.avPath;
-    if (!sectionId || !path) return;
-    if (isAdvancedSectionLocked(document, sectionId)) {
-      setSelectedSectionId(sectionId);
-      setSelectedPath(path);
-      setNotice("Unlock this section before changing its layout.");
-      return;
-    }
-    const rect = target.getBoundingClientRect();
-    const scale = rect.width / Math.max(target.offsetWidth, 1);
-    const edges = getCanvasResizeEdges(rect, event.clientX, event.clientY, 16 * (scale || 1));
-    const isResize = edges.top || edges.right || edges.bottom || edges.left;
-    const layout = resolveElementLayout(document, sectionId, path, viewport);
-    canvasDrag.current = {
-      sectionId, path, target, kind: isResize ? "resize" : "move", edges,
-      startX: event.clientX, startY: event.clientY,
-      originX: layout.x ?? 0, originY: layout.y ?? 0,
-      originWidth: layout.width ?? rect.width / (scale || 1),
-      originHeight: layout.height ?? rect.height / (scale || 1),
-      pointerId: event.pointerId
-    };
-    setSelectedSectionId(sectionId);
-    setSelectedPath(path);
-    setSnapGuides({ x: null, y: null });
-    event.currentTarget.setPointerCapture(event.pointerId);
-    event.preventDefault();
-  };
-
-  const getLiveAlignmentGuides = (event: PointerEvent<HTMLDivElement>, drag: CanvasDrag): SnapGuides => {
-    const canvasBounds = event.currentTarget.getBoundingClientRect();
-    const factor = canvasBounds.width / Math.max(event.currentTarget.offsetWidth, 1) || 1;
-    const rect = drag.target.getBoundingClientRect();
-    const siblings = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("[data-av-path]"))
-      .filter((node) => node !== drag.target)
-      .map((node) => {
-        const bounds = node.getBoundingClientRect();
-        return { left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height };
-      });
-    const guides = getCanvasAlignmentGuides({
-      kind: drag.kind, edges: drag.edges,
-      moving: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
-      siblings, deltaX: event.clientX - drag.startX, deltaY: event.clientY - drag.startY,
-      canvasLeft: canvasBounds.left, canvasTop: canvasBounds.top, scale: factor, tolerance: 8
-    });
-    return { x: guides.x, y: guides.y };
-  };
-
-  const updateCanvasDragPreview = (event: PointerEvent<HTMLDivElement>) => {
-    const drag = canvasDrag.current;
-    if (!drag) {
-      if (mode !== "advanced") { event.currentTarget.style.cursor = ""; return; }
-      const target = (event.target as HTMLElement).closest<HTMLElement>("[data-av-path]");
-      if (!target) { event.currentTarget.style.cursor = ""; return; }
-      const rect = target.getBoundingClientRect();
-      const scale = rect.width / Math.max(target.offsetWidth, 1) || 1;
-      const edges = getCanvasResizeEdges(rect, event.clientX, event.clientY, Math.min(16 * scale, 64));
-      if ((edges.top && edges.left) || (edges.bottom && edges.right)) event.currentTarget.style.cursor = "nwse-resize";
-      else if ((edges.top && edges.right) || (edges.bottom && edges.left)) event.currentTarget.style.cursor = "nesw-resize";
-      else if (edges.left || edges.right) event.currentTarget.style.cursor = "ew-resize";
-      else if (edges.top || edges.bottom) event.currentTarget.style.cursor = "ns-resize";
-      else event.currentTarget.style.cursor = "grab";
-      return;
-    }
-    if (drag.pointerId !== event.pointerId) return;
-    event.currentTarget.style.cursor = drag.kind === "resize" ? "nwse-resize" : "grabbing";
-    setSnapGuides(getLiveAlignmentGuides(event, drag));
-  };
-
-  const finishCanvasDrag = (event: PointerEvent<HTMLDivElement>) => {
-    const drag = canvasDrag.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    canvasDrag.current = null;
-    event.currentTarget.style.cursor = "grab";
-    const canvasBounds = event.currentTarget.getBoundingClientRect();
-    const canvasScale = canvasBounds.width / Math.max(event.currentTarget.offsetWidth, 1);
-    const scale = canvasScale || 1;
-    const dx = (event.clientX - drag.startX) / scale;
-    const dy = (event.clientY - drag.startY) / scale;
-    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) { setSnapGuides({ x: null, y: null }); return; }
-    try {
-      const canvasBounds = event.currentTarget.getBoundingClientRect();
-      const factor = canvasBounds.width / Math.max(event.currentTarget.offsetWidth, 1) || 1;
-      const rect = drag.target.getBoundingClientRect();
-      const siblings = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("[data-av-path]"))
-        .filter((node) => node !== drag.target)
-        .map((node) => {
-          const bounds = node.getBoundingClientRect();
-          return { left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height };
-        });
-      const guides = getCanvasAlignmentGuides({
-        kind: drag.kind, edges: drag.edges,
-        moving: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
-        siblings, deltaX: event.clientX - drag.startX, deltaY: event.clientY - drag.startY,
-        canvasLeft: canvasBounds.left, canvasTop: canvasBounds.top, scale: factor, tolerance: 8
-      });
-      const adjustedDx = dx + (guides.deltaX ?? 0) / scale;
-      const adjustedDy = dy + (guides.deltaY ?? 0) / scale;
-      if (drag.kind === "resize") {
-        const patch: { x?: number; y?: number; width?: number; height?: number } = {};
-        if (drag.edges.left) { patch.width = Math.max(40, snapCanvasValue(drag.originWidth - adjustedDx)); patch.x = snapCanvasValue(drag.originX + drag.originWidth - patch.width); }
-        if (drag.edges.right) patch.width = Math.max(40, snapCanvasValue(drag.originWidth + adjustedDx));
-        if (drag.edges.top) { patch.height = Math.max(24, snapCanvasValue(drag.originHeight - adjustedDy)); patch.y = snapCanvasValue(drag.originY + drag.originHeight - patch.height); }
-        if (drag.edges.bottom) patch.height = Math.max(24, snapCanvasValue(drag.originHeight + adjustedDy));
-        setSnapGuides({ x: guides.x, y: guides.y });
-        commit(updateElementLayout(document, drag.sectionId, drag.path, patch, viewport),
-          guides.deltaX !== null || guides.deltaY !== null ? "Canvas element resized and aligned with nearby content" : "Canvas element resized with 8px grid snapping");
-        return;
-      }
-      const nextX = guides.deltaX === null ? snapCanvasValue(drag.originX + dx) : drag.originX + dx + guides.deltaX / scale;
-      const nextY = guides.deltaY === null ? snapCanvasValue(drag.originY + dy) : drag.originY + dy + guides.deltaY / scale;
-      setSnapGuides({ x: guides.x, y: guides.y });
-      commit(updateElementLayout(document, drag.sectionId, drag.path, { x: nextX, y: nextY }, viewport),
-        guides.deltaX !== null || guides.deltaY !== null ? "Element aligned with nearby content" : "Element moved and snapped to 8px grid");
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "That element layout could not be applied.");
-      setSnapGuides({ x: null, y: null });
-    }
   };
 
   return (
@@ -600,8 +339,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
           setFuture([]);
           setDocument(clone(recoveryRecord.document));
           setSelectedSectionId(recoveryRecord.document.sections[0]?.id ?? "");
-          setSelectedPath("");
-          setRecoveryState("none");
+                setRecoveryState("none");
           setRecoveryRecord(null);
           setNotice("Local changes restored. Review them and choose Save draft when ready.");
         }}>Restore local changes</button><button type="button" className="secondary" onClick={() => {
@@ -620,34 +358,34 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
           setNotice("Outdated local recovery discarded. The latest server draft remains unchanged.");
         }}>Discard outdated recovery</button></div>
       </section> : null}
-      {mode === "easy" ? <nav className="bmw-editor-easy-nav" aria-label={template.manifest.id === "tpl_biostudio_v1" ? "Storefront editing areas" : "Website editing areas"}>
+      <nav className="bmw-editor-easy-nav" aria-label={template.manifest.id === "tpl_biostudio_v1" ? "Storefront editing areas" : "Website editing areas"}>
         {easyGroups.map((group) => <button key={group.id} type="button" className={activeEasyGroup?.id === group.id ? "active" : ""} aria-pressed={activeEasyGroup?.id === group.id} onClick={() => {
           setEasyGroupId(group.id);
           const nextSection = document.sections.find((section) => group.sectionTypes.includes(section.type));
-          if (nextSection) { setSelectedSectionId(nextSection.id); setSelectedPath(""); }
+          if (nextSection) { setSelectedSectionId(nextSection.id); }
         }}><strong>{group.label}</strong><small>{group.description}</small></button>)}
-      </nav> : null}
+      </nav>
       <div className="bmw-editor-layout">
         <aside className="bmw-editor-sidebar">
           <div className="bmw-editor-sidebar-heading"><h2>Sections</h2><button type="button" onClick={() => setShowSections((value) => !value)}>{showSections ? "Hide" : "Show"}</button></div>
           {showSections ? <ol className="bmw-editor-section-list">
             {document.sections.map((section, index) => <li key={section.id}>
-              <button type="button" className={selectedSection?.id === section.id ? "selected" : ""} onClick={() => { setSelectedSectionId(section.id); setSelectedPath(""); }}>
+              <button type="button" className={selectedSection?.id === section.id ? "selected" : ""} onClick={() => { setSelectedSectionId(section.id);  }}>
                 <span>{labelFor(section.type)}</span><small>{section.enabled ? "Visible" : "Hidden"}</small>
               </button>
               <div className="bmw-editor-section-actions">
                 <button type="button" aria-label={`Move ${section.type} up`} disabled={index === 0} onClick={() => moveSection(index, -1)}>↑</button>
                 <button type="button" aria-label={`Move ${section.type} down`} disabled={index === document.sections.length - 1} onClick={() => moveSection(index, 1)}>↓</button>
                 <button type="button" onClick={() => toggleSection(index)} disabled={Boolean(template.schema.sections.find((item) => item.type === section.type)?.required)}>{section.enabled ? "Hide" : "Show"}</button>
-                {mode !== "professional" ? <button type="button" onClick={() => removeSection(index)} disabled={Boolean(template.schema.sections.find((item) => item.type === section.type)?.required)}>Remove</button> : null}
+                <button type="button" onClick={() => removeSection(index)} disabled={Boolean(template.schema.sections.find((item) => item.type === section.type)?.required)}>Remove</button>
               </div>
             </li>)}
           </ol> : null}
-          {mode !== "professional" ? <label className="bmw-editor-add-label" htmlFor="bmw-add-section">Add optional section</label> : null}
-          {mode !== "professional" ? <select id="bmw-add-section" defaultValue="" onChange={(event) => { if (event.target.value) addSection(event.target.value); event.target.value = ""; }}>
+          <label className="bmw-editor-add-label" htmlFor="bmw-add-section">Add optional section</label>
+          <select id="bmw-add-section" defaultValue="" onChange={(event) => { if (event.target.value) addSection(event.target.value); event.target.value = ""; }}>
             <option value="">Choose section…</option>
             {template.schema.sections.filter((definition) => !definition.required && (!definition.singleton || !document.sections.some((section) => section.type === definition.type))).map((definition) => <option key={definition.type} value={definition.type}>{labelFor(definition.type)}</option>)}
-          </select> : null}
+          </select>
         </aside>
         <section className="bmw-editor-canvas-area">
           <div className="bmw-editor-canvas-toolbar">
@@ -655,24 +393,18 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
             <div aria-label="Preview size">
               {(["desktop", "tablet", "mobile"] as const).map((item) => <button key={item} type="button" className={viewport === item ? "active" : ""} onClick={() => setViewport(item)}>{labelFor(item)}</button>)}
             </div>
-            {mode === "advanced" ? <div className="bmw-editor-canvas-navigation" aria-label="Canvas element navigation">
-              <button type="button" onClick={() => selectAdjacentCanvasElement("previous")} disabled={!selectedSection}>Previous element</button>
-              <button type="button" onClick={() => selectAdjacentCanvasElement("next")} disabled={!selectedSection}>Next element</button>
-            </div> : null}
-          </div>
+                      </div>
           <div className="bmw-editor-canvas-scroll">
-            <div ref={canvasRef} className={"bmw-editor-canvas bmw-editor-canvas--" + viewport + " bmw-editor-canvas--editor-mode-" + mode} data-selected-section={selectedSection?.id ?? ""} style={{ width: viewportWidth }} tabIndex={0} role="region" aria-label="Visual editor canvas. Select an element, then use arrow keys to move it, Shift plus arrow for larger steps, or Alt plus arrow to resize." onKeyDown={handleCanvasKeyDown} onClick={selectFromCanvas} onPointerDown={beginCanvasDrag} onPointerMove={updateCanvasDragPreview} onPointerUp={finishCanvasDrag} onPointerCancel={(event) => { canvasDrag.current = null; event.currentTarget.style.cursor = ""; setSnapGuides({ x: null, y: null }); }} onPointerLeave={(event) => { if (!canvasDrag.current) event.currentTarget.style.cursor = ""; }}>
-              <style>{selectedOutline + selectedElementOutline}</style>
-              {mode === "advanced" && snapGuides.x !== null ? <span aria-hidden="true" className="bmw-editor-snap-guide bmw-editor-snap-guide--vertical" style={{ left: snapGuides.x }} /> : null}
-              {mode === "advanced" && snapGuides.y !== null ? <span aria-hidden="true" className="bmw-editor-snap-guide bmw-editor-snap-guide--horizontal" style={{ top: snapGuides.y }} /> : null}
+            <div className={"bmw-editor-canvas bmw-editor-canvas--" + viewport} data-selected-section={selectedSection?.id ?? ""} style={{ width: viewportWidth }} onClick={selectFromCanvas}>
+              <style>{selectedOutline}</style>
               <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
             </div>
           </div>
         </section>
         <aside className="bmw-editor-inspector">
-          <p className="bmw-editor-kicker">{mode === "easy" ? "Guided editing" : mode === "advanced" ? "Advanced visual editing" : mode === "professional" ? "Professional operations · local preview" : "Simple editing"}</p>
+          <p className="bmw-editor-kicker">Guided editing</p>
           <h2>{selectedSection ? labelFor(selectedSection.type) : "Select a section"}</h2>
-          {mode === "advanced" && selectedSection ? <AdvancedEditorControls key={selectedSection.id} document={document} sectionId={selectedSection.id} selectedPath={selectedPath} canvasElements={canvasElements} requiredSectionIds={template.schema.sections.filter((definition) => definition.required).map((definition) => document.sections.find((section) => section.type === definition.type)?.id).filter((id): id is string => Boolean(id))} onSelectSection={selectCanvasSection} onSelectElement={selectCanvasElement} viewport={viewport} onViewportChange={setViewport} onChange={(next, message) => commit(next, message)} onNotice={setNotice} /> : mode === "easy" && activeEasyGroup && (activeEasyGroup.id === "design" || activeEasyGroup.id === "colours") ? <EasyDesignControls templateId={template.manifest.id} document={document} panel={activeEasyGroup.id} onChange={(next, message) => commit(next, message)} /> : selectedSection ? <>
+          {activeEasyGroup && (activeEasyGroup.id === "design" || activeEasyGroup.id === "colours") ? <EasyDesignControls templateId={template.manifest.id} document={document} panel={activeEasyGroup.id} onChange={(next, message) => commit(next, message)} /> : selectedSection ? <>
             <p className="bmw-editor-help">Choose a section on the canvas or from the section list, then edit its content here.</p>
             {fields.map(([key, schema]) => {
               const value = selectedSection.props[key];
@@ -688,7 +420,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
               </label>;
             })}
 
-            {mode !== "professional" ? collections.map(([collectionKey, schema]) => {
+            {collections.map(([collectionKey, schema]) => {
               const items = selectedSection.props[collectionKey] as JsonValue[];
               const properties = schema.items?.properties ?? {};
               const editable = Object.entries(properties).filter(([key, fieldSchema]) => key !== "id" && ["string", "number", "integer", "boolean"].includes(fieldSchema.type ?? ""));
@@ -722,12 +454,11 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
                   </details>;
                 })}
               </section>;
-            }) : null}
-            {selectedPath ? <p className="bmw-editor-selected-path">Selected canvas field: {selectedPath}</p> : null}
+            })}
           </> : <p>Select a section to begin.</p>}
           {selectedSection ? <ReadyMadeSectionPicker key={selectedSection.id} templateId={template.manifest.id} document={document} sectionId={selectedSection.id} onApply={(next, message) => commit(next, message)} /> : null}
           {selectedSection?.type === "enquiry_form" ? <p className="bmw-editor-help">Name and message remain required fields for a usable admission enquiry. You can choose whether email and phone are shown; at least one contact method must stay enabled.</p> : null}
-          <p className="bmw-editor-inspector-note">All four modes use one workspace and one validated document. Professional edits are schema-validated; saved drafts use versioned snapshots and reject stale revisions. Publishing is not enabled.</p>
+          <p className="bmw-editor-inspector-note">Easy Editor changes are schema-validated; saved drafts use versioned snapshots and reject stale revisions. Publishing is not enabled.</p>
         </aside>
       </div>
     </main>
