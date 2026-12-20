@@ -5,6 +5,40 @@ import type { SiteDocument } from "../src/features/templates/template-types";
 import { getSkillFormFields, skillFormPayload } from "../src/features/templates/packages/skillbridge-education/v1/flow-form.js";
 
 describe("migrated template design presets", () => {
+  it("ships distinct, schema-valid starter compositions for both template families", () => {
+    const bio = getTemplatePackage("bio-studio");
+    const skill = getTemplatePackage("skillbridge-education");
+    expect(bio).toBeDefined();
+    expect(skill).toBeDefined();
+
+    const bioHeader = bio!.defaultDocument.sections.find((section) => section.type === "header")!;
+    const bioHero = bio!.defaultDocument.sections.find((section) => section.type === "hero")!;
+    const bioProducts = bio!.defaultDocument.sections.find((section) => section.type === "products")!;
+    expect(bioHeader.props.navItems).toEqual([
+      { id: "nav_products", title: "Shop", url: "#sec_products" },
+      { id: "nav_contact", title: "Contact", url: "#sec_contact_info" },
+    ]);
+    expect(bioHeader.props.showCta).toBe(true);
+    expect(bioHero.props.layoutVariant).toBe("split");
+    expect(bioProducts.props.items).toHaveLength(2);
+    expect(bioProducts.props.items.every((item: { assetId: string }) => item.assetId === "")).toBe(true);
+    expect(bio!.defaultDocument.metadata.templateFamily).toBe("bio-studio");
+
+    const skillHeader = skill!.defaultDocument.sections.find((section) => section.type === "header")!;
+    const skillHero = skill!.defaultDocument.sections.find((section) => section.type === "hero")!;
+    const courses = skill!.defaultDocument.sections.find((section) => section.type === "services")!;
+    expect(skillHeader.props.navItems.map((item: { url: string }) => item.url)).toEqual([
+      "#sec_services", "#sec_about", "#sec_faq",
+    ]);
+    expect(skillHero.props.layoutVariant).toBe("split-screen");
+    expect(courses.props.layoutVariant).toBe("image-led-grid");
+    expect(courses.props.items).toHaveLength(3);
+    expect(courses.props.items.every((item: { assetId: string }) => item.assetId === "")).toBe(true);
+    expect(skill!.defaultDocument.metadata.templateFamily).toBe("skillbridge-education");
+
+    expect(validateDocumentForTemplate("bio-studio", bio!.defaultDocument).valid).toBe(true);
+    expect(validateDocumentForTemplate("skillbridge-education", skill!.defaultDocument).valid).toBe(true);
+  });
   it("applies a BioStudio complete style and palette without changing section content", () => {
     const template = getTemplatePackage("bio-studio");
     expect(template).toBeDefined();
