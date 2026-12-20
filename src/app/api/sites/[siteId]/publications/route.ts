@@ -45,7 +45,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       expectedDraftRevision: Number(payload.expectedDraftRevision),
       expectedPublicationVersion: payload.expectedPublicationVersion as number | null,
     });
-    if (result.ok) return NextResponse.json(result, { status: 201, headers: { "Cache-Control": "private, no-store" } });
+    if (result.ok) return NextResponse.json({ ...result, publicUrl: "/s/" + siteId }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
     const status = result.reason === "not-found" ? 404 : result.reason === "conflict" ? 409 : 422;
     return NextResponse.json(result, { status });
   } catch {
