@@ -6,6 +6,7 @@ import { dirname, resolve } from "node:path";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const migration = readFileSync(resolve(root, "supabase/migrations/20261220200000_site_scoped_private_media.sql"), "utf8");
+const deletionMigration = readFileSync(resolve(root, "supabase/migrations/20261220230000_transactional_site_asset_deletion.sql"), "utf8");
 let PGlite;
 try {
   ({ PGlite } = await import("@electric-sql/pglite"));
@@ -31,6 +32,12 @@ async function rejected(label, action) {
   try { await action(); } catch { failed = true; }
   assert(failed, "Expected rejection: " + label);
 }
+async function serviceRoleQuery(sql, params = []) {
+  await db.exec("SET ROLE service_role");
+  try { return await db.query(sql, params); }
+  finally { await db.exec("RESET ROLE"); }
+}
+
 async function asUser(userId, sql, params = []) {
   await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub', $1, false)", [userId]);
   await db.exec("SET ROLE authenticated");
@@ -50,7 +57,8 @@ try {
     CREATE TABLE auth.users (id uuid PRIMARY KEY);
     CREATE TABLE public.sites (
       id uuid PRIMARY KEY,
-      user_id uuid NOT NULL REFERENCES auth.users(id)
+      user_id uuid NOT NULL REFERENCES auth.users(id),
+      draft_content jsonb NOT NULL DEFAULT '{}'::jsonb
     );
     CREATE SCHEMA storage;
     CREATE TABLE storage.buckets (
@@ -74,6 +82,7 @@ try {
     GRANT ALL ON storage.buckets TO service_role;
   `);
   await db.exec(migration);
+  await db.exec(deletionMigration);
   await db.query("INSERT INTO auth.users (id) VALUES ($1::uuid), ($2::uuid)", [ownerA, ownerB]);
   await db.query("INSERT INTO public.sites (id, user_id) VALUES ($1::uuid, $2::uuid), ($3::uuid, $4::uuid)", [siteA, ownerA, siteB, ownerB]);
 
@@ -99,10 +108,42 @@ try {
     VALUES ($1::uuid, $2::uuid, $3::uuid, $4, 'image/webp', 2048)
   `, [assetA, siteA, ownerA, pathA]);
   await asUser(ownerA, "INSERT INTO storage.objects (bucket_id, name, owner_id) VALUES ('site-media', $1, $2::text)", [pathA, ownerA]);
+  await db.query("UPDATE public.sites SET draft_content = $2::jsonb WHERE id = $1::uuid", [siteA, JSON.stringify({ hero: { assetId: assetA } })]);
+
   const visible = await asUser(ownerA, "SELECT id FROM public.site_assets WHERE id = $1::uuid", [assetA]);
   assert(visible.rows.length === 1, "owner must read their own asset metadata");
   const objectVisible = await asUser(ownerA, "SELECT name FROM storage.objects WHERE bucket_id = 'site-media' AND name = $1", [pathA]);
   assert(objectVisible.rows.length === 1, "owner must read matching private object");
+  await rejected("direct authenticated metadata deletion", () => asUser(ownerA,
+    "DELETE FROM public.site_assets WHERE id = $1::uuid", [assetA]));
+  await rejected("direct authenticated Storage deletion", () => asUser(ownerA,
+    "DELETE FROM storage.objects WHERE bucket_id = 'site-media' AND name = $1", [pathA]));
+  await rejected("privileged Storage deletion of a saved-draft reference", () =>
+    serviceRoleQuery("DELETE FROM storage.objects WHERE bucket_id = 'site-media' AND name = $1", [pathA]));
+  await rejected("prepare deletion of a saved-draft reference", () =>
+    asUser(ownerA, "SELECT * FROM public.prepare_site_asset_deletion($1::uuid, $2::uuid)", [siteA, assetA]));
+  await rejected("metadata deletion before Storage object removal", () =>
+    serviceRoleQuery("DELETE FROM public.site_assets WHERE id = $1::uuid", [assetA]));
+
+  const assetB = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  const pathB = siteA + "/" + assetB + "/unused.webp";
+  await asUser(ownerA, `
+    INSERT INTO public.site_assets (id, site_id, owner_id, object_path, mime_type, byte_size)
+    VALUES ($1::uuid, $2::uuid, $3::uuid, $4, 'image/webp', 512)
+  `, [assetB, siteA, ownerA, pathB]);
+  await asUser(ownerA, "INSERT INTO storage.objects (bucket_id, name, owner_id) VALUES ('site-media', $1, $2::text)", [pathB, ownerA]);
+  const prepared = await asUser(ownerA,
+    "SELECT * FROM public.prepare_site_asset_deletion($1::uuid, $2::uuid)", [siteA, assetB]);
+  assert(prepared.rows.length === 1 && Boolean(prepared.rows[0].deletion_token),
+    "owner can prepare deletion for an unreferenced asset");
+  await serviceRoleQuery("DELETE FROM storage.objects WHERE bucket_id = 'site-media' AND name = $1", [pathB]);
+  const finalized = await asUser(ownerA,
+    "SELECT public.finalize_site_asset_deletion($1::uuid, $2::uuid, $3::uuid) AS finalized",
+    [siteA, assetB, prepared.rows[0].deletion_token]);
+  assert(finalized.rows[0].finalized === true, "metadata finalizes only after Storage API object removal");
+  const removedMetadata = await db.query("SELECT id FROM public.site_assets WHERE id = $1::uuid", [assetB]);
+  assert(removedMetadata.rows.length === 0, "successful Storage removal and finalization remove metadata");
+
 
   const foreignMetadata = await asUser(ownerB, "SELECT id FROM public.site_assets WHERE id = $1::uuid", [assetA]);
   const foreignObject = await asUser(ownerB, "SELECT name FROM storage.objects WHERE bucket_id = 'site-media' AND name = $1", [pathA]);
