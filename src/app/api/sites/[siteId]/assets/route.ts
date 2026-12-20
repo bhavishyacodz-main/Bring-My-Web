@@ -97,6 +97,8 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     return NextResponse.json({ asset }, { status: 201 });
   } catch (cause) {
     const reason = cause instanceof Error ? cause.message : "";
+    const pendingAssetId = cause && typeof cause === "object" && "assetId" in cause &&
+      typeof cause.assetId === "string" ? cause.assetId : undefined;
     const status = reason === "invalid-size" ? 413 : reason === "invalid-image" ? 415 :
       reason === "metadata-create-failed" ? 500 : 502;
     const message = reason === "upload-failed-cleanup-pending"
@@ -104,6 +106,6 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       : reason === "upload-failed" ? "The image upload failed; its pending metadata was cleaned up."
       : reason === "invalid-image" ? "The file contents do not match a supported image format."
       : "The image could not be uploaded.";
-    return NextResponse.json({ error: message }, { status });
+    return NextResponse.json({ error: message, ...(pendingAssetId ? { assetId: pendingAssetId } : {}) }, { status });
   }
 }
