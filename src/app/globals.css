@@ -1280,3 +1280,5 @@ h1 { color: #f8faff; letter-spacing: -.055em; }
   .bmw-media-card-actions { flex-direction: column; }
   .bmw-media-card-actions button { width: 100%; }
 }
+
+.bmw-media-field-label { color: #e4eaff; font-size: .82rem; }
