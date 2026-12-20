@@ -21,6 +21,7 @@ const serviceRoleKey = process.env.LOCAL_SUPABASE_SERVICE_ROLE_KEY;
 const appUrl = process.env.APP_URL ?? "http://localhost:3000";
 const mailpitUrl = process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
 const bioStudioDocument = JSON.parse(readFileSync(new URL("../src/features/templates/packages/bio-studio/v1/default-document.json", import.meta.url), "utf8"));
+const skillBridgeDocument = JSON.parse(readFileSync(new URL("../src/features/templates/packages/skillbridge-education/v1/default-document.json", import.meta.url), "utf8"));
 
 assert.ok(supabaseUrl, "NEXT_PUBLIC_SUPABASE_URL is required");
 assertLoopbackHttpUrl(supabaseUrl, "Supabase URL");
@@ -180,29 +181,79 @@ async function main() {
   assert.equal(emptyDashboard.status, 200, "Authenticated cookie did not unlock the protected dashboard");
   assert.match(await emptyDashboard.text(), /No websites yet/, "Empty workspace state was not rendered");
 
-  const syntheticSlug = `synthetic-${randomUUID().slice(0, 8)}`;
-  const registeredTemplate = await admin.from("site_template_registry").upsert({
-    template_id: "tpl_biostudio_v1",
-    template_version: "1.0.0",
-    content_schema_version: 1,
-    publication_status: "published",
-    default_document: bioStudioDocument,
-  }).select("template_id").single();
-  assert.ifError(registeredTemplate.error);
+  const launchTemplates = [
+    { id: "tpl_biostudio_v1", name: "Synthetic BioStudio website", document: bioStudioDocument },
+    { id: "tpl_skillbridge_education_v1", name: "Synthetic SkillBridge website", document: skillBridgeDocument },
+  ];
+  const launchTemplateIds = launchTemplates.map((template) => template.id);
+  const registeredTemplates = await admin.from("site_template_registry")
+    .select("template_id, template_version, content_schema_version, publication_status, default_document")
+    .in("template_id", launchTemplateIds);
+  assert.ifError(registeredTemplates.error);
+  assert.equal(registeredTemplates.data.length, 2, "Local migrations did not publish both launch templates");
+  const registeredSchemas = await admin.from("site_template_schema_registry")
+    .select("template_id, template_version, content_schema_version, validation_schema")
+    .in("template_id", launchTemplateIds);
+  assert.ifError(registeredSchemas.error);
+  assert.equal(registeredSchemas.data.length, 2, "Local migrations did not register both immutable template schemas");
 
-  const createdSiteRpc = await verifiedClient.rpc("create_site_draft", {
-    p_name: "Synthetic integration website",
-    p_slug: syntheticSlug,
-    p_template_id: "tpl_biostudio_v1",
-    p_expected_template_version: "1.0.0",
-    p_expected_content_schema_version: 1,
-  });
-  assert.ifError(createdSiteRpc.error);
-  const createdSite = {
-    data: Array.isArray(createdSiteRpc.data) ? createdSiteRpc.data[0] : null,
-    error: createdSiteRpc.error,
-  };
-  assert.ok(createdSite.data?.id, "Authenticated owner could not create a site through the approved-template RPC");
+  for (const template of launchTemplates) {
+    const registryRow = registeredTemplates.data.find((row) => row.template_id === template.id);
+    const schemaRow = registeredSchemas.data.find((row) => row.template_id === template.id);
+    assert.ok(registryRow, `Missing authoritative publication row for ${template.id}`);
+    assert.ok(schemaRow, `Missing immutable validation schema for ${template.id}`);
+    assert.equal(registryRow.template_version, "1.0.0");
+    assert.equal(registryRow.content_schema_version, 1);
+    assert.equal(registryRow.publication_status, "published");
+    assert.deepEqual(registryRow.default_document, template.document,
+      `Database starter snapshot differs from the bundled document for ${template.id}`);
+    assert.equal(schemaRow.template_version, "1.0.0");
+    assert.equal(schemaRow.content_schema_version, 1);
+    assert.ok(schemaRow.validation_schema.sections.length > 0,
+      `Database validation schema is empty for ${template.id}`);
+  }
+
+  const createdSites = new Map();
+  for (const template of launchTemplates) {
+    const createResponse = await fetch(`${appUrl}/api/sites`, {
+      method: "POST",
+      headers: {
+        cookie: cookieHeader(),
+        origin: new URL(appUrl).origin,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ templateId: template.id, name: template.name }),
+    });
+    assert.equal(createResponse.status, 201,
+      `Authenticated same-origin site creation failed for ${template.id}: ${await createResponse.clone().text()}`);
+    const createResult = await createResponse.json();
+    assert.equal(createResult.ok, true);
+    assert.equal(createResult.name, template.name);
+    assert.match(createResult.siteId, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+    assert.match(createResult.slug, /^[a-z0-9]+(-[a-z0-9]+)*$/);
+
+    const persisted = await verifiedClient.from("sites")
+      .select("id, user_id, name, slug, template_id, template_version, content_schema_version, revision, draft_content")
+      .eq("id", createResult.siteId).single();
+    assert.ifError(persisted.error);
+    assert.equal(persisted.data.user_id, signup.data.user.id,
+      `Created site owner is incorrect for ${template.id}`);
+    assert.equal(persisted.data.name, template.name);
+    assert.equal(persisted.data.slug, createResult.slug);
+    assert.equal(persisted.data.template_id, template.id);
+    assert.equal(persisted.data.template_version, "1.0.0");
+    assert.equal(persisted.data.content_schema_version, 1);
+    assert.equal(Number(persisted.data.revision), 0);
+    assert.deepEqual(persisted.data.draft_content, template.document,
+      `Created site did not receive the authoritative starter snapshot for ${template.id}`);
+    createdSites.set(template.id, { data: persisted.data, error: null });
+  }
+
+  const createdSite = createdSites.get("tpl_biostudio_v1");
+  const skillBridgeSite = createdSites.get("tpl_skillbridge_education_v1");
+  assert.ok(createdSite?.data?.id, "BioStudio was not created through the authenticated API route");
+  assert.ok(skillBridgeSite?.data?.id, "SkillBridge was not created through the authenticated API route");
+  const syntheticSlug = createdSite.data.slug;
 
   const crossOriginCreate = await fetch(`${appUrl}/api/sites`, {
     method: "POST",
@@ -428,7 +479,9 @@ async function main() {
   console.log("PASS: email verification returned a PKCE code and the application callback exchanged it");
   console.log("PASS: SSR verifier/session cookies persisted and auth.getUser verified the synthetic identity");
   console.log("PASS: cross-origin cookie-authenticated site creation and draft writes were rejected with HTTP 403");
-  console.log("PASS: authenticated owner opened the Easy Editor with Save draft");
+  console.log("PASS: local migrations published both launch templates with exact starter documents and immutable schema rows");
+  console.log("PASS: authenticated same-origin POST /api/sites created BioStudio and SkillBridge with owner-scoped versioned starter snapshots");
+  console.log("PASS: authenticated owner opened the BioStudio Easy Editor with Save draft");
   console.log("PASS: authenticated draft save persisted a versioned snapshot and incremented its revision");
   console.log("PASS: User A could not write User B site through the authenticated draft API; foreign row remained unchanged");
   console.log("PASS: oversized draft snapshots and streamed requests without Content-Length were rejected with HTTP 413");
