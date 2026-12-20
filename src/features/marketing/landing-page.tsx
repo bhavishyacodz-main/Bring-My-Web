@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 type ScenarioKey = "coaching" | "studio" | "clinic";
 type Enquiry = { id: number; name: string; phone: string; message: string; unread: boolean; time: string };
@@ -56,7 +56,7 @@ export function LandingPage() {
     setNotice("");
   }
 
-  function sendEnquiry(event: React.FormEvent<HTMLFormElement>) {
+  function sendEnquiry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const cleanName = name.trim();
     const cleanPhone = phone.trim();

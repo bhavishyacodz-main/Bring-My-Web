@@ -8,7 +8,7 @@ describe("BringMyWeb public landing page", () => {
     expect(html).toContain("Create your website for free.");
     expect(html).toContain("Get customer enquiries.");
     expect(html).toContain('id="demo"');
-    expect(html).toContain("Sample dashboard");
+    expect(html).toContain("SAMPLE DASHBOARD");
     expect(html).toContain('id="why-us"');
     expect(html).toContain('id="easy-editing"');
     expect(html).toContain('id="footer"');
@@ -26,7 +26,7 @@ describe("BringMyWeb public landing page", () => {
     const html = renderToStaticMarkup(<LandingPage />);
     expect(html).toContain("Switch to dark mode");
     expect(html).toContain("Sample business scenarios");
-    expect(html).toContain("preview only");
+    expect(html).toContain("Preview only");
     expect(html).toContain('aria-live="polite"');
   });
 });
