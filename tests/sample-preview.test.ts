@@ -77,4 +77,33 @@ describe("sample preview image fallbacks", () => {
     expect((result.assetUrls as Record<string, string>)["__bmw_sample_shop-product"]).toContain("images.pexels.com");
     expect(document.sections[0].props.items[1].assetId).toBe("");
   });
+
+  it("alternates only inserted product fallbacks when customer images are interspersed", () => {
+    const document = {
+      sections: [{
+        id: "products",
+        type: "products",
+        enabled: true,
+        props: {
+          items: [
+            { id: "customer-one", assetId: "customer-upload-one" },
+            { id: "empty-one", assetId: "" },
+            { id: "customer-two", assetId: "customer-upload-two" },
+            { id: "empty-two", assetId: "" },
+          ],
+        },
+      }],
+    };
+    const result = buildSamplePreview("tpl_biostudio_v1", document, {}, true);
+    const items = result.document.sections[0].props.items as Array<{ id: string; assetId: string }>;
+    expect(items.map((item) => item.assetId)).toEqual([
+      "customer-upload-one",
+      "__bmw_sample_shop-product",
+      "customer-upload-two",
+      "__bmw_sample_shop-bracelet",
+    ]);
+    expect(document.sections[0].props.items.map((item) => item.assetId)).toEqual([
+      "customer-upload-one", "", "customer-upload-two", "",
+    ]);
+  });
 });
