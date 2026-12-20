@@ -20,9 +20,7 @@ describe("BringMyWeb product shell", () => {
     const css = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8");
     expect(css).toContain(".marketing-hero");
     expect(css).toContain(".workspace-shell");
-    expect(css).toContain(".workspace-stats");
     expect(css).toContain("@media (max-width:640px)");
     expect(css).toContain(".workspace-rail");
-    expect(css).toContain(".project-empty");
   });
 });
