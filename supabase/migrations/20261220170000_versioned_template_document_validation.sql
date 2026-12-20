@@ -411,7 +411,7 @@ BEGIN
     RAISE EXCEPTION 'Existing published templates require exact immutable validation schemas before this migration can proceed';
   END IF;
 END;
-$;
+$$;
 
 CREATE TRIGGER site_template_registry_require_schema
   BEFORE INSERT OR UPDATE OF template_id, publication_status, template_version, content_schema_version, default_document
