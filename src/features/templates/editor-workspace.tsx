@@ -110,12 +110,12 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
       if (window.document.visibilityState === "visible") void loadSiteAssets();
     };
     window.addEventListener("focus", refreshWhenVisible);
-    document.addEventListener("visibilitychange", refreshWhenVisible);
+    window.document.addEventListener("visibilitychange", refreshWhenVisible);
     return () => {
       active = false;
       controller?.abort();
       window.removeEventListener("focus", refreshWhenVisible);
-      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      window.document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
   }, [siteId]);
 
