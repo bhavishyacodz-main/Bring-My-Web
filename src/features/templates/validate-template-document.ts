@@ -243,7 +243,6 @@ export function validateTemplateDocument(document: unknown, template: TemplatePa
   }
   const schemaSections: TemplateSectionSchema[] = [];
   const schemaSectionTypes = new Set<string>();
-  const schemaIssueStart = issues.length;
   rawSchemaSections.forEach((rawDefinition, index) => {
     const path = "$.schema.sections[" + index + "]";
     if (!isRecord(rawDefinition)) {
@@ -269,7 +268,10 @@ export function validateTemplateDocument(document: unknown, template: TemplatePa
     }
   });
 
-  if (!isJsonValue(template.schema) && issues.length === schemaIssueStart) {
+  if (!isJsonValue(template.schema)) {
+    // Always fail closed on non-JSON schema data, even when another schema
+    // contract issue was already reported. Specific diagnostics above remain
+    // available; this generic issue closes gaps in ignored/extension fields.
     issues.push({ path: "$.schema", message: "Template schema must contain finite JSON data" });
   }
 
