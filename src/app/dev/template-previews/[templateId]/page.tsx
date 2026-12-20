@@ -13,6 +13,7 @@ export const metadata: Metadata = {
 
 export default async function DevelopmentTemplatePreviewPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ templateId: string }>;
   searchParams: Promise<{ fixture?: string }>;
