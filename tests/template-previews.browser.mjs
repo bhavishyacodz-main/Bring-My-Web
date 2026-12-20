@@ -302,6 +302,7 @@ export async function runTemplatePreviewBrowserTests() {
       await firstItemSummary.press("Enter");
       assert.equal(await collectionItems.first().evaluate((details) => details.open), true,
         template.slug + " collection items must open with the keyboard");
+      const originalFirstItemTitle = (await firstItemSummary.textContent())?.trim() ?? "";
       const imageAssetField = collectionItems.first().getByPlaceholder("Paste image asset ID");
       assert.equal(await imageAssetField.count(), 1,
         template.slug + " collection image field must explain how an existing asset is referenced");
@@ -326,6 +327,8 @@ export async function runTemplatePreviewBrowserTests() {
       await collection.getByRole("button", { name: "Remove Editor regression item" }).click();
       assert.equal(await collectionItems.count(), initialCollectionCount,
         template.slug + " collection Remove must delete only the selected item");
+      assert.equal((await collectionItems.first().locator("summary").textContent())?.trim(), originalFirstItemTitle,
+        template.slug + " collection Remove must preserve the original item after reorder");
 
       const previewSize = page.locator(".bmw-editor-canvas-toolbar").getByRole("button", { name: "Mobile" });
       await previewSize.click();
