@@ -51,10 +51,10 @@ export async function getSitePublicationReadiness(
     .eq("user_id", userId)
     .maybeSingle();
 
+  const publishedVersion = site?.published_version === null ? null : Number(site?.published_version);
   if (!siteError && site &&
-      (site.published_version === null ||
-        (typeof site.published_version === "number" &&
-          Number.isSafeInteger(site.published_version) && site.published_version > 0))) {
+      (publishedVersion === null ||
+        (Number.isSafeInteger(publishedVersion) && publishedVersion > 0))) {
     const { error: publicationError } = await supabase
       .from("site_publications")
       .select("publication_version")
