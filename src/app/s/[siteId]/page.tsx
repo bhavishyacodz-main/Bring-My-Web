@@ -34,12 +34,12 @@ export default async function PublicSitePage({ params }: PageProps) {
   ]));
 
   return (
-    <main className="published-site-shell" data-publication-version={publication.publicationVersion}>
+    <div className="published-site-shell" data-publication-version={publication.publicationVersion}>
       <PublishedTemplateRenderer
         templateId={publication.templateId}
         document={publication.document}
         assetUrls={assetUrls}
       />
-    </main>
+    </div>
   );
 }
