@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getTemplatePackage, validateDocumentForTemplate } from "../src/features/templates/template-registry";
-import { BIO_BUTTONS, SKILL_STYLES, applyBioDesign, applyBioStyle, applySkillPalette, applySkillStyle } from "../src/features/templates/design-presets";
+import { BIO_BUTTONS, SKILL_STYLES, applyBioDesign, applyBioStyle, applySkillPalette, applySkillStyle, currentSkillStyle } from "../src/features/templates/design-presets";
 import type { SiteDocument } from "../src/features/templates/template-types";
 import { getSkillFormFields, skillFormPayload } from "../src/features/templates/packages/skillbridge-education/v1/flow-form.js";
 
@@ -32,6 +32,7 @@ describe("migrated template design presets", () => {
     ]);
     expect(skillHero.props.layoutVariant).toBe("split-screen");
     expect(courses.props.layoutVariant).toBe("image-led-grid");
+    expect(currentSkillStyle(skill!.defaultDocument)).toBe("academy");
     expect(courses.props.items).toHaveLength(3);
     expect(courses.props.items.every((item: { assetId: string }) => item.assetId === "")).toBe(true);
     expect(skill!.defaultDocument.metadata.templateFamily).toBe("skillbridge-education");
