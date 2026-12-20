@@ -1,24 +1,14 @@
 import React from "react";
 import Image from "next/image";
 import { CustomerPreviewLink } from "../../../template-runtime.jsx";
+import { safeCustomerHref } from "../../../customer-url.ts";
 import { recoverSampleImage, sampleImageFallback } from "../../../sample-preview.js";
 
 import {resolveBioDesign,bioThemeVariables} from "./design-presets.js";
 import { whatsappLink } from "./whatsapp.js";
 import "./styles.css";
 const bind = path => ({"data-av-path":path,"data-bmw-id":"bio-"+path.replace(/[^a-z0-9]+/gi,"-")});
-const safeHref = value => {
-  if(typeof value!=="string")return "";
-  if(/^#sec_[a-z0-9_-]+$/i.test(value))return value;
-  try {
-    const u = new URL(value);
-    if (u.username || u.password) return "";
-    if (u.protocol === "https:") return u.href;
-    if (u.protocol === "mailto:" && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(u.pathname)) return u.href;
-    if (u.protocol === "tel:" && /^\+?[0-9().\-\s]{5,24}$/.test(u.pathname)) return u.href;
-  } catch {}
-  return "";
-};
+const safeHref = value => safeCustomerHref(value, "");
 function Link({href,children,...props}){return href?<CustomerPreviewLink href={href} {...props}>{children}</CustomerPreviewLink>:<span {...props}>{children}</span>;}
 function Photo({id,alt,path,urls,profile=false}){const src=urls[id];return <div className={"bio-photo"+(profile?" bio-avatar":"")} {...bind(path)}>{src?<Image key={src} src={src} width={1200} height={1200} unoptimized onError={event=>recoverSampleImage(event,id)} data-sample-fallback={sampleImageFallback(id)} referrerPolicy="no-referrer" alt={alt||""} loading={profile?"eager":"lazy"} decoding="async" sizes={profile?"96px":"(max-width: 720px) 50vw, 360px"} style={{width:"100%",height:"100%",objectFit:"cover"}}/>:<span>{profile?"Your logo":"Add photo"}</span>}</div>;}
 export default function BioStudioTemplate({document,assetUrls={},preview=true,previewContextDocument}){
