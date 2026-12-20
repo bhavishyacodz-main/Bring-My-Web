@@ -52,6 +52,8 @@ CREATE POLICY site_media_select_own ON storage.objects FOR SELECT TO authenticat
       AND a.object_path = storage.objects.name
   )
 );
+CREATE POLICY site_media_delete_restrict_authenticated ON storage.objects
+  AS RESTRICTIVE FOR DELETE TO authenticated USING (false);
 CREATE POLICY site_media_insert_own ON storage.objects FOR INSERT TO authenticated WITH CHECK (
   bucket_id = 'site-media' AND EXISTS (
     SELECT 1 FROM public.site_assets a
