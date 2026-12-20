@@ -247,7 +247,7 @@ function Carousel({section,assetUrls}) {
   if(!settings.autoplay||paused||reducedMotion||slides.length<2)return;
   timer.current=window.setInterval(()=>moveBy(1),Math.max(3000,Math.min(9000,Number(settings.autoplaySpeed)||5000)));
   return ()=>window.clearInterval(timer.current);
- },[settings.autoplay,settings.autoplaySpeed,paused,reducedMotion,moveBy]);
+ },[settings.autoplay,settings.autoplaySpeed,paused,reducedMotion,moveBy,slides.length]);
  const visibleDesktop=Math.max(1,Math.min(4,Number(settings.visibleDesktop)||3));
  const visibleTablet=Math.max(1,Math.min(3,Number(settings.visibleTablet)||2));
  const visibleMobile=Math.max(1,Math.min(2,Number(settings.visibleMobile)||1));
