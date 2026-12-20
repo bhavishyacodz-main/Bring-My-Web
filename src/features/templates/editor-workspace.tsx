@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import TemplatePreviewRenderer from "./template-renderers";
 import { getTemplatePackage } from "./template-registry";
-import type { JsonValue, SiteDocument } from "./template-types";
+import type { JsonValue, SiteDocument, TemplatePackage } from "./template-types";
 import { validateTemplateDocument } from "./validate-template-document";
 import { getEasyEditingGroups } from "./easy-editing-config";
 import EasyDesignControls from "./easy-design-controls";
@@ -53,10 +53,11 @@ export interface TemplateEditorWorkspaceProps {
   initialDocument: SiteDocument;
   siteId?: string;
   initialRevision?: number;
+  templatePackage?: TemplatePackage;
 }
 
-export default function TemplateEditorWorkspace({ templateId, initialDocument, siteId, initialRevision = 0 }: TemplateEditorWorkspaceProps) {
-  const template = getTemplatePackage(templateId);
+export default function TemplateEditorWorkspace({ templateId, initialDocument, siteId, initialRevision = 0, templatePackage }: TemplateEditorWorkspaceProps) {
+  const template = templatePackage ?? getTemplatePackage(templateId);
   const [document, setDocument] = useState(() => clone(initialDocument));
   const [savedDocument, setSavedDocument] = useState(() => clone(initialDocument));
   const [revision, setRevision] = useState(initialRevision);

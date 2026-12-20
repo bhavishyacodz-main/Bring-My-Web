@@ -15,12 +15,30 @@ export default async function DevelopmentTemplatePreviewPage({
   params,
 }: {
   params: Promise<{ templateId: string }>;
+  searchParams: Promise<{ fixture?: string }>;
 }) {
   if (process.env.NODE_ENV !== "development") notFound();
 
   const { templateId } = await params;
+  const { fixture } = await searchParams;
   const template = getTemplatePackage(templateId);
   if (!template) notFound();
+
+  // Isolated regression fixture: never changes the registered/published package.
+  let previewTemplate = template;
+  if (fixture === "numeric-collection") {
+    previewTemplate = structuredClone(template);
+    const header = previewTemplate.schema.sections.find((section) => section.type === "header");
+    const navItems = header?.propsSchema.properties?.navItems;
+    if (!navItems?.items?.properties) notFound();
+    navItems.items.properties.priority = {
+      type: "integer",
+      minimum: 1,
+      maximum: 5,
+      default: 1,
+    };
+    navItems.items.required = [...(navItems.items.required ?? []), "priority"];
+  }
 
   return (
     <main className="template-preview-shell">
@@ -34,8 +52,9 @@ export default async function DevelopmentTemplatePreviewPage({
         <span className="template-preview-status">{template.manifest.publicationStatus}</span>
       </header>
       <TemplateEditorWorkspace
-        templateId={template.manifest.id}
-        initialDocument={template.defaultDocument}
+        templateId={previewTemplate.manifest.id}
+        initialDocument={previewTemplate.defaultDocument}
+        templatePackage={previewTemplate}
       />
       <p className="template-dev-warning">
         This development editor edits an in-memory copy only. No website draft, database row, upload or publication is created.

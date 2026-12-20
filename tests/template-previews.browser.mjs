@@ -530,6 +530,32 @@ export async function runTemplatePreviewBrowserTests() {
         "Changing guided editing areas in an internal preview must not enable draft persistence");
     }
 
+    // Numeric collection fixture is isolated from the two approved template packages.
+    const numericFixture = await page.goto(appUrl + "/dev/template-previews/bio-studio?fixture=numeric-collection", { waitUntil: "networkidle" });
+    assert.equal(numericFixture?.status(), 200, "Numeric collection regression fixture must be available in development");
+    const navCollection = page.locator(".bmw-editor-collection").filter({ hasText: "Nav Items" });
+    await navCollection.getByRole("button", { name: "Add item to Nav Items" }).click();
+    const fixtureItem = navCollection.locator(".bmw-editor-collection-item").last();
+    await fixtureItem.locator("summary").click();
+    const priority = fixtureItem.getByLabel("Priority", { exact: true });
+    assert.equal(await priority.getAttribute("type"), "number");
+    assert.equal(await priority.getAttribute("min"), "1");
+    assert.equal(await priority.getAttribute("max"), "5");
+    assert.equal(await priority.getAttribute("step"), "1");
+    assert.equal(await priority.inputValue(), "1");
+    await priority.fill("4");
+    await priority.press("Tab");
+    assert.equal(await priority.inputValue(), "4", "Valid numeric collection edits must commit on blur");
+    await page.getByRole("button", { name: "Undo" }).click();
+    assert.equal(await priority.inputValue(), "1", "Undo must restore a numeric collection value");
+    await page.getByRole("button", { name: "Redo" }).click();
+    assert.equal(await priority.inputValue(), "4", "Redo must restore a numeric collection value");
+    await priority.fill("7");
+    await priority.press("Tab");
+    assert.equal(await priority.inputValue(), "4", "Out-of-range numeric collection drafts must not be committed");
+    assert.match(await page.getByRole("status").textContent() ?? "", /valid number within the allowed range and step/i);
+    console.log("PASS: numeric collection fields enforce schema bounds, commit on blur, and support undo/redo");
+
     const unknown = await page.goto(appUrl + "/dev/template-previews/not-a-template", { waitUntil: "networkidle" });
     assert.equal(unknown?.status(), 404, "Unknown template preview ID must fail closed");
 

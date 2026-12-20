@@ -26,6 +26,7 @@ export interface JsonSchema {
   maxItems?: number;
   minimum?: number;
   maximum?: number;
+  multipleOf?: number;
 }
 
 export interface LegacyTemplateSchema {
