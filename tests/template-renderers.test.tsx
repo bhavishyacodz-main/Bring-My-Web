@@ -10,7 +10,7 @@ describe("migrated launch template renderers", () => {
   it("renders accessible, editable empty image slots in BioStudio", () => {
     const template = getTemplatePackage("bio-studio")!;
     const html = renderToStaticMarkup(
-      <BioStudioTemplate document={template.defaultDocument} assetUrls={{}} preview={false} />
+      <BioStudioTemplate document={template.defaultDocument} assetUrls={{}} preview={false} previewContextDocument={undefined} />
     );
     expect(html).toContain('role="img" aria-label="Add photo placeholder for Business introduction image"');
     expect(html).toContain('role="img" aria-label="Add photo placeholder for Your first product"');
@@ -21,7 +21,7 @@ describe("migrated launch template renderers", () => {
   it("renders accessible, editable empty image slots in SkillBridge", () => {
     const template = getTemplatePackage("skillbridge-education")!;
     const html = renderToStaticMarkup(
-      <SkillBridgeEducationTemplate document={template.defaultDocument} assetUrls={{}} preview={false} />
+      <SkillBridgeEducationTemplate document={template.defaultDocument} assetUrls={{}} preview={false} onSubmitEnquiry={undefined} onSubmitUnifiedForm={undefined} onCustomerTest={undefined} />
     );
     expect(html).toContain('aria-label="Academy learning image placeholder for Learning materials and study resources"');
     expect(html).toContain('aria-label="Add course image placeholder for Foundation"');
