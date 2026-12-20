@@ -1,0 +1,249 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const readJson = (path) => JSON.parse(readFileSync(resolve(root, path), "utf8"));
+const packages = [
+  {
+    id: "tpl_biostudio_v1",
+    version: "1.0.0",
+    schemaVersion: 1,
+    schema: readJson("src/features/templates/packages/bio-studio/v1/source-schema.json"),
+    document: readJson("src/features/templates/packages/bio-studio/v1/default-document.json"),
+  },
+  {
+    id: "tpl_skillbridge_education_v1",
+    version: "1.0.0",
+    schemaVersion: 1,
+    schema: readJson("src/features/templates/packages/skillbridge-education/v1/source-schema.json"),
+    document: readJson("src/features/templates/packages/skillbridge-education/v1/default-document.json"),
+  },
+];
+
+const urlMigration = readFileSync(resolve(root, "supabase/migrations/20261220160000_customer_url_contract.sql"), "utf8");
+const validationMigration = readFileSync(resolve(root, "supabase/migrations/20261220170000_versioned_template_document_validation.sql"), "utf8");
+
+let PGlite;
+try {
+  ({ PGlite } = await import("@electric-sql/pglite"));
+} catch {
+  throw new Error(
+    "PGlite is not installed. For a temporary Termux compatibility check, run: " +
+    "npm install --no-save --package-lock=false @electric-sql/pglite@0.6.3"
+  );
+}
+
+const database = await PGlite.create({ dataDir: "memory://" });
+const userId = "11111111-1111-4111-8111-111111111111";
+let checks = 0;
+
+async function expectRejected(label, action) {
+  let rejected = false;
+  try {
+    await action();
+  } catch {
+    rejected = true;
+  }
+  if (!rejected) throw new Error("Expected PostgreSQL to reject: " + label);
+  checks += 1;
+}
+
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function findUrlField(value, path = []) {
+  if (Array.isArray(value)) {
+    for (let index = 0; index < value.length; index += 1) {
+      const found = findUrlField(value[index], [...path, index]);
+      if (found) return found;
+    }
+  } else if (value && typeof value === "object") {
+    for (const [key, child] of Object.entries(value)) {
+      const next = [...path, key];
+      if (typeof child === "string" && /(?:url|href|website)$/i.test(key)) return next;
+      const found = findUrlField(child, next);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+function setPath(rootValue, path, value) {
+  let current = rootValue;
+  for (const part of path.slice(0, -1)) current = current[part];
+  current[path.at(-1)] = value;
+}
+
+async function insertSite(id, template, document) {
+  await database.query(
+    "INSERT INTO public.sites (id, user_id, template_id, template_version, content_schema_version, draft_content, revision) VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::jsonb, 0)",
+    [id, userId, template.id, template.version, template.schemaVersion, JSON.stringify(document)]
+  );
+}
+
+async function saveDirect(id, document, revision = 0, schemaVersion = 1) {
+  await database.query("SELECT pg_catalog.set_config('request.jwt.claim.sub', $1, false)", [userId]);
+  return database.query(
+    "SELECT * FROM public.save_site_draft($1::uuid, $2::bigint, $3::jsonb, $4::integer)",
+    [id, revision, JSON.stringify(document), schemaVersion]
+  );
+}
+
+async function revisionOf(id) {
+  const result = await database.query("SELECT revision FROM public.sites WHERE id = $1::uuid", [id]);
+  return Number(result.rows[0].revision);
+}
+
+try {
+  await database.exec(`
+    CREATE ROLE anon;
+    CREATE ROLE authenticated;
+    CREATE ROLE service_role;
+    CREATE SCHEMA auth;
+    CREATE FUNCTION auth.uid() RETURNS uuid
+      LANGUAGE sql STABLE
+      AS $auth_uid$
+        SELECT NULLIF(pg_catalog.current_setting('request.jwt.claim.sub', true), '')::uuid
+      $auth_uid$;
+
+    CREATE TABLE public.sites (
+      id uuid PRIMARY KEY,
+      user_id uuid NOT NULL,
+      template_id text NOT NULL,
+      template_version text NOT NULL,
+      content_schema_version integer NOT NULL,
+      draft_content jsonb NOT NULL,
+      revision bigint NOT NULL DEFAULT 0,
+      updated_at timestamptz NOT NULL DEFAULT pg_catalog.now()
+    );
+
+    CREATE TABLE public.site_template_registry (
+      template_id text PRIMARY KEY,
+      template_version text NOT NULL,
+      content_schema_version integer NOT NULL,
+      publication_status text NOT NULL,
+      default_document jsonb NOT NULL
+    );
+  `);
+
+  await database.exec(urlMigration);
+  await database.exec(validationMigration);
+
+  for (const template of packages) {
+    const validationSchema = {
+      sections: template.schema.sections,
+      registration: template.schema.registration,
+    };
+    await database.query(
+      "INSERT INTO public.site_template_schema_registry (template_id, template_version, content_schema_version, validation_schema) VALUES ($1, $2, $3, $4::jsonb)",
+      [template.id, template.version, template.schemaVersion, JSON.stringify(validationSchema)]
+    );
+
+    // Published rows are accepted only when the exact immutable schema exists
+    // and the starter document validates. This is synthetic and remains local.
+    await database.query(
+      "INSERT INTO public.site_template_registry (template_id, template_version, content_schema_version, publication_status, default_document) VALUES ($1, $2, $3, 'published', $4::jsonb)",
+      [template.id, template.version, template.schemaVersion, JSON.stringify(template.document)]
+    );
+
+    const siteId = template.id === "tpl_biostudio_v1"
+      ? "22222222-2222-4222-8222-222222222221"
+      : "22222222-2222-4222-8222-222222222222";
+    await insertSite(siteId, template, template.document);
+    const saved = await saveDirect(siteId, template.document);
+    if (saved.rows.length !== 1 || Number(saved.rows[0].revision) !== 1) {
+      throw new Error("Valid starter document was not accepted for " + template.id);
+    }
+    checks += 1;
+
+    const invalidCases = [];
+    const extraRoot = clone(template.document);
+    extraRoot.untrusted = true;
+    invalidCases.push(["unknown root field", extraRoot]);
+
+    const missingRequired = clone(template.document);
+    const requiredType = template.schema.sections.find((section) => section.required)?.type;
+    missingRequired.sections = missingRequired.sections.filter((section) => section.type !== requiredType);
+    invalidCases.push(["missing required section", missingRequired]);
+
+    const duplicateId = clone(template.document);
+    duplicateId.sections[1].id = duplicateId.sections[0].id;
+    invalidCases.push(["duplicate section ID", duplicateId]);
+
+    const unknownSection = clone(template.document);
+    unknownSection.sections.push({ id: "unknown_section", type: "not_registered", enabled: true, props: {} });
+    invalidCases.push(["unknown section type", unknownSection]);
+
+    const unknownProps = clone(template.document);
+    unknownProps.sections[0].props.untrustedMarkup = "<script>blocked</script>";
+    invalidCases.push(["unknown section property", unknownProps]);
+
+    const unsafeUrl = clone(template.document);
+    const urlPath = findUrlField(unsafeUrl);
+    if (!urlPath) throw new Error("Expected a URL-like field in " + template.id + " starter document");
+    setPath(unsafeUrl, urlPath, "javascript:alert(1)");
+    invalidCases.push(["unsafe URL field", unsafeUrl]);
+
+    const tooLongTitle = clone(template.document);
+    tooLongTitle.site.title = "x".repeat(121);
+    invalidCases.push(["site title maximum length", tooLongTitle]);
+
+    const tooManyRegistrationFields = clone(template.document);
+    tooManyRegistrationFields.registration.fields = Array.from(
+      { length: (template.schema.registration?.maxFields ?? 8) + 1 },
+      (_, index) => ({ id: "field_" + index })
+    );
+    invalidCases.push(["registration field limit", tooManyRegistrationFields]);
+
+    const badEnabled = clone(template.document);
+    badEnabled.sections[0].enabled = "yes";
+    invalidCases.push(["section enabled type", badEnabled]);
+
+    const unicodeOverflow = clone(template.document);
+    unicodeOverflow.site.title = "😀".repeat(61);
+    invalidCases.push(["UTF-16 title length parity", unicodeOverflow]);
+
+    for (let index = 0; index < invalidCases.length; index += 1) {
+      const [label, invalidDocument] = invalidCases[index];
+      const invalidSiteId = template.id === "tpl_biostudio_v1"
+        ? "33333333-3333-4333-8333-" + String(index + 1).padStart(12, "0")
+        : "44444444-4444-4444-8444-" + String(index + 1).padStart(12, "0");
+      await insertSite(invalidSiteId, template, template.document);
+      await expectRejected(template.id + ": " + label, () => saveDirect(invalidSiteId, invalidDocument));
+      if (await revisionOf(invalidSiteId) !== 0) {
+        throw new Error("Rejected direct RPC mutation changed revision for " + label);
+      }
+    }
+
+    // An exact template-version lookup is mandatory; no schema fallback is allowed.
+    const mismatchId = template.id === "tpl_biostudio_v1"
+      ? "55555555-5555-4555-8555-555555555551"
+      : "55555555-5555-4555-8555-555555555552";
+    await insertSite(mismatchId, template, template.document);
+    await database.query("UPDATE public.sites SET template_version = '9.9.9' WHERE id = $1::uuid", [mismatchId]);
+    await expectRejected(template.id + ": missing exact schema version", () => saveDirect(mismatchId, template.document));
+    if (await revisionOf(mismatchId) !== 0) throw new Error("Missing-schema save changed revision");
+  }
+
+  await expectRejected("immutable schema update", () =>
+    database.exec("UPDATE public.site_template_schema_registry SET validation_schema = '{}'::jsonb WHERE template_id = 'tpl_biostudio_v1'")
+  );
+  await expectRejected("immutable schema delete", () =>
+    database.exec("DELETE FROM public.site_template_schema_registry WHERE template_id = 'tpl_biostudio_v1'")
+  );
+
+  const invalidPublish = await expectRejected("publishing without a valid schema-backed starter", async () => {
+    await database.query(
+      "INSERT INTO public.site_template_registry (template_id, template_version, content_schema_version, publication_status, default_document) VALUES ('invalid_template', '1.0.0', 1, 'published', '{}'::jsonb)"
+    );
+  });
+
+  process.stdout.write(
+    "PostgreSQL template schema contract v1: " + checks +
+    " rejection/acceptance checks passed in PGlite for both templates; direct RPC validation and immutable schema checks passed.\n"
+  );
+} finally {
+  await database.close();
+}
