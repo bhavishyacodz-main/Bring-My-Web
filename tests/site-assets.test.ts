@@ -88,15 +88,22 @@ describe("site media upload cleanup", () => {
 
   it("retains metadata and a deletion token when Storage cleanup fails", async () => {
     const fixture = uploadClients({ message: "cleanup unavailable" });
-    await expect(createSiteAsset({
-      supabase: fixture.supabase,
-      storageAdmin: fixture.storageAdmin,
-      siteId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-      userId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-      bytes: png,
-      declaredType: "image/png",
-      altText: "",
-    })).rejects.toThrow("upload-failed-cleanup-pending");
+    let thrown: (Error & { assetId?: string }) | undefined;
+    try {
+      await createSiteAsset({
+        supabase: fixture.supabase,
+        storageAdmin: fixture.storageAdmin,
+        siteId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        userId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        bytes: png,
+        declaredType: "image/png",
+        altText: "",
+      });
+    } catch (error) {
+      thrown = error as Error & { assetId?: string };
+    }
+    expect(thrown?.message).toBe("upload-failed-cleanup-pending");
+    expect(thrown?.assetId).toMatch(/^[0-9a-f-]{36}$/i);
     expect(fixture.calls).toEqual(["upload", "prepare_site_asset_deletion", "storage-remove"]);
   });
 });
