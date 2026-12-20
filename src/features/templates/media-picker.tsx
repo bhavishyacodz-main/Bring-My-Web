@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 type MediaAsset = {
   id: string; mime_type: string; byte_size: number; alt_text: string;
@@ -40,11 +40,11 @@ export default function MediaPicker({ siteId, label, assetId, altText, onChange 
     }
   };
 
-  useEffect(() => {
-    if (open) void loadAssets();
-    // Opening the picker intentionally refreshes the current site's library.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, siteId]);
+  const openPicker = () => {
+    setNotice("");
+    setOpen(true);
+    void loadAssets();
+  };
 
   const upload = async (file?: File) => {
     if (!file || !siteId) return;
@@ -73,7 +73,7 @@ export default function MediaPicker({ siteId, label, assetId, altText, onChange 
     <strong className="bmw-media-field-label">{label}</strong>
     <div className="bmw-media-field-preview">
       {assetId ? <span className="bmw-media-field-id" title={assetId}>Selected image · {assetId.slice(0, 8)}</span> : <span className="bmw-media-field-empty">No image selected</span>}
-      <button type="button" className="bmw-media-open" aria-label={"Choose image for " + label} onClick={() => { setOpen(true); setNotice(""); }}>Choose image</button>
+      <button type="button" className="bmw-media-open" aria-label={"Choose image for " + label} onClick={openPicker}>Choose image</button>
     </div>
     <label className="bmw-editor-field bmw-media-alt-field">
       <span>Image alt text</span>
@@ -91,7 +91,7 @@ export default function MediaPicker({ siteId, label, assetId, altText, onChange 
             <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label="Upload an image" disabled={uploading} onChange={(event) => void upload(event.target.files?.[0])} />
             <span>JPEG, PNG, WebP or AVIF · up to 10 MB</span>
           </div>
-          {loading ? <p className="bmw-media-state" role="status">Loading your site's images…</p> : null}
+          {loading ? <p className="bmw-media-state" role="status">Loading your site&apos;s images…</p> : null}
           {error ? <p className="bmw-media-error" role="alert">{error}</p> : null}
           {notice ? <p className="bmw-media-state" role="status">{notice}</p> : null}
           {!loading && !error && assets.length === 0 ? <p className="bmw-media-state">No images yet. Upload an image to get started.</p> : null}
