@@ -28,9 +28,10 @@ export async function createSiteDraft(input: {
   }
 
   const supabase = await createClient();
+  const slug = makeSiteSlug(name);
   const { data, error } = await supabase.rpc("create_site_draft", {
     p_name: name,
-    p_slug: makeSiteSlug(name),
+    p_slug: slug,
     p_template_id: template.manifest.id,
     p_expected_template_version: template.manifest.version,
     p_expected_content_schema_version: template.manifest.documentSchemaVersion,
@@ -47,10 +48,12 @@ export async function createSiteDraft(input: {
   }
   const created = Array.isArray(data) ? data[0] : null;
   if (!created || typeof created.id !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(created.id) ||
+      created.name !== name || created.slug !== slug ||
       created.template_id !== template.manifest.id ||
       created.template_version !== template.manifest.version ||
       Number(created.content_schema_version) !== template.manifest.documentSchemaVersion) {
-    throw new Error("The website draft could not be confirmed against its registered template version. Please try again.");
+    throw new Error("The website draft could not be confirmed against its requested identity and registered template version. Please try again.");
   }
-  return { ok: true, siteId: created.id, name: created.name, slug: created.slug };
+  return { ok: true, siteId: created.id, name, slug };
 }
