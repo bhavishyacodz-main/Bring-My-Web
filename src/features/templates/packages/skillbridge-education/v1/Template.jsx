@@ -1,6 +1,6 @@
 "use client";
 import { CustomerPreviewLink } from "../../../template-runtime.jsx";
-import { safeCustomerHref } from "../../../customer-url.ts";
+import { safeCustomerHref } from "../../../customer-url";
 import { recoverSampleImage, sampleImageFallback } from "../../../sample-preview.js";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
