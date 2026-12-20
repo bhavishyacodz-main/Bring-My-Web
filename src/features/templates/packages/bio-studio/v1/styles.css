@@ -135,3 +135,23 @@
     padding-inline: 8px;
   }
 }
+/* Image slots use landscape artwork; only the compact logo slot uses an avatar mark. */
+.bio-studio .bio-photo--empty::before {
+  width: min(42%, 112px);
+  aspect-ratio: 1.25;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 72% 28%, var(--bio-accent) 0 7%, transparent 8%),
+    linear-gradient(145deg, transparent 48%, var(--bio-accent) 49% 51%, transparent 52%),
+    linear-gradient(35deg, var(--bio-soft) 0 42%, transparent 43%),
+    var(--bio-surface);
+}
+.bio-studio .bio-avatar.bio-photo--empty::before {
+  width: 34px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 34%, var(--bio-accent) 0 17%, transparent 18%),
+    radial-gradient(ellipse at 50% 112%, var(--bio-accent) 0 39%, transparent 40%),
+    var(--bio-surface);
+}
