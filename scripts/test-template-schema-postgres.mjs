@@ -327,20 +327,22 @@ try {
     if (await revisionOf(mismatchId) !== 0) throw new Error("Missing-schema save changed revision");
   }
 
-  // SQL enum behavior must mirror TypeScript Object.is: scalar JSON values
-  // compare by value, while separately parsed object/array values never match.
+  // SQL enum behavior mirrors TypeScript scalar equality after binary64 parsing;
+  // separately parsed object/array values never match.
   const enumParity = await database.query(`
     SELECT
       public.jsonb_matches_template_schema('"allowed"'::jsonb, '{"enum":["allowed"]}'::jsonb) AS scalar_match,
       public.jsonb_matches_template_schema('{"key":"value"}'::jsonb, '{"enum":[{"key":"value"}]}'::jsonb) AS object_match,
-      public.jsonb_matches_template_schema('[1,2]'::jsonb, '{"enum":[[1,2]]}'::jsonb) AS array_match
+      public.jsonb_matches_template_schema('[1,2]'::jsonb, '{"enum":[[1,2]]}'::jsonb) AS array_match,
+      public.jsonb_matches_template_schema('9007199254740993'::jsonb, '{"enum":[9007199254740992]}'::jsonb) AS rounded_number_match
   `);
   if (enumParity.rows[0].scalar_match !== true ||
       enumParity.rows[0].object_match !== false ||
-      enumParity.rows[0].array_match !== false) {
-    throw new Error("SQL enum behavior diverges from TypeScript Object.is semantics");
+      enumParity.rows[0].array_match !== false ||
+      enumParity.rows[0].rounded_number_match !== true) {
+    throw new Error("SQL enum behavior diverges from TypeScript scalar equality semantics");
   }
-  checks += 3;
+  checks += 4;
 
   // Match JavaScript Number parsing, Number.isInteger and relational bounds.
   // PostgreSQL numeric exactness alone would disagree at both decimal and
@@ -393,6 +395,7 @@ try {
       public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":8},"sections":[{"propsSchema":{}}]}'::jsonb) AS missing_section_type,
       public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":8},"sections":[{"type":"","propsSchema":{}}]}'::jsonb) AS empty_section_type,
       public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":8},"sections":[{"type":"hero","propsSchema":{}},{"type":"hero","propsSchema":{}}]}'::jsonb) AS duplicate_section_type,
+      public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":8},"sections":[{"type":"hero","propsSchema":{"enum":[1e400]}}]}'::jsonb) AS enum_overflow,
       public.jsonb_matches_template_schema('1'::jsonb, '{"type":"number","minimum":0,"maximum":2}'::jsonb) AS valid_bounds
   `);
   const numericSafety = numericSchemaSafety.rows[0];
@@ -420,10 +423,10 @@ try {
     throw new Error("Default or enum instance data was incorrectly interpreted as nested schema");
   }
   if (numericSafety.valid_bounds !== true || numericSafety.max_fields_valid !== true) throw new Error("Valid finite schema constraints were rejected");
-  for (const key of ["max_fields_string","max_fields_fraction","max_fields_negative","max_fields_overflow","unknown_type","malformed_properties","malformed_required","malformed_item_limit","malformed_additional_properties","malformed_section_props_schema","missing_section_type","empty_section_type","duplicate_section_type"]) {
+  for (const key of ["max_fields_string","max_fields_fraction","max_fields_negative","max_fields_overflow","unknown_type","malformed_properties","malformed_required","malformed_item_limit","malformed_additional_properties","malformed_section_props_schema","missing_section_type","empty_section_type","duplicate_section_type","enum_overflow"]) {
     if (numericSafety[key] !== false) throw new Error("Malformed schema contract was accepted: " + key);
   }
-  checks += 26;
+  checks += 27;
 
   await expectRejected("immutable schema update", () =>
     database.exec("UPDATE public.site_template_schema_registry SET validation_schema = '{}'::jsonb WHERE template_id = 'tpl_biostudio_v1'")
