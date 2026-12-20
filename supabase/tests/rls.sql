@@ -65,7 +65,8 @@ BEGIN
      OR has_table_privilege('authenticated', 'public.site_template_registry', 'INSERT')
      OR has_table_privilege('authenticated', 'public.site_template_registry', 'UPDATE')
      OR has_function_privilege('anon', 'public.create_site_draft(text,text,text,text,integer)', 'EXECUTE')
-     OR NOT has_function_privilege('authenticated', 'public.create_site_draft(text,text,text,text,integer)', 'EXECUTE') THEN
+     OR NOT has_function_privilege('authenticated', 'public.create_site_draft(text,text,text,text,integer)', 'EXECUTE')
+     OR pg_catalog.to_regprocedure('public.create_site_draft(text,text,text)') IS NOT NULL THEN
     RAISE EXCEPTION 'Unexpected application table or RPC privileges';
   END IF;
 END;
