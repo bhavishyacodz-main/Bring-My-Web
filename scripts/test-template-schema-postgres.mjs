@@ -356,6 +356,29 @@ try {
     if (await revisionOf(mismatchId) !== 0) throw new Error("Missing-schema save changed revision");
   }
 
+  // A section's props member is part of the document envelope even when
+  // its schema imposes no type or property constraints. Missing and JSON null
+  // are distinct: SQL receives SQL NULL for a missing key and must reject it.
+  const missingPropsDocument = clone(packages[0].document);
+  delete missingPropsDocument.sections[0].props;
+  const missingPropsSchema = {
+    registration: { maxFields: packages[0].schema.registration?.maxFields ?? 8 },
+    sections: packages[0].schema.sections.map((section, index) => ({
+      type: section.type,
+      required: section.required,
+      singleton: section.singleton,
+      propsSchema: index === 0 ? {} : section.propsSchema,
+    })),
+  };
+  const missingPropsResult = await database.query(
+    "SELECT public.validate_template_document($1::jsonb, $2::jsonb) AS valid",
+    [JSON.stringify(missingPropsDocument), JSON.stringify(missingPropsSchema)]
+  );
+  if (missingPropsResult.rows[0].valid !== false) {
+    throw new Error("PostgreSQL accepted a section with a missing props member");
+  }
+  checks += 1;
+
   // SQL enum behavior mirrors TypeScript scalar equality after binary64 parsing;
   // separately parsed object/array values never match.
   const enumParity = await database.query(`
