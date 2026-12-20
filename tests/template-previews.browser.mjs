@@ -3,6 +3,8 @@ import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
+import { loadEnvConfig } from "@next/env";
+import { assertLocalBrowserMutationSafety } from "./local-test-safety.mjs";
 
 const appUrl = "http://127.0.0.1:3001";
 const packages = [
@@ -56,6 +58,14 @@ async function stopServer(server) {
 }
 
 export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, authCookie } = {}) {
+  if (authenticatedSiteId && authCookie) {
+    // Match Next.js's own .env loading before checking the backend target.
+    loadEnvConfig(process.cwd());
+    assertLocalBrowserMutationSafety({
+      supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+      allowMutations: process.env.BROWSER_TEST_ALLOW_LOCAL_MUTATIONS,
+    });
+  }
   let output = "";
   const server = spawn(
     process.execPath,
@@ -862,10 +872,10 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const authenticatedSiteId = process.env.BROWSER_TEST_SITE_ID;
+  const authenticatedSiteId = process.env.BROWSER_TEST_DISPOSABLE_SITE_ID;
   const authCookie = process.env.BROWSER_TEST_AUTH_COOKIE;
   if (Boolean(authenticatedSiteId) !== Boolean(authCookie)) {
-    throw new Error("Set both BROWSER_TEST_SITE_ID and BROWSER_TEST_AUTH_COOKIE to enable authenticated editor browser coverage.");
+    throw new Error("Set both BROWSER_TEST_DISPOSABLE_SITE_ID and BROWSER_TEST_AUTH_COOKIE to enable authenticated editor browser coverage against a disposable local site.");
   }
   runTemplatePreviewBrowserTests({ authenticatedSiteId, authCookie }).catch((error) => {
     console.error(error);

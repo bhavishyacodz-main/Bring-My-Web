@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { assertLoopbackHttpUrl, isLocalAuthIntegrationSupported } from "./local-test-safety.mjs";
+import { assertLoopbackHttpUrl, assertLocalBrowserMutationSafety, isLocalAuthIntegrationSupported } from "./local-test-safety.mjs";
 
 test("accepts localhost and explicit loopback IPv4/IPv6 HTTP endpoints", () => {
   assert.equal(assertLoopbackHttpUrl("http://localhost:3000", "APP_URL").hostname, "localhost");
@@ -31,4 +31,19 @@ test("local authenticated integration is gated to supported desktop/server platf
   assert.equal(isLocalAuthIntegrationSupported("darwin"), true);
   assert.equal(isLocalAuthIntegrationSupported("win32"), true);
   assert.equal(isLocalAuthIntegrationSupported("freebsd"), false);
+});
+
+test("authenticated browser mutations require explicit opt-in and a loopback Supabase URL", () => {
+  assert.throws(() => assertLocalBrowserMutationSafety({
+    supabaseUrl: "http://127.0.0.1:54321",
+    allowMutations: "0",
+  }), /BROWSER_TEST_ALLOW_LOCAL_MUTATIONS/);
+  assert.throws(() => assertLocalBrowserMutationSafety({
+    supabaseUrl: "https://project.supabase.co",
+    allowMutations: "1",
+  }), /local HTTP|loopback/);
+  assert.equal(assertLocalBrowserMutationSafety({
+    supabaseUrl: "http://127.0.0.1:54321",
+    allowMutations: "1",
+  }).hostname, "127.0.0.1");
 });

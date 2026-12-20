@@ -22,3 +22,9 @@ export function assertLoopbackHttpUrl(value, label) {
 export function isLocalAuthIntegrationSupported(platform = process.platform) {
   return ["linux", "darwin", "win32"].includes(platform);
 }
+
+export function assertLocalBrowserMutationSafety({ supabaseUrl, allowMutations }) {
+  assert.equal(allowMutations, "1",
+    "Authenticated browser tests write drafts and media. Set BROWSER_TEST_ALLOW_LOCAL_MUTATIONS=1 only for a disposable local test site.");
+  return assertLoopbackHttpUrl(supabaseUrl, "NEXT_PUBLIC_SUPABASE_URL");
+}
