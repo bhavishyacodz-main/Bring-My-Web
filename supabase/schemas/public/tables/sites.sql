@@ -76,8 +76,9 @@ CREATE POLICY sites_delete_own
   TO authenticated
   USING ((SELECT auth.uid()) = user_id);
 
--- Authenticated clients cannot directly insert or update site rows. Creation and
--- draft writes are restricted to their owner-scoped RPCs.
+-- Authenticated clients cannot directly insert, update, or delete site rows.
+-- Creation and draft writes are restricted to their owner-scoped RPCs. The
+-- owner-scoped delete policy remains dormant until a reviewed deletion workflow exists.
 REVOKE ALL ON public.sites FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.sites TO authenticated;
 GRANT ALL ON public.sites TO service_role;
