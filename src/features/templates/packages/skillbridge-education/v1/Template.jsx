@@ -21,8 +21,8 @@ const asset = (id, urls) => id && urls && typeof urls[id] === "string" ? urls[id
 function ImageSlot({ assetId, alt, assetUrls, fieldPath, altPath, label, className = "" }) {
   const src = asset(assetId, assetUrls);
   return <div className={"dimw-image-slot " + className}>
-    {src ? <Image key={src} src={src} width={1200} height={900} unoptimized onError={event=>recoverSampleImage(event,assetId)} data-sample-fallback={sampleImageFallback(assetId)} referrerPolicy="no-referrer" alt={alt || label || "Academy image"} loading={className==="dimw-hero-image"?"eager":"lazy"} decoding="async" sizes="(max-width: 640px) 100vw, 50vw" style={{width:"100%",height:"100%",objectFit:"cover"}} {...bind(fieldPath)} /> :
-      <div className="dimw-image-placeholder" role="img" aria-label={alt || label || "Image placeholder"} {...bind(fieldPath)}>
+    {src ? <Image key={src} src={src} width={1200} height={900} unoptimized onError={event=>recoverSampleImage(event,assetId)} data-sample-fallback={sampleImageFallback(assetId)} referrerPolicy="no-referrer" alt={alt || ""} loading={className==="dimw-hero-image"?"eager":"lazy"} decoding="async" sizes="(max-width: 640px) 100vw, 50vw" style={{width:"100%",height:"100%",objectFit:"cover"}} {...bind(fieldPath)} /> :
+      <div className="dimw-image-placeholder" role="img" aria-label={alt ? (label || "Image")+" placeholder for "+alt : (label || "Image")+" placeholder"} {...bind(fieldPath)}>
       {className === "dimw-hero-image" ? <svg className="skillbridge-study-art" viewBox="0 0 480 360" aria-hidden="true" focusable="false">
         <circle cx="240" cy="180" r="150" fill="#DBEAFE"/><circle cx="360" cy="70" r="27" fill="#FBBF24"/><path d="M45 294h390" stroke="#93C5FD" strokeWidth="3" strokeLinecap="round"/>
         <g transform="rotate(-8 165 185)"><rect x="62" y="84" width="192" height="211" rx="18" fill="#1D4ED8"/><rect x="75" y="98" width="164" height="183" rx="12" fill="#FFF"/><rect x="98" y="122" width="116" height="14" rx="7" fill="#BFDBFE"/><path d="M100 157h110M100 181h85M100 205h110M100 229h65" stroke="#94A3B8" strokeWidth="7" strokeLinecap="round"/></g>
@@ -98,7 +98,7 @@ function Services({ section, assetUrls }) {
   <SectionHeading title={p.title} subtitle={p.subtitle} base="services" />
   <div className="dimw-card-grid">{(p.items||[]).map((item,index)=><article className="dimw-service-card" key={item.id} data-bio-item-id={item.id} data-bmw-id={"service-"+item.id}>
     {!item.assetId && layout !== "image-led-grid" ? <span className="skillbridge-course-icon" aria-hidden="true" {...bind("props.items.@"+item.id+".assetId")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{index % 3 === 0 ? <><path d="M4 5h6a2 2 0 0 1 2 2v14a3 3 0 0 0-3-3H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v14a3 3 0 0 1 3-3h5z"/></> : index % 3 === 1 ? <><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></> : <><rect x="3" y="5" width="18" height="13" rx="2"/><path d="M8 22h8M12 18v4M8 9l-2 2 2 2m8-4 2 2-2 2"/></>}</svg></span> : null}
-    {item.assetId || layout === "image-led-grid" ? <ImageSlot assetId={item.assetId} alt={item.altText} assetUrls={assetUrls} fieldPath={"props.items.@"+item.id+".assetId"} altPath={"props.items.@"+item.id+".altText"} label="Add course image" className="dimw-card-image" /> : null}
+    {item.assetId || layout === "image-led-grid" ? <ImageSlot assetId={item.assetId} alt={item.altText || item.title} assetUrls={assetUrls} fieldPath={"props.items.@"+item.id+".assetId"} altPath={"props.items.@"+item.id+".altText"} label="Add course image" className="dimw-card-image" /> : null}
     <span className="dimw-card-kicker" {...bind("props.items.@"+item.id+".label")}>{item.label}</span>
     <h3 {...bind("props.items.@"+item.id+".title")}>{item.title}</h3>
     <p {...bind("props.items.@"+item.id+".description")}>{item.description}</p>
@@ -112,7 +112,7 @@ function Products({section,assetUrls}) {
  return <section id={section.id} className="dimw-section" data-section-id={section.id} data-section-type="products" data-layout-variant={p.layoutVariant || ""} data-bmw-id="section-products">
   <SectionHeading title={p.title} subtitle={p.subtitle} base="products"/>
   <div className="dimw-card-grid">{(p.items||[]).map(item=><article className="dimw-product-card" key={item.id} data-bmw-id={"product-"+item.id}>
-    <ImageSlot assetId={item.assetId} alt={item.altText} assetUrls={assetUrls} fieldPath={"props.items.@"+item.id+".assetId"} altPath={"props.items.@"+item.id+".altText"} label="Product image" className="dimw-card-image"/>
+    <ImageSlot assetId={item.assetId} alt={item.altText || item.title} assetUrls={assetUrls} fieldPath={"props.items.@"+item.id+".assetId"} altPath={"props.items.@"+item.id+".altText"} label="Product image" className="dimw-card-image"/>
     <div className="dimw-product-copy"><h3 {...bind("props.items.@"+item.id+".title")}>{item.title}</h3><p {...bind("props.items.@"+item.id+".description")}>{item.description}</p><strong {...bind("props.items.@"+item.id+".price")}>{item.price}</strong><small {...bind("props.items.@"+item.id+".priceNote")}>{item.priceNote}</small><CustomerPreviewLink href={safeHref(item.ctaHref)} {...bind("props.items.@"+item.id+".ctaLabel")}>{item.ctaLabel}<span hidden {...bind("props.items.@"+item.id+".ctaHref")}/></CustomerPreviewLink></div>
   </article>)}</div>
  </section>;
@@ -145,7 +145,7 @@ function Portfolio({section,assetUrls}) {
  return <section id={section.id} className="dimw-section dimw-section--soft dimw-portfolio" data-section-id={section.id} data-section-type="portfolio" data-layout-variant={p.layoutVariant || ""} data-bmw-id="section-portfolio">
   <SectionHeading title={p.title} subtitle={p.subtitle} base="portfolio"/>
   <div className="dimw-card-grid">{(p.items||[]).map(item=><article key={item.id} className="dimw-project-card" data-bmw-id={"project-"+item.id}>
-   <ImageSlot assetId={item.assetId} alt={item.altText} assetUrls={assetUrls} fieldPath={"props.items.@"+item.id+".assetId"} altPath={"props.items.@"+item.id+".altText"} label="Faculty portrait" className="dimw-card-image"/>
+   <ImageSlot assetId={item.assetId} alt={item.altText || item.title} assetUrls={assetUrls} fieldPath={"props.items.@"+item.id+".assetId"} altPath={"props.items.@"+item.id+".altText"} label="Faculty portrait" className="dimw-card-image"/>
    <span {...bind("props.items.@"+item.id+".category")}>{item.category}</span><h3 {...bind("props.items.@"+item.id+".title")}>{item.title}</h3><p {...bind("props.items.@"+item.id+".description")}>{item.description}</p><span hidden {...bind("props.items.@"+item.id+".url")}/>
   </article>)}</div>
  </section>;
