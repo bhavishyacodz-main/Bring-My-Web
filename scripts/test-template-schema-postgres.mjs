@@ -423,7 +423,7 @@ try {
   for (const key of ["max_fields_string","max_fields_fraction","max_fields_negative","max_fields_overflow","unknown_type","malformed_properties","malformed_required","malformed_item_limit","malformed_additional_properties","malformed_section_props_schema","missing_section_type","empty_section_type","duplicate_section_type"]) {
     if (numericSafety[key] !== false) throw new Error("Malformed schema contract was accepted: " + key);
   }
-  checks += 25;
+  checks += 26;
 
   await expectRejected("immutable schema update", () =>
     database.exec("UPDATE public.site_template_schema_registry SET validation_schema = '{}'::jsonb WHERE template_id = 'tpl_biostudio_v1'")
