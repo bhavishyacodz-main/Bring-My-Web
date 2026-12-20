@@ -390,7 +390,7 @@ try {
       public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":8},"sections":[{"type":"probe","propsSchema":{"minItems":1.5}}]}'::jsonb) AS malformed_item_limit,
       public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":8},"sections":[{"type":"probe","propsSchema":{"additionalProperties":"false"}}]}'::jsonb) AS malformed_additional_properties,
       public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":8},"sections":[{"type":"hero","propsSchema":"bad"}]}'::jsonb) AS malformed_section_props_schema,
-      public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":8},"sections":[{"type":"probe","propsSchema":{}}]}'::jsonb) AS missing_section_type,
+      public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":8},"sections":[{"propsSchema":{}}]}'::jsonb) AS missing_section_type,
       public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":8},"sections":[{"type":"","propsSchema":{}}]}'::jsonb) AS empty_section_type,
       public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":8},"sections":[{"type":"hero","propsSchema":{}},{"type":"hero","propsSchema":{}}]}'::jsonb) AS duplicate_section_type,
       public.jsonb_matches_template_schema('1'::jsonb, '{"type":"number","minimum":0,"maximum":2}'::jsonb) AS valid_bounds
