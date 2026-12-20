@@ -390,6 +390,29 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.require_published_template_schema() FROM PUBLIC, anon, authenticated;
+
+-- Fail closed if a deployment already has a published template but no exact
+-- immutable schema/starter-document pair. The current clean-slate registry is empty.
+DO $
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM public.site_template_registry AS template
+    LEFT JOIN public.site_template_schema_registry AS schema_row
+      ON schema_row.template_id = template.template_id
+     AND schema_row.template_version = template.template_version
+     AND schema_row.content_schema_version = template.content_schema_version
+    WHERE template.publication_status = 'published'
+      AND (
+        schema_row.validation_schema IS NULL
+        OR NOT public.validate_template_document(template.default_document, schema_row.validation_schema)
+      )
+  ) THEN
+    RAISE EXCEPTION 'Existing published templates require exact immutable validation schemas before this migration can proceed';
+  END IF;
+END;
+$;
+
 CREATE TRIGGER site_template_registry_require_schema
   BEFORE INSERT OR UPDATE OF template_id, publication_status, template_version, content_schema_version, default_document
   ON public.site_template_registry
