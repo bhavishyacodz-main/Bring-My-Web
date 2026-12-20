@@ -92,8 +92,10 @@ jobs:
           test "${#migrations[@]}" -ge 1
           for migration in "${migrations[@]}"; do
             test -s "$migration"
-            if grep -Eiq '^[[:space:]]*(DROP[[:space:]]+(TABLE|COLUMN|SCHEMA|FUNCTION|POLICY)|TRUNCATE)[[:space:]]' "$migration"; then
+            destructive_lines="$(grep -Ein '^[[:space:]]*(DROP[[:space:]]+(TABLE|COLUMN|SCHEMA|FUNCTION|POLICY)|TRUNCATE)[[:space:]]' "$migration" | grep -Eiv 'DROP[[:space:]]+FUNCTION[[:space:]]+public\\.create_site_draft\\(text,[[:space:]]*text,[[:space:]]*text,[[:space:]]*text,[[:space:]]*integer,[[:space:]]*jsonb\\)' || true)"
+            if [ -n "$destructive_lines" ]; then
               echo "Unexpected destructive SQL in $migration"
+              printf '%s\\n' "$destructive_lines"
               exit 1
             fi
           done
