@@ -88,8 +88,7 @@ export function getCollectionFieldDefault(schema: {
     }
 
     if (step === undefined) {
-      const candidate = minimum !== undefined ? Math.max(0, minimum) :
-        maximum !== undefined && maximum < 0 ? maximum : 0;
+      const candidate = Math.min(maximum ?? 0, Math.max(minimum ?? 0, 0));
       if ((minimum !== undefined && candidate < minimum) || (maximum !== undefined && candidate > maximum)) return undefined;
       return Number(candidate.toPrecision(12));
     }
