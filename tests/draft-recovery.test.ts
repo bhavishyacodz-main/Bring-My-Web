@@ -71,7 +71,7 @@ describe("browser reload recovery lifecycle", () => {
       savedAt: "2026-12-19T07:00:00.000Z",
     });
 
-    // First editor instance writes before the browser/tab is closed.
+    // First editor instance writes before the same tab is reloaded.
     writeDraftRecovery(storage, record);
 
     // A fresh editor instance reads the same persisted browser storage.
@@ -145,7 +145,7 @@ describe("browser reload recovery lifecycle", () => {
     expect(invalid.status).toBe("invalid");
     expect(storage.getItem(getDraftRecoveryKey("site-invalid"))).toBeNull();
   });
-  it("keeps recovery snapshots isolated between tabs editing the same site", () => {
+  it("keeps recovery snapshots isolated when tabs have separate storage areas", () => {
     const firstTabStorage = createMemoryStorage();
     const secondTabStorage = createMemoryStorage();
     const firstTabDocument = structuredClone(document);
