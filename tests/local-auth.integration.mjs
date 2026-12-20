@@ -182,6 +182,8 @@ async function main() {
     p_name: "Synthetic integration website",
     p_slug: syntheticSlug,
     p_template_id: "tpl_biostudio_v1",
+    p_expected_template_version: "1.0.0",
+    p_expected_content_schema_version: 1,
   });
   assert.ifError(createdSiteRpc.error);
   const createdSite = {
