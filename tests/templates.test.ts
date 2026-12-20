@@ -88,6 +88,15 @@ describe("trusted template package registry", () => {
     expect(validateDocumentForTemplate("bio-studio", external)).toEqual({ valid: true, issues: [] });
   });
 
+  it("rejects link forms outside the portable renderer-compatible URL contract", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    for (const href of ["http://example.com", "/contact", "../contact", "contact", "//example.com"]) {
+      const document = cloneTemplateDefaultDocument(template);
+      document.sections[0].props.ctaHref = href;
+      expect(validateDocumentForTemplate("bio-studio", document)).toMatchObject({ valid: false });
+    }
+  });
+
   it("accepts safe email and telephone destinations", () => {
     const template = getTemplatePackage("bio-studio")!;
     const email = cloneTemplateDefaultDocument(template);
