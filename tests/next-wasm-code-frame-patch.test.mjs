@@ -6,14 +6,16 @@ import {
   patchCodeFrameSource,
 } from '../scripts/patch-next-wasm-code-frame.mjs';
 
-const original = `"use strict";
-function codeFrameColumns(file, location, options = {}) {
-  if (options.maxWidth === undefined) {
-    options.maxWidth = process.stdout.columns ?? undefined;
-  }
-  return (0, _swc.getBindingsSync)().codeFrameColumns(file, location, options);
-}
-`;
+const original = [
+  '"use strict";',
+  'function codeFrameColumns(file, location, options = {}) {',
+  '  if (options.maxWidth === undefined) {',
+  '    options.maxWidth = process.stdout.columns ?? undefined;',
+  '  }',
+  '  return (0, _swc.getBindingsSync)().codeFrameColumns(file, location, options);',
+  '}',
+  '',
+].join('\n');
 
 test('maps boolean color=true to the WASM enum variant and omits undefined width', () => {
   assert.deepEqual(
@@ -36,11 +38,11 @@ test('preserves explicit enum strings and numeric widths', () => {
 test('patches the Next.js binding call and is idempotent', () => {
   const patched = patchCodeFrameSource(original);
   assert.notEqual(patched, original);
-  assert.match(patched, /normalizedOptions\\.color = 'Error'/);
-  assert.match(patched, /delete normalizedOptions\\.color/);
-  assert.match(patched, /delete normalizedOptions\\.maxWidth/);
+  assert.match(patched, /normalizedOptions\.color = 'Error'/);
+  assert.match(patched, /delete normalizedOptions\.color/);
+  assert.match(patched, /delete normalizedOptions\.maxWidth/);
   assert.match(patched, new RegExp(PATCH_MARKER));
-  assert.match(patched, /codeFrameColumns\\(file, location, normalizedOptions\\)/);
+  assert.match(patched, /codeFrameColumns\(file, location, normalizedOptions\)/);
   assert.equal(patchCodeFrameSource(patched), patched);
 });
 

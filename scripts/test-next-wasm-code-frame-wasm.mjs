@@ -17,10 +17,10 @@ assert.equal(
   'The regression test must exercise the WASM binding, not the native binding.',
 );
 
-const { codeFrameColumns } = require(
+const codeFrameModule = require(
   join(nextRoot, 'dist/shared/lib/errors/code-frame.js'),
 );
-const source = 'const answer = 42;\\n';
+const source = 'const answer = 42;\n';
 
 const cases = [
   {
@@ -46,11 +46,15 @@ const cases = [
 ];
 
 for (const testCase of cases) {
-  const frame = codeFrameColumns(source, testCase.location, testCase.options);
-  assert.equal(typeof frame, 'string', `${testCase.name} must render a code frame`);
-  assert.match(frame, /answer/, `${testCase.name} must retain the source excerpt`);
+  const frame = codeFrameModule.codeFrameColumns(
+    source,
+    testCase.location,
+    testCase.options,
+  );
+  assert.equal(typeof frame, 'string', testCase.name + ' must render a code frame');
+  assert.match(frame, /answer/, testCase.name + ' must retain the source excerpt');
 }
 
 process.stdout.write(
-  `Passed ${cases.length} Next.js 16.5.3 WASM code-frame regression cases.\\n`,
+  'Passed ' + cases.length + ' Next.js 16.5.3 WASM code-frame regression cases.\n',
 );

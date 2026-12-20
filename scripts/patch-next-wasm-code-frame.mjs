@@ -21,7 +21,7 @@ export function normalizeCodeFrameOptions(options = {}) {
 export function patchCodeFrameSource(source) {
   if (source.includes(PATCH_MARKER)) return source;
 
-  const callPattern = /return\\s+([^\\r\\n;]+?)\\.codeFrameColumns\\(file,\\s*location,\\s*options\\);/;
+  const callPattern = /return\s+([^\r\n;]+?)\.codeFrameColumns\(file,\s*location,\s*options\);/;
   const match = source.match(callPattern);
   if (!match) {
     throw new Error(
@@ -36,9 +36,9 @@ export function patchCodeFrameSource(source) {
     '    else delete normalizedOptions.color;',
     '  }',
     '  if (normalizedOptions.maxWidth === undefined) delete normalizedOptions.maxWidth;',
-    `  /* ${PATCH_MARKER} */`,
-    `  return ${match[1]}.codeFrameColumns(file, location, normalizedOptions);`,
-  ].join('\\n  ');
+    '  /* ' + PATCH_MARKER + ' */',
+    '  return ' + match[1] + '.codeFrameColumns(file, location, normalizedOptions);',
+  ].join('\n  ');
 
   return source.replace(callPattern, replacement);
 }
@@ -52,7 +52,11 @@ export async function applyNextWasmCodeFramePatch() {
 
   if (packageJson.version !== SUPPORTED_NEXT_VERSION) {
     throw new Error(
-      `BringMyWeb's WASM code-frame patch is reviewed for Next.js ${SUPPORTED_NEXT_VERSION}; found ${packageJson.version}. Review the upstream fix before changing this pin.`
+      'BringMyWeb WASM code-frame patch is reviewed for Next.js ' +
+        SUPPORTED_NEXT_VERSION +
+        '; found ' +
+        packageJson.version +
+        '. Review the upstream fix before changing this pin.'
     );
   }
 
@@ -62,9 +66,9 @@ export async function applyNextWasmCodeFramePatch() {
 
   if (patched !== source) {
     await writeFile(targetPath, patched, 'utf8');
-    process.stdout.write('Applied BringMyWeb Next.js WASM code-frame compatibility patch.\\n');
+    process.stdout.write('Applied BringMyWeb Next.js WASM code-frame compatibility patch.\n');
   } else {
-    process.stdout.write('BringMyWeb Next.js WASM code-frame compatibility patch already present.\\n');
+    process.stdout.write('BringMyWeb Next.js WASM code-frame compatibility patch already present.\n');
   }
 }
 
