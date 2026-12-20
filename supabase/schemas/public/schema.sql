@@ -95,7 +95,7 @@ GRANT EXECUTE ON FUNCTION public.save_site_draft(uuid, bigint, jsonb, integer)
 -- Site creation uses the privileged template registry as its source of truth.
 -- Callers must assert the exact package version they can edit; they cannot select
 -- a different published version or submit starter document JSON.
-DROP FUNCTION public.create_site_draft(text, text, text);
+DROP FUNCTION IF EXISTS public.create_site_draft(text, text, text);
 
 CREATE OR REPLACE FUNCTION public.create_site_draft(
   p_name text,
