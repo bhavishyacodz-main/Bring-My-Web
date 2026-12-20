@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import TemplateEditorWorkspace from "@/features/templates/editor-workspace";
+import { getTemplatePackage } from "@/features/templates/template-registry";
+
+describe("Easy Editor workspace", () => {
+  it.each(["bio-studio", "skillbridge-education"])("renders the single guided editing experience for %s", (templateId) => {
+    const template = getTemplatePackage(templateId)!;
+    const html = renderToStaticMarkup(
+      <TemplateEditorWorkspace
+        templateId={template.manifest.id}
+        initialDocument={structuredClone(template.defaultDocument)}
+      />
+    );
+
+    expect(html).toContain("Guided editing");
+    expect(html).toContain(template.manifest.name);
+    expect(html).toContain('aria-label="Preview size"');
+    expect(html).toContain("Live preview");
+    expect(html).toContain("Undo");
+    expect(html).toContain("Redo");
+    expect(html).toContain("Add optional section");
+    expect(html).toContain("Ready-made designs");
+    expect(html).toContain("Website editing areas");
+    expect(html).not.toContain("Simple editing");
+    expect(html).not.toContain("Advanced visual editing");
+    expect(html).not.toContain("Professional operations");
+    expect(html).not.toContain("bmw-editor-modebar");
+    expect(html).not.toContain("bmw-advanced-layer-tree");
+    expect(html).not.toContain("Previous element");
+    expect(html).not.toContain("Next element");
+  });
+
+  it("keeps persisted-draft actions gated by site context and document validity", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const preview = renderToStaticMarkup(
+      <TemplateEditorWorkspace
+        templateId={template.manifest.id}
+        initialDocument={structuredClone(template.defaultDocument)}
+      />
+    );
+    const persisted = renderToStaticMarkup(
+      <TemplateEditorWorkspace
+        templateId={template.manifest.id}
+        initialDocument={structuredClone(template.defaultDocument)}
+        siteId="site_test_123"
+        initialRevision={7}
+      />
+    );
+
+    expect(preview).not.toContain("Save draft");
+    expect(persisted).toContain("Save draft");
+    expect(persisted).toContain("revision 7");
+  });
+});
