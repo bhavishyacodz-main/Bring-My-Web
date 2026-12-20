@@ -42,6 +42,7 @@ describe("collection field controls", () => {
     expect(getCollectionFieldDefault({ type: "number", minimum: -2, maximum: -1 })).toBe(-1);
     expect(getCollectionFieldDefault({ type: "number", minimum: 2, maximum: 1 })).toBeUndefined();
     expect(getCollectionFieldDefault({ type: "integer", maximum: -1, multipleOf: 2.5 })).toBe(-5);
+    expect(getCollectionFieldDefault({ type: "integer", minimum: -1, maximum: 1, multipleOf: 1e100 })).toBe(0);
     expect(getCollectionFieldDefault({ type: "number", minimum: 0.30000000000000004, multipleOf: 0.1 })).toBe(0.4);
     expect(getCollectionFieldDefault({ type: "number", maximum: -0.30000000000000004, multipleOf: 0.1 })).toBe(-0.4);
     expect(getCollectionFieldDefault({ type: "boolean" })).toBe(false);

@@ -70,6 +70,8 @@ export function getCollectionFieldDefault(schema: {
     const step = typeof schema.multipleOf === "number" && Number.isFinite(schema.multipleOf) && schema.multipleOf > 0
       ? schema.multipleOf : undefined;
 
+    if ((minimum === undefined || minimum <= 0) && (maximum === undefined || maximum >= 0)) return 0;
+
     if (schema.type === "integer") {
       let integerStep = 1;
       if (step !== undefined) {
