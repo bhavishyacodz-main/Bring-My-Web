@@ -63,7 +63,46 @@ AS $$
     0
   )::integer
   FROM pg_catalog.generate_series(1, pg_catalog.char_length(p_value)) AS positions(position);
-$$;
+$;
+
+-- JavaScript JSON.parse produces IEEE-754 binary64 numbers. PostgreSQL jsonb
+-- stores exact numeric values, so reject values that become non-finite in JS and
+-- compare schema bounds using binary64 to preserve the existing TS contract.
+CREATE OR REPLACE FUNCTION public.jsonb_numbers_are_js_finite(p_value jsonb)
+RETURNS boolean
+LANGUAGE plpgsql
+IMMUTABLE
+PARALLEL SAFE
+SET search_path = ''
+AS $
+DECLARE
+  v_number double precision;
+  v_child jsonb;
+BEGIN
+  CASE pg_catalog.jsonb_typeof(p_value)
+    WHEN 'number' THEN
+      BEGIN
+        v_number := (p_value #>> '{}')::double precision;
+      EXCEPTION WHEN numeric_value_out_of_range THEN
+        RETURN false;
+      END;
+      RETURN v_number NOT IN ('Infinity'::double precision, '-Infinity'::double precision, 'NaN'::double precision);
+    WHEN 'array' THEN
+      FOR v_child IN SELECT item.value FROM pg_catalog.jsonb_array_elements(p_value) AS item(value)
+      LOOP
+        IF NOT public.jsonb_numbers_are_js_finite(v_child) THEN RETURN false; END IF;
+      END LOOP;
+    WHEN 'object' THEN
+      FOR v_child IN SELECT item.value FROM pg_catalog.jsonb_each(p_value) AS item(key, value)
+      LOOP
+        IF NOT public.jsonb_numbers_are_js_finite(v_child) THEN RETURN false; END IF;
+      END LOOP;
+    ELSE
+      NULL;
+  END CASE;
+  RETURN true;
+END;
+$;
 
 CREATE OR REPLACE FUNCTION public.jsonb_within_template_limits(
   p_value jsonb,
@@ -120,7 +159,7 @@ DECLARE
   v_child jsonb;
   v_child_schema jsonb;
   v_length integer;
-  v_number numeric;
+  v_number double precision;
 BEGIN
   IF p_value IS NULL OR p_schema IS NULL
      OR pg_catalog.jsonb_typeof(p_schema) <> 'object' THEN
@@ -140,7 +179,8 @@ BEGIN
         IF pg_catalog.jsonb_typeof(p_value) <> 'number' THEN RETURN false; END IF;
       WHEN 'integer' THEN
         IF pg_catalog.jsonb_typeof(p_value) <> 'number'
-           OR pg_catalog.trunc((p_value #>> '{}')::numeric) <> (p_value #>> '{}')::numeric THEN
+           OR NOT public.jsonb_numbers_are_js_finite(p_value)
+           OR pg_catalog.trunc((p_value #>> '{}')::double precision) <> (p_value #>> '{}')::double precision THEN
           RETURN false;
         END IF;
       WHEN 'boolean' THEN
@@ -163,14 +203,19 @@ BEGIN
     RETURN false;
   END IF;
 
+  IF pg_catalog.jsonb_typeof(p_value) = 'number'
+     AND NOT public.jsonb_numbers_are_js_finite(p_value) THEN
+    RETURN false;
+  END IF;
+
   IF pg_catalog.jsonb_typeof(p_value) = 'string' THEN
     v_length := public.utf16_code_units(p_value #>> '{}');
     IF p_schema ? 'minLength' AND v_length < (p_schema->>'minLength')::integer THEN RETURN false; END IF;
     IF p_schema ? 'maxLength' AND v_length > (p_schema->>'maxLength')::integer THEN RETURN false; END IF;
   ELSIF pg_catalog.jsonb_typeof(p_value) = 'number' THEN
-    v_number := (p_value #>> '{}')::numeric;
-    IF p_schema ? 'minimum' AND v_number < (p_schema->>'minimum')::numeric THEN RETURN false; END IF;
-    IF p_schema ? 'maximum' AND v_number > (p_schema->>'maximum')::numeric THEN RETURN false; END IF;
+    v_number := (p_value #>> '{}')::double precision;
+    IF p_schema ? 'minimum' AND v_number < (p_schema->>'minimum')::double precision THEN RETURN false; END IF;
+    IF p_schema ? 'maximum' AND v_number > (p_schema->>'maximum')::double precision THEN RETURN false; END IF;
   ELSIF pg_catalog.jsonb_typeof(p_value) = 'array' THEN
     v_length := pg_catalog.jsonb_array_length(p_value);
     IF p_schema ? 'minItems' AND v_length < (p_schema->>'minItems')::integer THEN RETURN false; END IF;
@@ -233,6 +278,8 @@ BEGIN
      OR pg_catalog.jsonb_typeof(p_validation_schema) <> 'object' THEN
     RETURN false;
   END IF;
+
+  IF NOT public.jsonb_numbers_are_js_finite(p_document) THEN RETURN false; END IF;
 
   IF EXISTS (
     SELECT 1 FROM pg_catalog.jsonb_object_keys(p_document) AS k(key)
@@ -361,6 +408,7 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.utf16_code_units(text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.jsonb_numbers_are_js_finite(jsonb) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.jsonb_within_template_limits(jsonb, integer, integer) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.jsonb_matches_template_schema(jsonb, jsonb) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.validate_template_document(jsonb, jsonb) FROM PUBLIC, anon, authenticated;
