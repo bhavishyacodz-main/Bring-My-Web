@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import TemplatePreviewRenderer from "./template-renderers";
+import PublicationControls from "./publication-controls";
 import { getTemplatePackage } from "./template-registry";
 import type { JsonValue, SiteDocument, TemplatePackage } from "./template-types";
 import { validateTemplateDocument } from "./validate-template-document";
@@ -431,6 +432,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
       </header>
 
       <div className="bmw-editor-notice" role="status">{notice}</div>
+      {siteId ? <PublicationControls siteId={siteId} draftRevision={revision} hasUnsavedChanges={hasUnsavedChanges} saving={saving} documentValid={validation.valid} /> : null}
       {siteId && recoveryState === "available" && recoveryRecord ? <section className="bmw-editor-recovery" aria-label="Recovered local draft">
         <div><strong>Unsaved local changes found</strong><p>Saved in this tab on {new Date(recoveryRecord.savedAt).toLocaleString()}. Its base revision matches the current server draft (revision {revision}).</p></div>
         <div><button type="button" onClick={() => {
@@ -615,7 +617,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
           </> : <p>Select a section to begin.</p>}
           {selectedSection ? <ReadyMadeSectionPicker key={selectedSection.id} templateId={template.manifest.id} document={document} assetUrls={assetUrls} sectionId={selectedSection.id} onApply={(next, message) => commit(next, message)} /> : null}
           {selectedSection?.type === "enquiry_form" ? <p className="bmw-editor-help">Name and message remain required fields for a usable admission enquiry. You can choose whether email and phone are shown; at least one contact method must stay enabled.</p> : null}
-          <p className="bmw-editor-inspector-note">Easy Editor changes are schema-validated; saved drafts use versioned snapshots and reject stale revisions. Publishing is not enabled.</p>
+          <p className="bmw-editor-inspector-note">Easy Editor changes are schema-validated; saved drafts use versioned snapshots and reject stale revisions. Publication history is immutable.</p>
         </aside>
       </div>
     </main>

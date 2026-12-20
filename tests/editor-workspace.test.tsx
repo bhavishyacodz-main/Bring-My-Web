@@ -74,6 +74,9 @@ describe("Easy Editor workspace", () => {
 
     expect(preview).not.toContain("Save draft");
     expect(persisted).toContain("Save draft");
+    expect(persisted).toContain("Publishing and version history");
+    expect(persisted).toContain("Checking publication readiness");
+    expect(preview).not.toContain("Publishing and version history");
   });
 
   it("parses numeric drafts against JSON Schema constraints", () => {

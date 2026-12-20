@@ -26,7 +26,7 @@ export default async function EditWebsitePage({
           <Link className="template-preview-back" href="/dashboard">← Workspace</Link>
           <p className="template-dev-meta">Draft revision {draft.revision} · template {draft.templateId}</p>
           <h1>{draft.name}</h1>
-          <p>Changes are saved to your private draft. Publishing is not enabled.</p>
+          <p>Save your draft, review publishing readiness, and manage immutable publication versions below.</p>
         </div>
         <span className="template-preview-status">Draft</span>
       </header>

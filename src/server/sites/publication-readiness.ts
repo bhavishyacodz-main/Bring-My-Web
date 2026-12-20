@@ -13,6 +13,7 @@ export type SitePublicationReadiness = {
   status: "draft";
   canPublish: boolean;
   publicationEnabled: boolean;
+  currentPublicationVersion: number | null;
   checks: {
     savedDraftValid: true;
     mediaReferencesValid: boolean;
@@ -91,6 +92,7 @@ export async function getSitePublicationReadiness(
     status: "draft",
     canPublish: publicationSchemaAvailable && mediaReferencesValid,
     publicationEnabled: publicationSchemaAvailable,
+    currentPublicationVersion: publicationSchemaAvailable && Number.isSafeInteger(publishedVersion) && publishedVersion > 0 ? publishedVersion : null,
     checks: {
       savedDraftValid: true,
       mediaReferencesValid,

@@ -1,0 +1,203 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+type Readiness = {
+  canPublish: boolean;
+  publicationEnabled: boolean;
+  currentPublicationVersion: number | null;
+  blockers: string[];
+};
+
+type Publication = {
+  publication_version: number;
+  source_draft_revision: number;
+  template_id: string;
+  template_version: string;
+  content_schema_version: number;
+  snapshot_checksum: string;
+  action: "publish" | "rollback";
+  based_on_publication_version: number | null;
+  created_at: string;
+};
+
+type Props = {
+  siteId: string;
+  draftRevision: number;
+  hasUnsavedChanges: boolean;
+  saving: boolean;
+  documentValid: boolean;
+};
+
+export default function PublicationControls({
+  siteId,
+  draftRevision,
+  hasUnsavedChanges,
+  saving,
+  documentValid,
+}: Props) {
+  const [readiness, setReadiness] = useState<Readiness | null>(null);
+  const [publications, setPublications] = useState<Publication[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [working, setWorking] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [currentVersion, setCurrentVersion] = useState<number | null>(null);
+
+  const refresh = async (signal?: AbortSignal) => {
+    const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publication-readiness", {
+      cache: "no-store",
+      signal,
+    });
+    const result = await response.json() as Readiness & { error?: string };
+    if (!response.ok) throw new Error(result.error ?? "Publication readiness could not be checked.");
+    setReadiness(result);
+    setCurrentVersion(result.currentPublicationVersion);
+    if (!result.publicationEnabled) {
+      setPublications([]);
+      return;
+    }
+    const historyResponse = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publications?limit=25", {
+      cache: "no-store",
+      signal,
+    });
+    const historyResult = await historyResponse.json() as { publications?: Publication[]; error?: string };
+    if (!historyResponse.ok || !Array.isArray(historyResult.publications)) {
+      throw new Error(historyResult.error ?? "Publication history could not be loaded.");
+    }
+    setPublications(historyResult.publications);
+  };
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setError("");
+    refresh(controller.signal)
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Publication status is unavailable.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [siteId, draftRevision]);
+
+  const publish = async () => {
+    if (!readiness?.canPublish || hasUnsavedChanges || saving || !documentValid || working) return;
+    setWorking(true);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publications", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          expectedDraftRevision: draftRevision,
+          expectedPublicationVersion: currentVersion,
+        }),
+      });
+      const result = await response.json() as {
+        ok?: boolean;
+        publicUrl?: string;
+        publication?: { publication_version?: number };
+        message?: string;
+        error?: string;
+      };
+      if (!response.ok || !result.ok || !result.publication?.publication_version) {
+        throw new Error(result.message ?? result.error ?? "The publication could not be created.");
+      }
+      setCurrentVersion(result.publication.publication_version);
+      setMessage("Published version " + result.publication.publication_version + ".");
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The publication could not be created.");
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  const rollback = async (targetVersion: number) => {
+    if (currentVersion === null || targetVersion === currentVersion || working) return;
+    if (!window.confirm("Restore version " + targetVersion + "? This creates a new publication version and keeps all existing history.")) return;
+    setWorking(true);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch(
+        "/api/sites/" + encodeURIComponent(siteId) + "/publications/" + targetVersion + "/rollback",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ expectedPublicationVersion: currentVersion }),
+        },
+      );
+      const result = await response.json() as {
+        ok?: boolean;
+        publication?: { publication_version?: number };
+        message?: string;
+        error?: string;
+      };
+      if (!response.ok || !result.ok || !result.publication?.publication_version) {
+        throw new Error(result.message ?? result.error ?? "The rollback could not be created.");
+      }
+      setCurrentVersion(result.publication.publication_version);
+      setMessage("Restored version " + targetVersion + " as new version " + result.publication.publication_version + ".");
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The rollback could not be created.");
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  const publicUrl = currentVersion !== null ? "/s/" + siteId : null;
+
+  return (
+    <section className="bmw-publication-panel" aria-label="Publishing and version history">
+      <div className="bmw-publication-heading">
+        <div>
+          <p className="bmw-editor-kicker">PUBLISHING</p>
+          <h2>Publication</h2>
+          <p>Published versions are immutable. Restoring an older version creates a new version.</p>
+        </div>
+        <span className="bmw-publication-version">{currentVersion === null ? "Not published" : "Live · v" + currentVersion}</span>
+      </div>
+      {loading ? <p role="status">Checking publication readiness…</p> : null}
+      {error ? <p className="bmw-publication-error" role="alert">{error}</p> : null}
+      {readiness && !readiness.publicationEnabled ? (
+        <p className="bmw-publication-blocker">Publishing and history are unavailable until the publication database migration is deployed. No publication changes have been made.</p>
+      ) : null}
+      {readiness?.blockers.map((blocker) => <p className="bmw-publication-blocker" key={blocker}>{blocker}</p>)}
+      {hasUnsavedChanges ? <p className="bmw-publication-blocker">Save your draft before publishing. Unsaved editor changes are never published.</p> : null}
+      {!documentValid ? <p className="bmw-publication-blocker">Fix document validation issues before publishing.</p> : null}
+      <div className="bmw-publication-actions">
+        <button type="button" onClick={publish} disabled={loading || working || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid}>
+          {working ? "Working…" : "Publish saved draft"}
+        </button>
+        {publicUrl ? <a href={publicUrl} target="_blank" rel="noreferrer">Open public website ↗</a> : null}
+      </div>
+      {message ? <p className="bmw-publication-success" role="status">{message}</p> : null}
+      {readiness?.publicationEnabled ? (
+        <div className="bmw-publication-history">
+          <h3>Version history</h3>
+          {publications.length ? (
+            <ol>
+              {publications.map((publication) => (
+                <li key={publication.publication_version}>
+                  <div>
+                    <strong>Version {publication.publication_version}</strong>
+                    <span>{publication.action === "rollback" ? "Rollback" : "Published"} · draft revision {publication.source_draft_revision}</span>
+                    <time dateTime={publication.created_at}>{new Date(publication.created_at).toLocaleString()}</time>
+                  </div>
+                  {publication.publication_version === currentVersion ? <span className="bmw-publication-current">Current</span> : (
+                    <button type="button" disabled={working} onClick={() => void rollback(publication.publication_version)}>Restore this version</button>
+                  )}
+                </li>
+              ))}
+            </ol>
+          ) : <p>No publication versions yet.</p>}
+        </div>
+      ) : null}
+    </section>
+  );
+}
