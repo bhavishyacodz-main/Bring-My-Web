@@ -43,7 +43,6 @@ export async function runLocalMediaIntegration({
   assertLoopbackHttpUrl(supabaseUrl, "Supabase URL");
   assertLoopbackHttpUrl(appUrl, "APP_URL");
   assert.ok(publishableKey.startsWith("sb_publishable_"), "Expected local Supabase publishable key");
-  assert.ok(publishableKey.startsWith("sb_publishable_"), "Expected local Supabase publishable key");
   assert.ok(serviceRoleKey, "Expected ephemeral local service role key");
 
   const assets = [];
