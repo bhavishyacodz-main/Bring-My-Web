@@ -213,7 +213,7 @@ END IF;
 END;
 $$;
 
-DO $
+DO $$
 DECLARE
   v_count integer;
   v_rows integer;
