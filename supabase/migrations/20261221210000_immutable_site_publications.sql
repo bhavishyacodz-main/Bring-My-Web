@@ -443,6 +443,7 @@ AS $$
     WHERE s.id = p_site_id
       AND s.published_version IS NOT NULL
       AND p.asset_ids @> ARRAY[p_asset_id]::uuid[]
+      AND p.snapshot_checksum = pg_catalog.md5(p.snapshot::text)
   );
 $$;
 
