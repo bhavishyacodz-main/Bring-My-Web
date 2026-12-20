@@ -222,6 +222,26 @@ export async function runTemplatePreviewBrowserTests() {
         assert.ok(item.title.length > 0 && item.accessibleName.includes(item.title),
           template.slug + " image accessibility text must identify its associated content");
       }
+      const imageEditorBindings = await canvas.locator(template.root).evaluate((root) => {
+        const selector = root.matches(".bio-studio")
+          ? '[data-section-type="products"] .bio-card'
+          : '[data-section-type="services"] .dimw-service-card';
+        return [...root.querySelectorAll(selector)].map((card) => {
+          const image = card.querySelector("img, [role=\"img\"]");
+          return {
+            itemId: card.getAttribute("data-bio-item-id")
+              || card.getAttribute("data-bmw-id")?.replace(/^service-/, "") || "",
+            fieldPath: image?.getAttribute("data-av-path") ?? "",
+          };
+        });
+      });
+      assert.ok(imageEditorBindings.length >= (template.slug === "bio-studio" ? 2 : 3),
+        template.slug + " primary image fields must remain present in the editor");
+      for (const binding of imageEditorBindings) {
+        assert.ok(binding.itemId && binding.fieldPath.includes(binding.itemId)
+          && binding.fieldPath.endsWith(".assetId"),
+        template.slug + " primary image placement must remain bound to its own editable asset field");
+      }
       assert.equal(await page.getByRole("button", { name: "Preview only" }).count(), 1,
         "Preview must be explicitly marked as non-persistent");
       assert.equal(await page.getByRole("button", { name: "Save draft" }).count(), 0,
