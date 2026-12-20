@@ -208,10 +208,10 @@ AS $$
           THEN p_schema->'sections' ELSE '[]'::jsonb END
       ) AS section(value)
       WHERE pg_catalog.jsonb_typeof(section.value) <> 'object'
-        OR pg_catalog.jsonb_typeof(section.value->'type') <> 'string'
-        OR pg_catalog.jsonb_typeof(section.value->'propsSchema') <> 'object'
-        OR (section.value ? 'required' AND pg_catalog.jsonb_typeof(section.value->'required') <> 'boolean')
-        OR (section.value ? 'singleton' AND pg_catalog.jsonb_typeof(section.value->'singleton') <> 'boolean')
+        OR pg_catalog.jsonb_typeof(section.value->'type') IS DISTINCT FROM 'string'
+        OR pg_catalog.jsonb_typeof(section.value->'propsSchema') IS DISTINCT FROM 'object'
+        OR (section.value ? 'required' AND pg_catalog.jsonb_typeof(section.value->'required') IS DISTINCT FROM 'boolean')
+        OR (section.value ? 'singleton' AND pg_catalog.jsonb_typeof(section.value->'singleton') IS DISTINCT FROM 'boolean')
     )
     AND NOT EXISTS (
       SELECT 1 FROM schema_nodes
