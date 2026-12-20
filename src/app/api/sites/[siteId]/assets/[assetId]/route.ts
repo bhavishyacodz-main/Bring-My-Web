@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createStorageAdminClient } from "@/lib/supabase/admin";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
 import { deleteSiteAsset, getSiteAssetUrl, ownsSite } from "@/server/media/site-assets";
-import { collectSiteAssetIds } from "@/server/media/asset-references";
 
 export const dynamic = "force-dynamic";
 
@@ -28,19 +28,19 @@ export async function DELETE(request: Request, context: Context) {
   const { siteId, assetId } = await context.params;
   try {
     if (!await ownsSite(supabase, siteId, auth.user.id)) return NextResponse.json({ error: "This website is unavailable." }, { status: 404 });
-    const { data: site, error: siteError } = await supabase.from("sites")
-      .select("draft_content").eq("id", siteId).eq("user_id", auth.user.id).maybeSingle();
-    if (siteError) throw new Error("The saved draft could not be checked for image usage.");
-    if (site && collectSiteAssetIds(site.draft_content).includes(assetId)) {
-      return NextResponse.json({ error: "This image is used by the saved website. Replace it in the editor before deleting it." }, { status: 409 });
-    }
-    const deleted = await deleteSiteAsset(supabase, siteId, auth.user.id, assetId);
+    const storageAdmin = createStorageAdminClient();
+    const deleted = await deleteSiteAsset(supabase, storageAdmin, siteId, assetId);
     return deleted ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "This image is unavailable." }, { status: 404 });
   } catch (cause) {
     const reason = cause instanceof Error ? cause.message : "";
+    if (reason === "asset-referenced") {
+      return NextResponse.json({ error: "This image is used by the saved website. Replace it in the editor before deleting it." }, { status: 409 });
+    }
     const message = reason === "metadata-delete-failed"
-      ? "The image bytes were removed, but its metadata needs cleanup."
-      : "The image could not be deleted.";
+      ? "The image was removed, but metadata finalization needs to be retried."
+      : reason === "storage-delete-failed"
+        ? "The image could not be removed from Storage. Its metadata is retained for a safe retry."
+        : "The image could not be deleted.";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
