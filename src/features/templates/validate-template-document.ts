@@ -204,6 +204,7 @@ export function validateTemplateDocument(document: unknown, template: TemplatePa
     return { valid: false, issues };
   }
   const schemaSections: TemplateSectionSchema[] = [];
+  const schemaSectionTypes = new Set<string>();
   rawSchemaSections.forEach((rawDefinition, index) => {
     const path = "$.schema.sections[" + index + "]";
     if (!isRecord(rawDefinition)) {
@@ -221,6 +222,10 @@ export function validateTemplateDocument(document: unknown, template: TemplatePa
     }
     validateSchemaContract(rawDefinition.propsSchema, path + ".propsSchema", issues);
     if (typeof rawDefinition.type === "string" && rawDefinition.type.length > 0) {
+      if (schemaSectionTypes.has(rawDefinition.type)) {
+        issues.push({ path: path + ".type", message: "Template section schema types must be unique" });
+      }
+      schemaSectionTypes.add(rawDefinition.type);
       schemaSections.push(rawDefinition as unknown as TemplateSectionSchema);
     }
   });
