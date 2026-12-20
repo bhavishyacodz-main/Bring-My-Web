@@ -45,8 +45,8 @@ export async function GET(_request: Request, context: { params: Promise<{ siteId
   try {
     if (!await ownsSite(supabase, siteId, auth.user.id)) return NextResponse.json({ error: "This website is unavailable." }, { status: 404 });
     const assets = await listSiteAssets(supabase, siteId);
-    const withUrls = await Promise.all(assets.map(async (asset) => {
-      const { data } = await supabase.storage.from("site-media").createSignedUrl(asset.object_path, 60 * 10);
+    const withUrls = await Promise.all(assets.map(async ({ object_path: objectPath, ...asset }) => {
+      const { data } = await supabase.storage.from("site-media").createSignedUrl(objectPath, 60 * 10);
       return { ...asset, signedUrl: data?.signedUrl ?? null };
     }));
     return NextResponse.json({ assets: withUrls }, { headers: { "Cache-Control": "private, no-store" } });
