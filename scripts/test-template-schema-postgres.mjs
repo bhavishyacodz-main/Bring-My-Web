@@ -214,7 +214,7 @@ try {
       sections: template.schema.sections.map(({ type, required, singleton, propsSchema }) => ({ type, required, singleton, propsSchema })),
       registration: { maxFields: template.schema.registration?.maxFields ?? 8 },
     };
-    await database.query(
+    await serviceRoleQuery(
       "INSERT INTO public.site_template_schema_registry (template_id, template_version, content_schema_version, validation_schema) VALUES ($1, $2, $3, $4::jsonb)",
       [template.id, template.version, template.schemaVersion, JSON.stringify(validationSchema)]
     );
@@ -250,7 +250,7 @@ try {
 
     // Published rows are accepted only when the exact immutable schema exists
     // and the starter document validates. This is synthetic and remains local.
-    await database.query(
+    await serviceRoleQuery(
       "INSERT INTO public.site_template_registry (template_id, template_version, content_schema_version, publication_status, default_document) VALUES ($1, $2, $3, 'published', $4::jsonb)",
       [template.id, template.version, template.schemaVersion, JSON.stringify(template.document)]
     );
@@ -667,20 +667,20 @@ try {
     annotation: "x".repeat(1_000_001),
   });
   await expectRejected("validation schema byte limit", () =>
-    database.query(
+    serviceRoleQuery(
       "INSERT INTO public.site_template_schema_registry (template_id, template_version, content_schema_version, validation_schema) VALUES ('oversized_schema_probe', '1.0.0', 1, $1::jsonb)",
       [oversizedValidationSchema]
     )
   );
   const oversizedStarterDocument = JSON.stringify({ metadata: "x".repeat(1_000_001) });
   await expectRejected("template starter document byte limit", () =>
-    database.query(
+    serviceRoleQuery(
       "INSERT INTO public.site_template_registry (template_id, template_version, content_schema_version, publication_status, default_document) VALUES ('oversized_starter_probe', '1.0.0', 1, 'unpublished', $1::jsonb)",
       [oversizedStarterDocument]
     )
   );
   await expectRejected("published starter document byte guard before schema validation", () =>
-    database.query(
+    serviceRoleQuery(
       "INSERT INTO public.site_template_registry (template_id, template_version, content_schema_version, publication_status, default_document) VALUES ('oversized_published_starter_probe', '1.0.0', 1, 'published', $1::jsonb)",
       [oversizedStarterDocument]
     )
