@@ -158,6 +158,12 @@ export async function runTemplatePreviewBrowserTests() {
         template.slug + " renderer was not mounted inside the shared editor canvas");
       assert.ok((await canvas.innerText()).includes(template.sample),
         template.slug + " did not render its representative starter content");
+      const imageSlots = canvas.locator(template.root + " img, " + template.root + ' [role="img"]');
+      assert.ok(await imageSlots.count() >= 3,
+        template.slug + " starter preview must show image-led content or accessible image placeholders");
+      const unlabeledImages = await canvas.locator(template.root + " img").evaluateAll((images) =>
+        images.filter((image) => !image.hasAttribute("alt")).length);
+      assert.equal(unlabeledImages, 0, template.slug + " rendered an image without an alt attribute");
       assert.equal(await page.getByRole("button", { name: "Preview only" }).count(), 1,
         "Preview must be explicitly marked as non-persistent");
       assert.equal(await page.getByRole("button", { name: "Save draft" }).count(), 0,
