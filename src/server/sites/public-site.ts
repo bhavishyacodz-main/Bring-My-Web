@@ -1,0 +1,104 @@
+import "server-only";
+
+import { getTemplatePackage } from "@/features/templates/template-registry";
+import { validateTemplateDocument } from "@/features/templates/validate-template-document";
+import type { SiteDocument } from "@/features/templates/template-types";
+import { collectSiteAssetIds } from "@/server/media/asset-references";
+import { createPublicSupabaseClient } from "./public-supabase-client";
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export type PublicSitePublication = {
+  siteId: string;
+  slug: string;
+  name: string;
+  publicationVersion: number;
+  templateId: string;
+  templateVersion: string;
+  contentSchemaVersion: number;
+  document: SiteDocument;
+  assetIds: string[];
+};
+
+export type PublicSiteAsset = {
+  objectPath: string;
+  mimeType: string;
+  altText: string;
+};
+
+function firstRow(data: unknown): Record<string, unknown> | null {
+  const row = Array.isArray(data) ? data[0] : data;
+  return row && typeof row === "object" && !Array.isArray(row)
+    ? row as Record<string, unknown>
+    : null;
+}
+
+export async function getPublicSitePublication(siteId: string): Promise<PublicSitePublication | null> {
+  if (!UUID_PATTERN.test(siteId)) return null;
+
+  const supabase = createPublicSupabaseClient();
+  const { data, error } = await supabase.rpc("get_public_site_snapshot", { p_site_id: siteId });
+  if (error) throw new Error("The published website could not be loaded.");
+  const row = firstRow(data);
+  if (!row) return null;
+
+  const publicationVersion = Number(row.publication_version);
+  const contentSchemaVersion = Number(row.content_schema_version);
+  if (row.site_id !== siteId ||
+      typeof row.slug !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.slug) ||
+      typeof row.name !== "string" || !row.name.trim() ||
+      !Number.isSafeInteger(publicationVersion) || publicationVersion < 1 ||
+      typeof row.template_id !== "string" || typeof row.template_version !== "string" ||
+      !Number.isSafeInteger(contentSchemaVersion) || contentSchemaVersion < 1 ||
+      !Array.isArray(row.asset_ids) || !row.asset_ids.every((id) => typeof id === "string" && UUID_PATTERN.test(id))) {
+    throw new Error("The published website record is invalid.");
+  }
+
+  const template = getTemplatePackage(row.template_id);
+  if (!template || template.manifest.version !== row.template_version ||
+      template.manifest.documentSchemaVersion !== contentSchemaVersion) return null;
+
+  const validation = validateTemplateDocument(row.snapshot, template);
+  if (!validation.valid) return null;
+
+  let referencedAssetIds: string[];
+  try {
+    referencedAssetIds = collectSiteAssetIds(row.snapshot);
+  } catch {
+    return null;
+  }
+  const storedAssetIds = [...new Set(row.asset_ids as string[])].sort();
+  const snapshotAssetIds = [...new Set(referencedAssetIds)].sort();
+  if (storedAssetIds.some((id) => !UUID_PATTERN.test(id)) ||
+      storedAssetIds.length !== snapshotAssetIds.length ||
+      storedAssetIds.some((id, index) => id !== snapshotAssetIds[index])) return null;
+
+  return {
+    siteId,
+    slug: row.slug,
+    name: row.name,
+    publicationVersion,
+    templateId: row.template_id,
+    templateVersion: row.template_version,
+    contentSchemaVersion,
+    document: row.snapshot as SiteDocument,
+    assetIds: storedAssetIds,
+  };
+}
+
+export async function getPublicSiteAsset(siteId: string, assetId: string): Promise<PublicSiteAsset | null> {
+  if (!UUID_PATTERN.test(siteId) || !UUID_PATTERN.test(assetId)) return null;
+  const supabase = createPublicSupabaseClient();
+  const { data, error } = await supabase.rpc("get_public_site_asset", {
+    p_site_id: siteId,
+    p_asset_id: assetId,
+  });
+  if (error) throw new Error("The published image could not be loaded.");
+  const row = firstRow(data);
+  if (!row || typeof row.object_path !== "string" ||
+      !row.object_path.startsWith(siteId + "/" + assetId + "/") ||
+      typeof row.mime_type !== "string" ||
+      !["image/jpeg", "image/png", "image/webp", "image/avif"].includes(row.mime_type) ||
+      typeof row.alt_text !== "string") return null;
+  return { objectPath: row.object_path, mimeType: row.mime_type, altText: row.alt_text };
+}
