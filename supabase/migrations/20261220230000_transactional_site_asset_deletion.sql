@@ -135,25 +135,11 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
-DECLARE
-  v_site public.sites%ROWTYPE;
+AS $guard$
 BEGIN
-  SELECT s.* INTO v_site
-  FROM public.sites AS s
-  WHERE s.id = OLD.site_id
-  FOR UPDATE;
-
-  IF FOUND AND EXISTS (
-    SELECT 1
-    FROM pg_catalog.jsonb_path_query(v_site.draft_content, '$.**.assetId') AS ref(value)
-    WHERE pg_catalog.jsonb_typeof(ref.value) = 'string'
-      AND pg_catalog.lower(pg_catalog.btrim(ref.value #>> '{}')) = OLD.id::text
-  ) THEN
-    RAISE EXCEPTION 'Cannot delete metadata for an asset referenced by the saved website draft'
-      USING ERRCODE = '23514';
-  END IF;
-
+  -- The authenticated finalize RPC locks the site row, validates the saved
+  -- draft and deletion token, and only reaches this trigger after Storage
+  -- confirms object removal. This trigger prevents metadata-only deletion.
   IF EXISTS (
     SELECT 1 FROM storage.objects AS object
     WHERE object.bucket_id = OLD.bucket_id
@@ -164,7 +150,7 @@ BEGIN
   END IF;
   RETURN OLD;
 END;
-$;
+$guard$;
 
 DROP TRIGGER IF EXISTS site_asset_metadata_delete_guard ON public.site_assets;
 CREATE TRIGGER site_asset_metadata_delete_guard
