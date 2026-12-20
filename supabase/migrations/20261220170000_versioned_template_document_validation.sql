@@ -393,7 +393,8 @@ REVOKE ALL ON FUNCTION public.require_published_template_schema() FROM PUBLIC, a
 
 -- Fail closed if a deployment already has a published template but no exact
 -- immutable schema/starter-document pair. The current clean-slate registry is empty.
-DO $$BEGIN
+DO $
+BEGIN
   IF EXISTS (
     SELECT 1
     FROM public.site_template_registry AS template
