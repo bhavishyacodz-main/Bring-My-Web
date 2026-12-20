@@ -116,6 +116,14 @@ describe("trusted template package registry", () => {
     expect(validateDocumentForTemplate("bio-studio", invalidPhone)).toMatchObject({ valid: false });
   });
 
+  it("rejects non-finite numbers anywhere in the document", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const overflow = cloneTemplateDefaultDocument(template);
+    (overflow.registration.fields as unknown[]).push(Number.POSITIVE_INFINITY);
+    expect(validateDocumentForTemplate("bio-studio", overflow)).toMatchObject({ valid: false });
+    expect(validateDocumentForTemplate("bio-studio", overflow).issues.some((issue) => /finite JSON/.test(issue.message))).toBe(true);
+  });
+
   it("rejects documents with excessive nesting", () => {
     const template = getTemplatePackage("bio-studio")!;
     const deeplyNested = cloneTemplateDefaultDocument(template);
