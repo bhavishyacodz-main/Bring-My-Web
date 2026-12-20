@@ -164,9 +164,9 @@ export async function runLocalMediaIntegration({
       body: JSON.stringify({ expectedRevision: Number(currentSite.data.revision), document: draft }),
     });
     assert.equal(validSave.status, 200, "Draft API should persist an asset belonging to the same site");
+    draftChanged = true;
     const validSavePayload = await validSave.json();
     latestRevision = validSavePayload.revision;
-    draftChanged = true;
 
     const invalidDraft = structuredClone(draft);
     invalidDraft.sections.find((section) => section.type === "products").props.items[1].assetId = foreignAsset;
@@ -269,12 +269,14 @@ export async function runLocalMediaIntegration({
       }
     }
 
-    if (draftChanged && originalDraft && Number.isSafeInteger(latestRevision)) {
+    if (draftChanged && originalDraft) {
       await attemptCleanup("restore synthetic draft", async () => {
+        const current = await verifiedClient.from("sites").select("revision").eq("id", siteId).single();
+        if (current.error) throw new Error(current.error.message);
         const response = await fetch(appUrl + "/api/sites/" + siteId + "/draft", {
           method: "PUT",
           headers: { cookie, origin: appUrl, "content-type": "application/json" },
-          body: JSON.stringify({ expectedRevision: latestRevision, document: originalDraft }),
+          body: JSON.stringify({ expectedRevision: Number(current.data.revision), document: originalDraft }),
         });
         if (!response.ok) throw new Error("draft restore returned HTTP " + response.status);
       });
