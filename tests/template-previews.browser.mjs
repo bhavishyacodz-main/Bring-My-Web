@@ -56,6 +56,27 @@ async function waitForServer(server, readOutput, getSpawnError) {
   throw new Error("Timed out waiting for isolated Next.js preview server:\n" + readOutput());
 }
 
+async function warmPreviewRoute(url, templateSlug, readOutput) {
+  let response;
+  try {
+    response = await fetch(url, { signal: AbortSignal.timeout(90_000) });
+  } catch (error) {
+    throw new Error(
+      "Timed out or failed while compiling the " + templateSlug + " development preview route.\\n" +
+      "Next.js server output:\\n" + readOutput(),
+      { cause: error },
+    );
+  }
+  const body = await response.text();
+  if (response.status !== 200) {
+    throw new Error(
+      templateSlug + " preview route warm-up returned HTTP " + response.status + ".\\n" +
+      "Response body:\\n" + body.slice(0, 4_000) + "\\n" +
+      "Next.js server output:\\n" + readOutput(),
+    );
+  }
+}
+
 async function stopServer(server, getSpawnError) {
   if (getSpawnError() && !server.pid) return false;
   if (server.exitCode !== null || server.signalCode !== null) return true;
@@ -162,7 +183,12 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     }
 
     for (const template of packages) {
-      const response = await page.goto(appUrl + "/dev/template-previews/" + template.slug, { waitUntil: "domcontentloaded" });
+      const previewUrl = appUrl + "/dev/template-previews/" + template.slug;
+      // Next.js compiles each dynamic development route on first request. Warm it
+      // over HTTP before browser navigation so slow Android/Termux compilation is
+      // measured separately from Playwright's document-navigation timeout.
+      await warmPreviewRoute(previewUrl, template.slug, () => output);
+      const response = await page.goto(previewUrl, { waitUntil: "domcontentloaded", timeout: 90_000 });
       assert.equal(response?.status(), 200, template.slug + " preview did not return HTTP 200");
       assert.match(await page.locator("h1").first().textContent() ?? "", new RegExp(template.heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
       assert.equal(await page.locator(".template-preview-status").textContent(), "published",
