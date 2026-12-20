@@ -424,7 +424,8 @@ async function main() {
   assert.equal(dashboard.status, 200, "Authenticated cookie did not unlock the protected dashboard");
   const dashboardHtml = await dashboard.text();
   assert.match(dashboardHtml, /Workspace ready/);
-  assert.match(dashboardHtml, /Synthetic integration website/, "Dashboard did not list the owner's site");
+  assert.match(dashboardHtml, /Synthetic BioStudio website/, "Dashboard did not list the owner's BioStudio site");
+  assert.match(dashboardHtml, /Synthetic SkillBridge website/, "Dashboard did not list the owner's SkillBridge site");
   assert.match(dashboardHtml, new RegExp(syntheticSlug), "Dashboard did not render the owner's site slug");
 
   const editPage = await fetch(`${appUrl}/dashboard/sites/${createdSite.data.id}/edit`, {
