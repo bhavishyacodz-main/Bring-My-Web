@@ -6,6 +6,37 @@ import { createSiteAsset, listSiteAssets, ownsSite, SITE_MEDIA_MAX_BYTES, SITE_M
 export const dynamic = "force-dynamic";
 const MAX_MULTIPART_BYTES = SITE_MEDIA_MAX_BYTES + 64 * 1024;
 
+async function readBoundedUpload(request: Request): Promise<Uint8Array | null> {
+  if (!request.body) return null;
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_MULTIPART_BYTES) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
+
 export async function GET(_request: Request, context: { params: Promise<{ siteId: string }> }) {
   const supabase = await createClient();
   const { data: auth, error } = await supabase.auth.getUser();
@@ -13,7 +44,7 @@ export async function GET(_request: Request, context: { params: Promise<{ siteId
   const { siteId } = await context.params;
   try {
     if (!await ownsSite(supabase, siteId, auth.user.id)) return NextResponse.json({ error: "This website is unavailable." }, { status: 404 });
-    return NextResponse.json({ assets: await listSiteAssets(supabase, siteId) });
+    return NextResponse.json({ assets: await listSiteAssets(supabase, siteId) }, { headers: { "Cache-Control": "private, no-store" } });
   } catch { return NextResponse.json({ error: "The media library could not be loaded." }, { status: 500 }); }
 }
 
@@ -31,7 +62,14 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
   const { siteId } = await context.params;
   try {
     if (!await ownsSite(supabase, siteId, auth.user.id)) return NextResponse.json({ error: "This website is unavailable." }, { status: 404 });
-    const form = await request.formData();
+    const body = await readBoundedUpload(request);
+    if (!body) return NextResponse.json({ error: "A valid upload under 10 MB is required." }, { status: 400 });
+    const formRequest = new Request(request.url, {
+      method: "POST",
+      headers: { "content-type": request.headers.get("content-type") ?? "" },
+      body,
+    });
+    const form = await formRequest.formData();
     const entries = [...form.keys()];
     if (entries.some((key) => !["file", "altText"].includes(key)) || entries.filter((key) => key === "file").length !== 1) {
       return NextResponse.json({ error: "The upload fields are invalid." }, { status: 400 });
