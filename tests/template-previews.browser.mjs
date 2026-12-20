@@ -119,15 +119,16 @@ export async function runTemplatePreviewBrowserTests() {
       assert.equal(await page.getByRole("button", { name: "Save draft" }).count(), 0,
         "Read-only catalogue preview must not expose draft persistence");
       assert.match(await page.getByRole("status").textContent() ?? "", /Changes are local to this preview/);
-      const modebar = page.getByRole("navigation", { name: "Editing mode" });
-      for (const mode of ["Easy", "Simple", "Advanced", "Professional"]) {
-        assert.equal(await modebar.getByRole("button", { name: new RegExp("^" + mode) }).count(), 1,
-          template.slug + " preview did not mount the unified " + mode + " mode control");
-      }
-      await modebar.getByRole("button", { name: /^Easy/ }).click();
       const easyNav = page.getByRole("navigation", {
         name: template.slug === "bio-studio" ? "Storefront editing areas" : "Website editing areas",
       });
+      await easyNav.waitFor();
+      assert.equal(await page.getByRole("navigation", { name: "Editing mode" }).count(), 0,
+        "Easy Editor must not expose an editor-mode selector");
+      for (const retiredMode of ["Simple", "Advanced", "Professional"]) {
+        assert.equal(await page.getByRole("button", { name: new RegExp("^" + retiredMode) }).count(), 0,
+          "Easy Editor must not expose the retired " + retiredMode + " mode");
+      }
       if (template.slug === "bio-studio") {
         await easyNav.getByRole("button", { name: /Products/ }).click();
         assert.equal(await page.locator(".bmw-editor-inspector h2").textContent(), "Products",
@@ -145,12 +146,6 @@ export async function runTemplatePreviewBrowserTests() {
             "SkillBridge guided area " + group + " must select its package-owned section");
         }
       }
-      await modebar.getByRole("button", { name: /^Advanced/ }).click();
-      await page.getByRole("navigation", { name: "Page layers" }).waitFor();
-      assert.ok(await page.locator(".bmw-advanced-layer-section").count() > 0,
-        template.slug + " Advanced preview did not expose the section hierarchy");
-      await modebar.getByRole("button", { name: /^Professional/ }).click();
-      assert.match(await page.locator(".bmw-editor-kicker").textContent() ?? "", /Professional operations/);
       const previewSize = page.locator(".bmw-editor-canvas-toolbar").getByRole("button", { name: "Mobile" });
       await previewSize.click();
       assert.ok((await canvas.getAttribute("class") ?? "").includes("bmw-editor-canvas--mobile"),
