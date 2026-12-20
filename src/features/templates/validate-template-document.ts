@@ -234,7 +234,7 @@ export function validateTemplateDocument(document: unknown, template: TemplatePa
     issues.push({ path: "$.registration.fields", message: "Registration fields must be an array" });
   } else {
     checkKeys(document.registration, ["fields"], "$.registration");
-    if (maxFieldsValid && document.registration.fields.length > maxFields) {
+    if (maxFieldsValid && typeof maxFields === "number" && document.registration.fields.length > maxFields) {
       issues.push({ path: "$.registration.fields", message: `At most ${maxFields} registration fields are allowed` });
     }
   }
