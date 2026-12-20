@@ -7,6 +7,7 @@ import {
   SITE_MEDIA_BUCKET,
   SITE_MEDIA_MAX_BYTES,
   createSiteAsset,
+  deleteSiteAsset,
 } from "@/server/media/site-assets";
 
 describe("site-scoped media primitives", () => {
@@ -95,5 +96,62 @@ describe("site media upload cleanup", () => {
     })).rejects.toThrow("upload-failed-cleanup-pending");
     expect(calls).toEqual(["remove"]);
     expect(query.delete).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("site media deletion ordering", () => {
+  function deletionClient(storageError: { message: string } | null) {
+    const calls: string[] = [];
+    const selectQuery = {
+      select: vi.fn(() => selectQuery),
+      eq: vi.fn(() => selectQuery),
+      maybeSingle: vi.fn(async () => ({ data: { id: "asset-id", object_path: "site-id/asset-id/image.png" }, error: null })),
+    };
+    const deleteQuery = {
+      delete: vi.fn(() => deleteQuery),
+      eq: vi.fn(() => deleteQuery),
+      then: (resolve: (value: { error: null }) => unknown) => resolve({ error: null }),
+    };
+    const supabase = {
+      from: vi.fn(() => {
+        calls.push("metadata-query");
+        return selectQuery;
+      }),
+      storage: {
+        from: vi.fn(() => ({
+          remove: vi.fn(async () => {
+            calls.push("storage-remove");
+            return { data: null, error: storageError };
+          }),
+        })),
+      },
+    } as unknown as SupabaseClient;
+    const originalFrom = supabase.from.bind(supabase);
+    supabase.from = vi.fn((table: string) => {
+      calls.push(table === "site_assets" ? "site-assets" : table);
+      if (calls.filter((call) => call === "site-assets").length === 1) return selectQuery as never;
+      return deleteQuery as never;
+    }) as typeof supabase.from;
+    void originalFrom;
+    return { supabase, calls, deleteQuery };
+  }
+
+  it("retains metadata and reports failure when Storage removal fails", async () => {
+    const fixture = deletionClient({ message: "storage unavailable" });
+    await expect(deleteSiteAsset(
+      fixture.supabase, "site-id", "owner-id", "asset-id",
+    )).rejects.toThrow("storage-delete-failed");
+    expect(fixture.calls).toEqual(["site-assets", "storage-remove"]);
+    expect(fixture.deleteQuery.delete).not.toHaveBeenCalled();
+  });
+
+  it("deletes metadata only after Storage confirms object removal", async () => {
+    const fixture = deletionClient(null);
+    await expect(deleteSiteAsset(
+      fixture.supabase, "site-id", "owner-id", "asset-id",
+    )).resolves.toBe(true);
+    expect(fixture.calls).toEqual(["site-assets", "storage-remove", "site-assets"]);
+    expect(fixture.deleteQuery.delete).toHaveBeenCalledOnce();
   });
 });
