@@ -57,9 +57,13 @@ export async function createSiteAsset(input: {
   const { error: uploadError } = await input.supabase.storage.from(SITE_MEDIA_BUCKET)
     .upload(objectPath, input.bytes, { contentType: mimeType, upsert: false });
   if (uploadError) {
-    const { error: rollbackError } = await input.supabase.from("site_assets").delete()
+    // A transport failure can be ambiguous: remove any object that may have
+    // reached Storage before deleting its authorization metadata.
+    const { error: objectCleanupError } = await input.supabase.storage.from(SITE_MEDIA_BUCKET).remove([objectPath]);
+    if (objectCleanupError) throw new Error("upload-failed-cleanup-pending");
+    const { error: metadataCleanupError } = await input.supabase.from("site_assets").delete()
       .eq("id", assetId).eq("site_id", input.siteId).eq("owner_id", input.userId);
-    if (rollbackError) throw new Error("upload-failed-cleanup-pending");
+    if (metadataCleanupError) throw new Error("upload-failed-cleanup-pending");
     throw new Error("upload-failed");
   }
   const { data, error: signedError } = await input.supabase.storage.from(SITE_MEDIA_BUCKET)
