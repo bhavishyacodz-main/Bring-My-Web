@@ -802,7 +802,8 @@ try {
       pg_catalog.has_function_privilege('authenticated', 'public.save_site_draft(uuid,bigint,jsonb,integer)', 'EXECUTE') AS authenticated_save,
       pg_catalog.has_function_privilege('anon', 'public.create_site_draft(text,text,text,text,integer)', 'EXECUTE') AS anon_create,
       pg_catalog.has_function_privilege('authenticated', 'public.create_site_draft(text,text,text,text,integer)', 'EXECUTE') AS authenticated_create,
-      pg_catalog.to_regprocedure('public.create_site_draft(text,text,text,text,integer,jsonb)') IS NULL AS caller_supplied_create_removed
+      pg_catalog.to_regprocedure('public.create_site_draft(text,text,text,text,integer,jsonb)') IS NULL AS caller_supplied_create_removed,
+      pg_catalog.to_regprocedure('public.create_site_draft(text,text,text)') IS NULL AS legacy_create_removed
   `);
   if (!/AND registry\.publication_status = 'published'\s+-- Serialize creation against concurrent publication changes to this row\.\s+FOR SHARE;/m.test(siteSlugMigration)) {
     throw new Error("Site creation does not lock the published template row against concurrent publication changes");
@@ -848,7 +849,8 @@ try {
       grants.authenticated_document_helper !== false || grants.anon_tree_contract_helper !== false ||
       grants.authenticated_tree_contract_helper !== false || grants.anon_save !== false ||
       grants.authenticated_save !== true || grants.anon_create !== false ||
-      grants.authenticated_create !== true || grants.caller_supplied_create_removed !== true) {
+      grants.authenticated_create !== true || grants.caller_supplied_create_removed !== true ||
+      grants.legacy_create_removed !== true) {
     throw new Error("Final database table/function permissions do not match the customer write boundary: " + JSON.stringify(grants));
   }
   checks += 84;
