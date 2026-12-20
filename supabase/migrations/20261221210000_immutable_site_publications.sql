@@ -21,7 +21,7 @@ CREATE TABLE public.site_publications (
   asset_ids uuid[] NOT NULL DEFAULT ARRAY[]::uuid[],
   action text NOT NULL DEFAULT 'publish',
   based_on_publication_version bigint,
-  created_by uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  created_by uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   created_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
   CONSTRAINT site_publications_pk PRIMARY KEY (site_id, publication_version),
   CONSTRAINT site_publications_version_positive_check CHECK (publication_version > 0),
