@@ -2,7 +2,7 @@ import type { TemplatePackage, TemplatePackageManifest } from "./template-types"
 
 export type CustomerTemplateSummary = Pick<
   TemplatePackageManifest,
-  "id" | "slug" | "version" | "name" | "description" | "category" | "tags" | "useCases" | "editorModes" | "modeReadiness"
+  "id" | "slug" | "version" | "name" | "description" | "category" | "tags" | "useCases" | "editorMode"
 >;
 
 export type TemplateCatalogueFilters = {
@@ -12,8 +12,8 @@ export type TemplateCatalogueFilters = {
 
 export function toCustomerTemplateSummary(template: TemplatePackage): CustomerTemplateSummary | null {
   if (template.manifest.publicationStatus !== "published") return null;
-  const { id, slug, version, name, description, category, tags, useCases, editorModes, modeReadiness } = template.manifest;
-  return { id, slug, version, name, description, category, tags: [...tags], useCases: [...useCases], editorModes: [...editorModes], modeReadiness: { ...modeReadiness } };
+  const { id, slug, version, name, description, category, tags, useCases, editorMode } = template.manifest;
+  return { id, slug, version, name, description, category, tags: [...tags], useCases: [...useCases], editorMode };
 }
 
 export function filterCustomerTemplates(
