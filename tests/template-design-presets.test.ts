@@ -1,8 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { getTemplatePackage, validateDocumentForTemplate } from "../src/features/templates/template-registry";
 import { BIO_BUTTONS, SKILL_STYLES, applyBioDesign, applyBioStyle, applySkillPalette, applySkillStyle, currentSkillStyle, resolveBioDesign, skillPalette } from "../src/features/templates/design-presets";
-import type { SiteDocument } from "../src/features/templates/template-types";
+import type { JsonValue, SiteDocument } from "../src/features/templates/template-types";
 import { getSkillFormFields, skillFormPayload } from "../src/features/templates/packages/skillbridge-education/v1/flow-form.js";
+
+
+function jsonRecords(value: JsonValue | undefined): Record<string, JsonValue>[] {
+  if (!Array.isArray(value)) throw new Error("Expected a JSON array.");
+  return value.map((item) => {
+    if (item === null || typeof item !== "object" || Array.isArray(item)) throw new Error("Expected a JSON object.");
+    return item;
+  });
+}
 
 describe("migrated template design presets", () => {
   it("ships distinct, schema-valid starter compositions for both template families", () => {
@@ -21,7 +30,7 @@ describe("migrated template design presets", () => {
     expect(bioHeader.props.showCta).toBe(true);
     expect(bioHero.props.layoutVariant).toBe("split");
     expect(bioProducts.props.items).toHaveLength(2);
-    expect(bioProducts.props.items.every((item: { assetId: string }) => item.assetId === "")).toBe(true);
+    expect(jsonRecords(bioProducts.props.items).every((item) => item.assetId === "")).toBe(true);
     expect(bio!.defaultDocument.metadata.templateFamily).toBe("bio-studio");
     expect(resolveBioDesign(bio!.defaultDocument)).toMatchObject({
       palette: "rose",
@@ -39,7 +48,7 @@ describe("migrated template design presets", () => {
     const skillHeader = skill!.defaultDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "header")!;
     const skillHero = skill!.defaultDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "hero")!;
     const courses = skill!.defaultDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "services")!;
-    expect(skillHeader.props.navItems.map((item: { url: string }) => item.url)).toEqual([
+    expect(jsonRecords(skillHeader.props.navItems).map((item) => item.url)).toEqual([
       "#sec_services", "#sec_about", "#sec_faq",
     ]);
     expect(skillHero.props.layoutVariant).toBe("split-screen");
@@ -68,7 +77,7 @@ describe("migrated template design presets", () => {
     expect(skill!.defaultDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "about")!.props.imageAssetId).toBe("");
 
     expect(courses.props.items).toHaveLength(3);
-    expect(courses.props.items.every((item: { assetId: string }) => item.assetId === "")).toBe(true);
+    expect(jsonRecords(courses.props.items).every((item) => item.assetId === "")).toBe(true);
     expect(skill!.defaultDocument.metadata.templateFamily).toBe("skillbridge-education");
 
     expect(validateDocumentForTemplate("bio-studio", bio!.defaultDocument).valid).toBe(true);
