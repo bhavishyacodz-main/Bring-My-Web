@@ -53,7 +53,7 @@ async function stopServer(server) {
   }
 }
 
-export async function runTemplatePreviewBrowserTests() {
+export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, authCookie } = {}) {
   let output = "";
   const server = spawn(
     process.execPath,
@@ -626,6 +626,46 @@ export async function runTemplatePreviewBrowserTests() {
     console.log("PASS: published customer preview routes render and preserve explicit create-from-template flow");
     console.log("PASS: customer catalogue and previews remain read-only until the explicit creation action");
     assert.deepEqual(mutatingSiteRequests, [], "Read-only template previews issued a site mutation request");
+    if (authenticatedSiteId && authCookie) {
+      const cookies = authCookie.split(/;\\s*/).map((entry) => {
+        const separator = entry.indexOf("=");
+        return separator > 0 ? {
+          name: entry.slice(0, separator),
+          value: entry.slice(separator + 1),
+          url: appUrl,
+          httpOnly: true,
+          sameSite: "Lax",
+        } : null;
+      }).filter(Boolean);
+      assert.ok(cookies.length > 0, "Authenticated editor browser test requires the local SSR session cookies");
+      await context.addCookies(cookies);
+      const editorResponse = await page.goto(appUrl + "/dashboard/sites/" + encodeURIComponent(authenticatedSiteId) + "/edit", { waitUntil: "networkidle" });
+      assert.equal(editorResponse?.status(), 200, "Authenticated browser could not open the owner's editor");
+      const brandName = page.getByLabel("Brand Name", { exact: true });
+      await brandName.waitFor();
+      const changedBrandName = (await brandName.inputValue()) + " Browser saved";
+      const revisionText = await page.locator(".template-preview-toolbar .template-dev-meta").textContent() ?? "";
+      const revisionMatch = revisionText.match(/Draft revision (\\d+)/);
+      assert.ok(revisionMatch, "Authenticated editor must expose its current draft revision");
+      const nextRevision = Number(revisionMatch[1]) + 1;
+      await brandName.fill(changedBrandName);
+      const saveDraft = page.getByRole("button", { name: "Save draft" });
+      assert.equal(await saveDraft.isEnabled(), true, "A valid editor change must enable Save draft");
+      const writesBeforeSave = mutatingSiteRequests.length;
+      await saveDraft.click();
+      await page.getByRole("status").filter({ hasText: new RegExp("Draft saved · revision " + nextRevision) }).waitFor();
+      assert.equal(await saveDraft.isDisabled(), true, "A successful save must clear the dirty state");
+      assert.equal(mutatingSiteRequests.length, writesBeforeSave + 1, "The editor must send exactly one draft save request");
+      const reloadedEditor = await page.reload({ waitUntil: "networkidle" });
+      assert.equal(reloadedEditor?.status(), 200, "Saved editor draft could not be reloaded");
+      assert.equal(await page.getByLabel("Brand Name", { exact: true }).inputValue(), changedBrandName,
+        "Authenticated editor did not reload the saved field value");
+      assert.match(await page.locator(".template-preview-toolbar .template-dev-meta").textContent() ?? "",
+        new RegExp("Draft revision " + nextRevision),
+        "Authenticated editor reload did not show the incremented draft revision");
+      console.log("PASS: authenticated editor saves a changed field, clears dirty state and reloads the persisted revision");
+    }
+
     assert.deepEqual(pageErrors, [], "Template preview browser raised an uncaught runtime error");
     await context.close();
     console.log("PASS: real Chromium mounted the development-only catalogue and exactly two approved published template cards");

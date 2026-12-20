@@ -477,7 +477,7 @@ async function main() {
     console.warn("SKIP: Playwright browser preview tests are unsupported by the Android Node runtime; run them on a supported Linux, macOS, or Windows environment.");
   } else {
     const { runTemplatePreviewBrowserTests } = await import("./template-previews.browser.mjs");
-    await runTemplatePreviewBrowserTests();
+    await runTemplatePreviewBrowserTests({ authenticatedSiteId: createdSite.data.id, authCookie: cookieHeader() });
   }
 
   const finalSignOut = await signInClient.auth.signOut();
