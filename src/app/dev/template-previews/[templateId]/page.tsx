@@ -38,6 +38,12 @@ export default async function DevelopmentTemplatePreviewPage({
       maximum: 5,
       default: 1,
     };
+    navItems.items.properties.rating = {
+      type: "number",
+      minimum: 0.3,
+      maximum: 0.4,
+      multipleOf: 0.2,
+    };
   }
 
   return (

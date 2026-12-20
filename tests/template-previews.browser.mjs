@@ -590,6 +590,12 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     assert.equal(await priority.getAttribute("max"), "5");
     assert.equal(await priority.getAttribute("step"), "1");
     assert.equal(await priority.inputValue(), "1");
+    const rating = fixtureItem.getByLabel("Rating", { exact: true });
+    assert.equal(await rating.getAttribute("min"), "0.3");
+    assert.equal(await rating.getAttribute("max"), "0.4");
+    assert.equal(await rating.getAttribute("step"), "0.2");
+    assert.equal(await rating.inputValue(), "0.4",
+      "New collection items must receive a numeric default satisfying minimum, maximum and multipleOf together");
     await priority.fill("4");
     await priority.press("Tab");
     assert.equal(await priority.inputValue(), "4", "Valid numeric collection edits must commit on blur");
