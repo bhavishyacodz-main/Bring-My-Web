@@ -46,10 +46,15 @@ export function buildSamplePreview(packageId, document, assetUrls = {}, enabled 
       // Copy a display-only collection only when a sample image is inserted.
       // Existing customer images and unchanged sections retain their identity.
       let items = props.items;
+      let insertedSampleImages = 0;
       props.items.forEach((item, i) => {
         if (!item || typeof item !== "object") return;
-        const next = setImage(item, "assetId", bio ? (section.type === "products" ? (i % 2 === 0 ? "shop-product" : "shop-bracelet") : "shop-service") : (section.type === "portfolio" ? "mentor" : "study"));
+        const illustration = bio
+          ? (section.type === "products" ? (insertedSampleImages % 2 === 0 ? "shop-product" : "shop-bracelet") : "shop-service")
+          : (section.type === "portfolio" ? "mentor" : "study");
+        const next = setImage(item, "assetId", illustration);
         if (next === item) return;
+        insertedSampleImages += 1;
         if (items === props.items) items = props.items.slice();
         items[i] = next;
       });
