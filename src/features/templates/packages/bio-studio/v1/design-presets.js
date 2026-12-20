@@ -204,7 +204,7 @@ export function applyBioDesign(document,changes){
 }
 export function applyBioStyle(document,id){
  if(!own(BIO_STYLES,id))throw new Error("Unknown BioStudio style");
- const {label,palette,...design}=BIO_STYLES[id];return applyBioDesign(document,design);
+ const design=Object.fromEntries(Object.entries(BIO_STYLES[id]).filter(([key])=>key!=="label"&&key!=="palette"));return applyBioDesign(document,design);
 }
 export function bioThemeVariables(palette){
  const p=own(BIO_PALETTES,palette)?BIO_PALETTES[palette]:BIO_PALETTES.rose;
