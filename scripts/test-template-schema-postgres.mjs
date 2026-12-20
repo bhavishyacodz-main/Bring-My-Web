@@ -97,8 +97,8 @@ function setPath(rootValue, path, value) {
 
 async function insertSite(id, template, document) {
   await database.query(
-    "INSERT INTO public.sites (id, user_id, template_id, template_version, content_schema_version, draft_content, revision) VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::jsonb, 0)",
-    [id, userId, template.id, template.version, template.schemaVersion, JSON.stringify(document)]
+    "INSERT INTO public.sites (id, user_id, name, slug, template_id, template_version, content_schema_version, draft_content, revision) VALUES ($1::uuid, $2::uuid, 'Test site', $7, $3, $4, $5, $6::jsonb, 0)",
+    [id, userId, template.id, template.version, template.schemaVersion, JSON.stringify(document), 'site-' + id.replaceAll('-', '').slice(0, 24)]
   );
 }
 
