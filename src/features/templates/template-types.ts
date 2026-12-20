@@ -1,6 +1,5 @@
 export type JsonPrimitive = string | number | boolean | null;
 export type JsonValue = JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };
-export type EditorMode = "easy" | "simple" | "advanced" | "professional";
 export type TemplateCategory = "business" | "education";
 export type TemplatePublicationStatus = "published" | "unpublished";
 
@@ -62,8 +61,6 @@ export interface TemplatePackageManifest {
   useCases: readonly string[];
   sourceStatus: "active";
   publicationStatus: TemplatePublicationStatus;
-  editorModes: readonly EditorMode[];
-  modeReadiness: Readonly<Record<EditorMode, "schema-backed" | "planned" | "limited">>;
   source: {
     repository: "black-jee/bringmyweb-backup";
     branch: "work/unified-activation";
