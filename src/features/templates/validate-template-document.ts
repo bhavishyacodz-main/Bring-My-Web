@@ -1,5 +1,5 @@
 import { isSafeCustomerUrl } from "./customer-url";
-import type { JsonSchema, JsonValue, SiteDocument, TemplatePackage } from "./template-types";
+import type { JsonSchema, JsonValue, SiteDocument, TemplatePackage, TemplateSectionSchema } from "./template-types";
 
 type ValidationIssue = { path: string; message: string };
 type ValidationResult = { valid: true; issues: [] } | { valid: false; issues: ValidationIssue[] };
