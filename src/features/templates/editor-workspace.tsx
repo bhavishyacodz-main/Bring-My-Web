@@ -131,7 +131,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const collections = Object.entries(selectedDefinition?.propsSchema.properties ?? {}).filter(([key, schema]) =>
     schema.type === "array" && schema.items?.type === "object" && Boolean(schema.items.properties?.id) && Array.isArray(selectedSection?.props[key])
   );
-  const viewportWidth = viewport === "mobile" ? "390px" : viewport === "tablet" ? "820px" : "100%";
+  const viewportWidth = viewport === "mobile" ? "390px" : viewport === "tablet" ? "820px" : "1200px";
   const selectedOutline = selectedSection && /^[A-Za-z0-9_-]+$/.test(selectedSection.id)
     ? '[data-section-id="' + selectedSection.id + '"]{outline:2px solid #84adff;outline-offset:-2px;}'
     : "";
@@ -498,7 +498,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
             </div>
           </div>
           <div className="bmw-editor-canvas-scroll">
-            <div className={"bmw-editor-canvas bmw-editor-canvas--" + viewport} data-selected-section={selectedSection?.id ?? ""} style={{ width: viewportWidth }} tabIndex={0} role="region" aria-label="Visual editor canvas" onClick={selectFromCanvas}>
+            <div className={"bmw-editor-canvas bmw-editor-canvas--" + viewport} data-selected-section={selectedSection?.id ?? ""} style={{ width: viewportWidth, maxWidth: viewport === "desktop" ? "none" : "100%" }} tabIndex={0} role="region" aria-label="Visual editor canvas" onClick={selectFromCanvas}>
               <style>{selectedOutline}</style>
               <TemplatePreviewRenderer templateId={template.manifest.id} document={document} assetUrls={assetUrls} />
             </div>
