@@ -88,6 +88,27 @@ describe("trusted template package registry", () => {
     expect(validateDocumentForTemplate("bio-studio", external)).toEqual({ valid: true, issues: [] });
   });
 
+  it("accepts safe email and telephone destinations", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const email = cloneTemplateDefaultDocument(template);
+    email.sections[0].props.ctaHref = "mailto:hello@example.com";
+    expect(validateDocumentForTemplate("bio-studio", email)).toEqual({ valid: true, issues: [] });
+
+    const phone = cloneTemplateDefaultDocument(template);
+    phone.sections[0].props.ctaHref = "tel:+911234567890";
+    expect(validateDocumentForTemplate("bio-studio", phone)).toEqual({ valid: true, issues: [] });
+  });
+
+  it("rejects documents with excessive nesting or node counts", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const deeplyNested = cloneTemplateDefaultDocument(template);
+    let nested: Record<string, unknown> = {};
+    for (let index = 0; index < 70; index += 1) nested = { child: nested };
+    deeplyNested.metadata.deep = nested as never;
+    expect(validateDocumentForTemplate("bio-studio", deeplyNested)).toMatchObject({ valid: false });
+    expect(validateDocumentForTemplate("bio-studio", deeplyNested).issues.some((issue) => /nesting/.test(issue.message))).toBe(true);
+  });
+
   it("keeps mode readiness honest while preserving the four-mode product contract", () => {
     for (const template of listTemplatePackages()) {
       expect(template.manifest.editorModes).toEqual(["easy", "simple", "advanced", "professional"]);
