@@ -635,6 +635,14 @@ try {
       pg_catalog.has_table_privilege('service_role', 'public.site_template_schema_registry', 'INSERT') AS service_schema_insert,
       pg_catalog.has_function_privilege('anon', 'public.is_safe_customer_url(text)', 'EXECUTE') AS anon_url_validator,
       pg_catalog.has_function_privilege('authenticated', 'public.is_safe_customer_url(text)', 'EXECUTE') AS authenticated_url_validator,
+      pg_catalog.has_function_privilege('authenticated', 'public.utf16_code_units(text)', 'EXECUTE') AS authenticated_utf16_helper,
+      pg_catalog.has_function_privilege('authenticated', 'public.jsonb_number_is_js_finite(jsonb)', 'EXECUTE') AS authenticated_finite_scalar_helper,
+      pg_catalog.has_function_privilege('authenticated', 'public.jsonb_numbers_are_js_finite(jsonb)', 'EXECUTE') AS authenticated_finite_tree_helper,
+      pg_catalog.has_function_privilege('authenticated', 'public.jsonb_number_is_nonnegative_int32(jsonb)', 'EXECUTE') AS authenticated_integer_helper,
+      pg_catalog.has_function_privilege('authenticated', 'public.jsonb_within_template_limits(jsonb,integer,integer)', 'EXECUTE') AS authenticated_limits_helper,
+      pg_catalog.has_function_privilege('authenticated', 'public.jsonb_matches_template_schema(jsonb,jsonb)', 'EXECUTE') AS authenticated_match_helper,
+      pg_catalog.has_function_privilege('authenticated', 'public.jsonb_template_schema_contract_is_valid(jsonb)', 'EXECUTE') AS authenticated_contract_helper,
+      pg_catalog.has_function_privilege('authenticated', 'public.validate_template_document(jsonb,jsonb)', 'EXECUTE') AS authenticated_document_helper,
       pg_catalog.has_function_privilege('anon', 'public.save_site_draft(uuid,bigint,jsonb,integer)', 'EXECUTE') AS anon_save,
       pg_catalog.has_function_privilege('authenticated', 'public.save_site_draft(uuid,bigint,jsonb,integer)', 'EXECUTE') AS authenticated_save,
       pg_catalog.has_function_privilege('anon', 'public.create_site_draft(text,text,text)', 'EXECUTE') AS anon_create,
@@ -652,13 +660,18 @@ try {
       grants.schema_registry_insert !== false || grants.schema_registry_update !== false ||
       grants.schema_registry_delete !== false || grants.service_template_insert !== true ||
       grants.service_schema_insert !== true || grants.anon_url_validator !== false ||
-      grants.authenticated_url_validator !== false || grants.anon_save !== false ||
+      grants.authenticated_url_validator !== false || grants.authenticated_utf16_helper !== false ||
+      grants.authenticated_finite_scalar_helper !== false || grants.authenticated_finite_tree_helper !== false ||
+      grants.authenticated_integer_helper !== false || grants.authenticated_limits_helper !== false ||
+      grants.authenticated_match_helper !== false || grants.authenticated_contract_helper !== false ||
+      grants.authenticated_document_helper !== false || grants.anon_save !== false ||
       grants.authenticated_save !== true ||
       grants.anon_create !== false || grants.authenticated_create !== true ||
       grants.caller_supplied_create_removed !== true) {
     throw new Error("Final database table/function permissions do not match the customer write boundary: " + JSON.stringify(grants));
   }
-  checks += 21;
+  checks += 29;
+  checks += 1;
 
   const created = await createDirect("Created through trusted RPC", "created-bio", packages[0].id);
   if (created.rows.length !== 1 || created.rows[0].template_version !== packages[0].version ||
