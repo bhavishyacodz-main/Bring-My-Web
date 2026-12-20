@@ -41,7 +41,7 @@ CREATE POLICY site_assets_select_own ON public.site_assets FOR SELECT TO authent
     SELECT 1 FROM public.sites s WHERE s.id = site_assets.site_id AND s.user_id = (SELECT auth.uid())
   ));
 CREATE POLICY site_assets_insert_own ON public.site_assets FOR INSERT TO authenticated
-  WITH CHECK (owner_id = (SELECT auth.uid()) AND EXISTS (
+  WITH CHECK (deletion_token IS NULL AND owner_id = (SELECT auth.uid()) AND EXISTS (
     SELECT 1 FROM public.sites s WHERE s.id = site_assets.site_id AND s.user_id = (SELECT auth.uid())
   ));
 CREATE POLICY site_media_select_own ON storage.objects FOR SELECT TO authenticated USING (
