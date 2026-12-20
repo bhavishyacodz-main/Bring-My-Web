@@ -99,7 +99,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
         if (!response.ok || !Array.isArray(result.assets)) return;
         const urls = Object.fromEntries(result.assets
           .filter((asset) => typeof asset.id === "string" && typeof asset.signedUrl === "string" && asset.signedUrl.length > 0)
-          .map((asset) => [asset.id, asset.signedUrl as string]));
+          .map((asset): [string, string] => [asset.id, asset.signedUrl as string]));
         if (active) setAssetUrls(urls);
       } catch {
         // Keep the last working previews if the private media request is temporarily unavailable.
