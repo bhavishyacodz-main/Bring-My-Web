@@ -81,6 +81,12 @@ export async function runLocalMediaIntegration({
     const imageResponse = await fetch(listedFirst.signedUrl);
     assert.equal(imageResponse.status, 200, "Authorized signed URL should serve private image bytes");
     assert.deepEqual(Buffer.from(await imageResponse.arrayBuffer()), png);
+    const resolvedResponse = await fetch(appUrl + "/api/sites/" + siteId + "/assets/" + firstPayload.asset.id, { headers: { cookie } });
+    assert.equal(resolvedResponse.status, 200, "Authenticated asset resolver should return a fresh signed URL");
+    const resolvedPayload = await resolvedResponse.json();
+    assert.ok(resolvedPayload.asset?.signedUrl);
+    const resolvedImage = await fetch(resolvedPayload.asset.signedUrl);
+    assert.equal(resolvedImage.status, 200, "Single-asset signed URL should serve private image bytes");
 
     const shortLived = await verifiedClient.storage.from("site-media").createSignedUrl(firstPayload.asset.objectPath, 1);
     assert.ifError(shortLived.error);
