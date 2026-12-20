@@ -9,7 +9,7 @@ import { getEasyEditingGroups } from "./easy-editing-config";
 import EasyDesignControls from "./easy-design-controls";
 import ReadyMadeSectionPicker from "./ready-made-section-picker";
 import MediaPicker from "./media-picker";
-import { getCollectionFieldDefault, getNumericInputConstraints, resolveEnumOption } from "./collection-field-controls";
+import { getCollectionFieldDefault, getNumericInputConstraints, parseNumericInput, resolveEnumOption } from "./collection-field-controls";
 import { clearDraftRecovery, createDraftRecoveryRecord, readDraftRecovery, writeDraftRecovery, type DraftRecoveryRecord } from "./draft-recovery";
 
 type Viewport = "desktop" | "tablet" | "mobile";
@@ -65,6 +65,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const hasUnsavedChanges = JSON.stringify(document) !== JSON.stringify(savedDocument);
   const [history, setHistory] = useState<SiteDocument[]>([]);
   const [future, setFuture] = useState<SiteDocument[]>([]);
+  const [numericDrafts, setNumericDrafts] = useState<Record<string, string>>({});
   const [easyGroupId, setEasyGroupId] = useState("");
   const [viewport, setViewport] = useState<Viewport>("desktop");
   const [mobilePanel, setMobilePanel] = useState<"edit" | "preview">("edit");
@@ -214,6 +215,24 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
 
   const updateCollectionField = (collectionKey: string, itemId: string, fieldKey: string, value: JsonValue) => {
     updateField("props." + collectionKey + ".@" + itemId + "." + fieldKey, value);
+  };
+
+  const updateNumericDraft = (path: string, value: string) => {
+    setNumericDrafts((current) => ({ ...current, [path]: value }));
+  };
+
+  const finishNumericDraft = (path: string, rawValue: string, schema: { type?: string; minimum?: unknown; maximum?: unknown; multipleOf?: unknown }, currentValue: number, apply: (value: number) => void) => {
+    setNumericDrafts((current) => {
+      const next = { ...current };
+      delete next[path];
+      return next;
+    });
+    const parsed = parseNumericInput(rawValue, schema);
+    if (parsed === undefined) {
+      setNotice("Enter a valid number within the allowed range and step.");
+      return;
+    }
+    if (parsed !== currentValue) apply(parsed);
   };
 
   const updateMediaField = (assetPath: string, altPath: string, assetId: string, altText: string) => {
@@ -453,7 +472,13 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
                 {schema.type === "boolean" ? <input id={fieldId} type="checkbox" checked={Boolean(value)} disabled={selectedSection.type === "enquiry_form" && ["nameRequired", "messageRequired"].includes(key)} onChange={(event) => updateField(path, event.target.checked)} /> :
                   schema.enum ? <select id={fieldId} value={String(value)} onChange={(event) => updateField(path, event.target.value)}>{schema.enum.map((option) => <option key={String(option)} value={String(option)}>{labelFor(String(option))}</option>)}</select> :
                   typeof value === "string" && (value.length > 100 || (schema.maxLength ?? 0) >= 240) ? <textarea id={fieldId} rows={4} maxLength={schema.maxLength} value={value} onChange={(event) => updateField(path, event.target.value)} /> :
-                  <input id={fieldId} type={schema.type === "number" || schema.type === "integer" ? "number" : "text"} maxLength={schema.maxLength} value={String(value)} onChange={(event) => updateField(path, schema.type === "number" || schema.type === "integer" ? Number(event.target.value) : event.target.value)} />}
+                  schema.type === "number" || schema.type === "integer" ? (() => {
+                    const constraints = getNumericInputConstraints(schema);
+                    return <input id={fieldId} type="number" min={constraints.min} max={constraints.max} step={constraints.step}
+                      value={numericDrafts[path] ?? String(value)}
+                      onChange={(event) => updateNumericDraft(path, event.target.value)}
+                      onBlur={(event) => finishNumericDraft(path, event.currentTarget.value, schema, Number(value), (next) => updateField(path, next))} />;
+                  })() : <input id={fieldId} type="text" maxLength={schema.maxLength} value={String(value)} onChange={(event) => updateField(path, event.target.value)} />}
               </label>;
             })}
 
@@ -499,7 +524,13 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
                             if (selected !== undefined) updateCollectionField(collectionKey, itemId, fieldKey, selected);
                           }}>{fieldSchema.enum.filter(isEditablePrimitive).map((option) => <option key={String(option)} value={String(option)}>{labelFor(String(option))}</option>)}</select> :
                           typeof value === "string" && (value.length > 120 || /description|body|quote|answer|caption/i.test(fieldKey)) ? <textarea id={id} rows={3} maxLength={fieldSchema.maxLength} value={value} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, event.target.value)} /> :
-                          <input id={id} type={fieldSchema.type === "number" || fieldSchema.type === "integer" ? "number" : "text"} min={numericConstraints.min} max={numericConstraints.max} step={numericConstraints.step} value={String(value)} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, fieldSchema.type === "number" || fieldSchema.type === "integer" ? Number(event.target.value) : event.target.value)} />}
+                          fieldSchema.type === "number" || fieldSchema.type === "integer" ? (() => {
+                            const numericPath = "props." + collectionKey + ".@" + itemId + "." + fieldKey;
+                            return <input id={id} type="number" min={numericConstraints.min} max={numericConstraints.max} step={numericConstraints.step}
+                              value={numericDrafts[numericPath] ?? String(value)}
+                              onChange={(event) => updateNumericDraft(numericPath, event.target.value)}
+                              onBlur={(event) => finishNumericDraft(numericPath, event.currentTarget.value, fieldSchema, Number(value), (next) => updateCollectionField(collectionKey, itemId, fieldKey, next))} />;
+                          })() : <input id={id} type="text" maxLength={fieldSchema.maxLength} value={String(value)} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, event.target.value)} />}
                       </label>;;
                     })}
                   </details>;

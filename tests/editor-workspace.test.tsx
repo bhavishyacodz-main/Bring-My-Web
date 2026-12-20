@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import TemplateEditorWorkspace from "@/features/templates/editor-workspace";
 import { getTemplatePackage } from "@/features/templates/template-registry";
+import { getNumericInputConstraints, parseNumericInput } from "@/features/templates/collection-field-controls";
 
 describe("Easy Editor workspace", () => {
   it.each(["bio-studio", "skillbridge-education"])("renders the single guided editing experience for %s", (templateId) => {
@@ -55,5 +56,27 @@ describe("Easy Editor workspace", () => {
 
     expect(preview).not.toContain("Save draft");
     expect(persisted).toContain("Save draft");
+  });
+
+  it("parses numeric drafts against JSON Schema constraints", () => {
+    const integerSchema = { type: "integer", minimum: 1, maximum: 5 };
+    expect(parseNumericInput("", integerSchema)).toBeUndefined();
+    expect(parseNumericInput(" ", integerSchema)).toBeUndefined();
+    expect(parseNumericInput("2.5", integerSchema)).toBeUndefined();
+    expect(parseNumericInput("0", integerSchema)).toBeUndefined();
+    expect(parseNumericInput("6", integerSchema)).toBeUndefined();
+    expect(parseNumericInput("Infinity", integerSchema)).toBeUndefined();
+    expect(parseNumericInput("3", integerSchema)).toBe(3);
+    expect(parseNumericInput("0.3", { type: "number", multipleOf: 0.1 })).toBeCloseTo(0.3);
+    expect(parseNumericInput("0.35", { type: "number", multipleOf: 0.1 })).toBeUndefined();
+  });
+
+  it("maps only numeric schema bounds to native input constraints", () => {
+    expect(getNumericInputConstraints({ type: "integer", minimum: 1, maximum: 8, maxLength: 2 }))
+      .toEqual({ min: 1, max: 8, step: 1 });
+    expect(getNumericInputConstraints({ type: "number", maxLength: 4 }))
+      .toEqual({ min: undefined, max: undefined, step: undefined });
+    expect(getNumericInputConstraints({ type: "number", multipleOf: 0.25 }))
+      .toEqual({ min: undefined, max: undefined, step: 0.25 });
   });
 });

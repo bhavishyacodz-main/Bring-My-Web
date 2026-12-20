@@ -301,6 +301,29 @@ export async function runTemplatePreviewBrowserTests() {
         const portfolioSection = page.locator(".bmw-editor-section-list li").filter({ hasText: "Portfolio" });
         await portfolioSection.getByRole("button", { name: "Remove" }).click();
         await addOptionalSection.selectOption({ label: "Universal Form" });
+        const numericField = page.getByLabel("Form Version", { exact: true });
+        assert.equal(await numericField.getAttribute("type"), "number",
+          "Schema integer fields must render as numeric inputs");
+        assert.equal(await numericField.getAttribute("min"), "1",
+          "Numeric section fields must expose the schema minimum");
+        assert.equal(await numericField.getAttribute("max"), "1",
+          "Numeric section fields must expose the schema maximum");
+        assert.equal(await numericField.getAttribute("step"), "1",
+          "Integer section fields must expose a step of one");
+        await numericField.fill("");
+        assert.equal(await numericField.inputValue(), "",
+          "Clearing a numeric field must preserve the empty draft while editing");
+        await numericField.blur();
+        assert.equal(await numericField.inputValue(), "1",
+          "An empty numeric draft must restore the previous persisted value on blur");
+        await numericField.fill("2");
+        await numericField.blur();
+        assert.equal(await numericField.inputValue(), "1",
+          "Out-of-range numeric drafts must not be committed");
+        await numericField.fill("1");
+        await numericField.blur();
+        assert.equal(await numericField.inputValue(), "1",
+          "A valid numeric draft must remain stable after blur");
         const sectionIds = await page.locator(".bmw-editor-canvas [data-section-id]").evaluateAll((nodes) =>
           nodes.map((node) => node.getAttribute("data-section-id")).filter(Boolean));
         assert.equal(sectionIds.length, new Set(sectionIds).size,
