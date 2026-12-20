@@ -3,6 +3,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { getTemplatePackage } from "@/features/templates/template-registry";
 import { validateTemplateDocument } from "@/features/templates/validate-template-document";
+import { collectSiteAssetIds } from "@/server/media/asset-references";
 
 export type SaveSiteDraftResult =
   | { ok: true; siteId: string; revision: number; updatedAt: string }
@@ -55,6 +56,16 @@ export async function saveSiteDraft(input: {
   const validation = validateTemplateDocument(input.document, template);
   if (!validation.valid) {
     return { ok: false, reason: "invalid", message: "The draft does not match its registered template schema." };
+  }
+
+  const assetIds = collectSiteAssetIds(input.document);
+  if (assetIds.length) {
+    const { data: assets, error: assetError } = await supabase.from("site_assets")
+      .select("id").eq("site_id", input.siteId).in("id", assetIds);
+    if (assetError) throw new Error("The draft media references could not be verified.");
+    if (!assets || assets.length !== assetIds.length) {
+      return { ok: false, reason: "invalid", message: "The draft references an image that does not belong to this website or is no longer available." };
+    }
   }
 
   const currentRevision = Number(site.revision);
