@@ -201,6 +201,27 @@ describe("trusted template package registry", () => {
     }
   });
 
+  it("rejects malformed non-bound schema keywords and registration limits", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const malformedSchemas = [
+      { type: "unsupported" }, { type: "object", properties: "not-an-object" },
+      { type: "array", items: null }, { type: "object", required: "title" },
+      { type: "string", enum: "one" }, { type: "object", additionalProperties: "false" },
+      { type: "array", minItems: 1.5 }, { type: "string", maxLength: Number.MAX_SAFE_INTEGER },
+    ];
+    for (const propsSchema of malformedSchemas) {
+      const malformedTemplate = { ...template, schema: { ...template.schema,
+        sections: template.schema.sections.map((section, index) => index === 0 ? { ...section, propsSchema: propsSchema as never } : section) } };
+      expect(validateTemplateDocument(cloneTemplateDefaultDocument(template), malformedTemplate).valid).toBe(false);
+    }
+    for (const maxFields of ["8", -1, 1.5, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER, null]) {
+      const malformedTemplate = { ...template, schema: { ...template.schema, registration: { maxFields } } };
+      const result = validateTemplateDocument(cloneTemplateDefaultDocument(template), malformedTemplate);
+      expect(result.valid).toBe(false);
+      expect(result.issues.some((issue) => /maxFields/.test(issue.message))).toBe(true);
+    }
+  });
+
   it("rejects documents with excessive nesting", () => {
     const template = getTemplatePackage("bio-studio")!;
     const deeplyNested = cloneTemplateDefaultDocument(template);
