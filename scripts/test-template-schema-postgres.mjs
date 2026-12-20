@@ -70,6 +70,22 @@ function findUrlField(value, path = []) {
   return null;
 }
 
+function findEnumPath(schema, value, path = []) {
+  if (schema?.enum && path.length > 0) return path;
+  if (schema?.properties && value && typeof value === "object" && !Array.isArray(value)) {
+    for (const [key, childSchema] of Object.entries(schema.properties)) {
+      if (Object.hasOwn(value, key)) {
+        const found = findEnumPath(childSchema, value[key], [...path, key]);
+        if (found) return found;
+      }
+    }
+  }
+  if (schema?.items && Array.isArray(value) && value.length > 0) {
+    return findEnumPath(schema.items, value[0], [...path, 0]);
+  }
+  return null;
+}
+
 function setPath(rootValue, path, value) {
   let current = rootValue;
   for (const part of path.slice(0, -1)) current = current[part];
@@ -202,6 +218,27 @@ try {
       (_, index) => ({ id: "field_" + index })
     );
     invalidCases.push(["registration field limit", tooManyRegistrationFields]);
+
+    const enumDocument = clone(template.document);
+    let enumMutation;
+    for (const definition of template.schema.sections) {
+      const section = enumDocument.sections.find((item) => item.type === definition.type);
+      if (!section) continue;
+      const enumPath = findEnumPath(definition.propsSchema, section.props);
+      if (enumPath) {
+        const schemaNode = enumPath.reduce((node, key) => Array.isArray(node) ? node[key] : node.properties[key], definition.propsSchema);
+        setPath(section.props, enumPath, schemaNode.enum[0] === "__invalid__" ? "__not_allowed__" : "__not_allowed__");
+        enumMutation = true;
+        break;
+      }
+    }
+    if (enumMutation) invalidCases.push(["schema enum constraint", enumDocument]);
+
+    const deepMetadata = clone(template.document);
+    let deepValue = {};
+    for (let depth = 0; depth < 66; depth += 1) deepValue = { child: deepValue };
+    deepMetadata.metadata.depthProbe = deepValue;
+    invalidCases.push(["metadata nesting limit", deepMetadata]);
 
     const badEnabled = clone(template.document);
     badEnabled.sections[0].enabled = "yes";
