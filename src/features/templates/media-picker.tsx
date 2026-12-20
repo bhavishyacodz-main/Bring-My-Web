@@ -25,8 +25,11 @@ export default function MediaPicker({ siteId, label, assetId, altText, onChange 
   const inputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
+  const assetRequestId = useRef(0);
 
   const closePicker = () => {
+    assetRequestId.current += 1;
+    setLoading(false);
     setOpen(false);
     triggerRef.current?.focus();
   };
@@ -61,17 +64,19 @@ export default function MediaPicker({ siteId, label, assetId, altText, onChange 
 
   const loadAssets = async () => {
     if (!siteId) return;
+    const requestId = ++assetRequestId.current;
     setLoading(true);
     setError("");
     try {
       const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets", { cache: "no-store" });
       const result = await response.json() as { assets?: MediaAsset[]; error?: string };
+      if (requestId !== assetRequestId.current) return;
       if (!response.ok || !Array.isArray(result.assets)) throw new Error(result.error ?? "The media library could not be loaded.");
       setAssets(result.assets);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The media library could not be loaded.");
+      if (requestId === assetRequestId.current) setError(cause instanceof Error ? cause.message : "The media library could not be loaded.");
     } finally {
-      setLoading(false);
+      if (requestId === assetRequestId.current) setLoading(false);
     }
   };
 
