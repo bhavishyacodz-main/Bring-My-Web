@@ -32,7 +32,7 @@ export async function ownsSite(supabase: SupabaseClient, siteId: string, userId:
 export async function listSiteAssets(supabase: SupabaseClient, siteId: string) {
   const { data, error } = await supabase.from("site_assets")
     .select("id, site_id, bucket_id, object_path, mime_type, byte_size, alt_text, created_at")
-    .eq("site_id", siteId).order("created_at", { ascending: false });
+    .eq("site_id", siteId).order("created_at", { ascending: false }).limit(100);
   if (error) throw new Error("The media library could not be loaded.");
   return data ?? [];
 }
