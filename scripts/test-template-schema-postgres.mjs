@@ -268,8 +268,8 @@ try {
       ? "66666666-6666-4666-8666-666666666661"
       : "66666666-6666-4666-8666-666666666662";
     await database.query(
-      "INSERT INTO public.sites (id, user_id, template_id, template_version, content_schema_version, draft_content, revision) VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::jsonb, 0)",
-      [foreignSiteId, "99999999-9999-4999-8999-999999999999", template.id, template.version, template.schemaVersion, JSON.stringify(template.document)]
+      "INSERT INTO public.sites (id, user_id, name, slug, template_id, template_version, content_schema_version, draft_content, revision) VALUES ($1::uuid, $2::uuid, 'Foreign site', $7, $3, $4, $5, $6::jsonb, 0)",
+      [foreignSiteId, "99999999-9999-4999-8999-999999999999", template.id, template.version, template.schemaVersion, JSON.stringify(template.document), "site-" + foreignSiteId.replaceAll("-", "")]
     );
     const foreignSave = await saveDirect(foreignSiteId, template.document);
     if (foreignSave.rows.length !== 0 || await revisionOf(foreignSiteId) !== 0) {
