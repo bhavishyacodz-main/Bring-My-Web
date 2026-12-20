@@ -144,6 +144,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
         const editor = document.querySelector(".bmw-editor");
         const editorStyle = editor ? getComputedStyle(editor) : null;
         return {
+          mode: document.documentElement.dataset.theme,
           background: root.getPropertyValue("--background").trim(),
           surface: root.getPropertyValue("--surface").trim(),
           accent: root.getPropertyValue("--accent").trim(),
@@ -152,10 +153,17 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
           editorBorderRadius: editorStyle?.borderRadius ?? "",
         };
       });
-      assert.equal(theme.colorScheme, "dark", "BringMyWeb must preserve the dark color scheme");
-      assert.equal(theme.background, "#0b1020", "Dark theme background token must use the refreshed midnight palette");
-      assert.equal(theme.surface, "#111a2d", "Dark theme surface token must use the refreshed navy palette");
-      assert.equal(theme.accent, "#a5b4fc", "Dark theme accent token must use the refreshed indigo palette");
+      assert.ok(theme.mode === "light" || theme.mode === "dark", "The app must initialize a supported appearance mode");
+      assert.equal(theme.colorScheme, theme.mode, "Browser controls must follow the selected app appearance");
+      if (theme.mode === "dark") {
+        assert.equal(theme.background, "#101828", "Dark theme background token must use the midnight palette");
+        assert.equal(theme.surface, "#182230", "Dark theme surface token must use the navy palette");
+        assert.equal(theme.accent, "#84adff", "Dark theme accent token must use the indigo palette");
+      } else {
+        assert.equal(theme.background, "#f8fafc", "Light theme background token must use the slate palette");
+        assert.equal(theme.surface, "#ffffff", "Light theme surface token must use white");
+        assert.equal(theme.accent, "#4f46e5", "Light theme accent token must use the brand palette");
+      }
       assert.ok(theme.editorBackground.length > 0 && theme.editorBorderRadius !== "0px",
         "Editor must render with its refreshed dark surface and rounded workspace frame");
 
