@@ -36,6 +36,7 @@ const boundedJsonTraversalMigration = readFileSync(resolve(root, "supabase/migra
 const expectedTemplateCreationMigration = readFileSync(resolve(root, "supabase/migrations/20261220190000_expected_template_version_on_site_creation.sql"), "utf8");
 const publishLaunchTemplatesMigration = readFileSync(resolve(root, "supabase/migrations/20261220210000_publish_initial_customer_templates.sql"), "utf8");
 const enforceSiteAssetReferencesMigration = readFileSync(resolve(root, "supabase/migrations/20261220220000_enforce_site_asset_draft_references.sql"), "utf8");
+const transactionalAssetDeletionMigration = readFileSync(resolve(root, "supabase/migrations/20261220230000_transactional_site_asset_deletion.sql"), "utf8");
 
 let PGlite;
 try {
@@ -207,6 +208,15 @@ try {
     CREATE ROLE service_role BYPASSRLS;
     CREATE ROLE supabase_auth_admin;
     CREATE SCHEMA auth;
+    CREATE SCHEMA storage;
+    CREATE TABLE storage.objects (
+      bucket_id text NOT NULL,
+      name text NOT NULL,
+      owner_id text,
+      PRIMARY KEY (bucket_id, name)
+    );
+    GRANT USAGE ON SCHEMA storage TO authenticated, service_role;
+    GRANT SELECT, DELETE ON storage.objects TO authenticated, service_role;
     CREATE TABLE auth.users (id uuid PRIMARY KEY);
     CREATE FUNCTION auth.uid() RETURNS uuid
       LANGUAGE sql STABLE
@@ -237,8 +247,12 @@ try {
   await database.exec(publishLaunchTemplatesMigration);
   // The persistence harness uses a minimal media table; the dedicated media
   // harness separately executes and verifies the complete Storage/RLS migration.
-  await database.exec(`CREATE TABLE public.site_assets (id uuid PRIMARY KEY, site_id uuid NOT NULL, owner_id uuid NOT NULL);`);
+  await database.exec(`CREATE TABLE public.site_assets (
+    id uuid PRIMARY KEY, site_id uuid NOT NULL, owner_id uuid NOT NULL,
+    bucket_id text NOT NULL DEFAULT 'site-media', object_path text, deletion_token uuid
+  );`);
   await database.exec(enforceSiteAssetReferencesMigration);
+  await database.exec(transactionalAssetDeletionMigration);
 
   const foreignUserId = "99999999-9999-4999-8999-999999999999";
   await database.query(
@@ -366,6 +380,40 @@ try {
       await expectRejected("direct draft RPC malformed asset UUID", () =>
         saveDirect(assetSiteId, malformedAssetDocument, 2));
       if (await revisionOf(assetSiteId) !== 2) throw new Error("Rejected malformed asset UUID changed the saved revision");
+      
+      // Save-first ordering: the saved draft acquires the site-row lock and
+      // records the reference; deletion preparation must then reject it.
+      await expectRejected("delete after a saved draft references the asset", () =>
+        authenticatedQuery(
+          "SELECT * FROM public.prepare_site_asset_deletion($1::uuid, $2::uuid)",
+          [assetSiteId, sameSiteAssetId]
+        )
+      );
+
+      // Delete-first ordering: preparation acquires the same site-row lock
+      // and marks the asset. A subsequent draft save must reject that asset.
+      const deletionRaceAssetId = "99999999-9999-4999-8999-999999999994";
+      await database.query(
+        "INSERT INTO public.site_assets (id, site_id, owner_id, object_path) VALUES ($1::uuid, $2::uuid, $3::uuid, $4)",
+        [deletionRaceAssetId, assetSiteId, userId, assetSiteId + "/" + deletionRaceAssetId + "/race.webp"]
+      );
+      const deletionPreparation = await authenticatedQuery(
+        "SELECT * FROM public.prepare_site_asset_deletion($1::uuid, $2::uuid)",
+        [assetSiteId, deletionRaceAssetId]
+      );
+      if (deletionPreparation.rows.length !== 1 || !deletionPreparation.rows[0].deletion_token) {
+        throw new Error("Unreferenced asset deletion was not prepared");
+      }
+      const deletionRaceDocument = clone(template.document);
+      setPath(deletionRaceDocument, assetPath, deletionRaceAssetId);
+      await expectRejected("save after deletion preparation", () =>
+        saveDirect(assetSiteId, deletionRaceDocument, 2)
+      );
+      if (await revisionOf(assetSiteId) !== 2) {
+        throw new Error("A save racing a prepared deletion changed the saved revision");
+      }
+      checks += 1;
+
     }
 
     // Stale revisions must not overwrite a newer saved document.
