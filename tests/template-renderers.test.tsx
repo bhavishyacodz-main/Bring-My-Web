@@ -81,8 +81,15 @@ describe("migrated launch template renderers", () => {
     document.metadata.advancedEditor = {
       elements: {
         [section.id]: {
-          responsive: { mobile: { padding: 28, columns: 2 } },
+          responsive: {
+            tablet: { padding: 20 },
+            mobile: { padding: 28, columns: 2 }
+          },
+          elementLayouts: {
+            "props.title": { x: 4, y: 8, rotation: 12, width: 300, height: 90 }
+          },
           responsiveElementLayouts: {
+            tablet: { "props.title": { x: 6, y: 10, width: 320 } },
             mobile: { "props.title": { x: 18, y: 12, width: 360, height: 120 } }
           }
         }
@@ -91,9 +98,16 @@ describe("migrated launch template renderers", () => {
     const html = renderToStaticMarkup(
       <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
     );
+    expect(html).toContain("@media (max-width: 900px)");
     expect(html).toContain("@media (max-width: 600px)");
     expect(html).toContain("grid-template-columns:repeat(2,minmax(0,1fr))");
     expect(html).toContain('data-av-path="props.title"');
+    expect(html).toContain("translate:4px 8px");
+    expect(html).toContain("rotate:12deg");
+    expect(html).toContain("width:300px");
+    expect(html).toContain("height:90px");
+    expect(html).toContain("translate:6px 10px");
+    expect(html).toContain("width:320px");
     expect(html).toContain("translate:18px 12px");
     expect(html).toContain("width:360px");
     expect(html).toContain("height:120px");
