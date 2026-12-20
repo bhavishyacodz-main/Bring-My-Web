@@ -1,10 +1,49 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import TemplatePreviewRenderer from "@/features/templates/template-renderers";
+import BioStudioTemplate from "@/features/templates/packages/bio-studio/v1/Template.jsx";
+import SkillBridgeEducationTemplate from "@/features/templates/packages/skillbridge-education/v1/Template.jsx";
 import ReadyMadeSectionPicker from "@/features/templates/ready-made-section-picker";
 import { getTemplatePackage } from "@/features/templates/template-registry";
 
 describe("migrated launch template renderers", () => {
+  it("renders accessible, editable empty image slots in BioStudio", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const html = renderToStaticMarkup(
+      <BioStudioTemplate document={template.defaultDocument} assetUrls={{}} preview={false} />
+    );
+    expect(html).toContain('role="img" aria-label="Add photo placeholder for Business introduction image"');
+    expect(html).toContain('role="img" aria-label="Add photo placeholder for Your first product"');
+    expect(html).toContain('data-av-path="props.heroImageAssetId"');
+    expect(html).toContain('data-av-path="props.items.@product_01.assetId"');
+  });
+
+  it("renders accessible, editable empty image slots in SkillBridge", () => {
+    const template = getTemplatePackage("skillbridge-education")!;
+    const html = renderToStaticMarkup(
+      <SkillBridgeEducationTemplate document={template.defaultDocument} assetUrls={{}} preview={false} />
+    );
+    expect(html).toContain('aria-label="Academy learning image placeholder for Learning materials and study resources"');
+    expect(html).toContain('aria-label="Add course image placeholder for Foundation"');
+    expect(html).toContain('data-av-path="props.heroImageAssetId"');
+    expect(html).toContain('data-av-path="props.items.@course_1.assetId"');
+  });
+
+  it("renders descriptive alt text for the primary sample content images", () => {
+    const bio = getTemplatePackage("bio-studio")!;
+    const skill = getTemplatePackage("skillbridge-education")!;
+    const bioHtml = renderToStaticMarkup(
+      <TemplatePreviewRenderer templateId={bio.manifest.id} document={bio.defaultDocument} />
+    );
+    const skillHtml = renderToStaticMarkup(
+      <TemplatePreviewRenderer templateId={skill.manifest.id} document={skill.defaultDocument} />
+    );
+    expect(bioHtml).toContain('alt="Gold pendant necklace"');
+    expect(bioHtml).toContain('alt="Aquamarine bracelet"');
+    expect(skillHtml).toContain('alt="Foundation"');
+    expect(skillHtml).toContain('alt="Exam preparation"');
+    expect(skillHtml).toContain('alt="Skill development"');
+  });
   it("renders the original BioStudio storefront sections and visual root", () => {
     const template = getTemplatePackage("bio-studio")!;
     const html = renderToStaticMarkup(
