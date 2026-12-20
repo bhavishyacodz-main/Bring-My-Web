@@ -96,7 +96,10 @@ BEGIN
     AND a.owner_id = v_user_id
     AND a.deletion_token = p_deletion_token
   FOR UPDATE;
-  IF NOT FOUND THEN RETURN false; END IF;
+  IF NOT FOUND THEN
+    -- A concurrent retry may have completed the same prepared deletion.
+    RETURN true;
+  END IF;
 
   IF EXISTS (
     SELECT 1 FROM storage.objects AS object
