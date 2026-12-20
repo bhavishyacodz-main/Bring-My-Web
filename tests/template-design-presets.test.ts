@@ -11,9 +11,9 @@ describe("migrated template design presets", () => {
     expect(bio).toBeDefined();
     expect(skill).toBeDefined();
 
-    const bioHeader = bio!.defaultDocument.sections.find((section) => section.type === "header")!;
-    const bioHero = bio!.defaultDocument.sections.find((section) => section.type === "hero")!;
-    const bioProducts = bio!.defaultDocument.sections.find((section) => section.type === "products")!;
+    const bioHeader = bio!.defaultDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "header")!;
+    const bioHero = bio!.defaultDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "hero")!;
+    const bioProducts = bio!.defaultDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "products")!;
     expect(bioHeader.props.navItems).toEqual([
       { id: "nav_products", title: "Shop", url: "#sec_products" },
       { id: "nav_contact", title: "Contact", url: "#sec_contact_info" },
@@ -24,9 +24,9 @@ describe("migrated template design presets", () => {
     expect(bioProducts.props.items.every((item: { assetId: string }) => item.assetId === "")).toBe(true);
     expect(bio!.defaultDocument.metadata.templateFamily).toBe("bio-studio");
 
-    const skillHeader = skill!.defaultDocument.sections.find((section) => section.type === "header")!;
-    const skillHero = skill!.defaultDocument.sections.find((section) => section.type === "hero")!;
-    const courses = skill!.defaultDocument.sections.find((section) => section.type === "services")!;
+    const skillHeader = skill!.defaultDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "header")!;
+    const skillHero = skill!.defaultDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "hero")!;
+    const courses = skill!.defaultDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "services")!;
     expect(skillHeader.props.navItems.map((item: { url: string }) => item.url)).toEqual([
       "#sec_services", "#sec_about", "#sec_faq",
     ]);
