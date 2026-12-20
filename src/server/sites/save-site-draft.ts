@@ -36,7 +36,7 @@ export async function saveSiteDraft(input: {
   const supabase = await createClient();
   const { data: site, error: readError } = await supabase
     .from("sites")
-    .select("id, template_id, template_version, revision")
+    .select("id, template_id, template_version, content_schema_version, revision")
     .eq("id", input.siteId)
     .eq("user_id", input.userId)
     .maybeSingle();
@@ -45,8 +45,11 @@ export async function saveSiteDraft(input: {
   if (!site) return { ok: false, reason: "not-found", message: "This draft is unavailable." };
 
   const template = getTemplatePackage(site.template_id);
-  if (!template || site.template_version !== template.manifest.version) {
-    return { ok: false, reason: "invalid", message: "This draft's template version is not available for editing." };
+  const storedSchemaVersion = Number(site.content_schema_version);
+  if (!template || site.template_version !== template.manifest.version ||
+      !Number.isSafeInteger(storedSchemaVersion) ||
+      storedSchemaVersion !== template.manifest.documentSchemaVersion) {
+    return { ok: false, reason: "invalid", message: "This draft's template or document schema version is not available for editing." };
   }
 
   const validation = validateTemplateDocument(input.document, template);
@@ -80,18 +83,28 @@ export async function saveSiteDraft(input: {
       .maybeSingle();
     if (latestError) throw new Error("The draft save could not be confirmed. Please reload.");
     if (!latest) return { ok: false, reason: "not-found", message: "This draft is unavailable." };
+    const latestRevision = Number(latest.revision);
+    if (!Number.isSafeInteger(latestRevision) || latestRevision < 0) {
+      throw new Error("The stored draft revision is invalid.");
+    }
     return {
       ok: false,
       reason: "conflict",
-      currentRevision: Number(latest.revision),
+      currentRevision: latestRevision,
       message: "This draft changed elsewhere. Reload the latest version before saving.",
     };
+  }
+
+  const savedRevision = Number(saved.revision);
+  if (typeof saved.id !== "string" || !Number.isSafeInteger(savedRevision) ||
+      savedRevision <= input.expectedRevision || typeof saved.updated_at !== "string") {
+    throw new Error("The saved draft revision could not be confirmed.");
   }
 
   return {
     ok: true,
     siteId: saved.id,
-    revision: Number(saved.revision),
+    revision: savedRevision,
     updatedAt: saved.updated_at,
   };
 }
