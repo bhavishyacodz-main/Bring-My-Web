@@ -624,10 +624,17 @@ try {
       pg_catalog.has_table_privilege('authenticated', 'public.sites', 'UPDATE') AS site_update,
       pg_catalog.has_table_privilege('authenticated', 'public.sites', 'DELETE') AS site_delete,
       pg_catalog.has_table_privilege('authenticated', 'public.site_template_registry', 'SELECT') AS template_registry_select,
+      pg_catalog.has_table_privilege('authenticated', 'public.site_template_registry', 'INSERT') AS template_registry_insert,
+      pg_catalog.has_table_privilege('authenticated', 'public.site_template_registry', 'UPDATE') AS template_registry_update,
+      pg_catalog.has_table_privilege('authenticated', 'public.site_template_registry', 'DELETE') AS template_registry_delete,
       pg_catalog.has_table_privilege('authenticated', 'public.site_template_schema_registry', 'SELECT') AS schema_registry_select,
       pg_catalog.has_table_privilege('authenticated', 'public.site_template_schema_registry', 'INSERT') AS schema_registry_insert,
+      pg_catalog.has_table_privilege('authenticated', 'public.site_template_schema_registry', 'UPDATE') AS schema_registry_update,
+      pg_catalog.has_table_privilege('authenticated', 'public.site_template_schema_registry', 'DELETE') AS schema_registry_delete,
       pg_catalog.has_table_privilege('service_role', 'public.site_template_registry', 'INSERT') AS service_template_insert,
       pg_catalog.has_table_privilege('service_role', 'public.site_template_schema_registry', 'INSERT') AS service_schema_insert,
+      pg_catalog.has_function_privilege('anon', 'public.is_safe_customer_url(text)', 'EXECUTE') AS anon_url_validator,
+      pg_catalog.has_function_privilege('authenticated', 'public.is_safe_customer_url(text)', 'EXECUTE') AS authenticated_url_validator,
       pg_catalog.has_function_privilege('anon', 'public.save_site_draft(uuid,bigint,jsonb,integer)', 'EXECUTE') AS anon_save,
       pg_catalog.has_function_privilege('authenticated', 'public.save_site_draft(uuid,bigint,jsonb,integer)', 'EXECUTE') AS authenticated_save,
       pg_catalog.has_function_privilege('anon', 'public.create_site_draft(text,text,text)', 'EXECUTE') AS anon_create,
@@ -637,14 +644,18 @@ try {
   const grants = access.rows[0];
   if (grants.site_select !== true || grants.site_insert !== false || grants.site_update !== false ||
       grants.site_delete !== false || grants.template_registry_select !== false ||
-      grants.schema_registry_select !== false || grants.schema_registry_insert !== false ||
-      grants.service_template_insert !== true || grants.service_schema_insert !== true ||
-      grants.anon_save !== false || grants.authenticated_save !== true ||
+      grants.template_registry_insert !== false || grants.template_registry_update !== false ||
+      grants.template_registry_delete !== false || grants.schema_registry_select !== false ||
+      grants.schema_registry_insert !== false || grants.schema_registry_update !== false ||
+      grants.schema_registry_delete !== false || grants.service_template_insert !== true ||
+      grants.service_schema_insert !== true || grants.anon_url_validator !== false ||
+      grants.authenticated_url_validator !== false || grants.anon_save !== false ||
+      grants.authenticated_save !== true ||
       grants.anon_create !== false || grants.authenticated_create !== true ||
       grants.caller_supplied_create_removed !== true) {
     throw new Error("Final database table/function permissions do not match the customer write boundary: " + JSON.stringify(grants));
   }
-  checks += 14;
+  checks += 20;
 
   const created = await createDirect("Created through trusted RPC", "created-bio", packages[0].id);
   if (created.rows.length !== 1 || created.rows[0].template_version !== packages[0].version ||
