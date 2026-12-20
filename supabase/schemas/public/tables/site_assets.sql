@@ -37,7 +37,7 @@ GRANT SELECT, INSERT ON public.site_assets TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.site_assets TO service_role;
 
 CREATE POLICY site_assets_select_own ON public.site_assets FOR SELECT TO authenticated
-  USING (owner_id = (SELECT auth.uid()) AND EXISTS (
+  USING (deletion_token IS NULL AND owner_id = (SELECT auth.uid()) AND EXISTS (
     SELECT 1 FROM public.sites s WHERE s.id = site_assets.site_id AND s.user_id = (SELECT auth.uid())
   ));
 CREATE POLICY site_assets_insert_own ON public.site_assets FOR INSERT TO authenticated
@@ -48,7 +48,7 @@ CREATE POLICY site_media_select_own ON storage.objects FOR SELECT TO authenticat
   bucket_id = 'site-media' AND EXISTS (
     SELECT 1 FROM public.site_assets a
     JOIN public.sites s ON s.id = a.site_id AND s.user_id = (SELECT auth.uid())
-    WHERE a.owner_id = (SELECT auth.uid()) AND a.bucket_id = storage.objects.bucket_id
+    WHERE a.owner_id = (SELECT auth.uid()) AND a.deletion_token IS NULL AND a.bucket_id = storage.objects.bucket_id
       AND a.object_path = storage.objects.name
   )
 );
