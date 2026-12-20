@@ -297,7 +297,11 @@ export async function runTemplatePreviewBrowserTests() {
       const initialCollectionCount = await collectionItems.count();
       assert.ok(initialCollectionCount >= (template.slug === "bio-studio" ? 2 : 3),
         template.slug + " starter collection must contain its expected sample items");
-      await collectionItems.first().locator("summary").click();
+      const firstItemSummary = collectionItems.first().locator("summary");
+      await firstItemSummary.focus();
+      await firstItemSummary.press("Enter");
+      assert.equal(await collectionItems.first().evaluate((details) => details.open), true,
+        template.slug + " collection items must open with the keyboard");
       const imageAssetField = collectionItems.first().getByPlaceholder("Paste image asset ID");
       assert.equal(await imageAssetField.count(), 1,
         template.slug + " collection image field must explain how an existing asset is referenced");
@@ -360,6 +364,11 @@ export async function runTemplatePreviewBrowserTests() {
       assert.equal(await sidebar.isVisible(), true, template.slug + " phone Edit view must show section navigation");
       assert.equal(await inspector.isVisible(), true, template.slug + " phone Edit view must show content controls");
       assert.equal(await canvasArea.isVisible(), false, template.slug + " phone Edit view must hide the preview canvas");
+      await collectionItems.first().evaluate((details) => { details.open = true; });
+      const mobileCollectionAction = collectionItems.first().getByRole("button", { name: /Move .+ up/ });
+      const mobileCollectionActionBounds = await mobileCollectionAction.boundingBox();
+      assert.ok(mobileCollectionActionBounds && mobileCollectionActionBounds.height >= 44,
+        template.slug + " mobile collection actions must meet the minimum touch-target height");
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
         template.slug + " phone Edit view must not overflow horizontally");
       await mobileNav.getByRole("button", { name: "Preview" }).click();
