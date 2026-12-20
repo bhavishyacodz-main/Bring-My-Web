@@ -143,7 +143,10 @@ async function main() {
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
   });
+  const cleanupUserIds = new Set();
+  const cleanupSiteIds = new Set();
 
+  try {
   const signup = await client.auth.signUp({
     email,
     password,
@@ -152,6 +155,7 @@ async function main() {
   assert.ifError(signup.error);
   assert.equal(signup.data.session, null, "Confirmation-enabled signup must not create a session yet");
   assert.ok(signup.data.user?.id, "GoTrue did not create the synthetic user");
+  cleanupUserIds.add(signup.data.user.id);
   assert.ok(cookieJar.size > 0, "PKCE signup did not persist its verifier cookie");
 
   const emailMessage = await waitForMail(email);
@@ -240,6 +244,7 @@ async function main() {
       `Authenticated same-origin site creation failed for ${template.id}: ${await createResponse.clone().text()}`);
     const createResult = await createResponse.json();
     assert.equal(createResult.ok, true);
+    cleanupSiteIds.add(createResult.siteId);
     assert.equal(createResult.name, template.name);
     assert.match(createResult.siteId, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
     assert.match(createResult.slug, /^[a-z0-9]+(-[a-z0-9]+)*$/);
@@ -296,6 +301,7 @@ async function main() {
   });
   assert.ifError(foreignUser.error);
   assert.ok(foreignUser.data.user?.id, "Could not create the second synthetic local user");
+  cleanupUserIds.add(foreignUser.data.user.id);
   const foreignSite = await admin.from("sites").insert({
     user_id: foreignUser.data.user.id,
     name: "Synthetic foreign-owner website",
@@ -306,6 +312,7 @@ async function main() {
     draft_content: bioStudioDocument,
   }).select("id").single();
   assert.ifError(foreignSite.error);
+  cleanupSiteIds.add(foreignSite.data.id);
   const foreignBefore = await admin.from("sites")
     .select("revision, draft_content").eq("id", foreignSite.data.id).single();
   assert.ifError(foreignBefore.error);
@@ -504,6 +511,81 @@ async function main() {
   console.log("PASS: protected dashboard listed the owner's RLS-protected site and rejected access after sign-out");
   console.log("PASS: password sign-in persisted a cookie-backed session and unlocked the dashboard");
   console.log("Synthetic user ID:", signup.data.user.id);
+  } finally {
+    const cleanupErrors = [];
+    const cleanup = async (label, operation) => {
+      try {
+        const result = await operation();
+        if (result?.error) throw new Error(result.error.message ?? "operation returned an error");
+        return result;
+      } catch (error) {
+        cleanupErrors.push(label + ": " + String(error));
+        return false;
+      }
+    };
+
+    await cleanup("sign out synthetic SSR session", () => client.auth.signOut());
+    cookieJar.clear();
+
+    const userIds = [...cleanupUserIds];
+    let siteIds = [...cleanupSiteIds];
+    let storageCleanupSucceeded = true;
+    if (userIds.length) {
+      const discoveredSites = await cleanup("discover synthetic sites", () =>
+        admin.from("sites").select("id").in("user_id", userIds));
+      if (discoveredSites?.data) {
+        siteIds = [...new Set([...siteIds, ...discoveredSites.data.map((site) => site.id)])];
+      } else {
+        storageCleanupSucceeded = false;
+      }
+    }
+    if (siteIds.length) {
+      const assetRows = await cleanup("list synthetic site media", () =>
+        admin.from("site_assets").select("id, bucket_id, object_path").in("site_id", siteIds));
+      if (assetRows?.data?.length) {
+        const byBucket = new Map();
+        for (const asset of assetRows.data) {
+          if (!byBucket.has(asset.bucket_id)) byBucket.set(asset.bucket_id, []);
+          if (asset.object_path) byBucket.get(asset.bucket_id).push(asset.object_path);
+        }
+        for (const [bucketId, objectPaths] of byBucket) {
+          if (!objectPaths.length) continue;
+          const removed = await cleanup("remove synthetic Storage objects from " + bucketId, () =>
+            admin.storage.from(bucketId).remove(objectPaths));
+          if (!removed) storageCleanupSucceeded = false;
+        }
+      } else if (!assetRows) {
+        storageCleanupSucceeded = false;
+      }
+    }
+
+    let siteCleanupSucceeded = storageCleanupSucceeded;
+    if (siteCleanupSucceeded && siteIds.length) {
+      const metadataDeleted = await cleanup("delete synthetic site asset metadata", () =>
+        admin.from("site_assets").delete().in("site_id", siteIds));
+      const sitesDeleted = await cleanup("delete synthetic sites", () =>
+        admin.from("sites").delete().in("id", siteIds));
+      siteCleanupSucceeded = Boolean(metadataDeleted && sitesDeleted);
+    } else if (siteIds.length) {
+      cleanupErrors.push("Synthetic sites were retained because Storage cleanup was incomplete; remove the disposable local Supabase stack to finish cleanup.");
+    }
+
+    if (siteCleanupSucceeded) {
+      for (const userId of userIds) {
+        await cleanup("delete synthetic Auth user " + userId, () =>
+          admin.auth.admin.deleteUser(userId));
+      }
+    } else if (userIds.length) {
+      cleanupErrors.push("Synthetic Auth users were retained because site/media cleanup was incomplete.");
+    }
+
+    if (cleanupErrors.length) {
+      console.error("LOCAL AUTH INTEGRATION CLEANUP FAILED:\\n" + cleanupErrors.join("\\n"));
+      process.exitCode = 1;
+    } else {
+      console.log("PASS: synthetic users, sites, media objects and SSR session were cleaned up");
+    }
+  }
 }
 
 main().catch((error) => {
