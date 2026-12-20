@@ -14,9 +14,16 @@ export function getAppOrigin(): string {
     throw new Error("APP_URL must be a valid absolute URL.");
   }
 
-  const isLocal = parsedUrl.hostname === "localhost" || parsedUrl.hostname === "127.0.0.1";
-  if (parsedUrl.protocol !== "https:" && !isLocal) {
+  const isLocal = ["localhost", "127.0.0.1", "[::1]"].includes(parsedUrl.hostname);
+  if (
+    parsedUrl.protocol !== "https:" &&
+    !(parsedUrl.protocol === "http:" && isLocal)
+  ) {
     throw new Error("APP_URL must use HTTPS outside local development.");
+  }
+
+  if (parsedUrl.username || parsedUrl.password) {
+    throw new Error("APP_URL must not contain credentials.");
   }
 
   if (parsedUrl.pathname !== "/" || parsedUrl.search || parsedUrl.hash) {

@@ -20,12 +20,20 @@ export function getSupabasePublicEnvironment(): SupabasePublicEnvironment {
     throw new Error("NEXT_PUBLIC_SUPABASE_URL must be a valid URL.");
   }
 
+  const isLocal = ["localhost", "127.0.0.1", "[::1]"].includes(parsedUrl.hostname);
   if (
     parsedUrl.protocol !== "https:" &&
-    parsedUrl.hostname !== "localhost" &&
-    parsedUrl.hostname !== "127.0.0.1"
+    !(parsedUrl.protocol === "http:" && isLocal)
   ) {
     throw new Error("NEXT_PUBLIC_SUPABASE_URL must use HTTPS outside local development.");
+  }
+
+  if (parsedUrl.username || parsedUrl.password) {
+    throw new Error("NEXT_PUBLIC_SUPABASE_URL must not contain credentials.");
+  }
+
+  if (parsedUrl.pathname !== "/" || parsedUrl.search || parsedUrl.hash) {
+    throw new Error("NEXT_PUBLIC_SUPABASE_URL must contain only the project origin.");
   }
 
   if (!publishableKey.startsWith("sb_publishable_")) {

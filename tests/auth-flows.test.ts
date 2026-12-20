@@ -86,6 +86,22 @@ describe("email/password Server Actions", () => {
     });
   });
 
+  it("returns a generic error when the sign-in provider throws", async () => {
+    createClientMock.mockRejectedValue(new Error("network details must not reach the user"));
+
+    await expect(signInAction({}, credentials())).resolves.toEqual({
+      error: "We couldn't complete that request. Check your details and try again.",
+    });
+  });
+
+  it("returns a generic error when signup infrastructure throws", async () => {
+    createClientMock.mockRejectedValue(new Error("provider details must not reach the user"));
+
+    await expect(signUpAction({}, credentials())).resolves.toEqual({
+      error: "We couldn't create the account. Check the details or try signing in.",
+    });
+  });
+
   it("rejects malformed credentials before calling Supabase", async () => {
     createClientMock.mockResolvedValue(authClient());
 

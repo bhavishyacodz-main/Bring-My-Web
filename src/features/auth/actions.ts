@@ -42,13 +42,18 @@ export async function signInAction(
     return { error: genericAuthError };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(credentials);
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signInWithPassword(credentials);
 
-  if (error) {
+    if (error) {
+      return { error: genericAuthError };
+    }
+  } catch {
     return { error: genericAuthError };
   }
 
+  // Keep Next.js redirect outside the provider-error boundary.
   redirect("/dashboard");
 }
 
@@ -67,23 +72,30 @@ export async function signUpAction(
     return { error: "Choose a password with at least 12 characters." };
   }
 
-  const supabase = await createClient();
-  const emailRedirectTo = new URL(
-    "/auth/callback?next=%2Fdashboard",
-    getAppOrigin(),
-  ).toString();
+  let hasSession = false;
+  try {
+    const supabase = await createClient();
+    const emailRedirectTo = new URL(
+      "/auth/callback?next=%2Fdashboard",
+      getAppOrigin(),
+    ).toString();
 
-  const { data, error } = await supabase.auth.signUp({
-    ...credentials,
-    options: { emailRedirectTo },
-  });
+    const { data, error } = await supabase.auth.signUp({
+      ...credentials,
+      options: { emailRedirectTo },
+    });
 
-  if (error) {
-    // Keep signup responses generic to avoid disclosing whether an email exists.
+    if (error) {
+      // Keep signup responses generic to avoid disclosing whether an email exists.
+      return { error: "We couldn't create the account. Check the details or try signing in." };
+    }
+    hasSession = Boolean(data.session);
+  } catch {
     return { error: "We couldn't create the account. Check the details or try signing in." };
   }
 
-  if (data.session) {
+  // Keep framework redirects outside the provider-error boundary.
+  if (hasSession) {
     redirect("/dashboard");
   }
 

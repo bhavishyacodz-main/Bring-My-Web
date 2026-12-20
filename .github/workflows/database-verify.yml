@@ -1,18 +1,11 @@
 name: Verify local database
 
+# Database verification is deliberately manual; it never mutates repository refs.
 on:
-  push:
-    branches:
-      - rebuild/clean-slate
-    paths:
-      - "supabase/**"
-      - "package.json"
-      - "package-lock.json"
-      - ".github/workflows/database-verify.yml"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: bringmyweb-database-${{ github.ref }}
@@ -138,17 +131,6 @@ jobs:
 
       - name: Run Supabase database advisors
         run: npx supabase db advisors --type all
-
-      - name: Commit generated migrations when changed
-        shell: bash
-        run: |
-          git add supabase/migrations
-          if ! git diff --cached --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "db: add auth profile lifecycle migration"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
 
       - name: Stop local Supabase stack
         if: always()
