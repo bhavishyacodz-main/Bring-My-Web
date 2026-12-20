@@ -20,7 +20,7 @@ describe("Easy Editor workspace", () => {
     expect(html).toContain("Undo");
     expect(html).toContain("Redo");
     expect(html).toContain("Add optional section");
-    expect(html).toContain("Ready-made designs");
+    expect(html).toContain(template.manifest.id === "tpl_biostudio_v1" ? "Profile &amp; home" : "Academy identity");
     expect(html).toContain(template.manifest.id === "tpl_biostudio_v1" ? "Storefront editing areas" : "Website editing areas");
     expect(html).not.toContain("Simple editing");
     expect(html).not.toContain("Advanced visual editing");
