@@ -14,6 +14,8 @@ import { clearDraftRecovery, createDraftRecoveryRecord, readDraftRecovery, write
 
 type Viewport = "desktop" | "tablet" | "mobile";
 
+const EMPTY_ASSET_URLS: Record<string, string> = {};
+
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
@@ -76,16 +78,13 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const [recoveryChecked, setRecoveryChecked] = useState(false);
   const [recoveryState, setRecoveryState] = useState<"none" | "available" | "stale">("none");
   const [recoveryRecord, setRecoveryRecord] = useState<DraftRecoveryRecord | null>(null);
-  const [assetUrls, setAssetUrls] = useState<Record<string, string>>({});
+  const [assetUrlState, setAssetUrlState] = useState<{ siteId?: string; urls: Record<string, string> }>(() => ({ siteId, urls: {} }));
+  const assetUrls = assetUrlState.siteId === siteId ? assetUrlState.urls : EMPTY_ASSET_URLS;
 
   useEffect(() => {
-    if (!siteId) {
-      setAssetUrls({});
-      return;
-    }
+    if (!siteId) return;
     let active = true;
     let controller: AbortController | null = null;
-    setAssetUrls({});
     const loadSiteAssets = async () => {
       controller?.abort();
       const request = new AbortController();
@@ -100,7 +99,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
         const urls = Object.fromEntries(result.assets
           .filter((asset) => typeof asset.id === "string" && typeof asset.signedUrl === "string" && asset.signedUrl.length > 0)
           .map((asset): [string, string] => [asset.id, asset.signedUrl as string]));
-        if (active) setAssetUrls(urls);
+        if (active) setAssetUrlState({ siteId, urls });
       } catch {
         // Keep the last working previews if the private media request is temporarily unavailable.
       }
@@ -124,10 +123,6 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const selectedDefinition = template?.schema.sections.find((section) => section.type === selectedSection?.type);
   const easyGroups = getEasyEditingGroups(templateId, document);
   const activeEasyGroup = easyGroups.find((group) => group.id === easyGroupId) ?? easyGroups.find((group) => group.sectionTypes.includes(selectedSection?.type ?? "")) ?? easyGroups[0];
-  useEffect(() => {
-    const matchingGroup = easyGroups.find((group) => group.sectionTypes.includes(selectedSection?.type ?? ""));
-    if (matchingGroup && matchingGroup.id !== easyGroupId) setEasyGroupId(matchingGroup.id);
-  }, [document, selectedSection?.id, selectedSection?.type, easyGroupId, easyGroups]);
   const fields = Object.entries(selectedDefinition?.propsSchema.properties ?? {}).filter(([key, schema]) => {
     const value = selectedSection?.props[key];
     const isPickerManagedAltText = ["logoAltText", "heroImageAlt", "imageAlt"].includes(key);
@@ -286,7 +281,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
     if (!selectedSection) return;
     const sectionIndex = document.sections.findIndex((section) => section.id === selectedSection.id);
     const base = "sections." + sectionIndex + ".";
-    if (assetId && signedUrl) setAssetUrls((current) => ({ ...current, [assetId]: signedUrl }));
+    if (assetId && signedUrl) setAssetUrlState((current) => ({ siteId, urls: { ...(current.siteId === siteId ? current.urls : {}), [assetId]: signedUrl } }));
     commit(writePath(writePath(document, base + assetPath, assetId), base + altPath, altText), assetId ? "Image selected for this site" : "Image removed from this field");
   };
 
@@ -584,7 +579,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
                       if (/assetId$/i.test(fieldKey)) {
                         return <MediaPicker key={fieldKey} siteId={siteId} label={labelFor(title) + " image"} assetId={String(value)} previewUrl={assetUrls[String(value)]} altText={String(record.altText ?? "")}
                           onChange={(assetId, altText, signedUrl) => {
-                            if (assetId && signedUrl) setAssetUrls((current) => ({ ...current, [assetId]: signedUrl }));
+                            if (assetId && signedUrl) setAssetUrlState((current) => ({ siteId, urls: { ...(current.siteId === siteId ? current.urls : {}), [assetId]: signedUrl } }));
                             const sectionIndex = document.sections.findIndex((section) => section.id === selectedSection.id);
                             const base = "sections." + sectionIndex + ".props." + collectionKey + ".@" + itemId + ".";
                             const next = writePath(writePath(document, base + fieldKey, assetId), base + "altText", altText);
