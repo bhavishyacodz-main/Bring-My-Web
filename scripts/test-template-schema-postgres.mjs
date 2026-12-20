@@ -651,6 +651,15 @@ try {
   await expectRejected("service role schema truncate privilege", () =>
     serviceRoleQuery("TRUNCATE public.site_template_schema_registry")
   );
+  await expectRejected("service role site truncate privilege", () =>
+    serviceRoleQuery("TRUNCATE public.sites")
+  );
+  await expectRejected("service role profile truncate privilege", () =>
+    serviceRoleQuery("TRUNCATE public.profiles")
+  );
+  await expectRejected("service role template registry truncate privilege", () =>
+    serviceRoleQuery("TRUNCATE public.site_template_registry")
+  );
 
   const oversizedValidationSchema = JSON.stringify({
     registration: { maxFields: 8 },
@@ -707,11 +716,30 @@ try {
       pg_catalog.has_table_privilege('authenticated', 'public.site_template_schema_registry', 'INSERT') AS schema_registry_insert,
       pg_catalog.has_table_privilege('authenticated', 'public.site_template_schema_registry', 'UPDATE') AS schema_registry_update,
       pg_catalog.has_table_privilege('authenticated', 'public.site_template_schema_registry', 'DELETE') AS schema_registry_delete,
+      pg_catalog.has_table_privilege('service_role', 'public.sites', 'SELECT') AS service_sites_select,
+      pg_catalog.has_table_privilege('service_role', 'public.sites', 'INSERT') AS service_sites_insert,
+      pg_catalog.has_table_privilege('service_role', 'public.sites', 'UPDATE') AS service_sites_update,
+      pg_catalog.has_table_privilege('service_role', 'public.sites', 'DELETE') AS service_sites_delete,
+      pg_catalog.has_table_privilege('service_role', 'public.sites', 'TRUNCATE') AS service_sites_truncate,
+      pg_catalog.has_table_privilege('service_role', 'public.sites', 'TRIGGER') AS service_sites_trigger,
+      pg_catalog.has_table_privilege('service_role', 'public.sites', 'REFERENCES') AS service_sites_references,
+      pg_catalog.has_table_privilege('service_role', 'public.sites', 'MAINTAIN') AS service_sites_maintain,
+      pg_catalog.has_table_privilege('service_role', 'public.profiles', 'SELECT') AS service_profiles_select,
+      pg_catalog.has_table_privilege('service_role', 'public.profiles', 'INSERT') AS service_profiles_insert,
+      pg_catalog.has_table_privilege('service_role', 'public.profiles', 'UPDATE') AS service_profiles_update,
+      pg_catalog.has_table_privilege('service_role', 'public.profiles', 'DELETE') AS service_profiles_delete,
+      pg_catalog.has_table_privilege('service_role', 'public.profiles', 'TRUNCATE') AS service_profiles_truncate,
+      pg_catalog.has_table_privilege('service_role', 'public.profiles', 'TRIGGER') AS service_profiles_trigger,
+      pg_catalog.has_table_privilege('service_role', 'public.profiles', 'REFERENCES') AS service_profiles_references,
+      pg_catalog.has_table_privilege('service_role', 'public.profiles', 'MAINTAIN') AS service_profiles_maintain,
       pg_catalog.has_table_privilege('service_role', 'public.site_template_registry', 'SELECT') AS service_template_select,
       pg_catalog.has_table_privilege('service_role', 'public.site_template_registry', 'INSERT') AS service_template_insert,
       pg_catalog.has_table_privilege('service_role', 'public.site_template_registry', 'UPDATE') AS service_template_update,
       pg_catalog.has_table_privilege('service_role', 'public.site_template_registry', 'DELETE') AS service_template_delete,
       pg_catalog.has_table_privilege('service_role', 'public.site_template_registry', 'TRUNCATE') AS service_template_truncate,
+      pg_catalog.has_table_privilege('service_role', 'public.site_template_registry', 'TRIGGER') AS service_template_trigger,
+      pg_catalog.has_table_privilege('service_role', 'public.site_template_registry', 'REFERENCES') AS service_template_references,
+      pg_catalog.has_table_privilege('service_role', 'public.site_template_registry', 'MAINTAIN') AS service_template_maintain,
       pg_catalog.has_table_privilege('service_role', 'public.site_template_schema_registry', 'SELECT') AS service_schema_select,
       pg_catalog.has_table_privilege('service_role', 'public.site_template_schema_registry', 'INSERT') AS service_schema_insert,
       pg_catalog.has_table_privilege('service_role', 'public.site_template_schema_registry', 'UPDATE') AS service_schema_update,
@@ -764,9 +792,18 @@ try {
       grants.template_registry_insert !== false || grants.template_registry_update !== false ||
       grants.template_registry_delete !== false || grants.schema_registry_select !== false ||
       grants.schema_registry_insert !== false || grants.schema_registry_update !== false ||
-      grants.schema_registry_delete !== false || grants.service_template_select !== true || grants.service_template_insert !== true ||
+      grants.schema_registry_delete !== false || grants.service_sites_select !== true || grants.service_sites_insert !== true ||
+      grants.service_sites_update !== true || grants.service_sites_delete !== true ||
+      grants.service_sites_truncate !== false || grants.service_sites_trigger !== false ||
+      grants.service_sites_references !== false || grants.service_sites_maintain !== false ||
+      grants.service_profiles_select !== true || grants.service_profiles_insert !== true ||
+      grants.service_profiles_update !== true || grants.service_profiles_delete !== true ||
+      grants.service_profiles_truncate !== false || grants.service_profiles_trigger !== false ||
+      grants.service_profiles_references !== false || grants.service_profiles_maintain !== false ||
+      grants.service_template_select !== true || grants.service_template_insert !== true ||
       grants.service_template_update !== true || grants.service_template_delete !== true ||
-      grants.service_template_truncate !== true || grants.service_schema_select !== true ||
+      grants.service_template_truncate !== false || grants.service_template_trigger !== false ||
+      grants.service_template_references !== false || grants.service_template_maintain !== false || grants.service_schema_select !== true ||
       grants.service_schema_insert !== true || grants.service_schema_update !== false ||
       grants.service_schema_delete !== false || grants.service_schema_truncate !== false ||
       grants.template_registry_rls !== true || grants.schema_registry_rls !== true ||

@@ -115,6 +115,15 @@ AS $$
   SELECT public.jsonb_tree_contract_is_valid(p_value, p_max_depth, p_max_nodes, false);
 $$;
 
+-- Keep service_role privileged for ordinary CRUD, but remove bulk-truncate,
+-- trigger-management, maintenance and reference privileges. TRUNCATE bypasses
+-- row-level policies and row triggers, so it is not needed for customer workflows.
+REVOKE ALL ON TABLE public.sites, public.profiles, public.site_template_registry
+  FROM service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE
+  ON TABLE public.sites, public.profiles, public.site_template_registry
+  TO service_role;
+
 ALTER TABLE public.site_template_schema_registry
   ADD CONSTRAINT site_template_schema_registry_payload_size_check
   CHECK (pg_catalog.octet_length(validation_schema::text) <= 1000000)
