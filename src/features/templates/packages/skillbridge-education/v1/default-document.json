@@ -41,9 +41,9 @@
       "type": "hero",
       "enabled": true,
       "props": {
-        "eyebrow": "YOUR FUTURE STARTS HERE",
-        "headline": "Learn today. Lead tomorrow.",
-        "subheadline": "Build strong foundations, prepare with confidence and develop practical skills with guidance at every step.",
+        "eyebrow": "LEARN WITH CLARITY AND CONFIDENCE",
+        "headline": "Build strong foundations. Move forward with confidence.",
+        "subheadline": "Explore guided programmes, practise with purpose and find the learning support that fits your next step.",
         "primaryCtaLabel": "Explore courses",
         "primaryCtaHref": "#sec_services",
         "secondaryCtaLabel": "Admission enquiry",
@@ -90,8 +90,8 @@
       "type": "services",
       "enabled": true,
       "props": {
-        "title": "Find your perfect course",
-        "subtitle": "Explore our example programmes and enquire about the right learning path.",
+        "title": "Explore our learning programmes",
+        "subtitle": "Clear learning paths, practical support and guidance to help you make steady progress.",
         "items": [
           {
             "id": "course_1",
@@ -124,7 +124,7 @@
             "ctaHref": "#sec_enquiry"
           }
         ],
-        "layoutVariant": "three-col-cards"
+        "layoutVariant": "image-led-grid"
       }
     },
     {
@@ -133,7 +133,7 @@
       "enabled": true,
       "props": {
         "eyebrow": "ABOUT OUR ACADEMY",
-        "title": "Make learning feel achievable.",
+        "title": "Learning that starts with understanding.",
         "body": "Our approach puts understanding first. We help learners identify their goals, build a realistic study routine and develop confidence through regular practice.",
         "imageAssetId": "",
         "imageAlt": "Academy learning environment",
