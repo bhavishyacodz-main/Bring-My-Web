@@ -136,7 +136,7 @@ function Gallery({section,assetUrls}) {
  return <section id={section.id} className="dimw-section" data-section-id={section.id} data-section-type="gallery" data-layout-variant={p.layoutVariant || ""} data-bmw-id="section-gallery">
   <SectionHeading title={p.title} base="gallery"/>
   <div className="dimw-gallery-grid">{(p.images||[]).map(item=><figure key={item.id} data-bmw-id={"gallery-"+item.id}>
-    <ImageSlot assetId={item.assetId} alt={item.altText} assetUrls={assetUrls} fieldPath={"props.images.@"+item.id+".assetId"} altPath={"props.images.@"+item.id+".altText"} label="Add a gallery image" className="dimw-gallery-image"/>
+    <ImageSlot assetId={item.assetId} alt={item.altText || item.caption} assetUrls={assetUrls} fieldPath={"props.images.@"+item.id+".assetId"} altPath={"props.images.@"+item.id+".altText"} label="Add a gallery image" className="dimw-gallery-image"/>
     <figcaption {...bind("props.images.@"+item.id+".caption")}>{item.caption}</figcaption>
   </figure>)}</div>
  </section>;
