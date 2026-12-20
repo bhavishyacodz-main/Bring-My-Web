@@ -149,6 +149,29 @@ describe("trusted template package registry", () => {
       const result = validateTemplateDocument(document, malformedTemplate);
       expect(result.valid).toBe(false);
       expect(result.issues.some((issue) => /Schema (minimum|maximum) must be a finite number/.test(issue.message))).toBe(true);
+
+      const stringSchemaTemplate = {
+        ...template,
+        schema: {
+          ...template.schema,
+          sections: template.schema.sections.map((section, index) => index === 0
+            ? {
+                ...section,
+                propsSchema: {
+                  type: "object" as const,
+                  properties: {
+                    probe: { type: "string" as const, maximum: invalidBound },
+                  },
+                },
+              }
+            : section),
+        },
+      };
+      const stringDocument = cloneTemplateDefaultDocument(template);
+      stringDocument.sections[0].props = { probe: "valid text" };
+      const stringResult = validateTemplateDocument(stringDocument, stringSchemaTemplate);
+      expect(stringResult.valid).toBe(false);
+      expect(stringResult.issues.some((issue) => /Schema maximum must be a finite number/.test(issue.message))).toBe(true);
     }
   });
 
