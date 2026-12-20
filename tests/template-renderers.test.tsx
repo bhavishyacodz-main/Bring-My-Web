@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import TemplatePreviewRenderer from "@/features/templates/template-renderers";
-import AdvancedEditorControls from "@/features/templates/advanced-editor-controls";
 import ReadyMadeSectionPicker from "@/features/templates/ready-made-section-picker";
 import { getTemplatePackage } from "@/features/templates/template-registry";
-import { updateAdvancedSectionState, updateElementLayout, updateResponsiveSectionStyle } from "@/features/templates/advanced-editor-model";
 
 describe("migrated launch template renderers", () => {
   it("renders the original BioStudio storefront sections and visual root", () => {
@@ -76,11 +74,20 @@ describe("migrated launch template renderers", () => {
     expect(html).toContain("dimw-pricing");
   });
 
-  it("renders Advanced responsive section and element layout overrides", () => {
+  it("preserves legacy responsive layout metadata when rendering existing documents", () => {
     const template = getTemplatePackage("bio-studio")!;
     const section = template.defaultDocument.sections.find((item) => typeof item.props.title === "string")!;
-    let document = updateResponsiveSectionStyle(template.defaultDocument, section.id, "mobile", { padding: 28, columns: 2 });
-    document = updateElementLayout(document, section.id, "props.title", { x: 18, y: 12, width: 360, height: 120 }, "mobile");
+    const document = structuredClone(template.defaultDocument);
+    document.metadata.advancedEditor = {
+      elements: {
+        [section.id]: {
+          responsive: { mobile: { padding: 28, columns: 2 } },
+          responsiveElementLayouts: {
+            mobile: { "props.title": { x: 18, y: 12, width: 360, height: 120 } }
+          }
+        }
+      }
+    } as never;
     const html = renderToStaticMarkup(
       <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
     );
@@ -93,75 +100,16 @@ describe("migrated launch template renderers", () => {
     expect(html).toContain("display:inline-block");
   });
 
-  it("omits a section hidden by Advanced Visual state", () => {
+  it("continues to honor legacy hidden-section metadata without exposing legacy editor UI", () => {
     const template = getTemplatePackage("bio-studio")!;
     const section = template.defaultDocument.sections.find((item) => item.type === "products")!;
-    const document = updateAdvancedSectionState(template.defaultDocument, section.id, { visible: false });
+    const document = structuredClone(template.defaultDocument);
+    document.metadata.advancedEditor = { elements: { [section.id]: { visible: false } } } as never;
     const html = renderToStaticMarkup(
       <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
     );
     expect(html).not.toContain('data-section-id="' + section.id + '"');
   });
-
-  it("renders an accessible renderer-backed Advanced element inventory", () => {
-    const template = getTemplatePackage("bio-studio")!;
-    const section = template.defaultDocument.sections.find((item) => item.type === "hero")!;
-    const otherSection = template.defaultDocument.sections.find((item) => item.id !== section.id)!;
-    const otherLabel = otherSection.type.replace(/_/g, " ").replace(/^./, (letter) => letter.toUpperCase());
-    const html = renderToStaticMarkup(
-      <AdvancedEditorControls
-        document={template.defaultDocument}
-        sectionId={section.id}
-        selectedPath="props.headline"
-        requiredSectionIds={[]}
-        onSelectSection={() => undefined}
-        canvasElements={[
-          { sectionId: section.id, path: "props.headline", label: "Welcome to our store" },
-          { sectionId: section.id, path: "props.subheadline", label: "Discover our collection" },
-        ]}
-        onSelectElement={() => undefined}
-        viewport="desktop"
-        onViewportChange={() => undefined}
-        onChange={() => undefined}
-        onNotice={() => undefined}
-      />
-    );
-    expect(html).toContain('aria-label="Page layers"');
-    expect(html).toContain('aria-expanded="true"');
-    expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain('aria-current="true"');
-    expect(html).toContain(otherLabel);
-    expect(html).toContain("Page structure");
-    expect(html).toContain("Welcome to our store");
-    expect(html).toContain('aria-pressed="true"');
-    expect(html).toContain("props.subheadline");
-  });
-
-  it("keeps required sections visible and prevents locked layer edits", () => {
-    const template = getTemplatePackage("bio-studio")!;
-    const section = template.defaultDocument.sections.find((item) => item.type === "hero")!;
-    const lockedDocument = updateAdvancedSectionState(template.defaultDocument, section.id, { locked: true });
-    const html = renderToStaticMarkup(
-      <AdvancedEditorControls
-        document={lockedDocument}
-        sectionId={section.id}
-        selectedPath="props.headline"
-        requiredSectionIds={[section.id]}
-        onSelectSection={() => undefined}
-        canvasElements={[{ sectionId: section.id, path: "props.headline", label: "Welcome to our store" }]}
-        onSelectElement={() => undefined}
-        viewport="desktop"
-        onViewportChange={() => undefined}
-        onChange={() => undefined}
-        onNotice={() => undefined}
-      />
-    );
-    expect(html).toMatch(/aria-label="Hide Hero"[^>]*disabled=""/);
-    expect(html).toMatch(/aria-label="Unlock Hero"[^>]*checked=""/);
-    expect(html).toMatch(/aria-pressed="true"[^>]*disabled=""/);
-    expect(html).toMatch(/type="number"[^>]*disabled=""/);
-  });
-
 
   it("renders only the active template section's ready-made options without applying them", () => {
     const bio = getTemplatePackage("bio-studio")!;
