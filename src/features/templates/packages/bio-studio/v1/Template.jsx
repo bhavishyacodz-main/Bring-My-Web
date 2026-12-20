@@ -9,7 +9,14 @@ const bind = path => ({"data-av-path":path,"data-bmw-id":"bio-"+path.replace(/[^
 const safeHref = value => {
   if(typeof value!=="string")return "";
   if(/^#sec_[a-z0-9_-]+$/i.test(value))return value;
-  try{const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password?u.href:"";}catch{return "";}
+  try {
+    const u = new URL(value);
+    if (u.username || u.password) return "";
+    if (u.protocol === "https:") return u.href;
+    if (u.protocol === "mailto:" && /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(u.pathname)) return u.href;
+    if (u.protocol === "tel:" && /^\\+?[0-9().\\-\\s]{5,24}$/.test(u.pathname)) return u.href;
+  } catch {}
+  return "";
 };
 function Link({href,children,...props}){return href?<CustomerPreviewLink href={href} {...props}>{children}</CustomerPreviewLink>:<span {...props}>{children}</span>;}
 function Photo({id,alt,path,urls,profile=false}){const src=urls[id];return <div className={"bio-photo"+(profile?" bio-avatar":"")} {...bind(path)}>{src?<img key={src} src={src} onError={event=>recoverSampleImage(event,id)} data-sample-fallback={sampleImageFallback(id)} referrerPolicy="no-referrer" alt={alt||""} loading={profile?"eager":"lazy"} decoding="async"/>:<span>{profile?"Your logo":"Add photo"}</span>}</div>;}
