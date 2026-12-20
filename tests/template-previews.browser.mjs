@@ -274,6 +274,12 @@ export async function runTemplatePreviewBrowserTests() {
         await easyNav.getByRole("button", { name: /Products/ }).click();
         assert.equal(await page.locator(".bmw-editor-inspector h2").textContent(), "Products",
           "BioStudio product workflow must open its package-owned product section");
+        const servicesRow = page.locator(".bmw-editor-section-list li").filter({ hasText: /^Services/ });
+        await servicesRow.getByRole("button").first().click();
+        assert.equal(await easyNav.getByRole("button", { name: /^Services/ }).evaluate((button) => button.classList.contains("active")), true,
+          "Selecting a section from the sidebar must synchronize the highlighted guided editing area");
+        assert.equal(await page.locator(".bmw-editor-inspector h2").textContent(), "Services",
+          "Sidebar section selection must continue to open the selected section inspector");
       } else {
         for (const [group, section] of [
           ["Student confidence", "Trust bar"],
