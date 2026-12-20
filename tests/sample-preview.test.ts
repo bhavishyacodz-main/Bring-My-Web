@@ -40,7 +40,7 @@ describe("sample preview image fallbacks", () => {
 
     const courses = skillPreview.document.sections.find((section: SiteDocument["sections"][number]) => section.type === "services")!;
     expect(courses.props.items.every((item: { assetId: string }) => item.assetId === "__bmw_sample_study")).toBe(true);
-    expect(skill.defaultDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "services")!.props.items.every((item) => item.assetId === "")).toBe(true);
+    expect((skill.defaultDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "services")!.props.items as Array<{ assetId: string }>).every((item) => item.assetId === "")).toBe(true);
     expect(skillPreview.document.metadata.templateFamily).toBe("skillbridge-education");
 
     const catalogue = buildCatalogueSamplePreview("tpl_skillbridge_education_v1", skill.defaultDocument, {}, true);
