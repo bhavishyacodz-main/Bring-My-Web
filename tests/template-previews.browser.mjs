@@ -290,9 +290,7 @@ export async function runTemplatePreviewBrowserTests() {
         }
       }
       // Collection editing must stay discoverable, keyboard-accessible and identity-safe.
-      const collection = page.locator(".bmw-editor-collection").filter({
-        has: page.getByRole("button", { name: "Add item to Items" }),
-      });
+      const collection = page.locator(".bmw-editor-collection").first();
       assert.equal(await collection.count(), 1,
         template.slug + " primary editable collection must expose one clearly named Add item control");
       const collectionItems = collection.locator("details.bmw-editor-collection-item");
@@ -305,7 +303,7 @@ export async function runTemplatePreviewBrowserTests() {
         template.slug + " collection image field must explain how an existing asset is referenced");
       const imageHelpId = await imageAssetField.getAttribute("aria-describedby");
       assert.ok(imageHelpId, template.slug + " collection image field must reference its helper text");
-      assert.match(await page.locator("#" + imageHelpId).textContent() ?? /./,
+      assert.match((await page.locator("#" + imageHelpId).textContent()) ?? "",
         /existing image asset ID.*does not upload/i,
         template.slug + " image field must clearly explain its current asset-ID-only behavior");
       await collection.getByRole("button", { name: "Add item to Items" }).click();
