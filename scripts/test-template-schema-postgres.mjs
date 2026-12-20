@@ -339,17 +339,27 @@ try {
       }
       checks += 1;
 
+      // UUID text is case-insensitive; direct RPC behavior must match the
+      // application validator and PostgreSQL's native uuid comparison.
+      const uppercaseAssetDocument = clone(template.document);
+      setPath(uppercaseAssetDocument, assetPath, sameSiteAssetId.toUpperCase());
+      const uppercaseAssetSave = await saveDirect(assetSiteId, uppercaseAssetDocument, 1);
+      if (uppercaseAssetSave.rows.length !== 1 || Number(uppercaseAssetSave.rows[0].revision) !== 2) {
+        throw new Error("Direct draft RPC rejected a valid uppercase UUID asset reference");
+      }
+      checks += 1;
+
       const crossSiteDocument = clone(template.document);
       setPath(crossSiteDocument, assetPath, crossSiteAssetId);
       await expectRejected("direct draft RPC cross-site asset reference", () =>
-        saveDirect(assetSiteId, crossSiteDocument, 1));
-      if (await revisionOf(assetSiteId) !== 1) throw new Error("Rejected cross-site asset reference changed the saved revision");
+        saveDirect(assetSiteId, crossSiteDocument, 2));
+      if (await revisionOf(assetSiteId) !== 2) throw new Error("Rejected cross-site asset reference changed the saved revision");
 
       const wrongOwnerDocument = clone(template.document);
       setPath(wrongOwnerDocument, assetPath, wrongOwnerAssetId);
       await expectRejected("direct draft RPC wrong-owner asset reference", () =>
-        saveDirect(assetSiteId, wrongOwnerDocument, 1));
-      if (await revisionOf(assetSiteId) !== 1) throw new Error("Rejected wrong-owner asset reference changed the saved revision");
+        saveDirect(assetSiteId, wrongOwnerDocument, 2));
+      if (await revisionOf(assetSiteId) !== 2) throw new Error("Rejected wrong-owner asset reference changed the saved revision");
     }
 
     // Stale revisions must not overwrite a newer saved document.
