@@ -395,7 +395,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
             </div>
                       </div>
           <div className="bmw-editor-canvas-scroll">
-            <div className={"bmw-editor-canvas bmw-editor-canvas--" + viewport} data-selected-section={selectedSection?.id ?? ""} style={{ width: viewportWidth }} onClick={selectFromCanvas}>
+            <div className={"bmw-editor-canvas bmw-editor-canvas--" + viewport} data-selected-section={selectedSection?.id ?? ""} style={{ width: viewportWidth }} tabIndex={0} role="region" aria-label="Visual editor canvas" onClick={selectFromCanvas}>
               <style>{selectedOutline}</style>
               <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
             </div>
