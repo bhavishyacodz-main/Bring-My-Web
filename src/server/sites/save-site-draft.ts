@@ -86,6 +86,13 @@ export async function saveSiteDraft(input: {
     p_content_schema_version: template.manifest.documentSchemaVersion,
   });
 
+  if (saveError?.code === "23514") {
+    return {
+      ok: false,
+      reason: "invalid",
+      message: "The draft is no longer valid for this website. Reload and check its image references.",
+    };
+  }
   if (saveError) throw new Error("The draft could not be saved. Please try again.");
   const saved = Array.isArray(data) ? data[0] : null;
   if (!saved) {
