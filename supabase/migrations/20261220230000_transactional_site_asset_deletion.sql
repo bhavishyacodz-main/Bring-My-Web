@@ -40,7 +40,9 @@ AS $$
       ELSE '{}'::jsonb
     END
   ) AS property(key, value)
-  WHERE property.key ~* 'assetid
+  WHERE property.key ~* 'assetid$'
+    AND pg_catalog.jsonb_typeof(property.value) = 'string';
+$$;
 REVOKE ALL ON FUNCTION public.jsonb_referenced_asset_ids(jsonb)
   FROM PUBLIC, anon, authenticated;
 
