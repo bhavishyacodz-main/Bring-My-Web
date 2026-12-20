@@ -107,8 +107,11 @@ BEGIN
     WHERE field.key ~* 'assetId$'
       AND (
         pg_catalog.jsonb_typeof(field.value) IS DISTINCT FROM 'string'
-        OR (pg_catalog.btrim(field.value #>> '{}') <> ''
-          AND pg_catalog.btrim(field.value #>> '{}') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}
+        OR (
+          pg_catalog.btrim(field.value #>> '{}') <> ''
+          AND pg_catalog.btrim(field.value #>> '{}') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+        )
+      )
   ) THEN
     RAISE EXCEPTION 'Publication snapshot contains an invalid media reference'
       USING ERRCODE = '22023';
