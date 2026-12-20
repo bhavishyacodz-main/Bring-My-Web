@@ -267,6 +267,35 @@ describe("trusted template package registry", () => {
     expect(validateTemplateDocument(document, zeroEnumTemplate).valid).toBe(true);
   });
 
+  it("rejects template schemas that exceed depth or node budgets before recursive validation", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    let deeplyNestedSchema: unknown = { type: "string" };
+    for (let index = 0; index < 65; index += 1) {
+      deeplyNestedSchema = { properties: { child: deeplyNestedSchema } };
+    }
+    const deepTemplate = {
+      ...template,
+      schema: {
+        ...template.schema,
+        sections: template.schema.sections.map((section, index) => index === 0
+          ? { ...section, propsSchema: deeplyNestedSchema as never }
+          : section),
+      },
+    };
+    expect(validateTemplateDocument(cloneTemplateDefaultDocument(template), deepTemplate).valid).toBe(false);
+
+    const oversizedTemplate = {
+      ...template,
+      schema: {
+        ...template.schema,
+        sections: template.schema.sections.map((section, index) => index === 0
+          ? { ...section, propsSchema: { enum: Array(50_000).fill(null) } }
+          : section),
+      },
+    };
+    expect(validateTemplateDocument(cloneTemplateDefaultDocument(template), oversizedTemplate).valid).toBe(false);
+  });
+
   it("rejects documents with excessive nesting", () => {
     const template = getTemplatePackage("bio-studio")!;
     const deeplyNested = cloneTemplateDefaultDocument(template);
