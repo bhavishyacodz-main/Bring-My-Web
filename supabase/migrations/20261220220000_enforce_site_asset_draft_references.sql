@@ -62,36 +62,18 @@ BEGIN
   -- Match the application asset-reference contract across the entire bounded
   -- JSON document. An asset may only be reused by the exact site and owner
   -- that owns its private Storage object, even through a direct RPC call.
-  WITH RECURSIVE nodes(value, node_key, depth) AS (
-    SELECT p_draft_content, NULL::text, 0
-    UNION ALL
-    SELECT child.value, child.node_key, nodes.depth + 1
-    FROM nodes
-    CROSS JOIN LATERAL (
-      SELECT NULL::text AS node_key, array_item.value
-      FROM pg_catalog.jsonb_array_elements(
-        CASE WHEN pg_catalog.jsonb_typeof(nodes.value) = 'array'
-          THEN nodes.value ELSE '[]'::jsonb END
-      ) AS array_item(value)
-      UNION ALL
-      SELECT object_item.key AS node_key, object_item.value
-      FROM pg_catalog.jsonb_each(
-        CASE WHEN pg_catalog.jsonb_typeof(nodes.value) = 'object'
-          THEN nodes.value ELSE '{}'::jsonb END
-      ) AS object_item(key, value)
-    ) AS child
-    WHERE nodes.depth < 64
-  )
+  -- JSONPath recursive descent visits assetId fields at every nesting
+  -- level, including array elements, without a recursive CTE that some
+  -- PostgreSQL-compatible engines reject when its reference is nested.
   SELECT EXISTS (
     SELECT 1
-    FROM nodes
-    WHERE node_key ~* 'assetId$'
-      AND pg_catalog.jsonb_typeof(value) = 'string'
-      AND pg_catalog.btrim(value #>> '{}') <> ''
+    FROM pg_catalog.jsonb_path_query(p_draft_content, '$.**.assetId') AS asset_reference(value)
+    WHERE pg_catalog.jsonb_typeof(asset_reference.value) = 'string'
+      AND pg_catalog.btrim(asset_reference.value #>> '{}') <> ''
       AND NOT EXISTS (
         SELECT 1
         FROM public.site_assets AS asset
-        WHERE asset.id::text = pg_catalog.btrim(value #>> '{}')
+        WHERE asset.id::text = pg_catalog.btrim(asset_reference.value #>> '{}')
           AND asset.site_id = p_site_id
           AND asset.owner_id = v_user_id
       )
