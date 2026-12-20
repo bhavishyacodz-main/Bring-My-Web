@@ -198,11 +198,34 @@ export function validateTemplateDocument(document: unknown, template: TemplatePa
   }
   if (!Array.isArray(document.sections)) return { valid: false, issues };
 
-  for (const definition of template.schema.sections) {
-    validateSchemaContract(definition.propsSchema, "$.schema.sections." + definition.type, issues);
+  const rawSchemaSections: unknown = template.schema.sections;
+  if (!Array.isArray(rawSchemaSections)) {
+    issues.push({ path: "$.schema.sections", message: "Template schema sections must be an array" });
+    return { valid: false, issues };
   }
+  const schemaSections: TemplateSectionSchema[] = [];
+  rawSchemaSections.forEach((rawDefinition, index) => {
+    const path = "$.schema.sections[" + index + "]";
+    if (!isRecord(rawDefinition)) {
+      issues.push({ path, message: "Template section definition must be an object" });
+      return;
+    }
+    if (typeof rawDefinition.type !== "string" || rawDefinition.type.length === 0) {
+      issues.push({ path: path + ".type", message: "Template section type must be a non-empty string" });
+    }
+    if (rawDefinition.required !== undefined && typeof rawDefinition.required !== "boolean") {
+      issues.push({ path: path + ".required", message: "Template section required flag must be boolean" });
+    }
+    if (rawDefinition.singleton !== undefined && typeof rawDefinition.singleton !== "boolean") {
+      issues.push({ path: path + ".singleton", message: "Template section singleton flag must be boolean" });
+    }
+    validateSchemaContract(rawDefinition.propsSchema, path + ".propsSchema", issues);
+    if (typeof rawDefinition.type === "string" && rawDefinition.type.length > 0) {
+      schemaSections.push(rawDefinition as unknown as TemplateSectionSchema);
+    }
+  });
 
-  const definitions = new Map(template.schema.sections.map((section) => [section.type, section]));
+  const definitions = new Map(schemaSections.map((section) => [section.type, section]));
   const counts = new Map<string, number>();
   const ids = new Set<string>();
 
@@ -231,7 +254,7 @@ export function validateTemplateDocument(document: unknown, template: TemplatePa
     validateValue(props, definition.propsSchema, `${path}.props`, issues);
   });
 
-  for (const definition of template.schema.sections) {
+  for (const definition of schemaSections) {
     const count = counts.get(definition.type) ?? 0;
     if (definition.required && count === 0) issues.push({ path: "$.sections", message: `Required section "${definition.type}" is missing` });
     if (definition.singleton && count > 1) issues.push({ path: "$.sections", message: `Section "${definition.type}" may appear only once` });
