@@ -276,6 +276,9 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
         template.slug + " must provide multiple intentional image placements");
       assert.ok(starterComposition.imageLedItems >= (template.slug === "bio-studio" ? 2 : 3),
         template.slug + " must render images in its primary product/course cards");
+      const desktopCanvasWidth = await canvas.evaluate((node) => node.getBoundingClientRect().width);
+      assert.ok(desktopCanvasWidth >= 1200,
+        template.slug + " desktop preview must render on a full-width 1200px canvas");
       const desktopHeroColumns = await canvas.locator(template.root).evaluate((root) => {
         const hero = root.querySelector('[data-section-type="hero"]');
         if (!hero) return 0;
