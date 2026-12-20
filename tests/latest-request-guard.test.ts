@@ -18,4 +18,17 @@ describe("latest request guard", () => {
     const reopened = guard.begin();
     expect(guard.isCurrent(reopened)).toBe(true);
   });
+
+  it("ignores a completed upload after the picker has been closed", () => {
+    const uploads = createLatestRequestGuard();
+    const pendingUpload = uploads.begin();
+
+    // Closing the dialog invalidates the in-flight upload's UI completion.
+    uploads.invalidate();
+
+    expect(uploads.isCurrent(pendingUpload)).toBe(false);
+    const nextUpload = uploads.begin();
+    expect(uploads.isCurrent(pendingUpload)).toBe(false);
+    expect(uploads.isCurrent(nextUpload)).toBe(true);
+  });
 });
