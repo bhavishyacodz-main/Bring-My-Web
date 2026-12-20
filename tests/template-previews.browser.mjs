@@ -197,6 +197,23 @@ export async function runTemplatePreviewBrowserTests() {
       const unlabeledImages = await canvas.locator(template.root + " img").evaluateAll((images) =>
         images.filter((image) => !image.hasAttribute("alt")).length);
       assert.equal(unlabeledImages, 0, template.slug + " rendered an image without an alt attribute");
+      const contentImageNames = await canvas.locator(template.root).evaluate((root) => {
+        const selector = root.matches(".bio-studio")
+          ? '[data-section-type="products"] .bio-card'
+          : '[data-section-type="services"] .dimw-service-card';
+        return [...root.querySelectorAll(selector)].map((card) => ({
+          title: card.querySelector("h3")?.textContent?.trim() ?? "",
+          accessibleName: card.querySelector("img")?.getAttribute("alt")?.trim()
+            || card.querySelector('[role="img"]')?.getAttribute("aria-label")?.trim()
+            || "",
+        }));
+      });
+      assert.ok(contentImageNames.length >= (template.slug === "bio-studio" ? 2 : 3),
+        template.slug + " is missing primary content image slots");
+      for (const item of contentImageNames) {
+        assert.ok(item.title.length > 0 && item.accessibleName.includes(item.title),
+          template.slug + " image accessibility text must identify its associated content");
+      }
       assert.equal(await page.getByRole("button", { name: "Preview only" }).count(), 1,
         "Preview must be explicitly marked as non-persistent");
       assert.equal(await page.getByRole("button", { name: "Save draft" }).count(), 0,
