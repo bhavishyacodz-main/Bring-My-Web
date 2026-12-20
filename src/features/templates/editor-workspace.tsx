@@ -464,12 +464,20 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
                       const value = record[fieldKey];
                       const id = "bmw-collection-" + collectionKey + "-" + itemId + "-" + fieldKey;
                       if (!isEditablePrimitive(value)) return null;
+                      if (/assetId$/i.test(fieldKey)) {
+                        return <MediaPicker key={fieldKey} siteId={siteId} label={labelFor(title) + " image"} assetId={String(value)} altText={String(record.altText ?? "")}
+                          onChange={(assetId, altText) => {
+                            const sectionIndex = document.sections.findIndex((section) => section.id === selectedSection.id);
+                            const base = "sections." + sectionIndex + ".props." + collectionKey + ".@" + itemId + ".";
+                            const next = writePath(writePath(document, base + fieldKey, assetId), base + "altText", altText);
+                            commit(next, assetId ? "Image selected for this item" : "Image removed from this item");
+                          }} />;
+                      }
                       return <label className="bmw-editor-field" key={fieldKey} htmlFor={id}>
                         <span>{labelFor(fieldKey)}</span>
                         {fieldSchema.type === "boolean" ? <input id={id} type="checkbox" checked={Boolean(value)} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, event.target.checked)} /> :
                           typeof value === "string" && (value.length > 120 || /description|body|quote|answer|caption/i.test(fieldKey)) ? <textarea id={id} rows={3} value={value} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, event.target.value)} /> :
-                          <input id={id} type={fieldSchema.type === "number" || fieldSchema.type === "integer" ? "number" : "text"} value={String(value)} autoComplete={/assetId$/i.test(fieldKey) ? "off" : undefined} placeholder={/assetId$/i.test(fieldKey) ? "Paste image asset ID" : undefined} aria-describedby={/assetId$/i.test(fieldKey) ? id + "-help" : undefined} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, fieldSchema.type === "number" || fieldSchema.type === "integer" ? Number(event.target.value) : event.target.value)} />}
-                        {/assetId$/i.test(fieldKey) ? <small className="bmw-editor-field-help" id={id + "-help"}>Use an existing image asset ID. This field does not upload a file.</small> : null}
+                          <input id={id} type={fieldSchema.type === "number" || fieldSchema.type === "integer" ? "number" : "text"} value={String(value)} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, fieldSchema.type === "number" || fieldSchema.type === "integer" ? Number(event.target.value) : event.target.value)} />}
                       </label>;
                     })}
                   </details>;
