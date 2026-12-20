@@ -102,7 +102,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     const status = reason === "invalid-size" ? 413 : reason === "invalid-image" ? 415 :
       reason === "metadata-create-failed" ? 500 : 502;
     const message = reason === "upload-failed-cleanup-pending"
-      ? "The upload failed and cleanup needs attention. Retry after checking the media library."
+      ? "The upload failed and cleanup remains pending. Retry deletion using the returned assetId."
       : reason === "upload-failed" ? "The image upload failed; its pending metadata was cleaned up."
       : reason === "invalid-image" ? "The file contents do not match a supported image format."
       : "The image could not be uploaded.";
