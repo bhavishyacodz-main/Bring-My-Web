@@ -518,6 +518,8 @@ export async function runTemplatePreviewBrowserTests() {
       assert.equal(await page.locator(".customer-template-create").count(), 1,
         "Published preview must expose the explicit create-from-template flow for " + template.slug);
     }
+    const unknownCustomerPreview = await page.goto(appUrl + "/templates/not-a-template", { waitUntil: "networkidle" });
+    assert.equal(unknownCustomerPreview?.status(), 404, "Unknown customer template slug must fail closed");
     const filteredCatalogue = await page.goto(appUrl + "/templates?q=coaching&category=education", { waitUntil: "networkidle" });
     assert.equal(filteredCatalogue?.status(), 200, "Catalogue filters must remain read-only and available");
     assert.equal(await page.locator(".customer-template-card").count(), 1,
