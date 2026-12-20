@@ -512,11 +512,14 @@ export async function runTemplatePreviewBrowserTests() {
       assert.equal(await page.locator('a[href="/templates/' + template.slug + '"]').count(), 1,
         "Customer catalogue must link to the published preview for " + template.slug);
     }
-    const bioPreview = await page.goto(appUrl + "/templates/bio-studio", { waitUntil: "networkidle" });
-    assert.equal(bioPreview?.status(), 200, "Published BioStudio preview must be reachable");
-    assert.match(await page.locator("h1").first().textContent() ?? "", /BioStudio/);
-    assert.equal(await page.locator(".customer-template-create").count(), 1,
-      "Published preview must expose the explicit create-from-template flow");
+    for (const template of packages) {
+      const preview = await page.goto(appUrl + "/templates/" + template.slug, { waitUntil: "networkidle" });
+      assert.equal(preview?.status(), 200, "Published " + template.slug + " preview must be reachable");
+      assert.ok((await page.locator("h1").first().textContent() ?? "").includes(template.heading),
+        "Published preview must render the approved heading for " + template.slug);
+      assert.equal(await page.locator(".customer-template-create").count(), 1,
+        "Published preview must expose the explicit create-from-template flow for " + template.slug);
+    }
     const filteredCatalogue = await page.goto(appUrl + "/templates?q=coaching&category=education", { waitUntil: "networkidle" });
     assert.equal(filteredCatalogue?.status(), 200, "Catalogue filters must remain read-only and available");
     assert.equal(await page.locator(".customer-template-card").count(), 1,
