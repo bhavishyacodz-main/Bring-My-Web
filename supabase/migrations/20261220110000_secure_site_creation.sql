@@ -44,7 +44,7 @@ BEGIN
   END IF;
 
   RETURN QUERY
-    INSERT INTO public.sites (
+    INSERT INTO public.sites AS created_site (
       user_id, name, slug, template_id, template_version,
       content_schema_version, draft_content, revision, status
     )
@@ -52,8 +52,9 @@ BEGIN
       v_user_id, pg_catalog.btrim(p_name), p_slug, p_template_id, p_template_version,
       p_content_schema_version, p_draft_content, 0, 'draft'
     )
-    RETURNING id, name, slug, template_id, template_version,
-      content_schema_version, revision, updated_at;
+    RETURNING created_site.id, created_site.name, created_site.slug,
+      created_site.template_id, created_site.template_version,
+      created_site.content_schema_version, created_site.revision, created_site.updated_at;
 END;
 $$;
 
