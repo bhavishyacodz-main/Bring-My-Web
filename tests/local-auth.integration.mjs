@@ -12,10 +12,26 @@ const serviceRoleKey = process.env.LOCAL_SUPABASE_SERVICE_ROLE_KEY;
 const appUrl = process.env.APP_URL ?? "http://localhost:3000";
 const mailpitUrl = process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
 const bioStudioDocument = JSON.parse(readFileSync(new URL("../src/features/templates/packages/bio-studio/v1/default-document.json", import.meta.url), "utf8"));
-assert.ok(supabaseUrl?.startsWith("http://127.0.0.1:"), "Auth tests must target loopback Supabase only");
+
+function assertLoopbackHttpUrl(value, label, allowedHostnames = ["localhost", "127.0.0.1", "[::1]"]) {
+  let url;
+  try { url = new URL(value); } catch { throw new Error(label + " must be a valid local HTTP URL"); }
+  assert.equal(url.protocol, "http:", label + " must use local HTTP");
+  assert.ok(allowedHostnames.includes(url.hostname), label + " must resolve only to localhost or a loopback IP");
+  assert.equal(url.username, "", label + " must not contain credentials");
+  assert.equal(url.password, "", label + " must not contain credentials");
+  assert.equal(url.pathname, "/", label + " must not contain a path");
+  assert.equal(url.search, "", label + " must not contain query parameters");
+  assert.equal(url.hash, "", label + " must not contain a fragment");
+  return url;
+}
+
+assert.ok(supabaseUrl, "NEXT_PUBLIC_SUPABASE_URL is required");
+assertLoopbackHttpUrl(supabaseUrl, "Supabase URL");
+assertLoopbackHttpUrl(appUrl, "APP_URL");
+assertLoopbackHttpUrl(mailpitUrl, "MAILPIT_URL");
 assert.ok(publishableKey?.startsWith("sb_publishable_"), "Expected local publishable key");
 assert.ok(serviceRoleKey, "Expected ephemeral local Supabase service role key for ownership integration tests");
-assert.equal(new URL(appUrl).hostname, "localhost", "App origin must remain local");
 
 const cookieJar = new Map();
 const cookieAdapter = {
