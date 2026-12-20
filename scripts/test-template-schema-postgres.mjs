@@ -133,8 +133,8 @@ try {
 
   for (const template of packages) {
     const validationSchema = {
-      sections: template.schema.sections,
-      registration: template.schema.registration,
+      sections: template.schema.sections.map(({ type, required, singleton, propsSchema }) => ({ type, required, singleton, propsSchema })),
+      registration: { maxFields: template.schema.registration?.maxFields ?? 8 },
     };
     await database.query(
       "INSERT INTO public.site_template_schema_registry (template_id, template_version, content_schema_version, validation_schema) VALUES ($1, $2, $3, $4::jsonb)",
@@ -234,7 +234,7 @@ try {
     database.exec("DELETE FROM public.site_template_schema_registry WHERE template_id = 'tpl_biostudio_v1'")
   );
 
-  const invalidPublish = await expectRejected("publishing without a valid schema-backed starter", async () => {
+  await expectRejected("publishing without a valid schema-backed starter", async () => {
     await database.query(
       "INSERT INTO public.site_template_registry (template_id, template_version, content_schema_version, publication_status, default_document) VALUES ('invalid_template', '1.0.0', 1, 'published', '{}'::jsonb)"
     );
