@@ -1,7 +1,47 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+
+type Theme = "light" | "dark";
+
+const THEME_CHANGE_EVENT = "bmw-theme-change";
+let currentTheme: Theme | null = null;
+
+function getThemeSnapshot(): Theme {
+  try {
+    const saved = window.localStorage.getItem("bmw-theme");
+    if (saved === "dark" || saved === "light") return saved;
+  } catch {
+    // Fall back to the in-memory or system preference when storage is unavailable.
+  }
+  return currentTheme ?? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+}
+
+function getServerThemeSnapshot(): Theme {
+  return "light";
+}
+
+function subscribeToThemeChanges(onChange: () => void): () => void {
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  const handleMediaChange = () => {
+    try {
+      const saved = window.localStorage.getItem("bmw-theme");
+      if (saved !== "dark" && saved !== "light") currentTheme = null;
+    } catch {
+      currentTheme = null;
+    }
+    onChange();
+  };
+  window.addEventListener(THEME_CHANGE_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  media.addEventListener("change", handleMediaChange);
+  return () => {
+    window.removeEventListener(THEME_CHANGE_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+    media.removeEventListener("change", handleMediaChange);
+  };
+}
 
 type ScenarioKey = "coaching" | "studio" | "clinic";
 type Enquiry = { id: number; name: string; phone: string; message: string; unread: boolean; time: string };
@@ -21,7 +61,7 @@ function Brand() {
 }
 
 export function LandingPage() {
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const theme = useSyncExternalStore(subscribeToThemeChanges, getThemeSnapshot, getServerThemeSnapshot);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scenario, setScenario] = useState<ScenarioKey>("coaching");
   const [name, setName] = useState(scenarios.coaching.name);
@@ -31,20 +71,19 @@ export function LandingPage() {
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("bmw-theme");
-    const preferred = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    const next = saved === "dark" || saved === "light" ? saved : preferred;
-    setTheme(next);
-    document.documentElement.dataset.theme = next;
-    window.dispatchEvent(new Event("bmw-theme-change"));
-  }, []);
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   function changeTheme() {
     const next = theme === "light" ? "dark" : "light";
-    setTheme(next);
+    currentTheme = next;
+    try {
+      window.localStorage.setItem("bmw-theme", next);
+    } catch {
+      // The current tab still keeps the selected theme when storage is unavailable.
+    }
     document.documentElement.dataset.theme = next;
-    window.localStorage.setItem("bmw-theme", next);
-    window.dispatchEvent(new Event("bmw-theme-change"));
+    window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
   }
 
   const currentScenario = scenarios[scenario];
@@ -125,7 +164,7 @@ export function LandingPage() {
       </section>
 
       <section className="lp-why" id="why-us"><div className="lp-section-heading"><p className="lp-eyebrow">WHY BRINGMYWEB?</p><h2>More than just a website.</h2><p>A clear website-building experience with tools to manage your work.</p></div>
-        <div className="lp-feature-grid"><article className="lp-feature lp-feature-wide"><div><span className="lp-feature-icon">✉</span><h3>Know who is interested.</h3><p>Keep customer enquiries organized in one workspace, ready for follow-up. Connect your published website's enquiry workflow instead of relying on scattered messages.</p></div><div className="lp-lead-preview"><div><b>AM</b><span><strong>Arjun Mehta</strong><small>Course enquiry · Sample</small></span><i>New</i></div><div><b>PS</b><span><strong>Priya Sharma</strong><small>Pricing request · Sample</small></span><i>Read</i></div></div></article>
+        <div className="lp-feature-grid"><article className="lp-feature lp-feature-wide"><div><span className="lp-feature-icon">✉</span><h3>Know who is interested.</h3><p>Keep customer enquiries organized in one workspace, ready for follow-up. Connect your published website&apos;s enquiry workflow instead of relying on scattered messages.</p></div><div className="lp-lead-preview"><div><b>AM</b><span><strong>Arjun Mehta</strong><small>Course enquiry · Sample</small></span><i>New</i></div><div><b>PS</b><span><strong>Priya Sharma</strong><small>Pricing request · Sample</small></span><i>Read</i></div></div></article>
           <article className="lp-feature"><span className="lp-feature-icon">₹</span><h3>Create first. Pay later.</h3><p>Build, customize, and preview your site before you decide to publish it.</p><div className="lp-price-pills"><b>Free to build</b><span>→</span><b>Publish when ready</b></div></article>
           <article className="lp-feature" id="easy-editing"><span className="lp-feature-icon">✎</span><h3>Edit it yourself.</h3><p>Update text, images, and details in the visual editor—without needing to code.</p><div className="lp-editor-mock"><span>B　I　 Heading</span><strong>Weekend Batch — Starts ₹2,499</strong></div></article>
         </div>
