@@ -534,9 +534,9 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
         template.slug + " collection text controls must enforce the schema maximum length in the UI");
       await addedTitle.fill("Editor regression item");
       await addedItem.getByRole("button", { name: "Move Editor regression item up" }).click();
-      assert.match(await collectionItems.first().locator("summary").textContent() ?? "",
+      assert.match(await collectionItems.nth(initialCollectionCount - 1).locator("summary").textContent() ?? "",
         /Editor regression item/,
-        template.slug + " collection Move up must reorder the selected item");
+        template.slug + " collection Move up must move the selected item up by one position");
       await collection.getByRole("button", { name: "Remove Editor regression item" }).click();
       assert.equal(await collectionItems.count(), initialCollectionCount,
         template.slug + " collection Remove must delete only the selected item");
