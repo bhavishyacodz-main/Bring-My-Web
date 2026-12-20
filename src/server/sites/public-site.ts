@@ -36,15 +36,16 @@ function firstRow(data: unknown): Record<string, unknown> | null {
 export async function getPublicSitePublication(siteId: string): Promise<PublicSitePublication | null> {
   if (!UUID_PATTERN.test(siteId)) return null;
 
+  const canonicalSiteId = siteId.toLowerCase();
   const supabase = createPublicSupabaseClient();
-  const { data, error } = await supabase.rpc("get_public_site_snapshot", { p_site_id: siteId });
+  const { data, error } = await supabase.rpc("get_public_site_snapshot", { p_site_id: canonicalSiteId });
   if (error) throw new Error("The published website could not be loaded.");
   const row = firstRow(data);
   if (!row) return null;
 
   const publicationVersion = Number(row.publication_version);
   const contentSchemaVersion = Number(row.content_schema_version);
-  if (row.site_id !== siteId ||
+  if (typeof row.site_id !== "string" || row.site_id.toLowerCase() !== canonicalSiteId ||
       typeof row.slug !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.slug) ||
       typeof row.name !== "string" || !row.name.trim() ||
       !Number.isSafeInteger(publicationVersion) || publicationVersion < 1 ||
@@ -55,7 +56,7 @@ export async function getPublicSitePublication(siteId: string): Promise<PublicSi
   }
 
   const template = getTemplatePackage(row.template_id);
-  if (!template || template.manifest.version !== row.template_version ||
+  if (!template || template.manifest.publicationStatus !== "published" || template.manifest.version !== row.template_version ||
       template.manifest.documentSchemaVersion !== contentSchemaVersion) return null;
 
   const validation = validateTemplateDocument(row.snapshot, template);
@@ -74,7 +75,7 @@ export async function getPublicSitePublication(siteId: string): Promise<PublicSi
       storedAssetIds.some((id, index) => id !== snapshotAssetIds[index])) return null;
 
   return {
-    siteId,
+    siteId: canonicalSiteId,
     slug: row.slug,
     name: row.name,
     publicationVersion,
@@ -88,15 +89,17 @@ export async function getPublicSitePublication(siteId: string): Promise<PublicSi
 
 export async function getPublicSiteAsset(siteId: string, assetId: string): Promise<PublicSiteAsset | null> {
   if (!UUID_PATTERN.test(siteId) || !UUID_PATTERN.test(assetId)) return null;
+  const canonicalSiteId = siteId.toLowerCase();
+  const canonicalAssetId = assetId.toLowerCase();
   const supabase = createPublicSupabaseClient();
   const { data, error } = await supabase.rpc("get_public_site_asset", {
-    p_site_id: siteId,
-    p_asset_id: assetId,
+    p_site_id: canonicalSiteId,
+    p_asset_id: canonicalAssetId,
   });
   if (error) throw new Error("The published image could not be loaded.");
   const row = firstRow(data);
   if (!row || typeof row.object_path !== "string" ||
-      !row.object_path.startsWith(siteId + "/" + assetId + "/") ||
+      !row.object_path.startsWith(canonicalSiteId + "/" + canonicalAssetId + "/") ||
       typeof row.mime_type !== "string" ||
       !["image/jpeg", "image/png", "image/webp", "image/avif"].includes(row.mime_type) ||
       typeof row.alt_text !== "string") return null;
