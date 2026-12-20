@@ -155,12 +155,12 @@
     },
     {
       "name": "backslash",
-      "value": "https://example.com\\\\\\\\@evil.test",
+      "value": "https://example.com\\@evil.test",
       "valid": false
     },
     {
       "name": "control character",
-      "value": "https://example.com/\\\\n",
+      "value": "https://example.com/\n",
       "valid": false
     },
     {
