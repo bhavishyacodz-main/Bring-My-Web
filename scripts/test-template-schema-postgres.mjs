@@ -109,6 +109,19 @@ async function saveDirect(id, document, revision = 0, schemaVersion = 1) {
   }
 }
 
+async function saveDirectJson(id, jsonText, revision = 0, schemaVersion = 1) {
+  await database.query("SELECT pg_catalog.set_config('request.jwt.claim.sub', $1, false)", [userId]);
+  await database.exec("SET ROLE authenticated");
+  try {
+    return await database.query(
+      "SELECT * FROM public.save_site_draft($1::uuid, $2::bigint, $3::jsonb, $4::integer)",
+      [id, revision, jsonText, schemaVersion]
+    );
+  } finally {
+    await database.exec("RESET ROLE");
+  }
+}
+
 async function revisionOf(id) {
   const result = await database.query("SELECT revision FROM public.sites WHERE id = $1::uuid", [id]);
   return Number(result.rows[0].revision);
@@ -197,6 +210,16 @@ try {
       throw new Error("Direct RPC modified another customer's site for " + template.id);
     }
     checks += 1;
+
+    // JSON.parse in the TypeScript validator uses IEEE-754 binary64.
+    // A huge exponent becomes Infinity and must fail the recursive JSON-value check.
+    const overflowJson = JSON.stringify(template.document).replace(
+      /"metadata":\s*\{/,
+      '"metadata":{"numericOverflow":1e400,'
+    );
+    if (overflowJson === JSON.stringify(template.document)) throw new Error("Could not inject overflow-number fixture");
+    await expectRejected(template.id + ": non-finite JavaScript number", () => saveDirectJson(siteId, overflowJson, 1));
+    if (await revisionOf(siteId) !== 1) throw new Error("Non-finite number changed the saved revision");
 
     const invalidCases = [];
     const extraRoot = clone(template.document);
@@ -313,6 +336,27 @@ try {
       enumParity.rows[0].object_match !== false ||
       enumParity.rows[0].array_match !== false) {
     throw new Error("SQL enum behavior diverges from TypeScript Object.is semantics");
+  }
+  checks += 3;
+
+  // Match JavaScript Number parsing, Number.isInteger and relational bounds.
+  // PostgreSQL numeric exactness alone would disagree at both decimal and
+  // >2^53 integer boundaries.
+  const numberParity = await database.query(`
+    SELECT
+      public.jsonb_matches_template_schema('0.10000000000000001'::jsonb, '{"type":"number","minimum":0.1}'::jsonb) AS rounded_minimum,
+      public.jsonb_matches_template_schema('9007199254740993'::jsonb, '{"type":"integer"}'::jsonb) AS rounded_integer,
+      public.jsonb_matches_template_schema('1e400'::jsonb, '{"type":"number"}'::jsonb) AS overflow_number
+  `);
+  if (numberParity.rows[0].rounded_minimum !== true ||
+      numberParity.rows[0].rounded_integer !== true ||
+      numberParity.rows[0].overflow_number !== false) {
+    throw new Error("PostgreSQL number handling diverges from JavaScript binary64 semantics");
+  }
+  if (Number.isFinite(JSON.parse("1e400")) !== false ||
+      Number("0.10000000000000001") !== Number("0.1") ||
+      Number.isInteger(Number("9007199254740993")) !== true) {
+    throw new Error("JavaScript numeric contract fixtures are invalid");
   }
   checks += 3;
 
