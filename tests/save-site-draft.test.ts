@@ -24,12 +24,12 @@ function configureClient(
     updated_at: updatedAt,
   }],
 ) {
-  const query: any = {
+  const query = {
     select: vi.fn(),
     eq: vi.fn(),
     in: vi.fn(),
     maybeSingle: vi.fn().mockResolvedValue({ data: site, error: null }),
-    then: (resolve: (value: { data: Array<{ id: string }>; error: null }) => unknown) => Promise.resolve({ data: [], error: null }).then(resolve),
+    then: vi.fn((resolve: (value: { data: Array<{ id: string }>; error: null }) => unknown) => Promise.resolve({ data: [], error: null }).then(resolve)),
   };
   query.select.mockReturnValue(query);
   query.eq.mockReturnValue(query);
