@@ -1,3 +1,4 @@
+import * as templateRuntime from "@/features/templates/template-runtime";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -17,6 +18,10 @@ describe("migrated launch template renderers", () => {
     expect(html).toContain('role="img" aria-label="Add photo placeholder for Your first product"');
     expect(html).toContain('data-av-path="props.heroImageAssetId"');
     expect(html).toContain('data-av-path="props.items.@product_01.assetId"');
+  });
+
+  it("keeps the template runtime limited to its active preview-link helper", () => {
+    expect(Object.keys(templateRuntime).sort()).toEqual(["CustomerPreviewLink"]);
   });
 
   it("does not retain the removed SkillBridge hero-note styles", () => {
