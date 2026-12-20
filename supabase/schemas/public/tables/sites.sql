@@ -74,8 +74,8 @@ CREATE POLICY sites_delete_own
   TO authenticated
   USING ((SELECT auth.uid()) = user_id);
 
--- Authenticated clients cannot directly update any site column. Draft content,
--- schema version and revision are changed only by public.save_site_draft().
+-- Authenticated clients cannot directly insert or update site rows. Creation and
+-- draft writes are restricted to their owner-scoped RPCs.
 REVOKE ALL ON public.sites FROM anon, authenticated;
 GRANT SELECT, DELETE ON public.sites TO authenticated;
 GRANT ALL ON public.sites TO service_role;
