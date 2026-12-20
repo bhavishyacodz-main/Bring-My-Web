@@ -394,6 +394,35 @@ try {
   }
   checks += 3;
 
+  // Probe binary64 rounding at the safe-integer boundary, decimal ties,
+  // negative zero, and underflow. PostgreSQL jsonb preserves decimal text,
+  // while JavaScript JSON.parse converts every JSON number to binary64 first.
+  const numericEdgeParity = await database.query(`
+    SELECT
+      public.jsonb_matches_template_schema('9007199254740993'::jsonb, '{"type":"number","minimum":9007199254740992}'::jsonb) AS rounded_minimum_boundary,
+      public.jsonb_matches_template_schema('9007199254740992'::jsonb, '{"type":"number","maximum":9007199254740993}'::jsonb) AS rounded_maximum_boundary,
+      public.jsonb_matches_template_schema('9007199254740994'::jsonb, '{"type":"number","maximum":9007199254740992}'::jsonb) AS beyond_rounded_boundary,
+      public.jsonb_matches_template_schema('0.3'::jsonb, '{"type":"number","minimum":0.30000000000000004}'::jsonb) AS decimal_minimum_reject,
+      public.jsonb_matches_template_schema('0.3'::jsonb, '{"type":"number","maximum":0.29999999999999999}'::jsonb) AS decimal_maximum_rounding,
+      public.jsonb_matches_template_schema('1e-400'::jsonb, '{"type":"number","minimum":0}'::jsonb) AS exponent_underflow,
+      public.jsonb_matches_template_schema('-0'::jsonb, '{"type":"number","minimum":0,"maximum":0}'::jsonb) AS negative_zero_bounds,
+      public.jsonb_matches_template_schema('1e20'::jsonb, '{"type":"integer"}'::jsonb) AS large_finite_integer
+  `);
+  const numericEdges = numericEdgeParity.rows[0];
+  for (const key of ["rounded_minimum_boundary","rounded_maximum_boundary","decimal_maximum_rounding","exponent_underflow","negative_zero_bounds","large_finite_integer"]) {
+    if (numericEdges[key] !== true) throw new Error("JavaScript binary64 acceptance diverged for " + key);
+  }
+  for (const key of ["beyond_rounded_boundary","decimal_minimum_reject"]) {
+    if (numericEdges[key] !== false) throw new Error("JavaScript binary64 rejection diverged for " + key);
+  }
+  if (Number("9007199254740993") !== 9007199254740992 ||
+      Number("0.29999999999999999") !== 0.3 ||
+      Number("1e-400") !== 0 ||
+      Number.isInteger(Number("1e20")) !== true) {
+    throw new Error("JavaScript binary64 edge fixtures are invalid");
+  }
+  checks += 8;
+
   // Integer overflow must be rejected before any binary64 cast is evaluated.
   // Malformed and overflowing schema bounds must return false, never throw or
   // silently accept the document. Valid finite bounds remain supported.
