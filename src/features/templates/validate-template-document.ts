@@ -294,6 +294,10 @@ export function validateTemplateDocument(document: unknown, template: TemplatePa
     }
     checkKeys(rawSection, ["id", "type", "enabled", "props"], path);
     const { id, type, enabled, props } = rawSection;
+    if (!Object.hasOwn(rawSection, "props")) {
+      issues.push({ path: `${path}.props`, message: "Section props are required" });
+      return;
+    }
     if (typeof id !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(id)) issues.push({ path: `${path}.id`, message: "Section ID must use 1–80 letters, numbers, underscores or hyphens" });
     else if (ids.has(id)) issues.push({ path: `${path}.id`, message: "Section IDs must be unique" });
     else ids.add(id);
