@@ -308,6 +308,14 @@ export async function runTemplatePreviewBrowserTests() {
         template.slug + " collection image field must expose the reusable media picker");
       assert.equal(await collectionItems.first().getByLabel("Image alt text").count(), 1,
         template.slug + " image picker must expose editable accessible alt text");
+      const imageAltText = collectionItems.first().getByLabel("Image alt text");
+      const originalImageAltText = await imageAltText.inputValue();
+      await imageAltText.fill("Accessible image description regression");
+      assert.equal(await imageAltText.inputValue(), "Accessible image description regression",
+        template.slug + " image alt text must update through the shared document editor");
+      await page.getByRole("button", { name: "Undo" }).click();
+      assert.equal(await imageAltText.inputValue(), originalImageAltText,
+        template.slug + " image alt text changes must participate in editor undo history");
       await imagePicker.click();
       const mediaDialog = page.getByRole("dialog", { name: /image/i });
       await mediaDialog.waitFor();
