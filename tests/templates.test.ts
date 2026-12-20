@@ -355,6 +355,15 @@ describe("trusted template package registry", () => {
     expect(validateDocumentForTemplate("bio-studio", deeplyNested).issues.some((issue) => /nesting/.test(issue.message))).toBe(true);
   });
 
+  it("rejects wide documents before building an oversized traversal frontier", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const wideDocument = cloneTemplateDefaultDocument(template);
+    wideDocument.metadata.bulkValues = Array(50_000).fill(null);
+    const result = validateDocumentForTemplate("bio-studio", wideDocument);
+    expect(result.valid).toBe(false);
+    expect(result.issues.some((issue) => /node count/.test(issue.message))).toBe(true);
+  });
+
   it("keeps mode readiness honest while preserving the four-mode product contract", () => {
     for (const template of listTemplatePackages()) {
       expect(template.manifest.editorModes).toEqual(["easy", "simple", "advanced", "professional"]);

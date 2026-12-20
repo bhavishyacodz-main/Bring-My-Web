@@ -113,18 +113,37 @@ function validateValue(value: unknown, schema: JsonSchema, path: string, issues:
   }
 }
 
+function appendBoundedChildren(
+  pending: Array<{ value: unknown; depth: number }>,
+  value: unknown,
+  depth: number,
+  visited: number,
+): boolean {
+  if (Array.isArray(value)) {
+    if (value.length === 0) return true;
+    if (depth >= MAX_DOCUMENT_DEPTH ||
+        visited + pending.length + value.length > MAX_DOCUMENT_NODES) return false;
+    for (const child of value) pending.push({ value: child, depth: depth + 1 });
+    return true;
+  }
+  if (isRecord(value)) {
+    const keys = Object.keys(value);
+    if (keys.length === 0) return true;
+    if (depth >= MAX_DOCUMENT_DEPTH ||
+        visited + pending.length + keys.length > MAX_DOCUMENT_NODES) return false;
+    for (const key of keys) pending.push({ value: value[key], depth: depth + 1 });
+  }
+  return true;
+}
+
 function isWithinJsonLimits(value: unknown): boolean {
   const pending: Array<{ value: unknown; depth: number }> = [{ value, depth: 0 }];
   let visited = 0;
   while (pending.length) {
     const current = pending.pop()!;
     visited += 1;
-    if (visited > MAX_DOCUMENT_NODES || current.depth > MAX_DOCUMENT_DEPTH) return false;
-    if (Array.isArray(current.value)) {
-      current.value.forEach((child) => pending.push({ value: child, depth: current.depth + 1 }));
-    } else if (isRecord(current.value)) {
-      Object.values(current.value).forEach((child) => pending.push({ value: child, depth: current.depth + 1 }));
-    }
+    if (visited > MAX_DOCUMENT_NODES || current.depth > MAX_DOCUMENT_DEPTH ||
+        !appendBoundedChildren(pending, current.value, current.depth, visited)) return false;
   }
   return true;
 }
@@ -141,12 +160,8 @@ function isJsonValue(value: unknown): value is JsonValue {
       if (!Number.isFinite(current.value)) return false;
       continue;
     }
-    if (Array.isArray(current.value)) {
-      current.value.forEach((child) => pending.push({ value: child, depth: current.depth + 1 }));
-      continue;
-    }
-    if (!isRecord(current.value)) return false;
-    Object.values(current.value).forEach((child) => pending.push({ value: child, depth: current.depth + 1 }));
+    if (!Array.isArray(current.value) && !isRecord(current.value)) return false;
+    if (!appendBoundedChildren(pending, current.value, current.depth, visited)) return false;
   }
   return true;
 }
@@ -195,6 +210,12 @@ export function validateTemplateDocument(document: unknown, template: TemplatePa
     }] };
   }
   if (!isRecord(document)) return { valid: false, issues: [{ path: "$", message: "Document must be an object" }] };
+  if (!isWithinJsonLimits(document)) {
+    return { valid: false, issues: [{
+      path: "$",
+      message: "Document nesting depth or node count exceeds supported limits",
+    }] };
+  }
 
   // Validate registration policy independently of customer document shape so
   // malformed package contracts cannot hide behind a malformed document.
