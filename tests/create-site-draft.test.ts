@@ -87,6 +87,20 @@ describe("createSiteDraft persistence response contract", () => {
     })).rejects.toThrow("requested identity and registered template version");
   });
 
+  it.each([
+    ["tpl_biostudio_v1", "bio-studio"],
+    ["tpl_skillbridge_education_v1", "skillbridge-education"],
+  ])("allows published launch package %s to reach the authoritative creation RPC", async (templateId, slugName) => {
+    const publishedTemplate = { ...template, manifest: { ...template.manifest, id: templateId, slug: slugName, publicationStatus: "published" } };
+    getTemplatePackageMock.mockReturnValue(publishedTemplate);
+    const rpc = configureClient();
+    await expect(createSiteDraft({ templateId, name: "Example studio" })).resolves.toMatchObject({ ok: true, siteId, name: "Example studio", slug });
+    expect(rpc).toHaveBeenCalledWith("create_site_draft", {
+      p_name: "Example studio", p_slug: slug, p_template_id: templateId,
+      p_expected_template_version: "1.0.0", p_expected_content_schema_version: 1,
+    });
+  });
+
   it("does not call persistence when the template is unpublished", async () => {
     getTemplatePackageMock.mockReturnValue({
       ...template,
