@@ -303,14 +303,17 @@ export async function runTemplatePreviewBrowserTests() {
       assert.equal(await collectionItems.first().evaluate((details) => details.open), true,
         template.slug + " collection items must open with the keyboard");
       const originalFirstItemTitle = (await firstItemSummary.textContent())?.trim() ?? "";
-      const imageAssetField = collectionItems.first().getByPlaceholder("Paste image asset ID");
-      assert.equal(await imageAssetField.count(), 1,
-        template.slug + " collection image field must explain how an existing asset is referenced");
-      const imageHelpId = await imageAssetField.getAttribute("aria-describedby");
-      assert.ok(imageHelpId, template.slug + " collection image field must reference its helper text");
-      assert.match((await page.locator("#" + imageHelpId).textContent()) ?? "",
-        /existing image asset ID.*does not upload/i,
-        template.slug + " image field must clearly explain its current asset-ID-only behavior");
+      const imagePicker = collectionItems.first().getByRole("button", { name: "Choose image" });
+      assert.equal(await imagePicker.count(), 1,
+        template.slug + " collection image field must expose the reusable media picker");
+      assert.equal(await collectionItems.first().getByLabel("Image alt text").count(), 1,
+        template.slug + " image picker must expose editable accessible alt text");
+      await imagePicker.click();
+      const mediaDialog = page.getByRole("dialog", { name: /image/i });
+      await mediaDialog.waitFor();
+      assert.match(await mediaDialog.innerText(), /not connected to a saved website/i,
+        template.slug + " preview-only editor must not expose a private site's media library");
+      await mediaDialog.getByRole("button", { name: "Close media picker" }).click();
       await collection.getByRole("button", { name: "Add item to Items" }).click();
       assert.equal(await collectionItems.count(), initialCollectionCount + 1,
         template.slug + " collection Add item must append one item");
