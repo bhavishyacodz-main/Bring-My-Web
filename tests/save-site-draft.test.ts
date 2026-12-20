@@ -137,3 +137,22 @@ describe("saveSiteDraft version and revision contract", () => {
     })).rejects.toThrow("The saved draft revision could not be confirmed.");
   });
 });
+
+
+describe("site-scoped media references", () => {
+  it("collects unique non-empty asset IDs from nested document fields", () => {
+    expect(collectSiteAssetIds({ logoAssetId: "asset-a", sections: [{ props: { items: [{ assetId: "asset-b" }, { assetId: "asset-a" }, { assetId: "" }] } }] })).toEqual(["asset-a", "asset-b"]);
+  });
+
+  it("rejects a draft that references an asset not owned by the current site", async () => {
+    const document = cloneTemplateDefaultDocument(template);
+    const imageSection = document.sections.find((section) => Array.isArray(section.props.items));
+    expect(imageSection).toBeDefined();
+    const items = imageSection!.props.items as Array<Record<string, unknown>>;
+    items[0].assetId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    const { rpc } = configureClient(siteRecord());
+    const result = await saveSiteDraft({ userId: "synthetic-user", siteId, expectedRevision: 3, document });
+    expect(result).toMatchObject({ ok: false, reason: "invalid" });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});
