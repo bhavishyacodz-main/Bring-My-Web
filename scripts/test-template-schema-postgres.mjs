@@ -654,6 +654,9 @@ try {
       pg_catalog.has_table_privilege('authenticated', 'public.site_template_schema_registry', 'DELETE') AS schema_registry_delete,
       pg_catalog.has_table_privilege('service_role', 'public.site_template_registry', 'INSERT') AS service_template_insert,
       pg_catalog.has_table_privilege('service_role', 'public.site_template_schema_registry', 'INSERT') AS service_schema_insert,
+      (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid = 'public.site_template_registry'::regclass) AS template_registry_rls,
+      (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid = 'public.site_template_schema_registry'::regclass) AS schema_registry_rls,
+      (SELECT rolbypassrls FROM pg_catalog.pg_roles WHERE rolname = 'service_role') AS service_role_bypass_rls,
       pg_catalog.has_function_privilege('anon', 'public.is_safe_customer_url(text)', 'EXECUTE') AS anon_url_validator,
       pg_catalog.has_function_privilege('authenticated', 'public.is_safe_customer_url(text)', 'EXECUTE') AS authenticated_url_validator,
       pg_catalog.has_function_privilege('authenticated', 'public.utf16_code_units(text)', 'EXECUTE') AS authenticated_utf16_helper,
@@ -680,7 +683,9 @@ try {
       grants.template_registry_delete !== false || grants.schema_registry_select !== false ||
       grants.schema_registry_insert !== false || grants.schema_registry_update !== false ||
       grants.schema_registry_delete !== false || grants.service_template_insert !== true ||
-      grants.service_schema_insert !== true || grants.anon_url_validator !== false ||
+      grants.service_schema_insert !== true || grants.template_registry_rls !== true ||
+      grants.schema_registry_rls !== true || grants.service_role_bypass_rls !== true ||
+      grants.anon_url_validator !== false ||
       grants.authenticated_url_validator !== false || grants.authenticated_utf16_helper !== false ||
       grants.authenticated_finite_scalar_helper !== false || grants.authenticated_finite_tree_helper !== false ||
       grants.authenticated_integer_helper !== false || grants.authenticated_limits_helper !== false ||
@@ -690,7 +695,7 @@ try {
       grants.authenticated_create !== true || grants.caller_supplied_create_removed !== true) {
     throw new Error("Final database table/function permissions do not match the customer write boundary: " + JSON.stringify(grants));
   }
-  checks += 30;
+  checks += 33;
 
   const created = await createDirect("Created through trusted RPC", "created-bio", packages[0].id);
   if (created.rows.length !== 1 || created.rows[0].template_version !== packages[0].version ||
@@ -699,11 +704,11 @@ try {
     throw new Error("Trusted site-creation RPC did not use the published registry contract");
   }
   const createdStored = await database.query(
-    "SELECT draft_content = $2::jsonb AS starter_matches FROM public.sites WHERE id = $1::uuid",
-    [created.rows[0].id, JSON.stringify(packages[0].document)]
+    "SELECT draft_content = $2::jsonb AS starter_matches, user_id = $3::uuid AS owner_matches FROM public.sites WHERE id = $1::uuid",
+    [created.rows[0].id, JSON.stringify(packages[0].document), userId]
   );
-  if (createdStored.rows[0]?.starter_matches !== true) {
-    throw new Error("Trusted site-creation RPC did not copy the authoritative published starter document");
+  if (createdStored.rows[0]?.starter_matches !== true || createdStored.rows[0]?.owner_matches !== true) {
+    throw new Error("Trusted site-creation RPC did not preserve the authoritative starter and authenticated owner");
   }
   checks += 2;
 
