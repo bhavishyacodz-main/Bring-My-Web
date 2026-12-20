@@ -183,6 +183,8 @@ AS $$
       CASE WHEN pg_catalog.jsonb_typeof(p_schema->'sections') = 'array'
         THEN p_schema->'sections' ELSE '[]'::jsonb END
     ) AS section(value)
+    -- Do not begin recursive traversal for an oversized or over-deep schema.
+    WHERE public.jsonb_within_template_limits(p_schema, 64, 50000)
     UNION ALL
     SELECT child.value
     FROM schema_nodes AS node
@@ -198,7 +200,8 @@ AS $$
     ) AS child
   )
   SELECT
-    COALESCE(pg_catalog.jsonb_typeof(p_schema->'sections') = 'array', false)
+    public.jsonb_within_template_limits(p_schema, 64, 50000)
+    AND COALESCE(pg_catalog.jsonb_typeof(p_schema->'sections') = 'array', false)
     AND COALESCE(pg_catalog.jsonb_typeof(p_schema->'registration') = 'object', false)
     AND NOT EXISTS (
       SELECT 1
