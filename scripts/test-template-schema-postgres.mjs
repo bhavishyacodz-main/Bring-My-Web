@@ -360,6 +360,12 @@ try {
       await expectRejected("direct draft RPC wrong-owner asset reference", () =>
         saveDirect(assetSiteId, wrongOwnerDocument, 2));
       if (await revisionOf(assetSiteId) !== 2) throw new Error("Rejected wrong-owner asset reference changed the saved revision");
+
+      const malformedAssetDocument = clone(template.document);
+      setPath(malformedAssetDocument, assetPath, "not-a-uuid");
+      await expectRejected("direct draft RPC malformed asset UUID", () =>
+        saveDirect(assetSiteId, malformedAssetDocument, 2));
+      if (await revisionOf(assetSiteId) !== 2) throw new Error("Rejected malformed asset UUID changed the saved revision");
     }
 
     // Stale revisions must not overwrite a newer saved document.
