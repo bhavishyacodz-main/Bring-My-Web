@@ -28,8 +28,8 @@ export async function GET(
       },
     });
   } catch {
-    return NextResponse.json({ error: "This published image is unavailable." }, {
-      status: 404,
+    return NextResponse.json({ error: "The published image could not be loaded." }, {
+      status: 500,
       headers: { "Cache-Control": "no-store" },
     });
   }
