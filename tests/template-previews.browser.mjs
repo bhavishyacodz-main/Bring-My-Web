@@ -555,6 +555,11 @@ export async function runTemplatePreviewBrowserTests() {
     assert.equal(await priority.inputValue(), "4", "Out-of-range numeric collection drafts must not be committed");
     assert.match(await page.getByRole("status").textContent() ?? "", /valid number within the allowed range and step/i);
     console.log("PASS: numeric collection fields enforce schema bounds, commit on blur, and support undo/redo");
+    const publishedPreviewAfterFixture = await page.goto(appUrl + "/dev/template-previews/bio-studio", { waitUntil: "networkidle" });
+    assert.equal(publishedPreviewAfterFixture?.status(), 200, "Published template preview must remain available after the isolated fixture");
+    assert.equal(await page.getByLabel("Priority", { exact: true }).count(), 0,
+      "Test-only numeric collection schema must not leak into the registered published template");
+    console.log("PASS: numeric collection fixture does not mutate or leak into the published template package");
 
     const unknown = await page.goto(appUrl + "/dev/template-previews/not-a-template", { waitUntil: "networkidle" });
     assert.equal(unknown?.status(), 404, "Unknown template preview ID must fail closed");
