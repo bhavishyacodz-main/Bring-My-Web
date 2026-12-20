@@ -85,10 +85,11 @@ export default function MediaPicker({ siteId, label, assetId, altText, onChange 
     }
   };
 
-  return <div className="bmw-media-field">
+  return <div className="bmw-media-field" role="group" aria-label={label}>
+    <strong className="bmw-media-field-label">{label}</strong>
     <div className="bmw-media-field-preview">
       {assetId ? <span className="bmw-media-field-id" title={assetId}>Selected image · {assetId.slice(0, 8)}</span> : <span className="bmw-media-field-empty">No image selected</span>}
-      <button type="button" className="bmw-media-open" onClick={() => { setOpen(true); setNotice(""); }}>Choose image</button>
+      <button type="button" className="bmw-media-open" aria-label={"Choose image for " + label} onClick={() => { setOpen(true); setNotice(""); }}>Choose image</button>
     </div>
     <label className="bmw-editor-field bmw-media-alt-field">
       <span>Image alt text</span>
