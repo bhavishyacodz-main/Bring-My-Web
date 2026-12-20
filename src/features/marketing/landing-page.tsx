@@ -36,6 +36,7 @@ export function LandingPage() {
     const next = saved === "dark" || saved === "light" ? saved : preferred;
     setTheme(next);
     document.documentElement.dataset.theme = next;
+    window.dispatchEvent(new Event("bmw-theme-change"));
   }, []);
 
   function changeTheme() {
@@ -43,6 +44,7 @@ export function LandingPage() {
     setTheme(next);
     document.documentElement.dataset.theme = next;
     window.localStorage.setItem("bmw-theme", next);
+    window.dispatchEvent(new Event("bmw-theme-change"));
   }
 
   const currentScenario = scenarios[scenario];
