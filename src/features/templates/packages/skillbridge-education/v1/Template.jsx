@@ -1,5 +1,6 @@
 "use client";
 import { CustomerPreviewLink } from "../../../template-runtime.jsx";
+import { safeCustomerHref } from "../../../customer-url.ts";
 import { recoverSampleImage, sampleImageFallback } from "../../../sample-preview.js";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
@@ -14,19 +15,7 @@ const bind = (path, id) => ({
   "data-bmw-id": id || "bmw-" + String(path).replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, ""),
   "data-av-path": path
 });
-const safeHref = (value) => {
-  if (typeof value !== "string") return "#";
-  const candidate = value.trim();
-  if (/^#sec_[a-z0-9_-]+$/i.test(candidate)) return candidate;
-  try {
-    const url = new URL(candidate);
-    if (url.username || url.password) return "#";
-    if (url.protocol === "https:") return url.toString();
-    if (url.protocol === "mailto:" && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(url.pathname)) return url.toString();
-    if (url.protocol === "tel:" && /^\+?[0-9().\-\s]{5,24}$/.test(url.pathname)) return url.toString();
-  } catch {}
-  return "#";
-};
+const safeHref = (value) => safeCustomerHref(value, "#");
 const asset = (id, urls) => id && urls && typeof urls[id] === "string" ? urls[id] : "";
 
 function ImageSlot({ assetId, alt, assetUrls, fieldPath, altPath, label, className = "" }) {
