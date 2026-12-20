@@ -366,7 +366,9 @@ describe("trusted template package registry", () => {
 
   it("exposes one supported editor experience for every template", () => {
     for (const template of listTemplatePackages()) {
-      expect(template.manifest.name).toBeTruthy();
+      expect(template.manifest.editorMode).toBe("easy");
+      expect("editorModes" in template.manifest).toBe(false);
+      expect("modeReadiness" in template.manifest).toBe(false);
       expect(template.defaultDocument.sections.length).toBeGreaterThan(0);
     }
   });
