@@ -43,7 +43,9 @@ BEGIN
   SELECT registry.* INTO v_template
   FROM public.site_template_registry AS registry
   WHERE registry.template_id = p_template_id
-    AND registry.publication_status = 'published';
+    AND registry.publication_status = 'published'
+  -- Serialize creation against concurrent publication changes to this row.
+  FOR SHARE;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Template is not approved for customer creation'
