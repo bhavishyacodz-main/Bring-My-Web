@@ -142,6 +142,15 @@ async function authenticatedQuery(sql, params = []) {
   }
 }
 
+async function serviceRoleQuery(sql, params = []) {
+  await database.exec("SET ROLE service_role");
+  try {
+    return await database.query(sql, params);
+  } finally {
+    await database.exec("RESET ROLE");
+  }
+}
+
 async function createDirect(name, slug, templateId) {
   return authenticatedQuery(
     "SELECT * FROM public.create_site_draft($1, $2, $3)",
@@ -633,6 +642,16 @@ try {
     database.exec("DELETE FROM public.site_template_schema_registry WHERE template_id = 'tpl_biostudio_v1'")
   );
 
+  await expectRejected("service role schema update privilege", () =>
+    serviceRoleQuery("UPDATE public.site_template_schema_registry SET validation_schema = '{}'::jsonb WHERE template_id = 'tpl_biostudio_v1'")
+  );
+  await expectRejected("service role schema delete privilege", () =>
+    serviceRoleQuery("DELETE FROM public.site_template_schema_registry WHERE template_id = 'tpl_biostudio_v1'")
+  );
+  await expectRejected("service role schema truncate privilege", () =>
+    serviceRoleQuery("TRUNCATE public.site_template_schema_registry")
+  );
+
   const oversizedValidationSchema = JSON.stringify({
     registration: { maxFields: 8 },
     sections: [],
@@ -671,6 +690,9 @@ try {
 
   const access = await database.query(`
     SELECT
+      pg_catalog.has_table_privilege('anon', 'public.sites', 'SELECT') AS anon_site_select,
+      pg_catalog.has_table_privilege('authenticated', 'public.profiles', 'SELECT') AS profile_select,
+      pg_catalog.has_table_privilege('anon', 'public.profiles', 'SELECT') AS anon_profile_select,
       pg_catalog.has_table_privilege('authenticated', 'public.sites', 'SELECT') AS site_select,
       pg_catalog.has_table_privilege('authenticated', 'public.sites', 'INSERT') AS site_insert,
       pg_catalog.has_table_privilege('authenticated', 'public.sites', 'UPDATE') AS site_update,
@@ -683,7 +705,12 @@ try {
       pg_catalog.has_table_privilege('authenticated', 'public.site_template_schema_registry', 'INSERT') AS schema_registry_insert,
       pg_catalog.has_table_privilege('authenticated', 'public.site_template_schema_registry', 'UPDATE') AS schema_registry_update,
       pg_catalog.has_table_privilege('authenticated', 'public.site_template_schema_registry', 'DELETE') AS schema_registry_delete,
+      pg_catalog.has_table_privilege('service_role', 'public.site_template_registry', 'SELECT') AS service_template_select,
       pg_catalog.has_table_privilege('service_role', 'public.site_template_registry', 'INSERT') AS service_template_insert,
+      pg_catalog.has_table_privilege('service_role', 'public.site_template_registry', 'UPDATE') AS service_template_update,
+      pg_catalog.has_table_privilege('service_role', 'public.site_template_registry', 'DELETE') AS service_template_delete,
+      pg_catalog.has_table_privilege('service_role', 'public.site_template_registry', 'TRUNCATE') AS service_template_truncate,
+      pg_catalog.has_table_privilege('service_role', 'public.site_template_schema_registry', 'SELECT') AS service_schema_select,
       pg_catalog.has_table_privilege('service_role', 'public.site_template_schema_registry', 'INSERT') AS service_schema_insert,
       pg_catalog.has_table_privilege('service_role', 'public.site_template_schema_registry', 'UPDATE') AS service_schema_update,
       pg_catalog.has_table_privilege('service_role', 'public.site_template_schema_registry', 'DELETE') AS service_schema_delete,
@@ -691,6 +718,21 @@ try {
       (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid = 'public.site_template_registry'::regclass) AS template_registry_rls,
       (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid = 'public.site_template_schema_registry'::regclass) AS schema_registry_rls,
       (SELECT rolbypassrls FROM pg_catalog.pg_roles WHERE rolname = 'service_role') AS service_role_bypass_rls,
+      pg_catalog.has_function_privilege('anon', 'public.utf16_code_units(text)', 'EXECUTE') AS anon_utf16_helper,
+      pg_catalog.has_function_privilege('anon', 'public.jsonb_number_is_js_finite(jsonb)', 'EXECUTE') AS anon_finite_scalar_helper,
+      pg_catalog.has_function_privilege('anon', 'public.jsonb_numbers_are_js_finite(jsonb)', 'EXECUTE') AS anon_finite_tree_helper,
+      pg_catalog.has_function_privilege('anon', 'public.jsonb_number_is_nonnegative_int32(jsonb)', 'EXECUTE') AS anon_integer_helper,
+      pg_catalog.has_function_privilege('anon', 'public.jsonb_within_template_limits(jsonb,integer,integer)', 'EXECUTE') AS anon_limits_helper,
+      pg_catalog.has_function_privilege('anon', 'public.jsonb_matches_template_schema(jsonb,jsonb)', 'EXECUTE') AS anon_match_helper,
+      pg_catalog.has_function_privilege('anon', 'public.jsonb_template_schema_contract_is_valid(jsonb)', 'EXECUTE') AS anon_contract_helper,
+      pg_catalog.has_function_privilege('anon', 'public.validate_template_document(jsonb,jsonb)', 'EXECUTE') AS anon_document_helper,
+      pg_catalog.has_function_privilege('anon', 'public.reject_template_schema_mutation()', 'EXECUTE') AS anon_schema_trigger,
+      pg_catalog.has_function_privilege('authenticated', 'public.reject_template_schema_mutation()', 'EXECUTE') AS authenticated_schema_trigger,
+      pg_catalog.has_function_privilege('anon', 'public.require_published_template_schema()', 'EXECUTE') AS anon_publication_trigger,
+      pg_catalog.has_function_privilege('authenticated', 'public.require_published_template_schema()', 'EXECUTE') AS authenticated_publication_trigger,
+      pg_catalog.has_function_privilege('anon', 'public.handle_new_user()', 'EXECUTE') AS anon_auth_trigger,
+      pg_catalog.has_function_privilege('authenticated', 'public.handle_new_user()', 'EXECUTE') AS authenticated_auth_trigger,
+      pg_catalog.has_function_privilege('supabase_auth_admin', 'public.handle_new_user()', 'EXECUTE') AS auth_admin_auth_trigger,
       pg_catalog.has_function_privilege('anon', 'public.is_safe_customer_url(text)', 'EXECUTE') AS anon_url_validator,
       pg_catalog.has_function_privilege('authenticated', 'public.is_safe_customer_url(text)', 'EXECUTE') AS authenticated_url_validator,
       pg_catalog.has_function_privilege('authenticated', 'public.utf16_code_units(text)', 'EXECUTE') AS authenticated_utf16_helper,
@@ -713,17 +755,27 @@ try {
     throw new Error("Site creation does not lock the published template row against concurrent publication changes");
   }
   const grants = access.rows[0];
-  if (grants.site_select !== true || grants.site_insert !== false || grants.site_update !== false ||
+  if (grants.anon_site_select !== false || grants.profile_select !== true || grants.anon_profile_select !== false ||
+      grants.site_select !== true || grants.site_insert !== false || grants.site_update !== false ||
       grants.site_delete !== false || grants.template_registry_select !== false ||
       grants.template_registry_insert !== false || grants.template_registry_update !== false ||
       grants.template_registry_delete !== false || grants.schema_registry_select !== false ||
       grants.schema_registry_insert !== false || grants.schema_registry_update !== false ||
-      grants.schema_registry_delete !== false || grants.service_template_insert !== true ||
+      grants.schema_registry_delete !== false || grants.service_template_select !== true || grants.service_template_insert !== true ||
+      grants.service_template_update !== true || grants.service_template_delete !== true ||
+      grants.service_template_truncate !== true || grants.service_schema_select !== true ||
       grants.service_schema_insert !== true || grants.service_schema_update !== false ||
       grants.service_schema_delete !== false || grants.service_schema_truncate !== false ||
       grants.template_registry_rls !== true || grants.schema_registry_rls !== true ||
       grants.service_role_bypass_rls !== true ||
-      grants.anon_url_validator !== false ||
+      grants.anon_utf16_helper !== false || grants.anon_finite_scalar_helper !== false ||
+      grants.anon_finite_tree_helper !== false || grants.anon_integer_helper !== false ||
+      grants.anon_limits_helper !== false || grants.anon_match_helper !== false ||
+      grants.anon_contract_helper !== false || grants.anon_document_helper !== false ||
+      grants.anon_schema_trigger !== false || grants.authenticated_schema_trigger !== false ||
+      grants.anon_publication_trigger !== false || grants.authenticated_publication_trigger !== false ||
+      grants.anon_auth_trigger !== false || grants.authenticated_auth_trigger !== false ||
+      grants.auth_admin_auth_trigger !== true || grants.anon_url_validator !== false ||
       grants.authenticated_url_validator !== false || grants.authenticated_utf16_helper !== false ||
       grants.authenticated_finite_scalar_helper !== false || grants.authenticated_finite_tree_helper !== false ||
       grants.authenticated_integer_helper !== false || grants.authenticated_limits_helper !== false ||
@@ -766,6 +818,15 @@ try {
 
   const ownedSiteId = "22222222-2222-4222-8222-222222222221";
   const foreignSiteId = "66666666-6666-4666-8666-666666666661";
+  const profileVisibility = await authenticatedQuery(
+    "SELECT pg_catalog.count(*)::integer AS visible FROM public.profiles WHERE id = $1::uuid OR id = $2::uuid",
+    [userId, foreignUserId]
+  );
+  if (profileVisibility.rows[0].visible !== 1) {
+    throw new Error("Authenticated profile reads escaped owner-scoped row security");
+  }
+  checks += 1;
+
   const visibility = await authenticatedQuery(
     "SELECT pg_catalog.count(*)::integer AS visible FROM public.sites WHERE id = $1::uuid OR id = $2::uuid",
     [ownedSiteId, foreignSiteId]
