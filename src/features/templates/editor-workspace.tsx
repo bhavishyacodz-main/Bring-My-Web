@@ -81,7 +81,8 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const activeEasyGroup = easyGroups.find((group) => group.id === easyGroupId) ?? easyGroups.find((group) => group.sectionTypes.includes(selectedSection?.type ?? "")) ?? easyGroups[0];
   const fields = Object.entries(selectedDefinition?.propsSchema.properties ?? {}).filter(([key, schema]) => {
     const value = selectedSection?.props[key];
-    return schema.type && ["string", "number", "integer", "boolean"].includes(schema.type) && isEditablePrimitive(value);
+    const isPickerManagedAltText = ["logoAltText", "heroImageAlt", "imageAlt"].includes(key);
+    return !isPickerManagedAltText && schema.type && ["string", "number", "integer", "boolean"].includes(schema.type) && isEditablePrimitive(value);
   });
   const collections = Object.entries(selectedDefinition?.propsSchema.properties ?? {}).filter(([key, schema]) =>
     schema.type === "array" && schema.items?.type === "object" && Boolean(schema.items.properties?.id) && Array.isArray(selectedSection?.props[key])
@@ -443,7 +444,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
             {collections.map(([collectionKey, schema]) => {
               const items = selectedSection.props[collectionKey] as JsonValue[];
               const properties = schema.items?.properties ?? {};
-              const editable = Object.entries(properties).filter(([key, fieldSchema]) => key !== "id" && ["string", "number", "integer", "boolean"].includes(fieldSchema.type ?? ""));
+              const editable = Object.entries(properties).filter(([key, fieldSchema]) => key !== "id" && !(key === "altText" && Boolean(properties.assetId)) && ["string", "number", "integer", "boolean"].includes(fieldSchema.type ?? ""));
               return <section className="bmw-editor-collection" key={collectionKey}>
                 <div className="bmw-editor-collection-heading"><strong>{labelFor(collectionKey)}</strong><button type="button" aria-label={"Add item to " + labelFor(collectionKey)} onClick={() => changeCollection(collectionKey, "add")} disabled={items.length >= (schema.maxItems ?? 20)}>Add item</button></div>
                 <p className="bmw-editor-collection-count">{items.length} / {schema.maxItems ?? 20} items</p>
