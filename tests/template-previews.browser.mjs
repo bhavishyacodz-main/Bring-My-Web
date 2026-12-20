@@ -313,7 +313,6 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
           "Hiding the optional portfolio section must remove it from the live preview");
         const addOptionalSection = page.getByLabel("Add optional section");
         await addOptionalSection.selectOption({ label: "Universal Form" });
-        const portfolioSection = page.locator(".bmw-editor-section-list li").filter({ hasText: "Portfolio" });
         await portfolioSection.getByRole("button", { name: "Remove" }).click();
         await addOptionalSection.selectOption({ label: "Universal Form" });
         const numericField = page.getByLabel("Form Version", { exact: true });
