@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - rebuild/clean-slate
-      - automation/pr-verification
   pull_request:
     branches:
       - rebuild/clean-slate
@@ -19,8 +18,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: bringmyweb-verify-${{ github.event.pull_request.number || github.ref }}-${{ github.sha }}
-  cancel-in-progress: false
+  group: bringmyweb-verify-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
