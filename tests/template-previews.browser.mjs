@@ -55,8 +55,8 @@ async function waitForServer(server, readOutput, getSpawnError) {
 }
 
 async function stopServer(server, getSpawnError) {
-  if (getSpawnError() && !server.pid) return;
-  if (server.exitCode !== null || server.signalCode !== null) return;
+  if (getSpawnError() && !server.pid) return false;
+  if (server.exitCode !== null || server.signalCode !== null) return true;
   const exited = new Promise((resolve) => server.once("exit", resolve));
   try {
     if (server.pid && process.platform !== "win32") process.kill(-server.pid, "SIGTERM");
@@ -77,6 +77,7 @@ async function stopServer(server, getSpawnError) {
   if (server.exitCode === null && server.signalCode === null) {
     throw new Error("Isolated Next.js development preview server did not stop after SIGTERM/SIGKILL.");
   }
+  return true;
 }
 
 export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, authCookie } = {}) {
@@ -890,8 +891,8 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     try {
       if (browser) await browser.close();
     } finally {
-      await stopServer(server, getSpawnError);
-      console.log("PASS: isolated Next.js development preview server exited cleanly");
+      const serverStopped = await stopServer(server, getSpawnError);
+      if (serverStopped) console.log("PASS: isolated Next.js development preview server exited cleanly");
     }
   }
 }
