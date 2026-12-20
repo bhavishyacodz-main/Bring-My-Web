@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getTemplatePackage, listPublishedTemplates, listTemplatePackages, validateDocumentForTemplate } from "@/features/templates/template-registry";
-import { cloneTemplateDefaultDocument } from "@/features/templates/validate-template-document";
+import { cloneTemplateDefaultDocument, validateTemplateDocument } from "@/features/templates/validate-template-document";
 
 describe("trusted template package registry", () => {
   it("registers only the two approved launch packages", () => {
@@ -122,6 +122,34 @@ describe("trusted template package registry", () => {
     (overflow.registration.fields as unknown[]).push(Number.POSITIVE_INFINITY);
     expect(validateDocumentForTemplate("bio-studio", overflow)).toMatchObject({ valid: false });
     expect(validateDocumentForTemplate("bio-studio", overflow).issues.some((issue) => /finite JSON/.test(issue.message))).toBe(true);
+  });
+
+  it("fails closed when numeric schema bounds are malformed or non-finite", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    for (const invalidBound of [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NaN]) {
+      const malformedTemplate = {
+        ...template,
+        schema: {
+          ...template.schema,
+          sections: template.schema.sections.map((section, index) => index === 0
+            ? {
+                ...section,
+                propsSchema: {
+                  type: "object" as const,
+                  properties: {
+                    probe: { type: "number" as const, minimum: invalidBound, maximum: invalidBound },
+                  },
+                },
+              }
+            : section),
+        },
+      };
+      const document = cloneTemplateDefaultDocument(template);
+      document.sections[0].props = { probe: 1 };
+      const result = validateTemplateDocument(document, malformedTemplate);
+      expect(result.valid).toBe(false);
+      expect(result.issues.some((issue) => /Schema (minimum|maximum) must be a finite number/.test(issue.message))).toBe(true);
+    }
   });
 
   it("rejects documents with excessive nesting", () => {
