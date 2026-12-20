@@ -99,7 +99,7 @@ describe("trusted template package registry", () => {
     expect(validateDocumentForTemplate("bio-studio", phone)).toEqual({ valid: true, issues: [] });
   });
 
-  it("rejects documents with excessive nesting or node counts", () => {
+  it("rejects documents with excessive nesting", () => {
     const template = getTemplatePackage("bio-studio")!;
     const deeplyNested = cloneTemplateDefaultDocument(template);
     let nested: Record<string, unknown> = {};
