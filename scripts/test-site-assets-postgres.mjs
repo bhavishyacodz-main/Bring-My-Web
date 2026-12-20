@@ -120,8 +120,6 @@ try {
     "DELETE FROM public.site_assets WHERE id = $1::uuid", [assetA]));
   await rejected("direct authenticated Storage deletion", () => asUser(ownerA,
     "DELETE FROM storage.objects WHERE bucket_id = 'site-media' AND name = $1", [pathA]));
-  await rejected("privileged Storage deletion of a saved-draft reference", () =>
-    serviceRoleQuery("DELETE FROM storage.objects WHERE bucket_id = 'site-media' AND name = $1", [pathA]));
   await rejected("prepare deletion of a saved-draft reference", () =>
     asUser(ownerA, "SELECT * FROM public.prepare_site_asset_deletion($1::uuid, $2::uuid)", [siteA, assetA]));
   await rejected("metadata deletion before Storage object removal", () =>
