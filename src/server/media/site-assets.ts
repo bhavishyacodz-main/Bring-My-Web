@@ -23,6 +23,39 @@ export function mediaObjectPath(siteId: string, assetId: string, mimeType: SiteM
   return siteId + "/" + assetId + "/image." + extension;
 }
 
+type DeletionPreparation = { deletion_token: string; bucket_id: string; object_path: string };
+
+async function prepareAssetDeletion(supabase: SupabaseClient, siteId: string, assetId: string) {
+  const { data, error } = await supabase.rpc("prepare_site_asset_deletion", {
+    p_site_id: siteId,
+    p_asset_id: assetId,
+  });
+  if (error) {
+    if (error.code === "23514") throw new Error("asset-referenced");
+    throw new Error("asset-delete-prepare-failed");
+  }
+  return (data as DeletionPreparation[] | null)?.[0] ?? null;
+}
+
+async function removePreparedAsset(
+  supabase: SupabaseClient,
+  storageAdmin: SupabaseClient,
+  siteId: string,
+  assetId: string,
+  prepared: DeletionPreparation,
+) {
+  const { error: storageError } = await storageAdmin.storage
+    .from(prepared.bucket_id).remove([prepared.object_path]);
+  if (storageError) throw new Error("storage-delete-failed");
+
+  const { data, error: finalizeError } = await supabase.rpc("finalize_site_asset_deletion", {
+    p_site_id: siteId,
+    p_asset_id: assetId,
+    p_deletion_token: prepared.deletion_token,
+  });
+  if (finalizeError || data !== true) throw new Error("metadata-delete-failed");
+}
+
 export async function ownsSite(supabase: SupabaseClient, siteId: string, userId: string) {
   const { data, error } = await supabase.from("sites").select("id").eq("id", siteId).eq("user_id", userId).maybeSingle();
   if (error) throw new Error("Site ownership could not be verified.");
@@ -32,13 +65,14 @@ export async function ownsSite(supabase: SupabaseClient, siteId: string, userId:
 export async function listSiteAssets(supabase: SupabaseClient, siteId: string) {
   const { data, error } = await supabase.from("site_assets")
     .select("id, site_id, bucket_id, object_path, mime_type, byte_size, alt_text, created_at")
-    .eq("site_id", siteId).order("created_at", { ascending: false }).limit(100);
+    .eq("site_id", siteId).is("deletion_token", null)
+    .order("created_at", { ascending: false }).limit(100);
   if (error) throw new Error("The media library could not be loaded.");
   return data ?? [];
 }
 
 export async function createSiteAsset(input: {
-  supabase: SupabaseClient; siteId: string; userId: string;
+  supabase: SupabaseClient; storageAdmin: SupabaseClient; siteId: string; userId: string;
   bytes: Uint8Array; declaredType: string; altText: string;
 }) {
   if (input.bytes.byteLength < 1 || input.bytes.byteLength > SITE_MEDIA_MAX_BYTES) throw new Error("invalid-size");
@@ -57,13 +91,15 @@ export async function createSiteAsset(input: {
   const { error: uploadError } = await input.supabase.storage.from(SITE_MEDIA_BUCKET)
     .upload(objectPath, input.bytes, { contentType: mimeType, upsert: false });
   if (uploadError) {
-    // A transport failure can be ambiguous: remove any object that may have
-    // reached Storage before deleting its authorization metadata.
-    const { error: objectCleanupError } = await input.supabase.storage.from(SITE_MEDIA_BUCKET).remove([objectPath]);
-    if (objectCleanupError) throw new Error("upload-failed-cleanup-pending");
-    const { error: metadataCleanupError } = await input.supabase.from("site_assets").delete()
-      .eq("id", assetId).eq("site_id", input.siteId).eq("owner_id", input.userId);
-    if (metadataCleanupError) throw new Error("upload-failed-cleanup-pending");
+    // An ambiguous upload failure is cleaned up through the same tokenized,
+    // Storage-API-only deletion lifecycle used for customer-initiated deletes.
+    try {
+      const prepared = await prepareAssetDeletion(input.supabase, input.siteId, assetId);
+      if (!prepared) throw new Error("asset-delete-prepare-failed");
+      await removePreparedAsset(input.supabase, input.storageAdmin, input.siteId, assetId, prepared);
+    } catch {
+      throw new Error("upload-failed-cleanup-pending");
+    }
     throw new Error("upload-failed");
   }
   const { data, error: signedError } = await input.supabase.storage.from(SITE_MEDIA_BUCKET)
@@ -78,7 +114,7 @@ export async function createSiteAsset(input: {
 export async function getSiteAssetUrl(supabase: SupabaseClient, siteId: string, assetId: string) {
   const { data: asset, error } = await supabase.from("site_assets")
     .select("id, object_path, mime_type, byte_size, alt_text, created_at")
-    .eq("id", assetId).eq("site_id", siteId).maybeSingle();
+    .eq("id", assetId).eq("site_id", siteId).is("deletion_token", null).maybeSingle();
   if (error) throw new Error("The media asset could not be loaded.");
   if (!asset) return null;
   const { data, error: signedError } = await supabase.storage.from(SITE_MEDIA_BUCKET).createSignedUrl(asset.object_path, 60 * 10);
@@ -86,15 +122,14 @@ export async function getSiteAssetUrl(supabase: SupabaseClient, siteId: string, 
   return { ...asset, signedUrl: data.signedUrl };
 }
 
-export async function deleteSiteAsset(supabase: SupabaseClient, siteId: string, userId: string, assetId: string) {
-  const { data: asset, error: readError } = await supabase.from("site_assets")
-    .select("id, object_path").eq("id", assetId).eq("site_id", siteId).maybeSingle();
-  if (readError) throw new Error("The media asset could not be loaded.");
-  if (!asset) return false;
-  const { error: storageError } = await supabase.storage.from(SITE_MEDIA_BUCKET).remove([asset.object_path]);
-  if (storageError) throw new Error("storage-delete-failed");
-  const { error: metadataError } = await supabase.from("site_assets").delete()
-    .eq("id", assetId).eq("site_id", siteId).eq("owner_id", userId);
-  if (metadataError) throw new Error("metadata-delete-failed");
+export async function deleteSiteAsset(
+  supabase: SupabaseClient,
+  storageAdmin: SupabaseClient,
+  siteId: string,
+  assetId: string,
+) {
+  const prepared = await prepareAssetDeletion(supabase, siteId, assetId);
+  if (!prepared) return false;
+  await removePreparedAsset(supabase, storageAdmin, siteId, assetId, prepared);
   return true;
 }
