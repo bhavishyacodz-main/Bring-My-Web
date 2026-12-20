@@ -210,12 +210,6 @@ export function validateTemplateDocument(document: unknown, template: TemplatePa
     }] };
   }
   if (!isRecord(document)) return { valid: false, issues: [{ path: "$", message: "Document must be an object" }] };
-  if (!isWithinJsonLimits(document)) {
-    return { valid: false, issues: [{
-      path: "$",
-      message: "Document nesting depth or node count exceeds supported limits",
-    }] };
-  }
 
   // Validate registration policy independently of customer document shape so
   // malformed package contracts cannot hide behind a malformed document.
@@ -229,6 +223,13 @@ export function validateTemplateDocument(document: unknown, template: TemplatePa
     Number.isSafeInteger(maxFields) && maxFields >= 0 && maxFields <= SCHEMA_INTEGER_MAX;
   if (!maxFieldsValid) {
     issues.push({ path: "$.schema.registration.maxFields", message: "Registration maxFields must be a non-negative 32-bit integer" });
+  }
+  if (!isWithinJsonLimits(document)) {
+    issues.push({
+      path: "$",
+      message: "Document nesting depth or node count exceeds supported limits",
+    });
+    return { valid: false, issues };
   }
 
   const checkKeys = (value: Record<string, unknown>, allowed: readonly string[], path: string) => {
