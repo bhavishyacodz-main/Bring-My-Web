@@ -57,7 +57,9 @@ function validateSchemaContract(schema: unknown, path: string, issues: Validatio
   if (schema.required !== undefined && (!Array.isArray(schema.required) || !schema.required.every((item) => typeof item === "string"))) {
     issues.push({ path: path + ".required", message: "Schema required must be an array of strings" });
   }
-  if (schema.enum !== undefined && !Array.isArray(schema.enum)) issues.push({ path: path + ".enum", message: "Schema enum must be an array" });
+  if (schema.enum !== undefined && (!Array.isArray(schema.enum) || !schema.enum.every(isJsonValue))) {
+    issues.push({ path: path + ".enum", message: "Schema enum must contain finite JSON values" });
+  }
   if (schema.additionalProperties !== undefined && typeof schema.additionalProperties !== "boolean") {
     issues.push({ path: path + ".additionalProperties", message: "Schema additionalProperties must be boolean" });
   }
@@ -69,7 +71,8 @@ function validateValue(value: unknown, schema: JsonSchema, path: string, issues:
     issues.push({ path, message: `Expected ${schema.type}` });
     return;
   }
-  if (Array.isArray(schema.enum) && !schema.enum.some((candidate) => Object.is(candidate, value))) {
+  if (Array.isArray(schema.enum) && !schema.enum.some((candidate) =>
+    (candidate === null || typeof candidate !== "object") && candidate === value)) {
     issues.push({ path, message: "Value is not an allowed option" });
   }
   if (typeof value === "string") {
