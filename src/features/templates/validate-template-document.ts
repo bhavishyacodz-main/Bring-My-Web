@@ -113,6 +113,22 @@ function validateValue(value: unknown, schema: JsonSchema, path: string, issues:
   }
 }
 
+function isWithinJsonLimits(value: unknown): boolean {
+  const pending: Array<{ value: unknown; depth: number }> = [{ value, depth: 0 }];
+  let visited = 0;
+  while (pending.length) {
+    const current = pending.pop()!;
+    visited += 1;
+    if (visited > MAX_DOCUMENT_NODES || current.depth > MAX_DOCUMENT_DEPTH) return false;
+    if (Array.isArray(current.value)) {
+      current.value.forEach((child) => pending.push({ value: child, depth: current.depth + 1 }));
+    } else if (isRecord(current.value)) {
+      Object.values(current.value).forEach((child) => pending.push({ value: child, depth: current.depth + 1 }));
+    }
+  }
+  return true;
+}
+
 function isJsonValue(value: unknown): value is JsonValue {
   const pending: Array<{ value: unknown; depth: number }> = [{ value, depth: 0 }];
   let visited = 0;
@@ -170,11 +186,12 @@ function validateSafeUrlFields(value: unknown, path: string, issues: ValidationI
 export function validateTemplateDocument(document: unknown, template: TemplatePackage): ValidationResult {
   const issues: ValidationIssue[] = [];
   // Bound schema recursion before validateSchemaContract walks properties/items.
-  // This matches the PostgreSQL registry contract and prevents stack/resource exhaustion.
-  if (!isJsonValue(template.schema)) {
+  // Keep JSON-value validation separate so malformed numeric keywords retain
+  // their specific diagnostics below instead of being masked by a generic error.
+  if (!isWithinJsonLimits(template.schema)) {
     return { valid: false, issues: [{
       path: "$.schema",
-      message: "Template schema must contain finite JSON data within supported limits",
+      message: "Template schema exceeds supported depth or node limits",
     }] };
   }
   if (!isRecord(document)) return { valid: false, issues: [{ path: "$", message: "Document must be an object" }] };
@@ -226,6 +243,7 @@ export function validateTemplateDocument(document: unknown, template: TemplatePa
   }
   const schemaSections: TemplateSectionSchema[] = [];
   const schemaSectionTypes = new Set<string>();
+  const schemaIssueStart = issues.length;
   rawSchemaSections.forEach((rawDefinition, index) => {
     const path = "$.schema.sections[" + index + "]";
     if (!isRecord(rawDefinition)) {
@@ -250,6 +268,10 @@ export function validateTemplateDocument(document: unknown, template: TemplatePa
       schemaSections.push(rawDefinition as unknown as TemplateSectionSchema);
     }
   });
+
+  if (!isJsonValue(template.schema) && issues.length === schemaIssueStart) {
+    issues.push({ path: "$.schema", message: "Template schema must contain finite JSON data" });
+  }
 
   const definitions = new Map(schemaSections.map((section) => [section.type, section]));
   const counts = new Map<string, number>();
