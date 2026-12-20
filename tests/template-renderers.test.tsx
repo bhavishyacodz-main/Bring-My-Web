@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import TemplatePreviewRenderer from "@/features/templates/template-renderers";
@@ -16,6 +17,11 @@ describe("migrated launch template renderers", () => {
     expect(html).toContain('role="img" aria-label="Add photo placeholder for Your first product"');
     expect(html).toContain('data-av-path="props.heroImageAssetId"');
     expect(html).toContain('data-av-path="props.items.@product_01.assetId"');
+  });
+
+  it("does not retain the removed SkillBridge hero-note styles", () => {
+    const css = readFileSync(new URL("../src/features/templates/packages/skillbridge-education/v1/styles.css", import.meta.url), "utf8");
+    expect(css).not.toContain(".dimw-hero-note");
   });
 
   it("renders accessible, editable empty image slots in SkillBridge", () => {
