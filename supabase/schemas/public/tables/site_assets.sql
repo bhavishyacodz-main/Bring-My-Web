@@ -25,6 +25,8 @@ CREATE TABLE public.site_assets (
   CONSTRAINT site_assets_bucket_path_unique UNIQUE (bucket_id, object_path)
 );
 
+CREATE INDEX site_assets_site_created_at_idx ON public.site_assets (site_id, created_at DESC);
+
 COMMENT ON TABLE public.site_assets IS
   'Private image metadata. Every asset belongs to one site and its authenticated owner; object bytes live in the private site-media bucket.';
 
