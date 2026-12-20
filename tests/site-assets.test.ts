@@ -10,10 +10,13 @@ import {
   deleteSiteAsset,
 } from "@/server/media/site-assets";
 
+const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const prepared = [{ deletion_token: "token-1", bucket_id: "site-media", object_path: "site-id/asset-id/image.png" }];
+
 describe("site-scoped media primitives", () => {
   it("detects supported formats from file signatures, not extensions", () => {
     expect(detectImageType(Uint8Array.from([0xff, 0xd8, 0xff, 0x00]))).toBe("image/jpeg");
-    expect(detectImageType(Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))).toBe("image/png");
+    expect(detectImageType(png)).toBe("image/png");
     const webpSignature = Uint8Array.from([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]);
     expect(detectImageType(webpSignature)).toBe("image/webp");
     expect(detectImageType(Uint8Array.from([0, 0, 0, 0, 0x66, 0x74, 0x79, 0x70, 0x61, 0x76, 0x69, 0x66]))).toBe("image/avif");
@@ -36,118 +39,123 @@ describe("site-scoped media primitives", () => {
 });
 
 describe("site media upload cleanup", () => {
-  it("removes a possibly uploaded object before deleting metadata after an upload error", async () => {
+  function uploadClients(storageError: { message: string } | null) {
     const calls: string[] = [];
-    const query = {
-      insert: vi.fn(async () => ({ error: null })),
-      delete: vi.fn(() => query),
-      eq: vi.fn(() => query),
-      then: undefined as unknown,
-    };
+    const query = { insert: vi.fn(async () => ({ error: null })) };
     const supabase = {
       from: vi.fn(() => query),
+      rpc: vi.fn(async (name: string) => {
+        calls.push(name);
+        return name === "prepare_site_asset_deletion"
+          ? { data: prepared, error: null }
+          : { data: true, error: null };
+      }),
       storage: {
         from: vi.fn(() => ({
           upload: vi.fn(async () => { calls.push("upload"); return { error: { message: "network failure" } }; }),
-          remove: vi.fn(async () => { calls.push("remove"); return { error: null }; }),
           createSignedUrl: vi.fn(),
         })),
       },
     } as unknown as SupabaseClient;
-    // Supabase query builders are thenables; model the final delete result.
-    Object.defineProperty(query, "then", {
-      value: (resolve: (value: { error: null }) => unknown) => resolve({ error: null }),
-    });
+    const storageAdmin = {
+      storage: {
+        from: vi.fn(() => ({
+          remove: vi.fn(async () => { calls.push("storage-remove"); return { data: null, error: storageError }; }),
+        })),
+      },
+    } as unknown as SupabaseClient;
+    return { supabase, storageAdmin, calls };
+  }
+
+  it("prepares deletion, removes the ambiguous object through Storage, then finalizes metadata", async () => {
+    const fixture = uploadClients(null);
     await expect(createSiteAsset({
-      supabase,
+      supabase: fixture.supabase,
+      storageAdmin: fixture.storageAdmin,
       siteId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       userId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-      bytes: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      bytes: png,
       declaredType: "image/png",
       altText: "Sample image",
     })).rejects.toThrow("upload-failed");
-    expect(calls).toEqual(["upload", "remove"]);
+    expect(fixture.calls).toEqual([
+      "upload",
+      "prepare_site_asset_deletion",
+      "storage-remove",
+      "finalize_site_asset_deletion",
+    ]);
   });
 
-  it("retains metadata when object cleanup fails so authorization is not orphaned", async () => {
-    const calls: string[] = [];
-    const query = {
-      insert: vi.fn(async () => ({ error: null })),
-      delete: vi.fn(() => query),
-      eq: vi.fn(() => query),
-      then: undefined as unknown,
-    };
-    const supabase = {
-      from: vi.fn(() => query),
-      storage: {
-        from: vi.fn(() => ({
-          upload: vi.fn(async () => ({ error: { message: "ambiguous upload failure" } })),
-          remove: vi.fn(async () => { calls.push("remove"); return { error: { message: "cleanup unavailable" } }; }),
-          createSignedUrl: vi.fn(),
-        })),
-      },
-    } as unknown as SupabaseClient;
+  it("retains metadata and a deletion token when Storage cleanup fails", async () => {
+    const fixture = uploadClients({ message: "cleanup unavailable" });
     await expect(createSiteAsset({
-      supabase,
+      supabase: fixture.supabase,
+      storageAdmin: fixture.storageAdmin,
       siteId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       userId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-      bytes: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      bytes: png,
       declaredType: "image/png",
       altText: "",
     })).rejects.toThrow("upload-failed-cleanup-pending");
-    expect(calls).toEqual(["remove"]);
-    expect(query.delete).not.toHaveBeenCalled();
+    expect(fixture.calls).toEqual(["upload", "prepare_site_asset_deletion", "storage-remove"]);
   });
 });
 
-
-describe("site media deletion ordering", () => {
-  function deletionClient(storageError: { message: string } | null) {
+describe("site media deletion lifecycle", () => {
+  function deletionClients(options: {
+    prepareError?: { code: string; message: string } | null;
+    storageError?: { message: string } | null;
+    finalizeError?: { message: string } | null;
+  } = {}) {
     const calls: string[] = [];
-    const selectQuery = {
-      select: vi.fn(() => selectQuery),
-      eq: vi.fn(() => selectQuery),
-      maybeSingle: vi.fn(async () => ({ data: { id: "asset-id", object_path: "site-id/asset-id/image.png" }, error: null })),
-    };
-    const deleteQuery = {
-      delete: vi.fn(() => deleteQuery),
-      eq: vi.fn(() => deleteQuery),
-      then: (resolve: (value: { error: null }) => unknown) => resolve({ error: null }),
-    };
-    let metadataQueryCount = 0;
     const supabase = {
-      from: vi.fn(() => {
-        metadataQueryCount += 1;
-        calls.push("site-assets");
-        return metadataQueryCount === 1 ? selectQuery : deleteQuery;
+      rpc: vi.fn(async (name: string) => {
+        calls.push(name);
+        if (name === "prepare_site_asset_deletion") {
+          return options.prepareError
+            ? { data: null, error: options.prepareError }
+            : { data: prepared, error: null };
+        }
+        return options.finalizeError
+          ? { data: null, error: options.finalizeError }
+          : { data: true, error: null };
       }),
+    } as unknown as SupabaseClient;
+    const storageAdmin = {
       storage: {
         from: vi.fn(() => ({
           remove: vi.fn(async () => {
             calls.push("storage-remove");
-            return { data: null, error: storageError };
+            return { data: null, error: options.storageError ?? null };
           }),
         })),
       },
     } as unknown as SupabaseClient;
-    return { supabase, calls, deleteQuery };
+    return { supabase, storageAdmin, calls };
   }
 
-  it("retains metadata and reports failure when Storage removal fails", async () => {
-    const fixture = deletionClient({ message: "storage unavailable" });
-    await expect(deleteSiteAsset(
-      fixture.supabase, "site-id", "owner-id", "asset-id",
-    )).rejects.toThrow("storage-delete-failed");
-    expect(fixture.calls).toEqual(["site-assets", "storage-remove"]);
-    expect(fixture.deleteQuery.delete).not.toHaveBeenCalled();
+  it("refuses a saved-draft reference before contacting Storage", async () => {
+    const fixture = deletionClients({ prepareError: { code: "23514", message: "referenced" } });
+    await expect(deleteSiteAsset(fixture.supabase, fixture.storageAdmin, "site-id", "asset-id"))
+      .rejects.toThrow("asset-referenced");
+    expect(fixture.calls).toEqual(["prepare_site_asset_deletion"]);
   });
 
-  it("deletes metadata only after Storage confirms object removal", async () => {
-    const fixture = deletionClient(null);
-    await expect(deleteSiteAsset(
-      fixture.supabase, "site-id", "owner-id", "asset-id",
-    )).resolves.toBe(true);
-    expect(fixture.calls).toEqual(["site-assets", "storage-remove", "site-assets"]);
-    expect(fixture.deleteQuery.delete).toHaveBeenCalledOnce();
+  it("retains metadata and the deletion token if Storage removal fails", async () => {
+    const fixture = deletionClients({ storageError: { message: "storage unavailable" } });
+    await expect(deleteSiteAsset(fixture.supabase, fixture.storageAdmin, "site-id", "asset-id"))
+      .rejects.toThrow("storage-delete-failed");
+    expect(fixture.calls).toEqual(["prepare_site_asset_deletion", "storage-remove"]);
+  });
+
+  it("finalizes metadata only after Storage confirms object removal", async () => {
+    const fixture = deletionClients();
+    await expect(deleteSiteAsset(fixture.supabase, fixture.storageAdmin, "site-id", "asset-id"))
+      .resolves.toBe(true);
+    expect(fixture.calls).toEqual([
+      "prepare_site_asset_deletion",
+      "storage-remove",
+      "finalize_site_asset_deletion",
+    ]);
   });
 });
