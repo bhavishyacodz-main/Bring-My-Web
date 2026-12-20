@@ -60,8 +60,11 @@ BEGIN
      OR has_table_privilege('authenticated', 'public.sites', 'TRIGGER')
      OR has_function_privilege('anon', 'public.save_site_draft(uuid,bigint,jsonb,integer)', 'EXECUTE')
      OR NOT has_function_privilege('authenticated', 'public.save_site_draft(uuid,bigint,jsonb,integer)', 'EXECUTE')
-     OR has_function_privilege('anon', 'public.create_site_draft(text,text,text,text,integer,jsonb)', 'EXECUTE')
-     OR NOT has_function_privilege('authenticated', 'public.create_site_draft(text,text,text,text,integer,jsonb)', 'EXECUTE') THEN
+     OR has_table_privilege('authenticated', 'public.site_template_registry', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.site_template_registry', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.site_template_registry', 'UPDATE')
+     OR has_function_privilege('anon', 'public.create_site_draft(text,text,text)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.create_site_draft(text,text,text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'Unexpected application table or RPC privileges';
   END IF;
 END;
