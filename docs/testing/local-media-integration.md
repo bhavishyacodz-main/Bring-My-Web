@@ -20,7 +20,7 @@ The integration suite creates synthetic users, sites, metadata and Storage objec
 - Dependencies installed from the committed lockfile.
 - Docker running.
 - Supabase CLI available through the repository's pinned dependency.
-- A disposable local Supabase project configured by `supabase/config.toml`.
+- A disposable local Supabase project configured by `supabase/config.jsonc`.
 - A production-mode Next.js app running on localhost.
 - Local email capture available through Mailpit.
 
@@ -53,9 +53,10 @@ Do not run `supabase link`, `supabase db push`, `supabase migration up --linked`
    export MAILPIT_URL=http://127.0.0.1:54324
    ```
 
-5. Verify the migration/schema harness before starting the application:
+5. Run the isolated endpoint safety tests and verify the migration/schema harness before starting the application:
 
    ```sh
+   npm run test:local-safety
    npm run test:postgres
    ```
 
