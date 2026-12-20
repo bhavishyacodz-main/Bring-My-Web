@@ -3,6 +3,7 @@ import Link from "next/link";
 import { listCustomerTemplates } from "@/server/templates/customer-catalogue";
 import { getTemplatePackage } from "@/features/templates/template-registry";
 import TemplatePreviewFrame from "@/features/templates/template-preview-frame";
+import CreateSiteForm from "@/features/templates/create-site-form";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -25,7 +26,7 @@ export default async function TemplatesPage({
       <header className="customer-catalogue-heading">
         <p className="eyebrow">BringMyWeb templates</p>
         <h1>Choose a starting point for your website</h1>
-        <p>Explore the published designs, see how they look on different screens, then choose a template before creating your website.</p>
+        <p>Preview a design, then use it to create an editable website draft in your workspace.</p>
       </header>
       <form className="customer-catalogue-filters" action="/templates" method="get" role="search">
         <label>
@@ -57,7 +58,8 @@ export default async function TemplatesPage({
                   <h2>{template.name}</h2>
                   <p>{template.description}</p>
                   <ul className="customer-template-tags">{template.tags.slice(0, 5).map((tag) => <li key={tag}>{tag}</li>)}</ul>
-                  <Link className="primary-button" href={"/templates/" + template.slug}>Preview template</Link>
+                  <Link className="secondary-button" href={"/templates/" + template.slug}>Preview template</Link>
+                  <CreateSiteForm templateId={template.id} templateName={template.name} />
                 </div>
               </li>
             );
@@ -72,7 +74,7 @@ export default async function TemplatesPage({
           {(query || category) ? <Link className="secondary-button" href="/templates">View all published templates</Link> : null}
         </section>
       )}
-      <p className="customer-catalogue-note">Only released templates appear in this catalogue. Previewing a template never creates a website or saves a draft.</p>
+      <p className="customer-catalogue-note">Choose a template to create a private draft and open the editor. Publishing is a separate step and is not yet available.</p>
     </main>
   );
 }
