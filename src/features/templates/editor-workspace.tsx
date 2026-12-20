@@ -421,7 +421,8 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
                 {schema.type === "boolean" ? <input id={fieldId} type="checkbox" checked={Boolean(value)} disabled={selectedSection.type === "enquiry_form" && ["nameRequired", "messageRequired"].includes(key)} onChange={(event) => updateField(path, event.target.checked)} /> :
                   schema.enum ? <select id={fieldId} value={String(value)} onChange={(event) => updateField(path, event.target.value)}>{schema.enum.map((option) => <option key={String(option)} value={String(option)}>{labelFor(String(option))}</option>)}</select> :
                   typeof value === "string" && (value.length > 100 || (schema.maxLength ?? 0) >= 240) ? <textarea id={fieldId} rows={4} maxLength={schema.maxLength} value={value} onChange={(event) => updateField(path, event.target.value)} /> :
-                  <input id={fieldId} type={schema.type === "number" || schema.type === "integer" ? "number" : "text"} maxLength={schema.maxLength} value={String(value)} onChange={(event) => updateField(path, schema.type === "number" || schema.type === "integer" ? Number(event.target.value) : event.target.value)} />}
+                  <input id={fieldId} type={schema.type === "number" || schema.type === "integer" ? "number" : "text"} maxLength={schema.maxLength} value={String(value)} autoComplete={/assetId$/i.test(key) ? "off" : undefined} placeholder={/assetId$/i.test(key) ? "Paste image asset ID" : undefined} aria-describedby={/assetId$/i.test(key) ? fieldId + "-help" : undefined} onChange={(event) => updateField(path, schema.type === "number" || schema.type === "integer" ? Number(event.target.value) : event.target.value)} />}
+                {/assetId$/i.test(key) ? <small className="bmw-editor-field-help" id={fieldId + "-help"}>Use an existing image asset ID. This field does not upload a file.</small> : null}
               </label>;
             })}
 
@@ -430,7 +431,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
               const properties = schema.items?.properties ?? {};
               const editable = Object.entries(properties).filter(([key, fieldSchema]) => key !== "id" && ["string", "number", "integer", "boolean"].includes(fieldSchema.type ?? ""));
               return <section className="bmw-editor-collection" key={collectionKey}>
-                <div className="bmw-editor-collection-heading"><strong>{labelFor(collectionKey)}</strong><button type="button" onClick={() => changeCollection(collectionKey, "add")} disabled={items.length >= (schema.maxItems ?? 20)}>Add item</button></div>
+                <div className="bmw-editor-collection-heading"><strong>{labelFor(collectionKey)}</strong><button type="button" aria-label={"Add item to " + labelFor(collectionKey)} onClick={() => changeCollection(collectionKey, "add")} disabled={items.length >= (schema.maxItems ?? 20)}>Add item</button></div>
                 <p className="bmw-editor-collection-count">{items.length} / {schema.maxItems ?? 20} items</p>
                 {items.map((item, index) => {
                   if (!item || typeof item !== "object" || Array.isArray(item)) return null;
@@ -441,9 +442,9 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
                   return <details className="bmw-editor-collection-item" key={itemId}>
                     <summary>{title || "Untitled item"}</summary>
                     <div className="bmw-editor-section-actions">
-                      <button type="button" disabled={index === 0} onClick={() => changeCollection(collectionKey, "up", itemId)}>Move up</button>
-                      <button type="button" disabled={index === items.length - 1} onClick={() => changeCollection(collectionKey, "down", itemId)}>Move down</button>
-                      <button type="button" disabled={items.length <= (schema.minItems ?? 0)} onClick={() => changeCollection(collectionKey, "remove", itemId)}>Remove</button>
+                      <button type="button" aria-label={"Move " + title + " up"} disabled={index === 0} onClick={() => changeCollection(collectionKey, "up", itemId)}>Move up</button>
+                      <button type="button" aria-label={"Move " + title + " down"} disabled={index === items.length - 1} onClick={() => changeCollection(collectionKey, "down", itemId)}>Move down</button>
+                      <button type="button" aria-label={"Remove " + title} disabled={items.length <= (schema.minItems ?? 0)} onClick={() => changeCollection(collectionKey, "remove", itemId)}>Remove</button>
                     </div>
                     {editable.map(([fieldKey, fieldSchema]) => {
                       const value = record[fieldKey];
@@ -453,7 +454,8 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
                         <span>{labelFor(fieldKey)}</span>
                         {fieldSchema.type === "boolean" ? <input id={id} type="checkbox" checked={Boolean(value)} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, event.target.checked)} /> :
                           typeof value === "string" && (value.length > 120 || /description|body|quote|answer|caption/i.test(fieldKey)) ? <textarea id={id} rows={3} value={value} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, event.target.value)} /> :
-                          <input id={id} type={fieldSchema.type === "number" || fieldSchema.type === "integer" ? "number" : "text"} value={String(value)} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, fieldSchema.type === "number" || fieldSchema.type === "integer" ? Number(event.target.value) : event.target.value)} />}
+                          <input id={id} type={fieldSchema.type === "number" || fieldSchema.type === "integer" ? "number" : "text"} value={String(value)} autoComplete={/assetId$/i.test(fieldKey) ? "off" : undefined} placeholder={/assetId$/i.test(fieldKey) ? "Paste image asset ID" : undefined} aria-describedby={/assetId$/i.test(fieldKey) ? id + "-help" : undefined} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, fieldSchema.type === "number" || fieldSchema.type === "integer" ? Number(event.target.value) : event.target.value)} />}
+                        {/assetId$/i.test(fieldKey) ? <small className="bmw-editor-field-help" id={id + "-help"}>Use an existing image asset ID. This field does not upload a file.</small> : null}
                       </label>;
                     })}
                   </details>;
