@@ -190,6 +190,28 @@ async function main() {
   };
   assert.ok(createdSite.data?.id, "Authenticated owner could not create a site through the approved-template RPC");
 
+  const crossOriginCreate = await fetch(`${appUrl}/api/sites`, {
+    method: "POST",
+    headers: { cookie: cookieHeader(), origin: "https://attacker.example", "content-type": "application/json" },
+    body: JSON.stringify({ templateId: "tpl_biostudio_v1", name: "Must not be created" }),
+  });
+  assert.equal(crossOriginCreate.status, 403,
+    "Cross-origin cookie-authenticated site creation must be rejected");
+
+  const crossOriginDraft = await fetch(`${appUrl}/api/sites/${createdSite.data.id}/draft`, {
+    method: "PUT",
+    headers: { cookie: cookieHeader(), origin: "https://attacker.example", "content-type": "application/json" },
+    body: JSON.stringify({ expectedRevision: 0, document: bioStudioDocument }),
+  });
+  assert.equal(crossOriginDraft.status, 403,
+    "Cross-origin cookie-authenticated draft writes must be rejected");
+
+  const unchangedAfterCrossOrigin = await verifiedClient.from("sites")
+    .select("revision").eq("id", createdSite.data.id).single();
+  assert.ifError(unchangedAfterCrossOrigin.error);
+  assert.equal(Number(unchangedAfterCrossOrigin.data.revision), 0,
+    "Cross-origin draft request changed the persisted revision");
+
   const foreignUser = await admin.auth.admin.createUser({
     email: `foreign-${randomUUID()}@example.test`,
     password: `Synthetic-foreign-${randomUUID()}!`,
@@ -379,6 +401,7 @@ async function main() {
   console.log("PASS: confirmation email was captured by local Mailpit; no email left the local stack");
   console.log("PASS: email verification returned a PKCE code and the application callback exchanged it");
   console.log("PASS: SSR verifier/session cookies persisted and auth.getUser verified the synthetic identity");
+  console.log("PASS: cross-origin cookie-authenticated site creation and draft writes were rejected with HTTP 403");
   console.log("PASS: authenticated owner opened the unified editor with Professional mode and Save draft");
   console.log("PASS: authenticated draft save persisted a versioned snapshot and incremented its revision");
   console.log("PASS: User A could not write User B site through the authenticated draft API; foreign row remained unchanged");
