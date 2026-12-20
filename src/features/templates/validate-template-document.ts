@@ -100,8 +100,8 @@ function isSafeUrl(value: string): boolean {
     try {
       const parsed = new URL(value);
       if (parsed.protocol !== scheme + ":" || parsed.username || parsed.password) return false;
-      if (scheme === "mailto") return /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(parsed.pathname);
-      return /^\\+?[0-9().\\-\\s]{5,24}$/.test(parsed.pathname);
+      if (scheme === "mailto") return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(parsed.pathname);
+      return /^\+?[0-9().\-\s]{5,24}$/.test(parsed.pathname);
     } catch {
       return false;
     }
