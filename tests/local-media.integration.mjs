@@ -138,10 +138,11 @@ export async function runLocalMediaIntegration({
 
     const currentSite = await verifiedClient.from("sites").select("revision, draft_content").eq("id", siteId).single();
     assert.ifError(currentSite.error);
-    originalDraft = structuredClone(currentSite.data.draft_content);
-    const draft = structuredClone(currentSite.data.draft_content ?? JSON.parse(readFileSync(
+    const originalDocument = currentSite.data.draft_content ?? JSON.parse(readFileSync(
       new URL("../src/features/templates/packages/bio-studio/v1/default-document.json", import.meta.url), "utf8"
-    )));
+    ));
+    originalDraft = structuredClone(originalDocument);
+    const draft = structuredClone(originalDocument);
     const products = draft.sections.find((section) => section.type === "products");
     assert.ok(products?.props?.items?.[0], "BioStudio integration draft must include a product image field");
     products.props.items[0].assetId = firstPayload.asset.id;
@@ -250,13 +251,16 @@ export async function runLocalMediaIntegration({
       try {
         const result = await operation();
         if (result?.error) throw new Error(result.error.message ?? "operation returned an error");
+        return true;
       } catch (error) {
         cleanupErrors.push(label + ": " + String(error));
+        return false;
       }
     }
 
+    let draftRestoreSucceeded = !draftChanged;
     if (draftChanged && originalDraft) {
-      await attemptCleanup("restore synthetic draft", async () => {
+      draftRestoreSucceeded = await attemptCleanup("restore synthetic draft", async () => {
         const current = await verifiedClient.from("sites").select("revision").eq("id", siteId).single();
         if (current.error) throw new Error(current.error.message);
         const response = await fetch(appUrl + "/api/sites/" + siteId + "/draft", {
@@ -287,8 +291,12 @@ export async function runLocalMediaIntegration({
         admin.from("site_assets").delete().eq("id", assetId));
     }
 
-    for (const asset of assets) {
-      await removeObjectThenMetadata(asset.objectPath, asset.id, "test asset " + asset.id);
+    if (draftRestoreSucceeded) {
+      for (const asset of assets) {
+        await removeObjectThenMetadata(asset.objectPath, asset.id, "test asset " + asset.id);
+      }
+    } else if (assets.length) {
+      cleanupErrors.push("Test media was retained because the original draft could not be restored; metadata and objects remain available for recovery.");
     }
     await removeObjectThenMetadata(foreignObjectPath, foreignAssetId, "foreign test asset");
 
