@@ -38,7 +38,6 @@ export default async function DevelopmentTemplatePreviewPage({
       maximum: 5,
       default: 1,
     };
-    navItems.items.required = [...(navItems.items.required ?? []), "priority"];
   }
 
   return (
