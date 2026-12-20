@@ -494,9 +494,13 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
                       return <label className="bmw-editor-field" key={fieldKey} htmlFor={id}>
                         <span>{labelFor(fieldKey)}</span>
                         {fieldSchema.type === "boolean" ? <input id={id} type="checkbox" checked={Boolean(value)} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, event.target.checked)} /> :
+                          Array.isArray(fieldSchema.enum) ? <select id={id} value={String(value)} onChange={(event) => {
+                            const selected = fieldSchema.enum?.find((option) => String(option) === event.target.value);
+                            if (selected !== undefined && isEditablePrimitive(selected)) updateCollectionField(collectionKey, itemId, fieldKey, selected);
+                          }}>{fieldSchema.enum.filter(isEditablePrimitive).map((option) => <option key={String(option)} value={String(option)}>{labelFor(String(option))}</option>)}</select> :
                           typeof value === "string" && (value.length > 120 || /description|body|quote|answer|caption/i.test(fieldKey)) ? <textarea id={id} rows={3} maxLength={fieldSchema.maxLength} value={value} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, event.target.value)} /> :
-                          <input id={id} type={fieldSchema.type === "number" || fieldSchema.type === "integer" ? "number" : "text"} maxLength={fieldSchema.maxLength} value={String(value)} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, fieldSchema.type === "number" || fieldSchema.type === "integer" ? Number(event.target.value) : event.target.value)} />}
-                      </label>;
+                          <input id={id} type={fieldSchema.type === "number" || fieldSchema.type === "integer" ? "number" : "text"} min={typeof fieldSchema.minimum === "number" ? fieldSchema.minimum : undefined} max={typeof fieldSchema.maximum === "number" ? fieldSchema.maximum : fieldSchema.maxLength} step={typeof fieldSchema.multipleOf === "number" ? fieldSchema.multipleOf : fieldSchema.type === "integer" ? 1 : undefined} value={String(value)} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, fieldSchema.type === "number" || fieldSchema.type === "integer" ? Number(event.target.value) : event.target.value)} />}
+                      </label>;;
                     })}
                   </details>;
                 })}
