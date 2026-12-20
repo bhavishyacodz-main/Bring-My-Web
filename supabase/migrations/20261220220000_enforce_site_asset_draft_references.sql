@@ -35,7 +35,8 @@ BEGIN
 
   SELECT s.* INTO v_site
   FROM public.sites AS s
-  WHERE s.id = p_site_id AND s.user_id = v_user_id;
+  WHERE s.id = p_site_id AND s.user_id = v_user_id
+  FOR UPDATE;
   IF NOT FOUND THEN RETURN; END IF;
 
   IF v_site.revision <> p_expected_revision
@@ -75,6 +76,7 @@ BEGIN
           WHERE asset.id = pg_catalog.btrim(asset_reference.value #>> '{}')::uuid
             AND asset.site_id = p_site_id
             AND asset.owner_id = v_user_id
+            AND asset.deletion_token IS NULL
         )
         ELSE true
       END
