@@ -154,8 +154,12 @@ BEGIN
     END CASE;
   END IF;
 
-  IF p_schema ? 'enum'
-     AND NOT ((p_schema->'enum') @> pg_catalog.jsonb_build_array(p_value)) THEN
+  IF p_schema ? 'enum' AND NOT EXISTS (
+    SELECT 1
+    FROM pg_catalog.jsonb_array_elements(p_schema->'enum') AS allowed(value)
+    WHERE pg_catalog.jsonb_typeof(p_value) NOT IN ('object', 'array')
+      AND allowed.value = p_value
+  ) THEN
     RETURN false;
   END IF;
 
