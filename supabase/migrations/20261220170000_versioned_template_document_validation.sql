@@ -63,7 +63,7 @@ AS $$
     0
   )::integer
   FROM pg_catalog.generate_series(1, pg_catalog.char_length(p_value)) AS positions(position);
-$;
+$$;
 
 -- JavaScript JSON.parse produces IEEE-754 binary64 numbers. PostgreSQL jsonb
 -- stores exact numeric values, so reject values that become non-finite in JS and
@@ -74,7 +74,7 @@ LANGUAGE plpgsql
 IMMUTABLE
 PARALLEL SAFE
 SET search_path = ''
-AS $
+AS $$
 DECLARE
   v_number double precision;
   v_child jsonb;
@@ -102,7 +102,7 @@ BEGIN
   END CASE;
   RETURN true;
 END;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION public.jsonb_within_template_limits(
   p_value jsonb,
