@@ -128,6 +128,23 @@ async function saveDirectJson(id, jsonText, revision = 0, schemaVersion = 1) {
   }
 }
 
+async function authenticatedQuery(sql, params = []) {
+  await database.query("SELECT pg_catalog.set_config('request.jwt.claim.sub', $1, false)", [userId]);
+  await database.exec("SET ROLE authenticated");
+  try {
+    return await database.query(sql, params);
+  } finally {
+    await database.exec("RESET ROLE");
+  }
+}
+
+async function createDirect(name, slug, templateId) {
+  return authenticatedQuery(
+    "SELECT * FROM public.create_site_draft($1, $2, $3)",
+    [name, slug, templateId]
+  );
+}
+
 async function revisionOf(id) {
   const result = await database.query("SELECT revision FROM public.sites WHERE id = $1::uuid", [id]);
   return Number(result.rows[0].revision);
