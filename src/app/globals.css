@@ -1600,6 +1600,8 @@ body:has(.lp-shell) .bmw-global-theme-toggle { display:none; }
 
 /* Light-mode media library surfaces: keep image selection and upload controls readable. */
 :root[data-theme="light"] .bmw-media-field-preview { border-color:#dbe2ec;background:#f8fafc;color:#334155; }
+:root[data-theme="light"] .bmw-editor .bmw-media-open { border-color:#4f46e5;background:#4f46e5;color:#fff; }
+:root[data-theme="light"] .bmw-editor .bmw-media-remove { border-color:#fecdd3;background:#fff1f2;color:#9f1239; }
 :root[data-theme="light"] .bmw-media-field-id,
 :root[data-theme="light"] .bmw-media-field-empty { color:#475569; }
 :root[data-theme="light"] .bmw-media-remove { border-color:#fecdd3;background:#fff1f2;color:#9f1239; }
