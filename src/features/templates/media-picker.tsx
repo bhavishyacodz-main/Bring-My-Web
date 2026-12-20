@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { createLatestRequestGuard } from "./latest-request-guard";
 
 type MediaAsset = {
   id: string; mime_type: string; byte_size: number; alt_text: string;
@@ -25,10 +26,10 @@ export default function MediaPicker({ siteId, label, assetId, altText, onChange 
   const inputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
-  const assetRequestId = useRef(0);
+  const assetRequests = useRef(createLatestRequestGuard()).current;
 
   const closePicker = () => {
-    assetRequestId.current += 1;
+    assetRequests.invalidate();
     setLoading(false);
     setOpen(false);
     triggerRef.current?.focus();
@@ -64,17 +65,17 @@ export default function MediaPicker({ siteId, label, assetId, altText, onChange 
 
   const loadAssets = async () => {
     if (!siteId) return;
-    const requestId = ++assetRequestId.current;
+    const requestId = assetRequests.begin();
     setLoading(true);
     setError("");
     try {
       const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets", { cache: "no-store" });
       const result = await response.json() as { assets?: MediaAsset[]; error?: string };
-      if (requestId !== assetRequestId.current) return;
+      if (!assetRequests.isCurrent(requestId)) return;
       if (!response.ok || !Array.isArray(result.assets)) throw new Error(result.error ?? "The media library could not be loaded.");
       setAssets(result.assets);
     } catch (cause) {
-      if (requestId === assetRequestId.current) setError(cause instanceof Error ? cause.message : "The media library could not be loaded.");
+      if (assetRequests.isCurrent(requestId)) setError(cause instanceof Error ? cause.message : "The media library could not be loaded.");
     } finally {
       if (requestId === assetRequestId.current) setLoading(false);
     }
