@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildCatalogueSamplePreview, buildSamplePreview, sampleImageFallback } from "../src/features/templates/sample-preview.js";
 import { getTemplatePackage } from "../src/features/templates/template-registry";
+import type { SiteDocument } from "../src/features/templates/template-types";
 
 describe("sample preview image fallbacks", () => {
   it("uses a distinct local illustration for the bracelet sample", () => {
@@ -31,20 +32,20 @@ describe("sample preview image fallbacks", () => {
     const bioPreview = buildSamplePreview("tpl_biostudio_v1", bio.defaultDocument, {}, true);
     const skillPreview = buildSamplePreview("tpl_skillbridge_education_v1", skill.defaultDocument, {}, true);
 
-    const bioHero = bioPreview.document.sections.find((section) => section.type === "hero")!;
-    const bioProducts = bioPreview.document.sections.find((section) => section.type === "products")!;
+    const bioHero = bioPreview.document.sections.find((section: SiteDocument["sections"][number]) => section.type === "hero")!;
+    const bioProducts = bioPreview.document.sections.find((section: SiteDocument["sections"][number]) => section.type === "products")!;
     expect(bioHero.props.heroImageAssetId).toBe("__bmw_sample_shop-service");
-    expect(bioProducts.props.items.every((item) => item.assetId.startsWith("__bmw_sample_"))).toBe(true);
-    expect(bio.defaultDocument.sections.find((section) => section.type === "hero")!.props.heroImageAssetId).toBe("");
+    expect(bioProducts.props.items.every((item: { assetId: string }) => item.assetId.startsWith("__bmw_sample_"))).toBe(true);
+    expect(bio.defaultDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "hero")!.props.heroImageAssetId).toBe("");
 
-    const courses = skillPreview.document.sections.find((section) => section.type === "services")!;
-    expect(courses.props.items.every((item) => item.assetId === "__bmw_sample_study")).toBe(true);
-    expect(skill.defaultDocument.sections.find((section) => section.type === "services")!.props.items.every((item) => item.assetId === "")).toBe(true);
+    const courses = skillPreview.document.sections.find((section: SiteDocument["sections"][number]) => section.type === "services")!;
+    expect(courses.props.items.every((item: { assetId: string }) => item.assetId === "__bmw_sample_study")).toBe(true);
+    expect(skill.defaultDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "services")!.props.items.every((item) => item.assetId === "")).toBe(true);
     expect(skillPreview.document.metadata.templateFamily).toBe("skillbridge-education");
 
     const catalogue = buildCatalogueSamplePreview("tpl_skillbridge_education_v1", skill.defaultDocument, {}, true);
-    const originalFaculty = skill.defaultDocument.sections.find((section) => section.type === "portfolio")!;
-    const previewFaculty = catalogue.document.sections.find((section) => section.type === "portfolio")!;
+    const originalFaculty = skill.defaultDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "portfolio")!;
+    const previewFaculty = catalogue.document.sections.find((section: SiteDocument["sections"][number]) => section.type === "portfolio")!;
     expect(originalFaculty.enabled).toBe(false);
     expect(originalFaculty.props.items).toHaveLength(0);
     expect(previewFaculty.enabled).toBe(true);
@@ -66,10 +67,10 @@ describe("sample preview image fallbacks", () => {
       }],
     };
     const result = buildSamplePreview("tpl_biostudio_v1", document, {}, true);
-    const items = result.document.sections[0].props.items;
+    const items = result.document.sections[0].props.items as Array<{ id: string; assetId: string }>;
     expect(items[0].assetId).toBe("customer-upload-123");
     expect(items[1].assetId).toBe("__bmw_sample_shop-product");
-    expect(result.assetUrls["__bmw_sample_shop-product"]).toContain("images.pexels.com");
+    expect((result.assetUrls as Record<string, string>)["__bmw_sample_shop-product"]).toContain("images.pexels.com");
     expect(document.sections[0].props.items[1].assetId).toBe("");
   });
 });
