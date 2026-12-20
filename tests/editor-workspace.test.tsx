@@ -14,7 +14,7 @@ describe("Easy Editor workspace", () => {
     );
 
     expect(html).toContain("Guided editing");
-    expect(html).toContain(template.manifest.name);
+    expect(html).toContain(template.manifest.name.replace(/&/g, "&amp;"));
     expect(html).toContain('aria-label="Preview size"');
     expect(html).toContain("Live preview");
     expect(html).toContain("Undo");
