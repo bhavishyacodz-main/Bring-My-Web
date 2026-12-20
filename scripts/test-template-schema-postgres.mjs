@@ -34,6 +34,7 @@ const urlMigration = readFileSync(resolve(root, "supabase/migrations/20261220160
 const validationMigration = readFileSync(resolve(root, "supabase/migrations/20261220170000_versioned_template_document_validation.sql"), "utf8");
 const boundedJsonTraversalMigration = readFileSync(resolve(root, "supabase/migrations/20261220180000_bounded_json_traversal.sql"), "utf8");
 const expectedTemplateCreationMigration = readFileSync(resolve(root, "supabase/migrations/20261220190000_expected_template_version_on_site_creation.sql"), "utf8");
+const publishLaunchTemplatesMigration = readFileSync(resolve(root, "supabase/migrations/20261220210000_publish_initial_customer_templates.sql"), "utf8");
 
 let PGlite;
 try {
@@ -203,6 +204,7 @@ try {
   await database.exec(validationMigration);
   await database.exec(boundedJsonTraversalMigration);
   await database.exec(expectedTemplateCreationMigration);
+  await database.exec(publishLaunchTemplatesMigration);
 
   const foreignUserId = "99999999-9999-4999-8999-999999999999";
   await database.query(
@@ -223,10 +225,14 @@ try {
       sections: template.schema.sections.map(({ type, required, singleton, propsSchema }) => ({ type, required, singleton, propsSchema })),
       registration: { maxFields: template.schema.registration?.maxFields ?? 8 },
     };
-    await serviceRoleQuery(
-      "INSERT INTO public.site_template_schema_registry (template_id, template_version, content_schema_version, validation_schema) VALUES ($1, $2, $3, $4::jsonb)",
-      [template.id, template.version, template.schemaVersion, JSON.stringify(validationSchema)]
+    const seededSchema = await database.query(
+      "SELECT validation_schema FROM public.site_template_schema_registry WHERE template_id = $1 AND template_version = $2 AND content_schema_version = $3",
+      [template.id, template.version, template.schemaVersion]
     );
+    if (seededSchema.rows.length !== 1 ||
+        JSON.stringify(seededSchema.rows[0].validation_schema) !== JSON.stringify(validationSchema)) {
+      throw new Error("Publication migration did not seed the exact immutable schema for " + template.id);
+    }
 
     // Diagnose publication validation before the trigger so failures identify
     // whether the schema contract, document envelope, or a section schema diverged.
@@ -257,12 +263,15 @@ try {
         JSON.stringify(publicationProbe.rows[0]));
     }
 
-    // Published rows are accepted only when the exact immutable schema exists
-    // and the starter document validates. This is synthetic and remains local.
-    await serviceRoleQuery(
-      "INSERT INTO public.site_template_registry (template_id, template_version, content_schema_version, publication_status, default_document) VALUES ($1, $2, $3, 'published', $4::jsonb)",
-      [template.id, template.version, template.schemaVersion, JSON.stringify(template.document)]
+    const seededTemplate = await database.query(
+      "SELECT publication_status, default_document FROM public.site_template_registry WHERE template_id = $1 AND template_version = $2 AND content_schema_version = $3",
+      [template.id, template.version, template.schemaVersion]
     );
+    if (seededTemplate.rows.length !== 1 ||
+        seededTemplate.rows[0].publication_status !== "published" ||
+        JSON.stringify(seededTemplate.rows[0].default_document) !== JSON.stringify(template.document)) {
+      throw new Error("Publication migration did not seed the exact approved starter for " + template.id);
+    }
 
     const siteId = template.id === "tpl_biostudio_v1"
       ? "22222222-2222-4222-8222-222222222221"
