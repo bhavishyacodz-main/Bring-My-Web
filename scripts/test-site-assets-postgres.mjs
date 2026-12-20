@@ -1,4 +1,4 @@
--- Disposable PostgreSQL/PGlite regression harness for site-scoped media.
+// Disposable PostgreSQL/PGlite regression harness for site-scoped media.
 -- Uses synthetic roles and rows only; never connects to hosted Supabase.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -115,10 +115,10 @@ try {
     "INSERT INTO public.site_assets (site_id, owner_id, object_path, mime_type, byte_size) VALUES ($1::uuid, $2::uuid, $3, 'image/webp', 10)",
     [siteB, ownerB, siteB + "/dddddddd-dddd-4ddd-8ddd-dddddddddddd/x.webp"]));
   await rejected("object without matching metadata", () => asUser(ownerA,
-    "INSERT INTO storage.objects (bucket_id, name, owner_id) VALUES ('site-media', $1, $2)",
+    "INSERT INTO storage.objects (bucket_id, name, owner_id) VALUES ('site-media', $1, $2::text)",
     [siteA + "/eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee/orphan.webp", ownerA]));
   await rejected("wrong bucket", () => asUser(ownerA,
-    "INSERT INTO storage.objects (bucket_id, name, owner_id) VALUES ('public', $1, $2)",
+    "INSERT INTO storage.objects (bucket_id, name, owner_id) VALUES ('public', $1, $2::text)",
     [pathA, ownerA]));
   await rejected("metadata update from browser", () => asUser(ownerA,
     "UPDATE public.site_assets SET object_path = $1 WHERE id = $2::uuid",
