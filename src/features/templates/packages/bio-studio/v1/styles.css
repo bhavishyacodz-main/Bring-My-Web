@@ -75,3 +75,28 @@
 .bio-studio[data-bio-contact="panel"] .bio-contact{border:1px solid var(--bio-border)}
 .bio-studio .bio-photo img{display:block}
 @media(max-width:340px){.bio-studio[data-bio-products="list"] [data-section-type="products"] .bio-card{grid-template-columns:minmax(0,32%) minmax(0,1fr)}}
+/* Empty image slots remain intentional, clearly styled prompts until a real upload exists. */
+.bio-studio .bio-photo--empty {
+  position: relative;
+  gap: 9px;
+  padding: 14px;
+  background: linear-gradient(145deg, var(--bio-soft), var(--bio-surface));
+  color: var(--bio-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.bio-studio .bio-photo--empty::before {
+  content: "";
+  display: block;
+  width: clamp(38px, 18%, 72px);
+  aspect-ratio: 1;
+  border: 1px solid var(--bio-border);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 34%, var(--bio-accent) 0 17%, transparent 18%),
+    radial-gradient(ellipse at 50% 112%, var(--bio-accent) 0 39%, transparent 40%),
+    var(--bio-surface);
+  opacity: .52;
+}
+.bio-studio .bio-avatar.bio-photo--empty { gap: 2px; padding: 5px; }
+.bio-studio .bio-avatar.bio-photo--empty::before { width: 34px; }
