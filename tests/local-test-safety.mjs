@@ -17,3 +17,8 @@ export function assertLoopbackHttpUrl(value, label) {
   assert.equal(url.hash, "", label + " must not contain a fragment");
   return url;
 }
+
+
+export function isLocalAuthIntegrationSupported(platform = process.platform) {
+  return ["linux", "darwin", "win32"].includes(platform);
+}
