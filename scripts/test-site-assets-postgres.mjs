@@ -101,7 +101,7 @@ try {
       EXISTS (
         SELECT 1 FROM pg_catalog.pg_policies
         WHERE schemaname = 'storage' AND tablename = 'objects'
-          AND policyname = 'site_media_delete_restrict_authenticated'
+          AND policyname = 'site_media_delete_restrict_clients'
           AND permissive = 'RESTRICTIVE'
       ) AS storage_delete_restricted,
       (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid = 'public.site_assets'::regclass) AS rls
