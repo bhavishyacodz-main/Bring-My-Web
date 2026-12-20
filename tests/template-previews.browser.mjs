@@ -314,6 +314,7 @@ export async function runTemplatePreviewBrowserTests() {
       await page.getByRole("button", { name: "Undo" }).click();
       assert.equal(await imageAltText.inputValue(), originalImageAltText,
         template.slug + " image alt text changes must participate in editor undo history");
+      const imagePickerLabel = await imagePicker.getAttribute("aria-label");
       await imagePicker.click();
       const mediaDialog = page.getByRole("dialog", { name: /image/i });
       await mediaDialog.waitFor();
@@ -327,7 +328,7 @@ export async function runTemplatePreviewBrowserTests() {
         template.slug + " media dialog reverse Tab navigation must remain inside the modal");
       await page.keyboard.press("Escape");
       assert.equal(await mediaDialog.count(), 0, template.slug + " Escape must close the media dialog");
-      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Choose image for " + (template.slug === "bio-studio" ? "Products" : "Services") + " image",
+      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), imagePickerLabel,
         template.slug + " closing media dialog must return focus to its invoking control");
       await imagePicker.click();
       await mediaDialog.waitFor();
