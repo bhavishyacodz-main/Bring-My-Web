@@ -129,6 +129,21 @@ export async function runTemplatePreviewBrowserTests() {
         assert.equal(await page.getByRole("button", { name: new RegExp("^" + retiredMode) }).count(), 0,
           "Easy Editor must not expose the retired " + retiredMode + " mode");
       }
+      const editableText = page.locator('.bmw-editor-inspector .bmw-editor-field input[type="text"], .bmw-editor-inspector .bmw-editor-field textarea').first();
+      assert.ok(await editableText.count() > 0, template.slug + " Easy Editor did not expose schema-backed text fields");
+      const originalValue = await editableText.inputValue();
+      const changedValue = originalValue ? originalValue.slice(0, -1) + "X" : "Easy Editor";
+      await editableText.fill(changedValue);
+      assert.equal(await editableText.inputValue(), changedValue, "Easy Editor field edit was not applied");
+      await page.getByRole("button", { name: "Undo" }).click();
+      assert.equal(await editableText.inputValue(), originalValue, "Easy Editor Undo did not restore the prior field value");
+      await page.getByRole("button", { name: "Redo" }).click();
+      assert.equal(await editableText.inputValue(), changedValue, "Easy Editor Redo did not restore the edited field value");
+      await page.getByRole("button", { name: "Undo" }).click();
+
+      await easyNav.getByRole("button", { name: template.slug === "bio-studio" ? /^Design/ : /^Website style/ }).click();
+      assert.ok(await page.locator(".bmw-easy-design-panel").count() > 0,
+        template.slug + " package-owned Easy design controls did not open");
       if (template.slug === "bio-studio") {
         await easyNav.getByRole("button", { name: /Products/ }).click();
         assert.equal(await page.locator(".bmw-editor-inspector h2").textContent(), "Products",
