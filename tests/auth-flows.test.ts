@@ -194,6 +194,38 @@ describe("PKCE callback Route Handler", () => {
     );
   });
 
+  it("redirects safely when the PKCE provider throws unexpectedly", async () => {
+    createClientMock.mockResolvedValue(
+      authClient({
+        exchangeCodeForSession: vi.fn().mockRejectedValue(
+          new Error("provider internals must not escape the callback"),
+        ),
+      }),
+    );
+
+    const response = await authCallback(
+      new NextRequest("http://localhost:3000/auth/callback?code=synthetic-code"),
+    );
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(
+      "http://localhost:3000/login?error=auth_callback_failed",
+    );
+  });
+
+  it("redirects safely when callback client initialization throws", async () => {
+    createClientMock.mockRejectedValue(new Error("private configuration details"));
+
+    const response = await authCallback(
+      new NextRequest("http://localhost:3000/auth/callback?code=synthetic-code"),
+    );
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(
+      "http://localhost:3000/login?error=auth_callback_failed",
+    );
+  });
+
   it.each(["//evil.example/path", "/\\evil.example/path"])(
     "replaces unsafe callback destination %s with dashboard",
     async (unsafeNext) => {
