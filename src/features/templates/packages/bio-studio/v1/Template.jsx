@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 import { CustomerPreviewLink } from "../../../template-runtime.jsx";
 import { recoverSampleImage, sampleImageFallback } from "../../../sample-preview.js";
 
@@ -19,8 +20,8 @@ const safeHref = value => {
   return "";
 };
 function Link({href,children,...props}){return href?<CustomerPreviewLink href={href} {...props}>{children}</CustomerPreviewLink>:<span {...props}>{children}</span>;}
-function Photo({id,alt,path,urls,profile=false}){const src=urls[id];return <div className={"bio-photo"+(profile?" bio-avatar":"")} {...bind(path)}>{src?<img key={src} src={src} onError={event=>recoverSampleImage(event,id)} data-sample-fallback={sampleImageFallback(id)} referrerPolicy="no-referrer" alt={alt||""} loading={profile?"eager":"lazy"} decoding="async"/>:<span>{profile?"Your logo":"Add photo"}</span>}</div>;}
-export default function BioStudioTemplate({document,assetUrls={},preview=true,onSubmitEnquiry,previewContextDocument}){
+function Photo({id,alt,path,urls,profile=false}){const src=urls[id];return <div className={"bio-photo"+(profile?" bio-avatar":"")} {...bind(path)}>{src?<Image key={src} src={src} width={1200} height={1200} unoptimized onError={event=>recoverSampleImage(event,id)} data-sample-fallback={sampleImageFallback(id)} referrerPolicy="no-referrer" alt={alt||""} loading={profile?"eager":"lazy"} decoding="async" sizes={profile?"96px":"(max-width: 720px) 50vw, 360px"} style={{width:"100%",height:"100%",objectFit:"cover"}}/>:<span>{profile?"Your logo":"Add photo"}</span>}</div>;}
+export default function BioStudioTemplate({document,assetUrls={},preview=true,previewContextDocument}){
  const sections=(document?.sections||[]).filter(s=>s&&s.enabled!==false);
  const context=preview&&previewContextDocument?previewContextDocument.sections.filter(s=>s&&s.enabled!==false):sections;
  const contact=context.find(s=>s.type==="contact_info")?.props||{};
