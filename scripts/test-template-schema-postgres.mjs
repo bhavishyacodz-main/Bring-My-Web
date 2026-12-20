@@ -65,6 +65,16 @@ function clone(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
+function stableJson(value) {
+  if (Array.isArray(value)) return "[" + value.map(stableJson).join(",") + "]";
+  if (value && typeof value === "object") {
+    return "{" + Object.keys(value).sort().map((key) =>
+      JSON.stringify(key) + ":" + stableJson(value[key])
+    ).join(",") + "}";
+  }
+  return JSON.stringify(value);
+}
+
 function findUrlField(value, path = []) {
   if (Array.isArray(value)) {
     for (let index = 0; index < value.length; index += 1) {
@@ -230,7 +240,7 @@ try {
       [template.id, template.version, template.schemaVersion]
     );
     if (seededSchema.rows.length !== 1 ||
-        JSON.stringify(seededSchema.rows[0].validation_schema) !== JSON.stringify(validationSchema)) {
+        stableJson(seededSchema.rows[0].validation_schema) !== stableJson(validationSchema)) {
       throw new Error("Publication migration did not seed the exact immutable schema for " + template.id);
     }
 
@@ -269,7 +279,7 @@ try {
     );
     if (seededTemplate.rows.length !== 1 ||
         seededTemplate.rows[0].publication_status !== "published" ||
-        JSON.stringify(seededTemplate.rows[0].default_document) !== JSON.stringify(template.document)) {
+        stableJson(seededTemplate.rows[0].default_document) !== stableJson(template.document)) {
       throw new Error("Publication migration did not seed the exact approved starter for " + template.id);
     }
 
