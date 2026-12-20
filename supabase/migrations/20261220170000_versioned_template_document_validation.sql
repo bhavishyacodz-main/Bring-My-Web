@@ -139,6 +139,29 @@ AS $$
   FROM walk;
 $$;
 
+CREATE OR REPLACE FUNCTION public.jsonb_number_is_nonnegative_int32(p_value jsonb)
+RETURNS boolean
+LANGUAGE plpgsql
+IMMUTABLE
+PARALLEL SAFE
+SET search_path = ''
+AS $
+DECLARE
+  v_number double precision;
+BEGIN
+  IF pg_catalog.jsonb_typeof(p_value) <> 'number' THEN RETURN false; END IF;
+  IF NOT public.jsonb_numbers_are_js_finite(p_value) THEN RETURN false; END IF;
+  v_number := (p_value #>> '{}')::double precision;
+  RETURN v_number BETWEEN 0 AND 2147483647
+    AND pg_catalog.trunc(v_number) = v_number;
+EXCEPTION WHEN numeric_value_out_of_range THEN
+  RETURN false;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.jsonb_number_is_nonnegative_int32(jsonb)
+  FROM PUBLIC, anon, authenticated;
+
 -- Validate consumed schema keywords throughout the complete schema, including
 -- optional properties absent from the starter document. Malformed schemas fail closed.
 CREATE OR REPLACE FUNCTION public.jsonb_template_schema_contract_is_valid(p_schema jsonb)
@@ -176,16 +199,10 @@ AS $$
     ) AS child
   )
   SELECT
-    pg_catalog.jsonb_typeof(p_schema->'registration') = 'object'
+    COALESCE(pg_catalog.jsonb_typeof(p_schema->'registration') = 'object', false)
     AND (
       NOT ((p_schema->'registration') ? 'maxFields')
-      OR (
-        pg_catalog.jsonb_typeof(p_schema #> '{registration,maxFields}') = 'number'
-        AND public.jsonb_numbers_are_js_finite(p_schema #> '{registration,maxFields}')
-        AND (p_schema #>> '{registration,maxFields}')::double precision BETWEEN 0 AND 2147483647
-        AND pg_catalog.trunc((p_schema #>> '{registration,maxFields}')::double precision)
-          = (p_schema #>> '{registration,maxFields}')::double precision
-      )
+      OR public.jsonb_number_is_nonnegative_int32(p_schema #> '{registration,maxFields}')
     )
     AND NOT EXISTS (
       SELECT 1 FROM schema_nodes
@@ -198,11 +215,7 @@ AS $$
           OR EXISTS (
             SELECT 1 FROM pg_catalog.jsonb_each(value) AS keyword(key, setting)
             WHERE keyword.key IN ('minLength', 'maxLength', 'minItems', 'maxItems')
-              AND (pg_catalog.jsonb_typeof(keyword.setting) IS DISTINCT FROM 'number'
-                OR NOT public.jsonb_numbers_are_js_finite(keyword.setting)
-                OR (keyword.setting #>> '{}')::double precision NOT BETWEEN 0 AND 2147483647
-                OR pg_catalog.trunc((keyword.setting #>> '{}')::double precision)
-                  <> (keyword.setting #>> '{}')::double precision)
+              AND NOT public.jsonb_number_is_nonnegative_int32(keyword.setting)
           )
           OR (value ? 'type' AND (pg_catalog.jsonb_typeof(value->'type') <> 'string'
             OR value->>'type' NOT IN ('object','array','string','number','integer','boolean','null')))
