@@ -2,8 +2,6 @@
 -- All rows are rolled back. Never run this against a hosted database.
 BEGIN;
 
--- The database trigger must create profiles even when Auth users have not
--- completed email confirmation. Profile creation is part of the Auth insert.
 INSERT INTO auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data
@@ -55,10 +53,13 @@ BEGIN
      OR has_table_privilege('authenticated', 'public.profiles', 'TRUNCATE')
      OR has_table_privilege('authenticated', 'public.profiles', 'REFERENCES')
      OR has_table_privilege('authenticated', 'public.profiles', 'TRIGGER')
+     OR has_table_privilege('authenticated', 'public.sites', 'UPDATE')
      OR has_table_privilege('authenticated', 'public.sites', 'TRUNCATE')
      OR has_table_privilege('authenticated', 'public.sites', 'REFERENCES')
-     OR has_table_privilege('authenticated', 'public.sites', 'TRIGGER') THEN
-    RAISE EXCEPTION 'authenticated has excessive table privileges on application tables';
+     OR has_table_privilege('authenticated', 'public.sites', 'TRIGGER')
+     OR has_function_privilege('anon', 'public.save_site_draft(uuid,bigint,jsonb,integer)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.save_site_draft(uuid,bigint,jsonb,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Unexpected application table or RPC privileges';
   END IF;
 END;
 $$;
@@ -66,7 +67,6 @@ $$;
 SET LOCAL ROLE authenticated;
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
 
--- User A receives the profile automatically and can edit only that profile.
 DO $$
 DECLARE
   v_count integer;
@@ -110,35 +110,67 @@ BEGIN
 END;
 $$;
 
-INSERT INTO public.sites (user_id, name, slug, template_id, draft_content)
-VALUES (
+INSERT INTO public.sites (
+  id, user_id, name, slug, template_id, template_version, draft_content
+) VALUES (
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   '10000000-0000-4000-8000-000000000001',
-  'User A site', 'starter', 'starter',
+  'User A site', 'starter', 'starter', '1.0.0',
   '{"businessName":"User A"}'::jsonb
 );
 
 DO $$
 DECLARE
   v_count integer;
-  v_rows integer;
+  v_revision bigint;
 BEGIN
   SELECT count(*) INTO v_count FROM public.sites;
   IF v_count <> 1 THEN
     RAISE EXCEPTION 'User A should see exactly one own site; saw %', v_count;
   END IF;
 
-  UPDATE public.sites SET name = 'User A edited site'
-  WHERE user_id = '10000000-0000-4000-8000-000000000001';
-  GET DIAGNOSTICS v_rows = ROW_COUNT;
-  IF v_rows <> 1 THEN
-    RAISE EXCEPTION 'Owner should be able to update their own site';
+  SELECT count(*) INTO v_count
+  FROM public.save_site_draft(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    0,
+    '{"businessName":"User A saved"}'::jsonb,
+    1
+  );
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'Owner draft RPC should save exactly one matching revision';
   END IF;
+
+  SELECT revision INTO v_revision
+  FROM public.sites
+  WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  IF v_revision <> 1 THEN
+    RAISE EXCEPTION 'A successful draft save must increment revision exactly once';
+  END IF;
+
+  SELECT count(*) INTO v_count
+  FROM public.save_site_draft(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    0,
+    '{"businessName":"Stale overwrite"}'::jsonb,
+    1
+  );
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'A stale draft revision must not be saved';
+  END IF;
+
+  BEGIN
+    UPDATE public.sites SET revision = 99
+    WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    RAISE EXCEPTION 'Direct authenticated site update unexpectedly succeeded';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
 
   BEGIN
     UPDATE public.sites
     SET user_id = '20000000-0000-4000-8000-000000000002'
-    WHERE user_id = '10000000-0000-4000-8000-000000000001';
-    RAISE EXCEPTION 'RLS failed to reject site ownership reassignment';
+    WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    RAISE EXCEPTION 'Direct site ownership reassignment unexpectedly succeeded';
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
   END;
@@ -153,7 +185,6 @@ BEGIN
 END;
 $$;
 
--- A second user may use the same slug, because slug uniqueness is per owner.
 SELECT pg_catalog.set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', true);
 
 INSERT INTO public.sites (user_id, name, slug, template_id)
@@ -174,11 +205,15 @@ BEGIN
     RAISE EXCEPTION 'User B must not see User A site; visible count was %', v_count;
   END IF;
 
-  UPDATE public.sites SET name = 'Unauthorized edit'
-  WHERE user_id = '10000000-0000-4000-8000-000000000001';
-  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  SELECT count(*) INTO v_rows
+  FROM public.save_site_draft(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    1,
+    '{"businessName":"User B unauthorized"}'::jsonb,
+    1
+  );
   IF v_rows <> 0 THEN
-    RAISE EXCEPTION 'User B unexpectedly updated User A site';
+    RAISE EXCEPTION 'User B unexpectedly saved User A site';
   END IF;
 
   DELETE FROM public.sites
