@@ -5,18 +5,23 @@
  * exactly the same acceptance rules without a URL parser extension.
  * Test vectors: tests/fixtures/customer-url-v1.json.
  */
-const DNS_LABEL = "[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?";
-const DNS_HOST = DNS_LABEL + "(?:\\." + DNS_LABEL + ")+";
-const URL_SUFFIX = "(?:[/?#][A-Za-z0-9._~!$&'()*+,;=:@%/?#-]*)?";
+const DNS_LABEL = "[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?";
+const DNS_HOST = DNS_LABEL + "(\\." + DNS_LABEL + ")+";
+const URL_SUFFIX = "(/[A-Za-z0-9._~!$&'()*+,;=:@%/?#-]*)?";
 
 function hasValidPercentEncoding(value: string): boolean {
-  return !/%(?![0-9A-Fa-f]{2})/.test(value);
+  for (let index = 0; index < value.length; index += 1) {
+    if (value[index] !== "%") continue;
+    if (!/^[0-9A-Fa-f]{2}$/.test(value.slice(index + 1, index + 3))) return false;
+    index += 2;
+  }
+  return true;
 }
 
 function hasValidPort(value: string): boolean {
   const authority = /^https:\/\/([^/?#]+)/i.exec(value)?.[1];
   if (!authority) return false;
-  const match = /:(\d+)$/.exec(authority);
+  const match = /:([0-9]+)$/.exec(authority);
   if (!match) return true;
   const port = Number(match[1]);
   return Number.isInteger(port) && port >= 1 && port <= 65535;
@@ -30,11 +35,11 @@ export function isSafeCustomerUrl(value: unknown): value is string {
 
   if (/^#sec_[A-Za-z0-9_-]{1,80}$/i.test(value)) return true;
 
-  const httpsPattern = new RegExp("^https://" + DNS_HOST + "(?::[0-9]{1,5})?" + URL_SUFFIX + "$", "i");
+  const httpsPattern = new RegExp("^https://" + DNS_HOST + "(:[0-9]{1,5})?" + URL_SUFFIX + "$", "i");
   if (httpsPattern.test(value)) {
     const authority = /^https:\/\/([^/?#]+)/i.exec(value)?.[1] ?? "";
     const host = authority.replace(/:[0-9]+$/, "");
-    if (/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/.test(host)) return false;
+    if (/^([0-9]{1,3}\.){3}[0-9]{1,3}$/.test(host)) return false;
     return hasValidPercentEncoding(value) && hasValidPort(value);
   }
 
