@@ -151,7 +151,7 @@ export async function runTemplatePreviewBrowserTests() {
       assert.ok((await canvas.getAttribute("class") ?? "").includes("bmw-editor-canvas--mobile"),
         template.slug + " mobile preview size did not activate");
       assert.equal(await page.getByRole("button", { name: "Save draft" }).count(), 0,
-        "Changing editor modes in an internal preview must not enable draft persistence");
+        "Changing guided editing areas in an internal preview must not enable draft persistence");
     }
 
     const unknown = await page.goto(appUrl + "/dev/template-previews/not-a-template", { waitUntil: "networkidle" });
