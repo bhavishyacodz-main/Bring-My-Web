@@ -303,7 +303,7 @@ export async function runTemplatePreviewBrowserTests() {
       assert.equal(await collectionItems.first().evaluate((details) => details.open), true,
         template.slug + " collection items must open with the keyboard");
       const originalFirstItemTitle = (await firstItemSummary.textContent())?.trim() ?? "";
-      const imagePicker = collectionItems.first().getByRole("button", { name: "Choose image" });
+      const imagePicker = collectionItems.first().getByRole("button", { name: /Choose image/ });
       assert.equal(await imagePicker.count(), 1,
         template.slug + " collection image field must expose the reusable media picker");
       assert.equal(await collectionItems.first().getByLabel("Image alt text").count(), 1,
