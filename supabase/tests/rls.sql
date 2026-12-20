@@ -55,6 +55,7 @@ BEGIN
      OR has_table_privilege('authenticated', 'public.profiles', 'TRIGGER')
      OR has_table_privilege('authenticated', 'public.sites', 'UPDATE')
      OR has_table_privilege('authenticated', 'public.sites', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.sites', 'DELETE')
      OR has_table_privilege('authenticated', 'public.sites', 'TRUNCATE')
      OR has_table_privilege('authenticated', 'public.sites', 'REFERENCES')
      OR has_table_privilege('authenticated', 'public.sites', 'TRIGGER')
@@ -223,6 +224,14 @@ BEGIN
   END;
 
   BEGIN
+    DELETE FROM public.sites
+    WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    RAISE EXCEPTION 'Direct authenticated site deletion unexpectedly succeeded';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  BEGIN
     INSERT INTO public.sites (user_id, name, slug, template_id)
     VALUES ('20000000-0000-4000-8000-000000000002', 'Foreign site', 'foreign', 'starter');
     RAISE EXCEPTION 'RLS failed to reject foreign-owner site insert';
@@ -294,12 +303,6 @@ BEGIN
     RAISE EXCEPTION 'User B unexpectedly saved User A site';
   END IF;
 
-  DELETE FROM public.sites
-  WHERE user_id = '10000000-0000-4000-8000-000000000001';
-  GET DIAGNOSTICS v_rows = ROW_COUNT;
-  IF v_rows <> 0 THEN
-    RAISE EXCEPTION 'User B unexpectedly deleted User A site';
-  END IF;
 END;
 $$;
 
