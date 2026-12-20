@@ -162,7 +162,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     }
 
     for (const template of packages) {
-      const response = await page.goto(appUrl + "/dev/template-previews/" + template.slug, { waitUntil: "networkidle" });
+      const response = await page.goto(appUrl + "/dev/template-previews/" + template.slug, { waitUntil: "domcontentloaded" });
       assert.equal(response?.status(), 200, template.slug + " preview did not return HTTP 200");
       assert.match(await page.locator("h1").first().textContent() ?? "", new RegExp(template.heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
       assert.equal(await page.locator(".template-preview-status").textContent(), "published",
