@@ -163,4 +163,16 @@ describe("site-scoped media references", () => {
     expect(result).toMatchObject({ ok: false, reason: "invalid" });
     expect(rpc).not.toHaveBeenCalled();
   });
+  it("rejects malformed asset identifiers before querying the database", async () => {
+    const document = cloneTemplateDefaultDocument(template);
+    const imageSection = document.sections.find((section) => Array.isArray(section.props.items));
+    const items = imageSection!.props.items as Array<Record<string, unknown>>;
+    items[0].assetId = "not-a-uuid";
+    const { assetQuery, rpc } = configureClient(siteRecord());
+    const result = await saveSiteDraft({ userId: "synthetic-user", siteId, expectedRevision: 3, document });
+    expect(result).toMatchObject({ ok: false, reason: "invalid" });
+    expect(assetQuery.in).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
 });
