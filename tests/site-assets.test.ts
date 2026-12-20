@@ -113,10 +113,12 @@ describe("site media deletion ordering", () => {
       eq: vi.fn(() => deleteQuery),
       then: (resolve: (value: { error: null }) => unknown) => resolve({ error: null }),
     };
+    let metadataQueryCount = 0;
     const supabase = {
       from: vi.fn(() => {
-        calls.push("metadata-query");
-        return selectQuery;
+        metadataQueryCount += 1;
+        calls.push("site-assets");
+        return metadataQueryCount === 1 ? selectQuery : deleteQuery;
       }),
       storage: {
         from: vi.fn(() => ({
@@ -127,13 +129,6 @@ describe("site media deletion ordering", () => {
         })),
       },
     } as unknown as SupabaseClient;
-    const originalFrom = supabase.from.bind(supabase);
-    supabase.from = vi.fn((table: string) => {
-      calls.push(table === "site_assets" ? "site-assets" : table);
-      if (calls.filter((call) => call === "site-assets").length === 1) return selectQuery as never;
-      return deleteQuery as never;
-    }) as typeof supabase.from;
-    void originalFrom;
     return { supabase, calls, deleteQuery };
   }
 
