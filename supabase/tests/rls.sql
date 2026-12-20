@@ -233,9 +233,9 @@ END IF;
     RAISE EXCEPTION 'Creation RPC must use the approved registry version and canonical starter document';
   END IF;
 END;
-$;
+$$;
 
-DO $
+DO $$
 DECLARE
   v_count integer;
   v_rows integer;
