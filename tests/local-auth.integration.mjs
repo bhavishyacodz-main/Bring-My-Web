@@ -359,7 +359,7 @@ async function main() {
 
   const signOut = await verifiedClient.auth.signOut();
   assert.ifError(signOut.error);
-  for (const [name, value] of cookieJar) {
+  for (const name of cookieJar.keys()) {
     if (name.includes("auth-token")) cookieJar.delete(name);
   }
   const afterSignOut = await fetch(`${appUrl}/dashboard`, {
