@@ -19,6 +19,7 @@ const bioManifest: TemplatePackageManifest = {
   useCases: ["Instagram seller", "Home bakery", "Jewellery shop", "Makeup artist", "Independent creator"],
   sourceStatus: "active",
   publicationStatus: "unpublished",
+  editorMode: "easy",
   source: {
     repository: "black-jee/bringmyweb-backup",
     branch: "work/unified-activation",
