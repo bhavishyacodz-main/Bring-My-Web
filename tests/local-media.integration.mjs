@@ -47,6 +47,9 @@ export async function runLocalMediaIntegration({
   let foreignAssetId;
   let foreignObjectPath;
   let originalBucketLimit;
+  let originalDraft;
+  let latestRevision;
+  let draftChanged = false;
   const bucketResult = await admin.storage.getBucket("site-media");
   assert.ifError(bucketResult.error);
   originalBucketLimit = bucketResult.data.file_size_limit;
@@ -131,6 +134,8 @@ export async function runLocalMediaIntegration({
 
     const currentSite = await verifiedClient.from("sites").select("revision, draft_content").eq("id", siteId).single();
     assert.ifError(currentSite.error);
+    originalDraft = structuredClone(currentSite.data.draft_content);
+    latestRevision = Number(currentSite.data.revision);
     const draft = structuredClone(currentSite.data.draft_content ?? JSON.parse(readFileSync(
       new URL("../src/features/templates/packages/bio-studio/v1/default-document.json", import.meta.url), "utf8"
     )));
@@ -145,6 +150,8 @@ export async function runLocalMediaIntegration({
     });
     assert.equal(validSave.status, 200, "Draft API should persist an asset belonging to the same site");
     const validSavePayload = await validSave.json();
+    latestRevision = validSavePayload.revision;
+    draftChanged = true;
 
     const invalidDraft = structuredClone(draft);
     invalidDraft.sections.find((section) => section.type === "products").props.items[1].assetId = foreignAsset;
@@ -175,6 +182,7 @@ export async function runLocalMediaIntegration({
     });
     assert.equal(replacementSave.status, 200, "Draft should accept a same-site replacement image");
     const replacementResult = await replacementSave.json();
+    latestRevision = replacementResult.revision;
     const persistedReplacement = await verifiedClient.from("sites").select("draft_content")
       .eq("id", siteId).single();
     assert.ifError(persistedReplacement.error);
@@ -217,6 +225,15 @@ export async function runLocalMediaIntegration({
     console.log("PASS: unauthenticated media listing is rejected");
     return { replacementRevision: replacementResult.revision };
   } finally {
+    // Restore the synthetic site's original document before removing its test assets.
+    if (draftChanged && originalDraft && Number.isSafeInteger(latestRevision)) {
+      const restored = await fetch(appUrl + "/api/sites/" + siteId + "/draft", {
+        method: "PUT",
+        headers: { cookie, origin: appUrl, "content-type": "application/json" },
+        body: JSON.stringify({ expectedRevision: latestRevision, document: originalDraft }),
+      });
+      if (!restored.ok) console.error("Could not restore the synthetic site's original draft after media integration tests:", restored.status);
+    }
     // Restore the disposable local bucket even when an assertion fails.
     await admin.storage.updateBucket("site-media", { fileSizeLimit: originalBucketLimit });
     for (const asset of assets) {
