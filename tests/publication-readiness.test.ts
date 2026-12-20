@@ -15,17 +15,34 @@ const siteId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const userId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const assetId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 
-function configureAssetLookup(data: unknown[] = [], error: unknown = null) {
-  const query = {
-    select: vi.fn(),
-    eq: vi.fn(),
-    in: vi.fn(),
+function configureDatabase(options: {
+  site?: unknown;
+  siteError?: unknown;
+  publicationError?: unknown;
+  assets?: unknown[];
+  assetError?: unknown;
+} = {}) {
+  const makeQuery = (result: { data?: unknown; error?: unknown }) => {
+    const query: Record<string, ReturnType<typeof vi.fn>> = {};
+    for (const method of ["select", "eq", "in", "limit"]) {
+      query[method] = vi.fn().mockReturnValue(query);
+    }
+    query.maybeSingle = vi.fn().mockResolvedValue(result);
+    query.then = vi.fn();
+    return query;
   };
-  query.select.mockReturnValue(query);
-  query.eq.mockReturnValue(query);
-  query.in.mockResolvedValue({ data, error });
-  createClientMock.mockResolvedValue({ from: vi.fn().mockReturnValue(query) });
-  return query;
+
+  const siteQuery = makeQuery({ data: options.site ?? { published_version: null }, error: options.siteError ?? null });
+  const publicationQuery = makeQuery({ data: [], error: options.publicationError ?? null });
+  const assetQuery = makeQuery({ data: options.assets ?? [{ id: assetId }], error: options.assetError ?? null });
+  const from = vi.fn((table: string) => {
+    if (table === "sites") return siteQuery;
+    if (table === "site_publications") return publicationQuery;
+    if (table === "site_assets") return assetQuery;
+    throw new Error("Unexpected table query: " + table);
+  });
+  createClientMock.mockResolvedValue({ from });
+  return { from, siteQuery, publicationQuery, assetQuery };
 }
 
 beforeEach(() => {
@@ -45,55 +62,79 @@ describe("read-only site publication readiness", () => {
 
     getSiteDraftForUserMock.mockResolvedValueOnce(null);
     await expect(getSitePublicationReadiness(userId, siteId)).resolves.toBeNull();
+    expect(createClientMock).not.toHaveBeenCalled();
   });
 
-  it("confirms media references only for assets owned by the same site and user", async () => {
-    const query = configureAssetLookup([{ id: assetId }]);
+  it("enables publishing only when the schema and owner-scoped media checks pass", async () => {
+    const { from, siteQuery, publicationQuery, assetQuery } = configureDatabase({
+      site: { published_version: null },
+      assets: [{ id: assetId }],
+    });
     const result = await getSitePublicationReadiness(userId, siteId);
 
-    expect(query.select).toHaveBeenCalledWith("id");
-    expect(query.eq).toHaveBeenNthCalledWith(1, "site_id", siteId);
-    expect(query.eq).toHaveBeenNthCalledWith(2, "owner_id", userId);
-    expect(query.in).toHaveBeenCalledWith("id", [assetId]);
+    expect(siteQuery.select).toHaveBeenCalledWith("published_version");
+    expect(siteQuery.eq).toHaveBeenNthCalledWith(1, "id", siteId);
+    expect(siteQuery.eq).toHaveBeenNthCalledWith(2, "user_id", userId);
+    expect(publicationQuery.select).toHaveBeenCalledWith("publication_version");
+    expect(assetQuery.eq).toHaveBeenCalledWith("owner_id", userId);
+    expect(from).toHaveBeenCalledWith("site_publications");
     expect(result).toMatchObject({
       status: "draft",
-      canPublish: false,
-      publicationEnabled: false,
-      checks: { savedDraftValid: true, mediaReferencesValid: true },
+      canPublish: true,
+      publicationEnabled: true,
+      checks: {
+        savedDraftValid: true,
+        mediaReferencesValid: true,
+        publicationSchemaAvailable: true,
+      },
+      blockers: [],
     });
-    expect(result?.blockers).toHaveLength(1);
   });
 
-  it("blocks publication when a referenced asset is missing", async () => {
-    configureAssetLookup([]);
+  it("blocks publishing when a referenced asset is missing", async () => {
+    configureDatabase({ assets: [] });
     const result = await getSitePublicationReadiness(userId, siteId);
     expect(result?.canPublish).toBe(false);
     expect(result?.checks.mediaReferencesValid).toBe(false);
-    expect(result?.blockers).toHaveLength(2);
+    expect(result?.blockers).toHaveLength(1);
   });
 
-  it("does not query Storage metadata for drafts without media references", async () => {
+  it("keeps publishing disabled when the publication schema is not deployed", async () => {
+    const { from } = configureDatabase({
+      siteError: { message: "column published_version does not exist" },
+    });
+    const result = await getSitePublicationReadiness(userId, siteId);
+    expect(result?.publicationEnabled).toBe(false);
+    expect(result?.canPublish).toBe(false);
+    expect(result?.checks.publicationSchemaAvailable).toBe(false);
+    expect(result?.blockers).toContain("Publishing remains disabled until the immutable publication schema is deployed.");
+    expect(from).not.toHaveBeenCalledWith("site_publications");
+  });
+
+  it("does not query asset metadata for drafts without media references", async () => {
     getSiteDraftForUserMock.mockResolvedValueOnce({
       id: siteId, name: "Text site", slug: "text-site", document: { sections: [] },
     });
+    const { from } = configureDatabase({ siteError: { message: "schema not deployed" } });
     const result = await getSitePublicationReadiness(userId, siteId);
-    expect(createClientMock).not.toHaveBeenCalled();
+    expect(from).not.toHaveBeenCalledWith("site_assets");
     expect(result?.checks.mediaReferencesValid).toBe(true);
     expect(result?.canPublish).toBe(false);
   });
 
-  it("rejects malformed asset identifiers without querying the database", async () => {
+  it("rejects malformed asset identifiers without querying asset metadata", async () => {
     getSiteDraftForUserMock.mockResolvedValueOnce({
       id: siteId, name: "Invalid site", slug: "invalid-site",
       document: { sections: [{ props: { heroImageAssetId: "not-an-asset-uuid" } }] },
     });
+    const { from } = configureDatabase();
     const result = await getSitePublicationReadiness(userId, siteId);
-    expect(createClientMock).not.toHaveBeenCalled();
+    expect(from).not.toHaveBeenCalledWith("site_assets");
     expect(result?.checks.mediaReferencesValid).toBe(false);
   });
 
   it("fails closed when the media ownership lookup errors", async () => {
-    configureAssetLookup([], { message: "database unavailable" });
+    configureDatabase({ assetError: { message: "database unavailable" } });
     await expect(getSitePublicationReadiness(userId, siteId))
       .rejects.toThrow("media references could not be verified");
   });
