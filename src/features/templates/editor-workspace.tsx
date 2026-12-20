@@ -9,7 +9,7 @@ import { getEasyEditingGroups } from "./easy-editing-config";
 import EasyDesignControls from "./easy-design-controls";
 import ReadyMadeSectionPicker from "./ready-made-section-picker";
 import MediaPicker from "./media-picker";
-import { getNumericInputConstraints, resolveEnumOption } from "./collection-field-controls";
+import { getCollectionFieldDefault, getNumericInputConstraints, resolveEnumOption } from "./collection-field-controls";
 import { clearDraftRecovery, createDraftRecoveryRecord, readDraftRecovery, writeDraftRecovery, type DraftRecoveryRecord } from "./draft-recovery";
 
 type Viewport = "desktop" | "tablet" | "mobile";
@@ -240,11 +240,9 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
       for (const [key, fieldSchema] of Object.entries(properties)) {
         if (key === "id") continue;
         if (fieldSchema.default !== undefined) item[key] = fieldSchema.default as JsonValue;
-        else if (fieldSchema.type === "boolean") item[key] = false;
-        else if (fieldSchema.type === "number" || fieldSchema.type === "integer") item[key] = 0;
         else if (fieldSchema.type === "array") item[key] = [];
         else if (fieldSchema.type === "object") item[key] = {};
-        else item[key] = "";
+        else item[key] = getCollectionFieldDefault(fieldSchema);
       }
       let generatedId = "item_" + (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID().replace(/-/g, "").slice(0, 24) : selectedSection.id + "_" + String(next.length + 1));
       while (next.some((entry) => entry && typeof entry === "object" && !Array.isArray(entry) && entry.id === generatedId)) generatedId += "_next";
