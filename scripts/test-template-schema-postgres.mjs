@@ -213,9 +213,12 @@ try {
 
     // JSON.parse in the TypeScript validator uses IEEE-754 binary64.
     // A huge exponent becomes Infinity and must fail the recursive JSON-value check.
+    const metadataPrefix = Object.keys(template.document.metadata).length
+      ? '"metadata":{"numericOverflow":1e400,'
+      : '"metadata":{"numericOverflow":1e400';
     const overflowJson = JSON.stringify(template.document).replace(
       /"metadata":\s*\{/,
-      '"metadata":{"numericOverflow":1e400,'
+      metadataPrefix
     );
     if (overflowJson === JSON.stringify(template.document)) throw new Error("Could not inject overflow-number fixture");
     await expectRejected(template.id + ": non-finite JavaScript number", () => saveDirectJson(siteId, overflowJson, 1));
