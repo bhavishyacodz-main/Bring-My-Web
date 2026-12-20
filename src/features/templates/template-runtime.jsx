@@ -1,17 +1,8 @@
+import { isSafeCustomerUrl } from "./customer-url.ts";
 import React from "react";
 
 export function CustomerPreviewLink({ href, target, rel, children, ...props }) {
-  let safeHref;
-  if (typeof href === "string") {
-    const candidate = href.trim();
-    if (/^#sec_[a-z0-9_-]+$/i.test(candidate)) safeHref = candidate;
-    else {
-      try {
-        const url = new URL(candidate);
-        if (!url.username && !url.password && ["https:", "mailto:", "tel:"].includes(url.protocol)) safeHref = url.toString();
-      } catch {}
-    }
-  }
+  const safeHref = isSafeCustomerUrl(href) ? href : undefined;
   return <a {...props} href={safeHref} target={target} rel={target === "_blank" ? "noopener noreferrer" : rel}>{children}</a>;
 }
 
