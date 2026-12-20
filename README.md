@@ -19,7 +19,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000. Configure the local-only `SUPABASE_SECRET_KEY` from `npx supabase status` for server-side Storage deletion; never expose it through a `NEXT_PUBLIC_*` variable or commit its value.
 
 ## Local database development
 
