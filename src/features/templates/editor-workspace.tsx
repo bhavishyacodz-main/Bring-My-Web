@@ -8,6 +8,7 @@ import { validateTemplateDocument } from "./validate-template-document";
 import { getEasyEditingGroups } from "./easy-editing-config";
 import EasyDesignControls from "./easy-design-controls";
 import ReadyMadeSectionPicker from "./ready-made-section-picker";
+import MediaPicker from "./media-picker";
 import { clearDraftRecovery, createDraftRecoveryRecord, readDraftRecovery, writeDraftRecovery, type DraftRecoveryRecord } from "./draft-recovery";
 
 type Viewport = "desktop" | "tablet" | "mobile";
@@ -208,6 +209,15 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const updateCollectionField = (collectionKey: string, itemId: string, fieldKey: string, value: JsonValue) => {
     updateField("props." + collectionKey + ".@" + itemId + "." + fieldKey, value);
   };
+
+  const updateMediaField = (assetPath: string, altPath: string, assetId: string, altText: string) => {
+    if (!selectedSection) return;
+    const sectionIndex = document.sections.findIndex((section) => section.id === selectedSection.id);
+    const base = "sections." + sectionIndex + ".";
+    commit(writePath(writePath(document, base + assetPath, assetId), base + altPath, altText), assetId ? "Image selected for this site" : "Image removed from this field");
+  };
+
+  const altTextKeyForAsset = (key: string) => ({ logoAssetId: "logoAltText", heroImageAssetId: "heroImageAlt", imageAssetId: "imageAlt" } as Record<string, string>)[key] ?? key.replace(/AssetId$/, "AltText");
 
   const changeCollection = (collectionKey: string, operation: "add" | "remove" | "up" | "down", itemId?: string) => {
     if (!selectedSection || !selectedDefinition) return;
