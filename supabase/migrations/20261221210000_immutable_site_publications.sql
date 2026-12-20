@@ -10,7 +10,7 @@ COMMENT ON COLUMN public.sites.published_version IS
   'Pointer to the current immutable publication version. Draft saves never change this pointer.';
 
 CREATE TABLE public.site_publications (
-  site_id uuid NOT NULL REFERENCES public.sites(id) ON DELETE CASCADE,
+  site_id uuid NOT NULL REFERENCES public.sites(id) ON DELETE RESTRICT,
   publication_version bigint NOT NULL,
   source_draft_revision bigint NOT NULL,
   template_id text NOT NULL,
@@ -21,7 +21,7 @@ CREATE TABLE public.site_publications (
   asset_ids uuid[] NOT NULL DEFAULT ARRAY[]::uuid[],
   action text NOT NULL DEFAULT 'publish',
   based_on_publication_version bigint,
-  created_by uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  created_by uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
   created_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
   CONSTRAINT site_publications_pk PRIMARY KEY (site_id, publication_version),
   CONSTRAINT site_publications_version_positive_check CHECK (publication_version > 0),
@@ -343,22 +343,27 @@ REVOKE ALL ON FUNCTION public.rollback_site_publication(uuid, bigint, bigint)
 GRANT EXECUTE ON FUNCTION public.rollback_site_publication(uuid, bigint, bigint)
   TO authenticated;
 
--- Publication history is append-only for application roles.
-CREATE OR REPLACE FUNCTION public.reject_site_publication_update()
+-- Publication history is append-only, including against accidental
+-- privileged deletes and truncation. Parent deletion is RESTRICTed by the
+-- foreign keys above so account/site cascades cannot erase publication history.
+CREATE OR REPLACE FUNCTION public.reject_site_publication_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = ''
-AS $$
+AS $
 BEGIN
   RAISE EXCEPTION 'Publication snapshots are immutable'
     USING ERRCODE = '55000';
 END;
-$$;
+$;
 
-REVOKE ALL ON FUNCTION public.reject_site_publication_update() FROM PUBLIC, anon, authenticated;
-CREATE TRIGGER site_publications_immutable_update
-  BEFORE UPDATE ON public.site_publications
-  FOR EACH ROW EXECUTE FUNCTION public.reject_site_publication_update();
+REVOKE ALL ON FUNCTION public.reject_site_publication_mutation() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER site_publications_immutable_update_delete
+  BEFORE UPDATE OR DELETE ON public.site_publications
+  FOR EACH ROW EXECUTE FUNCTION public.reject_site_publication_mutation();
+CREATE TRIGGER site_publications_immutable_truncate
+  BEFORE TRUNCATE ON public.site_publications
+  FOR EACH STATEMENT EXECUTE FUNCTION public.reject_site_publication_mutation();
 
 -- Published snapshots retain their referenced private media. Block both
 -- metadata deletion and direct Storage-object deletion while any version uses it.
@@ -422,6 +427,7 @@ AS $$
     ON p.site_id = s.id AND p.publication_version = s.published_version
   WHERE s.id = p_site_id
     AND s.published_version IS NOT NULL
+    AND p.snapshot_checksum = pg_catalog.md5(p.snapshot::text)
   LIMIT 1;
 $$;
 
