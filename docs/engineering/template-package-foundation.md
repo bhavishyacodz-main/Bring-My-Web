@@ -17,7 +17,7 @@ Source repository: `black-jee/bringmyweb-backup`, branch `work/unified-activatio
 
 The original JSON schemas and default documents are preserved byte-for-byte under `src/features/templates/packages/<slug>/v1/`. The source design palettes and style/layout choices are migrated into `design-presets.ts`.
 
-The original BioStudio and SkillBridge Education renderer JSX, package CSS, design presets and sample-preview support have been ported into the versioned package folders. The renderers are connected through template-renderers.tsx; catalogue-only sample content is created in memory and is never a draft persistence input. Both packages remain unpublished until mounted browser acceptance is complete. Their upstream source status is retained as active; this is not equivalent to clean-slate release readiness.
+The original BioStudio and SkillBridge Education renderer JSX, package CSS, design presets and sample-preview support have been ported into the versioned package folders. The renderers are connected through template-renderers.tsx; catalogue-only sample content is created in memory and is never a draft persistence input. Both packages retain their upstream active source status. Customer publication is managed separately by the application manifest and authoritative PostgreSQL registries.
 
 ## Contracts and registry
 
@@ -47,7 +47,7 @@ The original BioStudio and SkillBridge Education renderer JSX, package CSS, desi
 
 ## Publication gate
 
-The upstream register lists BioStudio and SkillBridge Education as the two active launch templates. Their migrated renderers, accessible internal preview pages and mounted browser acceptance are complete, but the clean-slate registry deliberately keeps both `unpublished` until a customer-facing catalogue, product selection flow and explicit release review are complete. `listPublishedTemplates()` therefore returns no customer-visible packages; internal package discovery remains available for migration tests.
+The upstream register lists BioStudio and SkillBridge Education as the two active launch templates. Their migrated renderers, accessible internal preview pages, mounted browser acceptance, customer-facing catalogue, responsive previews and explicit product selection flow are complete. Both packages are approved for the first customer release. Their application manifests are `published`, and migration `20261220210000_publish_initial_customer_templates.sql` seeds the exact immutable validation schemas and starter documents into the privileged PostgreSQL registries before publishing both rows. The customer catalogue exposes only safe manifest metadata; PostgreSQL remains authoritative for creation eligibility and starter snapshots.
 
 ## Verification status
 
@@ -62,7 +62,7 @@ Workflow 50481292193 completed successfully on rebuild/clean-slate at 20362c71b2
 ## Explicit exclusions
 
 - No AI Assist UI, provider, model dependency, prompt or AI workflow.
-- No site creation writes or template-version database migration. Development-only preview routes and mounted Chromium acceptance exist; there is still no customer-facing catalogue/preview route or selectable published package.
+- The release migration only seeds the two approved template/schema registry records; it does not create customer sites or mutate existing drafts. It must be applied through the normal reviewed migration process in each intended environment.
 - No legacy repository changes, Production `main`, hosted Supabase, secrets, deployments, payments or customer data changes.
 
 
@@ -72,5 +72,5 @@ The customer routes are deliberately publication-gated:
 - `/templates` reads only `listPublishedTemplates()` through a server-only catalogue service. Search and category filters operate on the safe public manifest projection; source provenance, schema internals and starter document snapshots are not exposed in card metadata.
 - `/templates/[templateSlug]` resolves only a currently published package. Unknown and unpublished slugs return 404. Its responsive preview is renderer-backed and read-only; it has no editor controls, draft-save action, site creation action or persistence path.
 - The authenticated workspace links to the catalogue, but catalogue browsing itself is read-only and does not create a site row. The existing template-first creation flow and immutable versioned draft snapshot services are unchanged.
-- BioStudio and SkillBridge Education remain unpublished. Therefore the live customer catalogue correctly shows its release-pending empty state and both customer preview URLs return 404 until an explicit publication review changes their status. Internal development previews remain available only in development.
+- BioStudio and SkillBridge Education are the two published launch packages. Their customer preview routes are renderer-backed and read-only; only the explicit authenticated create action can create a draft.
 - Unit and mounted Chromium acceptance cover publication filtering, safe metadata projection, search/category behavior, hidden unpublished routes, and absence of site mutation requests. AI remains excluded.
