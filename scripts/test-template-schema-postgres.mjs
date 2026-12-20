@@ -198,8 +198,10 @@ try {
     GRANT USAGE ON SCHEMA auth TO authenticated, supabase_auth_admin;
   `);
 
-  // Exercise the complete committed migration chain against PostgreSQL,
-  // rather than reconstructing an approximation of the sites table.
+  // Exercise the relevant site/template persistence migration subset against
+  // PostgreSQL rather than reconstructing an approximation of the sites table.
+  // The site-media migration has a separate isolated PGlite regression harness,
+  // which is run alongside this one by npm run test:postgres.
   await database.exec(initialProfilesSitesMigration);
   await database.exec(authProfileLifecycleMigration);
   await database.exec(versionedSiteDraftsMigration);
