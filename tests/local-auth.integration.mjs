@@ -22,6 +22,8 @@ const appUrl = process.env.APP_URL ?? "http://localhost:3000";
 const mailpitUrl = process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
 const bioStudioDocument = JSON.parse(readFileSync(new URL("../src/features/templates/packages/bio-studio/v1/default-document.json", import.meta.url), "utf8"));
 const skillBridgeDocument = JSON.parse(readFileSync(new URL("../src/features/templates/packages/skillbridge-education/v1/default-document.json", import.meta.url), "utf8"));
+const bioStudioSchema = JSON.parse(readFileSync(new URL("../src/features/templates/packages/bio-studio/v1/source-schema.json", import.meta.url), "utf8"));
+const skillBridgeSchema = JSON.parse(readFileSync(new URL("../src/features/templates/packages/skillbridge-education/v1/source-schema.json", import.meta.url), "utf8"));
 
 assert.ok(supabaseUrl, "NEXT_PUBLIC_SUPABASE_URL is required");
 assertLoopbackHttpUrl(supabaseUrl, "Supabase URL");
@@ -182,8 +184,8 @@ async function main() {
   assert.match(await emptyDashboard.text(), /No websites yet/, "Empty workspace state was not rendered");
 
   const launchTemplates = [
-    { id: "tpl_biostudio_v1", name: "Synthetic BioStudio website", document: bioStudioDocument },
-    { id: "tpl_skillbridge_education_v1", name: "Synthetic SkillBridge website", document: skillBridgeDocument },
+    { id: "tpl_biostudio_v1", name: "Synthetic BioStudio website", document: bioStudioDocument, schema: bioStudioSchema },
+    { id: "tpl_skillbridge_education_v1", name: "Synthetic SkillBridge website", document: skillBridgeDocument, schema: skillBridgeSchema },
   ];
   const launchTemplateIds = launchTemplates.map((template) => template.id);
   const registeredTemplates = await admin.from("site_template_registry")
@@ -209,8 +211,14 @@ async function main() {
       `Database starter snapshot differs from the bundled document for ${template.id}`);
     assert.equal(schemaRow.template_version, "1.0.0");
     assert.equal(schemaRow.content_schema_version, 1);
-    assert.ok(schemaRow.validation_schema.sections.length > 0,
-      `Database validation schema is empty for ${template.id}`);
+    const expectedValidationSchema = {
+      sections: template.schema.sections.map(({ type, required, singleton, propsSchema }) => ({
+        type, required, singleton, propsSchema,
+      })),
+      registration: { maxFields: template.schema.registration?.maxFields ?? 8 },
+    };
+    assert.deepEqual(schemaRow.validation_schema, expectedValidationSchema,
+      `Database validation schema differs from the bundled package contract for ${template.id}`);
   }
 
   const createdSites = new Map();
