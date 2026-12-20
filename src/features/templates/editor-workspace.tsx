@@ -284,7 +284,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
     }
     const sections = document.sections.filter((item) => item.id !== section.id);
     commit({ ...document, sections }, "Optional section removed locally");
-    if (selectedSectionId === section.id) setSelectedSectionId(sections[0]?.id ?? "");
+    if (selectedSectionId === section.id && sections[0]) selectSection(sections[0].id, sections[0].type);
   };
 
   const addSection = (type: string) => {
@@ -303,7 +303,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
       return;
     }
     commit(next, "Section added locally");
-    selectSection(section.id);
+    selectSection(section.id, type);
   };
 
   const undo = () => {
@@ -324,10 +324,10 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
     setNotice("Local change restored");
   };
 
-  const selectSection = (sectionId: string) => {
+  const selectSection = (sectionId: string, sectionType?: string) => {
     setSelectedSectionId(sectionId);
     const section = document.sections.find((item) => item.id === sectionId);
-    const matchingGroup = easyGroups.find((group) => group.sectionTypes.includes(section?.type ?? ""));
+    const matchingGroup = easyGroups.find((group) => group.sectionTypes.includes(sectionType ?? section?.type ?? ""));
     if (matchingGroup) setEasyGroupId(matchingGroup.id);
   };
 
