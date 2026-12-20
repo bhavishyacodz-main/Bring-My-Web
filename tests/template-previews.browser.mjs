@@ -319,6 +319,9 @@ export async function runTemplatePreviewBrowserTests() {
       const mobileNav = page.getByRole("navigation", { name: "Editor workspace" });
       assert.equal(await mobileNav.isVisible(), true,
         template.slug + " phone must expose the focused Edit/Preview navigation");
+      const editTabBounds = await mobileNav.getByRole("button", { name: "Edit" }).boundingBox();
+      assert.ok(editTabBounds && editTabBounds.height >= 44,
+        template.slug + " mobile editor tabs must meet the minimum touch-target height");
       await mobileNav.getByRole("button", { name: "Edit" }).click();
       assert.equal(await sidebar.isVisible(), true, template.slug + " phone Edit view must show section navigation");
       assert.equal(await inspector.isVisible(), true, template.slug + " phone Edit view must show content controls");
@@ -385,7 +388,7 @@ export async function runTemplatePreviewBrowserTests() {
         const menuToggle = canvas.locator(template.root).getByRole("button", { name: "Open menu" });
         assert.ok(await menuToggle.isVisible(), "SkillBridge mobile header must expose its menu toggle");
         const menuToggleSize = await menuToggle.boundingBox();
-        assert.ok(menuToggleSize && menuToggleSize.width >= 40 && menuToggleSize.height >= 40,
+        assert.ok(menuToggleSize && menuToggleSize.width >= 44 && menuToggleSize.height >= 44,
           "SkillBridge mobile menu toggle must remain a usable touch target");
         await menuToggle.click();
         const mobileSiteNav = canvas.locator(template.root).getByRole("navigation", { name: "Mobile navigation" });
