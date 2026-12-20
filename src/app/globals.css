@@ -1624,3 +1624,8 @@ body:has(.lp-shell) .bmw-global-theme-toggle { display:none; }
 :root[data-theme="light"] .bmw-media-upload-row input:focus-visible { outline-color:#4f46e5; }
 
 .bmw-media-field-thumbnail { width: 88px; height: 64px; flex: 0 0 88px; object-fit: contain; border: 1px solid #52658b; border-radius: 8px; background: #fff; }
+
+/* Public customer websites should not show the BringMyWeb workspace theme control. */
+body:has(.published-site-shell) .bmw-global-theme-toggle {
+  display: none;
+}
