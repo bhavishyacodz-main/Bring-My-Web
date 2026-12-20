@@ -24,6 +24,10 @@ export default function CreateSiteForm({ templateId, templateName }: {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ templateId, name }),
       });
+      if (response.status === 401) {
+        router.push("/login?next=%2Ftemplates");
+        return;
+      }
       const result = await response.json() as { siteId?: string; error?: string };
       if (!response.ok || !result.siteId) {
         setError(result.error ?? "The website draft could not be created. Please try again.");
