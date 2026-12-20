@@ -26,6 +26,21 @@ The integration suite creates synthetic users, sites, metadata and Storage objec
 
 Do not run `supabase link`, `supabase db push`, `supabase migration up --linked`, or any deployment command as part of this procedure.
 
+## Android / Termux limitation
+
+The full authenticated integration suite requires a local Supabase stack (Auth, Postgres, Storage and Mailpit). The pinned Supabase CLI does not support the Android Node runtime used by Termux, so this stack cannot be started through the repository's CLI there.
+
+On Android, `npm run test:local-auth` now exits early with an explicit `SKIP` before checking Supabase environment variables or contacting any service. A skip is **not** a passing authenticated integration run. Do not work around this by supplying hosted Supabase credentials or by pointing the test at a shared network/remote stack; the harness intentionally permits loopback-only endpoints.
+
+Termux can still run the independent checks:
+
+```sh
+npm run test:local-safety
+npm run test:postgres
+```
+
+Run the full authenticated integration procedure below on a supported Linux, macOS or Windows environment with Docker and the local Supabase CLI.
+
 ## Local-only procedure
 
 1. Confirm the current repository and branch. Review the Supabase CLI status and ensure it describes the local stack, not a linked remote project.
