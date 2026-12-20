@@ -94,10 +94,8 @@ export async function runTemplatePreviewBrowserTests() {
     assert.equal(await cards.count(), packages.length, "Catalogue must expose exactly the two approved launch packages");
     const cardText = await cards.allTextContents();
     for (const template of packages) {
-      assert.ok(cardText.some((value) => value.includes(template.heading)),
-        "Catalogue is missing approved package " + template.slug);
-      assert.ok(cardText.some((value) => value.includes("published")),
-        "Internal catalogue must clearly mark approved packages as published");
+      assert.ok(cardText.some((value) => value.includes(template.heading) && value.includes("published")),
+        "Internal catalogue must show approved package " + template.slug + " with its published status");
       assert.equal(await page.locator('a[href="/dev/template-previews/' + template.slug + '"]').count(), 1,
         "Catalogue preview link did not resolve the stable template slug");
     }
