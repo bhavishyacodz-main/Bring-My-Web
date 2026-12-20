@@ -464,12 +464,15 @@ try {
     registration: { maxFields: 8 },
     sections: [{ type: "probe", propsSchema: { enum: Array(50_000).fill(null) } }],
   };
+  // The limits apply to the complete schema tree, including its envelope.
+  // The enum value begins at depth 5, so 59 nested arrays put its leaf at 64.
   for (let depth = 0; depth < 65; depth += 1) {
     deeplyNestedEnumValue = [deeplyNestedEnumValue];
-    if (depth < 64) deeplyNestedEnumValueAtLimit = [deeplyNestedEnumValueAtLimit];
+    if (depth < 59) deeplyNestedEnumValueAtLimit = [deeplyNestedEnumValueAtLimit];
   }
-  const tooManyEnumNodes = Array(50_000).fill(null);
-  const enumNodeLimit = Array(49_999).fill(null);
+  // This fixture has eight schema/envelope nodes before enum entries.
+  const tooManyEnumNodes = Array(49_993).fill(null);
+  const enumNodeLimit = Array(49_992).fill(null);
   const numericSchemaSafety = await database.query(`
     SELECT
       public.jsonb_matches_template_schema('1e400'::jsonb, '{"type":"integer"}'::jsonb) AS integer_overflow,
