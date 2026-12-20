@@ -238,6 +238,21 @@ describe("password recovery Server Actions", () => {
     expect(createClientMock).not.toHaveBeenCalled();
   });
 
+  it("explains when the requested password is the same as the current password", async () => {
+    const client = authClient({
+      updateUser: vi.fn().mockResolvedValue({
+        error: { code: "same_password", message: "New password should be different from the old password." },
+      }),
+    });
+    createClientMock.mockResolvedValue(client);
+
+    await expect(updatePasswordAction({}, newPassword())).resolves.toEqual({
+      error: "Choose a new password that's different from your current password.",
+    });
+    expect(client.auth.getUser).toHaveBeenCalledOnce();
+    expect(client.auth.updateUser).toHaveBeenCalledOnce();
+  });
+
   it("updates the password only after server-side user verification", async () => {
     const client = authClient();
     createClientMock.mockResolvedValue(client);
