@@ -140,6 +140,42 @@ ALTER TABLE public.site_template_registry
 ALTER TABLE public.site_template_registry
   VALIDATE CONSTRAINT site_template_registry_default_document_size_check;
 
+-- Check published starter-document size before the validation trigger walks it.
+-- The table CHECK remains the durable constraint for published and unpublished rows.
+CREATE OR REPLACE FUNCTION public.require_published_template_schema()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_schema jsonb;
+BEGIN
+  IF NEW.publication_status = 'published' THEN
+    IF pg_catalog.octet_length(NEW.default_document::text) > 1000000 THEN
+      RAISE EXCEPTION 'Published template starter document exceeds the 1 MB registry limit'
+        USING ERRCODE = '23514';
+    END IF;
+
+    SELECT registry.validation_schema INTO v_schema
+    FROM public.site_template_schema_registry AS registry
+    WHERE registry.template_id = NEW.template_id
+      AND registry.template_version = NEW.template_version
+      AND registry.content_schema_version = NEW.content_schema_version;
+
+    IF v_schema IS NULL
+       OR NOT public.validate_template_document(NEW.default_document, v_schema) THEN
+      RAISE EXCEPTION 'Published template requires a registered schema and a valid starter document'
+        USING ERRCODE = '23514';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.require_published_template_schema()
+  FROM PUBLIC, anon, authenticated, service_role;
+
 -- Validate schemas before inserting them into the immutable registry. Without
 -- this trigger, a malformed service-role insert could permanently reserve a
 -- version key that cannot be corrected or deleted.
@@ -150,6 +186,11 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 BEGIN
+  IF pg_catalog.octet_length(NEW.validation_schema::text) > 1000000 THEN
+    RAISE EXCEPTION 'Template validation schema exceeds the 1 MB registry limit'
+      USING ERRCODE = '23514';
+  END IF;
+
   IF NOT public.jsonb_template_schema_contract_is_valid(NEW.validation_schema) THEN
     RAISE EXCEPTION 'Template validation schema violates the supported contract'
       USING ERRCODE = '23514';

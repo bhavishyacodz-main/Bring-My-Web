@@ -679,6 +679,12 @@ try {
       [oversizedStarterDocument]
     )
   );
+  await expectRejected("published starter document byte guard before schema validation", () =>
+    database.query(
+      "INSERT INTO public.site_template_registry (template_id, template_version, content_schema_version, publication_status, default_document) VALUES ('oversized_published_starter_probe', '1.0.0', 1, 'published', $1::jsonb)",
+      [oversizedStarterDocument]
+    )
+  );
 
   await expectRejected("publishing without a valid schema-backed starter", async () => {
     await database.query(
