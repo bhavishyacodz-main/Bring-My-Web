@@ -165,6 +165,45 @@ export async function runTemplatePreviewBrowserTests() {
       await previewSize.click();
       assert.ok((await canvas.getAttribute("class") ?? "").includes("bmw-editor-canvas--mobile"),
         template.slug + " mobile preview size did not activate");
+
+      // Verify the actual workspace layout at desktop, tablet and phone widths.
+      const editor = page.locator(".bmw-editor");
+      const sidebar = page.locator(".bmw-editor-sidebar");
+      const inspector = page.locator(".bmw-editor-inspector");
+      const canvasArea = page.locator(".bmw-editor-canvas-area");
+      await page.setViewportSize({ width: 1365, height: 900 });
+      assert.equal(await page.getByRole("navigation", { name: "Editor workspace" }).isVisible(), false,
+        template.slug + " desktop must retain the three-panel workspace without mobile tabs");
+      assert.equal(await sidebar.isVisible(), true);
+      assert.equal(await inspector.isVisible(), true);
+      assert.equal(await canvasArea.isVisible(), true);
+
+      await page.setViewportSize({ width: 768, height: 1024 });
+      assert.equal(await page.getByRole("navigation", { name: "Editor workspace" }).isVisible(), false,
+        template.slug + " tablet must use the tablet workspace rather than phone navigation");
+      assert.equal(await sidebar.isVisible(), true);
+      assert.equal(await inspector.isVisible(), true);
+      assert.equal(await canvasArea.isVisible(), true);
+      assert.ok(await editor.evaluate((node) => node.scrollWidth <= node.clientWidth),
+        template.slug + " tablet editor shell must not overflow horizontally");
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      const mobileNav = page.getByRole("navigation", { name: "Editor workspace" });
+      assert.equal(await mobileNav.isVisible(), true,
+        template.slug + " phone must expose the focused Edit/Preview navigation");
+      await mobileNav.getByRole("button", { name: "Edit" }).click();
+      assert.equal(await sidebar.isVisible(), true, template.slug + " phone Edit view must show section navigation");
+      assert.equal(await inspector.isVisible(), true, template.slug + " phone Edit view must show content controls");
+      assert.equal(await canvasArea.isVisible(), false, template.slug + " phone Edit view must hide the preview canvas");
+      assert.ok(await editor.evaluate((node) => node.scrollWidth <= node.clientWidth),
+        template.slug + " phone Edit view must not overflow horizontally");
+      await mobileNav.getByRole("button", { name: "Preview" }).click();
+      assert.equal(await sidebar.isVisible(), false, template.slug + " phone Preview view must hide section navigation");
+      assert.equal(await inspector.isVisible(), false, template.slug + " phone Preview view must hide content controls");
+      assert.equal(await canvasArea.isVisible(), true, template.slug + " phone Preview view must show the canvas");
+      assert.ok(await editor.evaluate((node) => node.scrollWidth <= node.clientWidth),
+        template.slug + " phone Preview view must not overflow horizontally");
+
       assert.equal(await page.getByRole("button", { name: "Save draft" }).count(), 0,
         "Changing guided editing areas in an internal preview must not enable draft persistence");
     }
