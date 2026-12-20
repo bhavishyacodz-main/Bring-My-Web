@@ -219,7 +219,10 @@ AS $$
     )
     AND NOT EXISTS (
       SELECT section.value->>'type'
-      FROM pg_catalog.jsonb_array_elements(p_schema->'sections') AS section(value)
+      FROM pg_catalog.jsonb_array_elements(
+        CASE WHEN pg_catalog.jsonb_typeof(p_schema->'sections') = 'array'
+          THEN p_schema->'sections' ELSE '[]'::jsonb END
+      ) AS section(value)
       GROUP BY section.value->>'type'
       HAVING pg_catalog.count(*) > 1
     )
