@@ -23,6 +23,7 @@ function configureClient(
     revision: 4,
     updated_at: updatedAt,
   }],
+  rpcError: { code: string } | null = null,
 ) {
   const query = {
     select: vi.fn(),
@@ -40,7 +41,7 @@ function configureClient(
   assetQuery.select.mockReturnValue(assetQuery);
   assetQuery.eq.mockReturnValue(assetQuery);
   assetQuery.in.mockReturnValue(assetQuery);
-  const rpc = vi.fn().mockResolvedValue({ data: rpcData, error: null });
+  const rpc = vi.fn().mockResolvedValue({ data: rpcData, error: rpcError });
   createClientMock.mockResolvedValue({
     from: vi.fn((table: string) => table === "sites" ? query : assetQuery),
     rpc,
@@ -111,6 +112,19 @@ describe("saveSiteDraft version and revision contract", () => {
 
     expect(result).toMatchObject({ ok: false, reason: "conflict", currentRevision: 5 });
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("returns a validation result when the database rejects an asset being deleted concurrently", async () => {
+    const { rpc } = configureClient(siteRecord(), null, { code: "23514" });
+    const result = await saveSiteDraft({
+      userId: "synthetic-user",
+      siteId,
+      expectedRevision: 3,
+      document: cloneTemplateDefaultDocument(template),
+    });
+
+    expect(rpc).toHaveBeenCalled();
+    expect(result).toMatchObject({ ok: false, reason: "invalid" });
   });
 
   it("rejects a persistence response that skips revisions or identifies another site", async () => {
