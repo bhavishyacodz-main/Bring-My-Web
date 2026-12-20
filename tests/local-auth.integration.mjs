@@ -4,7 +4,16 @@ import { readFileSync } from "node:fs";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { runLocalMediaIntegration } from "./local-media.integration.mjs";
-import { assertLoopbackHttpUrl } from "./local-test-safety.mjs";
+import { assertLoopbackHttpUrl, isLocalAuthIntegrationSupported } from "./local-test-safety.mjs";
+
+if (!isLocalAuthIntegrationSupported()) {
+  console.warn(
+    "SKIP: the authenticated local Supabase integration requires a supported Linux, macOS, or Windows environment. " +
+    "Android/Termux cannot run the required local Supabase CLI stack. " +
+    "This is a platform skip, not a passing integration test; run it on a supported machine with a disposable local stack."
+  );
+  process.exit(0);
+}
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
