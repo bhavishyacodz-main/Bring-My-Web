@@ -24,15 +24,20 @@ function matchesType(value: unknown, type: JsonSchema["type"]): boolean {
   }
 }
 
-function validateValue(value: unknown, schema: JsonSchema, path: string, issues: ValidationIssue[]): void {
-  // Invalid schema bounds invalidate the schema match regardless of the
-  // current instance type, matching PostgreSQL's fail-closed contract.
+function validateSchemaBounds(schema: JsonSchema, path: string, issues: ValidationIssue[]): void {
   if (schema.minimum !== undefined && (typeof schema.minimum !== "number" || !Number.isFinite(schema.minimum))) {
     issues.push({ path, message: "Schema minimum must be a finite number" });
   }
   if (schema.maximum !== undefined && (typeof schema.maximum !== "number" || !Number.isFinite(schema.maximum))) {
     issues.push({ path, message: "Schema maximum must be a finite number" });
   }
+  for (const [key, childSchema] of Object.entries(schema.properties ?? {})) {
+    validateSchemaBounds(childSchema, path + ".properties." + key, issues);
+  }
+  if (schema.items) validateSchemaBounds(schema.items, path + ".items", issues);
+}
+
+function validateValue(value: unknown, schema: JsonSchema, path: string, issues: ValidationIssue[]): void {
   if (schema.type && !matchesType(value, schema.type)) {
     issues.push({ path, message: `Expected ${schema.type}` });
     return;
@@ -159,6 +164,10 @@ export function validateTemplateDocument(document: unknown, template: TemplatePa
     issues.push({ path: "$.metadata", message: "Metadata must contain JSON data only" });
   }
   if (!Array.isArray(document.sections)) return { valid: false, issues };
+
+  for (const definition of template.schema.sections) {
+    validateSchemaBounds(definition.propsSchema, "$.schema.sections." + definition.type, issues);
+  }
 
   const definitions = new Map(template.schema.sections.map((section) => [section.type, section]));
   const counts = new Map<string, number>();
