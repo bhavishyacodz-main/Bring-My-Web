@@ -169,6 +169,14 @@ function validateSafeUrlFields(value: unknown, path: string, issues: ValidationI
 
 export function validateTemplateDocument(document: unknown, template: TemplatePackage): ValidationResult {
   const issues: ValidationIssue[] = [];
+  // Bound schema recursion before validateSchemaContract walks properties/items.
+  // This matches the PostgreSQL registry contract and prevents stack/resource exhaustion.
+  if (!isJsonValue(template.schema)) {
+    return { valid: false, issues: [{
+      path: "$.schema",
+      message: "Template schema must contain finite JSON data within supported limits",
+    }] };
+  }
   if (!isRecord(document)) return { valid: false, issues: [{ path: "$", message: "Document must be an object" }] };
   const checkKeys = (value: Record<string, unknown>, allowed: readonly string[], path: string) => {
     for (const key of Object.keys(value)) {
