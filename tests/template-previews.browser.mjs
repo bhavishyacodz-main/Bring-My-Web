@@ -759,6 +759,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       assert.equal(await page.getByLabel("Website description", { exact: true }).inputValue(), updatedWebsiteDescription,
         "Website description must persist as part of the saved draft");
 
+      await page.locator(".bmw-editor-section-list li").filter({ hasText: "Products" }).locator("button").first().click();
       const productImagePicker = page.locator(".bmw-editor-collection .bmw-media-open").first();
       await productImagePicker.click();
       const privateMediaDialog = page.getByRole("dialog", { name: /image/i });
