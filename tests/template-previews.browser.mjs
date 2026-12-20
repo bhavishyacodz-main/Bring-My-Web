@@ -313,6 +313,13 @@ export async function runTemplatePreviewBrowserTests() {
       await mediaDialog.waitFor();
       assert.match(await mediaDialog.innerText(), /not connected to a saved website/i,
         template.slug + " preview-only editor must not expose a private site's media library");
+      for (const viewport of [{ width: 820, height: 900 }, { width: 390, height: 844 }]) {
+        await page.setViewportSize(viewport);
+        const bounds = await mediaDialog.boundingBox();
+        assert.ok(bounds && bounds.width <= viewport.width && bounds.height <= viewport.height,
+          template.slug + " media picker dialog must fit tablet and mobile viewports");
+      }
+      await page.setViewportSize({ width: 1365, height: 900 });
       await mediaDialog.getByRole("button", { name: "Close media picker" }).click();
       await collection.getByRole("button", { name: "Add item to Items" }).click();
       assert.equal(await collectionItems.count(), initialCollectionCount + 1,
