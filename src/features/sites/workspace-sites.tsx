@@ -1,0 +1,102 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import type { SiteSummary } from "@/features/sites/site-types";
+
+type Filter = "all" | "published" | "unconfirmed";
+type Sort = "updated" | "name" | "status";
+type View = "grid" | "list";
+
+const statusLabel = (status: string) => {
+  if (status === "published" || status === "live") return "Published";
+  if (status === "payment_pending") return "Payment pending";
+  if (status === "expired") return "Expired";
+  return "Draft";
+};
+const statusPriority = (status: string) => status === "payment_pending" ? 0 : status === "expired" ? 1 : status === "draft" ? 2 : 3;
+const dateLabel = (value: string) => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "Recently updated" : new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(date);
+};
+
+export function WorkspaceSites({ sites }: { sites: SiteSummary[] }) {
+  const [filter, setFilter] = useState<Filter>("all");
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<Sort>("updated");
+  const [view, setView] = useState<View>("grid");
+  const publishedCount = sites.filter((site) => site.status === "published" || site.status === "live").length;
+  const unconfirmedCount = sites.length - publishedCount;
+  const visibleSites = useMemo(() => sites.filter((site) => {
+    const published = site.status === "published" || site.status === "live";
+    if (filter === "published" && !published) return false;
+    if (filter === "unconfirmed" && published) return false;
+    const query = search.trim().toLocaleLowerCase();
+    return !query || site.name.toLocaleLowerCase().includes(query) || site.slug.toLocaleLowerCase().includes(query);
+  }).sort((a, b) => {
+    if (sort === "name") return a.name.localeCompare(b.name);
+    if (sort === "status") return statusPriority(a.status) - statusPriority(b.status);
+    return b.updatedAt.localeCompare(a.updatedAt);
+  }), [sites, filter, search, sort]);
+
+  const reset = () => { setFilter("all"); setSearch(""); setSort("updated"); };
+
+  return (
+    <main className="workspace-shell workspace-shell-light">
+      <aside className="workspace-rail">
+        <Link className="brand-lockup" href="/dashboard"><span className="brand-mark">B</span><span>BringMyWeb</span></Link>
+        <p className="rail-label">WORKSPACE</p>
+        <Link className="rail-link rail-link-active" href="/dashboard"><span aria-hidden="true">▦</span> Overview</Link>
+        <Link className="rail-link" href="/templates"><span aria-hidden="true">＋</span> Templates</Link>
+        <div className="rail-bottom"><span className="rail-avatar">{(sites.length ? "W" : "B")}</span><span className="rail-account">Your workspace</span></div>
+      </aside>
+
+      <section className="workspace-main">
+        <header className="workspace-topbar workspace-topbar-light">
+          <span>Workspace <span aria-hidden="true">/</span> My sites</span>
+          <span className="workspace-secure"><i /> PRIVATE WORKSPACE</span>
+        </header>
+        <div className="workspace-content workspace-content-light">
+          <div className="sites-page-heading">
+            <div><p className="sites-eyebrow">YOUR WORKSPACE</p><h1>My Sites</h1>
+              <p className="sites-subtitle"><strong>{sites.length} {sites.length === 1 ? "website" : "websites"}</strong><span aria-hidden="true">•</span> Manage your website projects</p>
+            </div>
+            <Link className="sites-primary-button" href="/templates"><span aria-hidden="true">＋</span> Create website</Link>
+          </div>
+
+          <div className="sites-toolbar">
+            <label className="sites-search"><span className="sr-only">Search websites by name or slug</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search websites by name or slug…" /></label>
+            <div className="sites-toolbar-controls">
+              <label className="sites-sort"><span className="sr-only">Sort websites</span><select value={sort} onChange={(event) => setSort(event.target.value as Sort)}><option value="updated">Recently updated</option><option value="name">Name (A–Z)</option><option value="status">Needs action first</option></select></label>
+              <div className="sites-view-toggle" role="group" aria-label="Website layout">
+                <button type="button" className={view === "grid" ? "active" : ""} aria-label="Grid view" aria-pressed={view === "grid"} onClick={() => setView("grid")}><span aria-hidden="true">▦</span></button>
+                <button type="button" className={view === "list" ? "active" : ""} aria-label="List view" aria-pressed={view === "list"} onClick={() => setView("list")}><span aria-hidden="true">☷</span></button>
+              </div>
+            </div>
+          </div>
+
+          <div className="sites-filter-row" role="tablist" aria-label="Filter websites">
+            <button type="button" role="tab" aria-selected={filter === "all"} className={filter === "all" ? "active" : ""} onClick={() => setFilter("all")}>All <span>{sites.length}</span></button>
+            <button type="button" role="tab" aria-selected={filter === "published"} className={filter === "published" ? "active" : ""} onClick={() => setFilter("published")}>Published <span>{publishedCount}</span></button>
+            <button type="button" role="tab" aria-selected={filter === "unconfirmed"} className={filter === "unconfirmed" ? "active" : ""} onClick={() => setFilter("unconfirmed")}>Not confirmed live <span>{unconfirmedCount}</span></button>
+          </div>
+
+          {visibleSites.length ? <ul className={`workspace-site-cards workspace-site-cards--${view}`}>
+            {visibleSites.map((site) => {
+              const published = site.status === "published" || site.status === "live";
+              return <li className="workspace-site-card" key={site.id}>
+                <div className={`workspace-site-art workspace-site-art--${site.templateId.toLowerCase().replace(/[^a-z0-9-]/g, "")}`} aria-hidden="true"><span className="workspace-site-art-mark">B</span><span className="workspace-site-art-lines"><i/><i/><i/></span><span className="workspace-site-art-orb"/></div>
+                <div className="workspace-site-card-copy">
+                  <div className="workspace-site-title-row"><h2>{site.name}</h2><span className={`workspace-site-status workspace-site-status--${published ? "published" : site.status === "payment_pending" ? "pending" : site.status === "expired" ? "expired" : "draft"}`}>{statusLabel(site.status)}</span></div>
+                  <p className="workspace-site-slug">/{site.slug}</p>
+                  <p className="workspace-site-updated">Updated {dateLabel(site.updatedAt)}</p>
+                  <div className="workspace-site-actions"><Link className="sites-primary-button sites-primary-button--small" href={`/dashboard/sites/${site.id}/edit`}>Edit website <span aria-hidden="true">→</span></Link><Link className="sites-secondary-button" href={`/dashboard/sites/${site.id}/edit`}>Open editor</Link></div>
+                </div>
+              </li>;
+            })}
+          </ul> : <section className="sites-empty-filter"><span aria-hidden="true">⌕</span><h2>{sites.length ? "No websites match your filters" : "Your first website starts here"}</h2><p>{sites.length ? "Try another search or switch to a different status filter." : "Choose a template, add your content, and publish when you are ready."}</p><button type="button" onClick={sites.length ? reset : undefined} className="sites-secondary-button">{sites.length ? "Reset filters" : "Browse templates"}</button></section>}
+        </div>
+      </section>
+    </main>
+  );
+}
