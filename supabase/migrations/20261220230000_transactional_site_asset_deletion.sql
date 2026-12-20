@@ -8,6 +8,7 @@ DROP POLICY IF EXISTS site_assets_delete_own ON public.site_assets;
 REVOKE DELETE ON public.site_assets FROM PUBLIC, anon, authenticated;
 
 DROP POLICY IF EXISTS site_media_delete_own ON storage.objects;
+REVOKE DELETE ON storage.objects FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.prepare_site_asset_deletion(
   p_site_id uuid,
