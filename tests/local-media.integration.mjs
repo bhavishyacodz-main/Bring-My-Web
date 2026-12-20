@@ -227,6 +227,55 @@ export async function runLocalMediaIntegration({
     });
     assert.equal(deleteCurrent.status, 409, "An image still referenced by the saved draft must not be deleted");
 
+    // Exercise a real concurrent save/delete race against local Postgres.
+    // The site-row lock must serialize the two operations into one of two
+    // safe outcomes: save wins and delete conflicts, or delete wins and save
+    // rejects the asset because its deletion token is already set.
+    const raceUpload = await upload(appUrl, cookie, siteId, "concurrent-save-delete-race");
+    assert.equal(raceUpload.status, 201, "Race fixture image should upload");
+    const raceAsset = (await raceUpload.json()).asset;
+    assert.ok(raceAsset?.id && raceAsset?.objectPath);
+    assets.push(raceAsset);
+    const raceDraft = structuredClone(replacementDraft);
+    raceDraft.sections.find((section) => section.type === "products").props.items[0].assetId = raceAsset.id;
+    const [raceSave, raceDelete] = await Promise.all([
+      fetch(`${appUrl}/api/sites/${siteId}/draft`, {
+        method: "PUT",
+        headers: { cookie, origin: appUrl, "content-type": "application/json" },
+        body: JSON.stringify({ expectedRevision: replacementResult.revision, document: raceDraft }),
+      }),
+      fetch(`${appUrl}/api/sites/${siteId}/assets/${raceAsset.id}`, {
+        method: "DELETE", headers: { cookie, origin: appUrl },
+      }),
+    ]);
+    if (raceSave.status === 200) {
+      assert.equal(raceDelete.status, 409,
+        "When save wins the site-row lock, deletion must reject the newly saved reference");
+      const savedRaceDraft = await verifiedClient.from("sites").select("draft_content, revision")
+        .eq("id", siteId).single();
+      assert.ifError(savedRaceDraft.error);
+      assert.equal(savedRaceDraft.data.draft_content.sections.find((section) => section.type === "products").props.items[0].assetId,
+        raceAsset.id);
+      const raceObject = await admin.storage.from("site-media").download(raceAsset.objectPath);
+      assert.ifError(raceObject.error);
+      assert.ok(raceObject.data, "Save-first ordering must retain the Storage object");
+    } else {
+      assert.equal(raceSave.status, 422,
+        "When deletion wins the site-row lock, draft save must reject the pending-delete asset");
+      assert.equal(raceDelete.status, 200,
+        "When deletion wins the site-row lock, Storage removal and metadata finalization must succeed");
+      const savedRaceDraft = await verifiedClient.from("sites").select("draft_content, revision")
+        .eq("id", siteId).single();
+      assert.ifError(savedRaceDraft.error);
+      assert.equal(Number(savedRaceDraft.data.revision), replacementResult.revision,
+        "Delete-first ordering must leave the saved revision unchanged");
+      const raceMetadata = await admin.from("site_assets").select("id").eq("id", raceAsset.id);
+      assert.ifError(raceMetadata.error);
+      assert.equal(raceMetadata.data.length, 0, "Delete-first ordering must finalize metadata");
+      const raceObject = await admin.storage.from("site-media").download(raceAsset.objectPath);
+      assert.ok(raceObject.error || !raceObject.data, "Delete-first ordering must remove the Storage object");
+    }
+
     const beforeFailure = await admin.storage.from("site-media").list(siteId);
     assert.ifError(beforeFailure.error);
     const beforeNames = new Set((beforeFailure.data ?? []).map((item) => item.name));
