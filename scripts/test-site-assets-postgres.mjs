@@ -77,7 +77,7 @@ try {
       USING (user_id = (SELECT auth.uid()));
     GRANT USAGE ON SCHEMA public, auth, storage TO authenticated, anon, service_role;
     GRANT SELECT ON public.sites TO authenticated;
-    GRANT SELECT, INSERT, DELETE ON storage.objects TO authenticated;
+    GRANT SELECT, INSERT, DELETE ON storage.objects TO authenticated, service_role;
     ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
     GRANT ALL ON storage.buckets TO service_role;
   `);
