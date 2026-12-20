@@ -1244,3 +1244,39 @@ h1 { color: #f8faff; letter-spacing: -.055em; }
   .bmw-editor-section-library { padding: 12px; }
   .bmw-editor-section-preview { padding: 8px; }
 }
+
+
+/* Site-scoped media picker: responsive grid, dark editor surfaces and visible focus. */
+.bmw-media-field { display: grid; gap: 10px; margin: 12px 0 18px; min-width: 0; }
+.bmw-media-field-preview { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 12px; border: 1px solid #344461; border-radius: 12px; background: #111a2d; color: #dce5f7; }
+.bmw-media-field-id, .bmw-media-field-empty { min-width: 0; overflow-wrap: anywhere; font-size: .78rem; color: #aebbd2; }
+.bmw-media-open, .bmw-media-dialog button { min-height: 40px; border: 1px solid #52658b; border-radius: 9px; padding: 8px 12px; background: #202f4c; color: #eef2ff; font: inherit; cursor: pointer; }
+.bmw-media-open { background: #818cf8; border-color: #a5b4fc; color: #11152b; font-weight: 700; }
+.bmw-media-alt-field { margin: 0; }
+.bmw-media-dialog-backdrop { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; padding: 16px; background: rgb(3 7 18 / 78%); }
+.bmw-media-dialog { width: min(860px, 100%); max-height: min(86dvh, 900px); overflow: auto; padding: 20px; border: 1px solid #405071; border-radius: 16px; background: #0f192c; color: #eef2ff; box-shadow: 0 24px 80px rgb(0 0 0 / 45%); }
+.bmw-media-dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.bmw-media-dialog-header h3 { margin: 3px 0 0; font-size: 1.1rem; }
+.bmw-media-upload-row { display: grid; gap: 8px; padding: 14px; border: 1px dashed #52658b; border-radius: 12px; background: #14213a; }
+.bmw-media-upload-row input { max-width: 100%; color: #e5eaff; }
+.bmw-media-upload-row span, .bmw-media-card-copy small { color: #9eabc4; font-size: .75rem; }
+.bmw-media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; margin-top: 16px; }
+.bmw-media-card { min-width: 0; overflow: hidden; border: 1px solid #344461; border-radius: 12px; background: #14213a; }
+.bmw-media-card.is-selected { border-color: #a5b4fc; box-shadow: 0 0 0 1px #a5b4fc; }
+.bmw-media-card > img, .bmw-media-unavailable { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #0b1426; }
+.bmw-media-unavailable { display: grid; place-items: center; color: #9eabc4; font-size: .78rem; }
+.bmw-media-card-copy { display: flex; justify-content: space-between; gap: 8px; padding: 10px 10px 0; }
+.bmw-media-card-copy strong { min-width: 0; overflow: hidden; color: #e6ecfa; font-size: .8rem; text-overflow: ellipsis; white-space: nowrap; }
+.bmw-media-card-actions { display: flex; gap: 8px; padding: 10px; }
+.bmw-media-card-actions button { flex: 1; min-width: 0; font-size: .75rem; }
+.bmw-media-card-actions .bmw-media-delete { background: #35202c; border-color: #754052; color: #ffd9e2; }
+.bmw-media-state { color: #b8c6df; font-size: .82rem; }
+.bmw-media-error { padding: 10px 12px; border: 1px solid #854253; border-radius: 9px; background: rgb(127 29 55 / 20%); color: #fecdd3; font-size: .82rem; }
+.bmw-media-dialog button:focus-visible, .bmw-media-open:focus-visible, .bmw-media-upload-row input:focus-visible { outline: 3px solid #a5b4fc; outline-offset: 3px; }
+@media (max-width: 600px) {
+  .bmw-media-dialog-backdrop { align-items: end; padding: 0; }
+  .bmw-media-dialog { width: 100%; max-height: 92dvh; padding: 16px; border-radius: 18px 18px 0 0; }
+  .bmw-media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .bmw-media-card-actions { flex-direction: column; }
+  .bmw-media-card-actions button { width: 100%; }
+}
