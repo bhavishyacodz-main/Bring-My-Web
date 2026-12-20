@@ -426,13 +426,17 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
               const path = "props." + key;
               const fieldId = "bmw-field-" + key;
               if (!isEditablePrimitive(value)) return null;
+              if (/AssetId$/i.test(key)) {
+                const altKey = altTextKeyForAsset(key);
+                return <MediaPicker key={key} siteId={siteId} label={labelFor(key)} assetId={String(value)} altText={String(selectedSection.props[altKey] ?? "")}
+                  onChange={(assetId, altText) => updateMediaField(path, "props." + altKey, assetId, altText)} />;
+              }
               return <label className="bmw-editor-field" key={key} htmlFor={fieldId}>
                 <span>{labelFor(key)}</span>
                 {schema.type === "boolean" ? <input id={fieldId} type="checkbox" checked={Boolean(value)} disabled={selectedSection.type === "enquiry_form" && ["nameRequired", "messageRequired"].includes(key)} onChange={(event) => updateField(path, event.target.checked)} /> :
                   schema.enum ? <select id={fieldId} value={String(value)} onChange={(event) => updateField(path, event.target.value)}>{schema.enum.map((option) => <option key={String(option)} value={String(option)}>{labelFor(String(option))}</option>)}</select> :
                   typeof value === "string" && (value.length > 100 || (schema.maxLength ?? 0) >= 240) ? <textarea id={fieldId} rows={4} maxLength={schema.maxLength} value={value} onChange={(event) => updateField(path, event.target.value)} /> :
-                  <input id={fieldId} type={schema.type === "number" || schema.type === "integer" ? "number" : "text"} maxLength={schema.maxLength} value={String(value)} autoComplete={/assetId$/i.test(key) ? "off" : undefined} placeholder={/assetId$/i.test(key) ? "Paste image asset ID" : undefined} aria-describedby={/assetId$/i.test(key) ? fieldId + "-help" : undefined} onChange={(event) => updateField(path, schema.type === "number" || schema.type === "integer" ? Number(event.target.value) : event.target.value)} />}
-                {/assetId$/i.test(key) ? <small className="bmw-editor-field-help" id={fieldId + "-help"}>Use an existing image asset ID. This field does not upload a file.</small> : null}
+                  <input id={fieldId} type={schema.type === "number" || schema.type === "integer" ? "number" : "text"} maxLength={schema.maxLength} value={String(value)} onChange={(event) => updateField(path, schema.type === "number" || schema.type === "integer" ? Number(event.target.value) : event.target.value)} />}
               </label>;
             })}
 
