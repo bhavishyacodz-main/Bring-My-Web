@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
 import { deleteSiteAsset, getSiteAssetUrl, ownsSite } from "@/server/media/site-assets";
+import { collectSiteAssetIds } from "@/server/media/asset-references";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,12 @@ export async function DELETE(request: Request, context: Context) {
   const { siteId, assetId } = await context.params;
   try {
     if (!await ownsSite(supabase, siteId, auth.user.id)) return NextResponse.json({ error: "This website is unavailable." }, { status: 404 });
+    const { data: site, error: siteError } = await supabase.from("sites")
+      .select("draft_content").eq("id", siteId).eq("user_id", auth.user.id).maybeSingle();
+    if (siteError) throw new Error("The saved draft could not be checked for image usage.");
+    if (site && collectSiteAssetIds(site.draft_content).includes(assetId)) {
+      return NextResponse.json({ error: "This image is used by the saved website. Replace it in the editor before deleting it." }, { status: 409 });
+    }
     const deleted = await deleteSiteAsset(supabase, siteId, auth.user.id, assetId);
     return deleted ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "This image is unavailable." }, { status: 404 });
   } catch (cause) {
