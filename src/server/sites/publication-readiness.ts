@@ -11,18 +11,20 @@ export type SitePublicationReadiness = {
   name: string;
   slug: string;
   status: "draft";
-  canPublish: false;
-  publicationEnabled: false;
+  canPublish: boolean;
+  publicationEnabled: boolean;
   checks: {
     savedDraftValid: true;
     mediaReferencesValid: boolean;
+    publicationSchemaAvailable: boolean;
   };
   blockers: string[];
 };
 
 /**
- * Read-only publication preflight. It deliberately cannot publish or mutate a site:
- * the current database contract is draft-only and has no immutable publication snapshot.
+ * Read-only publication preflight. Publishing is enabled only when the
+ * immutable publication schema is deployed and every draft media reference
+ * belongs to this site and its authenticated owner.
  */
 export async function getSitePublicationReadiness(
   userId: string,
@@ -40,9 +42,29 @@ export async function getSitePublicationReadiness(
     assetIds = ["__invalid_asset_reference_set__"];
   }
 
+  const supabase = await createClient();
+  let publicationSchemaAvailable = false;
+  const { data: site, error: siteError } = await supabase
+    .from("sites")
+    .select("published_version")
+    .eq("id", siteId)
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (!siteError && site &&
+      (site.published_version === null ||
+        (typeof site.published_version === "number" &&
+          Number.isSafeInteger(site.published_version) && site.published_version > 0))) {
+    const { error: publicationError } = await supabase
+      .from("site_publications")
+      .select("publication_version")
+      .eq("site_id", siteId)
+      .limit(1);
+    publicationSchemaAvailable = !publicationError;
+  }
+
   let mediaReferencesValid = assetIds.every((id) => UUID_PATTERN.test(id));
   if (mediaReferencesValid && assetIds.length > 0) {
-    const supabase = await createClient();
     const { data, error } = await supabase
       .from("site_assets")
       .select("id")
@@ -58,18 +80,21 @@ export async function getSitePublicationReadiness(
   if (!mediaReferencesValid) {
     blockers.push("One or more draft images are missing or do not belong to this website.");
   }
-  blockers.push("Publishing remains disabled until the immutable publication schema is deployed.");
+  if (!publicationSchemaAvailable) {
+    blockers.push("Publishing remains disabled until the immutable publication schema is deployed.");
+  }
 
   return {
     siteId: draft.id,
     name: draft.name,
     slug: draft.slug,
     status: "draft",
-    canPublish: false,
-    publicationEnabled: false,
+    canPublish: publicationSchemaAvailable && mediaReferencesValid,
+    publicationEnabled: publicationSchemaAvailable,
     checks: {
       savedDraftValid: true,
       mediaReferencesValid,
+      publicationSchemaAvailable,
     },
     blockers,
   };
