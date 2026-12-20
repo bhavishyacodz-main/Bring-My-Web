@@ -718,6 +718,12 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       assert.ok(revisionMatch, "Authenticated editor must expose its current draft revision");
       const nextRevision = Number(revisionMatch[1]) + 1;
       await brandName.fill(changedBrandName);
+      const websiteTitle = page.getByLabel("Website title", { exact: true });
+      const updatedWebsiteTitle = (await websiteTitle.inputValue()) + " Custom";
+      await websiteTitle.fill(updatedWebsiteTitle);
+      const websiteDescription = page.getByLabel("Website description", { exact: true });
+      const updatedWebsiteDescription = (await websiteDescription.inputValue()) + " Updated for this draft.";
+      await websiteDescription.fill(updatedWebsiteDescription);
       assert.ok((await page.locator(".bmw-editor-canvas").innerText()).includes(changedBrandName),
         "The live editor canvas must show the actual edited draft copy, not catalogue sample text");
       const saveDraft = page.getByRole("button", { name: "Save draft" });
@@ -748,6 +754,37 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       assert.match(await page.locator(".template-preview-toolbar .template-dev-meta").textContent() ?? "",
         new RegExp("Draft revision " + nextRevision),
         "Authenticated editor reload did not show the incremented draft revision");
+      assert.equal(await page.getByLabel("Website title", { exact: true }).inputValue(), updatedWebsiteTitle,
+        "Website title must persist as part of the saved draft");
+      assert.equal(await page.getByLabel("Website description", { exact: true }).inputValue(), updatedWebsiteDescription,
+        "Website description must persist as part of the saved draft");
+
+      const productImagePicker = page.locator(".bmw-editor-collection .bmw-media-open").first();
+      await productImagePicker.click();
+      const privateMediaDialog = page.getByRole("dialog", { name: /image/i });
+      await privateMediaDialog.waitFor();
+      await privateMediaDialog.getByLabel("Upload an image").setInputFiles({
+        name: "editor-preview.png",
+        mimeType: "image/png",
+        buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=", "base64"),
+      });
+      await privateMediaDialog.getByRole("status").filter({ hasText: "Image uploaded and selected." }).waitFor();
+      const productImage = page.locator('.bmw-editor-canvas img[data-av-path="props.items.@product_01.assetId"]');
+      await productImage.waitFor();
+      assert.match(await productImage.getAttribute("src") ?? "", /token=/,
+        "Uploading an image must immediately show its private signed URL in the editor canvas");
+      await privateMediaDialog.getByRole("button", { name: "Selected" }).click();
+      const saveImageDraft = page.getByRole("button", { name: "Save draft" });
+      assert.equal(await saveImageDraft.isEnabled(), true, "Selecting a private image must mark the draft as changed");
+      const imageRevision = nextRevision + 1;
+      await saveImageDraft.click();
+      await page.getByRole("status").filter({ hasText: new RegExp("Draft saved · revision " + imageRevision) }).waitFor();
+      await page.reload({ waitUntil: "networkidle" });
+      const reloadedProductImage = page.locator('.bmw-editor-canvas img[data-av-path="props.items.@product_01.assetId"]');
+      await reloadedProductImage.waitFor();
+      assert.match(await reloadedProductImage.getAttribute("src") ?? "", /token=/,
+        "Reloaded editor must resolve saved private image IDs to fresh signed preview URLs");
+      console.log("PASS: authenticated editor persists website identity and resolves private media previews before and after reload");
       console.log("PASS: authenticated editor saves a changed field, clears dirty state and reloads the persisted revision");
     }
 

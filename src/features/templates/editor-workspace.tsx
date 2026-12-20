@@ -85,6 +85,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
     }
     let active = true;
     let controller: AbortController | null = null;
+    setAssetUrls({});
     const loadSiteAssets = async () => {
       controller?.abort();
       const request = new AbortController();
