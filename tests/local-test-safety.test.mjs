@@ -1,0 +1,25 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { assertLoopbackHttpUrl } from "./local-test-safety.mjs";
+
+test("accepts localhost and explicit loopback IPv4/IPv6 HTTP endpoints", () => {
+  assert.equal(assertLoopbackHttpUrl("http://localhost:3000", "APP_URL").hostname, "localhost");
+  assert.equal(assertLoopbackHttpUrl("http://127.0.0.1:54321", "Supabase URL").hostname, "127.0.0.1");
+  assert.equal(assertLoopbackHttpUrl("http://[::1]:54324", "MAILPIT_URL").hostname, "[::1]");
+});
+
+test("rejects hosted endpoints and non-local URL variants", () => {
+  for (const value of [
+    "https://project.supabase.co",
+    "http://192.168.1.20:54321",
+    "http://127.0.0.1.evil.example:54321",
+    "http://localhost.attacker.example:3000",
+    "https://localhost:3000",
+    "http://user:secret@localhost:3000",
+    "http://localhost:3000/unexpected",
+    "http://localhost:3000/?target=remote",
+    "http://localhost:3000/#remote",
+  ]) {
+    assert.throws(() => assertLoopbackHttpUrl(value, "test endpoint"), value);
+  }
+});
