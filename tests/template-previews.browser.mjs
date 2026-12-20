@@ -793,11 +793,11 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     assert.match(await page.locator("h1").first().textContent() ?? "", /Choose a starting point/);
     const catalogueTheme = await page.locator(".customer-catalogue-filters").evaluate((node) => {
       const style = getComputedStyle(node);
-      return { background: style.backgroundColor, borderRadius: style.borderRadius,
+      return { backgroundImage: style.backgroundImage, borderRadius: style.borderRadius,
         inputBackground: getComputedStyle(node.querySelector("input")).backgroundColor };
     });
-    assert.ok(catalogueTheme.background !== "transparent" && catalogueTheme.background !== "rgba(0, 0, 0, 0)",
-      "Catalogue filters must render their defined dark surface background");
+    assert.notEqual(catalogueTheme.backgroundImage, "none",
+      "Catalogue filters must render their defined layered dark surface background");
     assert.notEqual(catalogueTheme.borderRadius, "0px", "Catalogue filter panel must retain rounded dark-theme styling");
     assert.ok(catalogueTheme.inputBackground !== "rgba(0, 0, 0, 0)", "Catalogue search field must have an opaque dark input surface");
     await page.setViewportSize({ width: 390, height: 844 });
