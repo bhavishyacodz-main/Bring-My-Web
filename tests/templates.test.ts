@@ -236,6 +236,36 @@ describe("trusted template package registry", () => {
     expect(validateTemplateDocument(cloneTemplateDefaultDocument(template), duplicateTypes).valid).toBe(false);
   });
 
+  it("matches numeric enum values using JavaScript number semantics", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const enumTemplate = {
+      ...template,
+      schema: {
+        ...template.schema,
+        sections: template.schema.sections.map((section, index) => index === 0
+          ? { ...section, propsSchema: { type: "object" as const, properties: {
+              probe: { enum: [9007199254740992] },
+            } } }
+          : section),
+      },
+    };
+    const document = cloneTemplateDefaultDocument(template);
+    document.sections[0].props = { probe: JSON.parse("9007199254740993") as number };
+    expect(validateTemplateDocument(document, enumTemplate).valid).toBe(true);
+
+    const zeroEnumTemplate = {
+      ...enumTemplate,
+      schema: {
+        ...enumTemplate.schema,
+        sections: enumTemplate.schema.sections.map((section, index) => index === 0
+          ? { ...section, propsSchema: { type: "object" as const, properties: { probe: { enum: [0] } } } }
+          : section),
+      },
+    };
+    document.sections[0].props = { probe: -0 };
+    expect(validateTemplateDocument(document, zeroEnumTemplate).valid).toBe(true);
+  });
+
   it("rejects documents with excessive nesting", () => {
     const template = getTemplatePackage("bio-studio")!;
     const deeplyNested = cloneTemplateDefaultDocument(template);
