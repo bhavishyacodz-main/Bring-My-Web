@@ -641,7 +641,7 @@ try {
       pg_catalog.has_function_privilege('authenticated', 'public.create_site_draft(text,text,text)', 'EXECUTE') AS authenticated_create,
       pg_catalog.to_regprocedure('public.create_site_draft(text,text,text,text,integer,jsonb)') IS NULL AS caller_supplied_create_removed
   `);
-  if (!/AND registry\.publication_status = 'published'\\s+-- Serialize creation against concurrent publication changes to this row\.\\s+FOR SHARE;/m.test(siteSlugMigration)) {
+  if (!/AND registry\.publication_status = 'published'\s+-- Serialize creation against concurrent publication changes to this row\.\s+FOR SHARE;/m.test(siteSlugMigration)) {
     throw new Error("Site creation does not lock the published template row against concurrent publication changes");
   }
   const grants = access.rows[0];
