@@ -119,6 +119,16 @@
       "valid": false
     },
     {
+      "name": "short numeric IP host",
+      "value": "https://127.1",
+      "valid": false
+    },
+    {
+      "name": "numeric dotted host",
+      "value": "https://1.2.3",
+      "valid": false
+    },
+    {
       "name": "invalid DNS label",
       "value": "https://-bad.example.com",
       "valid": false
