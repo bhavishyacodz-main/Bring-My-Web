@@ -203,10 +203,10 @@ BEGIN
   v_asset_ids := public.site_snapshot_asset_ids(v_site.draft_content);
   IF EXISTS (
     SELECT 1
-    FROM pg_catalog.unnest(v_asset_ids) AS asset_id
+    FROM pg_catalog.unnest(v_asset_ids) AS refs(asset_id)
     WHERE NOT EXISTS (
       SELECT 1 FROM public.site_assets a
-      WHERE a.id = asset_id
+      WHERE a.id = refs.asset_id
         AND a.site_id = p_site_id
         AND a.owner_id = v_user_id
     )
@@ -293,10 +293,10 @@ BEGIN
   END IF;
   IF EXISTS (
     SELECT 1
-    FROM pg_catalog.unnest(v_source.asset_ids) AS asset_id
+    FROM pg_catalog.unnest(v_source.asset_ids) AS refs(asset_id)
     WHERE NOT EXISTS (
       SELECT 1 FROM public.site_assets a
-      WHERE a.id = asset_id AND a.site_id = p_site_id AND a.owner_id = v_user_id
+      WHERE a.id = refs.asset_id AND a.site_id = p_site_id AND a.owner_id = v_user_id
     )
   ) THEN
     RAISE EXCEPTION 'Target publication media is unavailable' USING ERRCODE = '22023';
