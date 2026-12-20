@@ -282,6 +282,14 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
           "Selecting a section from the sidebar must synchronize the highlighted guided editing area");
         assert.equal(await page.locator(".bmw-editor-inspector h2").textContent(), "Services",
           "Sidebar section selection must continue to open the selected section inspector");
+        assert.equal(await servicesRow.getByRole("button", { name: "Show" }).count(), 1,
+          "Hidden optional sections must expose a Show action");
+        await servicesRow.getByRole("button", { name: "Show" }).click();
+        assert.equal(await canvas.locator('[data-section-type="services"]').count(), 1,
+          "Showing an optional section must add it to the live preview");
+        await servicesRow.getByRole("button", { name: "Hide" }).click();
+        assert.equal(await canvas.locator('[data-section-type="services"]').count(), 0,
+          "Hiding an optional section must remove it from the live preview");
       } else {
         for (const [group, section] of [
           ["Student confidence", "Trust bar"],
@@ -296,6 +304,13 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
         }
       }
       if (template.slug === "skillbridge-education") {
+        const portfolioSection = page.locator(".bmw-editor-section-list li").filter({ hasText: /^Portfolio/ });
+        await portfolioSection.getByRole("button", { name: "Show" }).click();
+        assert.equal(await canvas.locator('[data-section-type="portfolio"]').count(), 1,
+          "Showing the optional portfolio section must add it to the live preview");
+        await portfolioSection.getByRole("button", { name: "Hide" }).click();
+        assert.equal(await canvas.locator('[data-section-type="portfolio"]').count(), 0,
+          "Hiding the optional portfolio section must remove it from the live preview");
         const addOptionalSection = page.getByLabel("Add optional section");
         await addOptionalSection.selectOption({ label: "Universal Form" });
         const portfolioSection = page.locator(".bmw-editor-section-list li").filter({ hasText: "Portfolio" });
