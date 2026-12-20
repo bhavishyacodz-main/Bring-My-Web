@@ -356,7 +356,9 @@ async function main() {
   assert.equal(editPage.status, 200, "Owner could not open the authenticated unified editor route");
   const editHtml = await editPage.text();
   assert.match(editHtml, /Save draft/, "Authenticated editor did not expose draft saving");
-  assert.match(editHtml, /Professional/, "Unified editor did not expose the Professional mode");
+  assert.match(editHtml, /Guided editing/, "Authenticated editor did not render the Easy Editor");
+  assert.match(editHtml, /Storefront editing areas/, "Authenticated editor did not render BioStudio guided navigation");
+  assert.doesNotMatch(editHtml, /Simple editing|Advanced visual editing|Professional operations/, "Authenticated editor exposed a retired editing mode");
 
   const signOut = await verifiedClient.auth.signOut();
   assert.ifError(signOut.error);
@@ -402,7 +404,7 @@ async function main() {
   console.log("PASS: email verification returned a PKCE code and the application callback exchanged it");
   console.log("PASS: SSR verifier/session cookies persisted and auth.getUser verified the synthetic identity");
   console.log("PASS: cross-origin cookie-authenticated site creation and draft writes were rejected with HTTP 403");
-  console.log("PASS: authenticated owner opened the unified editor with Professional mode and Save draft");
+  console.log("PASS: authenticated owner opened the Easy Editor with Save draft");
   console.log("PASS: authenticated draft save persisted a versioned snapshot and incremented its revision");
   console.log("PASS: User A could not write User B site through the authenticated draft API; foreign row remained unchanged");
   console.log("PASS: oversized draft snapshots and streamed requests without Content-Length were rejected with HTTP 413");
