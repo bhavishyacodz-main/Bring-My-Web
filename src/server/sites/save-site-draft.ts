@@ -3,7 +3,6 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { getTemplatePackage } from "@/features/templates/template-registry";
 import { validateTemplateDocument } from "@/features/templates/validate-template-document";
-import type { SiteDocument } from "@/features/templates/template-types";
 
 export type SaveSiteDraftResult =
   | { ok: true; siteId: string; revision: number; updatedAt: string }
@@ -63,21 +62,15 @@ export async function saveSiteDraft(input: {
     return { ok: false, reason: "conflict", currentRevision, message: "This draft changed elsewhere. Reload the latest version before saving." };
   }
 
-  const nextRevision = currentRevision + 1;
-  const { data: saved, error: saveError } = await supabase
-    .from("sites")
-    .update({
-      draft_content: input.document as SiteDocument,
-      revision: nextRevision,
-      content_schema_version: template.manifest.documentSchemaVersion,
-    })
-    .eq("id", input.siteId)
-    .eq("user_id", input.userId)
-    .eq("revision", input.expectedRevision)
-    .select("id, revision, updated_at")
-    .maybeSingle();
+  const { data, error: saveError } = await supabase.rpc("save_site_draft", {
+    p_site_id: input.siteId,
+    p_expected_revision: input.expectedRevision,
+    p_draft_content: input.document,
+    p_content_schema_version: template.manifest.documentSchemaVersion,
+  });
 
   if (saveError) throw new Error("The draft could not be saved. Please try again.");
+  const saved = Array.isArray(data) ? data[0] : null;
   if (!saved) {
     const { data: latest, error: latestError } = await supabase
       .from("sites")
