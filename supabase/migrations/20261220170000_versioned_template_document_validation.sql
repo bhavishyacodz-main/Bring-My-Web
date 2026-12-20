@@ -201,6 +201,7 @@ AS $$
   )
   SELECT
     public.jsonb_within_template_limits(p_schema, 64, 50000)
+    AND public.jsonb_numbers_are_js_finite(p_schema)
     AND COALESCE(pg_catalog.jsonb_typeof(p_schema->'sections') = 'array', false)
     AND COALESCE(pg_catalog.jsonb_typeof(p_schema->'registration') = 'object', false)
     AND NOT EXISTS (
