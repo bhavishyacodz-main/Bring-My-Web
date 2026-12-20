@@ -290,7 +290,13 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const addSection = (type: string) => {
     const definition = template.schema.sections.find((section) => section.type === type);
     if (!definition || definition.required || (definition.singleton && document.sections.some((section) => section.type === type))) return;
-    const section = { id: "section_" + type + "_" + (document.sections.length + 1), type, enabled: true, props: clone(definition.defaultProps ?? {}) };
+    let sectionId = "section_" + type + "_" + (document.sections.length + 1);
+    let collisionSuffix = 2;
+    while (document.sections.some((existing) => existing.id === sectionId)) {
+      sectionId = "section_" + type + "_" + (document.sections.length + 1) + "_" + collisionSuffix;
+      collisionSuffix += 1;
+    }
+    const section = { id: sectionId, type, enabled: true, props: clone(definition.defaultProps ?? {}) };
     const next = { ...document, sections: [...document.sections, section] };
     if (!validateTemplateDocument(next, template).valid) {
       setNotice("This section cannot be added until its required content is configured.");
