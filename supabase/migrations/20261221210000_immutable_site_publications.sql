@@ -42,6 +42,12 @@ CREATE TABLE public.site_publications (
   CONSTRAINT site_publications_asset_ids_count_check CHECK (pg_catalog.cardinality(asset_ids) <= 50000)
 );
 
+ALTER TABLE public.sites
+  ADD CONSTRAINT sites_current_publication_fk
+  FOREIGN KEY (id, published_version)
+  REFERENCES public.site_publications (site_id, publication_version)
+  DEFERRABLE INITIALLY DEFERRED;
+
 CREATE INDEX site_publications_site_created_idx
   ON public.site_publications (site_id, publication_version DESC);
 
