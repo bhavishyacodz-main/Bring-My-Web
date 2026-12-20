@@ -64,8 +64,8 @@ BEGIN
      OR has_table_privilege('authenticated', 'public.site_template_registry', 'SELECT')
      OR has_table_privilege('authenticated', 'public.site_template_registry', 'INSERT')
      OR has_table_privilege('authenticated', 'public.site_template_registry', 'UPDATE')
-     OR has_function_privilege('anon', 'public.create_site_draft(text,text,text)', 'EXECUTE')
-     OR NOT has_function_privilege('authenticated', 'public.create_site_draft(text,text,text)', 'EXECUTE') THEN
+     OR has_function_privilege('anon', 'public.create_site_draft(text,text,text,text,integer)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.create_site_draft(text,text,text,text,integer)', 'EXECUTE') THEN
     RAISE EXCEPTION 'Unexpected application table or RPC privileges';
   END IF;
 END;
@@ -249,7 +249,7 @@ DECLARE
 BEGIN
   SELECT count(*) INTO v_count
 FROM public.create_site_draft(
-  'User B site', 'user-b-site', 'starter'
+  'User B site', 'user-b-site', 'starter', '1.0.0', 1
 );
 IF v_count <> 1 THEN
   RAISE EXCEPTION 'Authenticated owner should create a site through the creation RPC';
@@ -257,7 +257,7 @@ END IF;
 
   BEGIN
     PERFORM * FROM public.create_site_draft(
-      'Too long slug', pg_catalog.repeat('a', 65), 'starter'
+      'Too long slug', pg_catalog.repeat('a', 65), 'starter', '1.0.0', 1
     );
     RAISE EXCEPTION 'Creation RPC unexpectedly accepted a slug longer than 64 characters';
   EXCEPTION WHEN invalid_parameter_value THEN
