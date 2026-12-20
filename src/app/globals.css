@@ -175,3 +175,14 @@ body { background: var(--lp-bg); color: var(--lp-text); }
 :root[data-theme="light"] .bmw-editor-invalid { background:#fee2e2;color:#991b1b; }
 :root[data-theme="light"] .bmw-editor-recovery { background:#eff6ff;color:#173b70; }
 :root[data-theme="light"] .bmw-editor-recovery--stale { background:#fffaeb;color:#7a2e0e; }
+
+
+.bmw-global-theme-toggle {
+  position:fixed;right:18px;bottom:18px;z-index:80;display:inline-flex;min-height:42px;
+  align-items:center;gap:8px;border:1px solid var(--lp-border,#344054);border-radius:999px;
+  padding:0 15px;background:var(--lp-surface,#182230);color:var(--lp-text,#f9fafb);
+  box-shadow:0 8px 24px rgb(0 0 0 / 16%);font:inherit;font-size:.78rem;font-weight:750;cursor:pointer;
+}
+.bmw-global-theme-toggle:focus-visible { outline:3px solid var(--lp-brand,#818cf8);outline-offset:3px; }
+body:has(.lp-shell) .bmw-global-theme-toggle { display:none; }
+@media(max-width:520px) { .bmw-global-theme-toggle { right:12px;bottom:12px;min-height:40px;padding:0 13px; } }

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { ThemeInitializer } from "@/features/theme/theme-initializer";
+import { ThemeControl } from "@/features/theme/theme-control";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -20,7 +21,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="en">
-      <body><ThemeInitializer />{children}</body>
+      <body><ThemeInitializer />{children}<ThemeControl /></body>
     </html>
   );
 }
