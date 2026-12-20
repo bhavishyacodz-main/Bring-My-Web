@@ -8,6 +8,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
 
 import { saveSiteDraft } from "@/server/sites/save-site-draft";
+import { collectSiteAssetIds } from "@/server/media/asset-references";
 import { getTemplatePackage } from "@/features/templates/template-registry";
 import { cloneTemplateDefaultDocument } from "@/features/templates/validate-template-document";
 
@@ -23,13 +24,16 @@ function configureClient(
     updated_at: updatedAt,
   }],
 ) {
-  const query = {
+  const query: any = {
     select: vi.fn(),
     eq: vi.fn(),
+    in: vi.fn(),
     maybeSingle: vi.fn().mockResolvedValue({ data: site, error: null }),
+    then: (resolve: (value: { data: Array<{ id: string }>; error: null }) => unknown) => Promise.resolve({ data: [], error: null }).then(resolve),
   };
   query.select.mockReturnValue(query);
   query.eq.mockReturnValue(query);
+  query.in.mockReturnValue(query);
   const rpc = vi.fn().mockResolvedValue({ data: rpcData, error: null });
   createClientMock.mockResolvedValue({
     from: vi.fn().mockReturnValue(query),
