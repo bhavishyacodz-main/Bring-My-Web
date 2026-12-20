@@ -287,6 +287,19 @@ export async function runTemplatePreviewBrowserTests() {
             "SkillBridge guided area " + group + " must select its package-owned section");
         }
       }
+      if (template.slug === "skillbridge-education") {
+        const addOptionalSection = page.getByLabel("Add optional section");
+        await addOptionalSection.selectOption({ label: "Universal Form" });
+        const portfolioSection = page.locator(".bmw-editor-section-list li").filter({ hasText: "Portfolio" });
+        await portfolioSection.getByRole("button", { name: "Remove" }).click();
+        await addOptionalSection.selectOption({ label: "Universal Form" });
+        const sectionIds = await page.locator(".bmw-editor-canvas [data-section-id]").evaluateAll((nodes) =>
+          nodes.map((node) => node.getAttribute("data-section-id")).filter(Boolean));
+        assert.equal(sectionIds.length, new Set(sectionIds).size,
+          "Adding a repeatable section after removing another section must not create duplicate section identities");
+        assert.equal(await page.locator(".bmw-editor-section-list li").filter({ hasText: "Universal Form" }).count(), 2,
+          "SkillBridge must allow multiple independently identified universal form sections");
+      }
       // Collection editing must stay discoverable, keyboard-accessible and identity-safe.
       const collection = page.locator(".bmw-editor-collection").first();
       assert.equal(await collection.count(), 1,
