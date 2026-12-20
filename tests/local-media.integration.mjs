@@ -60,7 +60,6 @@ export async function runLocalMediaIntegration({
   let foreignObjectPath;
   let originalBucketLimit;
   let originalDraft;
-  let latestRevision;
   let draftChanged = false;
   const bucketResult = await admin.storage.getBucket("site-media");
   assert.ifError(bucketResult.error);
@@ -150,7 +149,6 @@ export async function runLocalMediaIntegration({
     const currentSite = await verifiedClient.from("sites").select("revision, draft_content").eq("id", siteId).single();
     assert.ifError(currentSite.error);
     originalDraft = structuredClone(currentSite.data.draft_content);
-    latestRevision = Number(currentSite.data.revision);
     const draft = structuredClone(currentSite.data.draft_content ?? JSON.parse(readFileSync(
       new URL("../src/features/templates/packages/bio-studio/v1/default-document.json", import.meta.url), "utf8"
     )));
@@ -166,7 +164,6 @@ export async function runLocalMediaIntegration({
     assert.equal(validSave.status, 200, "Draft API should persist an asset belonging to the same site");
     draftChanged = true;
     const validSavePayload = await validSave.json();
-    latestRevision = validSavePayload.revision;
 
     const invalidDraft = structuredClone(draft);
     invalidDraft.sections.find((section) => section.type === "products").props.items[1].assetId = foreignAsset;
@@ -211,7 +208,6 @@ export async function runLocalMediaIntegration({
     });
     assert.equal(replacementSave.status, 200, "Draft should accept a same-site replacement image");
     const replacementResult = await replacementSave.json();
-    latestRevision = replacementResult.revision;
     const persistedReplacement = await verifiedClient.from("sites").select("draft_content")
       .eq("id", siteId).single();
     assert.ifError(persistedReplacement.error);
