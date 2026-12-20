@@ -108,6 +108,8 @@ The authenticated media suite checks:
 - cross-site API, metadata and Storage isolation;
 - same-site, foreign-site and nonexistent asset references in saved drafts;
 - image replacement, active-reference deletion protection, and physical object plus metadata deletion;
+- direct authenticated Storage API and PostgREST metadata deletion are denied, including for an asset referenced by the saved draft;
+- deletion preparation serializes with draft saves, hides pending assets, and finalizes metadata only after Storage API removal;
 - upload failure cleanup and no orphaned object;
 - visible cleanup failures, preserving metadata if Storage object removal fails;
 - unauthenticated access rejection.
