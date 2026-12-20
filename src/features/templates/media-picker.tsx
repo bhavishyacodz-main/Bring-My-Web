@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { createLatestRequestGuard } from "./latest-request-guard";
 
@@ -130,7 +131,7 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
   return <div className="bmw-media-field" role="group" aria-label={label}>
     <strong className="bmw-media-field-label">{label}</strong>
     <div className="bmw-media-field-preview">
-      {assetId ? <><span className="bmw-media-field-id" title={assetId}>Selected image · {assetId.slice(0, 8)}</span>{previewUrl ? <img className="bmw-media-field-thumbnail" src={previewUrl} alt={altText || "Selected site image preview"} loading="lazy" /> : <span className="bmw-media-field-empty" role="status">Image preview loading…</span>}</> : <span className="bmw-media-field-empty">No image selected</span>}
+      {assetId ? <><span className="bmw-media-field-id" title={assetId}>Selected image · {assetId.slice(0, 8)}</span>{previewUrl ? <Image className="bmw-media-field-thumbnail" src={previewUrl} alt={altText || "Selected site image preview"} width={88} height={64} unoptimized /> : <span className="bmw-media-field-empty" role="status">Image preview loading…</span>}</> : <span className="bmw-media-field-empty">No image selected</span>}
       <button ref={triggerRef} type="button" className="bmw-media-open" aria-label={"Choose image for " + label} onClick={openPicker}>Choose image</button>
       {assetId ? <button type="button" className="bmw-media-remove" aria-label={"Remove selected image for " + label} onClick={() => onChange("", altText, null)}>Remove image</button> : null}
     </div>
@@ -156,7 +157,7 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
           {!loading && !error && assets.length === 0 ? <p className="bmw-media-state">No images yet. Upload an image to get started.</p> : null}
           <div className="bmw-media-grid" aria-label="Available site images">
             {assets.map((asset) => <article className={"bmw-media-card" + (asset.id === assetId ? " is-selected" : "")} key={asset.id}>
-              {asset.signedUrl ? <img src={asset.signedUrl} alt={asset.alt_text || "Uploaded site image"} loading="lazy" /> : <div className="bmw-media-unavailable">Preview unavailable</div>}
+              {asset.signedUrl ? <Image src={asset.signedUrl} alt={asset.alt_text || "Uploaded site image"} width={360} height={270} unoptimized /> : <div className="bmw-media-unavailable">Preview unavailable</div>}
               <div className="bmw-media-card-copy"><strong>{asset.alt_text || "Untitled image"}</strong><small>{Math.ceil(asset.byte_size / 1024)} KB</small></div>
               <div className="bmw-media-card-actions">
                 <button type="button" onClick={() => { onChange(asset.id, asset.alt_text || altText, asset.signedUrl); closePicker(); }}> {asset.id === assetId ? "Selected" : "Select"} </button>
