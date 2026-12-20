@@ -145,9 +145,21 @@ SECURITY DEFINER
 SET search_path = ''
 AS $guard$
 BEGIN
-  -- The authenticated finalize RPC locks the site row, validates the saved
-  -- draft and deletion token, and only reaches this trigger after Storage
-  -- confirms object removal. This trigger prevents metadata-only deletion.
+  -- The authenticated finalize RPC locks the site row and validates the
+  -- deletion token. This trigger is a second guard against privileged direct
+  -- metadata deletion that would invalidate a saved reference.
+  IF EXISTS (
+    SELECT 1
+    FROM public.sites AS s,
+         pg_catalog.jsonb_path_query(s.draft_content, '$.**.assetId') AS ref(value)
+    WHERE s.id = OLD.site_id
+      AND pg_catalog.jsonb_typeof(ref.value) = 'string'
+      AND pg_catalog.lower(pg_catalog.btrim(ref.value #>> '{}')) = OLD.id::text
+  ) THEN
+    RAISE EXCEPTION 'Cannot delete metadata for an asset referenced by the saved website draft'
+      USING ERRCODE = '23514';
+  END IF;
+
   IF EXISTS (
     SELECT 1 FROM storage.objects AS object
     WHERE object.bucket_id = OLD.bucket_id
