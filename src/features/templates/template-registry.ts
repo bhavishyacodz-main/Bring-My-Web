@@ -18,7 +18,7 @@ const bioManifest: TemplatePackageManifest = {
   tags: ["instagram", "bio-link", "products", "whatsapp", "small-business"],
   useCases: ["Instagram seller", "Home bakery", "Jewellery shop", "Makeup artist", "Independent creator"],
   sourceStatus: "active",
-  publicationStatus: "unpublished",
+  publicationStatus: "published",
   editorMode: "easy",
   source: {
     repository: "black-jee/bringmyweb-backup",
@@ -40,7 +40,7 @@ const skillManifest: TemplatePackageManifest = {
   tags: ["education", "coaching", "courses", "tutoring", "admissions"],
   useCases: ["Coaching institute", "Private tutor", "Training centre", "Education academy"],
   sourceStatus: "active",
-  publicationStatus: "unpublished",
+  publicationStatus: "published",
   editorMode: "easy",
   source: {
     repository: "black-jee/bringmyweb-backup",
