@@ -91,7 +91,21 @@ function validateValue(value: unknown, schema: JsonSchema, path: string, issues:
   if (Array.isArray(value)) {
     if (typeof schema.minItems === "number" && value.length < schema.minItems) issues.push({ path, message: "Too few items" });
     if (typeof schema.maxItems === "number" && value.length > schema.maxItems) issues.push({ path, message: "Too many items" });
-    if (isRecord(schema.items)) value.forEach((item, index) => validateValue(item, schema.items as JsonSchema, `${path}[${index}]`, issues));
+    if (isRecord(schema.items)) {
+      const itemProperties = isRecord(schema.items.properties) ? schema.items.properties : {};
+      if (Object.hasOwn(itemProperties, "id")) {
+        const seenIds = new Set<string>();
+        value.forEach((item, index) => {
+          if (!isRecord(item) || typeof item.id !== "string") return;
+          if (seenIds.has(item.id)) {
+            issues.push({ path: path + "[" + index + "].id", message: "Collection item IDs must be unique within their list" });
+          } else {
+            seenIds.add(item.id);
+          }
+        });
+      }
+      value.forEach((item, index) => validateValue(item, schema.items as JsonSchema, path + "[" + index + "]", issues));
+    }
   }
   if (isRecord(value)) {
     if (Array.isArray(schema.required)) {
