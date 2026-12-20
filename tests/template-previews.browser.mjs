@@ -158,6 +158,21 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       assert.equal(theme.accent, "#a5b4fc", "Dark theme accent token must use the refreshed indigo palette");
       assert.ok(theme.editorBackground.length > 0 && theme.editorBorderRadius !== "0px",
         "Editor must render with its refreshed dark surface and rounded workspace frame");
+
+      const themeToggle = page.locator(".bmw-global-theme-toggle");
+      await themeToggle.waitFor();
+      await page.waitForFunction(() => ["light", "dark"].includes(document.documentElement.dataset.theme ?? ""));
+      const startingTheme = await page.evaluate(() => document.documentElement.dataset.theme);
+      await themeToggle.click();
+      await page.waitForFunction((previous) => document.documentElement.dataset.theme !== previous, startingTheme);
+      const switchedTheme = await page.evaluate(() => document.documentElement.dataset.theme);
+      assert.equal(await page.evaluate(() => localStorage.getItem("bmw-theme")), switchedTheme,
+        "The global appearance switch must persist the selected theme");
+      assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), switchedTheme,
+        "The global appearance switch must update the browser color scheme");
+      await themeToggle.click();
+      await page.waitForFunction((original) => document.documentElement.dataset.theme === original, startingTheme);
+      console.log("PASS: global light/dark appearance switch updates the app and persists the selected mode");
       assert.ok(await canvas.locator(template.root).count() === 1,
         template.slug + " renderer was not mounted inside the shared editor canvas");
       assert.ok((await canvas.innerText()).includes(template.sample),
@@ -378,10 +393,17 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       await page.getByRole("button", { name: "Undo" }).click();
       assert.equal(await imageAltText.inputValue(), originalImageAltText,
         template.slug + " image alt text changes must participate in editor undo history");
+      const themeBeforeMediaDialog = await page.evaluate(() => document.documentElement.dataset.theme);
+      if (themeBeforeMediaDialog !== "light") {
+        await themeToggle.click();
+        await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
+      }
       const imagePickerLabel = await imagePicker.getAttribute("aria-label");
       await imagePicker.click();
       const mediaDialog = page.getByRole("dialog", { name: /image/i });
       await mediaDialog.waitFor();
+      assert.equal(await mediaDialog.evaluate((dialog) => getComputedStyle(dialog).backgroundColor), "rgb(255, 255, 255)",
+        "The media library dialog must use readable light surfaces when light mode is active");
       const closeMediaButton = mediaDialog.getByRole("button", { name: "Close media picker" });
       await closeMediaButton.focus();
       await page.keyboard.press("Tab");
@@ -392,6 +414,10 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
         template.slug + " media dialog reverse Tab navigation must remain inside the modal");
       await page.keyboard.press("Escape");
       assert.equal(await mediaDialog.count(), 0, template.slug + " Escape must close the media dialog");
+      if (themeBeforeMediaDialog !== "light") {
+        await themeToggle.click();
+        await page.waitForFunction((original) => document.documentElement.dataset.theme === original, themeBeforeMediaDialog);
+      }
       assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), imagePickerLabel,
         template.slug + " closing media dialog must return focus to its invoking control");
       await imagePicker.click();
