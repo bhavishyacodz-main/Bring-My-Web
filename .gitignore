@@ -33,3 +33,6 @@ next-env.d.ts
 # deployment
 .vercel
 .render
+
+# generated test and coverage reports
+/coverage/
