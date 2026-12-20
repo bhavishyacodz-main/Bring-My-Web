@@ -547,7 +547,6 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
         template.slug + " mobile preview size did not activate");
 
       // Verify the actual workspace layout at desktop, tablet and phone widths.
-      const editor = page.locator(".bmw-editor");
       const sidebar = page.locator(".bmw-editor-sidebar");
       const inspector = page.locator(".bmw-editor-inspector");
       const canvasArea = page.locator(".bmw-editor-canvas-area");
@@ -800,7 +799,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     assert.equal(await page.locator(".customer-template-card").count(), 1,
       "Education search/category filters must return SkillBridge");
     assert.match(await page.locator(".customer-template-card").innerText(), /SkillBridge/);
-    const businessCatalogue = await page.goto(appUrl + "/templates?category=business", { waitUntil: "networkidle" });
+    await page.goto(appUrl + "/templates?category=business", { waitUntil: "networkidle" });
     assert.equal(await page.locator(".customer-template-card").count(), 1,
       "Business category filter must return BioStudio");
     assert.match(await page.locator(".customer-template-card").innerText(), /BioStudio/);
