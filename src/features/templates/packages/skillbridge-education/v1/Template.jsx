@@ -1,7 +1,8 @@
 "use client";
 import { CustomerPreviewLink } from "../../../template-runtime.jsx";
 import { recoverSampleImage, sampleImageFallback } from "../../../sample-preview.js";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 
 import UniversalFormSection from "./UniversalFormSection.jsx";
 import { getSkillFormFields,skillFormPayload } from "./flow-form.js";
@@ -31,7 +32,7 @@ const asset = (id, urls) => id && urls && typeof urls[id] === "string" ? urls[id
 function ImageSlot({ assetId, alt, assetUrls, fieldPath, altPath, label, className = "" }) {
   const src = asset(assetId, assetUrls);
   return <div className={"dimw-image-slot " + className}>
-    {src ? <img key={src} src={src} onError={event=>recoverSampleImage(event,assetId)} data-sample-fallback={sampleImageFallback(assetId)} referrerPolicy="no-referrer" alt={alt || label || "Academy image"} loading={className==="dimw-hero-image"?"eager":"lazy"} decoding="async" {...bind(fieldPath)} /> :
+    {src ? <Image key={src} src={src} width={1200} height={900} unoptimized onError={event=>recoverSampleImage(event,assetId)} data-sample-fallback={sampleImageFallback(assetId)} referrerPolicy="no-referrer" alt={alt || label || "Academy image"} loading={className==="dimw-hero-image"?"eager":"lazy"} decoding="async" sizes="(max-width: 640px) 100vw, 50vw" style={{width:"100%",height:"100%",objectFit:"cover"}} {...bind(fieldPath)} /> :
       <div className="dimw-image-placeholder" role="img" aria-label={alt || label || "Image placeholder"} {...bind(fieldPath)}>
       {className === "dimw-hero-image" ? <svg className="skillbridge-study-art" viewBox="0 0 480 360" aria-hidden="true" focusable="false">
         <circle cx="240" cy="180" r="150" fill="#DBEAFE"/><circle cx="360" cy="70" r="27" fill="#FBBF24"/><path d="M45 294h390" stroke="#93C5FD" strokeWidth="3" strokeLinecap="round"/>
@@ -56,7 +57,7 @@ function Header({ section, assetUrls }) {
   const nav = (p.navItems || []).filter(item => item && item.id && item.title);
   return <header className="dimw-header" id={section.id} data-section-id={section.id} data-section-type="header" data-layout-variant={p.layoutVariant || ""} data-bmw-id="section-header">
     <CustomerPreviewLink className="dimw-brand" href="#sec_hero" aria-label={p.brandName || "Home"}>
-      {asset(p.logoAssetId,assetUrls) ? <img src={asset(p.logoAssetId,assetUrls)} alt={p.logoAltText || ""} {...bind("props.logoAssetId","header-logo")} /> : null}
+      {asset(p.logoAssetId,assetUrls) ? <Image src={asset(p.logoAssetId,assetUrls)} alt={p.logoAltText || ""} width={42} height={42} unoptimized sizes="42px" {...bind("props.logoAssetId","header-logo")} /> : null}
       <span {...bind("props.brandName","header-brand-name")}>{p.brandName}</span>
       <span hidden {...bind("props.logoAltText","header-logo-alt")} />
     </CustomerPreviewLink>
@@ -240,13 +241,13 @@ function Carousel({section,assetUrls}) {
  const variant=["image","hero","product","service","testimonial","portfolio","logo","team","card"].includes(p.variant)?p.variant:"card";
  const preset=["minimal","modern","elegant","editorial","creative","full-width","compact-cards"].includes(p.preset)?p.preset:"modern";
  const reducedMotion=typeof window!=="undefined"&&window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
- const moveTo=(index)=>{const node=rail.current?.children?.[index];if(!node||!rail.current)return;const left=node.getBoundingClientRect().left-rail.current.getBoundingClientRect().left+rail.current.scrollLeft;rail.current.scrollTo({left,behavior:reducedMotion?"auto":"smooth"});setActive(index);};
- const moveBy=(direction)=>{const next=(active+direction+slides.length)%slides.length;moveTo(next);};
+ const moveTo=useCallback((index)=>{const node=rail.current?.children?.[index];if(!node||!rail.current)return;const left=node.getBoundingClientRect().left-rail.current.getBoundingClientRect().left+rail.current.scrollLeft;rail.current.scrollTo({left,behavior:reducedMotion?"auto":"smooth"});setActive(index);},[reducedMotion]);
+ const moveBy=useCallback((direction)=>{const next=(active+direction+slides.length)%slides.length;moveTo(next);},[active,moveTo,slides.length]);
  useEffect(()=>{
   if(!settings.autoplay||paused||reducedMotion||slides.length<2)return;
   timer.current=window.setInterval(()=>moveBy(1),Math.max(3000,Math.min(9000,Number(settings.autoplaySpeed)||5000)));
   return ()=>window.clearInterval(timer.current);
- },[settings.autoplay,settings.autoplaySpeed,paused,reducedMotion,active,slides.length]);
+ },[settings.autoplay,settings.autoplaySpeed,paused,reducedMotion,moveBy]);
  const visibleDesktop=Math.max(1,Math.min(4,Number(settings.visibleDesktop)||3));
  const visibleTablet=Math.max(1,Math.min(3,Number(settings.visibleTablet)||2));
  const visibleMobile=Math.max(1,Math.min(2,Number(settings.visibleMobile)||1));
@@ -268,7 +269,7 @@ function Carousel({section,assetUrls}) {
     const image=asset(slide.imageAssetId,assetUrls);
     const title=slide.title||slide.authorName||"";
     return <article className="dimw-carousel-card" key={slide.id} data-bmw-id={"carousel-slide-"+slide.id} role="group" aria-roledescription="slide" aria-label={(index+1)+" of "+slides.length}>
-     {image?<img className="dimw-carousel-image" src={image} alt={slide.imageAlt||""} loading={index<visibleDesktop?"eager":"lazy"} decoding="async" {...bind("props.slides.@"+slide.id+".imageAssetId")}/>:variant!=="testimonial"&&variant!=="logo"?<div className="dimw-carousel-image dimw-image-placeholder" role="img" aria-label={slide.imageAlt||"Image placeholder"} {...bind("props.slides.@"+slide.id+".imageAssetId")}>Add image</div>:null}
+     {image?<Image className="dimw-carousel-image" src={image} alt={slide.imageAlt||""} width={1200} height={750} unoptimized sizes="(max-width: 640px) 100vw, 33vw" loading={index<visibleDesktop?"eager":"lazy"} decoding="async" {...bind("props.slides.@"+slide.id+".imageAssetId")}/>:variant!=="testimonial"&&variant!=="logo"?<div className="dimw-carousel-image dimw-image-placeholder" role="img" aria-label={slide.imageAlt||"Image placeholder"} {...bind("props.slides.@"+slide.id+".imageAssetId")}>Add image</div>:null}
      <div className="dimw-carousel-card-copy">
       {slide.eyebrow?<span className="dimw-eyebrow" {...bind("props.slides.@"+slide.id+".eyebrow")}>{slide.eyebrow}</span>:null}
       {variant==="testimonial"?<><blockquote {...bind("props.slides.@"+slide.id+".quote")}>{slide.quote||"Add a customer review."}</blockquote><strong {...bind("props.slides.@"+slide.id+".authorName")}>{slide.authorName}</strong><small {...bind("props.slides.@"+slide.id+".authorRole")}>{slide.authorRole}</small></>:<>
@@ -300,7 +301,7 @@ function Footer({section,sections}) {
   <small {...bind("props.copyrightText")}>{p.copyrightText}</small>
  </footer>;
 }
-const RENDERERS={universal_form:UniversalFormSection,gallery:Gallery,carousel:Carousel,hero:Hero,about:About,services:Services,pricing:Pricing,portfolio:Portfolio,testimonials:Testimonials,faq:FAQ,contact_info:Contact,enquiry_form:Enquiry,trust_bar:TrustBar,why_choose_us:WhyChooseUs,final_cta:FinalCta};
+const RENDERERS={universal_form:UniversalFormSection,gallery:Gallery,carousel:Carousel,hero:Hero,about:About,services:Services,products:Products,pricing:Pricing,portfolio:Portfolio,testimonials:Testimonials,faq:FAQ,contact_info:Contact,enquiry_form:Enquiry,trust_bar:TrustBar,why_choose_us:WhyChooseUs,final_cta:FinalCta};
 export default function SkillBridgeEducationTemplate({document,preview=true,onSubmitEnquiry,onSubmitUnifiedForm,assetUrls={},customerTest=false,onCustomerTest}) {
  const sections=Array.isArray(document?.sections)?document.sections.filter(Boolean):[];
  const header=sections.find(s=>s.type==="header"&&s.enabled!==false);
