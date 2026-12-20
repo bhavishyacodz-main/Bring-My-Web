@@ -22,7 +22,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
 
   const { siteId, version } = await context.params;
   const targetPublicationVersion = Number(version);
-  if (!/^\\d+$/.test(version) || !Number.isSafeInteger(targetPublicationVersion) || targetPublicationVersion < 1) {
+  if (!/^\d+$/.test(version) || !Number.isSafeInteger(targetPublicationVersion) || targetPublicationVersion < 1) {
     return NextResponse.json({ error: "The target publication version is invalid." }, { status: 400 });
   }
 
