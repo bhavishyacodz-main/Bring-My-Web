@@ -93,6 +93,8 @@ export async function runLocalMediaIntegration({
     const foreignSiteResponse = await fetch(`${appUrl}/api/sites/${foreignSiteId}/assets`, { headers: { cookie } });
     assert.equal(foreignSiteResponse.status, 404, "A user must not list another owner's media library");
 
+    const foreignSiteUpload = await upload(appUrl, cookie, foreignSiteId, "foreign-site-upload-attempt");
+    assert.equal(foreignSiteUpload.status, 404, "A user must not upload into another owner site");
     const foreignAsset = randomUUID();
     foreignAssetId = foreignAsset;
     foreignObjectPath = `${foreignSiteId}/${foreignAsset}/image.png`;
