@@ -186,7 +186,7 @@ AS $$
       ) AS section(value)
       UNION ALL
       SELECT node.value->'propsSchema'
-      WHERE pg_catalog.jsonb_typeof(node.value->'propsSchema') = 'object'
+      WHERE node.value ? 'propsSchema'
       UNION ALL
       SELECT property.value
       FROM pg_catalog.jsonb_each(
@@ -195,11 +195,16 @@ AS $$
       ) AS property(key, value)
       UNION ALL
       SELECT node.value->'items'
-      WHERE pg_catalog.jsonb_typeof(node.value->'items') = 'object'
+      WHERE node.value ? 'items'
     ) AS child
   )
   SELECT
-    COALESCE(pg_catalog.jsonb_typeof(p_schema->'registration') = 'object', false)
+    COALESCE(pg_catalog.jsonb_typeof(p_schema->'sections') = 'array', false)
+    AND COALESCE(pg_catalog.jsonb_typeof(p_schema->'registration') = 'object', false)
+    AND NOT EXISTS (
+      SELECT 1 FROM schema_nodes
+      WHERE pg_catalog.jsonb_typeof(value) IS DISTINCT FROM 'object'
+    )
     AND (
       NOT ((p_schema->'registration') ? 'maxFields')
       OR public.jsonb_number_is_nonnegative_int32(p_schema #> '{registration,maxFields}')
