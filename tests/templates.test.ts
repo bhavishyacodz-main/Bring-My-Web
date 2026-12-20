@@ -44,6 +44,21 @@ describe("trusted template package registry", () => {
     expect(validateDocumentForTemplate("bio-studio", missing)).toMatchObject({ valid: false });
   });
 
+  it("rejects duplicate IDs in editable collection items", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const document = cloneTemplateDefaultDocument(template);
+    const products = document.sections.find((section) => section.type === "products")!;
+    const items = products.props.items as Array<Record<string, unknown>>;
+    expect(items.length).toBeGreaterThan(1);
+    items[1] = { ...items[1], id: items[0].id };
+
+    const result = validateDocumentForTemplate("bio-studio", document);
+    expect(result.valid).toBe(false);
+    expect(result.issues).toContainEqual({
+      path: "$.sections[4].props.items[1].id",
+      message: "Collection item IDs must be unique within their list",
+    });
+  });
   it("rejects missing section props even when its schema has no type constraint", () => {
     const template = getTemplatePackage("bio-studio")!;
     const permissiveSchema = {
