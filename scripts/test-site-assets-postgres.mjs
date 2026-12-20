@@ -123,8 +123,12 @@ try {
   assert(objectVisible.rows.length === 1, "owner must read matching private object");
   await rejected("direct authenticated metadata deletion", () => asUser(ownerA,
     "DELETE FROM public.site_assets WHERE id = $1::uuid", [assetA]));
-  await rejected("direct authenticated Storage deletion", () => asUser(ownerA,
-    "DELETE FROM storage.objects WHERE bucket_id = 'site-media' AND name = $1", [pathA]));
+  const directStorageDelete = await asUser(ownerA,
+    "DELETE FROM storage.objects WHERE bucket_id = 'site-media' AND name = $1 RETURNING name", [pathA]);
+  assert(directStorageDelete.rows.length === 0, "restrictive Storage RLS must hide the saved-reference object from client DELETE");
+  const objectAfterDirectDelete = await serviceRoleQuery(
+    "SELECT name FROM storage.objects WHERE bucket_id = 'site-media' AND name = $1", [pathA]);
+  assert(objectAfterDirectDelete.rows.length === 1, "direct authenticated Storage deletion must leave the protected object intact");
   await rejected("prepare deletion of a saved-draft reference", () =>
     asUser(ownerA, "SELECT * FROM public.prepare_site_asset_deletion($1::uuid, $2::uuid)", [siteA, assetA]));
   // Simulate a privileged Storage API removal that bypasses the owner workflow:
