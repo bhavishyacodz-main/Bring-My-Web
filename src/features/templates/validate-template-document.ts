@@ -37,8 +37,20 @@ function validateValue(value: unknown, schema: JsonSchema, path: string, issues:
     if (schema.maxLength !== undefined && value.length > schema.maxLength) issues.push({ path, message: "Text is too long" });
   }
   if (typeof value === "number") {
-    if (schema.minimum !== undefined && value < schema.minimum) issues.push({ path, message: "Number is below the minimum" });
-    if (schema.maximum !== undefined && value > schema.maximum) issues.push({ path, message: "Number exceeds the maximum" });
+    if (schema.minimum !== undefined) {
+      if (typeof schema.minimum !== "number" || !Number.isFinite(schema.minimum)) {
+        issues.push({ path, message: "Schema minimum must be a finite number" });
+      } else if (value < schema.minimum) {
+        issues.push({ path, message: "Number is below the minimum" });
+      }
+    }
+    if (schema.maximum !== undefined) {
+      if (typeof schema.maximum !== "number" || !Number.isFinite(schema.maximum)) {
+        issues.push({ path, message: "Schema maximum must be a finite number" });
+      } else if (value > schema.maximum) {
+        issues.push({ path, message: "Number exceeds the maximum" });
+      }
+    }
   }
   if (Array.isArray(value)) {
     if (schema.minItems !== undefined && value.length < schema.minItems) issues.push({ path, message: "Too few items" });
