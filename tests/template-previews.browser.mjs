@@ -627,7 +627,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     console.log("PASS: customer catalogue and previews remain read-only until the explicit creation action");
     assert.deepEqual(mutatingSiteRequests, [], "Read-only template previews issued a site mutation request");
     if (authenticatedSiteId && authCookie) {
-      const cookies = authCookie.split(/;\\s*/).map((entry) => {
+      const cookies = authCookie.split(/;\s*/).map((entry) => {
         const separator = entry.indexOf("=");
         return separator > 0 ? {
           name: entry.slice(0, separator),
@@ -645,7 +645,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       await brandName.waitFor();
       const changedBrandName = (await brandName.inputValue()) + " Browser saved";
       const revisionText = await page.locator(".template-preview-toolbar .template-dev-meta").textContent() ?? "";
-      const revisionMatch = revisionText.match(/Draft revision (\\d+)/);
+      const revisionMatch = revisionText.match(/Draft revision (\d+)/);
       assert.ok(revisionMatch, "Authenticated editor must expose its current draft revision");
       const nextRevision = Number(revisionMatch[1]) + 1;
       await brandName.fill(changedBrandName);
