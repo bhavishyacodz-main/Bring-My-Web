@@ -76,6 +76,10 @@ export function AuthForm({ mode, nextPath = "/dashboard" }: AuthFormProps) {
         </button>
       </form>
 
+      {!isSignup ? (
+        <p className="auth-switch"><Link href="/forgot-password">Forgot password?</Link></p>
+      ) : null}
+
       <p className="auth-switch">
         {isSignup ? "Already have an account?" : "New to BringMyWeb?"}{" "}
         <Link href={isSignup ? "/login" : "/signup"}>
