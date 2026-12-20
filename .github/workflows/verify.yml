@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: bringmyweb-verify-${{ github.ref }}-${{ github.sha }}
@@ -30,21 +30,11 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
 
-      - name: Generate and commit npm lockfile
-        shell: bash
-        run: |
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          test -s package-lock.json
-          git add package-lock.json
-          if ! git diff --cached --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "chore: refresh npm dependency lockfile"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
-
       - name: Install exact locked dependencies
         run: npm ci --no-audit --no-fund
+
+      - name: Run PostgreSQL migration contract suites
+        run: npm run test:postgres
 
       - name: Validate pinned Supabase CLI and local configuration
         shell: bash
