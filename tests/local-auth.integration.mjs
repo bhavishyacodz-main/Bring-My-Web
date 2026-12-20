@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
+import { loadEnvConfig } from "@next/env";
 import { runLocalMediaIntegration } from "./local-media.integration.mjs";
 import { assertLoopbackHttpUrl, isLocalAuthIntegrationSupported } from "./local-test-safety.mjs";
 
@@ -14,6 +15,9 @@ if (!isLocalAuthIntegrationSupported()) {
   );
   process.exit(0);
 }
+
+// Load the same local environment file used by Next.js before validating backend targets.
+loadEnvConfig(process.cwd());
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
