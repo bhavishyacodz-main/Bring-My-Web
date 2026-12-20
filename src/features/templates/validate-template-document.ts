@@ -41,6 +41,10 @@ function validateSchemaContract(schema: unknown, path: string, issues: Validatio
       issues.push({ path, message: `Schema ${key} must be a finite number` });
     }
   }
+  if (schema.multipleOf !== undefined &&
+      (typeof schema.multipleOf !== "number" || !Number.isFinite(schema.multipleOf) || schema.multipleOf <= 0)) {
+    issues.push({ path, message: "Schema multipleOf must be a positive finite number" });
+  }
   for (const key of ["minLength", "maxLength", "minItems", "maxItems"] as const) {
     const limit = schema[key];
     if (limit !== undefined && (typeof limit !== "number" || !Number.isSafeInteger(limit) || limit < 0 || limit > SCHEMA_INTEGER_MAX)) {
@@ -86,6 +90,12 @@ function validateValue(value: unknown, schema: JsonSchema, path: string, issues:
     }
     if (typeof schema.maximum === "number" && Number.isFinite(schema.maximum) && value > schema.maximum) {
       issues.push({ path, message: "Number exceeds the maximum" });
+    }
+    if (typeof schema.multipleOf === "number" && Number.isFinite(schema.multipleOf) && schema.multipleOf > 0) {
+      const quotient = value / schema.multipleOf;
+      if (Math.abs(quotient - Math.round(quotient)) > 1e-9) {
+        issues.push({ path, message: "Number is not a multiple of " + schema.multipleOf });
+      }
     }
   }
   if (Array.isArray(value)) {

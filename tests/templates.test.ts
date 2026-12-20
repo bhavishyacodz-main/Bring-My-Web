@@ -238,6 +238,51 @@ describe("trusted template package registry", () => {
     }
   });
 
+  it("enforces numeric multipleOf constraints and rejects malformed multipleOf schemas", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const multipleTemplate = {
+      ...template,
+      schema: {
+        ...template.schema,
+        sections: template.schema.sections.map((section, index) => index === 0
+          ? { ...section, propsSchema: {
+              type: "object" as const,
+              properties: { probe: { type: "number" as const, multipleOf: 0.25 } },
+            } }
+          : section),
+      },
+    };
+    const document = cloneTemplateDefaultDocument(template);
+    document.sections[0].props = { probe: 0.3 };
+    const invalid = validateTemplateDocument(document, multipleTemplate);
+    expect(invalid.valid).toBe(false);
+    expect(invalid.issues).toContainEqual({
+      path: "$.sections[0].props.probe",
+      message: "Number is not a multiple of 0.25",
+    });
+
+    document.sections[0].props.probe = 0.5;
+    expect(validateTemplateDocument(document, multipleTemplate)).toEqual({ valid: true, issues: [] });
+
+    for (const multipleOf of [0, -1, Number.POSITIVE_INFINITY, Number.NaN]) {
+      const malformedTemplate = {
+        ...template,
+        schema: {
+          ...template.schema,
+          sections: template.schema.sections.map((section, index) => index === 0
+            ? { ...section, propsSchema: {
+                type: "object" as const,
+                properties: { optionalProbe: { type: "number" as const, multipleOf } },
+              } }
+            : section),
+        },
+      };
+      const result = validateTemplateDocument(cloneTemplateDefaultDocument(template), malformedTemplate);
+      expect(result.valid).toBe(false);
+      expect(result.issues.some((issue) => issue.message === "Schema multipleOf must be a positive finite number")).toBe(true);
+    }
+  });
+
   it("rejects malformed non-bound schema keywords and registration limits", () => {
     const template = getTemplatePackage("bio-studio")!;
     const malformedSchemas = [

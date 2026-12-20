@@ -471,7 +471,10 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
               return <label className="bmw-editor-field" key={key} htmlFor={fieldId}>
                 <span>{labelFor(key)}</span>
                 {schema.type === "boolean" ? <input id={fieldId} type="checkbox" checked={Boolean(value)} disabled={selectedSection.type === "enquiry_form" && ["nameRequired", "messageRequired"].includes(key)} onChange={(event) => updateField(path, event.target.checked)} /> :
-                  schema.enum ? <select id={fieldId} value={String(value)} onChange={(event) => updateField(path, event.target.value)}>{schema.enum.map((option) => <option key={String(option)} value={String(option)}>{labelFor(String(option))}</option>)}</select> :
+                  Array.isArray(schema.enum) ? <select id={fieldId} value={String(value)} onChange={(event) => {
+                    const selected = resolveEnumOption(schema.enum ?? [], event.target.value);
+                    if (selected !== undefined) updateField(path, selected);
+                  }}>{schema.enum.filter(isEditablePrimitive).map((option) => <option key={typeof option + ":" + String(option)} value={String(option)}>{labelFor(String(option))}</option>)}</select> :
                   typeof value === "string" && (value.length > 100 || (schema.maxLength ?? 0) >= 240) ? <textarea id={fieldId} rows={4} maxLength={schema.maxLength} value={value} onChange={(event) => updateField(path, event.target.value)} /> :
                   schema.type === "number" || schema.type === "integer" ? (() => {
                     const constraints = getNumericInputConstraints(schema);
