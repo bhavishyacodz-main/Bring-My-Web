@@ -98,7 +98,9 @@ export async function createSiteAsset(input: {
       if (!prepared) throw new Error("asset-delete-prepare-failed");
       await removePreparedAsset(input.supabase, input.storageAdmin, input.siteId, assetId, prepared);
     } catch {
-      throw new Error("upload-failed-cleanup-pending");
+      const cleanupError = new Error("upload-failed-cleanup-pending") as Error & { assetId: string };
+      cleanupError.assetId = assetId;
+      throw cleanupError;
     }
     throw new Error("upload-failed");
   }
