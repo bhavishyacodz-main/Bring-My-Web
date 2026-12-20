@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { saveSiteDraft } from "@/server/sites/save-site-draft";
+import { isSameOriginRequest } from "@/lib/security/request-origin";
 
 export const dynamic = "force-dynamic";
 
@@ -57,6 +58,10 @@ export async function PUT(
   request: Request,
   context: { params: Promise<{ siteId: string }> }
 ) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ error: "This request origin is not allowed." }, { status: 403 });
+  }
+
   const supabase = await createClient();
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError || !auth.user) {
