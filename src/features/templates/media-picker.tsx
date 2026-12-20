@@ -27,10 +27,13 @@ export default function MediaPicker({ siteId, label, assetId, altText, onChange 
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const assetRequests = useRef(createLatestRequestGuard()).current;
+  const uploadRequests = useRef(createLatestRequestGuard()).current;
 
   const closePicker = () => {
     assetRequests.invalidate();
+    uploadRequests.invalidate();
     setLoading(false);
+    setUploading(false);
     setOpen(false);
     triggerRef.current?.focus();
   };
@@ -77,7 +80,7 @@ export default function MediaPicker({ siteId, label, assetId, altText, onChange 
     } catch (cause) {
       if (assetRequests.isCurrent(requestId)) setError(cause instanceof Error ? cause.message : "The media library could not be loaded.");
     } finally {
-      if (requestId === assetRequestId.current) setLoading(false);
+      if (assetRequests.isCurrent(requestId)) setLoading(false);
     }
   };
 
@@ -89,6 +92,7 @@ export default function MediaPicker({ siteId, label, assetId, altText, onChange 
 
   const upload = async (file?: File) => {
     if (!file || !siteId) return;
+    const requestId = uploadRequests.begin();
     setUploading(true);
     setError("");
     setNotice("");
@@ -98,15 +102,18 @@ export default function MediaPicker({ siteId, label, assetId, altText, onChange 
       form.set("altText", altText);
       const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets", { method: "POST", body: form });
       const result = await response.json() as { asset?: { id: string; altText: string; signedUrl: string | null }; error?: string };
+      if (!uploadRequests.isCurrent(requestId)) return;
       if (!response.ok || !result.asset) throw new Error(result.error ?? "The image could not be uploaded.");
       onChange(result.asset.id, result.asset.altText);
       setNotice("Image uploaded and selected.");
       await loadAssets();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The image could not be uploaded.");
+      if (uploadRequests.isCurrent(requestId)) setError(cause instanceof Error ? cause.message : "The image could not be uploaded.");
     } finally {
-      setUploading(false);
-      if (inputRef.current) inputRef.current.value = "";
+      if (uploadRequests.isCurrent(requestId)) {
+        setUploading(false);
+        if (inputRef.current) inputRef.current.value = "";
+      }
     }
   };
 
