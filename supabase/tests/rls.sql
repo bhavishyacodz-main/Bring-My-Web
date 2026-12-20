@@ -60,7 +60,12 @@ BEGIN
      OR has_table_privilege('authenticated', 'public.sites', 'REFERENCES')
      OR has_table_privilege('authenticated', 'public.sites', 'TRIGGER')
      OR has_table_privilege('authenticated', 'public.site_assets', 'DELETE')
-     OR has_table_privilege('authenticated', 'storage.objects', 'DELETE')
+     OR NOT EXISTS (
+       SELECT 1 FROM pg_catalog.pg_policies
+       WHERE schemaname = 'storage' AND tablename = 'objects'
+         AND policyname = 'site_media_delete_restrict_authenticated'
+         AND permissive = 'RESTRICTIVE'
+     )
      OR NOT has_function_privilege('authenticated', 'public.prepare_site_asset_deletion(uuid,uuid)', 'EXECUTE')
      OR NOT has_function_privilege('authenticated', 'public.finalize_site_asset_deletion(uuid,uuid,uuid)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.prepare_site_asset_deletion(uuid,uuid)', 'EXECUTE')
