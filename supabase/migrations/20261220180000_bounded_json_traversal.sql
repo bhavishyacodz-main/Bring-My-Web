@@ -148,7 +148,7 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 BEGIN
   IF NOT public.jsonb_template_schema_contract_is_valid(NEW.validation_schema) THEN
     RAISE EXCEPTION 'Template validation schema violates the supported contract'
@@ -156,12 +156,12 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.validate_template_schema_registry_insert()
   FROM PUBLIC, anon, authenticated, service_role;
 
-DO $
+DO $$
 BEGIN
   IF EXISTS (
     SELECT 1
@@ -171,7 +171,7 @@ BEGIN
     RAISE EXCEPTION 'Existing template validation schemas must satisfy the supported contract';
   END IF;
 END;
-$;
+$$;
 
 CREATE TRIGGER site_template_schema_registry_validate_insert
   BEFORE INSERT ON public.site_template_schema_registry
