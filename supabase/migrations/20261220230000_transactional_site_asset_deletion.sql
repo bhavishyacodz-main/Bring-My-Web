@@ -130,53 +130,6 @@ BEGIN
 END;
 $$;
 
--- Even privileged Storage API deletes must not remove bytes referenced by a
--- saved draft. The site-row lock serializes this check with draft saves.
-CREATE OR REPLACE FUNCTION public.guard_site_media_object_delete()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-DECLARE
-  v_asset public.site_assets%ROWTYPE;
-  v_site public.sites%ROWTYPE;
-BEGIN
-  IF OLD.bucket_id <> 'site-media' THEN RETURN OLD; END IF;
-
-  SELECT a.* INTO v_asset
-  FROM public.site_assets AS a
-  WHERE a.bucket_id = OLD.bucket_id AND a.object_path = OLD.name;
-  IF NOT FOUND THEN RETURN OLD; END IF;
-
-  SELECT s.* INTO v_site
-  FROM public.sites AS s
-  WHERE s.id = v_asset.site_id
-  FOR UPDATE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Asset site no longer exists'
-      USING ERRCODE = '23503';
-  END IF;
-
-  IF EXISTS (
-    SELECT 1
-    FROM pg_catalog.jsonb_path_query(v_site.draft_content, '$.**.assetId') AS ref(value)
-    WHERE pg_catalog.jsonb_typeof(ref.value) = 'string'
-      AND pg_catalog.lower(pg_catalog.btrim(ref.value #>> '{}')) = v_asset.id::text
-  ) THEN
-    RAISE EXCEPTION 'Cannot delete an asset referenced by the saved website draft'
-      USING ERRCODE = '23514';
-  END IF;
-
-  IF v_asset.deletion_token IS NULL THEN
-    RAISE EXCEPTION 'Asset deletion must be prepared by the owner first'
-      USING ERRCODE = '42501';
-  END IF;
-
-  RETURN OLD;
-END;
-$$;
-
 CREATE OR REPLACE FUNCTION public.guard_site_asset_metadata_delete()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -213,12 +166,6 @@ BEGIN
 END;
 $;
 
-DROP TRIGGER IF EXISTS site_media_object_delete_guard ON storage.objects;
-CREATE TRIGGER site_media_object_delete_guard
-  BEFORE DELETE ON storage.objects
-  FOR EACH ROW
-  EXECUTE FUNCTION public.guard_site_media_object_delete();
-
 DROP TRIGGER IF EXISTS site_asset_metadata_delete_guard ON public.site_assets;
 CREATE TRIGGER site_asset_metadata_delete_guard
   BEFORE DELETE ON public.site_assets
@@ -229,8 +176,6 @@ REVOKE ALL ON FUNCTION public.prepare_site_asset_deletion(uuid, uuid)
   FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.finalize_site_asset_deletion(uuid, uuid, uuid)
   FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.guard_site_media_object_delete()
-  FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.guard_site_asset_metadata_delete()
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.prepare_site_asset_deletion(uuid, uuid)
