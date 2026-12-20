@@ -558,6 +558,18 @@ try {
     JSON.stringify({registration:{maxFields:8},sections:[{type:"probe",propsSchema:deeplyNestedSchema}]}),
     JSON.stringify(oversizedSchema),
   ]);
+  const deeplyNestedFiniteJson = "[".repeat(256) + "1e400" + "]".repeat(256);
+  const tooManyFiniteNodesJson = JSON.stringify(Array(50_000).fill(null));
+  const finiteTraversalSafety = await database.query(
+    "SELECT public.jsonb_numbers_are_js_finite($1::jsonb) AS too_deep, public.jsonb_numbers_are_js_finite($2::jsonb) AS too_many_nodes",
+    [deeplyNestedFiniteJson, tooManyFiniteNodesJson]
+  );
+  if (finiteTraversalSafety.rows[0].too_deep !== false ||
+      finiteTraversalSafety.rows[0].too_many_nodes !== false) {
+    throw new Error("Finite-number traversal did not fail closed at the whole-JSON limits");
+  }
+  checks += 2;
+
   const numericSafety = numericSchemaSafety.rows[0];
   for (const key of [
     "integer_overflow",
