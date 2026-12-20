@@ -1,0 +1,43 @@
+/**
+ * Portable customer-link contract v1.
+ *
+ * Keep this deliberately narrower than WHATWG URL parsing so PostgreSQL can
+ * implement the same rules without relying on a URL parser extension.
+ * The matching contract is documented in tests/fixtures/customer-url-v1.json.
+ */
+const DNS_LABEL = "[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?";
+const DNS_HOST = `${DNS_LABEL}(?:\\.${DNS_LABEL})+`;
+const URL_SUFFIX = "(?:[/?#][A-Za-z0-9._~!$&'()*+,;=:@%/?#-]*)?";
+
+function hasValidPercentEncoding(value: string): boolean {
+  return !/%(?![0-9A-Fa-f]{2})/.test(value);
+}
+
+function hasValidPort(value: string): boolean {
+  const match = /:(\\d+)(?:[/?#]|$)/.exec(value);
+  if (!match) return true;
+  const port = Number(match[1]);
+  return Number.isInteger(port) && port >= 1 && port <= 65535;
+}
+
+/** Returns true only for destinations accepted by the shared customer-link contract. */
+export function isSafeCustomerUrl(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  if (value === "") return true;
+  if (value !== value.trim() || /[\\u0000-\\u0020\\u007f\\\\]/.test(value)) return false;
+
+  if (/^#sec_[A-Za-z0-9_-]{1,80}$/i.test(value)) return true;
+
+  const httpsPattern = new RegExp(`^https://${DNS_HOST}(?::[0-9]{1,5})?${URL_SUFFIX}$`, "i");
+  if (httpsPattern.test(value)) return hasValidPercentEncoding(value) && hasValidPort(value);
+
+  const mailtoPattern = new RegExp(`^mailto:[A-Za-z0-9.!#$%&'*+/=?^`{|}~-]+@${DNS_HOST}$`, "i");
+  if (mailtoPattern.test(value)) return true;
+
+  return /^tel:\\+?[0-9(). -]{5,24}$/i.test(value);
+}
+
+/** Safe href or caller-selected inert fallback; does not normalize user input. */
+export function safeCustomerHref(value: unknown, fallback = ""): string {
+  return isSafeCustomerUrl(value) ? value : fallback;
+}
