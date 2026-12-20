@@ -233,6 +233,35 @@ export async function runTemplatePreviewBrowserTests() {
     const customerCatalogue = await page.goto(appUrl + "/templates", { waitUntil: "networkidle" });
     assert.equal(customerCatalogue?.status(), 200, "Customer-facing template catalogue must be reachable");
     assert.match(await page.locator("h1").first().textContent() ?? "", /Choose a starting point/);
+    const catalogueTheme = await page.locator(".customer-catalogue-filters").evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { background: style.backgroundImage, borderRadius: style.borderRadius,
+        inputBackground: getComputedStyle(node.querySelector("input")).backgroundColor };
+    });
+    assert.notEqual(catalogueTheme.background, "none", "Catalogue filters must use the refreshed layered dark surface");
+    assert.notEqual(catalogueTheme.borderRadius, "0px", "Catalogue filter panel must retain rounded dark-theme styling");
+    assert.ok(catalogueTheme.inputBackground !== "rgba(0, 0, 0, 0)", "Catalogue search field must have an opaque dark input surface");
+    await page.setViewportSize({ width: 390, height: 844 });
+    const catalogueColumns = await page.locator(".customer-template-grid").evaluate((node) => getComputedStyle(node).gridTemplateColumns);
+    assert.ok(catalogueColumns.split(" ").length <= 1, "Mobile catalogue must remain a single-column layout");
+    const loginResponse = await page.goto(appUrl + "/login", { waitUntil: "networkidle" });
+    assert.equal(loginResponse?.status(), 200, "Login page must remain available");
+    assert.equal(await page.locator(".auth-panel").count(), 1, "Login must retain the shared authentication panel");
+    assert.equal(await page.locator("#email").getAttribute("type"), "email", "Login email input semantics must remain intact");
+    assert.equal(await page.locator("#password").getAttribute("type"), "password", "Login password input semantics must remain intact");
+    const authTheme = await page.locator(".auth-panel").evaluate((node) => ({
+      background: getComputedStyle(node).backgroundImage,
+      radius: getComputedStyle(node).borderRadius,
+      input: getComputedStyle(node.querySelector("input")).backgroundColor,
+    }));
+    assert.notEqual(authTheme.background, "none", "Authentication panel must use the refreshed layered dark surface");
+    assert.notEqual(authTheme.radius, "0px", "Authentication panel must retain rounded styling");
+    assert.ok(authTheme.input !== "rgba(0, 0, 0, 0)", "Authentication inputs must have a defined dark surface");
+    const signupResponse = await page.goto(appUrl + "/signup", { waitUntil: "networkidle" });
+    assert.equal(signupResponse?.status(), 200, "Signup page must remain available");
+    assert.equal(await page.locator("#confirmPassword").count(), 1, "Signup must retain password confirmation");
+    assert.equal(await page.locator("#password").getAttribute("minlength"), "12", "Signup password minimum must remain 12 characters");
+    assert.equal(await page.locator("#confirmPassword").getAttribute("minlength"), "12", "Signup confirmation minimum must remain 12 characters");
     assert.match(await page.locator("main").innerText(), /New templates are being prepared/,
       "Unpublished launch templates must not leak into the customer catalogue");
     assert.equal(await page.locator(".customer-template-card").count(), 0,
