@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import TemplatePreviewRenderer from "./template-renderers";
 import { getTemplatePackage } from "./template-registry";
@@ -82,6 +82,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const [showSections, setShowSections] = useState(true);
   const [notice, setNotice] = useState(siteId ? "Your changes are saved only when you choose Save draft." : "Changes are local to this preview. No website draft is connected.");
   const canvasDrag = useRef<CanvasDrag | null>(null);
+  const canvasRef = useRef<HTMLDivElement | null>(null);
   const [snapGuides, setSnapGuides] = useState<SnapGuides>({ x: null, y: null });
   const [recoveryChecked, setRecoveryChecked] = useState(false);
   const [recoveryState, setRecoveryState] = useState<"none" | "available" | "stale">("none");
@@ -390,6 +391,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
 
   const selectCanvasSection = (nextSectionId: string) => {
     setSelectedSectionId(nextSectionId);
+    setSelectedPath("");
     const target = Array.from(canvasRef.current?.querySelectorAll<HTMLElement>("[data-section-id]") ?? []).find((node) => node.dataset.sectionId === nextSectionId);
     target?.scrollIntoView({ block: "nearest", inline: "nearest" });
   };
@@ -661,6 +663,8 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
           <div className="bmw-editor-canvas-scroll">
             <div ref={canvasRef} className={"bmw-editor-canvas bmw-editor-canvas--" + viewport + " bmw-editor-canvas--editor-mode-" + mode} data-selected-section={selectedSection?.id ?? ""} style={{ width: viewportWidth }} tabIndex={0} role="region" aria-label="Visual editor canvas. Select an element, then use arrow keys to move it, Shift plus arrow for larger steps, or Alt plus arrow to resize." onKeyDown={handleCanvasKeyDown} onClick={selectFromCanvas} onPointerDown={beginCanvasDrag} onPointerMove={updateCanvasDragPreview} onPointerUp={finishCanvasDrag} onPointerCancel={(event) => { canvasDrag.current = null; event.currentTarget.style.cursor = ""; setSnapGuides({ x: null, y: null }); }} onPointerLeave={(event) => { if (!canvasDrag.current) event.currentTarget.style.cursor = ""; }}>
               <style>{selectedOutline + selectedElementOutline}</style>
+              {mode === "advanced" && snapGuides.x !== null ? <span aria-hidden="true" className="bmw-editor-snap-guide bmw-editor-snap-guide--vertical" style={{ left: snapGuides.x }} /> : null}
+              {mode === "advanced" && snapGuides.y !== null ? <span aria-hidden="true" className="bmw-editor-snap-guide bmw-editor-snap-guide--horizontal" style={{ top: snapGuides.y }} /> : null}
               <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
             </div>
           </div>
@@ -723,7 +727,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
           </> : <p>Select a section to begin.</p>}
           {selectedSection ? <ReadyMadeSectionPicker key={selectedSection.id} templateId={template.manifest.id} document={document} sectionId={selectedSection.id} onApply={(next, message) => commit(next, message)} /> : null}
           {selectedSection?.type === "enquiry_form" ? <p className="bmw-editor-help">Name and message remain required fields for a usable admission enquiry. You can choose whether email and phone are shown; at least one contact method must stay enabled.</p> : null}
-          <p className="bmw-editor-inspector-note">Easy Editor changes are validated before they are applied; saved drafts use versioned snapshots and reject stale revisions. Publishing is not enabled.</p>
+          <p className="bmw-editor-inspector-note">All four modes use one workspace and one validated document. Professional edits are schema-validated; saved drafts use versioned snapshots and reject stale revisions. Publishing is not enabled.</p>
         </aside>
       </div>
     </main>
