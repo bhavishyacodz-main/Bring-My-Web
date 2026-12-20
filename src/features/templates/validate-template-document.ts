@@ -64,11 +64,12 @@ function validateSchemaContract(schema: unknown, path: string, issues: Validatio
 }
 
 function validateValue(value: unknown, schema: JsonSchema, path: string, issues: ValidationIssue[]): void {
+  if (!isRecord(schema)) return;
   if (schema.type && !matchesType(value, schema.type)) {
     issues.push({ path, message: `Expected ${schema.type}` });
     return;
   }
-  if (schema.enum && !schema.enum.some((candidate) => Object.is(candidate, value))) {
+  if (Array.isArray(schema.enum) && !schema.enum.some((candidate) => Object.is(candidate, value))) {
     issues.push({ path, message: "Value is not an allowed option" });
   }
   if (typeof value === "string") {
@@ -86,16 +87,24 @@ function validateValue(value: unknown, schema: JsonSchema, path: string, issues:
   if (Array.isArray(value)) {
     if (schema.minItems !== undefined && value.length < schema.minItems) issues.push({ path, message: "Too few items" });
     if (schema.maxItems !== undefined && value.length > schema.maxItems) issues.push({ path, message: "Too many items" });
-    if (schema.items) value.forEach((item, index) => validateValue(item, schema.items!, `${path}[${index}]`, issues));
+    if (isRecord(schema.items)) value.forEach((item, index) => validateValue(item, schema.items as JsonSchema, `${path}[${index}]`, issues));
   }
   if (isRecord(value)) {
-    for (const required of schema.required ?? []) {
-      if (!(required in value)) issues.push({ path: `${path}.${required}`, message: "Required field is missing" });
+    if (Array.isArray(schema.required)) {
+      for (const required of schema.required) {
+        if (typeof required === "string" && !Object.hasOwn(value, required)) {
+          issues.push({ path: `${path}.${required}`, message: "Required field is missing" });
+        }
+      }
     }
+    const properties = isRecord(schema.properties) ? schema.properties : {};
     for (const [key, child] of Object.entries(value)) {
-      const childSchema = schema.properties?.[key];
-      if (childSchema) validateValue(child, childSchema, `${path}.${key}`, issues);
-      else if (schema.additionalProperties === false) issues.push({ path: `${path}.${key}`, message: "Unknown field" });
+      if (Object.hasOwn(properties, key)) {
+        const childSchema = properties[key];
+        if (isRecord(childSchema)) validateValue(child, childSchema as JsonSchema, `${path}.${key}`, issues);
+      } else if (schema.additionalProperties === false) {
+        issues.push({ path: `${path}.${key}`, message: "Unknown field" });
+      }
     }
   }
 }
