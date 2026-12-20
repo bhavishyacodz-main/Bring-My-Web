@@ -627,10 +627,132 @@ try {
     );
   });
 
+
+  await database.query(
+    "INSERT INTO public.site_template_schema_registry (template_id, template_version, content_schema_version, validation_schema) VALUES ('invalid_schema_probe', '1.0.0', 1, $1::jsonb)",
+    [JSON.stringify({ registration: { maxFields: 8 }, sections: [{ type: "probe", propsSchema: { type: "unsupported" } }] })]
+  );
+  await expectRejected("publishing with a malformed registered schema", async () => {
+    await database.query(
+      "INSERT INTO public.site_template_registry (template_id, template_version, content_schema_version, publication_status, default_document) VALUES ('invalid_schema_probe', '1.0.0', 1, 'published', '{}'::jsonb)"
+    );
+  });
+
+  const access = await database.query(\`
+    SELECT
+      pg_catalog.has_table_privilege('authenticated', 'public.sites', 'SELECT') AS site_select,
+      pg_catalog.has_table_privilege('authenticated', 'public.sites', 'INSERT') AS site_insert,
+      pg_catalog.has_table_privilege('authenticated', 'public.sites', 'UPDATE') AS site_update,
+      pg_catalog.has_table_privilege('authenticated', 'public.sites', 'DELETE') AS site_delete,
+      pg_catalog.has_table_privilege('authenticated', 'public.site_template_registry', 'SELECT') AS template_registry_select,
+      pg_catalog.has_table_privilege('authenticated', 'public.site_template_registry', 'INSERT') AS template_registry_insert,
+      pg_catalog.has_table_privilege('authenticated', 'public.site_template_registry', 'UPDATE') AS template_registry_update,
+      pg_catalog.has_table_privilege('authenticated', 'public.site_template_registry', 'DELETE') AS template_registry_delete,
+      pg_catalog.has_table_privilege('authenticated', 'public.site_template_schema_registry', 'SELECT') AS schema_registry_select,
+      pg_catalog.has_table_privilege('authenticated', 'public.site_template_schema_registry', 'INSERT') AS schema_registry_insert,
+      pg_catalog.has_table_privilege('authenticated', 'public.site_template_schema_registry', 'UPDATE') AS schema_registry_update,
+      pg_catalog.has_table_privilege('authenticated', 'public.site_template_schema_registry', 'DELETE') AS schema_registry_delete,
+      pg_catalog.has_table_privilege('service_role', 'public.site_template_registry', 'INSERT') AS service_template_insert,
+      pg_catalog.has_table_privilege('service_role', 'public.site_template_schema_registry', 'INSERT') AS service_schema_insert,
+      pg_catalog.has_function_privilege('anon', 'public.is_safe_customer_url(text)', 'EXECUTE') AS anon_url_validator,
+      pg_catalog.has_function_privilege('authenticated', 'public.is_safe_customer_url(text)', 'EXECUTE') AS authenticated_url_validator,
+      pg_catalog.has_function_privilege('authenticated', 'public.utf16_code_units(text)', 'EXECUTE') AS authenticated_utf16_helper,
+      pg_catalog.has_function_privilege('authenticated', 'public.jsonb_number_is_js_finite(jsonb)', 'EXECUTE') AS authenticated_finite_scalar_helper,
+      pg_catalog.has_function_privilege('authenticated', 'public.jsonb_numbers_are_js_finite(jsonb)', 'EXECUTE') AS authenticated_finite_tree_helper,
+      pg_catalog.has_function_privilege('authenticated', 'public.jsonb_number_is_nonnegative_int32(jsonb)', 'EXECUTE') AS authenticated_integer_helper,
+      pg_catalog.has_function_privilege('authenticated', 'public.jsonb_within_template_limits(jsonb,integer,integer)', 'EXECUTE') AS authenticated_limits_helper,
+      pg_catalog.has_function_privilege('authenticated', 'public.jsonb_matches_template_schema(jsonb,jsonb)', 'EXECUTE') AS authenticated_match_helper,
+      pg_catalog.has_function_privilege('authenticated', 'public.jsonb_template_schema_contract_is_valid(jsonb)', 'EXECUTE') AS authenticated_contract_helper,
+      pg_catalog.has_function_privilege('authenticated', 'public.validate_template_document(jsonb,jsonb)', 'EXECUTE') AS authenticated_document_helper,
+      pg_catalog.has_function_privilege('anon', 'public.save_site_draft(uuid,bigint,jsonb,integer)', 'EXECUTE') AS anon_save,
+      pg_catalog.has_function_privilege('authenticated', 'public.save_site_draft(uuid,bigint,jsonb,integer)', 'EXECUTE') AS authenticated_save,
+      pg_catalog.has_function_privilege('anon', 'public.create_site_draft(text,text,text)', 'EXECUTE') AS anon_create,
+      pg_catalog.has_function_privilege('authenticated', 'public.create_site_draft(text,text,text)', 'EXECUTE') AS authenticated_create,
+      pg_catalog.to_regprocedure('public.create_site_draft(text,text,text,text,integer,jsonb)') IS NULL AS caller_supplied_create_removed
+  \`);
+  if (!/AND registry\.publication_status = 'published'\s+-- Serialize creation against concurrent publication changes to this row\.\s+FOR SHARE;/m.test(siteSlugMigration)) {
+    throw new Error("Site creation does not lock the published template row against concurrent publication changes");
+  }
+  const grants = access.rows[0];
+  if (grants.site_select !== true || grants.site_insert !== false || grants.site_update !== false ||
+      grants.site_delete !== false || grants.template_registry_select !== false ||
+      grants.template_registry_insert !== false || grants.template_registry_update !== false ||
+      grants.template_registry_delete !== false || grants.schema_registry_select !== false ||
+      grants.schema_registry_insert !== false || grants.schema_registry_update !== false ||
+      grants.schema_registry_delete !== false || grants.service_template_insert !== true ||
+      grants.service_schema_insert !== true || grants.anon_url_validator !== false ||
+      grants.authenticated_url_validator !== false || grants.authenticated_utf16_helper !== false ||
+      grants.authenticated_finite_scalar_helper !== false || grants.authenticated_finite_tree_helper !== false ||
+      grants.authenticated_integer_helper !== false || grants.authenticated_limits_helper !== false ||
+      grants.authenticated_match_helper !== false || grants.authenticated_contract_helper !== false ||
+      grants.authenticated_document_helper !== false || grants.anon_save !== false ||
+      grants.authenticated_save !== true || grants.anon_create !== false ||
+      grants.authenticated_create !== true || grants.caller_supplied_create_removed !== true) {
+    throw new Error("Final database table/function permissions do not match the customer write boundary: " + JSON.stringify(grants));
+  }
+  checks += 30;
+
+  const created = await createDirect("Created through trusted RPC", "created-bio", packages[0].id);
+  if (created.rows.length !== 1 || created.rows[0].template_version !== packages[0].version ||
+      Number(created.rows[0].content_schema_version) !== packages[0].schemaVersion ||
+      Number(created.rows[0].revision) !== 0) {
+    throw new Error("Trusted site-creation RPC did not use the published registry contract");
+  }
+  const createdStored = await database.query(
+    "SELECT draft_content = $2::jsonb AS starter_matches FROM public.sites WHERE id = $1::uuid",
+    [created.rows[0].id, JSON.stringify(packages[0].document)]
+  );
+  if (createdStored.rows[0]?.starter_matches !== true) {
+    throw new Error("Trusted site-creation RPC did not copy the authoritative published starter document");
+  }
+  checks += 2;
+
+  await database.query(
+    "INSERT INTO public.site_template_registry (template_id, template_version, content_schema_version, publication_status, default_document) VALUES ('tpl_unpublished_probe', '1.0.0', 1, 'unpublished', '{}'::jsonb)"
+  );
+  await expectRejected("creating a site from an unpublished template", () =>
+    createDirect("Unpublished", "unpublished-probe", "tpl_unpublished_probe")
+  );
+  await expectRejected("creating a site from an unknown template", () =>
+    createDirect("Unknown", "unknown-probe", "tpl_missing_probe")
+  );
+  await expectRejected("creating a site with a 65-character slug", () =>
+    createDirect("Long slug", "x".repeat(65), packages[0].id)
+  );
+
+  const ownedSiteId = "22222222-2222-4222-8222-222222222221";
+  const foreignSiteId = "66666666-6666-4666-8666-666666666661";
+  const visibility = await authenticatedQuery(
+    "SELECT pg_catalog.count(*)::integer AS visible FROM public.sites WHERE id = $1::uuid OR id = $2::uuid",
+    [ownedSiteId, foreignSiteId]
+  );
+  if (visibility.rows[0].visible !== 1) throw new Error("Authenticated site reads escaped owner-scoped row security");
+  checks += 1;
+
+  await expectRejected("authenticated direct site update", () =>
+    authenticatedQuery("UPDATE public.sites SET revision = revision + 1 WHERE id = $1::uuid", [ownedSiteId])
+  );
+  await expectRejected("authenticated direct site insert", () =>
+    authenticatedQuery(
+      "INSERT INTO public.sites (user_id, name, slug, template_id, template_version, content_schema_version, draft_content) VALUES ($1::uuid, 'Direct', 'direct-insert', 'tpl_biostudio_v1', '1.0.0', 1, '{}'::jsonb)",
+      [userId]
+    )
+  );
+  await expectRejected("authenticated direct site delete", () =>
+    authenticatedQuery("DELETE FROM public.sites WHERE id = $1::uuid", [ownedSiteId])
+  );
+  await expectRejected("authenticated template registry read", () =>
+    authenticatedQuery("SELECT * FROM public.site_template_registry")
+  );
+  await expectRejected("authenticated schema registry read", () =>
+    authenticatedQuery("SELECT * FROM public.site_template_schema_registry")
+  );
+
   process.stdout.write(
     "PostgreSQL template schema contract v1: " + checks +
-    " rejection/acceptance checks passed in PGlite for both templates; direct RPC validation and immutable schema checks passed.\n"
+    " rejection/acceptance checks passed in PGlite for both templates; site creation, draft RPCs, permission boundaries, and immutable schema checks passed.\n"
   );
+
 } finally {
   await database.close();
 }
