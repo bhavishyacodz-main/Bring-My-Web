@@ -58,7 +58,7 @@ export async function getSitePublicationReadiness(
   if (!mediaReferencesValid) {
     blockers.push("One or more draft images are missing or do not belong to this website.");
   }
-  blockers.push("Publishing is disabled until immutable publication snapshots and public-site serving are implemented.");
+  blockers.push("Publishing remains disabled until the publication schema is deployed and secure public-site serving is implemented.");
 
   return {
     siteId: draft.id,
