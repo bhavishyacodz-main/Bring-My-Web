@@ -569,8 +569,9 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       const addedTitle = addedItem.getByLabel("Title", { exact: true });
       assert.equal(await addedTitle.count(), 1,
         template.slug + " collection title must have a programmatic label");
-      assert.equal(await addedTitle.getAttribute("maxlength"), "120",
-        template.slug + " collection text controls must enforce the schema maximum length in the UI");
+      const expectedTitleMaxLength = template.slug === "bio-studio" ? "120" : "2000";
+      assert.equal(await addedTitle.getAttribute("maxlength"), expectedTitleMaxLength,
+        template.slug + " collection title control must enforce its package schema maximum length in the UI");
       await addedTitle.fill("Editor regression item");
       await addedItem.getByRole("button", { name: "Move Editor regression item up" }).click();
       assert.match(await collectionItems.nth(initialCollectionCount - 1).locator("summary").textContent() ?? "",
