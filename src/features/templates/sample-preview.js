@@ -13,7 +13,7 @@ const PHOTO_URLS = Object.freeze({
   "study": "https://images.pexels.com/photos/20593094/pexels-photo-20593094/free-photo-of-an-open-book-and-a-notebook-lying-next-to-a-laptop.jpeg?auto=compress&cs=tinysrgb&w=900",
   "mentor": "https://images.pexels.com/photos/6325933/pexels-photo-6325933.jpeg?auto=compress&cs=tinysrgb&w=900"
 });
-const PHOTO_SLOTS = Object.freeze({"shop-product":"shop-product","shop-bracelet":"shop-product","shop-service":"shop-service","academy-classroom":"study","study":"study","mentor":"mentor"});
+const PHOTO_SLOTS = Object.freeze({"shop-product":"shop-product","shop-bracelet":"shop-bracelet","shop-service":"shop-service","academy-classroom":"study","study":"study","mentor":"mentor"});
 export function sampleImageFallback(id) {
   if (typeof id !== "string" || !id.startsWith(PREFIX)) return undefined;
   const key = id.slice(PREFIX.length);
