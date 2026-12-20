@@ -132,8 +132,7 @@ BEGIN
   RETURN QUERY
     INSERT INTO public.sites (user_id, name, slug, template_id, template_version, content_schema_version, draft_content, revision, status)
     VALUES (v_user_id, pg_catalog.btrim(p_name), p_slug, p_template_id, p_template_version, p_content_schema_version, p_draft_content, 0, 'draft')
-    RETURNING public.sites.id, public.sites.name, public.sites.slug, public.sites.template_id,
-      public.sites.template_version, public.sites.content_schema_version, public.sites.revision, public.sites.updated_at;
+    RETURNING id, name, slug, template_id, template_version, content_schema_version, revision, updated_at;
 END;
 $$;
 REVOKE ALL ON FUNCTION public.create_site_draft(text, text, text, text, integer, jsonb) FROM PUBLIC, anon;
