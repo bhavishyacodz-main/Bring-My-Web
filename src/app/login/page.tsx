@@ -17,6 +17,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   return (
     <main className="page-shell">
       <div className="auth-layout">
+        {message === "password-updated" ? (
+          <p className="form-message form-success" role="status">Your password has been updated. You can now sign in.</p>
+        ) : message === "reset-link-invalid" ? (
+          <p className="form-message form-error" role="alert">That password-reset link is invalid or expired. Request a new one.</p>
+        ) : null}
         {message === "check-email" ? (
           <p className="form-message form-success" role="status">
             If the address can be registered, a confirmation email is on its way. Follow its link to finish signing in.
