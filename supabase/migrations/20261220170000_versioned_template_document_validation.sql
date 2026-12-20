@@ -74,7 +74,7 @@ LANGUAGE plpgsql
 IMMUTABLE
 PARALLEL SAFE
 SET search_path = ''
-AS $
+AS $jsonb_number_finite$
 DECLARE
   v_number double precision;
 BEGIN
@@ -88,7 +88,7 @@ BEGIN
   END;
   RETURN v_number NOT IN ('Infinity'::double precision, '-Infinity'::double precision, 'NaN'::double precision);
 END;
-$;
+$jsonb_number_finite$;
 
 -- Traverse iteratively through a bounded recursive CTE. The previous PL/pgSQL
 -- implementation recursively called itself once per JSON level; deeply nested
@@ -101,7 +101,7 @@ LANGUAGE sql
 IMMUTABLE
 PARALLEL SAFE
 SET search_path = ''
-AS $
+AS $jsonb_numbers_finite$
   WITH RECURSIVE walk(value, depth) AS (
     SELECT p_value, 0
     UNION ALL
@@ -130,7 +130,7 @@ AS $
          ELSE true END
      ), true)
   FROM walk;
-$;
+$jsonb_numbers_finite$;
 
 CREATE OR REPLACE FUNCTION public.jsonb_within_template_limits(
   p_value jsonb,
