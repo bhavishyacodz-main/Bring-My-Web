@@ -20,6 +20,6 @@ test("rejects hosted endpoints and non-local URL variants", () => {
     "http://localhost:3000/?target=remote",
     "http://localhost:3000/#remote",
   ]) {
-    assert.throws(() => assertLoopbackHttpUrl(value, "test endpoint"), value);
+    assert.throws(() => assertLoopbackHttpUrl(value, "test endpoint"), /local HTTP|loopback|credentials|path|query|fragment/);
   }
 });
