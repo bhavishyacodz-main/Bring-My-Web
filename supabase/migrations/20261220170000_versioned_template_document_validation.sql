@@ -255,6 +255,12 @@ AS $$
           OR (value ? 'enum' AND (
             pg_catalog.jsonb_typeof(value->'enum') <> 'array'
             OR NOT public.jsonb_numbers_are_js_finite(value->'enum')
+            OR EXISTS (
+              SELECT 1 FROM pg_catalog.jsonb_array_elements(
+                CASE WHEN pg_catalog.jsonb_typeof(value->'enum') = 'array' THEN value->'enum' ELSE '[]'::jsonb END
+              ) AS enum_item(item)
+              WHERE NOT public.jsonb_within_template_limits(enum_item.item, 64, 50000)
+            )
           ))
           OR (value ? 'additionalProperties' AND pg_catalog.jsonb_typeof(value->'additionalProperties') <> 'boolean')
         )
