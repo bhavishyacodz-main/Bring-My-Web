@@ -27,11 +27,7 @@ CREATE TABLE public.site_publications (
     OR (action = 'rollback' AND based_on_publication_version IS NOT NULL
       AND based_on_publication_version > 0 AND based_on_publication_version < publication_version)
   ),
-  CONSTRAINT site_publications_asset_ids_unique_check CHECK (
-    pg_catalog.cardinality(asset_ids) = (
-      SELECT pg_catalog.count(DISTINCT asset_id) FROM pg_catalog.unnest(asset_ids) AS asset_id
-    )
-  )
+  CONSTRAINT site_publications_asset_ids_count_check CHECK (pg_catalog.cardinality(asset_ids) <= 50000)
 );
 
 CREATE INDEX site_publications_site_created_idx
