@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 
 export default function CreateSiteForm({ templateId, templateName }: {
   templateId: string;
   templateName: string;
 }) {
+  const router = useRouter();
   const [name, setName] = useState(templateName);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -27,7 +29,7 @@ export default function CreateSiteForm({ templateId, templateName }: {
         setError(result.error ?? "The website draft could not be created. Please try again.");
         return;
       }
-      window.location.assign("/dashboard/sites/" + encodeURIComponent(result.siteId) + "/edit");
+      router.push("/dashboard/sites/" + encodeURIComponent(result.siteId) + "/edit");
     } catch {
       setError("The website draft could not be created. Check your connection and try again.");
     } finally {
