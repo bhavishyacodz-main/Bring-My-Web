@@ -772,3 +772,147 @@ h1 {
 }
 .create-site-form [role="alert"] { margin: 4px 0; color: #fda29b; }
 .create-site-form .customer-catalogue-note { margin-top: 6px; }
+
+
+/* Focused mobile editor: preserve the three-panel desktop workspace. */
+.bmw-editor-mobile-nav {
+  display: none;
+}
+@media (max-width: 650px) {
+  .bmw-editor {
+    margin: 10px 0 24px;
+    border-radius: 12px;
+  }
+  .bmw-editor-topbar {
+    position: relative;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+  }
+  .bmw-editor-actions {
+    width: 100%;
+    gap: 6px;
+  }
+  .bmw-editor-actions button {
+    min-height: 40px;
+    flex: 1 1 auto;
+  }
+  .bmw-editor-mobile-nav {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px 12px;
+    border-bottom: 1px solid #344054;
+    background: #111927;
+  }
+  .bmw-editor-mobile-nav button {
+    min-height: 42px;
+    border: 1px solid #475467;
+    border-radius: 9px;
+    background: #1d2939;
+    color: #f9fafb;
+    font: inherit;
+    font-size: .88rem;
+    font-weight: 700;
+  }
+  .bmw-editor-mobile-nav button.active {
+    border-color: #84adff;
+    background: #263d60;
+    box-shadow: inset 0 0 0 1px #84adff;
+  }
+  .bmw-editor-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .bmw-editor--mobile-edit .bmw-editor-canvas-area {
+    display: none;
+  }
+  .bmw-editor--mobile-preview .bmw-editor-sidebar,
+  .bmw-editor--mobile-preview .bmw-editor-inspector {
+    display: none;
+  }
+  .bmw-editor-sidebar,
+  .bmw-editor-inspector {
+    grid-column: auto;
+    min-width: 0;
+    border: 0;
+    padding: 14px;
+  }
+  .bmw-editor-sidebar {
+    border-bottom: 1px solid #344054;
+  }
+  .bmw-editor-inspector {
+    border-top: 1px solid #344054;
+  }
+  .bmw-editor-section-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .bmw-editor-section-list li {
+    min-width: 0;
+  }
+  .bmw-editor-section-actions {
+    flex-wrap: wrap;
+  }
+  .bmw-editor-section-actions button {
+    min-height: 36px;
+    flex: 1 1 auto;
+  }
+  .bmw-editor-easy-nav {
+    gap: 7px;
+    padding: 10px 12px;
+  }
+  .bmw-editor-easy-nav button {
+    min-width: min(68vw, 220px);
+    min-height: 54px;
+  }
+  .bmw-editor-canvas-area {
+    min-height: calc(100svh - 250px);
+  }
+  .bmw-editor-canvas-toolbar {
+    position: sticky;
+    top: 58px;
+    z-index: 3;
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 10px 12px;
+  }
+  .bmw-editor-canvas-toolbar > div {
+    width: 100%;
+  }
+  .bmw-editor-canvas-toolbar button {
+    min-height: 40px;
+    flex: 1 1 0;
+  }
+  .bmw-editor-canvas-scroll {
+    height: auto;
+    min-height: calc(100svh - 330px);
+    padding: 12px;
+    overscroll-behavior: contain;
+  }
+  .bmw-editor-canvas {
+    width: 100% !important;
+    min-height: 560px;
+  }
+  .bmw-editor-canvas--mobile {
+    min-height: 640px;
+  }
+  .bmw-editor-field input:not([type="checkbox"]),
+  .bmw-editor-field select,
+  .bmw-editor-field textarea,
+  .bmw-editor-inspector select,
+  .bmw-editor-sidebar select {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
+@media (min-width: 651px) {
+  .bmw-editor-mobile-nav {
+    display: none;
+  }
+}
