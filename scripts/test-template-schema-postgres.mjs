@@ -378,7 +378,17 @@ try {
       public.jsonb_matches_template_schema('"text"'::jsonb, '{"type":"string","minimum":1e400}'::jsonb) AS non_numeric_value_bad_bound,
       public.jsonb_template_schema_bounds_are_valid('{"sections":[{"propsSchema":{"properties":{"optional":{"minimum":1e400}}}}]}'::jsonb) AS absent_optional_overflow_bound,
       public.jsonb_template_schema_bounds_are_valid('{"sections":[{"propsSchema":{"properties":{"optional":{"maximum":2}}}}]}'::jsonb) AS absent_optional_valid_bound,
-      public.jsonb_template_schema_bounds_are_valid('{"sections":[{"propsSchema":{"default":{"minimum":"annotation"},"enum":[{"maximum":"annotation"}]}}]}'::jsonb) AS annotation_data_ignored,
+      public.jsonb_template_schema_contract_is_valid('{"sections":[{"propsSchema":{"default":{"minimum":"annotation"},"enum":[{"maximum":"annotation"}]}}]}'::jsonb) AS annotation_data_ignored,
+      public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":"8"}}'::jsonb) AS max_fields_string,
+      public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":1.5}}'::jsonb) AS max_fields_fraction,
+      public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":-1}}'::jsonb) AS max_fields_negative,
+      public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":1e400}}'::jsonb) AS max_fields_overflow,
+      public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":8}}'::jsonb) AS max_fields_valid,
+      public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":8},"sections":[{"propsSchema":{"type":"bogus"}}]}'::jsonb) AS unknown_type,
+      public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":8},"sections":[{"propsSchema":{"properties":"bad"}}]}'::jsonb) AS malformed_properties,
+      public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":8},"sections":[{"propsSchema":{"required":"x"}}]}'::jsonb) AS malformed_required,
+      public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":8},"sections":[{"propsSchema":{"minItems":1.5}}]}'::jsonb) AS malformed_item_limit,
+      public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":8},"sections":[{"propsSchema":{"additionalProperties":"false"}}]}'::jsonb) AS malformed_additional_properties,
       public.jsonb_matches_template_schema('1'::jsonb, '{"type":"number","minimum":0,"maximum":2}'::jsonb) AS valid_bounds
   `);
   const numericSafety = numericSchemaSafety.rows[0];
@@ -405,10 +415,11 @@ try {
   if (numericSafety.annotation_data_ignored !== true) {
     throw new Error("Default or enum instance data was incorrectly interpreted as nested schema");
   }
-  if (numericSafety.valid_bounds !== true) {
-    throw new Error("Valid finite numeric schema bounds were rejected");
+  if (numericSafety.valid_bounds !== true || numericSafety.max_fields_valid !== true) throw new Error("Valid finite schema constraints were rejected");
+  for (const key of ["max_fields_string","max_fields_fraction","max_fields_negative","max_fields_overflow","unknown_type","malformed_properties","malformed_required","malformed_item_limit","malformed_additional_properties"]) {
+    if (numericSafety[key] !== false) throw new Error("Malformed schema contract was accepted: " + key);
   }
-  checks += 12;
+  checks += 21;
 
   await expectRejected("immutable schema update", () =>
     database.exec("UPDATE public.site_template_schema_registry SET validation_schema = '{}'::jsonb WHERE template_id = 'tpl_biostudio_v1'")
