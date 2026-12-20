@@ -11,32 +11,10 @@ IMMUTABLE
 PARALLEL SAFE
 SET search_path = ''
 AS $$
-  WITH RECURSIVE nodes(value, depth) AS (
-    SELECT p_document, 0
-    UNION ALL
-    SELECT child.value, parent.depth + 1
-    FROM nodes AS parent
-    CROSS JOIN LATERAL (
-      SELECT array_item.value
-      FROM pg_catalog.jsonb_array_elements(
-        CASE WHEN pg_catalog.jsonb_typeof(parent.value) = 'array'
-          THEN parent.value ELSE '[]'::jsonb END
-      ) AS array_item(value)
-      UNION ALL
-      SELECT object_item.value
-      FROM pg_catalog.jsonb_each(
-        CASE WHEN pg_catalog.jsonb_typeof(parent.value) = 'object'
-          THEN parent.value ELSE '{}'::jsonb END
-      ) AS object_item(key, value)
-    ) AS child
-    WHERE parent.depth < 64
-  )
-  SELECT node.value->>'assetId'
-  FROM nodes AS node
-  WHERE pg_catalog.jsonb_typeof(node.value) = 'object'
-    AND pg_catalog.jsonb_typeof(node.value->'assetId') = 'string';
+  SELECT reference.value #>> '{}'
+  FROM pg_catalog.jsonb_path_query(p_document, '$.**.assetId') AS reference(value)
+  WHERE pg_catalog.jsonb_typeof(reference.value) = 'string';
 $$;
-
 REVOKE ALL ON FUNCTION public.jsonb_referenced_asset_ids(jsonb)
   FROM PUBLIC, anon, authenticated;
 
