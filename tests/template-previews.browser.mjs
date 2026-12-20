@@ -317,6 +317,20 @@ export async function runTemplatePreviewBrowserTests() {
       await imagePicker.click();
       const mediaDialog = page.getByRole("dialog", { name: /image/i });
       await mediaDialog.waitFor();
+      const closeMediaButton = mediaDialog.getByRole("button", { name: "Close media picker" });
+      await closeMediaButton.focus();
+      await page.keyboard.press("Tab");
+      assert.equal(await mediaDialog.evaluate((dialog) => dialog.contains(document.activeElement)), true,
+        template.slug + " media dialog Tab navigation must remain inside the modal");
+      await page.keyboard.press("Shift+Tab");
+      assert.equal(await mediaDialog.evaluate((dialog) => dialog.contains(document.activeElement)), true,
+        template.slug + " media dialog reverse Tab navigation must remain inside the modal");
+      await page.keyboard.press("Escape");
+      assert.equal(await mediaDialog.count(), 0, template.slug + " Escape must close the media dialog");
+      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Choose image for " + (template.slug === "bio-studio" ? "Products" : "Services") + " image",
+        template.slug + " closing media dialog must return focus to its invoking control");
+      await imagePicker.click();
+      await mediaDialog.waitFor();
       assert.match(await mediaDialog.innerText(), /not connected to a saved website/i,
         template.slug + " preview-only editor must not expose a private site's media library");
       for (const viewport of [{ width: 820, height: 900 }, { width: 390, height: 844 }]) {
