@@ -62,7 +62,7 @@ AS $$
     ),
     0
   )::integer
-  FROM pg_catalog.generate_series(1, pg_catalog.char_length(p_value)) AS position;
+  FROM pg_catalog.generate_series(1, pg_catalog.char_length(p_value)) AS positions(position);
 $$;
 
 CREATE OR REPLACE FUNCTION public.jsonb_within_template_limits(
@@ -235,9 +235,9 @@ BEGIN
     WHERE k.key NOT IN ('site', 'sections', 'registration', 'metadata')
   ) THEN RETURN false; END IF;
 
-  IF pg_catalog.jsonb_typeof(p_document->'site') <> 'object'
-     OR pg_catalog.jsonb_typeof(p_document #> '{site,title}') <> 'string'
-     OR pg_catalog.jsonb_typeof(p_document #> '{site,description}') <> 'string' THEN
+  IF pg_catalog.jsonb_typeof(p_document->'site') IS DISTINCT FROM 'object'
+     OR pg_catalog.jsonb_typeof(p_document #> '{site,title}') IS DISTINCT FROM 'string'
+     OR pg_catalog.jsonb_typeof(p_document #> '{site,description}') IS DISTINCT FROM 'string' THEN
     RETURN false;
   END IF;
   IF EXISTS (
@@ -249,8 +249,8 @@ BEGIN
     RETURN false;
   END IF;
 
-  IF pg_catalog.jsonb_typeof(p_document->'registration') <> 'object'
-     OR pg_catalog.jsonb_typeof(p_document #> '{registration,fields}') <> 'array' THEN
+  IF pg_catalog.jsonb_typeof(p_document->'registration') IS DISTINCT FROM 'object'
+     OR pg_catalog.jsonb_typeof(p_document #> '{registration,fields}') IS DISTINCT FROM 'array' THEN
     RETURN false;
   END IF;
   IF EXISTS (
@@ -262,14 +262,14 @@ BEGIN
     RETURN false;
   END IF;
 
-  IF pg_catalog.jsonb_typeof(p_document->'metadata') <> 'object'
+  IF pg_catalog.jsonb_typeof(p_document->'metadata') IS DISTINCT FROM 'object'
      OR NOT public.jsonb_within_template_limits(p_document->'metadata', 64, 50000)
      OR NOT public.jsonb_within_template_limits(p_document, 64, 50000) THEN
     RETURN false;
   END IF;
 
-  IF pg_catalog.jsonb_typeof(p_document->'sections') <> 'array'
-     OR pg_catalog.jsonb_typeof(p_validation_schema->'sections') <> 'array' THEN
+  IF pg_catalog.jsonb_typeof(p_document->'sections') IS DISTINCT FROM 'array'
+     OR pg_catalog.jsonb_typeof(p_validation_schema->'sections') IS DISTINCT FROM 'array' THEN
     RETURN false;
   END IF;
 
@@ -312,10 +312,10 @@ BEGIN
     ) THEN RETURN false; END IF;
 
     v_id := v_section->>'id';
-    IF pg_catalog.jsonb_typeof(v_section->'id') <> 'string'
+    IF pg_catalog.jsonb_typeof(v_section->'id') IS DISTINCT FROM 'string'
        OR v_id !~ '^[A-Za-z0-9_-]{1,80}$'
-       OR pg_catalog.jsonb_typeof(v_section->'type') <> 'string'
-       OR pg_catalog.jsonb_typeof(v_section->'enabled') <> 'boolean' THEN
+       OR pg_catalog.jsonb_typeof(v_section->'type') IS DISTINCT FROM 'string'
+       OR pg_catalog.jsonb_typeof(v_section->'enabled') IS DISTINCT FROM 'boolean' THEN
       RETURN false;
     END IF;
 
