@@ -21,6 +21,9 @@ export async function getSiteDraftForUser(userId: string, siteId: string) {
   if (!template || data.template_version !== template.manifest.version ||
       Number(data.content_schema_version) !== template.manifest.documentSchemaVersion) return null;
 
+  const revision = Number(data.revision);
+  if (!Number.isSafeInteger(revision) || revision < 0) return null;
+
   const validation = validateTemplateDocument(data.draft_content, template);
   if (!validation.valid) return null;
 
@@ -29,7 +32,7 @@ export async function getSiteDraftForUser(userId: string, siteId: string) {
     name: data.name,
     slug: data.slug,
     templateId: data.template_id,
-    revision: Number(data.revision),
+    revision,
     updatedAt: data.updated_at,
     document: data.draft_content as unknown as SiteDocument,
   };
