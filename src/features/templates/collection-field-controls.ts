@@ -94,12 +94,20 @@ export function getCollectionFieldDefault(schema: {
       return Number(candidate.toPrecision(12));
     }
 
-    const candidate = minimum === undefined && maximum !== undefined && maximum < 0
+    let candidate = minimum === undefined && maximum !== undefined && maximum < 0
       ? Math.floor(maximum / step + 1e-12) * step
       : Math.ceil(((minimum ?? 0) / step) - 1e-12) * step;
-    const normalized = Number(candidate.toPrecision(12));
-    if (!Number.isFinite(normalized) || (minimum !== undefined && normalized < minimum - 1e-10) ||
-        (maximum !== undefined && normalized > maximum + 1e-10)) return undefined;
+    let normalized = Number(candidate.toPrecision(12));
+    if (minimum !== undefined && normalized < minimum) {
+      candidate += step;
+      normalized = Number(candidate.toPrecision(12));
+    }
+    if (minimum === undefined && maximum !== undefined && normalized > maximum) {
+      candidate -= step;
+      normalized = Number(candidate.toPrecision(12));
+    }
+    if (!Number.isFinite(normalized) || (minimum !== undefined && normalized < minimum) ||
+        (maximum !== undefined && normalized > maximum)) return undefined;
     return normalized;
   }
   return "";
