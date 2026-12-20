@@ -246,6 +246,15 @@ IF v_count <> 1 THEN
   RAISE EXCEPTION 'Authenticated owner should create a site through the creation RPC';
 END IF;
 
+  BEGIN
+    PERFORM * FROM public.create_site_draft(
+      'Too long slug', pg_catalog.repeat('a', 65), 'starter'
+    );
+    RAISE EXCEPTION 'Creation RPC unexpectedly accepted a slug longer than 64 characters';
+  EXCEPTION WHEN invalid_parameter_value THEN
+    NULL;
+  END;
+
   IF NOT EXISTS (
     SELECT 1 FROM public.sites
     WHERE user_id = '20000000-0000-4000-8000-000000000002'
