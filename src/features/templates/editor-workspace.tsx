@@ -356,7 +356,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
 
       <div className="bmw-editor-notice" role="status">{notice}</div>
       {siteId && recoveryState === "available" && recoveryRecord ? <section className="bmw-editor-recovery" aria-label="Recovered local draft">
-        <div><strong>Unsaved local changes found</strong><p>Saved in this browser on {new Date(recoveryRecord.savedAt).toLocaleString()}. Its base revision matches the current server draft (revision {revision}).</p></div>
+        <div><strong>Unsaved local changes found</strong><p>Saved in this tab on {new Date(recoveryRecord.savedAt).toLocaleString()}. Its base revision matches the current server draft (revision {revision}).</p></div>
         <div><button type="button" onClick={() => {
           if (recoveryRecord.baseRevision !== revision || !validateTemplateDocument(recoveryRecord.document, template).valid) {
             setRecoveryState("stale");
