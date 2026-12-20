@@ -77,7 +77,7 @@ CREATE POLICY sites_delete_own
 -- Authenticated clients cannot directly update any site column. Draft content,
 -- schema version and revision are changed only by public.save_site_draft().
 REVOKE ALL ON public.sites FROM anon, authenticated;
-GRANT SELECT, INSERT, DELETE ON public.sites TO authenticated;
+GRANT SELECT, DELETE ON public.sites TO authenticated;
 GRANT ALL ON public.sites TO service_role;
 
 CREATE TRIGGER sites_set_updated_at
