@@ -85,10 +85,15 @@ async function insertSite(id, template, document) {
 
 async function saveDirect(id, document, revision = 0, schemaVersion = 1) {
   await database.query("SELECT pg_catalog.set_config('request.jwt.claim.sub', $1, false)", [userId]);
-  return database.query(
-    "SELECT * FROM public.save_site_draft($1::uuid, $2::bigint, $3::jsonb, $4::integer)",
-    [id, revision, JSON.stringify(document), schemaVersion]
-  );
+  await database.exec("SET ROLE authenticated");
+  try {
+    return await database.query(
+      "SELECT * FROM public.save_site_draft($1::uuid, $2::bigint, $3::jsonb, $4::integer)",
+      [id, revision, JSON.stringify(document), schemaVersion]
+    );
+  } finally {
+    await database.exec("RESET ROLE");
+  }
 }
 
 async function revisionOf(id) {
@@ -107,6 +112,7 @@ try {
       AS $auth_uid$
         SELECT NULLIF(pg_catalog.current_setting('request.jwt.claim.sub', true), '')::uuid
       $auth_uid$;
+    GRANT USAGE ON SCHEMA auth TO authenticated;
 
     CREATE TABLE public.sites (
       id uuid PRIMARY KEY,
