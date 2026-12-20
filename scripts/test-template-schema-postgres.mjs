@@ -433,6 +433,14 @@ try {
   // silently accept the document. Valid finite bounds remain supported.
   let deeplyNestedEnumValue = null;
   let deeplyNestedEnumValueAtLimit = null;
+  let deeplyNestedSchema = { type: "string" };
+  for (let depth = 0; depth < 65; depth += 1) {
+    deeplyNestedSchema = { properties: { child: deeplyNestedSchema } };
+  }
+  const oversizedSchema = {
+    registration: { maxFields: 8 },
+    sections: [{ type: "probe", propsSchema: { enum: Array(50_000).fill(null) } }],
+  };
   for (let depth = 0; depth < 65; depth += 1) {
     deeplyNestedEnumValue = [deeplyNestedEnumValue];
     if (depth < 64) deeplyNestedEnumValueAtLimit = [deeplyNestedEnumValueAtLimit];
@@ -472,12 +480,16 @@ try {
       public.jsonb_template_schema_contract_is_valid($2::jsonb) AS enum_too_many_nodes,
       public.jsonb_template_schema_contract_is_valid($3::jsonb) AS enum_depth_at_limit,
       public.jsonb_template_schema_contract_is_valid($4::jsonb) AS enum_nodes_at_limit,
+      public.jsonb_template_schema_contract_is_valid($5::jsonb) AS schema_too_deep,
+      public.jsonb_template_schema_contract_is_valid($6::jsonb) AS schema_too_many_nodes,
       public.jsonb_matches_template_schema('1'::jsonb, '{"type":"number","minimum":0,"maximum":2}'::jsonb) AS valid_bounds
   `, [
     JSON.stringify({registration:{maxFields:8},sections:[{type:"probe",propsSchema:{enum:[deeplyNestedEnumValue]}}]}),
     JSON.stringify({registration:{maxFields:8},sections:[{type:"probe",propsSchema:{enum:[tooManyEnumNodes]}}]}),
     JSON.stringify({registration:{maxFields:8},sections:[{type:"probe",propsSchema:{enum:[deeplyNestedEnumValueAtLimit]}}]}),
     JSON.stringify({registration:{maxFields:8},sections:[{type:"probe",propsSchema:{enum:[enumNodeLimit]}}]}),
+    JSON.stringify({registration:{maxFields:8},sections:[{type:"probe",propsSchema:deeplyNestedSchema}]}),
+    JSON.stringify(oversizedSchema),
   ]);
   const numericSafety = numericSchemaSafety.rows[0];
   for (const key of [
@@ -506,13 +518,16 @@ try {
   if (numericSafety.enum_depth_at_limit !== true || numericSafety.enum_nodes_at_limit !== true) {
     throw new Error("Schema enum JSON values at the documented depth/node limits were rejected");
   }
+  if (numericSafety.schema_too_deep !== false || numericSafety.schema_too_many_nodes !== false) {
+    throw new Error("Oversized template schema trees were not rejected before recursive traversal");
+  }
   if (numericSafety.valid_bounds !== true || numericSafety.max_fields_valid !== true || numericSafety.section_metadata_valid !== true) {
     throw new Error("Valid finite schema constraints or section metadata were rejected");
   }
   for (const key of ["max_fields_string","max_fields_fraction","max_fields_negative","max_fields_overflow","unknown_type","malformed_properties","malformed_required","malformed_item_limit","malformed_additional_properties","malformed_section_props_schema","missing_section_type","empty_section_type","duplicate_section_type","enum_overflow","enum_too_deep","enum_too_many_nodes"]) {
     if (numericSafety[key] !== false) throw new Error("Malformed schema contract was accepted: " + key);
   }
-  checks += 32;
+  checks += 34;
 
   await expectRejected("immutable schema update", () =>
     database.exec("UPDATE public.site_template_schema_registry SET validation_schema = '{}'::jsonb WHERE template_id = 'tpl_biostudio_v1'")
