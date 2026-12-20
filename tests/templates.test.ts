@@ -206,7 +206,8 @@ describe("trusted template package registry", () => {
     const malformedSchemas = [
       { type: "unsupported" }, { type: "object", properties: "not-an-object" },
       { type: "array", items: null }, { type: "object", required: "title" },
-      { type: "string", enum: "one" }, { type: "object", additionalProperties: "false" },
+      { type: "string", enum: "one" }, { type: "string", enum: [Number.POSITIVE_INFINITY] },
+      { type: "object", additionalProperties: "false" },
       { type: "array", minItems: 1.5 }, { type: "string", maxLength: Number.MAX_SAFE_INTEGER },
     ];
     for (const propsSchema of malformedSchemas) {
