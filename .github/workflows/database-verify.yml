@@ -92,10 +92,10 @@ jobs:
           test "${#migrations[@]}" -ge 1
           for migration in "${migrations[@]}"; do
             test -s "$migration"
-            destructive_lines="$(grep -Ein '^[[:space:]]*(DROP[[:space:]]+(TABLE|COLUMN|SCHEMA|FUNCTION|POLICY)|TRUNCATE)[[:space:]]' "$migration" | grep -Eiv 'DROP[[:space:]]+FUNCTION[[:space:]]+public\\.create_site_draft\\(text,[[:space:]]*text,[[:space:]]*text,[[:space:]]*text,[[:space:]]*integer,[[:space:]]*jsonb\\)' || true)"
+            destructive_lines="$(grep -Ein '^[[:space:]]*(DROP[[:space:]]+(TABLE|COLUMN|SCHEMA|FUNCTION|POLICY)|TRUNCATE)[[:space:]]' "$migration" | grep -Eiv 'DROP[[:space:]]+FUNCTION[[:space:]]+public\.create_site_draft\(text,[[:space:]]*text,[[:space:]]*text,[[:space:]]*text,[[:space:]]*integer,[[:space:]]*jsonb\)' || true)"
             if [ -n "$destructive_lines" ]; then
               echo "Unexpected destructive SQL in $migration"
-              printf '%s\\n' "$destructive_lines"
+              printf '%s\n' "$destructive_lines"
               exit 1
             fi
           done
@@ -111,7 +111,7 @@ jobs:
           after="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\\n' | sort)"
           if [ "$before" != "$after" ]; then
             echo "Declarative schema drift detected after applying committed migrations."
-            diff -u <(printf '%s\\n' "$before") <(printf '%s\\n' "$after") || true
+              printf '%s\n' "$destructive_lines"
             exit 1
           fi
           echo "Committed migrations and declarative schema are in sync."
