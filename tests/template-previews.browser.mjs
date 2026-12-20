@@ -821,7 +821,9 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     assert.equal(await page.locator("#confirmPassword").count(), 1, "Signup must retain password confirmation");
     assert.equal(await page.locator("#password").getAttribute("minlength"), "12", "Signup password minimum must remain 12 characters");
     assert.equal(await page.locator("#confirmPassword").getAttribute("minlength"), "12", "Signup confirmation minimum must remain 12 characters");
-     assert.equal(await page.locator(".customer-template-card").count(), 2,
+    const catalogueResponse = await page.goto(appUrl + "/templates", { waitUntil: "domcontentloaded" });
+    assert.equal(catalogueResponse?.status(), 200, "Customer template catalogue must remain available");
+    assert.equal(await page.locator(".customer-template-card").count(), 2,
       "Both approved launch templates must be selectable in the customer catalogue");
     for (const template of packages) {
       assert.equal(await page.locator('a[href="/templates/' + template.slug + '"]').count(), 1,
