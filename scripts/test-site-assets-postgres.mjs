@@ -1,5 +1,5 @@
 // Disposable PostgreSQL/PGlite regression harness for site-scoped media.
--- Uses synthetic roles and rows only; never connects to hosted Supabase.
+// Uses synthetic roles and rows only; never connects to hosted Supabase.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
