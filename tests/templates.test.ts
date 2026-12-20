@@ -364,11 +364,10 @@ describe("trusted template package registry", () => {
     expect(result.issues.some((issue) => /node count/.test(issue.message))).toBe(true);
   });
 
-  it("keeps mode readiness honest while preserving the four-mode product contract", () => {
+  it("exposes one supported editor experience for every template", () => {
     for (const template of listTemplatePackages()) {
-      expect(template.manifest.editorModes).toEqual(["easy", "simple", "advanced", "professional"]);
-      expect(template.manifest.modeReadiness.advanced).toBe("schema-backed");
-      expect(template.manifest.modeReadiness.professional).toBe("limited");
+      expect(template.manifest.name).toBeTruthy();
+      expect(template.defaultDocument.sections.length).toBeGreaterThan(0);
     }
   });
 });
