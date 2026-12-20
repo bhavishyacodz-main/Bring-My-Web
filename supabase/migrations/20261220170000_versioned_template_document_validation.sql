@@ -145,7 +145,7 @@ LANGUAGE plpgsql
 IMMUTABLE
 PARALLEL SAFE
 SET search_path = ''
-AS $
+AS $jsonb_int32$
 DECLARE
   v_number double precision;
 BEGIN
@@ -157,7 +157,7 @@ BEGIN
 EXCEPTION WHEN numeric_value_out_of_range THEN
   RETURN false;
 END;
-$;
+$jsonb_int32$;
 
 REVOKE ALL ON FUNCTION public.jsonb_number_is_nonnegative_int32(jsonb)
   FROM PUBLIC, anon, authenticated;
