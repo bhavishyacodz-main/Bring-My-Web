@@ -174,20 +174,19 @@ AS $$
   -- Traverse only schema-bearing keywords. "default" and "enum" contain
   -- instance data, not nested schemas, and must not be interpreted as bounds.
   WITH RECURSIVE schema_nodes(value) AS (
-    SELECT p_schema
+    -- Section descriptors are package metadata, not JSON Schema nodes:
+    -- their "type" is a section identifier and "required" is a boolean.
+    -- Begin at each propsSchema so those descriptor fields are never
+    -- misinterpreted as JSON Schema keywords.
+    SELECT section.value->'propsSchema'
+    FROM pg_catalog.jsonb_array_elements(
+      CASE WHEN pg_catalog.jsonb_typeof(p_schema->'sections') = 'array'
+        THEN p_schema->'sections' ELSE '[]'::jsonb END
+    ) AS section(value)
     UNION ALL
     SELECT child.value
     FROM schema_nodes AS node
     CROSS JOIN LATERAL (
-      SELECT section.value
-      FROM pg_catalog.jsonb_array_elements(
-        CASE WHEN pg_catalog.jsonb_typeof(node.value->'sections') = 'array'
-          THEN node.value->'sections' ELSE '[]'::jsonb END
-      ) AS section(value)
-      UNION ALL
-      SELECT node.value->'propsSchema'
-      WHERE node.value ? 'propsSchema'
-      UNION ALL
       SELECT property.value
       FROM pg_catalog.jsonb_each(
         CASE WHEN pg_catalog.jsonb_typeof(node.value->'properties') = 'object'
