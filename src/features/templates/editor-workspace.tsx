@@ -303,7 +303,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
       return;
     }
     commit(next, "Section added locally");
-    setSelectedSectionId(section.id);
+    selectSection(section.id);
   };
 
   const undo = () => {
@@ -324,10 +324,17 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
     setNotice("Local change restored");
   };
 
+  const selectSection = (sectionId: string) => {
+    setSelectedSectionId(sectionId);
+    const section = document.sections.find((item) => item.id === sectionId);
+    const matchingGroup = easyGroups.find((group) => group.sectionTypes.includes(section?.type ?? ""));
+    if (matchingGroup) setEasyGroupId(matchingGroup.id);
+  };
+
   const selectFromCanvas = (event: { target: EventTarget }) => {
     const target = (event.target as HTMLElement).closest<HTMLElement>("[data-section-id]");
     const sectionId = target?.dataset.sectionId;
-    if (sectionId) setSelectedSectionId(sectionId);
+    if (sectionId) selectSection(sectionId);
   };
 
   return (
@@ -392,7 +399,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
           <div className="bmw-editor-sidebar-heading"><h2>Sections</h2><button type="button" onClick={() => setShowSections((value) => !value)}>{showSections ? "Hide" : "Show"}</button></div>
           {showSections ? <ol className="bmw-editor-section-list">
             {document.sections.map((section, index) => <li key={section.id}>
-              <button type="button" className={selectedSection?.id === section.id ? "selected" : ""} onClick={() => setSelectedSectionId(section.id)}>
+              <button type="button" className={selectedSection?.id === section.id ? "selected" : ""} onClick={() => selectSection(section.id)}>
                 <span>{labelFor(section.type)}</span><small>{section.enabled ? "Visible" : "Hidden"}</small>
               </button>
               <div className="bmw-editor-section-actions">
