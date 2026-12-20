@@ -9,11 +9,14 @@ vi.mock("@/server/sites/public-supabase-client", () => ({
   createPublicSupabaseClient: createPublicSupabaseClientMock,
 }));
 
+import { getTemplatePackage } from "@/features/templates/template-registry";
 import { getPublicSiteAsset, getPublicSitePublication } from "@/server/sites/public-site";
 
 const siteId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const assetId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const templateId = "tpl_biostudio_v1";
+const template = getTemplatePackage(templateId);
+if (!template) throw new Error("Public site test template is missing.");
 
 function publicationRow(overrides: Record<string, unknown> = {}) {
   return {
@@ -22,16 +25,9 @@ function publicationRow(overrides: Record<string, unknown> = {}) {
     name: "Sample Shop",
     publication_version: 2,
     template_id: templateId,
-    template_version: "1.0.0",
-    content_schema_version: 1,
-    snapshot: {
-      site: { title: "Sample Shop", description: "A sample published site." },
-      sections: [
-        { id: "sec_header", type: "header", enabled: true, props: { brandName: "Sample Shop", tagline: "Hello", logoAssetId: "" } },
-      ],
-      registration: { fields: [] },
-      metadata: {},
-    },
+    template_version: template.manifest.version,
+    content_schema_version: template.manifest.documentSchemaVersion,
+    snapshot: template.defaultDocument,
     asset_ids: [],
     ...overrides,
   };
@@ -56,9 +52,9 @@ describe("public site publication resolution", () => {
     const result = await getPublicSitePublication(siteId);
     expect(rpc).toHaveBeenCalledWith("get_public_site_snapshot", { p_site_id: siteId });
     expect(result).toMatchObject({
-      siteId, publicationVersion: 2, templateId, templateVersion: "1.0.0", assetIds: [],
+      siteId, publicationVersion: 2, templateId, templateVersion: template.manifest.version, assetIds: [],
     });
-    expect(result?.document.site.title).toBe("Sample Shop");
+    expect(result?.document.site.title).toBe(template.defaultDocument.site.title);
   });
 
   it("fails closed when the snapshot template version is unavailable", async () => {
