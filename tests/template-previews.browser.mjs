@@ -62,17 +62,17 @@ async function warmPreviewRoute(url, templateSlug, readOutput) {
     response = await fetch(url, { signal: AbortSignal.timeout(90_000) });
   } catch (error) {
     throw new Error(
-      "Timed out or failed while compiling the " + templateSlug + " development preview route.\\n" +
-      "Next.js server output:\\n" + readOutput(),
+      "Timed out or failed while compiling the " + templateSlug + " development preview route.\n" +
+      "Next.js server output:\n" + readOutput(),
       { cause: error },
     );
   }
   const body = await response.text();
   if (response.status !== 200) {
     throw new Error(
-      templateSlug + " preview route warm-up returned HTTP " + response.status + ".\\n" +
-      "Response body:\\n" + body.slice(0, 4_000) + "\\n" +
-      "Next.js server output:\\n" + readOutput(),
+      templateSlug + " preview route warm-up returned HTTP " + response.status + ".\n" +
+      "Response body:\n" + body.slice(0, 4_000) + "\n" +
+      "Next.js server output:\n" + readOutput(),
     );
   }
 }
