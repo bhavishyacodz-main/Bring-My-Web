@@ -148,24 +148,32 @@ LANGUAGE sql
 IMMUTABLE
 PARALLEL SAFE
 SET search_path = ''
-AS $
+AS $$
+  -- Traverse only schema-bearing keywords. "default" and "enum" contain
+  -- instance data, not nested schemas, and must not be interpreted as bounds.
   WITH RECURSIVE schema_nodes(value) AS (
     SELECT p_schema
     UNION ALL
     SELECT child.value
     FROM schema_nodes AS node
     CROSS JOIN LATERAL (
-      SELECT array_item.value
+      SELECT section.value
       FROM pg_catalog.jsonb_array_elements(
-        CASE WHEN pg_catalog.jsonb_typeof(node.value) = 'array'
-          THEN node.value ELSE '[]'::jsonb END
-      ) AS array_item(value)
+        CASE WHEN pg_catalog.jsonb_typeof(node.value->'sections') = 'array'
+          THEN node.value->'sections' ELSE '[]'::jsonb END
+      ) AS section(value)
       UNION ALL
-      SELECT object_item.value
+      SELECT node.value->'propsSchema'
+      WHERE pg_catalog.jsonb_typeof(node.value->'propsSchema') = 'object'
+      UNION ALL
+      SELECT property.value
       FROM pg_catalog.jsonb_each(
-        CASE WHEN pg_catalog.jsonb_typeof(node.value) = 'object'
-          THEN node.value ELSE '{}'::jsonb END
-      ) AS object_item(key, value)
+        CASE WHEN pg_catalog.jsonb_typeof(node.value->'properties') = 'object'
+          THEN node.value->'properties' ELSE '{}'::jsonb END
+      ) AS property(key, value)
+      UNION ALL
+      SELECT node.value->'items'
+      WHERE pg_catalog.jsonb_typeof(node.value->'items') = 'object'
     ) AS child
   )
   SELECT NOT EXISTS (
@@ -184,7 +192,7 @@ AS $
         ))
       )
   );
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.jsonb_template_schema_bounds_are_valid(jsonb)
   FROM PUBLIC, anon, authenticated;
