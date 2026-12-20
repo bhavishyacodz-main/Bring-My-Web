@@ -105,7 +105,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
 
     if (siteId && template) {
       try {
-        const assessment = readDraftRecovery(window.localStorage, {
+        const assessment = readDraftRecovery(window.sessionStorage, {
           siteId,
           templateId: template.manifest.id,
           currentRevision: initialRevision,
@@ -139,12 +139,12 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
           baseRevision: revision,
           document,
         });
-        writeDraftRecovery(window.localStorage, record);
+        writeDraftRecovery(window.sessionStorage, record);
       } else if (recoveryState === "none") {
-        clearDraftRecovery(window.localStorage, siteId);
+        clearDraftRecovery(window.sessionStorage, siteId);
       }
     } catch {
-      queueMicrotask(() => setNotice("Browser recovery storage is unavailable. Use Save draft to keep your work on the server."));
+      queueMicrotask(() => setNotice("This tab's recovery storage is unavailable. Use Save draft to keep your work on the server."));
     }
   }, [siteId, recoveryChecked, hasUnsavedChanges, template, revision, document, recoveryState]);
 
@@ -174,7 +174,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
       setSavedDocument(clone(document));
       setRecoveryState("none");
       setRecoveryRecord(null);
-      try { clearDraftRecovery(window.localStorage, siteId); } catch { /* Recovery storage is best-effort. */ }
+      try { clearDraftRecovery(window.sessionStorage, siteId); } catch { /* Recovery storage is best-effort. */ }
       setNotice("Draft saved · revision " + result.revision);
     } catch {
       setNotice("The draft could not be saved. Check your connection; your local changes are still here.");
@@ -371,7 +371,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
           setRecoveryRecord(null);
           setNotice("Local changes restored. Review them and choose Save draft when ready.");
         }}>Restore local changes</button><button type="button" className="secondary" onClick={() => {
-          try { clearDraftRecovery(window.localStorage, siteId); } catch { /* Best-effort cleanup. */ }
+          try { clearDraftRecovery(window.sessionStorage, siteId); } catch { /* Best-effort cleanup. */ }
           setRecoveryState("none");
           setRecoveryRecord(null);
           setNotice("Local recovery snapshot discarded. The saved server draft was not changed.");
@@ -380,7 +380,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
       {siteId && recoveryState === "stale" && recoveryRecord ? <section className="bmw-editor-recovery bmw-editor-recovery--stale" aria-label="Outdated local recovery">
         <div><strong>Older local recovery snapshot</strong><p>This browser snapshot is based on revision {recoveryRecord.baseRevision}, but the server draft is now revision {revision}. It has not been restored, so newer saved work cannot be overwritten accidentally.</p></div>
         <div><button type="button" className="secondary" onClick={() => {
-          try { clearDraftRecovery(window.localStorage, siteId); } catch { /* Best-effort cleanup. */ }
+          try { clearDraftRecovery(window.sessionStorage, siteId); } catch { /* Best-effort cleanup. */ }
           setRecoveryState("none");
           setRecoveryRecord(null);
           setNotice("Outdated local recovery discarded. The latest server draft remains unchanged.");
