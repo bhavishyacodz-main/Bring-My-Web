@@ -66,43 +66,71 @@ AS $$
 $$;
 
 -- JavaScript JSON.parse produces IEEE-754 binary64 numbers. PostgreSQL jsonb
--- stores exact numeric values, so reject values that become non-finite in JS and
--- compare schema bounds using binary64 to preserve the existing TS contract.
-CREATE OR REPLACE FUNCTION public.jsonb_numbers_are_js_finite(p_value jsonb)
+-- stores exact numeric values, so reject values that become non-finite in JS.
+-- Keep the scalar cast isolated so overflow becomes false rather than an exception.
+CREATE OR REPLACE FUNCTION public.jsonb_number_is_js_finite(p_value jsonb)
 RETURNS boolean
 LANGUAGE plpgsql
 IMMUTABLE
 PARALLEL SAFE
 SET search_path = ''
-AS $$
+AS $
 DECLARE
   v_number double precision;
-  v_child jsonb;
 BEGIN
-  CASE pg_catalog.jsonb_typeof(p_value)
-    WHEN 'number' THEN
-      BEGIN
-        v_number := (p_value #>> '{}')::double precision;
-      EXCEPTION WHEN numeric_value_out_of_range THEN
-        RETURN false;
-      END;
-      RETURN v_number NOT IN ('Infinity'::double precision, '-Infinity'::double precision, 'NaN'::double precision);
-    WHEN 'array' THEN
-      FOR v_child IN SELECT item.value FROM pg_catalog.jsonb_array_elements(p_value) AS item(value)
-      LOOP
-        IF NOT public.jsonb_numbers_are_js_finite(v_child) THEN RETURN false; END IF;
-      END LOOP;
-    WHEN 'object' THEN
-      FOR v_child IN SELECT item.value FROM pg_catalog.jsonb_each(p_value) AS item(key, value)
-      LOOP
-        IF NOT public.jsonb_numbers_are_js_finite(v_child) THEN RETURN false; END IF;
-      END LOOP;
-    ELSE
-      NULL;
-  END CASE;
-  RETURN true;
+  IF pg_catalog.jsonb_typeof(p_value) IS DISTINCT FROM 'number' THEN
+    RETURN false;
+  END IF;
+  BEGIN
+    v_number := (p_value #>> '{}')::double precision;
+  EXCEPTION WHEN numeric_value_out_of_range THEN
+    RETURN false;
+  END;
+  RETURN v_number NOT IN ('Infinity'::double precision, '-Infinity'::double precision, 'NaN'::double precision);
 END;
-$$;
+$;
+
+-- Traverse iteratively through a bounded recursive CTE. The previous PL/pgSQL
+-- implementation recursively called itself once per JSON level; deeply nested
+-- customer input could exhaust PostgreSQL's call stack before the document-limit
+-- predicate returned false. Stop expansion beyond the depth boundary and reject
+-- the whole value if either global limit is exceeded.
+CREATE OR REPLACE FUNCTION public.jsonb_numbers_are_js_finite(p_value jsonb)
+RETURNS boolean
+LANGUAGE sql
+IMMUTABLE
+PARALLEL SAFE
+SET search_path = ''
+AS $
+  WITH RECURSIVE walk(value, depth) AS (
+    SELECT p_value, 0
+    UNION ALL
+    SELECT child.value, walk.depth + 1
+    FROM walk
+    CROSS JOIN LATERAL (
+      SELECT array_item.value
+      FROM pg_catalog.jsonb_array_elements(
+        CASE WHEN pg_catalog.jsonb_typeof(walk.value) = 'array'
+          THEN walk.value ELSE '[]'::jsonb END
+      ) AS array_item(value)
+      UNION ALL
+      SELECT object_item.value
+      FROM pg_catalog.jsonb_each(
+        CASE WHEN pg_catalog.jsonb_typeof(walk.value) = 'object'
+          THEN walk.value ELSE '{}'::jsonb END
+      ) AS object_item(key, value)
+    ) AS child
+    WHERE walk.depth < 65
+  )
+  SELECT pg_catalog.count(*) <= 50000
+     AND COALESCE(pg_catalog.max(depth), 0) <= 64
+     AND COALESCE(pg_catalog.bool_and(
+       CASE WHEN pg_catalog.jsonb_typeof(value) = 'number'
+         THEN public.jsonb_number_is_js_finite(value)
+         ELSE true END
+     ), true)
+  FROM walk;
+$;
 
 CREATE OR REPLACE FUNCTION public.jsonb_within_template_limits(
   p_value jsonb,
@@ -569,6 +597,7 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.utf16_code_units(text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.jsonb_number_is_js_finite(jsonb) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.jsonb_numbers_are_js_finite(jsonb) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.jsonb_within_template_limits(jsonb, integer, integer) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.jsonb_matches_template_schema(jsonb, jsonb) FROM PUBLIC, anon, authenticated;
