@@ -5,6 +5,7 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { runTemplatePreviewBrowserTests } from "./template-previews.browser.mjs";
 import { runLocalMediaIntegration } from "./local-media.integration.mjs";
+import { assertLoopbackHttpUrl } from "./local-test-safety.mjs";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -12,19 +13,6 @@ const serviceRoleKey = process.env.LOCAL_SUPABASE_SERVICE_ROLE_KEY;
 const appUrl = process.env.APP_URL ?? "http://localhost:3000";
 const mailpitUrl = process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
 const bioStudioDocument = JSON.parse(readFileSync(new URL("../src/features/templates/packages/bio-studio/v1/default-document.json", import.meta.url), "utf8"));
-
-function assertLoopbackHttpUrl(value, label, allowedHostnames = ["localhost", "127.0.0.1", "[::1]"]) {
-  let url;
-  try { url = new URL(value); } catch { throw new Error(label + " must be a valid local HTTP URL"); }
-  assert.equal(url.protocol, "http:", label + " must use local HTTP");
-  assert.ok(allowedHostnames.includes(url.hostname), label + " must resolve only to localhost or a loopback IP");
-  assert.equal(url.username, "", label + " must not contain credentials");
-  assert.equal(url.password, "", label + " must not contain credentials");
-  assert.equal(url.pathname, "/", label + " must not contain a path");
-  assert.equal(url.search, "", label + " must not contain query parameters");
-  assert.equal(url.hash, "", label + " must not contain a fragment");
-  return url;
-}
 
 assert.ok(supabaseUrl, "NEXT_PUBLIC_SUPABASE_URL is required");
 assertLoopbackHttpUrl(supabaseUrl, "Supabase URL");
