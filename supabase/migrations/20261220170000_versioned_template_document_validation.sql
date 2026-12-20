@@ -202,6 +202,18 @@ AS $$
     COALESCE(pg_catalog.jsonb_typeof(p_schema->'sections') = 'array', false)
     AND COALESCE(pg_catalog.jsonb_typeof(p_schema->'registration') = 'object', false)
     AND NOT EXISTS (
+      SELECT 1
+      FROM pg_catalog.jsonb_array_elements(
+        CASE WHEN pg_catalog.jsonb_typeof(p_schema->'sections') = 'array'
+          THEN p_schema->'sections' ELSE '[]'::jsonb END
+      ) AS section(value)
+      WHERE pg_catalog.jsonb_typeof(section.value) <> 'object'
+        OR pg_catalog.jsonb_typeof(section.value->'type') <> 'string'
+        OR pg_catalog.jsonb_typeof(section.value->'propsSchema') <> 'object'
+        OR (section.value ? 'required' AND pg_catalog.jsonb_typeof(section.value->'required') <> 'boolean')
+        OR (section.value ? 'singleton' AND pg_catalog.jsonb_typeof(section.value->'singleton') <> 'boolean')
+    )
+    AND NOT EXISTS (
       SELECT 1 FROM schema_nodes
       WHERE pg_catalog.jsonb_typeof(value) IS DISTINCT FROM 'object'
     )
