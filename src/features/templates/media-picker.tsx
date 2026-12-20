@@ -12,11 +12,12 @@ type Props = {
   siteId?: string;
   label: string;
   assetId: string;
+  previewUrl?: string;
   altText: string;
   onChange: (assetId: string, altText: string, signedUrl?: string | null) => void;
 };
 
-export default function MediaPicker({ siteId, label, assetId, altText, onChange }: Props) {
+export default function MediaPicker({ siteId, label, assetId, previewUrl, altText, onChange }: Props) {
   const [open, setOpen] = useState(false);
   const [assets, setAssets] = useState<MediaAsset[]>([]);
   const [loading, setLoading] = useState(false);
@@ -120,7 +121,7 @@ export default function MediaPicker({ siteId, label, assetId, altText, onChange 
   return <div className="bmw-media-field" role="group" aria-label={label}>
     <strong className="bmw-media-field-label">{label}</strong>
     <div className="bmw-media-field-preview">
-      {assetId ? <span className="bmw-media-field-id" title={assetId}>Selected image · {assetId.slice(0, 8)}</span> : <span className="bmw-media-field-empty">No image selected</span>}
+      {assetId ? <><span className="bmw-media-field-id" title={assetId}>Selected image · {assetId.slice(0, 8)}</span>{previewUrl ? <img className="bmw-media-field-thumbnail" src={previewUrl} alt={altText || "Selected site image preview"} loading="lazy" /> : <span className="bmw-media-field-empty" role="status">Image preview loading…</span>}</> : <span className="bmw-media-field-empty">No image selected</span>}
       <button ref={triggerRef} type="button" className="bmw-media-open" aria-label={"Choose image for " + label} onClick={openPicker}>Choose image</button>
       {assetId ? <button type="button" className="bmw-media-remove" aria-label={"Remove selected image for " + label} onClick={() => onChange("", altText, null)}>Remove image</button> : null}
     </div>

@@ -23,6 +23,13 @@ describe("site media picker", () => {
     expect(empty).toContain("Mountain landscape");
   });
 
+  it("renders a signed thumbnail preview when the selected asset URL is available", () => {
+    const html = renderToStaticMarkup(<MediaPicker siteId="site-a" label="Logo" assetId="asset-12345678" previewUrl="https://media.example/signed-image" altText="Store logo" onChange={vi.fn()} />);
+    expect(html).toContain('class="bmw-media-field-thumbnail"');
+    expect(html).toContain('src="https://media.example/signed-image"');
+    expect(html).toContain('alt="Store logo"');
+  });
+
   it("shows the selected asset without exposing its private object path", () => {
     const html = renderToStaticMarkup(<MediaPicker siteId="site-a" label="Logo" assetId="asset-12345678" altText="Store logo" onChange={vi.fn()} />);
     expect(html).toContain("Selected image · asset-12");
