@@ -41,7 +41,7 @@ BEGIN
       RETURN false;
     END IF;
 
-    v_port_text := pg_catalog.substring(v_authority, ':([0-9]+)
+    v_port_text := pg_catalog.substring(v_authority, ':([0-9]+)$');
     IF v_port_text IS NOT NULL THEN
       IF pg_catalog.length(v_port_text) > 5 THEN
         RETURN false;
