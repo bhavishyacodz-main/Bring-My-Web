@@ -693,6 +693,8 @@ try {
       pg_catalog.has_table_privilege('anon', 'public.sites', 'SELECT') AS anon_site_select,
       pg_catalog.has_table_privilege('authenticated', 'public.profiles', 'SELECT') AS profile_select,
       pg_catalog.has_table_privilege('anon', 'public.profiles', 'SELECT') AS anon_profile_select,
+      pg_catalog.has_table_privilege('anon', 'public.site_template_registry', 'SELECT') AS anon_template_registry_select,
+      pg_catalog.has_table_privilege('anon', 'public.site_template_schema_registry', 'SELECT') AS anon_schema_registry_select,
       pg_catalog.has_table_privilege('authenticated', 'public.sites', 'SELECT') AS site_select,
       pg_catalog.has_table_privilege('authenticated', 'public.sites', 'INSERT') AS site_insert,
       pg_catalog.has_table_privilege('authenticated', 'public.sites', 'UPDATE') AS site_update,
@@ -755,7 +757,8 @@ try {
     throw new Error("Site creation does not lock the published template row against concurrent publication changes");
   }
   const grants = access.rows[0];
-  if (grants.anon_site_select !== false || grants.profile_select !== true || grants.anon_profile_select !== false ||
+  if (grants.anon_site_select !== false || grants.profile_select !== true || grants.anon_profile_select !== false || grants.anon_template_registry_select !== false ||
+      grants.anon_schema_registry_select !== false ||
       grants.site_select !== true || grants.site_insert !== false || grants.site_update !== false ||
       grants.site_delete !== false || grants.template_registry_select !== false ||
       grants.template_registry_insert !== false || grants.template_registry_update !== false ||
@@ -786,7 +789,7 @@ try {
       grants.authenticated_create !== true || grants.caller_supplied_create_removed !== true) {
     throw new Error("Final database table/function permissions do not match the customer write boundary: " + JSON.stringify(grants));
   }
-  checks += 36;
+  checks += 62;
 
   const created = await createDirect("Created through trusted RPC", "created-bio", packages[0].id);
   if (created.rows.length !== 1 || created.rows[0].template_version !== packages[0].version ||
@@ -814,6 +817,19 @@ try {
   );
   await expectRejected("creating a site with a 65-character slug", () =>
     createDirect("Long slug", "x".repeat(65), packages[0].id)
+  );
+
+  await expectRejected("creating a site with a blank name", () =>
+    createDirect(" ", "blank-name", packages[0].id)
+  );
+  await expectRejected("creating a site with an 81-character name", () =>
+    createDirect("x".repeat(81), "long-name", packages[0].id)
+  );
+  await expectRejected("creating a site with a malformed slug", () =>
+    createDirect("Malformed slug", "Invalid_Slug", packages[0].id)
+  );
+  await expectRejected("creating a duplicate owner slug", () =>
+    createDirect("Duplicate slug", "created-bio", packages[0].id)
   );
 
   const ownedSiteId = "22222222-2222-4222-8222-222222222221";
