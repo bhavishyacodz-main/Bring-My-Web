@@ -137,7 +137,7 @@ try {
   await database.exec(`
     CREATE ROLE anon;
     CREATE ROLE authenticated;
-    CREATE ROLE service_role;
+    CREATE ROLE service_role BYPASSRLS;
     CREATE SCHEMA auth;
     CREATE FUNCTION auth.uid() RETURNS uuid
       LANGUAGE sql STABLE
@@ -147,25 +147,39 @@ try {
     GRANT USAGE ON SCHEMA auth TO authenticated;
 
     CREATE TABLE public.sites (
-      id uuid PRIMARY KEY,
+      id uuid PRIMARY KEY DEFAULT pg_catalog.gen_random_uuid(),
       user_id uuid NOT NULL,
+      name text NOT NULL,
+      slug text NOT NULL,
       template_id text NOT NULL,
       template_version text NOT NULL,
       content_schema_version integer NOT NULL,
       draft_content jsonb NOT NULL,
+      status text NOT NULL DEFAULT 'draft',
       revision bigint NOT NULL DEFAULT 0,
-      updated_at timestamptz NOT NULL DEFAULT pg_catalog.now()
+      updated_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
+      CONSTRAINT sites_owner_slug_unique UNIQUE (user_id, slug),
+      CONSTRAINT sites_slug_format_check CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$')
     );
-
-    CREATE TABLE public.site_template_registry (
-      template_id text PRIMARY KEY,
-      template_version text NOT NULL,
-      content_schema_version integer NOT NULL,
-      publication_status text NOT NULL,
-      default_document jsonb NOT NULL
-    );
+    ALTER TABLE public.sites ENABLE ROW LEVEL SECURITY;
+    CREATE POLICY sites_select_own ON public.sites
+      FOR SELECT TO authenticated USING ((SELECT auth.uid()) = user_id);
+    CREATE POLICY sites_insert_own ON public.sites
+      FOR INSERT TO authenticated WITH CHECK ((SELECT auth.uid()) = user_id);
+    CREATE POLICY sites_update_own ON public.sites
+      FOR UPDATE TO authenticated USING ((SELECT auth.uid()) = user_id)
+      WITH CHECK ((SELECT auth.uid()) = user_id);
+    CREATE POLICY sites_delete_own ON public.sites
+      FOR DELETE TO authenticated USING ((SELECT auth.uid()) = user_id);
+    GRANT SELECT, INSERT, UPDATE, DELETE ON public.sites TO authenticated;
   `);
 
+  await database.exec(secureDraftWritesMigration);
+  await database.exec(secureSiteCreationMigration);
+  await database.exec(templateRegistryMigration);
+  await database.exec(boundDraftWritesMigration);
+  await database.exec(siteSlugMigration);
+  await database.exec(restrictSiteDeletesMigration);
   await database.exec(urlMigration);
   await database.exec(validationMigration);
 
