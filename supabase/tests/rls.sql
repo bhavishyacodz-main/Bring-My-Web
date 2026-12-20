@@ -63,7 +63,7 @@ BEGIN
      OR NOT EXISTS (
        SELECT 1 FROM pg_catalog.pg_policies
        WHERE schemaname = 'storage' AND tablename = 'objects'
-         AND policyname = 'site_media_delete_restrict_authenticated'
+         AND policyname = 'site_media_delete_restrict_clients'
          AND permissive = 'RESTRICTIVE'
      )
      OR NOT has_function_privilege('authenticated', 'public.prepare_site_asset_deletion(uuid,uuid)', 'EXECUTE')
