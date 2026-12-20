@@ -7,6 +7,7 @@ AS $$
     JOIN public.site_publications p
       ON p.site_id = s.id AND p.publication_version = s.published_version
     JOIN public.site_assets a ON a.site_id = s.id AND a.id = p_asset_id
+      AND a.owner_id = s.user_id AND a.bucket_id = 'site-media'
     WHERE s.id = p_site_id AND s.published_version IS NOT NULL
       AND p.asset_ids @> ARRAY[p_asset_id]::uuid[]
   );
