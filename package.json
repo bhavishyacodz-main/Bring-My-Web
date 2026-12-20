@@ -13,7 +13,9 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:local-auth": "node tests/local-auth.integration.mjs"
+    "test:coverage": "vitest run --coverage",
+    "test:local-auth": "node tests/local-auth.integration.mjs",
+    "check:all": "npm run typecheck && npm test && npm run lint && node --check tests/local-auth.integration.mjs && npm run build"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
