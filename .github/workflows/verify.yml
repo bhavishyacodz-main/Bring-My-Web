@@ -1,9 +1,7 @@
 name: Verify application
 
+# Manual-only until the user explicitly authorizes CI execution for this branch.
 on:
-  push:
-    branches:
-      - rebuild/clean-slate
   workflow_dispatch:
 
 permissions:
