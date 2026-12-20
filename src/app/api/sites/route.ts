@@ -4,6 +4,40 @@ import { createSiteDraft } from "@/server/sites/create-site-draft";
 
 export const dynamic = "force-dynamic";
 
+async function readBoundedJson(request: Request): Promise<unknown | null> {
+  if (!request.body) return null;
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > 4096) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as unknown;
+  } catch {
+    return null;
+  }
+}
+
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: auth, error: authError } = await supabase.auth.getUser();
@@ -19,11 +53,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "A JSON request is required." }, { status: 415 });
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "A valid JSON request is required." }, { status: 400 });
+  const body = await readBoundedJson(request);
+  if (body === null) {
+    return NextResponse.json({ error: "A valid JSON request under 4 KB is required." }, { status: 400 });
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return NextResponse.json({ error: "A valid request is required." }, { status: 400 });
