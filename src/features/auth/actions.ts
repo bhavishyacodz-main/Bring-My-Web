@@ -10,6 +10,11 @@ export type AuthFormState = {
 
 const genericAuthError = "We couldn't complete that request. Check your details and try again.";
 
+function safeNextPath(value: FormDataEntryValue | null): string {
+  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//")) return "/dashboard";
+  return value;
+}
+
 function readCredentials(formData: FormData) {
   const emailValue = formData.get("email");
   const passwordValue = formData.get("password");
@@ -54,7 +59,7 @@ export async function signInAction(
   }
 
   // Keep Next.js redirect outside the provider-error boundary.
-  redirect("/dashboard");
+  redirect(safeNextPath(formData.get("next")));
 }
 
 export async function signUpAction(
@@ -75,8 +80,9 @@ export async function signUpAction(
   let hasSession = false;
   try {
     const supabase = await createClient();
+    const nextPath = safeNextPath(formData.get("next"));
     const emailRedirectTo = new URL(
-      "/auth/callback?next=%2Fdashboard",
+      "/auth/callback?next=" + encodeURIComponent(nextPath),
       getAppOrigin(),
     ).toString();
 
@@ -96,7 +102,7 @@ export async function signUpAction(
 
   // Keep framework redirects outside the provider-error boundary.
   if (hasSession) {
-    redirect("/dashboard");
+    redirect(safeNextPath(formData.get("next")));
   }
 
   redirect("/login?message=check-email");
