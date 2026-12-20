@@ -2,6 +2,7 @@
 import { CustomerPreviewLink } from "../../../template-runtime.jsx";
 import { safeCustomerHref } from "../../../customer-url";
 import { recoverSampleImage, sampleImageFallback } from "../../../sample-preview.js";
+import { imagePlaceholderLabel } from "../../../image-accessibility.js";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 
@@ -22,7 +23,7 @@ function ImageSlot({ assetId, alt, assetUrls, fieldPath, altPath, label, classNa
   const src = asset(assetId, assetUrls);
   return <div className={"dimw-image-slot " + className}>
     {src ? <Image key={src} src={src} width={1200} height={900} unoptimized onError={event=>recoverSampleImage(event,assetId)} data-sample-fallback={sampleImageFallback(assetId)} referrerPolicy="no-referrer" alt={alt || ""} loading={className==="dimw-hero-image"?"eager":"lazy"} decoding="async" sizes="(max-width: 640px) 100vw, 50vw" style={{width:"100%",height:"100%",objectFit:"cover"}} {...bind(fieldPath)} /> :
-      <div className="dimw-image-placeholder" role="img" aria-label={alt ? (label || "Image")+" placeholder for "+alt : (label || "Image")+" placeholder"} {...bind(fieldPath)}>
+      <div className="dimw-image-placeholder" role="img" aria-label={imagePlaceholderLabel(label,alt)} {...bind(fieldPath)}>
       {className === "dimw-hero-image" ? <svg className="skillbridge-study-art" viewBox="0 0 480 360" aria-hidden="true" focusable="false">
         <circle cx="240" cy="180" r="150" fill="#DBEAFE"/><circle cx="360" cy="70" r="27" fill="#FBBF24"/><path d="M45 294h390" stroke="#93C5FD" strokeWidth="3" strokeLinecap="round"/>
         <g transform="rotate(-8 165 185)"><rect x="62" y="84" width="192" height="211" rx="18" fill="#1D4ED8"/><rect x="75" y="98" width="164" height="183" rx="12" fill="#FFF"/><rect x="98" y="122" width="116" height="14" rx="7" fill="#BFDBFE"/><path d="M100 157h110M100 181h85M100 205h110M100 229h65" stroke="#94A3B8" strokeWidth="7" strokeLinecap="round"/></g>
