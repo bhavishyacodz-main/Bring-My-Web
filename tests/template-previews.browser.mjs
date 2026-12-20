@@ -526,6 +526,33 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
           "SkillBridge mobile menu must report its collapsed state after navigation");
       }
 
+      await page.setViewportSize({ width: 1365, height: 900 });
+      const heroRow = page.locator(".bmw-editor-section-list li").filter({ hasText: /^Hero/ }).first();
+      await heroRow.getByRole("button").first().click();
+      const sectionLibrary = page.getByRole("region", { name: "Ready-made section designs" });
+      assert.equal(await sectionLibrary.count(), 1,
+        template.slug + " hero editor must expose its ready-made section designs");
+      const heroCanvas = page.locator('.bmw-editor-canvas [data-section-type="hero"]');
+      const originalHeroLayout = await heroCanvas.getAttribute("data-layout-variant");
+      const heroLayout = sectionLibrary.getByLabel("Hero layout");
+      const alternateHeroLayout = await heroLayout.locator("option").evaluateAll((options, current) =>
+        options.find((option) => option.value && option.value !== current)?.value ?? "",
+        originalHeroLayout,
+      );
+      assert.ok(alternateHeroLayout, template.slug + " hero must offer an alternate ready-made layout");
+      await heroLayout.selectOption(alternateHeroLayout);
+      await sectionLibrary.getByRole("button", { name: "Preview design" }).click();
+      assert.equal(await page.locator(".bmw-editor-section-preview").count(), 1,
+        template.slug + " ready-made layout preview must render before applying");
+      assert.equal(await heroCanvas.getAttribute("data-layout-variant"), originalHeroLayout,
+        template.slug + " previewing a ready-made layout must not mutate the document");
+      await sectionLibrary.getByRole("button", { name: "Apply design" }).click();
+      assert.equal(await heroCanvas.getAttribute("data-layout-variant"), alternateHeroLayout,
+        template.slug + " applying a ready-made layout must update the selected section");
+      await page.getByRole("button", { name: "Undo" }).click();
+      assert.equal(await heroCanvas.getAttribute("data-layout-variant"), originalHeroLayout,
+        template.slug + " ready-made layout changes must participate in undo history");
+
       assert.equal(await page.getByRole("button", { name: "Save draft" }).count(), 0,
         "Changing guided editing areas in an internal preview must not enable draft persistence");
     }
