@@ -110,7 +110,7 @@ try {
     VALUES ($1::uuid, $2::uuid, $3::uuid, $4, 'image/webp', 2048)
   `, [assetA, siteA, ownerA, pathA]);
   await asUser(ownerA, "INSERT INTO storage.objects (bucket_id, name, owner_id) VALUES ('site-media', $1, $2::text)", [pathA, ownerA]);
-  await db.query("UPDATE public.sites SET draft_content = $2::jsonb WHERE id = $1::uuid", [siteA, JSON.stringify({ hero: { assetId: assetA } })]);
+  await db.query("UPDATE public.sites SET draft_content = $2::jsonb WHERE id = $1::uuid", [siteA, JSON.stringify({ sections: [{ props: { items: [{ image: { assetId: assetA } }] } }] })]);
 
   const visible = await asUser(ownerA, "SELECT id FROM public.site_assets WHERE id = $1::uuid", [assetA]);
   assert(visible.rows.length === 1, "owner must read their own asset metadata");
