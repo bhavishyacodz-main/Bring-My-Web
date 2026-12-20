@@ -6,6 +6,7 @@ import { createServer } from "node:net";
 import { chromium } from "@playwright/test";
 import { loadEnvConfig } from "@next/env";
 import { assertLocalBrowserMutationSafety } from "./local-test-safety.mjs";
+import { trackChildProcessSpawnError } from "./child-process-startup.mjs";
 
 let appUrl = "";
 const packages = [
@@ -32,9 +33,13 @@ function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function waitForServer(server, readOutput) {
+async function waitForServer(server, readOutput, getSpawnError) {
   const deadline = Date.now() + 90_000;
   while (Date.now() < deadline) {
+    const spawnError = getSpawnError();
+    if (spawnError) {
+      throw new Error("Could not start isolated Next.js development server: " + spawnError.message, { cause: spawnError });
+    }
     if (server.exitCode !== null) {
       throw new Error("Isolated Next.js development server exited early:\n" + readOutput());
     }
@@ -49,7 +54,8 @@ async function waitForServer(server, readOutput) {
   throw new Error("Timed out waiting for isolated Next.js preview server:\n" + readOutput());
 }
 
-async function stopServer(server) {
+async function stopServer(server, getSpawnError) {
+  if (getSpawnError() && !server.pid) return;
   if (server.exitCode !== null || server.signalCode !== null) return;
   const exited = new Promise((resolve) => server.once("exit", resolve));
   try {
@@ -95,6 +101,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       stdio: ["ignore", "pipe", "pipe"],
     },
   );
+  const getSpawnError = trackChildProcessSpawnError(server);
   server.stdout.setEncoding("utf8");
   server.stderr.setEncoding("utf8");
   server.stdout.on("data", (chunk) => { output += chunk; });
@@ -102,7 +109,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
 
   let browser;
   try {
-    await waitForServer(server, () => output);
+    await waitForServer(server, () => output, getSpawnError);
     browser = await chromium.launch({ headless: true });
     const context = await browser.newContext({ viewport: { width: 1365, height: 900 } });
     const page = await context.newPage();
@@ -883,7 +890,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     try {
       if (browser) await browser.close();
     } finally {
-      await stopServer(server);
+      await stopServer(server, getSpawnError);
       console.log("PASS: isolated Next.js development preview server exited cleanly");
     }
   }

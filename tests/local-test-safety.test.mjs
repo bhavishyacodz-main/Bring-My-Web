@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { assertLoopbackHttpUrl, assertLocalBrowserMutationSafety, isLocalAuthIntegrationSupported } from "./local-test-safety.mjs";
+import { EventEmitter } from "node:events";
+import { trackChildProcessSpawnError } from "./child-process-startup.mjs";
 
 test("accepts localhost and explicit loopback IPv4/IPv6 HTTP endpoints", () => {
   assert.equal(assertLoopbackHttpUrl("http://localhost:3000", "APP_URL").hostname, "localhost");
@@ -46,4 +48,21 @@ test("authenticated browser mutations require explicit opt-in and a loopback Sup
     supabaseUrl: "http://127.0.0.1:54321",
     allowMutations: "1",
   }).hostname, "127.0.0.1");
+});
+
+test("captures child-process spawn errors so browser startup fails promptly", () => {
+  const child = new EventEmitter();
+  const getSpawnError = trackChildProcessSpawnError(child);
+  assert.equal(getSpawnError(), null);
+  const spawnError = Object.assign(new Error("spawn node ENOENT"), { code: "ENOENT" });
+  child.emit("error", spawnError);
+  assert.equal(getSpawnError(), spawnError);
+  assert.equal(getSpawnError().code, "ENOENT");
+});
+
+test("does not report a spawn failure when the child emits no error", () => {
+  const child = new EventEmitter();
+  const getSpawnError = trackChildProcessSpawnError(child);
+  child.emit("spawn");
+  assert.equal(getSpawnError(), null);
 });
