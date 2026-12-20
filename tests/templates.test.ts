@@ -220,6 +220,20 @@ describe("trusted template package registry", () => {
       expect(result.valid).toBe(false);
       expect(result.issues.some((issue) => /maxFields/.test(issue.message))).toBe(true);
     }
+
+    const invalidSectionMetadata = [
+      { ...template.schema.sections[0], required: "false" },
+      { ...template.schema.sections[0], singleton: 1 },
+      { ...template.schema.sections[0], type: "" },
+      { ...template.schema.sections[0], propsSchema: null },
+    ];
+    for (const definition of invalidSectionMetadata) {
+      const malformedTemplate = { ...template, schema: { ...template.schema, sections: [definition] } };
+      expect(validateTemplateDocument(cloneTemplateDefaultDocument(template), malformedTemplate).valid).toBe(false);
+    }
+    const duplicateTypes = { ...template, schema: { ...template.schema,
+      sections: [template.schema.sections[0], { ...template.schema.sections[0] }] } };
+    expect(validateTemplateDocument(cloneTemplateDefaultDocument(template), duplicateTypes).valid).toBe(false);
   });
 
   it("rejects documents with excessive nesting", () => {
