@@ -184,7 +184,7 @@ export async function runTemplatePreviewBrowserTests() {
       assert.equal(await sidebar.isVisible(), true);
       assert.equal(await inspector.isVisible(), true);
       assert.equal(await canvasArea.isVisible(), true);
-      assert.ok(await editor.evaluate((node) => node.scrollWidth <= node.clientWidth),
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
         template.slug + " tablet editor shell must not overflow horizontally");
 
       await page.setViewportSize({ width: 390, height: 844 });
@@ -195,13 +195,13 @@ export async function runTemplatePreviewBrowserTests() {
       assert.equal(await sidebar.isVisible(), true, template.slug + " phone Edit view must show section navigation");
       assert.equal(await inspector.isVisible(), true, template.slug + " phone Edit view must show content controls");
       assert.equal(await canvasArea.isVisible(), false, template.slug + " phone Edit view must hide the preview canvas");
-      assert.ok(await editor.evaluate((node) => node.scrollWidth <= node.clientWidth),
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
         template.slug + " phone Edit view must not overflow horizontally");
       await mobileNav.getByRole("button", { name: "Preview" }).click();
       assert.equal(await sidebar.isVisible(), false, template.slug + " phone Preview view must hide section navigation");
       assert.equal(await inspector.isVisible(), false, template.slug + " phone Preview view must hide content controls");
       assert.equal(await canvasArea.isVisible(), true, template.slug + " phone Preview view must show the canvas");
-      assert.ok(await editor.evaluate((node) => node.scrollWidth <= node.clientWidth),
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
         template.slug + " phone Preview view must not overflow horizontally");
 
       assert.equal(await page.getByRole("button", { name: "Save draft" }).count(), 0,
