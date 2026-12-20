@@ -103,6 +103,21 @@ describe("saveSiteDraft version and revision contract", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  it("rejects a persistence response that skips revisions or identifies another site", async () => {
+    configureClient(siteRecord(), [{
+      id: "20000000-0000-4000-8000-000000000002",
+      revision: 5,
+      updated_at: updatedAt,
+    }]);
+
+    await expect(saveSiteDraft({
+      userId: "synthetic-user",
+      siteId,
+      expectedRevision: 3,
+      document: cloneTemplateDefaultDocument(template),
+    })).rejects.toThrow("The saved draft revision could not be confirmed.");
+  });
+
   it("rejects an unsafe revision returned by the persistence layer", async () => {
     configureClient(siteRecord(), [{
       id: siteId,
