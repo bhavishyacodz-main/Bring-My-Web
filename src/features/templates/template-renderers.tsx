@@ -38,8 +38,8 @@ function applyLegacyEditorVisibility(document: SiteDocument): SiteDocument {
 }
 
 function legacyEditorLayoutCss(document: SiteDocument): string {
-  const advanced = record(document.metadata.advancedEditor);
-  const elements = record(advanced.elements);
+  const legacyEditorState = record(document.metadata.advancedEditor);
+  const elements = record(legacyEditorState.elements);
   const rules: string[] = [];
   const viewportQueries = [
     { key: "desktop", query: "" },
