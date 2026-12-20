@@ -1,8 +1,11 @@
 name: Verify application
 
-# Manual-only until the user explicitly authorizes CI execution for this branch.
+# Run application verification on the isolated quality branch and allow manual runs.
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - work/bringmyweb-quality-20261220
 
 permissions:
   contents: read
@@ -13,14 +16,14 @@ concurrency:
 
 jobs:
   verify:
-    if: github.ref == 'refs/heads/rebuild/clean-slate'
+    if: github.ref == 'refs/heads/rebuild/clean-slate' || github.ref == 'refs/heads/work/bringmyweb-quality-20261220'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - name: Check out development branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: rebuild/clean-slate
+          ref: ${{ github.ref }}
 
       - name: Set up Node.js and npm
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -56,14 +59,14 @@ jobs:
         run: npm run build
 
   local-auth:
-    if: github.ref == 'refs/heads/rebuild/clean-slate'
+    if: github.ref == 'refs/heads/rebuild/clean-slate' || github.ref == 'refs/heads/work/bringmyweb-quality-20261220'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - name: Check out development branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: rebuild/clean-slate
+          ref: ${{ github.ref }}
 
       - name: Set up Node.js and npm
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
