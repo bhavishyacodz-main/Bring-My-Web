@@ -65,6 +65,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const [future, setFuture] = useState<SiteDocument[]>([]);
   const [easyGroupId, setEasyGroupId] = useState("");
   const [viewport, setViewport] = useState<Viewport>("desktop");
+  const [mobilePanel, setMobilePanel] = useState<"edit" | "preview">("edit");
   const [selectedSectionId, setSelectedSectionId] = useState(initialDocument.sections[0]?.id ?? "");
   const [showSections, setShowSections] = useState(true);
   const [notice, setNotice] = useState(siteId ? "Your changes are saved only when you choose Save draft." : "Changes are local to this preview. No website draft is connected.");
@@ -313,7 +314,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   };
 
   return (
-    <main className="bmw-editor">
+    <main className={"bmw-editor" + " bmw-editor--mobile-" + mobilePanel}>
       <header className="bmw-editor-topbar">
         <div className="bmw-editor-brand"><span>BRINGMYWEB</span><strong>{template.manifest.name}</strong></div>
         <div className="bmw-editor-actions">
@@ -364,6 +365,10 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
           const nextSection = document.sections.find((section) => group.sectionTypes.includes(section.type));
           if (nextSection) setSelectedSectionId(nextSection.id);
         }}><strong>{group.label}</strong><small>{group.description}</small></button>)}
+      </nav>
+      <nav className="bmw-editor-mobile-nav" aria-label="Editor workspace">
+        <button type="button" className={mobilePanel === "edit" ? "active" : ""} aria-pressed={mobilePanel === "edit"} onClick={() => setMobilePanel("edit")}>Edit</button>
+        <button type="button" className={mobilePanel === "preview" ? "active" : ""} aria-pressed={mobilePanel === "preview"} onClick={() => setMobilePanel("preview")}>Preview</button>
       </nav>
       <div className="bmw-editor-layout">
         <aside className="bmw-editor-sidebar">
