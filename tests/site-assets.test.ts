@@ -1,9 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
+vi.mock("server-only", () => ({}));
 import {
   detectImageType,
   mediaObjectPath,
   SITE_MEDIA_BUCKET,
   SITE_MEDIA_MAX_BYTES,
+  createSiteAsset,
 } from "@/server/media/site-assets";
 
 describe("site-scoped media primitives", () => {
@@ -27,5 +30,70 @@ describe("site-scoped media primitives", () => {
     expect(mediaObjectPath(siteId, assetId, "image/webp")).toBe(siteId + "/" + assetId + "/image.webp");
     expect(SITE_MEDIA_BUCKET).toBe("site-media");
     expect(SITE_MEDIA_MAX_BYTES).toBe(10 * 1024 * 1024);
+  });
+});
+
+describe("site media upload cleanup", () => {
+  it("removes a possibly uploaded object before deleting metadata after an upload error", async () => {
+    const calls: string[] = [];
+    const query = {
+      insert: vi.fn(async () => ({ error: null })),
+      delete: vi.fn(() => query),
+      eq: vi.fn(() => query),
+      then: undefined as unknown,
+    };
+    const supabase = {
+      from: vi.fn(() => query),
+      storage: {
+        from: vi.fn(() => ({
+          upload: vi.fn(async () => { calls.push("upload"); return { error: { message: "network failure" } }; }),
+          remove: vi.fn(async () => { calls.push("remove"); return { error: null }; }),
+          createSignedUrl: vi.fn(),
+        })),
+      },
+    } as unknown as SupabaseClient;
+    // Supabase query builders are thenables; model the final delete result.
+    Object.defineProperty(query, "then", {
+      value: (resolve: (value: { error: null }) => unknown) => resolve({ error: null }),
+    });
+    await expect(createSiteAsset({
+      supabase,
+      siteId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      userId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      bytes: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      declaredType: "image/png",
+      altText: "Sample image",
+    })).rejects.toThrow("upload-failed");
+    expect(calls).toEqual(["upload", "remove"]);
+  });
+
+  it("retains metadata when object cleanup fails so authorization is not orphaned", async () => {
+    const calls: string[] = [];
+    const query = {
+      insert: vi.fn(async () => ({ error: null })),
+      delete: vi.fn(() => query),
+      eq: vi.fn(() => query),
+      then: undefined as unknown,
+    };
+    const supabase = {
+      from: vi.fn(() => query),
+      storage: {
+        from: vi.fn(() => ({
+          upload: vi.fn(async () => ({ error: { message: "ambiguous upload failure" } })),
+          remove: vi.fn(async () => { calls.push("remove"); return { error: { message: "cleanup unavailable" } }; }),
+          createSignedUrl: vi.fn(),
+        })),
+      },
+    } as unknown as SupabaseClient;
+    await expect(createSiteAsset({
+      supabase,
+      siteId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      userId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      bytes: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      declaredType: "image/png",
+      altText: "",
+    })).rejects.toThrow("upload-failed-cleanup-pending");
+    expect(calls).toEqual(["remove"]);
+    expect(query.delete).not.toHaveBeenCalled();
   });
 });
