@@ -19,10 +19,15 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/login?error=auth_callback_failed", appOrigin));
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
 
-  if (error) {
+    if (error) {
+      return NextResponse.redirect(new URL("/login?error=auth_callback_failed", appOrigin));
+    }
+  } catch {
+    // Provider/network failures must not leak internals or become unhandled 500s.
     return NextResponse.redirect(new URL("/login?error=auth_callback_failed", appOrigin));
   }
 
