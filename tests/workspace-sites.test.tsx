@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { WorkspaceSites } from "@/features/sites/workspace-sites";
+import type { SiteSummary } from "@/features/sites/site-types";
+
+const sites: SiteSummary[] = [
+  { id:"one", name:"Olive Studio", slug:"olive-studio", templateId:"biostudio", status:"draft", updatedAt:"2026-12-15T00:00:00.000Z" },
+  { id:"two", name:"Published Portfolio", slug:"published-portfolio", templateId:"skillbridge", status:"published", updatedAt:"2026-12-14T00:00:00.000Z" },
+];
+
+describe("workspace sites dashboard", () => {
+  it("renders the supplied light dashboard theme and server-provided sites", () => {
+    const html = renderToStaticMarkup(<WorkspaceSites sites={sites} />);
+    expect(html).toContain("My Sites");
+    expect(html).toContain("Olive Studio");
+    expect(html).toContain("Published Portfolio");
+    expect(html).toContain("Not confirmed live");
+    expect(html).toContain("Create website");
+    expect(html).toContain("aria-label=\"Website layout\"");
+    expect(html).toContain("workspace-site-cards--grid");
+  });
+
+  it("renders a useful empty state without inventing sample websites", () => {
+    const html = renderToStaticMarkup(<WorkspaceSites sites={[]} />);
+    expect(html).toContain("Your first website starts here");
+    expect(html).not.toContain("BioStudio — Olive Collection");
+  });
+});
