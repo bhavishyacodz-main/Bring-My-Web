@@ -93,9 +93,8 @@ GRANT EXECUTE ON FUNCTION public.save_site_draft(uuid, bigint, jsonb, integer)
 
 
 -- Site creation uses the privileged template registry as its source of truth.
--- Customer roles cannot choose versions or submit starter document JSON.
-DROP FUNCTION IF EXISTS public.create_site_draft(text, text, text);
-
+-- Callers must assert the exact application package version they can edit.
+-- They cannot select a different published version or submit starter JSON.
 -- Bind site creation to the exact application template package contract.
 -- The database still owns publication state and starter content; callers can only
 -- request the version they are prepared to edit.
