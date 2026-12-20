@@ -1,3 +1,4 @@
+import { isSafeCustomerUrl } from "./customer-url";
 import type { JsonSchema, JsonValue, SiteDocument, TemplatePackage } from "./template-types";
 
 type ValidationIssue = { path: string; message: string };
@@ -78,36 +79,6 @@ function isJsonValue(value: unknown): value is JsonValue {
   return true;
 }
 
-function isSafeUrl(value: string): boolean {
-  if (value === "") return true;
-  if (value.trim() !== value || /[\u0000-\u001f\u007f\\]/.test(value)) return false;
-  if (value.startsWith("#") || (value.startsWith("/") && !value.startsWith("//")) ||
-      value.startsWith("./") || value.startsWith("../")) return true;
-  if (value.startsWith("//")) return false;
-
-  const scheme = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(value)?.[1]?.toLowerCase();
-  if (scheme && !["http", "https", "mailto", "tel"].includes(scheme)) return false;
-  if (scheme === "http" || scheme === "https") {
-    try {
-      const parsed = new URL(value);
-      return (parsed.protocol === "http:" || parsed.protocol === "https:") &&
-        parsed.hostname.length > 0 && !parsed.username && !parsed.password;
-    } catch {
-      return false;
-    }
-  }
-  if (scheme === "mailto" || scheme === "tel") {
-    try {
-      const parsed = new URL(value);
-      if (parsed.protocol !== scheme + ":" || parsed.username || parsed.password) return false;
-      if (scheme === "mailto") return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(parsed.pathname);
-      return /^\+?[0-9().\-\s]{5,24}$/.test(parsed.pathname);
-    } catch {
-      return false;
-    }
-  }
-  return !scheme;
-}
 
 function validateSafeUrlFields(value: unknown, path: string, issues: ValidationIssue[]): void {
   const pending: Array<{ value: unknown; path: string; depth: number }> = [{ value, path, depth: 0 }];
@@ -132,7 +103,7 @@ function validateSafeUrlFields(value: unknown, path: string, issues: ValidationI
     if (!isRecord(current.value)) continue;
     for (const [key, child] of Object.entries(current.value)) {
       const childPath = current.path + "." + key;
-      if (typeof child === "string" && /(?:url|href|website)$/i.test(key) && !isSafeUrl(child)) {
+      if (typeof child === "string" && /(?:url|href|website)$/i.test(key) && !isSafeCustomerUrl(child)) {
         issues.push({ path: childPath, message: "URL must use a safe web, mail, telephone or local-link destination" });
       }
       pending.push({ value: child, path: childPath, depth: current.depth + 1 });
