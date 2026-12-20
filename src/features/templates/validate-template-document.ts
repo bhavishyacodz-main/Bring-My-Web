@@ -182,6 +182,9 @@ export function validateTemplateDocument(document: unknown, template: TemplatePa
   } else {
     checkKeys(document.registration, ["fields"], "$.registration");
     const registrationSchema = template.schema.registration;
+    if (!isRecord(registrationSchema)) {
+      issues.push({ path: "$.schema.registration", message: "Registration schema must be an object" });
+    }
     const configuredMaxFields = isRecord(registrationSchema) ? registrationSchema.maxFields : undefined;
     const maxFields = configuredMaxFields === undefined ? 8 : configuredMaxFields;
     if (typeof maxFields !== "number" || !Number.isSafeInteger(maxFields) || maxFields < 0 || maxFields > SCHEMA_INTEGER_MAX) {
