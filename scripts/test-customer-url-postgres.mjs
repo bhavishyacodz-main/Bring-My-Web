@@ -26,6 +26,8 @@ try {
 
 const database = await PGlite.create({ dataDir: "memory://" });
 try {
+  // Supabase provides these API roles; create them in the disposable PGlite database.
+  await database.exec("CREATE ROLE anon; CREATE ROLE authenticated;");
   await database.exec(migration);
   await database.exec(generated.stdout);
   process.stdout.write("PostgreSQL customer URL contract v1: all shared vectors passed in PGlite.\n");
