@@ -7,11 +7,12 @@ export const metadata: Metadata = {
 };
 
 type LoginPageProps = {
-  searchParams: Promise<{ message?: string }>;
+  searchParams: Promise<{ message?: string; next?: string }>;
 };
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
-  const { message } = await searchParams;
+  const { message, next } = await searchParams;
+  const nextPath = typeof next === "string" && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
 
   return (
     <main className="page-shell">
@@ -21,7 +22,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             If the address can be registered, a confirmation email is on its way. Follow its link to finish signing in.
           </p>
         ) : null}
-        <AuthForm mode="login" />
+        <AuthForm mode="login" nextPath={nextPath} />
         <Link className="back-link" href="/">Back to home</Link>
       </div>
     </main>
