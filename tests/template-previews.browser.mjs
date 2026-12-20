@@ -2,15 +2,31 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createServer } from "node:net";
 import { chromium } from "@playwright/test";
 import { loadEnvConfig } from "@next/env";
 import { assertLocalBrowserMutationSafety } from "./local-test-safety.mjs";
 
-const appUrl = "http://127.0.0.1:3001";
+let appUrl = "";
 const packages = [
   { slug: "bio-studio", heading: "BioStudio — Instagram Storefront", root: ".bio-studio", sample: "Your Little Shop" },
   { slug: "skillbridge-education", heading: "SkillBridge — Education & Coaching", root: ".skillbridge-template", sample: "SkillBridge Academy" },
 ];
+
+async function reserveLoopbackPort() {
+  const listener = createServer();
+  await new Promise((resolve, reject) => {
+    listener.once("error", reject);
+    listener.listen(0, "127.0.0.1", resolve);
+  });
+  const address = listener.address();
+  if (!address || typeof address === "string") {
+    await new Promise((resolve) => listener.close(resolve));
+    throw new Error("Could not reserve a local browser-test port.");
+  }
+  await new Promise((resolve, reject) => listener.close((error) => error ? reject(error) : resolve()));
+  return address.port;
+}
 
 function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -67,9 +83,11 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     });
   }
   let output = "";
+  const port = await reserveLoopbackPort();
+  appUrl = "http://127.0.0.1:" + port;
   const server = spawn(
     process.execPath,
-    ["node_modules/next/dist/bin/next", "dev", "--hostname", "127.0.0.1", "--port", "3001"],
+    ["node_modules/next/dist/bin/next", "dev", "--hostname", "127.0.0.1", "--port", String(port)],
     {
       cwd: process.cwd(),
       detached: process.platform !== "win32",
