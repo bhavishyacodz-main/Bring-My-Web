@@ -80,9 +80,6 @@ function findEnumPath(schema, value, path = []) {
       }
     }
   }
-  if (schema?.items && Array.isArray(value) && value.length > 0) {
-    return findEnumPath(schema.items, value[0], [...path, 0]);
-  }
   return null;
 }
 
@@ -226,8 +223,7 @@ try {
       if (!section) continue;
       const enumPath = findEnumPath(definition.propsSchema, section.props);
       if (enumPath) {
-        const schemaNode = enumPath.reduce((node, key) => Array.isArray(node) ? node[key] : node.properties[key], definition.propsSchema);
-        setPath(section.props, enumPath, schemaNode.enum[0] === "__invalid__" ? "__not_allowed__" : "__not_allowed__");
+        setPath(section.props, enumPath, "__not_allowed__");
         enumMutation = true;
         break;
       }
