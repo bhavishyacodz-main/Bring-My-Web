@@ -103,6 +103,9 @@ BEGIN
   IF v_user_id IS NULL THEN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
   END IF;
+  IF p_deletion_token IS NULL THEN
+    RETURN false;
+  END IF;
 
   SELECT s.* INTO v_site
   FROM public.sites AS s
