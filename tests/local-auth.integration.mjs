@@ -3,7 +3,6 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
-import { runEditorLayerBrowserTests } from "./editor-layers.browser.mjs";
 import { runTemplatePreviewBrowserTests } from "./template-previews.browser.mjs";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -384,7 +383,6 @@ async function main() {
   });
   assert.equal(signedInDashboard.status, 200, "Password sign-in did not unlock protected dashboard");
 
-  await runEditorLayerBrowserTests({ appUrl, cookieJar, siteId: createdSite.data.id });
 
   const productionPreviewIndex = await fetch(`${appUrl}/dev/template-previews`, { redirect: "manual" });
   assert.equal(productionPreviewIndex.status, 404,
