@@ -33,6 +33,7 @@ const restrictSiteDeletesMigration = readFileSync(resolve(root, "supabase/migrat
 const urlMigration = readFileSync(resolve(root, "supabase/migrations/20261220160000_customer_url_contract.sql"), "utf8");
 const validationMigration = readFileSync(resolve(root, "supabase/migrations/20261220170000_versioned_template_document_validation.sql"), "utf8");
 const boundedJsonTraversalMigration = readFileSync(resolve(root, "supabase/migrations/20261220180000_bounded_json_traversal.sql"), "utf8");
+const expectedTemplateCreationMigration = readFileSync(resolve(root, "supabase/migrations/20261220190000_expected_template_version_on_site_creation.sql"), "utf8");
 
 let PGlite;
 try {
@@ -151,10 +152,17 @@ async function serviceRoleQuery(sql, params = []) {
   }
 }
 
-async function createDirect(name, slug, templateId) {
+async function createDirect(name, slug, templateId, templateVersion, schemaVersion) {
+  const template = packages.find((candidate) => candidate.id === templateId);
   return authenticatedQuery(
-    "SELECT * FROM public.create_site_draft($1, $2, $3)",
-    [name, slug, templateId]
+    "SELECT * FROM public.create_site_draft($1, $2, $3, $4, $5)",
+    [
+      name,
+      slug,
+      templateId,
+      templateVersion ?? template?.version ?? "1.0.0",
+      schemaVersion ?? template?.schemaVersion ?? 1,
+    ]
   );
 }
 
@@ -194,6 +202,7 @@ try {
   await database.exec(urlMigration);
   await database.exec(validationMigration);
   await database.exec(boundedJsonTraversalMigration);
+  await database.exec(expectedTemplateCreationMigration);
 
   const foreignUserId = "99999999-9999-4999-8999-999999999999";
   await database.query(
@@ -791,8 +800,8 @@ try {
       pg_catalog.has_function_privilege('authenticated', 'public.jsonb_tree_contract_is_valid(jsonb,integer,integer,boolean)', 'EXECUTE') AS authenticated_tree_contract_helper,
       pg_catalog.has_function_privilege('anon', 'public.save_site_draft(uuid,bigint,jsonb,integer)', 'EXECUTE') AS anon_save,
       pg_catalog.has_function_privilege('authenticated', 'public.save_site_draft(uuid,bigint,jsonb,integer)', 'EXECUTE') AS authenticated_save,
-      pg_catalog.has_function_privilege('anon', 'public.create_site_draft(text,text,text)', 'EXECUTE') AS anon_create,
-      pg_catalog.has_function_privilege('authenticated', 'public.create_site_draft(text,text,text)', 'EXECUTE') AS authenticated_create,
+      pg_catalog.has_function_privilege('anon', 'public.create_site_draft(text,text,text,text,integer)', 'EXECUTE') AS anon_create,
+      pg_catalog.has_function_privilege('authenticated', 'public.create_site_draft(text,text,text,text,integer)', 'EXECUTE') AS authenticated_create,
       pg_catalog.to_regprocedure('public.create_site_draft(text,text,text,text,integer,jsonb)') IS NULL AS caller_supplied_create_removed
   `);
   if (!/AND registry\.publication_status = 'published'\s+-- Serialize creation against concurrent publication changes to this row\.\s+FOR SHARE;/m.test(siteSlugMigration)) {
@@ -858,6 +867,20 @@ try {
     throw new Error("Trusted site-creation RPC did not preserve the authoritative starter and authenticated owner");
   }
   checks += 2;
+
+  await expectRejected("creating a site with a stale application template version", () =>
+    createDirect("Stale package version", "stale-package-version", packages[0].id, "9.9.9", packages[0].schemaVersion)
+  );
+  await expectRejected("creating a site with a stale document schema version", () =>
+    createDirect("Stale schema version", "stale-schema-version", packages[0].id, packages[0].version, packages[0].schemaVersion + 1)
+  );
+  const rejectedVersionSites = await database.query(
+    "SELECT pg_catalog.count(*)::integer AS count FROM public.sites WHERE slug IN ('stale-package-version', 'stale-schema-version')"
+  );
+  if (rejectedVersionSites.rows[0]?.count !== 0) {
+    throw new Error("A mismatched application package created an inaccessible site draft");
+  }
+  checks += 1;
 
   await database.query(
     "INSERT INTO public.site_template_registry (template_id, template_version, content_schema_version, publication_status, default_document) VALUES ('tpl_unpublished_probe', '1.0.0', 1, 'unpublished', '{}'::jsonb)"
