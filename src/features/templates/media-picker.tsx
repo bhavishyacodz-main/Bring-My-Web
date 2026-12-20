@@ -96,10 +96,10 @@ export default function MediaPicker({ siteId, label, assetId, altText, onChange 
     </label>
     {!siteId ? <small className="bmw-editor-field-help">Connect a saved website to browse and upload its private images.</small> : null}
     {open ? <div className="bmw-media-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
-      <section className="bmw-media-dialog" role="dialog" aria-modal="true" aria-labelledby="bmw-media-dialog-title">
+      <section className="bmw-media-dialog" role="dialog" aria-modal="true" aria-labelledby="bmw-media-dialog-title" onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}>
         <header className="bmw-media-dialog-header">
           <div><p className="bmw-editor-kicker">Site media</p><h3 id="bmw-media-dialog-title">{label}</h3></div>
-          <button type="button" onClick={() => setOpen(false)} aria-label="Close media picker">Close</button>
+          <button type="button" autoFocus onClick={() => setOpen(false)} aria-label="Close media picker">Close</button>
         </header>
         {siteId ? <>
           <div className="bmw-media-upload-row">
@@ -115,7 +115,7 @@ export default function MediaPicker({ siteId, label, assetId, altText, onChange 
               {asset.signedUrl ? <img src={asset.signedUrl} alt={asset.alt_text || "Uploaded site image"} loading="lazy" /> : <div className="bmw-media-unavailable">Preview unavailable</div>}
               <div className="bmw-media-card-copy"><strong>{asset.alt_text || "Untitled image"}</strong><small>{Math.ceil(asset.byte_size / 1024)} KB</small></div>
               <div className="bmw-media-card-actions">
-                <button type="button" onClick={() => { onChange(asset.id, asset.alt_text); setOpen(false); }}> {asset.id === assetId ? "Selected" : "Select"} </button>
+                <button type="button" onClick={() => { onChange(asset.id, asset.alt_text || altText); setOpen(false); }}> {asset.id === assetId ? "Selected" : "Select"} </button>
                 <button type="button" className="bmw-media-delete" onClick={() => void remove(asset.id)} aria-label={"Delete image " + (asset.alt_text || asset.id)}>Delete</button>
               </div>
             </article>)}
