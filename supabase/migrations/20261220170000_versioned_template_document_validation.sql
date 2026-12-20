@@ -139,6 +139,56 @@ AS $$
   FROM walk;
 $$;
 
+-- Validate numeric bounds throughout the complete schema, including optional
+-- properties absent from the starter document. Publication must not accept a
+-- schema that only fails later when a customer first supplies that property.
+CREATE OR REPLACE FUNCTION public.jsonb_template_schema_bounds_are_valid(p_schema jsonb)
+RETURNS boolean
+LANGUAGE sql
+IMMUTABLE
+PARALLEL SAFE
+SET search_path = ''
+AS $
+  WITH RECURSIVE schema_nodes(value) AS (
+    SELECT p_schema
+    UNION ALL
+    SELECT child.value
+    FROM schema_nodes AS node
+    CROSS JOIN LATERAL (
+      SELECT array_item.value
+      FROM pg_catalog.jsonb_array_elements(
+        CASE WHEN pg_catalog.jsonb_typeof(node.value) = 'array'
+          THEN node.value ELSE '[]'::jsonb END
+      ) AS array_item(value)
+      UNION ALL
+      SELECT object_item.value
+      FROM pg_catalog.jsonb_each(
+        CASE WHEN pg_catalog.jsonb_typeof(node.value) = 'object'
+          THEN node.value ELSE '{}'::jsonb END
+      ) AS object_item(key, value)
+    ) AS child
+  )
+  SELECT NOT EXISTS (
+    SELECT 1
+    FROM schema_nodes
+    WHERE pg_catalog.jsonb_typeof(value) = 'object'
+      AND (
+        (value ? 'minimum' AND (
+          pg_catalog.jsonb_typeof(value->'minimum') IS DISTINCT FROM 'number'
+          OR NOT public.jsonb_numbers_are_js_finite(value->'minimum')
+        ))
+        OR
+        (value ? 'maximum' AND (
+          pg_catalog.jsonb_typeof(value->'maximum') IS DISTINCT FROM 'number'
+          OR NOT public.jsonb_numbers_are_js_finite(value->'maximum')
+        ))
+      )
+  );
+$;
+
+REVOKE ALL ON FUNCTION public.jsonb_template_schema_bounds_are_valid(jsonb)
+  FROM PUBLIC, anon, authenticated;
+
 -- Implements exactly the JSON-schema subset currently consumed by
 -- validate-template-document.ts: type, properties, required,
 -- additionalProperties, items, enum, min/maxLength, min/maxItems,
@@ -296,6 +346,7 @@ BEGIN
   END IF;
 
   IF NOT public.jsonb_numbers_are_js_finite(p_document) THEN RETURN false; END IF;
+  IF NOT public.jsonb_template_schema_bounds_are_valid(p_validation_schema) THEN RETURN false; END IF;
 
   IF EXISTS (
     SELECT 1 FROM pg_catalog.jsonb_object_keys(p_document) AS k(key)
