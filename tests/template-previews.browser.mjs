@@ -477,11 +477,11 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       // Select a section with a populated primary collection before exercising collection controls.
       // The preceding guided-group checks intentionally visit sections without collections.
       const collectionSection = page.locator(".bmw-editor-section-list li").filter({
-        hasText: template.slug === "bio-studio" ? /^Products/ : /^Services/,
+        hasText: /^Services/,
       });
       await collectionSection.getByRole("button").first().click();
       assert.equal(await page.locator(".bmw-editor-inspector h2").textContent(),
-        template.slug === "bio-studio" ? "Products" : "Services",
+        "Services",
         template.slug + " collection workflow must open its populated primary collection section");
 
       // Collection editing must stay discoverable, keyboard-accessible and identity-safe.
