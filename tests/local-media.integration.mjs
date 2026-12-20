@@ -155,9 +155,11 @@ export async function runLocalMediaIntegration({
     assert.equal(validSave.status, 200, "Draft API should persist an asset belonging to the same site");
     draftChanged = true;
     const validSavePayload = await validSave.json();
-    const directStorageDelete = await verifiedClient.storage.from("site-media").remove([firstPayload.asset.objectPath]);
-    assert.ok(directStorageDelete.error,
-      "Authenticated clients must not delete Storage objects directly, even when they own the object");
+    await verifiedClient.storage.from("site-media").remove([firstPayload.asset.objectPath]);
+    const objectAfterDirectDelete = await admin.storage.from("site-media").download(firstPayload.asset.objectPath);
+    assert.ifError(objectAfterDirectDelete.error);
+    assert.ok(objectAfterDirectDelete.data,
+      "Authenticated direct Storage deletion must not remove an object referenced by the saved draft");
     const directMetadataDelete = await verifiedClient.from("site_assets").delete()
       .eq("id", firstPayload.asset.id);
     assert.ok(directMetadataDelete.error,
