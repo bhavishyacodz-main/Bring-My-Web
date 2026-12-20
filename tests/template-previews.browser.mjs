@@ -166,7 +166,7 @@ export async function runTemplatePreviewBrowserTests() {
           heroLayout: hero?.getAttribute("data-layout-variant") ?? "",
           courseLayout: courses?.getAttribute("data-layout-variant") ?? "",
           navLinks: header?.querySelectorAll("nav a").length ?? 0,
-          imageSlots: root.querySelectorAll("img, [role=" + '"img"' + "]").length,
+          imageSlots: root.querySelectorAll('img, [role="img"]').length,
         };
       });
       assert.ok(starterComposition.imageSlots >= 3,
