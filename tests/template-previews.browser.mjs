@@ -263,6 +263,8 @@ export async function runTemplatePreviewBrowserTests() {
       assert.equal(await editableText.inputValue(), changedValue, "Easy Editor field edit was not applied");
       await page.getByRole("button", { name: "Undo" }).click();
       assert.equal(await editableText.inputValue(), originalValue, "Easy Editor Undo did not restore the prior field value");
+      assert.equal(await easyNav.locator("button.active").count(), 1,
+        template.slug + " Undo must leave exactly one guided editing area selected");
       await page.getByRole("button", { name: "Redo" }).click();
       assert.equal(await editableText.inputValue(), changedValue, "Easy Editor Redo did not restore the edited field value");
       await page.getByRole("button", { name: "Undo" }).click();
@@ -369,6 +371,8 @@ export async function runTemplatePreviewBrowserTests() {
       const addedTitle = addedItem.getByLabel("Title", { exact: true });
       assert.equal(await addedTitle.count(), 1,
         template.slug + " collection title must have a programmatic label");
+      assert.equal(await addedTitle.getAttribute("maxlength"), "120",
+        template.slug + " collection text controls must enforce the schema maximum length in the UI");
       await addedTitle.fill("Editor regression item");
       await addedItem.getByRole("button", { name: "Move Editor regression item up" }).click();
       assert.match(await collectionItems.first().locator("summary").textContent() ?? "",
