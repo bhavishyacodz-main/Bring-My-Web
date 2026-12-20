@@ -178,11 +178,12 @@ BEGIN
       WHEN 'number' THEN
         IF pg_catalog.jsonb_typeof(p_value) <> 'number' THEN RETURN false; END IF;
       WHEN 'integer' THEN
-        IF pg_catalog.jsonb_typeof(p_value) <> 'number'
-           OR NOT public.jsonb_numbers_are_js_finite(p_value)
-           OR pg_catalog.trunc((p_value #>> '{}')::double precision) <> (p_value #>> '{}')::double precision THEN
-          RETURN false;
-        END IF;
+        -- Keep the finite check in a separate procedural step: SQL boolean
+        -- expressions may be reordered, so an OR guard cannot protect a cast.
+        IF pg_catalog.jsonb_typeof(p_value) <> 'number' THEN RETURN false; END IF;
+        IF NOT public.jsonb_numbers_are_js_finite(p_value) THEN RETURN false; END IF;
+        v_number := (p_value #>> '{}')::double precision;
+        IF pg_catalog.trunc(v_number) <> v_number THEN RETURN false; END IF;
       WHEN 'boolean' THEN
         IF pg_catalog.jsonb_typeof(p_value) <> 'boolean' THEN RETURN false; END IF;
       WHEN 'null' THEN
@@ -213,6 +214,21 @@ BEGIN
     IF p_schema ? 'minLength' AND v_length < (p_schema->>'minLength')::integer THEN RETURN false; END IF;
     IF p_schema ? 'maxLength' AND v_length > (p_schema->>'maxLength')::integer THEN RETURN false; END IF;
   ELSIF pg_catalog.jsonb_typeof(p_value) = 'number' THEN
+    -- Schema bounds are untrusted registry data. Require actual finite JSON
+    -- numbers before casting; malformed, null, and binary64-overflowing bounds
+    -- invalidate the schema match instead of raising or failing open.
+    IF p_schema ? 'minimum' THEN
+      IF pg_catalog.jsonb_typeof(p_schema->'minimum') <> 'number'
+         OR NOT public.jsonb_numbers_are_js_finite(p_schema->'minimum') THEN
+        RETURN false;
+      END IF;
+    END IF;
+    IF p_schema ? 'maximum' THEN
+      IF pg_catalog.jsonb_typeof(p_schema->'maximum') <> 'number'
+         OR NOT public.jsonb_numbers_are_js_finite(p_schema->'maximum') THEN
+        RETURN false;
+      END IF;
+    END IF;
     v_number := (p_value #>> '{}')::double precision;
     IF p_schema ? 'minimum' AND v_number < (p_schema->>'minimum')::double precision THEN RETURN false; END IF;
     IF p_schema ? 'maximum' AND v_number > (p_schema->>'maximum')::double precision THEN RETURN false; END IF;
