@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import { chromium } from "@playwright/test";
-import { loadEnvConfig } from "@next/env";
+const require = createRequire(import.meta.url);
+const { loadEnvConfig } = require("@next/env");
 import { assertLocalBrowserMutationSafety } from "./local-test-safety.mjs";
 import { trackChildProcessSpawnError } from "./child-process-startup.mjs";
 
