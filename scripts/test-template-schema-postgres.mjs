@@ -376,6 +376,8 @@ try {
       public.jsonb_matches_template_schema('1'::jsonb, '{"type":"number","minimum":1e400}'::jsonb) AS minimum_overflow,
       public.jsonb_matches_template_schema('1'::jsonb, '{"type":"number","maximum":1e400}'::jsonb) AS maximum_overflow,
       public.jsonb_matches_template_schema('"text"'::jsonb, '{"type":"string","minimum":1e400}'::jsonb) AS non_numeric_value_bad_bound,
+      public.jsonb_template_schema_bounds_are_valid('{"sections":[{"propsSchema":{"properties":{"optional":{"minimum":1e400}}}}]}'::jsonb) AS absent_optional_overflow_bound,
+      public.jsonb_template_schema_bounds_are_valid('{"sections":[{"propsSchema":{"properties":{"optional":{"maximum":2}}}}]}'::jsonb) AS absent_optional_valid_bound,
       public.jsonb_matches_template_schema('1'::jsonb, '{"type":"number","minimum":0,"maximum":2}'::jsonb) AS valid_bounds
   `);
   const numericSafety = numericSchemaSafety.rows[0];
@@ -393,10 +395,16 @@ try {
       throw new Error("Unsafe numeric schema case was not rejected: " + key);
     }
   }
+  if (numericSafety.absent_optional_overflow_bound !== false) {
+    throw new Error("Overflowing bounds in an absent optional schema property were accepted");
+  }
+  if (numericSafety.absent_optional_valid_bound !== true) {
+    throw new Error("Valid bounds in an absent optional schema property were rejected");
+  }
   if (numericSafety.valid_bounds !== true) {
     throw new Error("Valid finite numeric schema bounds were rejected");
   }
-  checks += 9;
+  checks += 11;
 
   await expectRejected("immutable schema update", () =>
     database.exec("UPDATE public.site_template_schema_registry SET validation_schema = '{}'::jsonb WHERE template_id = 'tpl_biostudio_v1'")
