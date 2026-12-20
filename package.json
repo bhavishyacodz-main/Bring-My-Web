@@ -16,7 +16,7 @@
     "test:coverage": "vitest run --coverage",
     "test:local-auth": "node tests/local-auth.integration.mjs",
     "check:all": "npm run typecheck && npm test && npm run lint && node --check tests/local-auth.integration.mjs && node --check tests/template-previews.browser.mjs && npm run test:postgres && npm run build",
-    "test:postgres": "node scripts/test-template-schema-postgres.mjs"
+    "test:postgres": "node scripts/test-template-schema-postgres.mjs && node scripts/test-site-assets-postgres.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
