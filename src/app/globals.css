@@ -916,3 +916,137 @@ h1 {
     display: none;
   }
 }
+
+/* BringMyWeb dark visual refresh — shared product surfaces and editor chrome. */
+:root {
+  color-scheme: dark;
+  --background: #0b1020;
+  --surface: #111a2d;
+  --text: #eef2ff;
+  --muted: #a7b2c8;
+  --accent: #a5b4fc;
+  --border: #293650;
+  --surface-raised: #17233a;
+  --accent-strong: #818cf8;
+  --focus-ring: #c4b5fd;
+}
+body {
+  background:
+    radial-gradient(ellipse at 12% -8%, rgb(99 102 241 / 18%), transparent 38%),
+    radial-gradient(ellipse at 92% 8%, rgb(14 165 233 / 10%), transparent 32%),
+    var(--background);
+  color: var(--text);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  letter-spacing: -0.01em;
+}
+.welcome-panel, .auth-panel, .dashboard-panel {
+  border-color: #2b3854;
+  border-radius: 26px;
+  background: linear-gradient(145deg, rgb(24 35 58 / 96%), rgb(15 23 42 / 96%));
+  box-shadow: 0 28px 90px rgb(0 0 0 / 38%), inset 0 1px 0 rgb(255 255 255 / 4%);
+}
+.eyebrow { color: #a5b4fc; letter-spacing: .14em; }
+h1 { color: #f8faff; letter-spacing: -.055em; }
+.intro, .auth-intro { color: #b4bfd3; }
+.primary-button {
+  border-color: #9aa7ff;
+  background: linear-gradient(135deg, #a5b4fc, #818cf8);
+  color: #11152b;
+  box-shadow: 0 8px 22px rgb(99 102 241 / 22%);
+  transition: transform 140ms ease, box-shadow 140ms ease, filter 140ms ease;
+}
+.primary-button:hover { filter: brightness(1.06); box-shadow: 0 10px 28px rgb(99 102 241 / 30%); transform: translateY(-1px); }
+.secondary-button {
+  border-color: #465574;
+  background: rgb(255 255 255 / 3%);
+  color: #e6eaff;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+.secondary-button:hover { border-color: #8795e8; background: rgb(165 180 252 / 9%); }
+.auth-form input, .customer-catalogue-filters input, .customer-catalogue-filters select {
+  border-color: #3a4967;
+  background: #0c1426;
+  color: #f1f5ff;
+}
+.auth-form input:focus-visible, .primary-button:focus-visible, .secondary-button:focus-visible,
+.auth-switch a:focus-visible, .back-link:focus-visible, .customer-catalogue-filters input:focus-visible,
+.customer-catalogue-filters select:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+.workspace-sites { border-color: #2b3854; }
+.sites-empty-state { border-color: #465574; background: rgb(10 17 32 / 56%); }
+.site-list-item, .customer-template-card, .customer-catalogue-filters,
+.customer-template-create, .template-dev-card {
+  border-color: #2b3854;
+  background: linear-gradient(145deg, #17233a, #111a2d);
+}
+.site-list-item { transition: border-color 140ms ease, transform 140ms ease; }
+.site-list-item:hover { border-color: #6675bb; transform: translateY(-1px); }
+.site-list-copy h3 a { color: #edf0ff; text-decoration-color: #7382d6; text-underline-offset: 3px; }
+.site-status, .site-count { border-color: #405071; background: #17243b; color: #c4cde0; }
+.page-footer { color: #8996af; }
+
+/* Editor: distinct chrome, calmer surfaces, legible controls and clear selection. */
+.bmw-editor {
+  border-color: #33415f;
+  border-radius: 20px;
+  background: #0d1527;
+  color: #eef2ff;
+  box-shadow: 0 24px 70px rgb(0 0 0 / 36%), inset 0 1px 0 rgb(255 255 255 / 3%);
+}
+.bmw-editor-topbar, .bmw-editor-canvas-toolbar, .bmw-editor-notice,
+.bmw-editor-easy-nav, .bmw-editor-mobile-nav {
+  border-color: #2b3956;
+  background: #121e34;
+}
+.bmw-editor-brand span, .bmw-editor-kicker, .bmw-editor-section-list li > button small,
+.bmw-editor-easy-choice-grid button small, .bmw-easy-design-panel p { color: #aab7d0; }
+.bmw-editor-sidebar, .bmw-editor-inspector { background: #131f35; }
+.bmw-editor-sidebar { border-color: #2b3956; }
+.bmw-editor-inspector { border-color: #2b3956; }
+.bmw-editor-canvas-area, .bmw-editor-canvas-scroll { background: #0b1426; }
+.bmw-editor button, .bmw-editor select, .bmw-editor input, .bmw-editor textarea {
+  border-color: #405071;
+  border-radius: 9px;
+  background: #1a2943;
+  color: #f1f4ff;
+}
+.bmw-editor button:hover:not(:disabled) { border-color: #9ba8ff; background: #263657; }
+.bmw-editor button.active, .bmw-editor button.selected,
+.bmw-editor-mobile-nav button.active {
+  border-color: #a5b4fc;
+  background: #303b70;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgb(165 180 252 / 25%);
+}
+.bmw-editor button:focus-visible, .bmw-editor input:focus-visible,
+.bmw-editor select:focus-visible, .bmw-editor textarea:focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 2px;
+}
+.bmw-editor-valid { background: #123d35; color: #a7f3d0; }
+.bmw-editor-invalid { background: #482633; color: #fecdd3; }
+.bmw-editor-notice, .bmw-editor-field { color: #d6def0; }
+.bmw-editor-section-list li, .bmw-editor-collection-item { border-color: #344461; background: rgb(9 17 32 / 32%); }
+.bmw-editor-collection { border-color: #2b3956; }
+.bmw-editor-collection-heading { color: #e7ecff; }
+.bmw-editor-field { color: #d5def0; }
+.bmw-editor-inspector-note { border-color: #2b3956; color: #9eabc4; }
+.bmw-editor-easy-nav button { min-height: 58px; }
+.bmw-easy-design-panel h3 { color: #e7ecff; }
+.bmw-easy-palette-swatches { border-color: #52617f; }
+.customer-template-preview-toolbar { border-color: #2b3956; background: #121e34; color: #c4cde0; }
+.customer-template-preview-viewport { background: #0b1426; }
+.customer-template-preview-toolbar button { border-color: #405071; }
+.customer-template-preview-toolbar button[aria-pressed="true"] { border-color: #a5b4fc; background: #303b70; }
+.template-dev-warning { border-color: #405071; background: #121e34; }
+@media (prefers-reduced-motion: no-preference) {
+  .bmw-editor button, .bmw-editor .bmw-editor-section-list li,
+  .customer-template-card { transition: border-color 140ms ease, background 140ms ease; }
+}
+@media (max-width: 650px) {
+  .welcome-panel, .auth-panel, .dashboard-panel { border-radius: 20px; }
+  .bmw-editor { border-radius: 14px; }
+  .bmw-editor-mobile-nav { box-shadow: 0 8px 24px rgb(0 0 0 / 24%); }
+}
