@@ -524,6 +524,7 @@ h1 {
 .bmw-editor-canvas [data-section-id]:hover { outline: 2px dashed #477bd1; outline-offset: -3px; }
 .bmw-editor-inspector .bmw-editor-help { color: #98a2b3; font-size: .75rem; line-height: 1.55; }
 .bmw-editor-field { display: grid; gap: 6px; margin: 13px 0; color: #d0d5dd; font-size: .74rem; }
+.bmw-editor-field-help { color: #98a2b3; font-size: .68rem; line-height: 1.45; }
 .bmw-editor-field input:not([type="checkbox"]),
 .bmw-editor-field textarea { width: 100%; min-width: 0; }
 .bmw-editor-field input[type="checkbox"] { justify-self: start; min-height: 20px; }
