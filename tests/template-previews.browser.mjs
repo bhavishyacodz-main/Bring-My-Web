@@ -1,15 +1,12 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "node:net";
 import { chromium } from "@playwright/test";
+import { loadEnvConfig } from "@next/env";
 import { assertLocalBrowserMutationSafety } from "./local-test-safety.mjs";
 import { trackChildProcessSpawnError } from "./child-process-startup.mjs";
-
-const require = createRequire(import.meta.url);
-const { loadEnvConfig } = require("@next/env");
 
 let appUrl = "";
 const packages = [
@@ -337,23 +334,349 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       assert.ok(imageEditorBindings.length >= (template.slug === "bio-studio" ? 2 : 3),
         template.slug + " primary image fields must remain present in the editor");
       for (const binding of imageEditorBindings) {
-        assert.ok(binding.itemId.length > 0 && binding.fieldPath.length > 0,
-          template.slug + " primary image fields must retain stable editor bindings");
+        assert.ok(binding.itemId && binding.fieldPath.includes(binding.itemId)
+          && binding.fieldPath.endsWith(".assetId"),
+        template.slug + " primary image placement must remain bound to its own editable asset field");
       }
-      const sectionList = page.locator(".bmw-editor-section-list");
-      await sectionList.waitFor();
-      const sectionNames = await sectionList.locator("li").allTextContents();
-      assert.ok(sectionNames.length >= 3, template.slug + " editor must expose guided section navigation");
-      const heroSection = sectionList.locator("li").filter({ hasText: /^Hero/ });
-      await heroSection.getByRole("button").first().click();
-      const heroCanvas = canvas.locator('[data-section-type="hero"]');
+      assert.equal(await page.getByRole("button", { name: "Preview only" }).count(), 1,
+        "Preview must be explicitly marked as non-persistent");
+      assert.equal(await page.getByRole("button", { name: "Save draft" }).count(), 0,
+        "Read-only catalogue preview must not expose draft persistence");
+      assert.match(await page.getByRole("status").textContent() ?? "", /Changes are local to this preview/);
+      const easyNav = page.getByRole("navigation", {
+        name: template.slug === "bio-studio" ? "Storefront editing areas" : "Website editing areas",
+      });
+      await easyNav.waitFor();
+      assert.equal(await page.getByRole("navigation", { name: "Editing mode" }).count(), 0,
+        "Easy Editor must not expose an editor-mode selector");
+      for (const retiredMode of ["Simple", "Advanced", "Professional"]) {
+        assert.equal(await page.getByRole("button", { name: new RegExp("^" + retiredMode) }).count(), 0,
+          "Easy Editor must not expose the retired " + retiredMode + " mode");
+      }
+      const editableText = page.locator('.bmw-editor-inspector .bmw-editor-field input[type="text"], .bmw-editor-inspector .bmw-editor-field textarea').first();
+      assert.ok(await editableText.count() > 0, template.slug + " Easy Editor did not expose schema-backed text fields");
+      const originalValue = await editableText.inputValue();
+      const changedValue = originalValue ? originalValue.slice(0, -1) + (originalValue.endsWith("X") ? "Y" : "X") : "Easy Editor";
+      await editableText.fill(changedValue);
+      assert.equal(await editableText.inputValue(), changedValue, "Easy Editor field edit was not applied");
+      await page.getByRole("button", { name: "Undo" }).click();
+      assert.equal(await editableText.inputValue(), originalValue, "Easy Editor Undo did not restore the prior field value");
+      assert.equal(await easyNav.locator("button.active").count(), 1,
+        template.slug + " Undo must leave exactly one guided editing area selected");
+      await page.getByRole("button", { name: "Redo" }).click();
+      assert.equal(await editableText.inputValue(), changedValue, "Easy Editor Redo did not restore the edited field value");
+      await page.getByRole("button", { name: "Undo" }).click();
+
+      await easyNav.getByRole("button", { name: template.slug === "bio-studio" ? /^Design/ : /^Website style/ }).click();
+      assert.ok(await page.locator(".bmw-easy-design-panel").count() > 0,
+        template.slug + " package-owned Easy design controls did not open");
+      if (template.slug === "bio-studio") {
+        await easyNav.getByRole("button", { name: /Products/ }).click();
+        assert.equal(await page.locator(".bmw-editor-inspector h2").textContent(), "Products",
+          "BioStudio product workflow must open its package-owned product section");
+        const servicesRow = page.locator(".bmw-editor-section-list li").filter({ hasText: /^Services/ });
+        await servicesRow.getByRole("button").first().click();
+        assert.equal(await easyNav.getByRole("button", { name: /^Services/ }).evaluate((button) => button.classList.contains("active")), true,
+          "Selecting a section from the sidebar must synchronize the highlighted guided editing area");
+        assert.equal(await page.locator(".bmw-editor-inspector h2").textContent(), "Services",
+          "Sidebar section selection must continue to open the selected section inspector");
+        assert.equal(await servicesRow.getByRole("button", { name: "Show" }).count(), 1,
+          "Hidden optional sections must expose a Show action");
+        await servicesRow.getByRole("button", { name: "Show" }).click();
+        assert.equal(await canvas.locator('[data-section-type="services"]').count(), 1,
+          "Showing an optional section must add it to the live preview");
+        await servicesRow.getByRole("button", { name: "Hide" }).click();
+        assert.equal(await canvas.locator('[data-section-type="services"]').count(), 0,
+          "Hiding an optional section must remove it from the live preview");
+      } else {
+        for (const [group, section] of [
+          ["Student confidence", "Trust bar"],
+          ["Courses & fees", "Services"],
+          ["Common questions", "Faq"],
+          ["Admission enquiries", "Enquiry form"],
+          ["Final call to action", "Final cta"],
+        ]) {
+          await easyNav.getByRole("button", { name: new RegExp(group) }).click();
+          assert.equal(await page.locator(".bmw-editor-inspector h2").textContent(), section,
+            "SkillBridge guided area " + group + " must select its package-owned section");
+        }
+      }
+      if (template.slug === "skillbridge-education") {
+        const portfolioSection = page.locator(".bmw-editor-section-list li").filter({ hasText: /^Portfolio/ });
+        await portfolioSection.getByRole("button", { name: "Show" }).click();
+        assert.equal(await canvas.locator('[data-section-type="portfolio"]').count(), 1,
+          "Showing the optional portfolio section must add it to the live preview");
+        await portfolioSection.getByRole("button", { name: "Hide" }).click();
+        assert.equal(await canvas.locator('[data-section-type="portfolio"]').count(), 0,
+          "Hiding the optional portfolio section must remove it from the live preview");
+        const addOptionalSection = page.getByLabel("Add optional section");
+        await addOptionalSection.selectOption({ label: "Universal Form" });
+        await portfolioSection.getByRole("button", { name: "Remove" }).click();
+        await addOptionalSection.selectOption({ label: "Universal Form" });
+        const numericField = page.getByLabel("Form Version", { exact: true });
+        assert.equal(await numericField.getAttribute("type"), "number",
+          "Schema integer fields must render as numeric inputs");
+        assert.equal(await numericField.getAttribute("min"), "1",
+          "Numeric section fields must expose the schema minimum");
+        assert.equal(await numericField.getAttribute("max"), "1",
+          "Numeric section fields must expose the schema maximum");
+        assert.equal(await numericField.getAttribute("step"), "1",
+          "Integer section fields must expose a step of one");
+        await numericField.fill("");
+        assert.equal(await numericField.inputValue(), "",
+          "Clearing a numeric field must preserve the empty draft while editing");
+        await numericField.blur();
+        assert.equal(await numericField.inputValue(), "1",
+          "An empty numeric draft must restore the previous persisted value on blur");
+        await numericField.fill("2");
+        await numericField.blur();
+        assert.equal(await numericField.inputValue(), "1",
+          "Out-of-range numeric drafts must not be committed");
+        await numericField.fill("1");
+        await numericField.blur();
+        assert.equal(await numericField.inputValue(), "1",
+          "A valid numeric draft must remain stable after blur");
+        const sectionIds = await page.locator(".bmw-editor-canvas [data-section-id]").evaluateAll((nodes) =>
+          nodes.map((node) => node.getAttribute("data-section-id")).filter(Boolean));
+        assert.equal(sectionIds.length, new Set(sectionIds).size,
+          "Adding a repeatable section after removing another section must not create duplicate section identities");
+        assert.equal(await page.locator(".bmw-editor-section-list li").filter({ hasText: "Universal Form" }).count(), 2,
+          "SkillBridge must allow multiple independently identified universal form sections");
+      }
+      // Collection editing must stay discoverable, keyboard-accessible and identity-safe.
+      const collection = page.locator(".bmw-editor-collection").first();
+      assert.equal(await collection.count(), 1,
+        template.slug + " primary editable collection must expose one clearly named Add item control");
+      const collectionItems = collection.locator("details.bmw-editor-collection-item");
+      const initialCollectionCount = await collectionItems.count();
+      assert.ok(initialCollectionCount >= (template.slug === "bio-studio" ? 2 : 3),
+        template.slug + " starter collection must contain its expected sample items");
+      const firstItemSummary = collectionItems.first().locator("summary");
+      await firstItemSummary.focus();
+      await firstItemSummary.press("Enter");
+      assert.equal(await collectionItems.first().evaluate((details) => details.open), true,
+        template.slug + " collection items must open with the keyboard");
+      const originalFirstItemTitle = (await firstItemSummary.textContent())?.trim() ?? "";
+      const imagePicker = collectionItems.first().getByRole("button", { name: /Choose image/ });
+      assert.equal(await imagePicker.count(), 1,
+        template.slug + " collection image field must expose the reusable media picker");
+      assert.equal(await collectionItems.first().getByLabel("Image alt text").count(), 1,
+        template.slug + " image picker must expose editable accessible alt text");
+      const imageAltText = collectionItems.first().getByLabel("Image alt text");
+      const originalImageAltText = await imageAltText.inputValue();
+      await imageAltText.fill("Accessible image description regression");
+      assert.equal(await imageAltText.inputValue(), "Accessible image description regression",
+        template.slug + " image alt text must update through the shared document editor");
+      await page.getByRole("button", { name: "Undo" }).click();
+      assert.equal(await imageAltText.inputValue(), originalImageAltText,
+        template.slug + " image alt text changes must participate in editor undo history");
+      const themeBeforeMediaDialog = await page.evaluate(() => document.documentElement.dataset.theme);
+      if (themeBeforeMediaDialog !== "light") {
+        await themeToggle.click();
+        await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
+      }
+      const imagePickerLabel = await imagePicker.getAttribute("aria-label");
+      const bodyOverflowBeforeMediaDialog = await page.evaluate(() => document.body.style.overflow);
+      await imagePicker.click();
+      const mediaDialog = page.getByRole("dialog", { name: /image/i });
+      await mediaDialog.waitFor();
+      await page.waitForFunction(() => document.body.style.overflow === "hidden");
+      assert.equal(await mediaDialog.getAttribute("aria-modal"), "true",
+        template.slug + " media picker must expose modal dialog semantics");
+      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Close media picker",
+        template.slug + " opening the media dialog must move focus to its close control");
+      assert.equal(await mediaDialog.evaluate((dialog) => getComputedStyle(dialog).backgroundColor), "rgb(255, 255, 255)",
+        "The media library dialog must use readable light surfaces when light mode is active");
+      const closeMediaButton = mediaDialog.getByRole("button", { name: "Close media picker" });
+      await closeMediaButton.focus();
+      await page.keyboard.press("Tab");
+      assert.equal(await mediaDialog.evaluate((dialog) => dialog.contains(document.activeElement)), true,
+        template.slug + " media dialog Tab navigation must remain inside the modal");
+      await page.keyboard.press("Shift+Tab");
+      assert.equal(await mediaDialog.evaluate((dialog) => dialog.contains(document.activeElement)), true,
+        template.slug + " media dialog reverse Tab navigation must remain inside the modal");
+      await page.keyboard.press("Escape");
+      assert.equal(await mediaDialog.count(), 0, template.slug + " Escape must close the media dialog");
+      assert.equal(await page.evaluate(() => document.body.style.overflow), bodyOverflowBeforeMediaDialog,
+        template.slug + " closing the media dialog must restore the previous body scroll state");
+      if (themeBeforeMediaDialog !== "light") {
+        await themeToggle.click();
+        await page.waitForFunction((original) => document.documentElement.dataset.theme === original, themeBeforeMediaDialog);
+      }
+      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), imagePickerLabel,
+        template.slug + " closing media dialog must return focus to its invoking control");
+      await imagePicker.click();
+      await mediaDialog.waitFor();
+      await page.waitForFunction(() => document.body.style.overflow === "hidden");
+      assert.match(await mediaDialog.innerText(), /not connected to a saved website/i,
+        template.slug + " preview-only editor must not expose a private site's media library");
+      for (const viewport of [{ width: 820, height: 900 }, { width: 390, height: 844 }]) {
+        await page.setViewportSize(viewport);
+        const bounds = await mediaDialog.boundingBox();
+        assert.ok(bounds && bounds.width <= viewport.width && bounds.height <= viewport.height,
+          template.slug + " media picker dialog must fit tablet and mobile viewports");
+      }
+      await page.setViewportSize({ width: 1365, height: 900 });
+      await mediaDialog.getByRole("button", { name: "Close media picker" }).click();
+      assert.equal(await page.evaluate(() => document.body.style.overflow), bodyOverflowBeforeMediaDialog,
+        template.slug + " closing the media dialog with its button must restore body scrolling");
+      await collection.getByRole("button", { name: "Add item to Items" }).click();
+      assert.equal(await collectionItems.count(), initialCollectionCount + 1,
+        template.slug + " collection Add item must append one item");
+      const addedItem = collectionItems.last();
+      await addedItem.locator("summary").click();
+      const addedTitle = addedItem.getByLabel("Title", { exact: true });
+      assert.equal(await addedTitle.count(), 1,
+        template.slug + " collection title must have a programmatic label");
+      assert.equal(await addedTitle.getAttribute("maxlength"), "120",
+        template.slug + " collection text controls must enforce the schema maximum length in the UI");
+      await addedTitle.fill("Editor regression item");
+      await addedItem.getByRole("button", { name: "Move Editor regression item up" }).click();
+      assert.match(await collectionItems.first().locator("summary").textContent() ?? "",
+        /Editor regression item/,
+        template.slug + " collection Move up must reorder the selected item");
+      await collection.getByRole("button", { name: "Remove Editor regression item" }).click();
+      assert.equal(await collectionItems.count(), initialCollectionCount,
+        template.slug + " collection Remove must delete only the selected item");
+      assert.equal((await collectionItems.first().locator("summary").textContent())?.trim(), originalFirstItemTitle,
+        template.slug + " collection Remove must preserve the original item after reorder");
+
+      const previewSize = page.locator(".bmw-editor-canvas-toolbar").getByRole("button", { name: "Mobile" });
+      await previewSize.click();
+      assert.ok((await canvas.getAttribute("class") ?? "").includes("bmw-editor-canvas--mobile"),
+        template.slug + " mobile preview size did not activate");
+
+      // Verify the actual workspace layout at desktop, tablet and phone widths.
+      const sidebar = page.locator(".bmw-editor-sidebar");
+      const inspector = page.locator(".bmw-editor-inspector");
+      const canvasArea = page.locator(".bmw-editor-canvas-area");
+      await page.setViewportSize({ width: 1365, height: 900 });
+      assert.equal(await page.getByRole("navigation", { name: "Editor workspace" }).isVisible(), false,
+        template.slug + " desktop must retain the three-panel workspace without mobile tabs");
+      assert.equal(await sidebar.isVisible(), true);
+      assert.equal(await inspector.isVisible(), true);
+      assert.equal(await canvasArea.isVisible(), true);
+
+      await page.setViewportSize({ width: 768, height: 1024 });
+      assert.equal(await page.getByRole("navigation", { name: "Editor workspace" }).isVisible(), false,
+        template.slug + " tablet must use the tablet workspace rather than phone navigation");
+      assert.equal(await sidebar.isVisible(), true);
+      assert.equal(await inspector.isVisible(), true);
+      assert.equal(await canvasArea.isVisible(), true);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+        template.slug + " tablet editor shell must not overflow horizontally");
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      const mobileNav = page.getByRole("navigation", { name: "Editor workspace" });
+      assert.equal(await mobileNav.isVisible(), true,
+        template.slug + " phone must expose the focused Edit/Preview navigation");
+      const editTabBounds = await mobileNav.getByRole("button", { name: "Edit" }).boundingBox();
+      assert.ok(editTabBounds && editTabBounds.height >= 44,
+        template.slug + " mobile editor tabs must meet the minimum touch-target height");
+      await mobileNav.getByRole("button", { name: "Edit" }).click();
+      assert.equal(await sidebar.isVisible(), true, template.slug + " phone Edit view must show section navigation");
+      assert.equal(await inspector.isVisible(), true, template.slug + " phone Edit view must show content controls");
+      assert.equal(await canvasArea.isVisible(), false, template.slug + " phone Edit view must hide the preview canvas");
+      await collectionItems.first().evaluate((details) => { details.open = true; });
+      const mobileCollectionAction = collectionItems.first().getByRole("button", { name: /Move .+ up/ });
+      const mobileCollectionActionBounds = await mobileCollectionAction.boundingBox();
+      assert.ok(mobileCollectionActionBounds && mobileCollectionActionBounds.height >= 44,
+        template.slug + " mobile collection actions must meet the minimum touch-target height");
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+        template.slug + " phone Edit view must not overflow horizontally");
+      await mobileNav.getByRole("button", { name: "Preview" }).click();
+      const mobileHeroFlow = await canvas.locator(template.root).evaluate((root) => {
+        const bio = root.matches(".bio-studio");
+        const copy = root.querySelector(bio ? ".bio-hero-copy" : ".dimw-hero-copy");
+        const image = root.querySelector(bio ? '[data-section-type="hero"] .bio-photo' : ".dimw-hero-art");
+        const actions = bio ? root.querySelector(".bio-hero-actions") : null;
+        return {
+          copyTop: copy?.getBoundingClientRect().top ?? -1,
+          imageTop: image?.getBoundingClientRect().top ?? -1,
+          actionsTop: actions?.getBoundingClientRect().top ?? -1,
+        };
+      });
+      assert.ok(mobileHeroFlow.copyTop >= 0 && mobileHeroFlow.imageTop > mobileHeroFlow.copyTop,
+        template.slug + " mobile hero must stack copy before its image");
+      if (template.slug === "bio-studio") {
+        assert.ok(mobileHeroFlow.actionsTop > mobileHeroFlow.imageTop,
+          "BioStudio mobile hero actions must follow the image without overlapping it");
+      }
+      const mobileComposition = await canvas.locator(template.root).evaluate((root) => {
+        const grid = root.querySelector(root.matches(".bio-studio") ? "[data-section-type=products] .bio-grid" : "[data-section-type=services] .dimw-card-grid");
+        const style = grid ? getComputedStyle(grid) : null;
+        return {
+          width: root.clientWidth,
+          scrollWidth: root.scrollWidth,
+          columns: style ? style.gridTemplateColumns.split(" ").length : 0,
+        };
+      });
+      assert.ok(mobileComposition.width > 0 && mobileComposition.scrollWidth <= mobileComposition.width,
+        template.slug + " starter composition must not overflow its mobile preview");
+      assert.ok(mobileComposition.columns >= 1 && mobileComposition.columns <= 2,
+        template.slug + " mobile content grid must collapse to a readable one- or two-column layout");
+      assert.equal(await sidebar.isVisible(), false, template.slug + " phone Preview view must hide section navigation");
+      assert.equal(await inspector.isVisible(), false, template.slug + " phone Preview view must hide content controls");
+      assert.equal(await canvasArea.isVisible(), true, template.slug + " phone Preview view must show the canvas");
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+        template.slug + " phone Preview view must not overflow horizontally");
+
+      // Selecting starter content from the narrow canvas must still update the guided editor.
+      const primaryContentHeading = canvas.locator(template.root).locator(
+        template.slug === "bio-studio"
+          ? '[data-section-type="products"] .bio-card h3'
+          : '[data-section-type="services"] .dimw-service-card h3',
+      ).first();
+      const selectedContentSection = await primaryContentHeading.evaluate((node) =>
+        node.closest("[data-section-id]")?.getAttribute("data-section-id") ?? "",
+      );
+      assert.ok(selectedContentSection, template.slug + " primary content must belong to a selectable section");
+      await primaryContentHeading.click();
+      assert.equal(await canvas.getAttribute("data-selected-section"), selectedContentSection,
+        template.slug + " mobile canvas click must select its containing section");
+      await mobileNav.getByRole("button", { name: "Edit" }).click();
+      assert.equal(await page.locator(".bmw-editor-inspector h2").textContent(),
+        template.slug === "bio-studio" ? "Products" : "Services",
+        template.slug + " mobile canvas selection must open the matching guided editor panel");
+      await mobileNav.getByRole("button", { name: "Preview" }).click();
+
+      if (template.slug === "skillbridge-education") {
+        const menuToggle = canvas.locator(template.root).getByRole("button", { name: "Open menu" });
+        assert.ok(await menuToggle.isVisible(), "SkillBridge mobile header must expose its menu toggle");
+        const menuToggleSize = await menuToggle.boundingBox();
+        assert.ok(menuToggleSize && menuToggleSize.width >= 44 && menuToggleSize.height >= 44,
+          "SkillBridge mobile menu toggle must remain a usable touch target");
+        await menuToggle.click();
+        const mobileSiteNav = canvas.locator(template.root).getByRole("navigation", { name: "Mobile navigation" });
+        assert.equal(await mobileSiteNav.isVisible(), true,
+          "SkillBridge mobile menu toggle must reveal the navigation links");
+        assert.ok(await mobileSiteNav.getByRole("link").count() >= 3,
+          "SkillBridge mobile navigation must retain its configured links");
+        await mobileSiteNav.getByRole("link").first().click();
+        assert.equal(await mobileSiteNav.isVisible(), false,
+          "Choosing a SkillBridge mobile navigation link must close the menu");
+        assert.equal(await canvas.locator(template.root).getByRole("button", { name: "Open menu" }).getAttribute("aria-expanded"), "false",
+          "SkillBridge mobile menu must report its collapsed state after navigation");
+      }
+
+      await page.setViewportSize({ width: 1365, height: 900 });
+      const heroRow = page.locator(".bmw-editor-section-list li").filter({ hasText: /^Hero/ }).first();
+      await heroRow.getByRole("button").first().click();
+      const sectionLibrary = page.getByRole("region", { name: "Ready-made section designs" });
+      assert.equal(await sectionLibrary.count(), 1,
+        template.slug + " hero editor must expose its ready-made section designs");
+      const heroCanvas = page.locator('.bmw-editor-canvas [data-section-type="hero"]');
       const originalHeroLayout = await heroCanvas.getAttribute("data-layout-variant");
-      const sectionLibrary = page.locator(".bmw-editor-section-library");
-      await sectionLibrary.waitFor();
-      const alternateHeroLayout = await sectionLibrary.locator("button").first().getAttribute("data-layout-variant");
-      assert.ok(alternateHeroLayout && alternateHeroLayout !== originalHeroLayout,
-        template.slug + " section library must offer a distinct hero layout");
-      await sectionLibrary.locator("button").first().click();
+      const heroLayout = sectionLibrary.getByLabel("Hero layout");
+      const alternateHeroLayout = await heroLayout.locator("option").evaluateAll((options, current) =>
+        options.find((option) => option.value && option.value !== current)?.value ?? "",
+        originalHeroLayout,
+      );
+      assert.ok(alternateHeroLayout, template.slug + " hero must offer an alternate ready-made layout");
+      await heroLayout.selectOption(alternateHeroLayout);
+      await sectionLibrary.getByRole("button", { name: "Preview design" }).click();
+      assert.equal(await page.locator(".bmw-editor-section-preview").count(), 1,
+        template.slug + " ready-made layout preview must render before applying");
       assert.equal(await heroCanvas.getAttribute("data-layout-variant"), originalHeroLayout,
         template.slug + " previewing a ready-made layout must not mutate the document");
       await sectionLibrary.getByRole("button", { name: "Apply design" }).click();
@@ -401,7 +724,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     const publishedPreviewAfterFixture = await page.goto(appUrl + "/dev/template-previews/bio-studio", { waitUntil: "networkidle" });
     assert.equal(publishedPreviewAfterFixture?.status(), 200, "Published template preview must remain available after the isolated fixture");
     assert.equal(await page.getByLabel("Priority", { exact: true }).count(), 0,
-      "Test-only numeric collection schema must not leak into the registered published template package");
+      "Test-only numeric collection schema must not leak into the registered published template");
     console.log("PASS: numeric collection fixture does not mutate or leak into the published template package");
     const mediaFixture = await page.goto(appUrl + "/dev/template-previews/bio-studio?fixture=media-clear", { waitUntil: "networkidle" });
     assert.equal(mediaFixture?.status(), 200, "Isolated media-clear fixture must be available in development");
@@ -455,7 +778,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     assert.equal(await page.locator("#confirmPassword").count(), 1, "Signup must retain password confirmation");
     assert.equal(await page.locator("#password").getAttribute("minlength"), "12", "Signup password minimum must remain 12 characters");
     assert.equal(await page.locator("#confirmPassword").getAttribute("minlength"), "12", "Signup confirmation minimum must remain 12 characters");
-    assert.equal(await page.locator(".customer-template-card").count(), 2,
+     assert.equal(await page.locator(".customer-template-card").count(), 2,
       "Both approved launch templates must be selectable in the customer catalogue");
     for (const template of packages) {
       assert.equal(await page.locator('a[href="/templates/' + template.slug + '"]').count(), 1,
