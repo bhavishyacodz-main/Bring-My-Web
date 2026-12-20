@@ -167,10 +167,17 @@ export async function runTemplatePreviewBrowserTests() {
           courseLayout: courses?.getAttribute("data-layout-variant") ?? "",
           navLinks: header?.querySelectorAll("nav a").length ?? 0,
           imageSlots: root.querySelectorAll('img, [role="img"]').length,
+          imageLedItems: root.querySelectorAll(
+            root.matches(".bio-studio")
+              ? '[data-section-type="products"] .bio-card .bio-photo img, [data-section-type="products"] .bio-card .bio-photo[role="img"]'
+              : '[data-section-type="services"] .dimw-service-card .dimw-card-image img, [data-section-type="services"] .dimw-service-card .dimw-card-image [role="img"]',
+          ).length,
         };
       });
       assert.ok(starterComposition.imageSlots >= 3,
         template.slug + " must provide multiple intentional image placements");
+      assert.ok(starterComposition.imageLedItems >= (template.slug === "bio-studio" ? 2 : 3),
+        template.slug + " must render images in its primary product/course cards");
       if (template.slug === "bio-studio") {
         assert.equal(starterComposition.heroLayout, "split",
           "BioStudio default hero must reserve a clear image-and-copy composition");
