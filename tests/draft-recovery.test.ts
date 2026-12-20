@@ -145,4 +145,33 @@ describe("browser reload recovery lifecycle", () => {
     expect(invalid.status).toBe("invalid");
     expect(storage.getItem(getDraftRecoveryKey("site-invalid"))).toBeNull();
   });
+  it("keeps recovery snapshots isolated between tabs editing the same site", () => {
+    const firstTabStorage = createMemoryStorage();
+    const secondTabStorage = createMemoryStorage();
+    const firstTabDocument = structuredClone(document);
+    firstTabDocument.site.title = "First tab unsaved edit";
+    const secondTabDocument = structuredClone(document);
+    secondTabDocument.site.title = "Second tab unsaved edit";
+
+    writeDraftRecovery(firstTabStorage, createDraftRecoveryRecord({
+      siteId: "site-multitab", templateId: template.manifest.id, baseRevision: 11, document: firstTabDocument,
+    }));
+    writeDraftRecovery(secondTabStorage, createDraftRecoveryRecord({
+      siteId: "site-multitab", templateId: template.manifest.id, baseRevision: 11, document: secondTabDocument,
+    }));
+
+    const firstTabRecovery = readDraftRecovery(firstTabStorage, {
+      siteId: "site-multitab", templateId: template.manifest.id, currentRevision: 11,
+    }, (candidate) => validateTemplateDocument(candidate, template).valid);
+    const secondTabRecovery = readDraftRecovery(secondTabStorage, {
+      siteId: "site-multitab", templateId: template.manifest.id, currentRevision: 11,
+    }, (candidate) => validateTemplateDocument(candidate, template).valid);
+
+    expect(firstTabRecovery.status).toBe("current");
+    expect(secondTabRecovery.status).toBe("current");
+    if (firstTabRecovery.status !== "current" || secondTabRecovery.status !== "current") throw new Error("Expected independent current tab snapshots");
+    expect(firstTabRecovery.record.document.site.title).toBe("First tab unsaved edit");
+    expect(secondTabRecovery.record.document.site.title).toBe("Second tab unsaved edit");
+  });
+
 });
