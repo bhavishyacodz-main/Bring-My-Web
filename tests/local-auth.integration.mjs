@@ -169,21 +169,26 @@ async function main() {
   assert.match(await emptyDashboard.text(), /No websites yet/, "Empty workspace state was not rendered");
 
   const syntheticSlug = `synthetic-${randomUUID().slice(0, 8)}`;
-  const createdSite = await verifiedClient
-    .from("sites")
-    .insert({
-      user_id: currentUser.data.user.id,
-      name: "Synthetic integration website",
-      slug: syntheticSlug,
-      template_id: "tpl_biostudio_v1",
-      template_version: "1.0.0",
-      content_schema_version: 1,
-      draft_content: bioStudioDocument,
-    })
-    .select("id")
-    .single();
-  assert.ifError(createdSite.error);
-  assert.ok(createdSite.data?.id, "Authenticated owner could not create a synthetic site row");
+  const registeredTemplate = await admin.from("site_template_registry").upsert({
+    template_id: "tpl_biostudio_v1",
+    template_version: "1.0.0",
+    content_schema_version: 1,
+    publication_status: "published",
+    default_document: bioStudioDocument,
+  }).select("template_id").single();
+  assert.ifError(registeredTemplate.error);
+
+  const createdSiteRpc = await verifiedClient.rpc("create_site_draft", {
+    p_name: "Synthetic integration website",
+    p_slug: syntheticSlug,
+    p_template_id: "tpl_biostudio_v1",
+  });
+  assert.ifError(createdSiteRpc.error);
+  const createdSite = {
+    data: Array.isArray(createdSiteRpc.data) ? createdSiteRpc.data[0] : null,
+    error: createdSiteRpc.error,
+  };
+  assert.ok(createdSite.data?.id, "Authenticated owner could not create a site through the approved-template RPC");
 
   const foreignUser = await admin.auth.admin.createUser({
     email: `foreign-${randomUUID()}@example.test`,
