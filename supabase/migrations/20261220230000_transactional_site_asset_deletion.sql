@@ -29,12 +29,12 @@ CREATE POLICY site_media_select_own ON storage.objects FOR SELECT TO authenticat
   )
 );
 DROP POLICY IF EXISTS site_media_delete_own ON storage.objects;
-DROP POLICY IF EXISTS site_media_delete_restrict_authenticated ON storage.objects;
+DROP POLICY IF EXISTS site_media_delete_restrict_clients ON storage.objects;
 -- Storage owns storage.objects and manages its table grants. Use a restrictive
 -- RLS policy instead: it blocks authenticated DELETE even if another
 -- permissive policy is added later. The server-only service_role API bypasses it.
-CREATE POLICY site_media_delete_restrict_authenticated ON storage.objects
-  AS RESTRICTIVE FOR DELETE TO authenticated
+CREATE POLICY site_media_delete_restrict_clients ON storage.objects
+  AS RESTRICTIVE FOR DELETE TO anon, authenticated
   USING (false);
 
 CREATE OR REPLACE FUNCTION public.prepare_site_asset_deletion(
