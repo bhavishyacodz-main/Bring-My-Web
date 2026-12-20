@@ -28,13 +28,14 @@ function configureDatabase(options: {
       query[method] = vi.fn().mockReturnValue(query);
     }
     query.maybeSingle = vi.fn().mockResolvedValue(result);
-    query.then = vi.fn();
     return query;
   };
 
   const siteQuery = makeQuery({ data: options.site ?? { published_version: null }, error: options.siteError ?? null });
   const publicationQuery = makeQuery({ data: [], error: options.publicationError ?? null });
   const assetQuery = makeQuery({ data: options.assets ?? [{ id: assetId }], error: options.assetError ?? null });
+  publicationQuery.limit.mockResolvedValue({ data: [], error: options.publicationError ?? null });
+  assetQuery.in.mockResolvedValue({ data: options.assets ?? [{ id: assetId }], error: options.assetError ?? null });
   const from = vi.fn((table: string) => {
     if (table === "sites") return siteQuery;
     if (table === "site_publications") return publicationQuery;
