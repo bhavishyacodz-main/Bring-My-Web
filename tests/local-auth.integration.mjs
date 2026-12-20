@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { runTemplatePreviewBrowserTests } from "./template-previews.browser.mjs";
+import { runLocalMediaIntegration } from "./local-media.integration.mjs";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -337,6 +338,12 @@ async function main() {
   assert.ifError(concurrentWinner.error);
   assert.equal(Number(concurrentWinner.data.revision), 2);
   assert.ok(["Concurrent writer A", "Concurrent writer B"].includes(concurrentWinner.data.draft_content.site.title));
+
+  await runLocalMediaIntegration({
+    appUrl, supabaseUrl, publishableKey, serviceRoleKey, cookie: cookieHeader(),
+    verifiedClient, admin, siteId: createdSite.data.id,
+    foreignSiteId: foreignSite.data.id, foreignUserId: foreignUser.data.user.id,
+  });
 
   const dashboard = await fetch(`${appUrl}/dashboard`, {
     headers: { cookie: cookieHeader() },
