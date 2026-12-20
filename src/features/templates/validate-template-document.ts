@@ -195,6 +195,21 @@ export function validateTemplateDocument(document: unknown, template: TemplatePa
     }] };
   }
   if (!isRecord(document)) return { valid: false, issues: [{ path: "$", message: "Document must be an object" }] };
+
+  // Validate registration policy independently of customer document shape so
+  // malformed package contracts cannot hide behind a malformed document.
+  const registrationSchema = template.schema.registration;
+  if (!isRecord(registrationSchema)) {
+    issues.push({ path: "$.schema.registration", message: "Registration schema must be an object" });
+  }
+  const configuredMaxFields = isRecord(registrationSchema) ? registrationSchema.maxFields : undefined;
+  const maxFields = configuredMaxFields === undefined ? 8 : configuredMaxFields;
+  const maxFieldsValid = typeof maxFields === "number" &&
+    Number.isSafeInteger(maxFields) && maxFields >= 0 && maxFields <= SCHEMA_INTEGER_MAX;
+  if (!maxFieldsValid) {
+    issues.push({ path: "$.schema.registration.maxFields", message: "Registration maxFields must be a non-negative 32-bit integer" });
+  }
+
   const checkKeys = (value: Record<string, unknown>, allowed: readonly string[], path: string) => {
     for (const key of Object.keys(value)) {
       if (!allowed.includes(key)) issues.push({ path: `${path}.${key}`, message: "Unknown field" });
@@ -219,15 +234,7 @@ export function validateTemplateDocument(document: unknown, template: TemplatePa
     issues.push({ path: "$.registration.fields", message: "Registration fields must be an array" });
   } else {
     checkKeys(document.registration, ["fields"], "$.registration");
-    const registrationSchema = template.schema.registration;
-    if (!isRecord(registrationSchema)) {
-      issues.push({ path: "$.schema.registration", message: "Registration schema must be an object" });
-    }
-    const configuredMaxFields = isRecord(registrationSchema) ? registrationSchema.maxFields : undefined;
-    const maxFields = configuredMaxFields === undefined ? 8 : configuredMaxFields;
-    if (typeof maxFields !== "number" || !Number.isSafeInteger(maxFields) || maxFields < 0 || maxFields > SCHEMA_INTEGER_MAX) {
-      issues.push({ path: "$.schema.registration.maxFields", message: "Registration maxFields must be a non-negative 32-bit integer" });
-    } else if (document.registration.fields.length > maxFields) {
+    if (maxFieldsValid && document.registration.fields.length > maxFields) {
       issues.push({ path: "$.registration.fields", message: `At most ${maxFields} registration fields are allowed` });
     }
   }
