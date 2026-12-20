@@ -476,9 +476,15 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
         await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
       }
       const imagePickerLabel = await imagePicker.getAttribute("aria-label");
+      const bodyOverflowBeforeMediaDialog = await page.evaluate(() => document.body.style.overflow);
       await imagePicker.click();
       const mediaDialog = page.getByRole("dialog", { name: /image/i });
       await mediaDialog.waitFor();
+      await page.waitForFunction(() => document.body.style.overflow === "hidden");
+      assert.equal(await mediaDialog.getAttribute("aria-modal"), "true",
+        template.slug + " media picker must expose modal dialog semantics");
+      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Close media picker",
+        template.slug + " opening the media dialog must move focus to its close control");
       assert.equal(await mediaDialog.evaluate((dialog) => getComputedStyle(dialog).backgroundColor), "rgb(255, 255, 255)",
         "The media library dialog must use readable light surfaces when light mode is active");
       const closeMediaButton = mediaDialog.getByRole("button", { name: "Close media picker" });
@@ -491,6 +497,8 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
         template.slug + " media dialog reverse Tab navigation must remain inside the modal");
       await page.keyboard.press("Escape");
       assert.equal(await mediaDialog.count(), 0, template.slug + " Escape must close the media dialog");
+      assert.equal(await page.evaluate(() => document.body.style.overflow), bodyOverflowBeforeMediaDialog,
+        template.slug + " closing the media dialog must restore the previous body scroll state");
       if (themeBeforeMediaDialog !== "light") {
         await themeToggle.click();
         await page.waitForFunction((original) => document.documentElement.dataset.theme === original, themeBeforeMediaDialog);
@@ -499,6 +507,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
         template.slug + " closing media dialog must return focus to its invoking control");
       await imagePicker.click();
       await mediaDialog.waitFor();
+      await page.waitForFunction(() => document.body.style.overflow === "hidden");
       assert.match(await mediaDialog.innerText(), /not connected to a saved website/i,
         template.slug + " preview-only editor must not expose a private site's media library");
       for (const viewport of [{ width: 820, height: 900 }, { width: 390, height: 844 }]) {
@@ -509,6 +518,8 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       }
       await page.setViewportSize({ width: 1365, height: 900 });
       await mediaDialog.getByRole("button", { name: "Close media picker" }).click();
+      assert.equal(await page.evaluate(() => document.body.style.overflow), bodyOverflowBeforeMediaDialog,
+        template.slug + " closing the media dialog with its button must restore body scrolling");
       await collection.getByRole("button", { name: "Add item to Items" }).click();
       assert.equal(await collectionItems.count(), initialCollectionCount + 1,
         template.slug + " collection Add item must append one item");

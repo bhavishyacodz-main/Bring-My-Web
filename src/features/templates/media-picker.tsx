@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createLatestRequestGuard } from "./latest-request-guard";
 
 type MediaAsset = {
@@ -29,6 +29,15 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
   const dialogRef = useRef<HTMLElement>(null);
   const assetRequests = useRef(createLatestRequestGuard()).current;
   const uploadRequests = useRef(createLatestRequestGuard()).current;
+
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open]);
 
   const closePicker = () => {
     assetRequests.invalidate();
