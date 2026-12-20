@@ -3,18 +3,11 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { getTemplatePackage } from "@/features/templates/template-registry";
 import { validateTemplateDocument } from "@/features/templates/validate-template-document";
+import { makeSiteSlug } from "./site-slug";
 
 export type CreateSiteDraftResult =
   | { ok: true; siteId: string; name: string; slug: string }
   | { ok: false; reason: "unavailable" | "invalid"; message: string };
-
-function makeSlug(name: string): string {
-  const base = name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")
-    .slice(0, 48).replace(/-+$/g, "") || "website";
-  const suffix = crypto.randomUUID().replace(/-/g, "").slice(0, 8);
-  return base + "-" + suffix;
-}
 
 export async function createSiteDraft(input: {
   templateId: string;
@@ -37,7 +30,7 @@ export async function createSiteDraft(input: {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_site_draft", {
     p_name: name,
-    p_slug: makeSlug(name),
+    p_slug: makeSiteSlug(name),
     p_template_id: template.manifest.id,
   });
 
