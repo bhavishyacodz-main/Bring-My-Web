@@ -166,6 +166,21 @@ BEGIN
     RETURN false;
   END IF;
 
+  -- Validate numeric schema keywords independently of the instance type.
+  -- A malformed schema is invalid even when the current value is not numeric.
+  IF p_schema ? 'minimum' THEN
+    IF pg_catalog.jsonb_typeof(p_schema->'minimum') <> 'number'
+       OR NOT public.jsonb_numbers_are_js_finite(p_schema->'minimum') THEN
+      RETURN false;
+    END IF;
+  END IF;
+  IF p_schema ? 'maximum' THEN
+    IF pg_catalog.jsonb_typeof(p_schema->'maximum') <> 'number'
+       OR NOT public.jsonb_numbers_are_js_finite(p_schema->'maximum') THEN
+      RETURN false;
+    END IF;
+  END IF;
+
   v_type := p_schema->>'type';
   IF v_type IS NOT NULL THEN
     CASE v_type
@@ -214,21 +229,6 @@ BEGIN
     IF p_schema ? 'minLength' AND v_length < (p_schema->>'minLength')::integer THEN RETURN false; END IF;
     IF p_schema ? 'maxLength' AND v_length > (p_schema->>'maxLength')::integer THEN RETURN false; END IF;
   ELSIF pg_catalog.jsonb_typeof(p_value) = 'number' THEN
-    -- Schema bounds are untrusted registry data. Require actual finite JSON
-    -- numbers before casting; malformed, null, and binary64-overflowing bounds
-    -- invalidate the schema match instead of raising or failing open.
-    IF p_schema ? 'minimum' THEN
-      IF pg_catalog.jsonb_typeof(p_schema->'minimum') <> 'number'
-         OR NOT public.jsonb_numbers_are_js_finite(p_schema->'minimum') THEN
-        RETURN false;
-      END IF;
-    END IF;
-    IF p_schema ? 'maximum' THEN
-      IF pg_catalog.jsonb_typeof(p_schema->'maximum') <> 'number'
-         OR NOT public.jsonb_numbers_are_js_finite(p_schema->'maximum') THEN
-        RETURN false;
-      END IF;
-    END IF;
     v_number := (p_value #>> '{}')::double precision;
     IF p_schema ? 'minimum' AND v_number < (p_schema->>'minimum')::double precision THEN RETURN false; END IF;
     IF p_schema ? 'maximum' AND v_number > (p_schema->>'maximum')::double precision THEN RETURN false; END IF;
