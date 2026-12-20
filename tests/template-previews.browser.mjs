@@ -133,13 +133,21 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
         recovery.remove(); stale.remove(); library.remove();
         return values;
       });
-      assert.ok(editorSurfaceTheme && editorSurfaceTheme[0].background !== "rgb(239, 246, 255)",
-        "Draft recovery banner must not retain its previous light-blue surface");
-      assert.ok(editorSurfaceTheme && editorSurfaceTheme[1].background !== "rgb(255, 250, 235)",
-        "Stale recovery banner must use a dark warning surface");
-      assert.ok(editorSurfaceTheme && editorSurfaceTheme[2].backgroundImage !== "none",
-        "Ready-made section tools must use the layered dark editor surface");
       await page.waitForFunction(() => ["light", "dark"].includes(document.documentElement.dataset.theme ?? ""));
+      const editorThemeMode = await page.evaluate(() => document.documentElement.dataset.theme);
+      if (editorThemeMode === "dark") {
+        assert.ok(editorSurfaceTheme && editorSurfaceTheme[0].background !== "rgb(239, 246, 255)",
+          "Dark draft recovery banner must not retain the previous light-blue surface");
+        assert.ok(editorSurfaceTheme && editorSurfaceTheme[1].background !== "rgb(255, 250, 235)",
+          "Dark stale recovery banner must use a dark warning surface");
+      } else {
+        assert.equal(editorSurfaceTheme?.[0].background, "rgb(239, 246, 255)",
+          "Light draft recovery banner must use its accessible pale-blue surface");
+        assert.equal(editorSurfaceTheme?.[1].background, "rgb(255, 250, 235)",
+          "Light stale recovery banner must use its accessible pale-warning surface");
+      }
+      assert.ok(editorSurfaceTheme && editorSurfaceTheme[2].backgroundImage !== "none",
+        "Ready-made section tools must use the layered editor surface");
       const theme = await page.evaluate(() => {
         const root = getComputedStyle(document.documentElement);
         const editor = document.querySelector(".bmw-editor");
