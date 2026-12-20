@@ -177,6 +177,27 @@ try {
     }
     checks += 1;
 
+    // Stale revisions must not overwrite a newer saved document.
+    const staleSave = await saveDirect(siteId, template.document, 0);
+    if (staleSave.rows.length !== 0 || await revisionOf(siteId) !== 1) {
+      throw new Error("Stale revision was not rejected for " + template.id);
+    }
+    checks += 1;
+
+    // The RPC must not update another customer's site, even when called directly.
+    const foreignSiteId = template.id === "tpl_biostudio_v1"
+      ? "66666666-6666-4666-8666-666666666661"
+      : "66666666-6666-4666-8666-666666666662";
+    await database.query(
+      "INSERT INTO public.sites (id, user_id, template_id, template_version, content_schema_version, draft_content, revision) VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::jsonb, 0)",
+      [foreignSiteId, "99999999-9999-4999-8999-999999999999", template.id, template.version, template.schemaVersion, JSON.stringify(template.document)]
+    );
+    const foreignSave = await saveDirect(foreignSiteId, template.document);
+    if (foreignSave.rows.length !== 0 || await revisionOf(foreignSiteId) !== 0) {
+      throw new Error("Direct RPC modified another customer's site for " + template.id);
+    }
+    checks += 1;
+
     const invalidCases = [];
     const extraRoot = clone(template.document);
     extraRoot.untrusted = true;
@@ -279,6 +300,21 @@ try {
     await expectRejected(template.id + ": missing exact schema version", () => saveDirect(mismatchId, template.document));
     if (await revisionOf(mismatchId) !== 0) throw new Error("Missing-schema save changed revision");
   }
+
+  // SQL enum behavior must mirror TypeScript Object.is: scalar JSON values
+  // compare by value, while separately parsed object/array values never match.
+  const enumParity = await database.query(`
+    SELECT
+      public.jsonb_matches_template_schema('"allowed"'::jsonb, '{"enum":["allowed"]}'::jsonb) AS scalar_match,
+      public.jsonb_matches_template_schema('{"key":"value"}'::jsonb, '{"enum":[{"key":"value"}]}'::jsonb) AS object_match,
+      public.jsonb_matches_template_schema('[1,2]'::jsonb, '{"enum":[[1,2]]}'::jsonb) AS array_match
+  `);
+  if (enumParity.rows[0].scalar_match !== true ||
+      enumParity.rows[0].object_match !== false ||
+      enumParity.rows[0].array_match !== false) {
+    throw new Error("SQL enum behavior diverges from TypeScript Object.is semantics");
+  }
+  checks += 3;
 
   await expectRejected("immutable schema update", () =>
     database.exec("UPDATE public.site_template_schema_registry SET validation_schema = '{}'::jsonb WHERE template_id = 'tpl_biostudio_v1'")
