@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getTemplatePackage, validateDocumentForTemplate } from "../src/features/templates/template-registry";
-import { BIO_BUTTONS, SKILL_STYLES, applyBioDesign, applyBioStyle, applySkillPalette, applySkillStyle, currentSkillStyle, resolveBioDesign } from "../src/features/templates/design-presets";
+import { BIO_BUTTONS, SKILL_STYLES, applyBioDesign, applyBioStyle, applySkillPalette, applySkillStyle, currentSkillStyle, resolveBioDesign, skillPalette } from "../src/features/templates/design-presets";
 import type { SiteDocument } from "../src/features/templates/template-types";
 import { getSkillFormFields, skillFormPayload } from "../src/features/templates/packages/skillbridge-education/v1/flow-form.js";
 
@@ -45,6 +45,15 @@ describe("migrated template design presets", () => {
     expect(skillHero.props.layoutVariant).toBe("split-screen");
     expect(courses.props.layoutVariant).toBe("image-led-grid");
     expect(currentSkillStyle(skill!.defaultDocument)).toBe("academy");
+    expect(skillPalette(skill!.defaultDocument)).toBe("academy");
+    const noActiveStyledSections = {
+      ...skill!.defaultDocument,
+      sections: skill!.defaultDocument.sections.map((section: SiteDocument["sections"][number]) =>
+        ({ ...section, enabled: false }),
+      ),
+    };
+    expect(currentSkillStyle(noActiveStyledSections)).toBe("");
+
     const disabledLayoutMismatch = {
       ...skill!.defaultDocument,
       sections: skill!.defaultDocument.sections.map((section: SiteDocument["sections"][number]) =>
