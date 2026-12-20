@@ -173,6 +173,30 @@ BEGIN
     RAISE EXCEPTION 'A stale draft revision must not be saved';
   END IF;
 
+
+  SELECT count(*) INTO v_count
+  FROM public.save_site_draft(
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    1,
+    '{"businessName":"Wrong schema version"}'::jsonb,
+    2
+  );
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'Draft RPC must reject a changed document schema version';
+  END IF;
+
+  BEGIN
+    PERFORM * FROM public.save_site_draft(
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      1,
+      pg_catalog.jsonb_build_object('payload', pg_catalog.repeat('x', 1000001)),
+      1
+    );
+    RAISE EXCEPTION 'Draft RPC unexpectedly accepted a document larger than 1 MB';
+  EXCEPTION WHEN invalid_parameter_value THEN
+    NULL;
+  END;
+
   BEGIN
     INSERT INTO public.sites (user_id, name, slug, template_id, template_version, draft_content)
     VALUES ('10000000-0000-4000-8000-000000000001', 'Direct insert', 'direct-insert', 'starter', '1.0.0', '{}'::jsonb);
