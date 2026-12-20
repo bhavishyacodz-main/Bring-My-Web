@@ -49,8 +49,8 @@ describe("Easy Editor workspace", () => {
     expect(html).toContain('aria-label="Website details"');
     expect(html).toContain('id="bmw-site-title"');
     expect(html).toContain('id="bmw-site-description"');
-    expect(html).toContain('maxlength="120"');
-    expect(html).toContain('maxlength="320"');
+    expect(html).toMatch(/maxlength="120"/i);
+    expect(html).toMatch(/maxlength="320"/i);
     expect(html).toContain(template.defaultDocument.site.title);
     expect(html).toContain(template.defaultDocument.site.description);
   });
