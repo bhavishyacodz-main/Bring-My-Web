@@ -138,6 +138,10 @@ try {
     "SELECT * FROM public.prepare_site_asset_deletion($1::uuid, $2::uuid)", [siteA, assetB]);
   assert(prepared.rows.length === 1 && Boolean(prepared.rows[0].deletion_token),
     "owner can prepare deletion for an unreferenced asset");
+  const hiddenPendingMetadata = await asUser(ownerA, "SELECT id FROM public.site_assets WHERE id = $1::uuid", [assetB]);
+  const hiddenPendingObject = await asUser(ownerA, "SELECT name FROM storage.objects WHERE bucket_id = 'site-media' AND name = $1", [pathB]);
+  assert(hiddenPendingMetadata.rows.length === 0 && hiddenPendingObject.rows.length === 0,
+    "pending deletion hides metadata and Storage objects from the owner");
   await serviceRoleQuery("DELETE FROM storage.objects WHERE bucket_id = 'site-media' AND name = $1", [pathB]);
   const finalized = await asUser(ownerA,
     "SELECT public.finalize_site_asset_deletion($1::uuid, $2::uuid, $3::uuid) AS finalized",
