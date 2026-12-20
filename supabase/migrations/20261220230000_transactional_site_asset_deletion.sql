@@ -7,6 +7,21 @@ ALTER TABLE public.site_assets
 DROP POLICY IF EXISTS site_assets_delete_own ON public.site_assets;
 REVOKE DELETE ON public.site_assets FROM PUBLIC, anon, authenticated;
 
+DROP POLICY IF EXISTS site_assets_select_own ON public.site_assets;
+CREATE POLICY site_assets_select_own ON public.site_assets FOR SELECT TO authenticated
+  USING (deletion_token IS NULL AND owner_id = (SELECT auth.uid()) AND EXISTS (
+    SELECT 1 FROM public.sites s WHERE s.id = site_assets.site_id AND s.user_id = (SELECT auth.uid())
+  ));
+
+DROP POLICY IF EXISTS site_media_select_own ON storage.objects;
+CREATE POLICY site_media_select_own ON storage.objects FOR SELECT TO authenticated USING (
+  bucket_id = 'site-media' AND EXISTS (
+    SELECT 1 FROM public.site_assets a
+    JOIN public.sites s ON s.id = a.site_id AND s.user_id = (SELECT auth.uid())
+    WHERE a.owner_id = (SELECT auth.uid()) AND a.deletion_token IS NULL
+      AND a.bucket_id = storage.objects.bucket_id AND a.object_path = storage.objects.name
+  )
+);
 DROP POLICY IF EXISTS site_media_delete_own ON storage.objects;
 REVOKE DELETE ON storage.objects FROM PUBLIC, anon, authenticated;
 
