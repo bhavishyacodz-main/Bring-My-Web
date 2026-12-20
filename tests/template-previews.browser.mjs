@@ -114,6 +114,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       await previewLink.click();
       assert.equal(page.url(), editorUrlBeforePreviewLink,
         template.slug + " editor preview links must not navigate away from the editing workspace");
+      await page.waitForFunction(() => ["light", "dark"].includes(document.documentElement.dataset.theme ?? ""));
       const editorSurfaceTheme = await page.evaluate(() => {
         const editor = document.querySelector(".bmw-editor");
         if (!editor) return null;
