@@ -47,7 +47,7 @@ BEGIN
     v_remaining_nodes := p_max_nodes - v_total_nodes;
 
     SELECT
-      COALESCE(pg_catalog.array_agg(child.value), ARRAY[]::jsonb[]),
+      COALESCE(pg_catalog.array_agg(bounded_children.value), ARRAY[]::jsonb[]),
       pg_catalog.count(*)::integer
     INTO v_next_frontier, v_child_count
     FROM (
