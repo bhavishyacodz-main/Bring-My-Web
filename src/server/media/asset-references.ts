@@ -7,7 +7,7 @@ export function collectSiteAssetIds(value: unknown): string[] {
     visited += 1;
     if (visited > 50_000) throw new Error("The document contains too many values to validate media references.");
     if (Array.isArray(current)) {
-      pending.push(...current);
+      for (const child of current) pending.push(child);
       continue;
     }
     if (!current || typeof current !== "object") continue;
