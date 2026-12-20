@@ -230,6 +230,20 @@ try {
     }
     if (enumMutation) invalidCases.push(["schema enum constraint", enumDocument]);
 
+    const integerDefinition = template.schema.sections.find((section) =>
+      section.type === "universal_form" && section.propsSchema.properties?.formVersion?.type === "integer"
+    );
+    if (integerDefinition) {
+      const nonInteger = clone(template.document);
+      nonInteger.sections.push({
+        id: "rpc-universal-form",
+        type: "universal_form",
+        enabled: true,
+        props: { ...integerDefinition.defaultProps, formVersion: 1.5 },
+      });
+      invalidCases.push(["integer schema type", nonInteger]);
+    }
+
     const deepMetadata = clone(template.document);
     let deepValue = {};
     for (let depth = 0; depth < 66; depth += 1) deepValue = { child: deepValue };
