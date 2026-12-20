@@ -23,6 +23,41 @@ export default function MediaPicker({ siteId, label, assetId, altText, onChange 
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+
+  const closePicker = () => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  };
+
+  const handleDialogKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closePicker();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const focusable = [...dialog.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    )].filter((element) => element.getAttribute("aria-hidden") !== "true");
+    if (!focusable.length) {
+      event.preventDefault();
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || !dialog.contains(active))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (active === last || !dialog.contains(active))) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
 
   const loadAssets = async () => {
     if (!siteId) return;
@@ -73,18 +108,18 @@ export default function MediaPicker({ siteId, label, assetId, altText, onChange 
     <strong className="bmw-media-field-label">{label}</strong>
     <div className="bmw-media-field-preview">
       {assetId ? <span className="bmw-media-field-id" title={assetId}>Selected image · {assetId.slice(0, 8)}</span> : <span className="bmw-media-field-empty">No image selected</span>}
-      <button type="button" className="bmw-media-open" aria-label={"Choose image for " + label} onClick={openPicker}>Choose image</button>
+      <button ref={triggerRef} type="button" className="bmw-media-open" aria-label={"Choose image for " + label} onClick={openPicker}>Choose image</button>
     </div>
     <label className="bmw-editor-field bmw-media-alt-field">
       <span>Image alt text</span>
       <input type="text" maxLength={500} value={altText} onChange={(event) => onChange(assetId, event.target.value)} />
     </label>
     {!siteId ? <small className="bmw-editor-field-help">Connect a saved website to browse and upload its private images.</small> : null}
-    {open ? <div className="bmw-media-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
-      <section className="bmw-media-dialog" role="dialog" aria-modal="true" aria-labelledby="bmw-media-dialog-title" onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}>
+    {open ? <div className="bmw-media-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closePicker(); }}>
+      <section ref={dialogRef} className="bmw-media-dialog" role="dialog" aria-modal="true" aria-labelledby="bmw-media-dialog-title" onKeyDown={handleDialogKeyDown}>
         <header className="bmw-media-dialog-header">
           <div><p className="bmw-editor-kicker">Site media</p><h3 id="bmw-media-dialog-title">{label}</h3></div>
-          <button type="button" autoFocus onClick={() => setOpen(false)} aria-label="Close media picker">Close</button>
+          <button type="button" autoFocus onClick={closePicker} aria-label="Close media picker">Close</button>
         </header>
         {siteId ? <>
           <div className="bmw-media-upload-row">
@@ -100,7 +135,7 @@ export default function MediaPicker({ siteId, label, assetId, altText, onChange 
               {asset.signedUrl ? <img src={asset.signedUrl} alt={asset.alt_text || "Uploaded site image"} loading="lazy" /> : <div className="bmw-media-unavailable">Preview unavailable</div>}
               <div className="bmw-media-card-copy"><strong>{asset.alt_text || "Untitled image"}</strong><small>{Math.ceil(asset.byte_size / 1024)} KB</small></div>
               <div className="bmw-media-card-actions">
-                <button type="button" onClick={() => { onChange(asset.id, asset.alt_text || altText); setOpen(false); }}> {asset.id === assetId ? "Selected" : "Select"} </button>
+                <button type="button" onClick={() => { onChange(asset.id, asset.alt_text || altText); closePicker(); }}> {asset.id === assetId ? "Selected" : "Select"} </button>
               </div>
             </article>)}
           </div>
