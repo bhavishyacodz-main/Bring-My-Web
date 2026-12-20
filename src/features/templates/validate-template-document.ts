@@ -25,6 +25,14 @@ function matchesType(value: unknown, type: JsonSchema["type"]): boolean {
 }
 
 function validateValue(value: unknown, schema: JsonSchema, path: string, issues: ValidationIssue[]): void {
+  // Invalid schema bounds invalidate the schema match regardless of the
+  // current instance type, matching PostgreSQL's fail-closed contract.
+  if (schema.minimum !== undefined && (typeof schema.minimum !== "number" || !Number.isFinite(schema.minimum))) {
+    issues.push({ path, message: "Schema minimum must be a finite number" });
+  }
+  if (schema.maximum !== undefined && (typeof schema.maximum !== "number" || !Number.isFinite(schema.maximum))) {
+    issues.push({ path, message: "Schema maximum must be a finite number" });
+  }
   if (schema.type && !matchesType(value, schema.type)) {
     issues.push({ path, message: `Expected ${schema.type}` });
     return;
@@ -37,19 +45,11 @@ function validateValue(value: unknown, schema: JsonSchema, path: string, issues:
     if (schema.maxLength !== undefined && value.length > schema.maxLength) issues.push({ path, message: "Text is too long" });
   }
   if (typeof value === "number") {
-    if (schema.minimum !== undefined) {
-      if (typeof schema.minimum !== "number" || !Number.isFinite(schema.minimum)) {
-        issues.push({ path, message: "Schema minimum must be a finite number" });
-      } else if (value < schema.minimum) {
-        issues.push({ path, message: "Number is below the minimum" });
-      }
+    if (typeof schema.minimum === "number" && Number.isFinite(schema.minimum) && value < schema.minimum) {
+      issues.push({ path, message: "Number is below the minimum" });
     }
-    if (schema.maximum !== undefined) {
-      if (typeof schema.maximum !== "number" || !Number.isFinite(schema.maximum)) {
-        issues.push({ path, message: "Schema maximum must be a finite number" });
-      } else if (value > schema.maximum) {
-        issues.push({ path, message: "Number exceeds the maximum" });
-      }
+    if (typeof schema.maximum === "number" && Number.isFinite(schema.maximum) && value > schema.maximum) {
+      issues.push({ path, message: "Number exceeds the maximum" });
     }
   }
   if (Array.isArray(value)) {
