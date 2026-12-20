@@ -73,7 +73,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const hasUnsavedChanges = JSON.stringify(document) !== JSON.stringify(savedDocument);
   const [history, setHistory] = useState<SiteDocument[]>([]);
   const [future, setFuture] = useState<SiteDocument[]>([]);
-  const [mode, setMode] = useState<Mode>("simple");
+  const mode: Mode = "easy";
   const [easyGroupId, setEasyGroupId] = useState("");
   const [viewport, setViewport] = useState<Viewport>("desktop");
   const [selectedSectionId, setSelectedSectionId] = useState(initialDocument.sections[0]?.id ?? "");
@@ -586,15 +586,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
           {!siteId ? <button type="button" className="bmw-editor-exit" onClick={() => setNotice("This preview has no saved draft to exit to.")}>Preview only</button> : null}
         </div>
       </header>
-      <nav className="bmw-editor-modebar" aria-label="Editing mode">
-        {(["easy", "simple", "advanced", "professional"] as const).map((item) => {
-          const readiness = template.manifest.modeReadiness[item];
-          const available = readiness === "schema-backed" || item === "professional";
-          return <button key={item} type="button" className={mode === item ? "active" : ""} disabled={!available} onClick={() => setMode(item)}>
-            {labelFor(item)}{item === "professional" ? <small>{siteId ? "Versioned draft" : "Local preview · no save"}</small> : !available ? <small>{readiness === "planned" ? "In development" : "Limited"}</small> : null}
-          </button>;
-        })}
-      </nav>
+
       <div className="bmw-editor-notice" role="status">{notice}</div>
       {siteId && recoveryState === "available" && recoveryRecord ? <section className="bmw-editor-recovery" aria-label="Recovered local draft">
         <div><strong>Unsaved local changes found</strong><p>Saved in this browser on {new Date(recoveryRecord.savedAt).toLocaleString()}. Its base revision matches the current server draft (revision {revision}).</p></div>
