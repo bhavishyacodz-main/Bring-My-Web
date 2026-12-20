@@ -3,7 +3,6 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
-import { runTemplatePreviewBrowserTests } from "./template-previews.browser.mjs";
 import { runLocalMediaIntegration } from "./local-media.integration.mjs";
 import { assertLoopbackHttpUrl } from "./local-test-safety.mjs";
 
@@ -405,7 +404,12 @@ async function main() {
     "Development-only template detail must not be reachable from the production-mode app");
   console.log("PASS: production-mode Next.js hides development-only template catalogue and detail routes");
 
-  await runTemplatePreviewBrowserTests();
+  if (process.platform === "android") {
+    console.warn("SKIP: Playwright browser preview tests are unsupported by the Android Node runtime; run them on a supported Linux, macOS, or Windows environment.");
+  } else {
+    const { runTemplatePreviewBrowserTests } = await import("./template-previews.browser.mjs");
+    await runTemplatePreviewBrowserTests();
+  }
 
   const finalSignOut = await signInClient.auth.signOut();
   assert.ifError(finalSignOut.error);
