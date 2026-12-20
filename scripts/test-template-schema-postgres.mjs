@@ -516,9 +516,10 @@ try {
     deeplyNestedEnumValue = [deeplyNestedEnumValue];
     if (depth < 59) deeplyNestedEnumValueAtLimit = [deeplyNestedEnumValueAtLimit];
   }
-  // This fixture has eight schema/envelope nodes before enum entries.
-  const tooManyEnumNodes = Array(49_993).fill(null);
-  const enumNodeLimit = Array(49_992).fill(null);
+  // Count every JSON value, including the enum array and its array-valued item:
+  // nine schema/envelope nodes precede the enum's null entries.
+  const tooManyEnumNodes = Array(49_992).fill(null);
+  const enumNodeLimit = Array(49_991).fill(null);
   const numericSchemaSafety = await database.query(`
     SELECT
       public.jsonb_matches_template_schema('1e400'::jsonb, '{"type":"integer"}'::jsonb) AS integer_overflow,
@@ -619,7 +620,7 @@ try {
     throw new Error("Non-finite numbers in schema instance data or extension fields were accepted");
   }
   if (numericSafety.enum_depth_at_limit !== true || numericSafety.enum_nodes_at_limit !== true) {
-    throw new Error("Schema enum JSON values at the documented depth/node limits were rejected");
+    throw new Error("Schema enum JSON values at the documented depth/node limits were rejected: " + JSON.stringify({ depth: numericSafety.enum_depth_at_limit, nodes: numericSafety.enum_nodes_at_limit }));
   }
   if (numericSafety.schema_too_deep !== false || numericSafety.schema_too_many_nodes !== false) {
     throw new Error("Oversized template schema trees were not rejected before recursive traversal");
