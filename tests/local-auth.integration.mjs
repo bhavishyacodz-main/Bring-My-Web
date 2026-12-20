@@ -235,7 +235,7 @@ async function main() {
 
   const foreignWrite = await fetch(`${appUrl}/api/sites/${foreignSite.data.id}/draft`, {
     method: "PUT",
-    headers: { cookie: cookieHeader(), origin: appUrl, "content-type": "application/json" },
+    headers: { cookie: cookieHeader(), origin: new URL(appUrl).origin, "content-type": "application/json" },
     body: JSON.stringify({ expectedRevision: 0, document: bioStudioDocument }),
   });
   assert.equal(foreignWrite.status, 404,
@@ -251,7 +251,7 @@ async function main() {
   firstSnapshot.site.title = "Synthetic saved draft snapshot";
   const firstSave = await fetch(`${appUrl}/api/sites/${createdSite.data.id}/draft`, {
     method: "PUT",
-    headers: { cookie: cookieHeader(), origin: appUrl, "content-type": "application/json" },
+    headers: { cookie: cookieHeader(), origin: new URL(appUrl).origin, "content-type": "application/json" },
     body: JSON.stringify({ expectedRevision: 0, document: firstSnapshot }),
   });
   assert.equal(firstSave.status, 200, "Authenticated owner could not save a valid versioned draft");
@@ -271,14 +271,14 @@ async function main() {
   oversizedSnapshot.metadata = { payload: "x".repeat(1_010_000) };
   const oversizedSave = await fetch(`${appUrl}/api/sites/${createdSite.data.id}/draft`, {
     method: "PUT",
-    headers: { cookie: cookieHeader(), origin: appUrl, "content-type": "application/json" },
+    headers: { cookie: cookieHeader(), origin: new URL(appUrl).origin, "content-type": "application/json" },
     body: JSON.stringify({ expectedRevision: 1, document: oversizedSnapshot }),
   });
   assert.equal(oversizedSave.status, 413, "Oversized draft snapshot was not rejected with HTTP 413");
 
   const malformedJson = await fetch(`${appUrl}/api/sites/${createdSite.data.id}/draft`, {
     method: "PUT",
-    headers: { cookie: cookieHeader(), origin: appUrl, "content-type": "application/json" },
+    headers: { cookie: cookieHeader(), origin: new URL(appUrl).origin, "content-type": "application/json" },
     body: "{not-json",
   });
   assert.equal(malformedJson.status, 400, "Malformed draft JSON was not rejected");
@@ -291,7 +291,7 @@ async function main() {
   });
   const oversizedStream = await fetch(`${appUrl}/api/sites/${createdSite.data.id}/draft`, {
     method: "PUT",
-    headers: { cookie: cookieHeader(), origin: appUrl, "content-type": "application/json" },
+    headers: { cookie: cookieHeader(), origin: new URL(appUrl).origin, "content-type": "application/json" },
     body: oversizedStreamBody,
     duplex: "half",
   });
@@ -302,7 +302,7 @@ async function main() {
   staleSnapshot.site.title = "Stale writer must not overwrite";
   const staleSave = await fetch(`${appUrl}/api/sites/${createdSite.data.id}/draft`, {
     method: "PUT",
-    headers: { cookie: cookieHeader(), origin: appUrl, "content-type": "application/json" },
+    headers: { cookie: cookieHeader(), origin: new URL(appUrl).origin, "content-type": "application/json" },
     body: JSON.stringify({ expectedRevision: 0, document: staleSnapshot }),
   });
   assert.equal(staleSave.status, 409, "Stale draft revision was not rejected as a conflict");
@@ -323,7 +323,7 @@ async function main() {
   });
   const concurrentResults = await Promise.all(concurrentSnapshots.map((snapshot) => fetch(`${appUrl}/api/sites/${createdSite.data.id}/draft`, {
     method: "PUT",
-    headers: { cookie: cookieHeader(), origin: appUrl, "content-type": "application/json" },
+    headers: { cookie: cookieHeader(), origin: new URL(appUrl).origin, "content-type": "application/json" },
     body: JSON.stringify({ expectedRevision: 1, document: snapshot }),
   })));
   assert.deepEqual(concurrentResults.map((response) => response.status).sort(), [200, 409],
