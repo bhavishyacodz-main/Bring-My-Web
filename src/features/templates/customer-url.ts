@@ -39,7 +39,7 @@ export function isSafeCustomerUrl(value: unknown): value is string {
   if (httpsPattern.test(value)) {
     const authority = /^https:\/\/([^/?#]+)/i.exec(value)?.[1] ?? "";
     const host = authority.replace(/:[0-9]+$/, "");
-    if (/^([0-9]{1,3}\.){3}[0-9]{1,3}$/.test(host)) return false;
+    if (/^[0-9.]+$/.test(host)) return false;
     return hasValidPercentEncoding(value) && hasValidPort(value);
   }
 
