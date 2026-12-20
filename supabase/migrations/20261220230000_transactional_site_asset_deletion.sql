@@ -109,11 +109,13 @@ BEGIN
   WHERE a.id = p_asset_id
     AND a.site_id = p_site_id
     AND a.owner_id = v_user_id
-    AND a.deletion_token = p_deletion_token
   FOR UPDATE;
   IF NOT FOUND THEN
     -- A concurrent retry may have completed the same prepared deletion.
     RETURN true;
+  END IF;
+  IF v_asset.deletion_token IS DISTINCT FROM p_deletion_token THEN
+    RETURN false;
   END IF;
 
   IF EXISTS (
