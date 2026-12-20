@@ -44,10 +44,10 @@ describe("migrated launch template renderers", () => {
     const bio = getTemplatePackage("bio-studio")!;
     const skill = getTemplatePackage("skillbridge-education")!;
     const bioHtml = renderToStaticMarkup(
-      <TemplatePreviewRenderer templateId={bio.manifest.id} document={bio.defaultDocument} />
+      <TemplatePreviewRenderer templateId={bio.manifest.id} document={bio.defaultDocument} cataloguePreview />
     );
     const skillHtml = renderToStaticMarkup(
-      <TemplatePreviewRenderer templateId={skill.manifest.id} document={skill.defaultDocument} />
+      <TemplatePreviewRenderer templateId={skill.manifest.id} document={skill.defaultDocument} cataloguePreview />
     );
     expect(bioHtml).toContain('alt="Gold pendant necklace"');
     expect(bioHtml).toContain('alt="Aquamarine bracelet"');
