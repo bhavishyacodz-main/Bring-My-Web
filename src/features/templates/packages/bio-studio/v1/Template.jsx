@@ -1,7 +1,7 @@
 import React from "react";
 import Image from "next/image";
 import { CustomerPreviewLink } from "../../../template-runtime.jsx";
-import { safeCustomerHref } from "../../../customer-url.ts";
+import { safeCustomerHref } from "../../../customer-url";
 import { recoverSampleImage, sampleImageFallback } from "../../../sample-preview.js";
 
 import {resolveBioDesign,bioThemeVariables} from "./design-presets.js";
