@@ -12,7 +12,7 @@ export type AuthFormState = {
 const genericAuthError = "Incorrect email or password.";
 
 function safeNextPath(value: FormDataEntryValue | null): string {
-  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || value.includes("\\\\")) return "/dashboard";
+  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return "/dashboard";
   return value;
 }
 
@@ -29,7 +29,7 @@ function readCredentials(formData: FormData) {
 
   if (
     email.length > 254 ||
-    !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
     password.length === 0 ||
     password.length > 128
   ) {
@@ -43,7 +43,7 @@ function readEmail(formData: FormData): string | null {
   const value = formData.get("email");
   if (typeof value !== "string") return null;
   const email = value.trim().toLowerCase();
-  return email.length <= 254 && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) ? email : null;
+  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
 }
 
 export async function signInAction(
