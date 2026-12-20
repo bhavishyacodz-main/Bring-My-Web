@@ -73,7 +73,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const hasUnsavedChanges = JSON.stringify(document) !== JSON.stringify(savedDocument);
   const [history, setHistory] = useState<SiteDocument[]>([]);
   const [future, setFuture] = useState<SiteDocument[]>([]);
-  const mode: Mode = "easy";
+  const [mode] = useState<Mode>("easy");
   const [easyGroupId, setEasyGroupId] = useState("");
   const [viewport, setViewport] = useState<Viewport>("desktop");
   const [selectedSectionId, setSelectedSectionId] = useState(initialDocument.sections[0]?.id ?? "");
