@@ -92,9 +92,9 @@ jobs:
         shell: bash
         run: |
           status="$(npx supabase status -o env)"
-          api_url="$(printf '%s\\n' "$status" | sed -n 's/^API_URL=//p' | tr -d '"')"
-          publishable_key="$(printf '%s\\n' "$status" | sed -n 's/^PUBLISHABLE_KEY=//p' | tr -d '"')"
-          service_role_key="$(printf '%s\\n' "$status" | sed -n 's/^SERVICE_ROLE_KEY=//p' | tr -d '"')"
+          api_url="$(printf '%s\n' "$status" | sed -n 's/^API_URL=//p' | tr -d '"')"
+          publishable_key="$(printf '%s\n' "$status" | sed -n 's/^PUBLISHABLE_KEY=//p' | tr -d '"')"
+          service_role_key="$(printf '%s\n' "$status" | sed -n 's/^SERVICE_ROLE_KEY=//p' | tr -d '"')"
           test "$api_url" = "http://127.0.0.1:54321"
           case "$publishable_key" in sb_publishable_*) ;; *) echo "Local Supabase did not return a publishable key"; exit 1;; esac
           test -n "$service_role_key"
