@@ -17,6 +17,8 @@ describe("Easy Editor workspace", () => {
     expect(html).toContain(template.manifest.name.replace(/&/g, "&amp;"));
     expect(html).toContain('aria-label="Preview size"');
     expect(html).toContain("Live preview");
+    expect(html).toContain('aria-label="Visual editor canvas"');
+    expect(html).toContain('class="bmw-editor-field"');
     expect(html).toContain("Undo");
     expect(html).toContain("Redo");
     expect(html).toContain("Add optional section");
