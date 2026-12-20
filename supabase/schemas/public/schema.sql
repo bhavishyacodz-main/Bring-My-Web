@@ -68,7 +68,8 @@ BEGIN
 
   IF p_expected_revision IS NULL OR p_expected_revision < 0
      OR p_content_schema_version IS NULL OR p_content_schema_version < 1
-     OR pg_catalog.jsonb_typeof(p_draft_content) IS DISTINCT FROM 'object' THEN
+     OR pg_catalog.jsonb_typeof(p_draft_content) IS DISTINCT FROM 'object'
+     OR pg_catalog.octet_length(p_draft_content::text) > 1000000 THEN
     RAISE EXCEPTION 'Invalid draft save parameters'
       USING ERRCODE = '22023';
   END IF;
@@ -76,11 +77,11 @@ BEGIN
   RETURN QUERY
     UPDATE public.sites AS s
     SET draft_content = p_draft_content,
-        content_schema_version = p_content_schema_version,
         revision = s.revision + 1
     WHERE s.id = p_site_id
       AND s.user_id = v_user_id
       AND s.revision = p_expected_revision
+      AND s.content_schema_version = p_content_schema_version
     RETURNING s.id, s.revision, s.updated_at;
 END;
 $$;
