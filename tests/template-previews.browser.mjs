@@ -108,6 +108,12 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
         template.slug + " must match its approved customer publication status");
       const canvas = page.getByRole("region", { name: /Visual editor canvas/ });
       await canvas.waitFor();
+      const previewLink = canvas.locator("a[href]").first();
+      assert.equal(await previewLink.count() > 0, true, template.slug + " preview should contain a customer link to test");
+      const editorUrlBeforePreviewLink = page.url();
+      await previewLink.click();
+      assert.equal(page.url(), editorUrlBeforePreviewLink,
+        template.slug + " editor preview links must not navigate away from the editing workspace");
       const editorSurfaceTheme = await page.evaluate(() => {
         const editor = document.querySelector(".bmw-editor");
         if (!editor) return null;

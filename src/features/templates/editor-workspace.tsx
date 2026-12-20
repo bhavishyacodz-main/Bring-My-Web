@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import TemplatePreviewRenderer from "./template-renderers";
 import { getTemplatePackage } from "./template-registry";
 import type { JsonValue, SiteDocument, TemplatePackage } from "./template-types";
@@ -361,8 +361,10 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
     if (matchingGroup) setEasyGroupId(matchingGroup.id);
   };
 
-  const selectFromCanvas = (event: { target: EventTarget }) => {
-    const target = (event.target as HTMLElement).closest<HTMLElement>("[data-section-id]");
+  const selectFromCanvas = (event: MouseEvent<HTMLDivElement>) => {
+    const clickedElement = event.target as HTMLElement;
+    if (clickedElement.closest("a")) event.preventDefault();
+    const target = clickedElement.closest<HTMLElement>("[data-section-id]");
     const sectionId = target?.dataset.sectionId;
     if (sectionId) selectSection(sectionId);
   };
