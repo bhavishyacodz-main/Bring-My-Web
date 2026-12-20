@@ -347,6 +347,16 @@ try {
       );
       const sameSiteDocument = clone(template.document);
       setPath(sameSiteDocument, assetPath, sameSiteAssetId);
+      const helperReferences = await database.query(
+        "SELECT asset_id FROM public.jsonb_referenced_asset_ids($1::jsonb)",
+        [JSON.stringify(sameSiteDocument)]
+      );
+      if (!helperReferences.rows.some((row) => row.asset_id === sameSiteAssetId)) {
+        throw new Error(
+          "Asset reference walker did not extract nested assetId " + assetPath.join(".") +
+          ": " + JSON.stringify(helperReferences.rows)
+        );
+      }
       const sameSiteSave = await saveDirect(assetSiteId, sameSiteDocument);
       if (sameSiteSave.rows.length !== 1 || Number(sameSiteSave.rows[0].revision) !== 1) {
         throw new Error("Direct draft RPC rejected a valid asset belonging to the same site");
