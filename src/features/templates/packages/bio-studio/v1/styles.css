@@ -100,3 +100,38 @@
 }
 .bio-studio .bio-avatar.bio-photo--empty { gap: 2px; padding: 5px; }
 .bio-studio .bio-avatar.bio-photo--empty::before { width: 34px; }
+/* Default storefront composition: roomy editorial canvas with a compact, useful header. */
+.bio-studio[data-bio-header="compact"] .bio-profile nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.bio-studio[data-bio-header="compact"] .bio-profile nav a {
+  flex: 1 1 110px;
+  margin-top: 0;
+}
+.bio-studio[data-bio-header="compact"] .bio-profile .bio-button {
+  width: 100%;
+}
+@media (min-width: 900px) {
+  .bio-studio .bio-page {
+    max-width: 960px;
+    padding-inline: 32px;
+  }
+  .bio-studio .bio-intro[data-layout-variant="split"] {
+    gap: clamp(24px, 4vw, 56px);
+  }
+  .bio-studio .bio-grid { gap: 18px; }
+}
+@media (max-width: 519px) {
+  .bio-studio[data-bio-header="compact"] .bio-profile {
+    grid-template-columns: 56px minmax(0,1fr);
+    gap: 8px 12px;
+  }
+  .bio-studio[data-bio-header="compact"] .bio-avatar { width: 56px; }
+  .bio-studio[data-bio-header="compact"] .bio-profile nav a {
+    min-width: 0;
+    padding-inline: 8px;
+  }
+}
