@@ -35,6 +35,7 @@ const validationMigration = readFileSync(resolve(root, "supabase/migrations/2026
 const boundedJsonTraversalMigration = readFileSync(resolve(root, "supabase/migrations/20261220180000_bounded_json_traversal.sql"), "utf8");
 const expectedTemplateCreationMigration = readFileSync(resolve(root, "supabase/migrations/20261220190000_expected_template_version_on_site_creation.sql"), "utf8");
 const publishLaunchTemplatesMigration = readFileSync(resolve(root, "supabase/migrations/20261220210000_publish_initial_customer_templates.sql"), "utf8");
+const enforceSiteAssetReferencesMigration = readFileSync(resolve(root, "supabase/migrations/20261220220000_enforce_site_asset_draft_references.sql"), "utf8");
 
 let PGlite;
 try {
@@ -109,6 +110,23 @@ function setPath(rootValue, path, value) {
   let current = rootValue;
   for (const part of path.slice(0, -1)) current = current[part];
   current[path.at(-1)] = value;
+}
+
+function findAssetIdPath(value, path = []) {
+  if (Array.isArray(value)) {
+    for (let index = 0; index < value.length; index += 1) {
+      const found = findAssetIdPath(value[index], [...path, index]);
+      if (found) return found;
+    }
+  } else if (value && typeof value === "object") {
+    for (const [key, child] of Object.entries(value)) {
+      const next = [...path, key];
+      if (/assetId$/i.test(key) && typeof child === "string") return next;
+      const found = findAssetIdPath(child, next);
+      if (found) return found;
+    }
+  }
+  return null;
 }
 
 async function insertSite(id, template, document) {
@@ -217,6 +235,10 @@ try {
   await database.exec(boundedJsonTraversalMigration);
   await database.exec(expectedTemplateCreationMigration);
   await database.exec(publishLaunchTemplatesMigration);
+  // The persistence harness uses a minimal media table; the dedicated media
+  // harness separately executes and verifies the complete Storage/RLS migration.
+  await database.exec(`CREATE TABLE public.site_assets (id uuid PRIMARY KEY, site_id uuid NOT NULL, owner_id uuid NOT NULL);`);
+  await database.exec(enforceSiteAssetReferencesMigration);
 
   const foreignUserId = "99999999-9999-4999-8999-999999999999";
   await database.query(
@@ -294,6 +316,41 @@ try {
       throw new Error("Valid starter document was not accepted for " + template.id);
     }
     checks += 1;
+
+    if (template.id === "tpl_biostudio_v1") {
+      const assetSiteId = "88888888-8888-4888-8888-888888888881";
+      const otherOwnedSiteId = "88888888-8888-4888-8888-888888888882";
+      const sameSiteAssetId = "99999999-9999-4999-8999-999999999991";
+      const crossSiteAssetId = "99999999-9999-4999-8999-999999999992";
+      const wrongOwnerAssetId = "99999999-9999-4999-8999-999999999993";
+      const assetPath = findAssetIdPath(template.document);
+      if (!assetPath) throw new Error("BioStudio fixture must contain an assetId field");
+      await insertSite(assetSiteId, template, template.document);
+      await insertSite(otherOwnedSiteId, template, template.document);
+      await database.query(
+        "INSERT INTO public.site_assets (id, site_id, owner_id) VALUES ($1::uuid, $2::uuid, $3::uuid), ($4::uuid, $5::uuid, $6::uuid), ($7::uuid, $8::uuid, $9::uuid)",
+        [sameSiteAssetId, assetSiteId, userId, crossSiteAssetId, otherOwnedSiteId, userId, wrongOwnerAssetId, assetSiteId, foreignUserId]
+      );
+      const sameSiteDocument = clone(template.document);
+      setPath(sameSiteDocument, assetPath, sameSiteAssetId);
+      const sameSiteSave = await saveDirect(assetSiteId, sameSiteDocument);
+      if (sameSiteSave.rows.length !== 1 || Number(sameSiteSave.rows[0].revision) !== 1) {
+        throw new Error("Direct draft RPC rejected a valid asset belonging to the same site");
+      }
+      checks += 1;
+
+      const crossSiteDocument = clone(template.document);
+      setPath(crossSiteDocument, assetPath, crossSiteAssetId);
+      await expectRejected("direct draft RPC cross-site asset reference", () =>
+        saveDirect(assetSiteId, crossSiteDocument, 1));
+      if (await revisionOf(assetSiteId) !== 1) throw new Error("Rejected cross-site asset reference changed the saved revision");
+
+      const wrongOwnerDocument = clone(template.document);
+      setPath(wrongOwnerDocument, assetPath, wrongOwnerAssetId);
+      await expectRejected("direct draft RPC wrong-owner asset reference", () =>
+        saveDirect(assetSiteId, wrongOwnerDocument, 1));
+      if (await revisionOf(assetSiteId) !== 1) throw new Error("Rejected wrong-owner asset reference changed the saved revision");
+    }
 
     // Stale revisions must not overwrite a newer saved document.
     const staleSave = await saveDirect(siteId, template.document, 0);
