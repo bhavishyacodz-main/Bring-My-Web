@@ -27,6 +27,7 @@ export default async function DevelopmentTemplatePreviewPage({
 
   // Isolated regression fixture: never changes the registered/published package.
   let previewTemplate = template;
+  let previewDocument = template.defaultDocument;
   if (fixture === "numeric-collection") {
     previewTemplate = structuredClone(template);
     const header = previewTemplate.schema.sections.find((section) => section.type === "header");
@@ -44,6 +45,12 @@ export default async function DevelopmentTemplatePreviewPage({
       maximum: 0.4,
       multipleOf: 0.2,
     };
+  } else if (fixture === "media-clear") {
+    previewDocument = structuredClone(template.defaultDocument);
+    const hero = previewDocument.sections.find((section) => section.type === "hero");
+    if (!hero) notFound();
+    hero.props.heroImageAssetId = "fixture-selected-image";
+    hero.props.heroImageAlt = "Keep this alt text";
   }
 
   return (
@@ -59,7 +66,7 @@ export default async function DevelopmentTemplatePreviewPage({
       </header>
       <TemplateEditorWorkspace
         templateId={previewTemplate.manifest.id}
-        initialDocument={previewTemplate.defaultDocument}
+        initialDocument={previewDocument}
         templatePackage={previewTemplate}
       />
       <p className="template-dev-warning">

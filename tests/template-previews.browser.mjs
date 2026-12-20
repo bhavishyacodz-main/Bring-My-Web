@@ -613,6 +613,17 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     assert.equal(await page.getByLabel("Priority", { exact: true }).count(), 0,
       "Test-only numeric collection schema must not leak into the registered published template");
     console.log("PASS: numeric collection fixture does not mutate or leak into the published template package");
+    const mediaFixture = await page.goto(appUrl + "/dev/template-previews/bio-studio?fixture=media-clear", { waitUntil: "networkidle" });
+    assert.equal(mediaFixture?.status(), 200, "Isolated media-clear fixture must be available in development");
+    await page.locator(".bmw-editor-section-list li").filter({ hasText: /^Hero/ }).getByRole("button").first().click();
+    const removeHeroImage = page.getByRole("button", { name: "Remove selected image for Hero Image Asset Id" });
+    assert.equal(await removeHeroImage.count(), 1, "Selected image field must expose its clear action");
+    await removeHeroImage.click();
+    assert.equal(await page.getByRole("button", { name: "Remove selected image for Hero Image Asset Id" }).count(), 0,
+      "Clearing a selected image must remove the selected-image action");
+    assert.equal(await page.getByLabel("Image alt text", { exact: true }).inputValue(), "Keep this alt text",
+      "Clearing an image must preserve its descriptive alt text");
+    console.log("PASS: editor media picker clears a selected image without discarding alt text");
 
     const unknown = await page.goto(appUrl + "/dev/template-previews/not-a-template", { waitUntil: "networkidle" });
     assert.equal(unknown?.status(), 404, "Unknown template preview ID must fail closed");
