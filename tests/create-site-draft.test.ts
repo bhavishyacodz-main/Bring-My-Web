@@ -93,7 +93,7 @@ describe("createSiteDraft persistence response contract", () => {
   ])("allows published launch package %s to reach the authoritative creation RPC", async (templateId, slugName) => {
     const publishedTemplate = { ...template, manifest: { ...template.manifest, id: templateId, slug: slugName, publicationStatus: "published" } };
     getTemplatePackageMock.mockReturnValue(publishedTemplate);
-    const rpc = configureClient();
+    const rpc = configureClient({ template_id: templateId });
     await expect(createSiteDraft({ templateId, name: "Example studio" })).resolves.toMatchObject({ ok: true, siteId, name: "Example studio", slug });
     expect(rpc).toHaveBeenCalledWith("create_site_draft", {
       p_name: "Example studio", p_slug: slug, p_template_id: templateId,
