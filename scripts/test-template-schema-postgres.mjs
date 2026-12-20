@@ -21,6 +21,12 @@ const packages = [
   },
 ];
 
+const secureDraftWritesMigration = readFileSync(resolve(root, "supabase/migrations/20261220100000_secure_site_draft_writes.sql"), "utf8");
+const secureSiteCreationMigration = readFileSync(resolve(root, "supabase/migrations/20261220110000_secure_site_creation.sql"), "utf8");
+const templateRegistryMigration = readFileSync(resolve(root, "supabase/migrations/20261220120000_authoritative_site_template_registry.sql"), "utf8");
+const boundDraftWritesMigration = readFileSync(resolve(root, "supabase/migrations/20261220130000_bound_draft_rpc_writes.sql"), "utf8");
+const siteSlugMigration = readFileSync(resolve(root, "supabase/migrations/20261220140000_bound_site_slug_length.sql"), "utf8");
+const restrictSiteDeletesMigration = readFileSync(resolve(root, "supabase/migrations/20261220150000_restrict_direct_site_deletes.sql"), "utf8");
 const urlMigration = readFileSync(resolve(root, "supabase/migrations/20261220160000_customer_url_contract.sql"), "utf8");
 const validationMigration = readFileSync(resolve(root, "supabase/migrations/20261220170000_versioned_template_document_validation.sql"), "utf8");
 
