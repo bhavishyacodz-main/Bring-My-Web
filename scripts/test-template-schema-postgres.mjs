@@ -375,6 +375,7 @@ try {
       public.jsonb_matches_template_schema('1'::jsonb, '{"type":"number","maximum":null}'::jsonb) AS maximum_null,
       public.jsonb_matches_template_schema('1'::jsonb, '{"type":"number","minimum":1e400}'::jsonb) AS minimum_overflow,
       public.jsonb_matches_template_schema('1'::jsonb, '{"type":"number","maximum":1e400}'::jsonb) AS maximum_overflow,
+      public.jsonb_matches_template_schema('"text"'::jsonb, '{"type":"string","minimum":1e400}'::jsonb) AS non_numeric_value_bad_bound,
       public.jsonb_matches_template_schema('1'::jsonb, '{"type":"number","minimum":0,"maximum":2}'::jsonb) AS valid_bounds
   `);
   const numericSafety = numericSchemaSafety.rows[0];
@@ -386,6 +387,7 @@ try {
     "maximum_null",
     "minimum_overflow",
     "maximum_overflow",
+    "non_numeric_value_bad_bound",
   ]) {
     if (numericSafety[key] !== false) {
       throw new Error("Unsafe numeric schema case was not rejected: " + key);
@@ -394,7 +396,7 @@ try {
   if (numericSafety.valid_bounds !== true) {
     throw new Error("Valid finite numeric schema bounds were rejected");
   }
-  checks += 8;
+  checks += 9;
 
   await expectRejected("immutable schema update", () =>
     database.exec("UPDATE public.site_template_schema_registry SET validation_schema = '{}'::jsonb WHERE template_id = 'tpl_biostudio_v1'")
