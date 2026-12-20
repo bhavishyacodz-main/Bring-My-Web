@@ -69,22 +69,6 @@ export default function MediaPicker({ siteId, label, assetId, altText, onChange 
     }
   };
 
-  const remove = async (id: string) => {
-    if (!siteId) return;
-    setError("");
-    setNotice("");
-    try {
-      const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets/" + encodeURIComponent(id), { method: "DELETE" });
-      const result = await response.json() as { error?: string };
-      if (!response.ok) throw new Error(result.error ?? "The image could not be deleted.");
-      if (assetId === id) onChange("", altText);
-      setAssets((current) => current.filter((asset) => asset.id !== id));
-      setNotice("Image deleted.");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The image could not be deleted.");
-    }
-  };
-
   return <div className="bmw-media-field" role="group" aria-label={label}>
     <strong className="bmw-media-field-label">{label}</strong>
     <div className="bmw-media-field-preview">
@@ -117,7 +101,6 @@ export default function MediaPicker({ siteId, label, assetId, altText, onChange 
               <div className="bmw-media-card-copy"><strong>{asset.alt_text || "Untitled image"}</strong><small>{Math.ceil(asset.byte_size / 1024)} KB</small></div>
               <div className="bmw-media-card-actions">
                 <button type="button" onClick={() => { onChange(asset.id, asset.alt_text || altText); setOpen(false); }}> {asset.id === assetId ? "Selected" : "Select"} </button>
-                <button type="button" className="bmw-media-delete" onClick={() => void remove(asset.id)} aria-label={"Delete image " + (asset.alt_text || asset.id)}>Delete</button>
               </div>
             </article>)}
           </div>
