@@ -1,4 +1,4 @@
-import { isSafeCustomerUrl } from "./customer-url.ts";
+import { isSafeCustomerUrl } from "./customer-url";
 import React from "react";
 
 export function CustomerPreviewLink({ href, target, rel, children, ...props }) {
