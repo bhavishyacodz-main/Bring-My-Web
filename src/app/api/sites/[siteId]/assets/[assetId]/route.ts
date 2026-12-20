@@ -15,7 +15,7 @@ export async function GET(_request: Request, context: Context) {
   try {
     if (!await ownsSite(supabase, siteId, auth.user.id)) return NextResponse.json({ error: "This website is unavailable." }, { status: 404 });
     const asset = await getSiteAssetUrl(supabase, siteId, assetId);
-    return asset ? NextResponse.json({ asset }) : NextResponse.json({ error: "This image is unavailable." }, { status: 404 });
+    return asset ? NextResponse.json({ asset }, { headers: { "Cache-Control": "private, no-store" } }) : NextResponse.json({ error: "This image is unavailable." }, { status: 404 });
   } catch { return NextResponse.json({ error: "The image URL could not be created." }, { status: 500 }); }
 }
 
