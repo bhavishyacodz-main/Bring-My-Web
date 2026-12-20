@@ -35,7 +35,7 @@ DROP POLICY IF EXISTS site_media_delete_restrict_clients ON storage.objects;
 -- permissive policy is added later. The server-only service_role API bypasses it.
 CREATE POLICY site_media_delete_restrict_clients ON storage.objects
   AS RESTRICTIVE FOR DELETE TO anon, authenticated
-  USING (false);
+  USING (bucket_id <> 'site-media');
 
 CREATE OR REPLACE FUNCTION public.prepare_site_asset_deletion(
   p_site_id uuid,
