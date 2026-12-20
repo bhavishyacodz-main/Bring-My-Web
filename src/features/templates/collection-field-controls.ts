@@ -38,24 +38,69 @@ export function getNumericInputConstraints(schema: NumericInputSchema): { min?: 
   return { min, max, step };
 }
 
+function decimalScale(value: number): number {
+  const [mantissa, exponentText] = value.toString().toLowerCase().split("e");
+  const fractionDigits = mantissa.split(".")[1]?.length ?? 0;
+  const exponent = Number(exponentText ?? 0);
+  return 10 ** Math.max(0, Math.min(12, fractionDigits - exponent));
+}
+
+function greatestCommonDivisor(left: number, right: number): number {
+  let a = Math.abs(left);
+  let b = Math.abs(right);
+  while (b) [a, b] = [b, a % b];
+  return a || 1;
+}
+
 export function getCollectionFieldDefault(schema: {
   type?: string;
   enum?: readonly unknown[];
   minimum?: unknown;
+  maximum?: unknown;
   multipleOf?: unknown;
-}): Primitive {
+}): Primitive | undefined {
   const firstEnumValue = schema.enum?.find((value): value is Primitive =>
     typeof value === "string" || typeof value === "number" || typeof value === "boolean",
   );
   if (firstEnumValue !== undefined) return firstEnumValue;
   if (schema.type === "boolean") return false;
   if (schema.type === "number" || schema.type === "integer") {
-    const minimum = typeof schema.minimum === "number" && Number.isFinite(schema.minimum) ? schema.minimum : 0;
+    const minimum = typeof schema.minimum === "number" && Number.isFinite(schema.minimum) ? schema.minimum : undefined;
+    const maximum = typeof schema.maximum === "number" && Number.isFinite(schema.maximum) ? schema.maximum : undefined;
     const step = typeof schema.multipleOf === "number" && Number.isFinite(schema.multipleOf) && schema.multipleOf > 0
-      ? schema.multipleOf
-      : schema.type === "integer" ? 1 : undefined;
-    const value = step ? Math.ceil((minimum - Number.EPSILON) / step) * step : minimum;
-    return schema.type === "integer" ? Math.ceil(value) : Number(value.toPrecision(12));
+      ? schema.multipleOf : undefined;
+
+    if (schema.type === "integer") {
+      let integerStep = 1;
+      if (step !== undefined) {
+        const scale = decimalScale(step);
+        const scaledStep = Math.round(step * scale);
+        if (!Number.isSafeInteger(scaledStep) || !Number.isSafeInteger(scale)) return undefined;
+        integerStep = scaledStep / greatestCommonDivisor(scaledStep, scale);
+        if (!Number.isSafeInteger(integerStep) || integerStep <= 0) return undefined;
+      }
+      const candidate = minimum === undefined && maximum !== undefined && maximum < 0
+        ? Math.floor(maximum / integerStep) * integerStep
+        : Math.ceil((minimum ?? 0) / integerStep) * integerStep;
+      if (!Number.isSafeInteger(candidate) || (minimum !== undefined && candidate < minimum) ||
+          (maximum !== undefined && candidate > maximum)) return undefined;
+      return candidate;
+    }
+
+    if (step === undefined) {
+      const candidate = minimum !== undefined ? Math.max(0, minimum) :
+        maximum !== undefined && maximum < 0 ? maximum : 0;
+      if ((minimum !== undefined && candidate < minimum) || (maximum !== undefined && candidate > maximum)) return undefined;
+      return Number(candidate.toPrecision(12));
+    }
+
+    const candidate = minimum === undefined && maximum !== undefined && maximum < 0
+      ? Math.floor(maximum / step + 1e-12) * step
+      : Math.ceil(((minimum ?? 0) / step) - 1e-12) * step;
+    const normalized = Number(candidate.toPrecision(12));
+    if (!Number.isFinite(normalized) || (minimum !== undefined && normalized < minimum - 1e-10) ||
+        (maximum !== undefined && normalized > maximum + 1e-10)) return undefined;
+    return normalized;
   }
   return "";
 }

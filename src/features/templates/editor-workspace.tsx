@@ -262,7 +262,14 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
         if (fieldSchema.default !== undefined) item[key] = fieldSchema.default as JsonValue;
         else if (fieldSchema.type === "array") item[key] = [];
         else if (fieldSchema.type === "object") item[key] = {};
-        else item[key] = getCollectionFieldDefault(fieldSchema);
+        else {
+          const defaultValue = getCollectionFieldDefault(fieldSchema);
+          if (defaultValue === undefined) {
+            setNotice("A collection item cannot be added because a numeric field has no valid default within its allowed range and step.");
+            return;
+          }
+          item[key] = defaultValue;
+        }
       }
       let generatedId = "item_" + (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID().replace(/-/g, "").slice(0, 24) : selectedSection.id + "_" + String(next.length + 1));
       while (next.some((entry) => entry && typeof entry === "object" && !Array.isArray(entry) && entry.id === generatedId)) generatedId += "_next";
