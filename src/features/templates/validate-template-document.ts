@@ -3,6 +3,9 @@ import type { JsonSchema, JsonValue, SiteDocument, TemplatePackage } from "./tem
 type ValidationIssue = { path: string; message: string };
 type ValidationResult = { valid: true; issues: [] } | { valid: false; issues: ValidationIssue[] };
 
+const MAX_DOCUMENT_DEPTH = 64;
+const MAX_DOCUMENT_NODES = 50_000;
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -96,17 +99,15 @@ function isSafeUrl(value: string): boolean {
   if (scheme === "mailto" || scheme === "tel") {
     try {
       const parsed = new URL(value);
-      return parsed.protocol === scheme + ":" && parsed.pathname.length > 0 &&
-        !parsed.username && !parsed.password;
+      if (parsed.protocol !== scheme + ":" || parsed.username || parsed.password) return false;
+      if (scheme === "mailto") return /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(parsed.pathname);
+      return /^\\+?[0-9().\\-\\s]{5,24}$/.test(parsed.pathname);
     } catch {
       return false;
     }
   }
   return !scheme;
 }
-
-const MAX_DOCUMENT_DEPTH = 64;
-const MAX_DOCUMENT_NODES = 50_000;
 
 function validateSafeUrlFields(value: unknown, path: string, issues: ValidationIssue[]): void {
   const pending: Array<{ value: unknown; path: string; depth: number }> = [{ value, path, depth: 0 }];
