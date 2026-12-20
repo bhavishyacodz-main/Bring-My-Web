@@ -15,7 +15,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:local-auth": "node tests/local-auth.integration.mjs",
-    "check:all": "npm run typecheck && npm test && npm run lint && node --check tests/local-auth.integration.mjs && npm run build"
+    "check:all": "npm run typecheck && npm test && npm run lint && node --check tests/local-auth.integration.mjs && npm run test:postgres && npm run build",
+    "test:postgres": "node scripts/test-template-schema-postgres.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
@@ -34,6 +35,7 @@
     "eslint-config-next": "16.5.3",
     "supabase": "3.7.0",
     "typescript": "^5.9.3",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "@electric-sql/pglite": "0.5.8"
   }
 }

@@ -3,6 +3,9 @@ import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const initialProfilesSitesMigration = readFileSync(resolve(root, "supabase/migrations/20261218203646_initial_profiles_sites.sql"), "utf8");
+const authProfileLifecycleMigration = readFileSync(resolve(root, "supabase/migrations/20261218211058_auth_profile_lifecycle.sql"), "utf8");
+const versionedSiteDraftsMigration = readFileSync(resolve(root, "supabase/migrations/20261219070000_versioned_site_drafts.sql"), "utf8");
 const readJson = (path) => JSON.parse(readFileSync(resolve(root, path), "utf8"));
 const packages = [
   {
@@ -29,14 +32,15 @@ const siteSlugMigration = readFileSync(resolve(root, "supabase/migrations/202612
 const restrictSiteDeletesMigration = readFileSync(resolve(root, "supabase/migrations/20261220150000_restrict_direct_site_deletes.sql"), "utf8");
 const urlMigration = readFileSync(resolve(root, "supabase/migrations/20261220160000_customer_url_contract.sql"), "utf8");
 const validationMigration = readFileSync(resolve(root, "supabase/migrations/20261220170000_versioned_template_document_validation.sql"), "utf8");
+const boundedJsonTraversalMigration = readFileSync(resolve(root, "supabase/migrations/20261220180000_bounded_json_traversal.sql"), "utf8");
 
 let PGlite;
 try {
   ({ PGlite } = await import("@electric-sql/pglite"));
-} catch {
+} catch (cause) {
   throw new Error(
-    "PGlite is not installed. For a temporary Termux compatibility check, run: " +
-    "npm install --no-save --package-lock=false @electric-sql/pglite@0.6.3"
+    "PGlite is missing. Run npm ci to install the locked development dependencies.",
+    { cause }
   );
 }
 
@@ -155,41 +159,22 @@ try {
     CREATE ROLE anon;
     CREATE ROLE authenticated;
     CREATE ROLE service_role BYPASSRLS;
+    CREATE ROLE supabase_auth_admin;
     CREATE SCHEMA auth;
+    CREATE TABLE auth.users (id uuid PRIMARY KEY);
     CREATE FUNCTION auth.uid() RETURNS uuid
       LANGUAGE sql STABLE
       AS $auth_uid$
         SELECT NULLIF(pg_catalog.current_setting('request.jwt.claim.sub', true), '')::uuid
       $auth_uid$;
-    GRANT USAGE ON SCHEMA auth TO authenticated;
-
-    CREATE TABLE public.sites (
-      id uuid PRIMARY KEY DEFAULT pg_catalog.gen_random_uuid(),
-      user_id uuid NOT NULL,
-      name text NOT NULL,
-      slug text NOT NULL,
-      template_id text NOT NULL,
-      template_version text NOT NULL,
-      content_schema_version integer NOT NULL,
-      draft_content jsonb NOT NULL,
-      status text NOT NULL DEFAULT 'draft',
-      revision bigint NOT NULL DEFAULT 0,
-      updated_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
-      CONSTRAINT sites_owner_slug_unique UNIQUE (user_id, slug),
-      CONSTRAINT sites_slug_format_check CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$')
-    );
-    ALTER TABLE public.sites ENABLE ROW LEVEL SECURITY;
-    CREATE POLICY sites_select_own ON public.sites
-      FOR SELECT TO authenticated USING ((SELECT auth.uid()) = user_id);
-    CREATE POLICY sites_insert_own ON public.sites
-      FOR INSERT TO authenticated WITH CHECK ((SELECT auth.uid()) = user_id);
-    CREATE POLICY sites_update_own ON public.sites
-      FOR UPDATE TO authenticated USING ((SELECT auth.uid()) = user_id)
-      WITH CHECK ((SELECT auth.uid()) = user_id);
-    CREATE POLICY sites_delete_own ON public.sites
-      FOR DELETE TO authenticated USING ((SELECT auth.uid()) = user_id);
-    GRANT SELECT, INSERT, UPDATE, DELETE ON public.sites TO authenticated;
+    GRANT USAGE ON SCHEMA auth TO authenticated, supabase_auth_admin;
   `);
+
+  // Exercise the complete committed migration chain against PostgreSQL,
+  // rather than reconstructing an approximation of the sites table.
+  await database.exec(initialProfilesSitesMigration);
+  await database.exec(authProfileLifecycleMigration);
+  await database.exec(versionedSiteDraftsMigration);
 
   await database.exec(secureDraftWritesMigration);
   await database.exec(secureSiteCreationMigration);
@@ -199,6 +184,21 @@ try {
   await database.exec(restrictSiteDeletesMigration);
   await database.exec(urlMigration);
   await database.exec(validationMigration);
+  await database.exec(boundedJsonTraversalMigration);
+
+  const foreignUserId = "99999999-9999-4999-8999-999999999999";
+  await database.query(
+    "INSERT INTO auth.users (id) VALUES ($1::uuid), ($2::uuid)",
+    [userId, foreignUserId]
+  );
+  const profileLifecycle = await database.query(
+    "SELECT pg_catalog.count(*)::integer AS count FROM public.profiles WHERE id IN ($1::uuid, $2::uuid)",
+    [userId, foreignUserId]
+  );
+  if (profileLifecycle.rows[0]?.count !== 2) {
+    throw new Error("The real auth-user lifecycle migration did not create profiles");
+  }
+  checks += 1;
 
   for (const template of packages) {
     const validationSchema = {
@@ -269,7 +269,7 @@ try {
       : "66666666-6666-4666-8666-666666666662";
     await database.query(
       "INSERT INTO public.sites (id, user_id, name, slug, template_id, template_version, content_schema_version, draft_content, revision) VALUES ($1::uuid, $2::uuid, 'Foreign site', $7, $3, $4, $5, $6::jsonb, 0)",
-      [foreignSiteId, "99999999-9999-4999-8999-999999999999", template.id, template.version, template.schemaVersion, JSON.stringify(template.document), "site-" + foreignSiteId.replaceAll("-", "")]
+      [foreignSiteId, foreignUserId, template.id, template.version, template.schemaVersion, JSON.stringify(template.document), "site-" + foreignSiteId.replaceAll("-", "")]
     );
     const foreignSave = await saveDirect(foreignSiteId, template.document);
     if (foreignSave.rows.length !== 0 || await revisionOf(foreignSiteId) !== 0) {
@@ -570,6 +570,18 @@ try {
   }
   checks += 2;
 
+  const invalidTraversalLimits = await database.query(`
+    SELECT
+      public.jsonb_within_template_limits('null'::jsonb, 65, 50000) AS excessive_depth_parameter,
+      public.jsonb_within_template_limits('null'::jsonb, 64, 50001) AS excessive_node_parameter,
+      public.jsonb_within_template_limits('null'::jsonb, -1, 1) AS negative_depth_parameter,
+      public.jsonb_within_template_limits(NULL::jsonb, 64, 1) AS sql_null_value
+  `);
+  if (Object.values(invalidTraversalLimits.rows[0]).some((value) => value !== false)) {
+    throw new Error("JSON traversal helper accepted invalid bounds or SQL NULL");
+  }
+  checks += 4;
+
   const numericSafety = numericSchemaSafety.rows[0];
   for (const key of [
     "integer_overflow",
@@ -621,6 +633,25 @@ try {
     database.exec("DELETE FROM public.site_template_schema_registry WHERE template_id = 'tpl_biostudio_v1'")
   );
 
+  const oversizedValidationSchema = JSON.stringify({
+    registration: { maxFields: 8 },
+    sections: [],
+    annotation: "x".repeat(1_000_001),
+  });
+  await expectRejected("validation schema byte limit", () =>
+    database.query(
+      "INSERT INTO public.site_template_schema_registry (template_id, template_version, content_schema_version, validation_schema) VALUES ('oversized_schema_probe', '1.0.0', 1, $1::jsonb)",
+      [oversizedValidationSchema]
+    )
+  );
+  const oversizedStarterDocument = JSON.stringify({ metadata: "x".repeat(1_000_001) });
+  await expectRejected("template starter document byte limit", () =>
+    database.query(
+      "INSERT INTO public.site_template_registry (template_id, template_version, content_schema_version, publication_status, default_document) VALUES ('oversized_starter_probe', '1.0.0', 1, 'unpublished', $1::jsonb)",
+      [oversizedStarterDocument]
+    )
+  );
+
   await expectRejected("publishing without a valid schema-backed starter", async () => {
     await database.query(
       "INSERT INTO public.site_template_registry (template_id, template_version, content_schema_version, publication_status, default_document) VALUES ('invalid_template', '1.0.0', 1, 'published', '{}'::jsonb)"
@@ -670,6 +701,8 @@ try {
       pg_catalog.has_function_privilege('authenticated', 'public.jsonb_matches_template_schema(jsonb,jsonb)', 'EXECUTE') AS authenticated_match_helper,
       pg_catalog.has_function_privilege('authenticated', 'public.jsonb_template_schema_contract_is_valid(jsonb)', 'EXECUTE') AS authenticated_contract_helper,
       pg_catalog.has_function_privilege('authenticated', 'public.validate_template_document(jsonb,jsonb)', 'EXECUTE') AS authenticated_document_helper,
+      pg_catalog.has_function_privilege('anon', 'public.jsonb_tree_contract_is_valid(jsonb,integer,integer,boolean)', 'EXECUTE') AS anon_tree_contract_helper,
+      pg_catalog.has_function_privilege('authenticated', 'public.jsonb_tree_contract_is_valid(jsonb,integer,integer,boolean)', 'EXECUTE') AS authenticated_tree_contract_helper,
       pg_catalog.has_function_privilege('anon', 'public.save_site_draft(uuid,bigint,jsonb,integer)', 'EXECUTE') AS anon_save,
       pg_catalog.has_function_privilege('authenticated', 'public.save_site_draft(uuid,bigint,jsonb,integer)', 'EXECUTE') AS authenticated_save,
       pg_catalog.has_function_privilege('anon', 'public.create_site_draft(text,text,text)', 'EXECUTE') AS anon_create,
@@ -695,7 +728,8 @@ try {
       grants.authenticated_finite_scalar_helper !== false || grants.authenticated_finite_tree_helper !== false ||
       grants.authenticated_integer_helper !== false || grants.authenticated_limits_helper !== false ||
       grants.authenticated_match_helper !== false || grants.authenticated_contract_helper !== false ||
-      grants.authenticated_document_helper !== false || grants.anon_save !== false ||
+      grants.authenticated_document_helper !== false || grants.anon_tree_contract_helper !== false ||
+      grants.authenticated_tree_contract_helper !== false || grants.anon_save !== false ||
       grants.authenticated_save !== true || grants.anon_create !== false ||
       grants.authenticated_create !== true || grants.caller_supplied_create_removed !== true) {
     throw new Error("Final database table/function permissions do not match the customer write boundary: " + JSON.stringify(grants));
