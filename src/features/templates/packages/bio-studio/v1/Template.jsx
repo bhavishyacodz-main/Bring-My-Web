@@ -3,6 +3,7 @@ import Image from "next/image";
 import { CustomerPreviewLink } from "../../../template-runtime.jsx";
 import { safeCustomerHref } from "../../../customer-url";
 import { recoverSampleImage, sampleImageFallback } from "../../../sample-preview.js";
+import { imagePlaceholderLabel } from "../../../image-accessibility.js";
 
 import {resolveBioDesign,bioThemeVariables} from "./design-presets.js";
 import { whatsappLink } from "./whatsapp.js";
@@ -10,7 +11,7 @@ import "./styles.css";
 const bind = path => ({"data-av-path":path,"data-bmw-id":"bio-"+path.replace(/[^a-z0-9]+/gi,"-")});
 const safeHref = value => safeCustomerHref(value, "");
 function Link({href,children,...props}){return href?<CustomerPreviewLink href={href} {...props}>{children}</CustomerPreviewLink>:<span {...props}>{children}</span>;}
-function Photo({id,alt,path,urls,profile=false}){const src=urls[id];return <div className={"bio-photo"+(profile?" bio-avatar":"")+(src?"":" bio-photo--empty")} role={src?undefined:"img"} aria-label={src?undefined:(alt?"Image placeholder for "+alt:"Add a photo")} {...bind(path)}>{src?<Image key={src} src={src} width={1200} height={1200} unoptimized onError={event=>recoverSampleImage(event,id)} data-sample-fallback={sampleImageFallback(id)} referrerPolicy="no-referrer" alt={alt||""} loading={profile?"eager":"lazy"} decoding="async" sizes={profile?"96px":"(max-width: 720px) 50vw, 360px"} style={{width:"100%",height:"100%",objectFit:"cover"}}/>:<span>{profile?"Your logo":"Add photo"}</span>}</div>;}
+function Photo({id,alt,path,urls,profile=false}){const src=urls[id];return <div className={"bio-photo"+(profile?" bio-avatar":"")+(src?"":" bio-photo--empty")} role={src?undefined:"img"} aria-label={src?undefined:imagePlaceholderLabel("Add photo",alt)} {...bind(path)}>{src?<Image key={src} src={src} width={1200} height={1200} unoptimized onError={event=>recoverSampleImage(event,id)} data-sample-fallback={sampleImageFallback(id)} referrerPolicy="no-referrer" alt={alt||""} loading={profile?"eager":"lazy"} decoding="async" sizes={profile?"96px":"(max-width: 720px) 50vw, 360px"} style={{width:"100%",height:"100%",objectFit:"cover"}}/>:<span>{profile?"Your logo":"Add photo"}</span>}</div>;}
 export default function BioStudioTemplate({document,assetUrls={},preview=true,previewContextDocument}){
  const sections=(document?.sections||[]).filter(s=>s&&s.enabled!==false);
  const context=preview&&previewContextDocument?previewContextDocument.sections.filter(s=>s&&s.enabled!==false):sections;
