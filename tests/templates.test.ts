@@ -150,6 +150,32 @@ describe("trusted template package registry", () => {
       expect(result.valid).toBe(false);
       expect(result.issues.some((issue) => /Schema (minimum|maximum) must be a finite number/.test(issue.message))).toBe(true);
 
+      // Invalid bounds must be detected even when their optional property
+      // is absent from the current document and would not be traversed by value validation.
+      const absentOptionalTemplate = {
+        ...template,
+        schema: {
+          ...template.schema,
+          sections: template.schema.sections.map((section, index) => index === 0
+            ? {
+                ...section,
+                propsSchema: {
+                  type: "object" as const,
+                  properties: {
+                    optionalProbe: { type: "number" as const, minimum: invalidBound },
+                  },
+                },
+              }
+            : section),
+        },
+      };
+      const absentOptionalResult = validateTemplateDocument(
+        cloneTemplateDefaultDocument(template),
+        absentOptionalTemplate,
+      );
+      expect(absentOptionalResult.valid).toBe(false);
+      expect(absentOptionalResult.issues.some((issue) => /Schema minimum must be a finite number/.test(issue.message))).toBe(true);
+
       const stringSchemaTemplate = {
         ...template,
         schema: {
