@@ -25,9 +25,9 @@ function cssValue(value: JsonValue | undefined): string | undefined {
   return value;
 }
 
-function advancedPreviewDocument(document: SiteDocument): SiteDocument {
-  const advanced = record(document.metadata.advancedEditor);
-  const elements = record(advanced.elements);
+function applyLegacyEditorVisibility(document: SiteDocument): SiteDocument {
+  const legacyEditorState = record(document.metadata.advancedEditor);
+  const elements = record(legacyEditorState.elements);
   return {
     ...document,
     sections: document.sections.map((section) => {
@@ -37,7 +37,7 @@ function advancedPreviewDocument(document: SiteDocument): SiteDocument {
   };
 }
 
-function advancedLayoutCss(document: SiteDocument): string {
+function legacyEditorLayoutCss(document: SiteDocument): string {
   const advanced = record(document.metadata.advancedEditor);
   const elements = record(advanced.elements);
   const rules: string[] = [];
@@ -89,10 +89,10 @@ function advancedLayoutCss(document: SiteDocument): string {
 
 export default function TemplatePreviewRenderer({ templateId, document, assetUrls = {} }: TemplatePreviewRendererProps) {
   const packageId = templateId === "bio-studio" ? "tpl_biostudio_v1" : templateId === "skillbridge-education" ? "tpl_skillbridge_education_v1" : templateId;
-  const effectiveDocument = advancedPreviewDocument(document);
+  const effectiveDocument = applyLegacyEditorVisibility(document);
   const sample = buildCatalogueSamplePreview(packageId, effectiveDocument, assetUrls, true);
-  const advancedCss = advancedLayoutCss(document);
-  const styles = advancedCss ? <style>{advancedCss}</style> : null;
+  const legacyLayoutCss = legacyEditorLayoutCss(document);
+  const styles = legacyLayoutCss ? <style>{legacyLayoutCss}</style> : null;
   switch (templateId) {
     case "tpl_biostudio_v1":
     case "bio-studio":
