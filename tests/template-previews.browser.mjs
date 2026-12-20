@@ -718,6 +718,8 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       assert.ok(revisionMatch, "Authenticated editor must expose its current draft revision");
       const nextRevision = Number(revisionMatch[1]) + 1;
       await brandName.fill(changedBrandName);
+      assert.ok((await page.locator(".bmw-editor-canvas").innerText()).includes(changedBrandName),
+        "The live editor canvas must show the actual edited draft copy, not catalogue sample text");
       const saveDraft = page.getByRole("button", { name: "Save draft" });
       assert.equal(await saveDraft.isEnabled(), true, "A valid editor change must enable Save draft");
       const writesBeforeSave = mutatingSiteRequests.length;
@@ -729,6 +731,20 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       assert.equal(reloadedEditor?.status(), 200, "Saved editor draft could not be reloaded");
       assert.equal(await page.getByLabel("Brand Name", { exact: true }).inputValue(), changedBrandName,
         "Authenticated editor did not reload the saved field value");
+      assert.ok((await page.locator(".bmw-editor-canvas").innerText()).includes(changedBrandName),
+        "Reloaded editor preview must render the persisted customer brand name");
+      const persistedImage = page.locator('.bmw-editor-canvas img[data-av-path="props.items.@product_01.assetId"]');
+      await persistedImage.waitFor();
+      assert.match(await persistedImage.getAttribute("src") ?? "", /token=/,
+        "Authenticated editor canvas must resolve the saved private image through a signed URL");
+      const collectionImagePicker = page.locator(".bmw-editor-collection .bmw-media-open").first();
+      await collectionImagePicker.click();
+      const privateMediaDialog = page.getByRole("dialog", { name: /image/i });
+      await privateMediaDialog.waitFor();
+      await privateMediaDialog.getByRole("button", { name: "Selected" }).click();
+      assert.match(await persistedImage.getAttribute("src") ?? "", /token=/,
+        "Selecting a private image from the media library must immediately keep its signed preview URL");
+      console.log("PASS: authenticated editor previews real saved copy and resolves private media URLs on load and selection");
       assert.match(await page.locator(".template-preview-toolbar .template-dev-meta").textContent() ?? "",
         new RegExp("Draft revision " + nextRevision),
         "Authenticated editor reload did not show the incremented draft revision");

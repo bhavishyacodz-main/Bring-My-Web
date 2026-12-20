@@ -106,7 +106,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
     };
     void loadSiteAssets();
     const refreshWhenVisible = () => {
-      if (document.visibilityState === "visible") void loadSiteAssets();
+      if (window.document.visibilityState === "visible") void loadSiteAssets();
     };
     window.addEventListener("focus", refreshWhenVisible);
     document.addEventListener("visibilitychange", refreshWhenVisible);
