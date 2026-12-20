@@ -97,6 +97,14 @@ describe("trusted template package registry", () => {
     const phone = cloneTemplateDefaultDocument(template);
     phone.sections[0].props.ctaHref = "tel:+911234567890";
     expect(validateDocumentForTemplate("bio-studio", phone)).toEqual({ valid: true, issues: [] });
+
+    const invalidEmail = cloneTemplateDefaultDocument(template);
+    invalidEmail.sections[0].props.ctaHref = "mailto:not-an-email";
+    expect(validateDocumentForTemplate("bio-studio", invalidEmail)).toMatchObject({ valid: false });
+
+    const invalidPhone = cloneTemplateDefaultDocument(template);
+    invalidPhone.sections[0].props.ctaHref = "tel:call-me";
+    expect(validateDocumentForTemplate("bio-studio", invalidPhone)).toMatchObject({ valid: false });
   });
 
   it("rejects documents with excessive nesting", () => {
