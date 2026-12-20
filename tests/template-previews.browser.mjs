@@ -415,9 +415,9 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
         assert.equal(await canvas.locator('[data-section-type="portfolio"]').count(), 0,
           "Hiding the optional portfolio section must remove it from the live preview");
         const addOptionalSection = page.getByLabel("Add optional section");
-        await addOptionalSection.selectOption({ label: "Universal Form" });
+        await addOptionalSection.selectOption({ value: "universal_form" });
         await portfolioSection.getByRole("button", { name: "Remove" }).click();
-        await addOptionalSection.selectOption({ label: "Universal Form" });
+        await addOptionalSection.selectOption({ value: "universal_form" });
         const numericField = page.getByLabel("Form Version", { exact: true });
         assert.equal(await numericField.getAttribute("type"), "number",
           "Schema integer fields must render as numeric inputs");
