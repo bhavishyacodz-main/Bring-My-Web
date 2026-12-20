@@ -1596,3 +1596,27 @@ body { background: var(--lp-bg); color: var(--lp-text); }
 .bmw-global-theme-toggle:focus-visible { outline:3px solid var(--lp-brand,#818cf8);outline-offset:3px; }
 body:has(.lp-shell) .bmw-global-theme-toggle { display:none; }
 @media(max-width:520px) { .bmw-global-theme-toggle { right:12px;bottom:12px;min-height:40px;padding:0 13px; } }
+
+
+/* Light-mode media library surfaces: keep image selection and upload controls readable. */
+:root[data-theme="light"] .bmw-media-field-preview { border-color:#dbe2ec;background:#f8fafc;color:#334155; }
+:root[data-theme="light"] .bmw-media-field-id,
+:root[data-theme="light"] .bmw-media-field-empty { color:#475569; }
+:root[data-theme="light"] .bmw-media-remove { border-color:#fecdd3;background:#fff1f2;color:#9f1239; }
+:root[data-theme="light"] .bmw-media-remove:hover { background:#ffe4e6; }
+:root[data-theme="light"] .bmw-media-dialog { border-color:#dbe2ec;background:#fff;color:#0f172a;box-shadow:0 24px 80px rgb(15 23 42 / 24%); }
+:root[data-theme="light"] .bmw-media-dialog .bmw-editor-kicker,
+:root[data-theme="light"] .bmw-media-upload-row span,
+:root[data-theme="light"] .bmw-media-card-copy small,
+:root[data-theme="light"] .bmw-media-state { color:#64748b; }
+:root[data-theme="light"] .bmw-media-upload-row { border-color:#cbd5e1;background:#f8fafc; }
+:root[data-theme="light"] .bmw-media-upload-row input { color:#334155; }
+:root[data-theme="light"] .bmw-media-card { border-color:#dbe2ec;background:#f8fafc; }
+:root[data-theme="light"] .bmw-media-card-copy strong { color:#0f172a; }
+:root[data-theme="light"] .bmw-media-card > img,
+:root[data-theme="light"] .bmw-media-unavailable { background:#e2e8f0;color:#64748b; }
+:root[data-theme="light"] .bmw-media-dialog button { border-color:#cbd5e1;background:#fff;color:#334155; }
+:root[data-theme="light"] .bmw-media-card-actions button { border-color:#4f46e5;background:#4f46e5;color:#fff; }
+:root[data-theme="light"] .bmw-media-dialog button:focus-visible,
+:root[data-theme="light"] .bmw-media-open:focus-visible,
+:root[data-theme="light"] .bmw-media-upload-row input:focus-visible { outline-color:#4f46e5; }
