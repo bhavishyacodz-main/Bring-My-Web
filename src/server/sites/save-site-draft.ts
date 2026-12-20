@@ -96,8 +96,8 @@ export async function saveSiteDraft(input: {
   }
 
   const savedRevision = Number(saved.revision);
-  if (typeof saved.id !== "string" || !Number.isSafeInteger(savedRevision) ||
-      savedRevision <= input.expectedRevision || typeof saved.updated_at !== "string") {
+  if (saved.id !== input.siteId || !Number.isSafeInteger(savedRevision) ||
+      savedRevision !== input.expectedRevision + 1 || typeof saved.updated_at !== "string") {
     throw new Error("The saved draft revision could not be confirmed.");
   }
 
