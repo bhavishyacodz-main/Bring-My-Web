@@ -767,6 +767,9 @@ GRANT EXECUTE ON FUNCTION public.is_public_site_media_object(text, text) TO anon
 -- Storage remains private except for objects referenced by the current
 -- immutable publication. The SECURITY DEFINER predicate avoids requiring
 -- anonymous users to read site_assets directly.
+-- Table privilege is still constrained by the row-level policy below.
+GRANT SELECT ON storage.objects TO anon;
+
 CREATE POLICY site_media_select_published
   ON storage.objects FOR SELECT TO anon
   USING (
