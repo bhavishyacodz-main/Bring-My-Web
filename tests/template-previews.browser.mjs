@@ -139,6 +139,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
         "Stale recovery banner must use a dark warning surface");
       assert.ok(editorSurfaceTheme && editorSurfaceTheme[2].backgroundImage !== "none",
         "Ready-made section tools must use the layered dark editor surface");
+      await page.waitForFunction(() => ["light", "dark"].includes(document.documentElement.dataset.theme ?? ""));
       const theme = await page.evaluate(() => {
         const root = getComputedStyle(document.documentElement);
         const editor = document.querySelector(".bmw-editor");
