@@ -267,6 +267,20 @@ describe("trusted template package registry", () => {
     expect(validateTemplateDocument(document, zeroEnumTemplate).valid).toBe(true);
   });
 
+  it("rejects non-JSON data in ignored template schema extension fields", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const malformedTemplate = {
+      ...template,
+      schema: {
+        ...template.schema,
+        vendorExtension: { annotation: Number.POSITIVE_INFINITY },
+      },
+    };
+    const result = validateTemplateDocument(cloneTemplateDefaultDocument(template), malformedTemplate);
+    expect(result.valid).toBe(false);
+    expect(result.issues.some((issue) => /finite JSON data/.test(issue.message))).toBe(true);
+  });
+
   it("rejects template schemas that exceed depth or node budgets before recursive validation", () => {
     const template = getTemplatePackage("bio-studio")!;
     let deeplyNestedSchema: unknown = { type: "string" };
