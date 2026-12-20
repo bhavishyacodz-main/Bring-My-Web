@@ -55,7 +55,7 @@ describe("trusted template package registry", () => {
     const result = validateDocumentForTemplate("bio-studio", document);
     expect(result.valid).toBe(false);
     expect(result.issues).toContainEqual({
-      path: "$.sections[4].props.items[1].id",
+      path: "$.sections[2].props.items[1].id",
       message: "Collection item IDs must be unique within their list",
     });
   });
