@@ -97,10 +97,12 @@ try {
       pg_catalog.has_table_privilege('authenticated', 'public.site_assets', 'SELECT') AS auth_select,
       pg_catalog.has_table_privilege('authenticated', 'public.site_assets', 'UPDATE') AS auth_update,
       pg_catalog.has_table_privilege('authenticated', 'public.site_assets', 'INSERT') AS auth_insert,
+      pg_catalog.has_table_privilege('authenticated', 'public.site_assets', 'DELETE') AS auth_delete,
+      pg_catalog.has_table_privilege('authenticated', 'storage.objects', 'DELETE') AS storage_delete,
       (SELECT relrowsecurity FROM pg_catalog.pg_class WHERE oid = 'public.site_assets'::regclass) AS rls
   `);
   const grants = assetPrivileges.rows[0];
-  assert(grants.anon_select === false && grants.auth_select === true && grants.auth_update === false && grants.auth_insert === true && grants.rls === true,
+  assert(grants.anon_select === false && grants.auth_select === true && grants.auth_update === false && grants.auth_insert === true && grants.auth_delete === false && grants.storage_delete === false && grants.rls === true,
     "asset metadata grants and RLS must enforce the browser write boundary");
 
   await asUser(ownerA, `
