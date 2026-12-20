@@ -18,6 +18,22 @@ describe("migrated launch template renderers", () => {
     expect(html).toContain("WhatsApp not configured");
   });
 
+  it("renders safe email and telephone links in BioStudio", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const document = structuredClone(template.defaultDocument);
+    const header = document.sections.find((section) => section.type === "header")!;
+    header.props.showCta = true;
+    header.props.ctaHref = "mailto:hello@example.com";
+    const hero = document.sections.find((section) => section.type === "hero")!;
+    hero.props.primaryCtaHref = "tel:+911234567890";
+
+    const html = renderToStaticMarkup(
+      <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
+    );
+    expect(html).toContain('href="mailto:hello@example.com"');
+    expect(html).toContain('href="tel:+911234567890"');
+  });
+
   it("keeps a required contact route visible in the SkillBridge admission renderer", () => {
     const template = getTemplatePackage("skillbridge-education")!;
     const document = {
