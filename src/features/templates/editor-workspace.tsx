@@ -9,7 +9,7 @@ import { getEasyEditingGroups } from "./easy-editing-config";
 import EasyDesignControls from "./easy-design-controls";
 import ReadyMadeSectionPicker from "./ready-made-section-picker";
 import MediaPicker from "./media-picker";
-import { getCollectionFieldDefault, getNumericInputConstraints, parseNumericInput, resolveEnumOption } from "./collection-field-controls";
+import { getCollectionFieldDefault, getEnumOptionIndex, getNumericInputConstraints, parseNumericInput, resolveEnumOptionAtIndex } from "./collection-field-controls";
 import { clearDraftRecovery, createDraftRecoveryRecord, readDraftRecovery, writeDraftRecovery, type DraftRecoveryRecord } from "./draft-recovery";
 
 type Viewport = "desktop" | "tablet" | "mobile";
@@ -471,10 +471,10 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
               return <label className="bmw-editor-field" key={key} htmlFor={fieldId}>
                 <span>{labelFor(key)}</span>
                 {schema.type === "boolean" ? <input id={fieldId} type="checkbox" checked={Boolean(value)} disabled={selectedSection.type === "enquiry_form" && ["nameRequired", "messageRequired"].includes(key)} onChange={(event) => updateField(path, event.target.checked)} /> :
-                  Array.isArray(schema.enum) ? <select id={fieldId} value={String(value)} onChange={(event) => {
-                    const selected = resolveEnumOption(schema.enum ?? [], event.target.value);
+                  Array.isArray(schema.enum) ? <select id={fieldId} value={String(getEnumOptionIndex(schema.enum, value))} onChange={(event) => {
+                    const selected = resolveEnumOptionAtIndex(schema.enum ?? [], event.target.value);
                     if (selected !== undefined) updateField(path, selected);
-                  }}>{schema.enum.filter(isEditablePrimitive).map((option) => <option key={typeof option + ":" + String(option)} value={String(option)}>{labelFor(String(option))}</option>)}</select> :
+                  }}>{schema.enum.map((option, index) => isEditablePrimitive(option) ? <option key={typeof option + ":" + String(option) + ":" + index} value={String(index)}>{labelFor(String(option))}</option> : null)}</select> :
                   typeof value === "string" && (value.length > 100 || (schema.maxLength ?? 0) >= 240) ? <textarea id={fieldId} rows={4} maxLength={schema.maxLength} value={value} onChange={(event) => updateField(path, event.target.value)} /> :
                   schema.type === "number" || schema.type === "integer" ? (() => {
                     const constraints = getNumericInputConstraints(schema);
@@ -523,10 +523,10 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
                       return <label className="bmw-editor-field" key={fieldKey} htmlFor={id}>
                         <span>{labelFor(fieldKey)}</span>
                         {fieldSchema.type === "boolean" ? <input id={id} type="checkbox" checked={Boolean(value)} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, event.target.checked)} /> :
-                          Array.isArray(fieldSchema.enum) ? <select id={id} value={String(value)} onChange={(event) => {
-                            const selected = resolveEnumOption(fieldSchema.enum ?? [], event.target.value);
+                          Array.isArray(fieldSchema.enum) ? <select id={id} value={String(getEnumOptionIndex(fieldSchema.enum, value))} onChange={(event) => {
+                            const selected = resolveEnumOptionAtIndex(fieldSchema.enum ?? [], event.target.value);
                             if (selected !== undefined) updateCollectionField(collectionKey, itemId, fieldKey, selected);
-                          }}>{fieldSchema.enum.filter(isEditablePrimitive).map((option) => <option key={String(option)} value={String(option)}>{labelFor(String(option))}</option>)}</select> :
+                          }}>{fieldSchema.enum.map((option, index) => isEditablePrimitive(option) ? <option key={typeof option + ":" + String(option) + ":" + index} value={String(index)}>{labelFor(String(option))}</option> : null)}</select> :
                           typeof value === "string" && (value.length > 120 || /description|body|quote|answer|caption/i.test(fieldKey)) ? <textarea id={id} rows={3} maxLength={fieldSchema.maxLength} value={value} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, event.target.value)} /> :
                           fieldSchema.type === "number" || fieldSchema.type === "integer" ? (() => {
                             const numericPath = "props." + collectionKey + ".@" + itemId + "." + fieldKey;

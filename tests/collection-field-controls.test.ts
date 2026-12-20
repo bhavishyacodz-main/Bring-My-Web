@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getCollectionFieldDefault, getNumericInputConstraints, resolveEnumOption } from "@/features/templates/collection-field-controls";
+import { getCollectionFieldDefault, getEnumOptionIndex, getNumericInputConstraints, resolveEnumOption, resolveEnumOptionAtIndex } from "@/features/templates/collection-field-controls";
 
 describe("collection field controls", () => {
   it("preserves enum value types", () => {
@@ -9,6 +9,21 @@ describe("collection field controls", () => {
     expect(resolveEnumOption(["one"], "missing")).toBeUndefined();
     expect(resolveEnumOption([null, {}], "null")).toBeUndefined();
   });
+  it("preserves enum option identity when different primitive types share the same text", () => {
+    const options = [1, "1", true, "true", false, "false"];
+    expect(getEnumOptionIndex(options, 1)).toBe(0);
+    expect(getEnumOptionIndex(options, "1")).toBe(1);
+    expect(getEnumOptionIndex(options, true)).toBe(2);
+    expect(getEnumOptionIndex(options, "true")).toBe(3);
+    expect(resolveEnumOptionAtIndex(options, "0")).toBe(1);
+    expect(resolveEnumOptionAtIndex(options, "1")).toBe("1");
+    expect(resolveEnumOptionAtIndex(options, "2")).toBe(true);
+    expect(resolveEnumOptionAtIndex(options, "3")).toBe("true");
+    expect(resolveEnumOptionAtIndex(options, "99")).toBeUndefined();
+    expect(resolveEnumOptionAtIndex(options, "1.5")).toBeUndefined();
+    expect(resolveEnumOptionAtIndex(options, "-1")).toBeUndefined();
+  });
+
   it("maps numeric schema bounds and increments to native input constraints", () => {
     expect(getNumericInputConstraints({ type: "number", minimum: 2, maximum: 12, multipleOf: 0.5 })).toEqual({ min: 2, max: 12, step: 0.5 });
     expect(getNumericInputConstraints({ type: "integer", minimum: 0 })).toEqual({ min: 0, max: undefined, step: 1 });

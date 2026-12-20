@@ -59,3 +59,19 @@ export function getCollectionFieldDefault(schema: {
   }
   return "";
 }
+
+export function getEnumOptionIndex(options: readonly unknown[], selectedValue: unknown): number {
+  return options.findIndex((option) =>
+    (typeof option === "string" || typeof option === "number" || typeof option === "boolean") &&
+    option === selectedValue,
+  );
+}
+
+export function resolveEnumOptionAtIndex(options: readonly unknown[], rawIndex: string): Primitive | undefined {
+  if (!/^(0|[1-9][0-9]*)$/.test(rawIndex)) return undefined;
+  const index = Number(rawIndex);
+  if (!Number.isSafeInteger(index) || index >= options.length) return undefined;
+  const option = options[index];
+  return typeof option === "string" || typeof option === "number" || typeof option === "boolean"
+    ? option : undefined;
+}
