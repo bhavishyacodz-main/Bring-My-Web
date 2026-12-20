@@ -173,6 +173,35 @@ try {
       [template.id, template.version, template.schemaVersion, JSON.stringify(validationSchema)]
     );
 
+    // Diagnose publication validation before the trigger so failures identify
+    // whether the schema contract, document envelope, or a section schema diverged.
+    const publicationProbe = await database.query(`
+      SELECT
+        public.jsonb_template_schema_contract_is_valid($1::jsonb) AS schema_contract_valid,
+        public.jsonb_numbers_are_js_finite($2::jsonb) AS document_numbers_finite,
+        public.jsonb_within_template_limits($2::jsonb, 64, 50000) AS document_within_limits,
+        public.jsonb_within_template_limits($2::jsonb->'metadata', 64, 50000) AS metadata_within_limits,
+        public.validate_template_document($2::jsonb, $1::jsonb) AS document_valid,
+        (
+          SELECT pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+            'type', section.value->>'type',
+            'matches', public.jsonb_matches_template_schema(
+              section.value->'props',
+              definition.value->'propsSchema'
+            )
+          ) ORDER BY section.ordinality)
+          FROM pg_catalog.jsonb_array_elements($2::jsonb->'sections')
+            WITH ORDINALITY AS section(value, ordinality)
+          LEFT JOIN pg_catalog.jsonb_array_elements($1::jsonb->'sections')
+            AS definition(value)
+            ON definition.value->>'type' = section.value->>'type'
+        ) AS section_results
+    `, [JSON.stringify(validationSchema), JSON.stringify(template.document)]);
+    if (publicationProbe.rows[0].document_valid !== true) {
+      throw new Error("Publication validation probe failed for " + template.id + ": " +
+        JSON.stringify(publicationProbe.rows[0]));
+    }
+
     // Published rows are accepted only when the exact immutable schema exists
     // and the starter document validates. This is synthetic and remains local.
     await database.query(
