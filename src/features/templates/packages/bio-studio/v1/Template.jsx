@@ -13,8 +13,8 @@ const safeHref = value => {
     const u = new URL(value);
     if (u.username || u.password) return "";
     if (u.protocol === "https:") return u.href;
-    if (u.protocol === "mailto:" && /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(u.pathname)) return u.href;
-    if (u.protocol === "tel:" && /^\\+?[0-9().\\-\\s]{5,24}$/.test(u.pathname)) return u.href;
+    if (u.protocol === "mailto:" && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(u.pathname)) return u.href;
+    if (u.protocol === "tel:" && /^\+?[0-9().\-\s]{5,24}$/.test(u.pathname)) return u.href;
   } catch {}
   return "";
 };
