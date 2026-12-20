@@ -53,7 +53,7 @@ CREATE POLICY site_media_select_own ON storage.objects FOR SELECT TO authenticat
   )
 );
 CREATE POLICY site_media_delete_restrict_clients ON storage.objects
-  AS RESTRICTIVE FOR DELETE TO anon, authenticated USING (false);
+  AS RESTRICTIVE FOR DELETE TO anon, authenticated USING (bucket_id <> 'site-media');
 CREATE POLICY site_media_insert_own ON storage.objects FOR INSERT TO authenticated WITH CHECK (
   bucket_id = 'site-media' AND EXISTS (
     SELECT 1 FROM public.site_assets a
