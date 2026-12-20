@@ -158,6 +158,32 @@ export async function runTemplatePreviewBrowserTests() {
         template.slug + " renderer was not mounted inside the shared editor canvas");
       assert.ok((await canvas.innerText()).includes(template.sample),
         template.slug + " did not render its representative starter content");
+      const starterComposition = await canvas.locator(template.root).evaluate((root) => {
+        const hero = root.querySelector('[data-section-type="hero"]');
+        const header = root.querySelector('[data-section-type="header"]');
+        const courses = root.querySelector('[data-section-type="services"]');
+        return {
+          heroLayout: hero?.getAttribute("data-layout-variant") ?? "",
+          courseLayout: courses?.getAttribute("data-layout-variant") ?? "",
+          navLinks: header?.querySelectorAll("nav a").length ?? 0,
+          imageSlots: root.querySelectorAll("img, [role=" + '"img"' + "]").length,
+        };
+      });
+      assert.ok(starterComposition.imageSlots >= 3,
+        template.slug + " must provide multiple intentional image placements");
+      if (template.slug === "bio-studio") {
+        assert.equal(starterComposition.heroLayout, "split",
+          "BioStudio default hero must reserve a clear image-and-copy composition");
+        assert.ok(starterComposition.navLinks >= 2,
+          "BioStudio default header must include useful storefront navigation");
+      } else {
+        assert.equal(starterComposition.heroLayout, "split-screen",
+          "SkillBridge default hero must retain its split learning composition");
+        assert.equal(starterComposition.courseLayout, "image-led-grid",
+          "SkillBridge default course cards must expose their image slots");
+        assert.ok(starterComposition.navLinks >= 3,
+          "SkillBridge default header must retain its course, about and FAQ navigation");
+      }
       const imageSlots = canvas.locator(template.root + " img, " + template.root + ' [role="img"]');
       assert.ok(await imageSlots.count() >= 3,
         template.slug + " starter preview must show image-led content or accessible image placeholders");
@@ -248,6 +274,19 @@ export async function runTemplatePreviewBrowserTests() {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
         template.slug + " phone Edit view must not overflow horizontally");
       await mobileNav.getByRole("button", { name: "Preview" }).click();
+      const mobileComposition = await canvas.locator(template.root).evaluate((root) => {
+        const grid = root.querySelector(root.matches(".bio-studio") ? "[data-section-type=products] .bio-grid" : "[data-section-type=services] .dimw-card-grid");
+        const style = grid ? getComputedStyle(grid) : null;
+        return {
+          width: root.clientWidth,
+          scrollWidth: root.scrollWidth,
+          columns: style ? style.gridTemplateColumns.split(" ").length : 0,
+        };
+      });
+      assert.ok(mobileComposition.width > 0 && mobileComposition.scrollWidth <= mobileComposition.width,
+        template.slug + " starter composition must not overflow its mobile preview");
+      assert.ok(mobileComposition.columns >= 1 && mobileComposition.columns <= 2,
+        template.slug + " mobile content grid must collapse to a readable one- or two-column layout");
       assert.equal(await sidebar.isVisible(), false, template.slug + " phone Preview view must hide section navigation");
       assert.equal(await inspector.isVisible(), false, template.slug + " phone Preview view must hide content controls");
       assert.equal(await canvasArea.isVisible(), true, template.slug + " phone Preview view must show the canvas");
