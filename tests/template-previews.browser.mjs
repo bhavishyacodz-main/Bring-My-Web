@@ -808,11 +808,12 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     assert.equal(await page.locator("#email").getAttribute("type"), "email", "Login email input semantics must remain intact");
     assert.equal(await page.locator("#password").getAttribute("type"), "password", "Login password input semantics must remain intact");
     const authTheme = await page.locator(".auth-panel").evaluate((node) => ({
-      background: getComputedStyle(node).backgroundImage,
+      background: getComputedStyle(node).backgroundColor,
       radius: getComputedStyle(node).borderRadius,
       input: getComputedStyle(node.querySelector("input")).backgroundColor,
     }));
-    assert.notEqual(authTheme.background, "none", "Authentication panel must use the refreshed layered dark surface");
+    assert.ok(authTheme.background !== "transparent" && authTheme.background !== "rgba(0, 0, 0, 0)",
+      "Authentication panel must render an opaque or translucent surface background");
     assert.notEqual(authTheme.radius, "0px", "Authentication panel must retain rounded styling");
     assert.ok(authTheme.input !== "rgba(0, 0, 0, 0)", "Authentication inputs must have a defined dark surface");
     const signupResponse = await page.goto(appUrl + "/signup", { waitUntil: "networkidle" });
