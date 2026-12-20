@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createStorageAdminClient } from "@/lib/supabase/admin";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
 import { createSiteAsset, listSiteAssets, ownsSite, SITE_MEDIA_MAX_BYTES, SITE_MEDIA_TYPES } from "@/server/media/site-assets";
 
@@ -91,7 +92,8 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       return NextResponse.json({ error: "Use a JPEG, PNG, WebP or AVIF image." }, { status: 415 });
     }
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const asset = await createSiteAsset({ supabase, siteId, userId: auth.user.id, bytes, declaredType: file.type, altText });
+    const storageAdmin = createStorageAdminClient();
+    const asset = await createSiteAsset({ supabase, storageAdmin, siteId, userId: auth.user.id, bytes, declaredType: file.type, altText });
     return NextResponse.json({ asset }, { status: 201 });
   } catch (cause) {
     const reason = cause instanceof Error ? cause.message : "";
