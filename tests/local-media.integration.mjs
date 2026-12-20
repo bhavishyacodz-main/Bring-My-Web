@@ -162,6 +162,7 @@ export async function runLocalMediaIntegration({
       .eq("id", firstPayload.asset.id);
     assert.ok(directMetadataDelete.error,
       "Authenticated clients must not delete asset metadata directly");
+    console.log("PASS: direct authenticated Storage and PostgREST deletion are denied for a saved-draft asset");
 
 
     const invalidDraft = structuredClone(draft);
@@ -275,6 +276,7 @@ export async function runLocalMediaIntegration({
       const raceObject = await admin.storage.from("site-media").download(raceAsset.objectPath);
       assert.ok(raceObject.error || !raceObject.data, "Delete-first ordering must remove the Storage object");
     }
+    console.log("PASS: concurrent save/delete requests serialize into one of the two safe outcomes");
 
     const beforeFailure = await admin.storage.from("site-media").list(siteId);
     assert.ifError(beforeFailure.error);
