@@ -27,6 +27,7 @@
     "@types/node": "^24.0.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.2.3",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^9.39.2",
     "eslint-config-next": "16.5.3",
     "supabase": "3.7.0",
