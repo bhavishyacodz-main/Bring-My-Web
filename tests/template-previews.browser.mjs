@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 
 const appUrl = "http://127.0.0.1:3001";
@@ -857,4 +859,16 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       console.log("PASS: isolated Next.js development preview server exited cleanly");
     }
   }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const authenticatedSiteId = process.env.BROWSER_TEST_SITE_ID;
+  const authCookie = process.env.BROWSER_TEST_AUTH_COOKIE;
+  if (Boolean(authenticatedSiteId) !== Boolean(authCookie)) {
+    throw new Error("Set both BROWSER_TEST_SITE_ID and BROWSER_TEST_AUTH_COOKIE to enable authenticated editor browser coverage.");
+  }
+  runTemplatePreviewBrowserTests({ authenticatedSiteId, authCookie }).catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
 }
