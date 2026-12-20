@@ -653,10 +653,10 @@ try {
     throw new Error("Trusted site-creation RPC did not use the published registry contract");
   }
   const createdStored = await database.query(
-    "SELECT draft_content FROM public.sites WHERE id = $1::uuid",
-    [created.rows[0].id]
+    "SELECT draft_content = $2::jsonb AS starter_matches FROM public.sites WHERE id = $1::uuid",
+    [created.rows[0].id, JSON.stringify(packages[0].document)]
   );
-  if (JSON.stringify(createdStored.rows[0]?.draft_content) !== JSON.stringify(packages[0].document)) {
+  if (createdStored.rows[0]?.starter_matches !== true) {
     throw new Error("Trusted site-creation RPC did not copy the authoritative published starter document");
   }
   checks += 2;
