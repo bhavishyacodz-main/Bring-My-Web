@@ -19,7 +19,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. Configure a local-only `SUPABASE_SECRET_KEY` (or `LOCAL_SUPABASE_SERVICE_ROLE_KEY` when the CLI only prints a legacy service-role JWT) for server-side Storage deletion; never expose it through a `NEXT_PUBLIC_*` variable or commit its value.
+The development script explicitly selects Next.js Webpack, avoiding Turbotrack's unavailable native bindings on Android/Termux while remaining usable on supported desktop platforms. Open http://localhost:3000. Configure a local-only `SUPABASE_SECRET_KEY` (or `LOCAL_SUPABASE_SERVICE_ROLE_KEY` when the CLI only prints a legacy service-role JWT) for server-side Storage deletion; never expose it through a `NEXT_PUBLIC_*` variable or commit its value.
 
 ## Local database development
 
