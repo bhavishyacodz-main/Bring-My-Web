@@ -38,7 +38,7 @@ export default function HomePage() {
               <span className="preview-live"><i /> PREVIEW</span>
             </div>
             <div className="preview-site">
-              <div className="preview-site-nav"><b>studio.</b><span>ABOUT　 WORK　 CONTACT</span><i>LET'S TALK ↗</i></div>
+              <div className="preview-site-nav"><b>studio.</b><span>ABOUT　 WORK　 CONTACT</span><i>LET&apos;S TALK ↗</i></div>
               <div className="preview-site-content">
                 <span className="preview-label">A SPACE TO GROW</span>
                 <strong>Make room<br />for your <em>next.</em></strong>
