@@ -12,6 +12,17 @@ describe("site media picker", () => {
     expect(html).not.toContain("Paste image asset ID");
   });
 
+  it("offers an accessible clear action only when an image is selected and keeps alt text editable", () => {
+    const selected = renderToStaticMarkup(<MediaPicker label="Hero image" assetId="asset-12345678" altText="Mountain landscape" onChange={vi.fn()} />);
+    expect(selected).toContain('aria-label="Remove selected image for Hero image"');
+    expect(selected).toContain("Remove image");
+    expect(selected).toContain("Mountain landscape");
+
+    const empty = renderToStaticMarkup(<MediaPicker label="Hero image" assetId="" altText="Mountain landscape" onChange={vi.fn()} />);
+    expect(empty).not.toContain("Remove selected image");
+    expect(empty).toContain("Mountain landscape");
+  });
+
   it("shows the selected asset without exposing its private object path", () => {
     const html = renderToStaticMarkup(<MediaPicker siteId="site-a" label="Logo" assetId="asset-12345678" altText="Store logo" onChange={vi.fn()} />);
     expect(html).toContain("Selected image · asset-12");

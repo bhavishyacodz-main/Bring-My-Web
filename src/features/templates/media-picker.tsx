@@ -122,6 +122,7 @@ export default function MediaPicker({ siteId, label, assetId, altText, onChange 
     <div className="bmw-media-field-preview">
       {assetId ? <span className="bmw-media-field-id" title={assetId}>Selected image · {assetId.slice(0, 8)}</span> : <span className="bmw-media-field-empty">No image selected</span>}
       <button ref={triggerRef} type="button" className="bmw-media-open" aria-label={"Choose image for " + label} onClick={openPicker}>Choose image</button>
+      {assetId ? <button type="button" className="bmw-media-remove" aria-label={"Remove selected image for " + label} onClick={() => onChange("", altText)}>Remove image</button> : null}
     </div>
     <label className="bmw-editor-field bmw-media-alt-field">
       <span>Image alt text</span>
