@@ -78,8 +78,8 @@ CREATE POLICY sites_delete_own
 
 -- Authenticated clients cannot directly insert or update site rows. Creation and
 -- draft writes are restricted to their owner-scoped RPCs.
-REVOKE ALL ON public.sites FROM anon, authenticated;
-GRANT SELECT, DELETE ON public.sites TO authenticated;
+REVOKE ALL ON public.sites FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.sites TO authenticated;
 GRANT ALL ON public.sites TO service_role;
 
 CREATE TRIGGER sites_set_updated_at
