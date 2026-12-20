@@ -32,17 +32,25 @@ export async function createSiteDraft(input: {
     p_name: name,
     p_slug: makeSiteSlug(name),
     p_template_id: template.manifest.id,
+    p_expected_template_version: template.manifest.version,
+    p_expected_content_schema_version: template.manifest.documentSchemaVersion,
   });
 
   if (error) {
     if (error.code === "23505") {
       return { ok: false, reason: "unavailable", message: "A website with this generated address already exists. Please try again." };
     }
+    if (error.code === "22023") {
+      return { ok: false, reason: "unavailable", message: "This template version is no longer available. Refresh the template catalogue and try again." };
+    }
     throw new Error("The website draft could not be created. Please try again.");
   }
   const created = Array.isArray(data) ? data[0] : null;
-  if (!created || typeof created.id !== "string") {
-    throw new Error("The website draft could not be confirmed. Please try again.");
+  if (!created || typeof created.id !== "string" ||
+      created.template_id !== template.manifest.id ||
+      created.template_version !== template.manifest.version ||
+      Number(created.content_schema_version) !== template.manifest.documentSchemaVersion) {
+    throw new Error("The website draft could not be confirmed against its registered template version. Please try again.");
   }
   return { ok: true, siteId: created.id, name: created.name, slug: created.slug };
 }
