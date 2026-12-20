@@ -874,20 +874,26 @@ try {
   }
   checks += 85;
 
-  const created = await createDirect("Created through trusted RPC", "created-bio", packages[0].id);
-  if (created.rows.length !== 1 || created.rows[0].template_version !== packages[0].version ||
-      Number(created.rows[0].content_schema_version) !== packages[0].schemaVersion ||
-      Number(created.rows[0].revision) !== 0) {
-    throw new Error("Trusted site-creation RPC did not use the published registry contract");
+  for (const [index, template] of packages.entries()) {
+    const created = await createDirect(
+      "Created through trusted RPC",
+      index === 0 ? "created-bio" : "created-skillbridge",
+      template.id
+    );
+    if (created.rows.length !== 1 || created.rows[0].template_version !== template.version ||
+        Number(created.rows[0].content_schema_version) !== template.schemaVersion ||
+        Number(created.rows[0].revision) !== 0) {
+      throw new Error("Trusted site-creation RPC did not use the published registry contract for " + template.id);
+    }
+    const createdStored = await database.query(
+      "SELECT draft_content = $2::jsonb AS starter_matches, user_id = $3::uuid AS owner_matches FROM public.sites WHERE id = $1::uuid",
+      [created.rows[0].id, JSON.stringify(template.document), userId]
+    );
+    if (createdStored.rows[0]?.starter_matches !== true || createdStored.rows[0]?.owner_matches !== true) {
+      throw new Error("Trusted site-creation RPC did not preserve the authoritative starter and authenticated owner for " + template.id);
+    }
+    checks += 2;
   }
-  const createdStored = await database.query(
-    "SELECT draft_content = $2::jsonb AS starter_matches, user_id = $3::uuid AS owner_matches FROM public.sites WHERE id = $1::uuid",
-    [created.rows[0].id, JSON.stringify(packages[0].document), userId]
-  );
-  if (createdStored.rows[0]?.starter_matches !== true || createdStored.rows[0]?.owner_matches !== true) {
-    throw new Error("Trusted site-creation RPC did not preserve the authoritative starter and authenticated owner");
-  }
-  checks += 2;
 
   await expectRejected("creating a site with a stale application template version", () =>
     createDirect("Stale package version", "stale-package-version", packages[0].id, "9.9.9", packages[0].schemaVersion)
