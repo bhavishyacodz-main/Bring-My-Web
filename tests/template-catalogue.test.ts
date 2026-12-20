@@ -23,6 +23,7 @@ describe("customer-facing published template catalogue", () => {
       slug: "bio-studio",
       version: "1.0.0",
       category: "business",
+      editorMode: "easy",
     });
     expect(summaries[0]).not.toHaveProperty("source");
     expect(summaries[0]).not.toHaveProperty("schema");
