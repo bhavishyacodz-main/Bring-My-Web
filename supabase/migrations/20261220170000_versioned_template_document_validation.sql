@@ -209,9 +209,16 @@ AS $$
       ) AS section(value)
       WHERE pg_catalog.jsonb_typeof(section.value) <> 'object'
         OR pg_catalog.jsonb_typeof(section.value->'type') IS DISTINCT FROM 'string'
+        OR section.value->>'type' = ''
         OR pg_catalog.jsonb_typeof(section.value->'propsSchema') IS DISTINCT FROM 'object'
         OR (section.value ? 'required' AND pg_catalog.jsonb_typeof(section.value->'required') IS DISTINCT FROM 'boolean')
         OR (section.value ? 'singleton' AND pg_catalog.jsonb_typeof(section.value->'singleton') IS DISTINCT FROM 'boolean')
+    )
+    AND NOT EXISTS (
+      SELECT section.value->>'type'
+      FROM pg_catalog.jsonb_array_elements(p_schema->'sections') AS section(value)
+      GROUP BY section.value->>'type'
+      HAVING pg_catalog.count(*) > 1
     )
     AND NOT EXISTS (
       SELECT 1 FROM schema_nodes
