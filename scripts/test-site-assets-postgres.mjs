@@ -122,7 +122,10 @@ try {
     "DELETE FROM storage.objects WHERE bucket_id = 'site-media' AND name = $1", [pathA]));
   await rejected("prepare deletion of a saved-draft reference", () =>
     asUser(ownerA, "SELECT * FROM public.prepare_site_asset_deletion($1::uuid, $2::uuid)", [siteA, assetA]));
-  await rejected("metadata deletion before Storage object removal", () =>
+  // Simulate a privileged Storage API removal that bypasses the owner workflow:
+  // the database must still refuse to remove metadata for a saved reference.
+  await serviceRoleQuery("DELETE FROM storage.objects WHERE bucket_id = 'site-media' AND name = $1", [pathA]);
+  await rejected("metadata deletion for a saved-draft reference", () =>
     serviceRoleQuery("DELETE FROM public.site_assets WHERE id = $1::uuid", [assetA]));
 
   const assetB = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
