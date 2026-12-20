@@ -67,7 +67,8 @@ function validateSchemaContract(schema: unknown, path: string, issues: Validatio
 
 function validateValue(value: unknown, schema: JsonSchema, path: string, issues: ValidationIssue[]): void {
   if (!isRecord(schema)) return;
-  if (schema.type && !matchesType(value, schema.type)) {
+  if (typeof schema.type === "string" && SCHEMA_TYPES.has(schema.type) &&
+      !matchesType(value, schema.type as JsonSchema["type"])) {
     issues.push({ path, message: `Expected ${schema.type}` });
     return;
   }
@@ -76,8 +77,8 @@ function validateValue(value: unknown, schema: JsonSchema, path: string, issues:
     issues.push({ path, message: "Value is not an allowed option" });
   }
   if (typeof value === "string") {
-    if (schema.minLength !== undefined && value.length < schema.minLength) issues.push({ path, message: "Text is too short" });
-    if (schema.maxLength !== undefined && value.length > schema.maxLength) issues.push({ path, message: "Text is too long" });
+    if (typeof schema.minLength === "number" && value.length < schema.minLength) issues.push({ path, message: "Text is too short" });
+    if (typeof schema.maxLength === "number" && value.length > schema.maxLength) issues.push({ path, message: "Text is too long" });
   }
   if (typeof value === "number") {
     if (typeof schema.minimum === "number" && Number.isFinite(schema.minimum) && value < schema.minimum) {
@@ -88,8 +89,8 @@ function validateValue(value: unknown, schema: JsonSchema, path: string, issues:
     }
   }
   if (Array.isArray(value)) {
-    if (schema.minItems !== undefined && value.length < schema.minItems) issues.push({ path, message: "Too few items" });
-    if (schema.maxItems !== undefined && value.length > schema.maxItems) issues.push({ path, message: "Too many items" });
+    if (typeof schema.minItems === "number" && value.length < schema.minItems) issues.push({ path, message: "Too few items" });
+    if (typeof schema.maxItems === "number" && value.length > schema.maxItems) issues.push({ path, message: "Too many items" });
     if (isRecord(schema.items)) value.forEach((item, index) => validateValue(item, schema.items as JsonSchema, `${path}[${index}]`, issues));
   }
   if (isRecord(value)) {
