@@ -96,7 +96,7 @@ Keep route components thin. The registry and server services own domain decision
 ## Delivery plan and gates
 
 ### Phase 1 — catalogue contract and content foundation
-- Define the typed/versioned registry contract and one deliberately small initial template only after its product content and preview asset are approved.
+- Define the typed/versioned registry contract and publish the two reviewed launch packages (BioStudio and SkillBridge Education) only after their product content, preview rendering and database validation contracts are approved.
 - Add schema validation and registry integrity tests.
 - Add read-only catalogue and preview routes.
 - Verify no site rows are written by browsing or previewing.
