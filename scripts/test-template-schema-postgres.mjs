@@ -415,6 +415,7 @@ try {
       public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":-1},"sections":[]}'::jsonb) AS max_fields_negative,
       public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":1e400},"sections":[]}'::jsonb) AS max_fields_overflow,
       public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":8},"sections":[]}'::jsonb) AS max_fields_valid,
+      public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":8},"sections":[{"type":"hero","required":true,"singleton":true,"propsSchema":{"type":"object","properties":{"headline":{"type":"string","maxLength":100}},"required":["headline"],"additionalProperties":false}}]}'::jsonb) AS section_metadata_valid,
       public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":8},"sections":[{"type":"probe","propsSchema":{"type":"bogus"}}]}'::jsonb) AS unknown_type,
       public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":8},"sections":[{"type":"probe","propsSchema":{"properties":"bad"}}]}'::jsonb) AS malformed_properties,
       public.jsonb_template_schema_contract_is_valid('{"registration":{"maxFields":8},"sections":[{"type":"probe","propsSchema":{"required":"x"}}]}'::jsonb) AS malformed_required,
@@ -451,11 +452,13 @@ try {
   if (numericSafety.annotation_data_ignored !== true) {
     throw new Error("Default or enum instance data was incorrectly interpreted as nested schema");
   }
-  if (numericSafety.valid_bounds !== true || numericSafety.max_fields_valid !== true) throw new Error("Valid finite schema constraints were rejected");
+  if (numericSafety.valid_bounds !== true || numericSafety.max_fields_valid !== true || numericSafety.section_metadata_valid !== true) {
+    throw new Error("Valid finite schema constraints or section metadata were rejected");
+  }
   for (const key of ["max_fields_string","max_fields_fraction","max_fields_negative","max_fields_overflow","unknown_type","malformed_properties","malformed_required","malformed_item_limit","malformed_additional_properties","malformed_section_props_schema","missing_section_type","empty_section_type","duplicate_section_type","enum_overflow"]) {
     if (numericSafety[key] !== false) throw new Error("Malformed schema contract was accepted: " + key);
   }
-  checks += 27;
+  checks += 28;
 
   await expectRejected("immutable schema update", () =>
     database.exec("UPDATE public.site_template_schema_registry SET validation_schema = '{}'::jsonb WHERE template_id = 'tpl_biostudio_v1'")
