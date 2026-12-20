@@ -81,3 +81,6 @@ $$;
 
 COMMENT ON FUNCTION public.is_safe_customer_url(text) IS
   'Portable customer-link acceptance contract v1; synchronized with tests/fixtures/customer-url-v1.json.';
+
+REVOKE ALL ON FUNCTION public.is_safe_customer_url(text)
+  FROM PUBLIC, anon, authenticated;
