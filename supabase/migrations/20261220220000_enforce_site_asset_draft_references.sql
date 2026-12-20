@@ -70,13 +70,44 @@ BEGIN
     FROM pg_catalog.jsonb_path_query(p_draft_content, '$.**.assetId') AS asset_reference(value)
     WHERE pg_catalog.jsonb_typeof(asset_reference.value) = 'string'
       AND pg_catalog.btrim(asset_reference.value #>> '{}') <> ''
-      AND NOT EXISTS (
-        SELECT 1
-        FROM public.site_assets AS asset
-        WHERE asset.id::text = pg_catalog.btrim(asset_reference.value #>> '{}')
-          AND asset.site_id = p_site_id
-          AND asset.owner_id = v_user_id
-      )
+      AND CASE
+        WHEN pg_catalog.btrim(asset_reference.value #>> '{}')
+          ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}
+  ) INTO v_bad_asset_reference;
+
+  IF v_bad_asset_reference THEN
+    RAISE EXCEPTION 'Draft references an image that does not belong to this website'
+      USING ERRCODE = '23514';
+  END IF;
+
+  RETURN QUERY
+    UPDATE public.sites AS s
+    SET draft_content = p_draft_content,
+        revision = s.revision + 1
+    WHERE s.id = p_site_id
+      AND s.user_id = v_user_id
+      AND s.revision = p_expected_revision
+      AND s.template_id = v_site.template_id
+      AND s.template_version = v_site.template_version
+      AND s.content_schema_version = p_content_schema_version
+    RETURNING s.id, s.revision, s.updated_at;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.save_site_draft(uuid, bigint, jsonb, integer)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.save_site_draft(uuid, bigint, jsonb, integer)
+  TO authenticated;
+
+        THEN NOT EXISTS (
+          SELECT 1
+          FROM public.site_assets AS asset
+          WHERE asset.id = pg_catalog.btrim(asset_reference.value #>> '{}')::uuid
+            AND asset.site_id = p_site_id
+            AND asset.owner_id = v_user_id
+        )
+        ELSE true
+      END
   ) INTO v_bad_asset_reference;
 
   IF v_bad_asset_reference THEN
