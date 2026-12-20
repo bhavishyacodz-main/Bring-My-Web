@@ -98,7 +98,7 @@ try {
     INSERT INTO public.site_assets (id, site_id, owner_id, object_path, mime_type, byte_size)
     VALUES ($1::uuid, $2::uuid, $3::uuid, $4, 'image/webp', 2048)
   `, [assetA, siteA, ownerA, pathA]);
-  await asUser(ownerA, "INSERT INTO storage.objects (bucket_id, name, owner_id) VALUES ('site-media', $1, $2)", [pathA, ownerA]);
+  await asUser(ownerA, "INSERT INTO storage.objects (bucket_id, name, owner_id) VALUES ('site-media', $1, $2::text)", [pathA, ownerA]);
   const visible = await asUser(ownerA, "SELECT id FROM public.site_assets WHERE id = $1::uuid", [assetA]);
   assert(visible.rows.length === 1, "owner must read their own asset metadata");
   const objectVisible = await asUser(ownerA, "SELECT name FROM storage.objects WHERE bucket_id = 'site-media' AND name = $1", [pathA]);
