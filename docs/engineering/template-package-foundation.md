@@ -70,7 +70,7 @@ The repository now contains:
 - A real disposable local Supabase/Auth integration that verifies both database publication rows and both immutable schema rows, submits same-origin authenticated `POST /api/sites` requests for both packages, and checks owner, exact versions, revision and complete initial starter snapshots.
 - A verification workflow step that invokes `npm run test:postgres`, plus the existing disposable local Supabase job that runs `npm run test:local-auth`.
 
-These additions are test wiring and coverage, not test results. The current publication-hardening changes have not been executed in this review; no GitHub Actions workflow has been started. The PGlite template contract harness applies the relevant site/template migration subset; the site-media migration is covered by its own isolated PGlite harness rather than being applied in that template-contract database.
+These additions are test wiring and coverage, not test results. The current publication-hardening changes have not been validated by an intentional test run. The workflow is manual-only until explicitly authorized. The PGlite template contract harness applies the relevant site/template migration subset; the site-media migration is covered by its own isolated PGlite harness rather than being applied in that template-contract database.
 
 ## Explicit exclusions
 
