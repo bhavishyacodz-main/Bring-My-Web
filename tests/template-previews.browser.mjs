@@ -110,6 +110,31 @@ export async function runTemplatePreviewBrowserTests() {
         template.slug + " must remain unpublished during internal preview acceptance");
       const canvas = page.getByRole("region", { name: /Visual editor canvas/ });
       await canvas.waitFor();
+      const editorSurfaceTheme = await page.evaluate(() => {
+        const editor = document.querySelector(".bmw-editor");
+        if (!editor) return null;
+        const recovery = document.createElement("section");
+        recovery.className = "bmw-editor-recovery";
+        editor.append(recovery);
+        const stale = document.createElement("section");
+        stale.className = "bmw-editor-recovery bmw-editor-recovery--stale";
+        editor.append(stale);
+        const library = document.createElement("section");
+        library.className = "bmw-editor-section-library";
+        editor.append(library);
+        const values = [recovery, stale, library].map((node) => {
+          const style = getComputedStyle(node);
+          return { background: style.backgroundColor, image: style.backgroundImage, color: style.color };
+        });
+        recovery.remove(); stale.remove(); library.remove();
+        return values;
+      });
+      assert.ok(editorSurfaceTheme && editorSurfaceTheme[0].background !== "rgb(239, 246, 255)",
+        "Draft recovery banner must not retain its previous light-blue surface");
+      assert.ok(editorSurfaceTheme && editorSurfaceTheme[1].background !== "rgb(255, 250, 235)",
+        "Stale recovery banner must use a dark warning surface");
+      assert.ok(editorSurfaceTheme && editorSurfaceTheme[2].backgroundImage !== "none",
+        "Ready-made section tools must use the layered dark editor surface");
       const theme = await page.evaluate(() => {
         const root = getComputedStyle(document.documentElement);
         const editor = document.querySelector(".bmw-editor");
