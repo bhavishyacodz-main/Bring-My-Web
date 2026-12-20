@@ -19,6 +19,9 @@ describe("Easy Editor workspace", () => {
     expect(html).toContain("Live preview");
     expect(html).toContain('aria-label="Visual editor canvas"');
     expect(html).toContain('class="bmw-editor-field"');
+    expect(html).toContain("Choose image");
+    expect(html).toContain("Image alt text");
+    expect(html).not.toContain("Paste image asset ID");
     expect(html).toContain("Undo");
     expect(html).toContain("Redo");
     expect(html).toContain("Add optional section");
