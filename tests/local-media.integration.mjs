@@ -38,8 +38,20 @@ export async function runLocalMediaIntegration({
   foreignSiteId,
   foreignUserId,
 }) {
-  assert.ok(supabaseUrl.startsWith("http://127.0.0.1:"), "Media integration tests must target loopback Supabase only");
-  assert.equal(new URL(appUrl).hostname, "localhost", "Media integration app origin must remain local");
+  function assertLocalHttpUrl(value, label) {
+    const url = new URL(value);
+    assert.equal(url.protocol, "http:", label + " must use local HTTP");
+    assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(url.hostname), label + " must resolve only to loopback");
+    assert.equal(url.username, "", label + " must not contain credentials");
+    assert.equal(url.password, "", label + " must not contain credentials");
+    assert.equal(url.pathname, "/", label + " must not contain a path");
+    assert.equal(url.search, "", label + " must not contain query parameters");
+    assert.equal(url.hash, "", label + " must not contain a fragment");
+    return url;
+  }
+  assertLocalHttpUrl(supabaseUrl, "Supabase URL");
+  assertLocalHttpUrl(appUrl, "APP_URL");
+  assert.ok(publishableKey.startsWith("sb_publishable_"), "Expected local Supabase publishable key");
   assert.ok(publishableKey.startsWith("sb_publishable_"), "Expected local Supabase publishable key");
   assert.ok(serviceRoleKey, "Expected ephemeral local service role key");
 
@@ -76,6 +88,9 @@ export async function runLocalMediaIntegration({
     const listedFirst = listing.assets.find((asset) => asset.id === firstPayload.asset.id);
     assert.ok(listedFirst?.signedUrl, "Listing should resolve a private signed preview URL");
     assert.equal(Object.hasOwn(listedFirst, "object_path"), false, "Listing must not expose internal object paths");
+    const publicUrl = admin.storage.from("site-media").getPublicUrl(firstPayload.asset.objectPath).data.publicUrl;
+    const publicResponse = await fetch(publicUrl);
+    assert.ok(!publicResponse.ok, "Private site-media objects must not be retrievable through public-object URLs");
 
     const now = Math.floor(Date.now() / 1000);
     const apiExpiry = signedTokenExpiry(listedFirst.signedUrl);
@@ -166,6 +181,20 @@ export async function runLocalMediaIntegration({
     assert.equal(Number(afterInvalidSave.data.revision), validSavePayload.revision,
       "Rejected foreign asset reference must not advance the saved draft revision");
 
+    const missingDraft = structuredClone(draft);
+    const missingAssetId = randomUUID();
+    missingDraft.sections.find((section) => section.type === "products").props.items[1].assetId = missingAssetId;
+    const missingSave = await fetch(`${appUrl}/api/sites/${siteId}/draft`, {
+      method: "PUT",
+      headers: { cookie, origin: appUrl, "content-type": "application/json" },
+      body: JSON.stringify({ expectedRevision: validSavePayload.revision, document: missingDraft }),
+    });
+    assert.equal(missingSave.status, 422, "Draft API must reject a nonexistent asset reference");
+    const afterMissingSave = await verifiedClient.from("sites").select("revision").eq("id", siteId).single();
+    assert.ifError(afterMissingSave.error);
+    assert.equal(Number(afterMissingSave.data.revision), validSavePayload.revision,
+      "Rejected nonexistent asset reference must not advance the saved draft revision");
+
     const secondResponse = await upload(appUrl, cookie, siteId, "Replacement image");
     assert.equal(secondResponse.status, 201, "Owner should upload a replacement image");
     const secondPayload = await secondResponse.json();
@@ -193,6 +222,11 @@ export async function runLocalMediaIntegration({
       method: "DELETE", headers: { cookie, origin: appUrl },
     });
     assert.equal(deleteOld.status, 200, "Replaced, unused image should be deletable");
+    const deletedMetadata = await admin.from("site_assets").select("id").eq("id", firstPayload.asset.id);
+    assert.ifError(deletedMetadata.error);
+    assert.equal(deletedMetadata.data.length, 0, "Successful deletion must remove asset metadata");
+    const deletedObject = await admin.storage.from("site-media").download(firstPayload.asset.objectPath);
+    assert.ok(deletedObject.error || !deletedObject.data, "Successful deletion must remove the Storage object");
     const deleteCurrent = await fetch(`${appUrl}/api/sites/${siteId}/assets/${secondPayload.asset.id}`, {
       method: "DELETE", headers: { cookie, origin: appUrl },
     });
@@ -225,22 +259,54 @@ export async function runLocalMediaIntegration({
     console.log("PASS: unauthenticated media listing is rejected");
     return { replacementRevision: replacementResult.revision };
   } finally {
-    // Restore the synthetic site's original document before removing its test assets.
+    const cleanupErrors = [];
+    async function attemptCleanup(label, operation) {
+      try {
+        const result = await operation();
+        if (result?.error) throw new Error(result.error.message ?? "operation returned an error");
+      } catch (error) {
+        cleanupErrors.push(label + ": " + String(error));
+      }
+    }
+
     if (draftChanged && originalDraft && Number.isSafeInteger(latestRevision)) {
-      const restored = await fetch(appUrl + "/api/sites/" + siteId + "/draft", {
-        method: "PUT",
-        headers: { cookie, origin: appUrl, "content-type": "application/json" },
-        body: JSON.stringify({ expectedRevision: latestRevision, document: originalDraft }),
+      await attemptCleanup("restore synthetic draft", async () => {
+        const response = await fetch(appUrl + "/api/sites/" + siteId + "/draft", {
+          method: "PUT",
+          headers: { cookie, origin: appUrl, "content-type": "application/json" },
+          body: JSON.stringify({ expectedRevision: latestRevision, document: originalDraft }),
+        });
+        if (!response.ok) throw new Error("draft restore returned HTTP " + response.status);
       });
-      if (!restored.ok) console.error("Could not restore the synthetic site's original draft after media integration tests:", restored.status);
     }
-    // Restore the disposable local bucket even when an assertion fails.
-    await admin.storage.updateBucket("site-media", { fileSizeLimit: originalBucketLimit });
+
+    if (originalBucketLimit !== undefined) {
+      await attemptCleanup("restore site-media bucket limit", () =>
+        admin.storage.updateBucket("site-media", { fileSizeLimit: originalBucketLimit }));
+    }
+
+    async function removeObjectThenMetadata(objectPath, assetId, label) {
+      if (!objectPath || !assetId) return;
+      let removal;
+      try {
+        removal = await admin.storage.from("site-media").remove([objectPath]);
+        if (removal.error) throw new Error(removal.error.message);
+      } catch (error) {
+        cleanupErrors.push(label + " Storage removal failed; metadata was deliberately retained: " + String(error));
+        return;
+      }
+      await attemptCleanup(label + " metadata cleanup", () =>
+        admin.from("site_assets").delete().eq("id", assetId));
+    }
+
     for (const asset of assets) {
-      await admin.storage.from("site-media").remove([asset.objectPath]);
-      await admin.from("site_assets").delete().eq("id", asset.id);
+      await removeObjectThenMetadata(asset.objectPath, asset.id, "test asset " + asset.id);
     }
-    if (foreignObjectPath) await admin.storage.from("site-media").remove([foreignObjectPath]);
-    if (foreignAssetId) await admin.from("site_assets").delete().eq("id", foreignAssetId);
+    await removeObjectThenMetadata(foreignObjectPath, foreignAssetId, "foreign test asset");
+
+    if (cleanupErrors.length) {
+      console.error("LOCAL MEDIA INTEGRATION CLEANUP FAILED:\n" + cleanupErrors.join("\n"));
+      process.exitCode = 1;
+    }
   }
 }
