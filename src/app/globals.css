@@ -90,3 +90,88 @@ body { background: var(--lp-bg); color: var(--lp-text); }
 @media(max-width:700px) { .lp-nav-wrap { min-height:64px; }.lp-menu-toggle { display:flex; }.lp-nav-links { position:absolute;top:64px;left:0;right:0;display:none;align-items:stretch;gap:0;border-bottom:1px solid var(--lp-border);padding:9px 20px 15px;background:var(--lp-bg); }.lp-nav-links.is-open { display:flex;flex-direction:column; }.lp-nav-links a { padding:11px 4px; }.lp-theme-label { display:none; }.lp-demo-top { align-items:flex-start;flex-direction:column; }.lp-demo-grid { padding:14px; }.lp-feature-wide { grid-template-columns:1fr; }.lp-steps { align-items:flex-start;flex-direction:column; }.lp-footer { align-items:flex-start;flex-direction:column; } }
 @media(max-width:480px) { .lp-nav-wrap { width:calc(100% - 28px);gap:8px; }.lp-brand { font-size:.91rem; }.lp-nav-actions { gap:6px; }.lp-theme-toggle,.lp-signin { min-height:36px;padding:0 10px;font-size:.72rem; }.lp-hero { width:calc(100% - 32px);padding:52px 0; }.lp-hero h1 { font-size:clamp(2.55rem,12vw,3.7rem); }.lp-hero-description { font-size:.92rem; }.lp-hero-actions { flex-direction:column; }.lp-button { width:100%; }.lp-trust-row { display:grid;gap:10px; }.lp-art-site { min-height:300px;padding:38px 24px; }.lp-art-site strong { font-size:3rem; }.lp-demo-section,.lp-why { padding:55px 14px; }.lp-kpis { gap:5px;padding:10px 9px 6px; }.lp-kpis>div { padding:8px 6px; }.lp-kpis small { font-size:.55rem; }.lp-kpis b { font-size:1rem; }.lp-feed-heading { padding:9px; }.lp-feed { padding:0 9px 10px; }.lp-enquiry-form { padding:15px; }.lp-feature { padding:20px; }.lp-footer nav { flex-wrap:wrap; } }
 @media(prefers-reduced-motion:reduce) { .lp-shell * { scroll-behavior:auto!important;transition:none!important; } }
+
+
+/* Apply the saved site-wide appearance to account, workspace and editor routes too. */
+:root[data-theme="light"] {
+  color-scheme:light;
+  --background:#f8fafc; --surface:#ffffff; --text:#0f172a; --muted:#64748b;
+  --accent:#4f46e5; --border:#e2e8f0;
+}
+:root[data-theme="dark"] {
+  color-scheme:dark;
+  --background:#101828; --surface:#182230; --text:#f9fafb; --muted:#aab5c4;
+  --accent:#84adff; --border:#344054;
+}
+:root[data-theme="light"] body {
+  background:radial-gradient(ellipse at 50% 0%,rgb(79 70 229 / 7%),transparent 52%),var(--background);
+  color:var(--text);
+}
+:root[data-theme="light"] .auth-panel { border-color:#e2e8f0;background:#fff;color:#0f172a;box-shadow:0 24px 80px rgb(15 23 42 / 10%); }
+:root[data-theme="light"] .auth-form input { border-color:#cbd5e1;background:#fff;color:#0f172a; }
+:root[data-theme="light"] .form-error { color:#991b1b;background:#fef2f2; }
+:root[data-theme="light"] .form-success { color:#166534;background:#f0fdf4; }
+:root[data-theme="dark"] .auth-panel { background:rgb(24 34 48 / 92%);color:#f9fafb; }
+:root[data-theme="dark"] .auth-form input { background:#101828;color:#f9fafb; }
+
+/* Dashboard theme follows the same persisted preference as the public site. */
+:root[data-theme="dark"] .workspace-shell-light { background:#0b1220;color:#f8fafc; }
+:root[data-theme="dark"] .workspace-shell-light .workspace-rail,
+:root[data-theme="dark"] .workspace-shell-light .workspace-topbar,
+:root[data-theme="dark"] .workspace-shell-light .workspace-site-card,
+:root[data-theme="dark"] .workspace-shell-light .sites-search,
+:root[data-theme="dark"] .workspace-shell-light .sites-sort select,
+:root[data-theme="dark"] .workspace-shell-light .sites-view-toggle,
+:root[data-theme="dark"] .workspace-shell-light .sites-empty-filter { border-color:#2b3a52;background:#121d30;color:#f8fafc; }
+:root[data-theme="dark"] .workspace-shell-light .brand-lockup,
+:root[data-theme="dark"] .workspace-shell-light .sites-page-heading h1,
+:root[data-theme="dark"] .workspace-shell-light .workspace-site-title-row h2,
+:root[data-theme="dark"] .workspace-shell-light .sites-empty-filter h2 { color:#f8fafc; }
+:root[data-theme="dark"] .workspace-shell-light .rail-link,
+:root[data-theme="dark"] .workspace-shell-light .rail-account,
+:root[data-theme="dark"] .workspace-shell-light .workspace-topbar,
+:root[data-theme="dark"] .workspace-shell-light .sites-subtitle,
+:root[data-theme="dark"] .workspace-shell-light .workspace-site-slug,
+:root[data-theme="dark"] .workspace-shell-light .workspace-site-updated,
+:root[data-theme="dark"] .workspace-shell-light .sites-empty-filter p { color:#a8b5c9; }
+:root[data-theme="dark"] .workspace-shell-light .rail-link-active,
+:root[data-theme="dark"] .workspace-shell-light .sites-view-toggle button.active { border-color:#414d78;background:#202b50;color:#c7d2fe; }
+:root[data-theme="dark"] .workspace-shell-light .sites-search input,
+:root[data-theme="dark"] .workspace-shell-light .sites-sort select { color:#f8fafc; }
+:root[data-theme="dark"] .workspace-shell-light .sites-secondary-button { border-color:#3a4961;background:#18263c;color:#e2e8f0; }
+:root[data-theme="dark"] .workspace-shell-light .sites-filter-row { border-color:#2b3a52; }
+:root[data-theme="dark"] .workspace-shell-light .sites-filter-row button { color:#a8b5c9; }
+:root[data-theme="dark"] .workspace-shell-light .sites-filter-row button.active { color:#c7d2fe; }
+
+/* Editor controls and surrounding workspace also adapt to light mode. */
+:root[data-theme="light"] .bmw-editor { border-color:#d7deea;background:#fff;color:#0f172a;box-shadow:0 18px 55px rgb(15 23 42 / 12%); }
+:root[data-theme="light"] .bmw-editor-topbar,
+:root[data-theme="light"] .bmw-editor-canvas-toolbar,
+:root[data-theme="light"] .bmw-editor-easy-nav { border-color:#e2e8f0;background:#f8fafc;color:#334155; }
+:root[data-theme="light"] .bmw-editor-sidebar,
+:root[data-theme="light"] .bmw-editor-inspector { border-color:#e2e8f0;background:#f8fafc;color:#0f172a; }
+:root[data-theme="light"] .bmw-editor-canvas-area { background:#eef2f7; }
+:root[data-theme="light"] .bmw-editor button,
+:root[data-theme="light"] .bmw-editor select,
+:root[data-theme="light"] .bmw-editor input,
+:root[data-theme="light"] .bmw-editor textarea { border-color:#cbd5e1;background:#fff;color:#0f172a; }
+:root[data-theme="light"] .bmw-editor-section-list li,
+:root[data-theme="light"] .bmw-editor-collection-item { border-color:#dbe2ec; }
+:root[data-theme="light"] .bmw-editor-section-list li > button,
+:root[data-theme="light"] .bmw-editor-collection-item summary,
+:root[data-theme="light"] .bmw-easy-design-panel h3 { color:#0f172a; }
+:root[data-theme="light"] .bmw-editor-field,
+:root[data-theme="light"] .bmw-editor-add-label,
+:root[data-theme="light"] .bmw-editor-collection-heading { color:#334155; }
+:root[data-theme="light"] .bmw-editor-notice,
+:root[data-theme="light"] .bmw-editor-field-help,
+:root[data-theme="light"] .bmw-editor-inspector .bmw-editor-help,
+:root[data-theme="light"] .bmw-editor-inspector-note,
+:root[data-theme="light"] .bmw-easy-design-panel p,
+:root[data-theme="light"] .bmw-editor-brand span { color:#64748b; }
+:root[data-theme="light"] .bmw-editor button.active,
+:root[data-theme="light"] .bmw-editor button.selected { border-color:#818cf8;background:#eef2ff;color:#3730a3; }
+:root[data-theme="light"] .bmw-editor-valid { background:#dcfce7;color:#166534; }
+:root[data-theme="light"] .bmw-editor-invalid { background:#fee2e2;color:#991b1b; }
+:root[data-theme="light"] .bmw-editor-recovery { background:#eff6ff;color:#173b70; }
+:root[data-theme="light"] .bmw-editor-recovery--stale { background:#fffaeb;color:#7a2e0e; }
