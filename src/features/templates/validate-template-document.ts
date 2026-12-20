@@ -120,6 +120,9 @@ export function validateTemplateDocument(document: unknown, template: TemplatePa
     }
   };
   checkKeys(document, ["site", "sections", "registration", "metadata"], "$");
+  if (!isJsonValue(document)) {
+    issues.push({ path: "$", message: "Document must contain finite JSON data within supported limits" });
+  }
   validateSafeUrlFields(document, "$", issues);
   if (!isRecord(document.site) || typeof document.site.title !== "string" || typeof document.site.description !== "string") {
     issues.push({ path: "$.site", message: "Site title and description are required" });
