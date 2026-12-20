@@ -267,6 +267,19 @@ describe("trusted template package registry", () => {
     expect(validateTemplateDocument(document, zeroEnumTemplate).valid).toBe(true);
   });
 
+  it("validates registration limits even when the customer registration document is malformed", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const malformedTemplate = {
+      ...template,
+      schema: { ...template.schema, registration: { maxFields: 1.5 } },
+    };
+    const document = cloneTemplateDefaultDocument(template);
+    (document.registration as unknown as { fields: unknown }).fields = null;
+    const result = validateTemplateDocument(document, malformedTemplate);
+    expect(result.valid).toBe(false);
+    expect(result.issues.some((issue) => /maxFields/.test(issue.message))).toBe(true);
+  });
+
   it("rejects non-JSON data in ignored template schema extension fields", () => {
     const template = getTemplatePackage("bio-studio")!;
     const malformedTemplate = {
