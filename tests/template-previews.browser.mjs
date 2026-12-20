@@ -89,7 +89,7 @@ export async function runTemplatePreviewBrowserTests() {
 
     const indexResponse = await page.goto(appUrl + "/dev/template-previews", { waitUntil: "networkidle" });
     assert.equal(indexResponse?.status(), 200, "Development template catalogue did not return HTTP 200");
-    assert.match(await page.locator("h1").first().textContent() ?? "", /Template previews/);
+    assert.match(await page.locator("h1").first().textContent() ?? "", /^Templates$/);
     const cards = page.locator(".template-dev-card");
     assert.equal(await cards.count(), packages.length, "Catalogue must expose exactly the two approved launch packages");
     const cardText = await cards.allTextContents();
