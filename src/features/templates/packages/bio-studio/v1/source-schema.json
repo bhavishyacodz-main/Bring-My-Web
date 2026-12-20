@@ -483,7 +483,7 @@
                 },
                 "title": {
                   "type": "string",
-                  "maxLength": 120
+                  "maxLength": 2000
                 },
                 "url": {
                   "type": "string",
@@ -949,7 +949,7 @@
                 },
                 "title": {
                   "type": "string",
-                  "maxLength": 2000
+                  "maxLength": 120
                 },
                 "description": {
                   "type": "string",
