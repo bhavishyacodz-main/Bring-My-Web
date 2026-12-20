@@ -624,6 +624,11 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     assert.equal(await page.getByLabel("Image alt text", { exact: true }).inputValue(), "Keep this alt text",
       "Clearing an image must preserve its descriptive alt text");
     console.log("PASS: editor media picker clears a selected image without discarding alt text");
+    const publishedPreviewAfterMediaFixture = await page.goto(appUrl + "/dev/template-previews/bio-studio", { waitUntil: "networkidle" });
+    assert.equal(publishedPreviewAfterMediaFixture?.status(), 200);
+    await page.locator(".bmw-editor-section-list li").filter({ hasText: /^Hero/ }).getByRole("button").first().click();
+    assert.equal(await page.getByRole("button", { name: "Remove selected image for Hero Image Asset Id" }).count(), 0,
+      "Test-only selected image must not leak into the registered published starter document");
 
     const unknown = await page.goto(appUrl + "/dev/template-previews/not-a-template", { waitUntil: "networkidle" });
     assert.equal(unknown?.status(), 404, "Unknown template preview ID must fail closed");
