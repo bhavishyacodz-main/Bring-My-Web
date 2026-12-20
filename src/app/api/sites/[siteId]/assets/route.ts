@@ -69,10 +69,12 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     if (!await ownsSite(supabase, siteId, auth.user.id)) return NextResponse.json({ error: "This website is unavailable." }, { status: 404 });
     const body = await readBoundedUpload(request);
     if (!body) return NextResponse.json({ error: "A valid upload under 10 MB is required." }, { status: 400 });
+    const multipartBuffer = new ArrayBuffer(body.byteLength);
+    new Uint8Array(multipartBuffer).set(body);
     const formRequest = new Request(request.url, {
       method: "POST",
       headers: { "content-type": request.headers.get("content-type") ?? "" },
-      body,
+      body: multipartBuffer,
     });
     const form = await formRequest.formData();
     const entries = [...form.keys()];
