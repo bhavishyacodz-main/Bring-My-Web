@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { assertLoopbackHttpUrl } from "./local-test-safety.mjs";
 
 const png = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=",
@@ -38,19 +39,9 @@ export async function runLocalMediaIntegration({
   foreignSiteId,
   foreignUserId,
 }) {
-  function assertLocalHttpUrl(value, label) {
-    const url = new URL(value);
-    assert.equal(url.protocol, "http:", label + " must use local HTTP");
-    assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(url.hostname), label + " must resolve only to loopback");
-    assert.equal(url.username, "", label + " must not contain credentials");
-    assert.equal(url.password, "", label + " must not contain credentials");
-    assert.equal(url.pathname, "/", label + " must not contain a path");
-    assert.equal(url.search, "", label + " must not contain query parameters");
-    assert.equal(url.hash, "", label + " must not contain a fragment");
-    return url;
-  }
-  assertLocalHttpUrl(supabaseUrl, "Supabase URL");
-  assertLocalHttpUrl(appUrl, "APP_URL");
+
+  assertLoopbackHttpUrl(supabaseUrl, "Supabase URL");
+  assertLoopbackHttpUrl(appUrl, "APP_URL");
   assert.ok(publishableKey.startsWith("sb_publishable_"), "Expected local Supabase publishable key");
   assert.ok(publishableKey.startsWith("sb_publishable_"), "Expected local Supabase publishable key");
   assert.ok(serviceRoleKey, "Expected ephemeral local service role key");
