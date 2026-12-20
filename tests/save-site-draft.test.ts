@@ -1,0 +1,120 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { createClientMock } = vi.hoisted(() => ({
+  createClientMock: vi.fn(),
+}));
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
+
+import { saveSiteDraft } from "@/server/sites/save-site-draft";
+import { getTemplatePackage } from "@/features/templates/template-registry";
+import { cloneTemplateDefaultDocument } from "@/features/templates/validate-template-document";
+
+const template = getTemplatePackage("bio-studio")!;
+const siteId = "10000000-0000-4000-8000-000000000001";
+const updatedAt = "2026-12-20T00:00:00.000Z";
+
+function configureClient(
+  site: Record<string, unknown>,
+  rpcData: unknown = [{
+    id: siteId,
+    revision: 4,
+    updated_at: updatedAt,
+  }],
+) {
+  const query = {
+    select: vi.fn(),
+    eq: vi.fn(),
+    maybeSingle: vi.fn().mockResolvedValue({ data: site, error: null }),
+  };
+  query.select.mockReturnValue(query);
+  query.eq.mockReturnValue(query);
+  const rpc = vi.fn().mockResolvedValue({ data: rpcData, error: null });
+  createClientMock.mockResolvedValue({
+    from: vi.fn().mockReturnValue(query),
+    rpc,
+  });
+  return { query, rpc };
+}
+
+function siteRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    id: siteId,
+    template_id: template.manifest.id,
+    template_version: template.manifest.version,
+    content_schema_version: template.manifest.documentSchemaVersion,
+    revision: 3,
+    ...overrides,
+  };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("saveSiteDraft version and revision contract", () => {
+  it("rejects a stored document schema version that differs from the bundled package before RPC", async () => {
+    const { query, rpc } = configureClient(siteRecord({ content_schema_version: 2 }));
+    const result = await saveSiteDraft({
+      userId: "synthetic-user",
+      siteId,
+      expectedRevision: 3,
+      document: cloneTemplateDefaultDocument(template),
+    });
+
+    expect(result).toMatchObject({ ok: false, reason: "invalid" });
+    expect(query.select).toHaveBeenCalledWith("id, template_id, template_version, content_schema_version, revision");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("saves only against the exact package schema version and confirms the next revision", async () => {
+    const { rpc } = configureClient(siteRecord());
+    const result = await saveSiteDraft({
+      userId: "synthetic-user",
+      siteId,
+      expectedRevision: 3,
+      document: cloneTemplateDefaultDocument(template),
+    });
+
+    expect(rpc).toHaveBeenCalledWith("save_site_draft", expect.objectContaining({
+      p_site_id: siteId,
+      p_expected_revision: 3,
+      p_content_schema_version: template.manifest.documentSchemaVersion,
+    }));
+    expect(result).toEqual({
+      ok: true,
+      siteId,
+      revision: 4,
+      updatedAt,
+    });
+  });
+
+  it("does not call the RPC when the caller's revision is stale", async () => {
+    const { rpc } = configureClient(siteRecord({ revision: 5 }));
+    const result = await saveSiteDraft({
+      userId: "synthetic-user",
+      siteId,
+      expectedRevision: 3,
+      document: cloneTemplateDefaultDocument(template),
+    });
+
+    expect(result).toMatchObject({ ok: false, reason: "conflict", currentRevision: 5 });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("rejects an unsafe revision returned by the persistence layer", async () => {
+    configureClient(siteRecord(), [{
+      id: siteId,
+      revision: Number.MAX_SAFE_INTEGER + 1,
+      updated_at: updatedAt,
+    }]);
+
+    await expect(saveSiteDraft({
+      userId: "synthetic-user",
+      siteId,
+      expectedRevision: 3,
+      document: cloneTemplateDefaultDocument(template),
+    })).rejects.toThrow("The saved draft revision could not be confirmed.");
+  });
+});
