@@ -253,7 +253,10 @@ AS $$
               ) AS required_item(item)
               WHERE pg_catalog.jsonb_typeof(required_item.item) <> 'string'
             )))
-          OR (value ? 'enum' AND pg_catalog.jsonb_typeof(value->'enum') <> 'array')
+          OR (value ? 'enum' AND (
+            pg_catalog.jsonb_typeof(value->'enum') <> 'array'
+            OR NOT public.jsonb_numbers_are_js_finite(value->'enum')
+          ))
           OR (value ? 'additionalProperties' AND pg_catalog.jsonb_typeof(value->'additionalProperties') <> 'boolean')
         )
     );
@@ -333,17 +336,23 @@ BEGIN
     END CASE;
   END IF;
 
+  IF pg_catalog.jsonb_typeof(p_value) = 'number'
+     AND NOT public.jsonb_numbers_are_js_finite(p_value) THEN
+    RETURN false;
+  END IF;
+
   IF p_schema ? 'enum' AND NOT EXISTS (
     SELECT 1
     FROM pg_catalog.jsonb_array_elements(p_schema->'enum') AS allowed(value)
     WHERE pg_catalog.jsonb_typeof(p_value) NOT IN ('object', 'array')
-      AND allowed.value = p_value
+      AND pg_catalog.jsonb_typeof(allowed.value) NOT IN ('object', 'array')
+      AND CASE
+        WHEN pg_catalog.jsonb_typeof(p_value) = 'number'
+          AND pg_catalog.jsonb_typeof(allowed.value) = 'number'
+        THEN (allowed.value #>> '{}')::double precision = (p_value #>> '{}')::double precision
+        ELSE allowed.value = p_value
+      END
   ) THEN
-    RETURN false;
-  END IF;
-
-  IF pg_catalog.jsonb_typeof(p_value) = 'number'
-     AND NOT public.jsonb_numbers_are_js_finite(p_value) THEN
     RETURN false;
   END IF;
 
