@@ -94,10 +94,19 @@ GRANT EXECUTE ON FUNCTION public.save_site_draft(uuid, bigint, jsonb, integer)
 
 -- Site creation uses the privileged template registry as its source of truth.
 -- Customer roles cannot choose versions or submit starter document JSON.
+DROP FUNCTION IF EXISTS public.create_site_draft(text, text, text);
+
+-- Bind site creation to the exact application template package contract.
+-- The database still owns publication state and starter content; callers can only
+-- request the version they are prepared to edit.
+DROP FUNCTION public.create_site_draft(text, text, text);
+
 CREATE OR REPLACE FUNCTION public.create_site_draft(
   p_name text,
   p_slug text,
-  p_template_id text
+  p_template_id text,
+  p_expected_template_version text,
+  p_expected_content_schema_version integer
 )
 RETURNS TABLE (
   id uuid,
@@ -120,19 +129,32 @@ BEGIN
   IF v_user_id IS NULL THEN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
   END IF;
+
   IF p_name IS NULL OR pg_catalog.char_length(pg_catalog.btrim(p_name)) NOT BETWEEN 1 AND 80
      OR p_slug IS NULL OR pg_catalog.char_length(p_slug) NOT BETWEEN 1 AND 64
      OR p_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$'
-     OR p_template_id IS NULL OR p_template_id !~ '^[a-z][a-z0-9_-]{0,63}$' THEN
+     OR p_template_id IS NULL OR p_template_id !~ '^[a-z][a-z0-9_-]{0,63}$'
+     OR p_expected_template_version IS NULL
+     OR pg_catalog.char_length(p_expected_template_version) NOT BETWEEN 1 AND 64
+     OR p_expected_content_schema_version IS NULL
+     OR p_expected_content_schema_version < 1 THEN
     RAISE EXCEPTION 'Invalid site draft parameters' USING ERRCODE = '22023';
   END IF;
 
   SELECT registry.* INTO v_template
   FROM public.site_template_registry AS registry
   WHERE registry.template_id = p_template_id
-    AND registry.publication_status = 'published';
+    AND registry.publication_status = 'published'
+  FOR SHARE;
+
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Template is not approved for customer creation' USING ERRCODE = '42501';
+  END IF;
+
+  IF v_template.template_version IS DISTINCT FROM p_expected_template_version
+     OR v_template.content_schema_version IS DISTINCT FROM p_expected_content_schema_version THEN
+    RAISE EXCEPTION 'Published template version does not match the application package'
+      USING ERRCODE = '22023';
   END IF;
 
   RETURN QUERY
@@ -151,5 +173,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.create_site_draft(text, text, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.create_site_draft(text, text, text) TO authenticated;
+REVOKE ALL ON FUNCTION public.create_site_draft(text, text, text, text, integer)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_site_draft(text, text, text, text, integer)
+  TO authenticated;
