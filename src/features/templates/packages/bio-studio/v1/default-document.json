@@ -13,10 +13,21 @@
         "tagline": "A little shop with a lot of heart",
         "logoAssetId": "",
         "logoAltText": "Your business logo",
-        "navItems": [],
-        "ctaLabel": "Get in touch",
+        "navItems": [
+          {
+            "id": "nav_products",
+            "title": "Shop",
+            "url": "#sec_products"
+          },
+          {
+            "id": "nav_contact",
+            "title": "Contact",
+            "url": "#sec_contact_info"
+          }
+        ],
+        "ctaLabel": "Order / enquire",
         "ctaHref": "#sec_contact_info",
-        "showCta": false
+        "showCta": true
       }
     },
     {
@@ -24,16 +35,16 @@
       "type": "hero",
       "enabled": true,
       "props": {
-        "eyebrow": "WELCOME TO OUR SHOP",
-        "headline": "Find your next favourite.",
-        "subheadline": "Explore our collection and message us directly to order.",
+        "eyebrow": "A LITTLE SOMETHING LOVELY",
+        "headline": "Thoughtful finds for everyday moments.",
+        "subheadline": "Explore our collection, find a favourite and message us directly to order.",
         "primaryCtaLabel": "Browse products",
         "primaryCtaHref": "#sec_products",
         "secondaryCtaLabel": "Contact us",
         "secondaryCtaHref": "#sec_contact_info",
         "heroImageAssetId": "",
         "heroImageAlt": "Business introduction image",
-        "layoutVariant": "centered"
+        "layoutVariant": "split"
       }
     },
     {
@@ -165,6 +176,14 @@
   "metadata": {
     "locale": "en-IN",
     "templateFamily": "bio-studio",
-    "starterVersion": 1
+    "starterVersion": 1,
+    "bioDesign": {
+      "header": "compact",
+      "products": "grid",
+      "font": "editorial",
+      "button": "pill",
+      "contact": "card",
+      "footer": "split"
+    }
   }
 }
