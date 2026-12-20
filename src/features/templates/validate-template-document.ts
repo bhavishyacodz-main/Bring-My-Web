@@ -54,11 +54,25 @@ function validateValue(value: unknown, schema: JsonSchema, path: string, issues:
 }
 
 function isJsonValue(value: unknown): value is JsonValue {
-  if (value === null || typeof value === "string" || typeof value === "boolean") return true;
-  if (typeof value === "number") return Number.isFinite(value);
-  if (Array.isArray(value)) return value.every(isJsonValue);
-  if (!isRecord(value)) return false;
-  return Object.values(value).every(isJsonValue);
+  const pending: Array<{ value: unknown; depth: number }> = [{ value, depth: 0 }];
+  let visited = 0;
+  while (pending.length) {
+    const current = pending.pop()!;
+    visited += 1;
+    if (visited > MAX_DOCUMENT_NODES || current.depth > MAX_DOCUMENT_DEPTH) return false;
+    if (current.value === null || typeof current.value === "string" || typeof current.value === "boolean") continue;
+    if (typeof current.value === "number") {
+      if (!Number.isFinite(current.value)) return false;
+      continue;
+    }
+    if (Array.isArray(current.value)) {
+      current.value.forEach((child) => pending.push({ value: child, depth: current.depth + 1 }));
+      continue;
+    }
+    if (!isRecord(current.value)) return false;
+    Object.values(current.value).forEach((child) => pending.push({ value: child, depth: current.depth + 1 }));
+  }
+  return true;
 }
 
 function isSafeUrl(value: string): boolean {
@@ -79,21 +93,49 @@ function isSafeUrl(value: string): boolean {
       return false;
     }
   }
+  if (scheme === "mailto" || scheme === "tel") {
+    try {
+      const parsed = new URL(value);
+      return parsed.protocol === scheme + ":" && parsed.pathname.length > 0 &&
+        !parsed.username && !parsed.password;
+    } catch {
+      return false;
+    }
+  }
   return !scheme;
 }
 
+const MAX_DOCUMENT_DEPTH = 64;
+const MAX_DOCUMENT_NODES = 50_000;
+
 function validateSafeUrlFields(value: unknown, path: string, issues: ValidationIssue[]): void {
-  if (Array.isArray(value)) {
-    value.forEach((item, index) => validateSafeUrlFields(item, `${path}[${index}]`, issues));
-    return;
-  }
-  if (!isRecord(value)) return;
-  for (const [key, child] of Object.entries(value)) {
-    const childPath = `${path}.${key}`;
-    if (typeof child === "string" && /(?:url|href|website)$/i.test(key) && !isSafeUrl(child)) {
-      issues.push({ path: childPath, message: "URL must use a safe web, mail, telephone or local-link destination" });
+  const pending: Array<{ value: unknown; path: string; depth: number }> = [{ value, path, depth: 0 }];
+  let visited = 0;
+  while (pending.length) {
+    const current = pending.pop()!;
+    visited += 1;
+    if (visited > MAX_DOCUMENT_NODES) {
+      issues.push({ path, message: "Document contains too many nested values" });
+      return;
     }
-    validateSafeUrlFields(child, childPath, issues);
+    if (current.depth > MAX_DOCUMENT_DEPTH) {
+      issues.push({ path: current.path, message: "Document nesting exceeds the supported depth" });
+      continue;
+    }
+    if (Array.isArray(current.value)) {
+      current.value.forEach((child, index) => pending.push({
+        value: child, path: current.path + "[" + index + "]", depth: current.depth + 1,
+      }));
+      continue;
+    }
+    if (!isRecord(current.value)) continue;
+    for (const [key, child] of Object.entries(current.value)) {
+      const childPath = current.path + "." + key;
+      if (typeof child === "string" && /(?:url|href|website)$/i.test(key) && !isSafeUrl(child)) {
+        issues.push({ path: childPath, message: "URL must use a safe web, mail, telephone or local-link destination" });
+      }
+      pending.push({ value: child, path: childPath, depth: current.depth + 1 });
+    }
   }
 }
 
