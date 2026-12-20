@@ -85,3 +85,25 @@
 .skillbridge-template .dimw-enquiry form>button:disabled{cursor:default}.skillbridge-template .dimw-enquiry .dimw-form-success,.skillbridge-template .dimw-enquiry .dimw-form-error{padding:10px 12px;border-radius:9px}.skillbridge-template .dimw-enquiry .dimw-form-success{background:#e9f7ee;color:#205b36}.skillbridge-template .dimw-enquiry .dimw-form-error{background:#fff0ef;color:#9e2f2f}
 @container(max-width:760px){.skillbridge-template .dimw-enquiry[data-layout-variant="split-consultation"] .dimw-form-card{grid-template-columns:1fr}.skillbridge-template .dimw-enquiry[data-layout-variant="compact-inline-bar"] form{grid-template-columns:1fr}.skillbridge-template .dimw-enquiry[data-layout-variant="split-consultation"] .dimw-form-intro{padding:18px}}
 @container(max-width:480px){.skillbridge-template .dimw-enquiry .dimw-form-card form{grid-template-columns:1fr}.skillbridge-template .dimw-enquiry .dimw-form-card form>button{justify-self:stretch}}
+/* Reusable non-hero empty slots use a restrained study-card illustration. */
+.skillbridge-template .dimw-image-placeholder:not(:has(svg)) {
+  flex-direction: column;
+  gap: 12px;
+  background: linear-gradient(145deg, var(--dimw-soft), var(--dimw-surface));
+  color: var(--dimw-muted);
+  font-size: .82rem;
+}
+.skillbridge-template .dimw-image-placeholder:not(:has(svg))::before {
+  content: "";
+  display: block;
+  width: min(34%, 112px);
+  aspect-ratio: 1.18;
+  border: 2px solid var(--dimw-primary);
+  border-radius: 12px;
+  background:
+    linear-gradient(var(--dimw-primary), var(--dimw-primary)) 18% 28% / 64% 5px no-repeat,
+    linear-gradient(var(--dimw-border), var(--dimw-border)) 18% 47% / 64% 4px no-repeat,
+    linear-gradient(var(--dimw-border), var(--dimw-border)) 18% 64% / 48% 4px no-repeat,
+    linear-gradient(135deg, var(--dimw-surface), var(--dimw-soft));
+  box-shadow: 8px 8px 0 color-mix(in srgb, var(--dimw-primary) 14%, transparent);
+}
