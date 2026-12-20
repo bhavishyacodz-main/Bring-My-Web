@@ -7,7 +7,7 @@
  */
 const DNS_LABEL = "[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?";
 const DNS_HOST = DNS_LABEL + "(\\." + DNS_LABEL + ")+";
-const URL_SUFFIX = "([/?#][A-Za-z0-9._~!const URL_SUFFIX = "(/[A-Za-z0-9._~!$&'()*+,;=:@%/?#-]*)?";'()*+,;=:@%/?#-]*)?";
+const URL_SUFFIX = "([/?#][A-Za-z0-9._~!$&'()*+,;=:@%/?#-]*)?";
 
 function hasValidPercentEncoding(value: string): boolean {
   for (let index = 0; index < value.length; index += 1) {
