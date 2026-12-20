@@ -94,7 +94,7 @@ export function WorkspaceSites({ sites }: { sites: SiteSummary[] }) {
                 </div>
               </li>;
             })}
-          </ul> : <section className="sites-empty-filter"><span aria-hidden="true">⌕</span><h2>{sites.length ? "No websites match your filters" : "Your first website starts here"}</h2><p>{sites.length ? "Try another search or switch to a different status filter." : "Choose a template, add your content, and publish when you are ready."}</p><button type="button" onClick={sites.length ? reset : undefined} className="sites-secondary-button">{sites.length ? "Reset filters" : "Browse templates"}</button></section>}
+          </ul> : <section className="sites-empty-filter"><span aria-hidden="true">⌕</span><h2>{sites.length ? "No websites match your filters" : "Your first website starts here"}</h2><p>{sites.length ? "Try another search or switch to a different status filter." : "Choose a template, add your content, and publish when you are ready."}</p>{sites.length ? <button type="button" onClick={reset} className="sites-secondary-button">Reset filters</button> : <Link href="/templates" className="sites-primary-button">Browse templates</Link>}</section>}
         </div>
       </section>
     </main>
