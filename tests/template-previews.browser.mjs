@@ -96,8 +96,8 @@ export async function runTemplatePreviewBrowserTests() {
     for (const template of packages) {
       assert.ok(cardText.some((value) => value.includes(template.heading)),
         "Catalogue is missing approved package " + template.slug);
-      assert.ok(cardText.some((value) => value.includes("unpublished")),
-        "Internal catalogue must clearly mark packages as unpublished");
+      assert.ok(cardText.some((value) => value.includes("published")),
+        "Internal catalogue must clearly mark approved packages as published");
       assert.equal(await page.locator('a[href="/dev/template-previews/' + template.slug + '"]').count(), 1,
         "Catalogue preview link did not resolve the stable template slug");
     }
@@ -106,8 +106,8 @@ export async function runTemplatePreviewBrowserTests() {
       const response = await page.goto(appUrl + "/dev/template-previews/" + template.slug, { waitUntil: "networkidle" });
       assert.equal(response?.status(), 200, template.slug + " preview did not return HTTP 200");
       assert.match(await page.locator("h1").first().textContent() ?? "", new RegExp(template.heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-      assert.equal(await page.locator(".template-preview-status").textContent(), "unpublished",
-        template.slug + " must remain unpublished during internal preview acceptance");
+      assert.equal(await page.locator(".template-preview-status").textContent(), "published",
+        template.slug + " must match its approved customer publication status");
       const canvas = page.getByRole("region", { name: /Visual editor canvas/ });
       await canvas.waitFor();
       const editorSurfaceTheme = await page.evaluate(() => {
@@ -506,25 +506,34 @@ export async function runTemplatePreviewBrowserTests() {
     assert.equal(await page.locator("#confirmPassword").count(), 1, "Signup must retain password confirmation");
     assert.equal(await page.locator("#password").getAttribute("minlength"), "12", "Signup password minimum must remain 12 characters");
     assert.equal(await page.locator("#confirmPassword").getAttribute("minlength"), "12", "Signup confirmation minimum must remain 12 characters");
-    assert.match(await page.locator("main").innerText(), /New templates are being prepared/,
-      "Unpublished launch templates must not leak into the customer catalogue");
-    assert.equal(await page.locator(".customer-template-card").count(), 0,
-      "Unpublished packages must not be presented as selectable customer templates");
-    assert.equal(await page.getByRole("link", { name: /BioStudio|SkillBridge/ }).count(), 0,
-      "Customer catalogue must not link to unpublished templates");
-    const hiddenBio = await page.goto(appUrl + "/templates/bio-studio", { waitUntil: "networkidle" });
-    assert.equal(hiddenBio?.status(), 404, "Unpublished template preview must fail closed");
+     assert.equal(await page.locator(".customer-template-card").count(), 2,
+      "Both approved launch templates must be selectable in the customer catalogue");
+    for (const template of packages) {
+      assert.equal(await page.locator('a[href="/templates/' + template.slug + '"]').count(), 1,
+        "Customer catalogue must link to the published preview for " + template.slug);
+    }
+    const bioPreview = await page.goto(appUrl + "/templates/bio-studio", { waitUntil: "networkidle" });
+    assert.equal(bioPreview?.status(), 200, "Published BioStudio preview must be reachable");
+    assert.match(await page.locator("h1").first().textContent() ?? "", /BioStudio/);
+    assert.equal(await page.locator(".customer-template-create").count(), 1,
+      "Published preview must expose the explicit create-from-template flow");
     const filteredCatalogue = await page.goto(appUrl + "/templates?q=coaching&category=education", { waitUntil: "networkidle" });
     assert.equal(filteredCatalogue?.status(), 200, "Catalogue filters must remain read-only and available");
-    assert.match(await page.locator("main").innerText(), /No matching published templates/);
+    assert.equal(await page.locator(".customer-template-card").count(), 1,
+      "Education search/category filters must return SkillBridge");
+    assert.match(await page.locator(".customer-template-card").innerText(), /SkillBridge/);
+    const businessCatalogue = await page.goto(appUrl + "/templates?category=business", { waitUntil: "networkidle" });
+    assert.equal(await page.locator(".customer-template-card").count(), 1,
+      "Business category filter must return BioStudio");
+    assert.match(await page.locator(".customer-template-card").innerText(), /BioStudio/);
     assert.deepEqual(mutatingSiteRequests, [], "Customer-facing catalogue and preview issued a site mutation request");
-    console.log("PASS: customer-facing catalogue is searchable/filterable and exposes only published template metadata");
-    console.log("PASS: unpublished BioStudio and SkillBridge packages remain absent from customer selection and preview routes");
-    console.log("PASS: customer catalogue and hidden-preview checks issued no site mutation requests");
+    console.log("PASS: customer catalogue exposes both approved packages with searchable category filters");
+    console.log("PASS: published customer preview routes render and preserve explicit create-from-template flow");
+    console.log("PASS: customer catalogue and previews remain read-only until the explicit creation action");
     assert.deepEqual(mutatingSiteRequests, [], "Read-only template previews issued a site mutation request");
     assert.deepEqual(pageErrors, [], "Template preview browser raised an uncaught runtime error");
     await context.close();
-    console.log("PASS: real Chromium mounted the development-only catalogue and exactly two approved unpublished template cards");
+    console.log("PASS: real Chromium mounted the development-only catalogue and exactly two approved published template cards");
     console.log("PASS: BioStudio and SkillBridge previews rendered their migrated package content inside the shared editor");
     console.log("PASS: both previews expose one Easy Editor with guided template areas and responsive preview");
     console.log("PASS: previews exposed no Save draft action and issued no site mutation requests");
