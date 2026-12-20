@@ -27,19 +27,25 @@ function configureClient(
   const query = {
     select: vi.fn(),
     eq: vi.fn(),
-    in: vi.fn(),
     maybeSingle: vi.fn().mockResolvedValue({ data: site, error: null }),
-    then: vi.fn((resolve: (value: { data: Array<{ id: string }>; error: null }) => unknown) => Promise.resolve({ data: [], error: null }).then(resolve)),
   };
   query.select.mockReturnValue(query);
   query.eq.mockReturnValue(query);
-  query.in.mockReturnValue(query);
+  const assetQuery = {
+    select: vi.fn(),
+    eq: vi.fn(),
+    in: vi.fn(),
+    then: vi.fn((resolve: (value: { data: Array<{ id: string }>; error: null }) => unknown) => Promise.resolve({ data: [], error: null }).then(resolve)),
+  };
+  assetQuery.select.mockReturnValue(assetQuery);
+  assetQuery.eq.mockReturnValue(assetQuery);
+  assetQuery.in.mockReturnValue(assetQuery);
   const rpc = vi.fn().mockResolvedValue({ data: rpcData, error: null });
   createClientMock.mockResolvedValue({
-    from: vi.fn().mockReturnValue(query),
+    from: vi.fn((table: string) => table === "sites" ? query : assetQuery),
     rpc,
   });
-  return { query, rpc };
+  return { query, assetQuery, rpc };
 }
 
 function siteRecord(overrides: Record<string, unknown> = {}) {
@@ -150,9 +156,9 @@ describe("site-scoped media references", () => {
     expect(imageSection).toBeDefined();
     const items = imageSection!.props.items as Array<Record<string, unknown>>;
     items[0].assetId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
-    const { query, rpc } = configureClient(siteRecord());
+    const { assetQuery, rpc } = configureClient(siteRecord());
     const result = await saveSiteDraft({ userId: "synthetic-user", siteId, expectedRevision: 3, document });
-    expect(query.in).toHaveBeenCalledWith("id", ["bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"]);
+    expect(assetQuery.in).toHaveBeenCalledWith("id", ["bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"]);
     expect(result).toMatchObject({ ok: false, reason: "invalid" });
     expect(rpc).not.toHaveBeenCalled();
   });
