@@ -92,7 +92,16 @@ jobs:
           test "${#migrations[@]}" -ge 1
           for migration in "${migrations[@]}"; do
             test -s "$migration"
-            destructive_lines="$(grep -Ein '^[[:space:]]*(DROP[[:space:]]+(TABLE|COLUMN|SCHEMA|FUNCTION|POLICY)|TRUNCATE)[[:space:]]' "$migration" | grep -Eiv 'DROP[[:space:]]+FUNCTION[[:space:]]+public\.create_site_draft\(text,[[:space:]]*text,[[:space:]]*text,[[:space:]]*text,[[:space:]]*integer,[[:space:]]*jsonb\)' || true)"
+            if [[ "$migration" == "supabase/migrations/20261220120000_authoritative_site_template_registry.sql" ]]; then
+              allowed_drop_count="$(grep -Eic '^[[:space:]]*DROP[[:space:]]+FUNCTION[[:space:]]+public\.create_site_draft\(text,[[:space:]]*text,[[:space:]]*text,[[:space:]]*text,[[:space:]]*integer,[[:space:]]*jsonb\);[[:space:]]*$' "$migration" || true)"
+              if [ "$allowed_drop_count" -ne 1 ]; then
+                echo "Expected exactly one reviewed create_site_draft overload replacement in $migration"
+                exit 1
+              fi
+              destructive_lines="$(grep -Ein '^[[:space:]]*(DROP[[:space:]]+(TABLE|COLUMN|SCHEMA|FUNCTION|POLICY)|TRUNCATE)[[:space:]]' "$migration" | grep -Eiv 'DROP[[:space:]]+FUNCTION[[:space:]]+public\.create_site_draft\(text,[[:space:]]*text,[[:space:]]*text,[[:space:]]*text,[[:space:]]*integer,[[:space:]]*jsonb\)' || true)"
+            else
+              destructive_lines="$(grep -Ein '^[[:space:]]*(DROP[[:space:]]+(TABLE|COLUMN|SCHEMA|FUNCTION|POLICY)|TRUNCATE)[[:space:]]' "$migration" || true)"
+            fi
             if [ -n "$destructive_lines" ]; then
               echo "Unexpected destructive SQL in $migration"
               printf '%s\n' "$destructive_lines"
