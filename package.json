@@ -16,7 +16,7 @@
     "test:coverage": "vitest run --coverage",
     "test:local-auth": "node tests/local-auth.integration.mjs",
     "check:all": "npm run typecheck && npm test && npm run lint && npm run test:local-safety && node --check tests/local-auth.integration.mjs && node --check tests/local-test-safety.mjs && node --check tests/local-test-safety.test.mjs && node --check tests/local-media.integration.mjs && node --check tests/template-previews.browser.mjs && npm run test:postgres && npm run build",
-    "test:postgres": "node scripts/test-template-schema-postgres.mjs && node scripts/test-site-assets-postgres.mjs",
+    "test:postgres": "node scripts/test-template-schema-postgres.mjs && node scripts/test-site-assets-postgres.mjs && node scripts/test-site-publications-postgres.mjs && node tests/rentals/operations.postgres.mjs",
     "test:local-safety": "node --test tests/local-test-safety.test.mjs",
     "test:browser": "node tests/template-previews.browser.mjs"
   },
@@ -24,10 +24,12 @@
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.120.1",
     "next": "16.5.3",
+    "qrcode.react": "^4.2.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
     "@playwright/test": "1.66.1",
     "@types/node": "^24.0.0",
     "@types/react": "^19.3.4",
@@ -37,7 +39,6 @@
     "eslint-config-next": "16.5.3",
     "supabase": "3.7.0",
     "typescript": "^5.9.3",
-    "vitest": "5.1.2",
-    "@electric-sql/pglite": "0.6.3"
+    "vitest": "5.1.2"
   }
 }

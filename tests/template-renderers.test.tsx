@@ -49,8 +49,8 @@ describe("migrated launch template renderers", () => {
     const skillHtml = renderToStaticMarkup(
       <TemplatePreviewRenderer templateId={skill.manifest.id} document={skill.defaultDocument} />
     );
-    expect(bioHtml).toContain('alt="Gold pendant necklace"');
-    expect(bioHtml).toContain('alt="Aquamarine bracelet"');
+    expect(bioHtml).toContain('alt="Your first product"');
+    expect(bioHtml).toContain('alt="Your second product"');
     expect(skillHtml).toContain('alt="Foundation"');
     expect(skillHtml).toContain('alt="Exam preparation"');
     expect(skillHtml).toContain('alt="Skill development"');

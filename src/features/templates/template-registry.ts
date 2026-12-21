@@ -82,12 +82,12 @@ const rentalManifest: TemplatePackageManifest = {
   version: "1.0.0",
   documentSchemaVersion: 1,
   name: "RentAnything — Auto Edition",
-  description: "Explore car rentals, compare trip costs and manage a sample fleet in a private simulation.",
+  description: "Offer self-drive and chauffeured rentals with availability, trip requests and Fleet Studio.",
   category: "business",
   tags: ["cars", "rental", "chauffeur"],
   useCases: ["Self-drive rentals", "Local travel operators"],
   sourceStatus: "active",
-  publicationStatus: "unpublished",
+  publicationStatus: process.env.NEXT_PUBLIC_RENTAL_PILOT === "true" ? "published" : "unpublished",
   editorMode: "easy",
   source: { kind: "native", directory: "packages/rent-anything-auto/v1" }
 };

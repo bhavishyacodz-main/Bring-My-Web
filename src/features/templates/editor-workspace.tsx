@@ -77,16 +77,15 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const [recoveryChecked, setRecoveryChecked] = useState(false);
   const [recoveryState, setRecoveryState] = useState<"none" | "available" | "stale">("none");
   const [recoveryRecord, setRecoveryRecord] = useState<DraftRecoveryRecord | null>(null);
-  const [assetUrls, setAssetUrls] = useState<Record<string, string>>({});
+  const [media, setMedia] = useState<{ siteId?: string; urls: Record<string, string> }>({ siteId, urls: {} });
+  const assetUrls = media.siteId === siteId ? media.urls : {};
+  const setAssetUrls = (value: Record<string, string> | ((current: Record<string, string>) => Record<string, string>)) =>
+    setMedia((previous) => ({ siteId, urls: typeof value === "function" ? value(previous.siteId === siteId ? previous.urls : {}) : value }));
 
   useEffect(() => {
-    if (!siteId) {
-      setAssetUrls({});
-      return;
-    }
+    if (!siteId) return;
     let active = true;
     let controller: AbortController | null = null;
-    setAssetUrls({});
     const loadSiteAssets = async () => {
       controller?.abort();
       const request = new AbortController();
@@ -101,7 +100,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
         const urls = Object.fromEntries(result.assets
           .filter((asset) => typeof asset.id === "string" && typeof asset.signedUrl === "string" && asset.signedUrl.length > 0)
           .map((asset): [string, string] => [asset.id, asset.signedUrl as string]));
-        if (active) setAssetUrls(urls);
+        if (active) setMedia({ siteId, urls });
       } catch {
         // Keep the last working previews if the private media request is temporarily unavailable.
       }
@@ -124,11 +123,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const selectedSection = document.sections.find((section) => section.id === selectedSectionId) ?? document.sections[0];
   const selectedDefinition = template?.schema.sections.find((section) => section.type === selectedSection?.type);
   const easyGroups = getEasyEditingGroups(templateId, document);
-  const activeEasyGroup = easyGroups.find((group) => group.id === easyGroupId) ?? easyGroups.find((group) => group.sectionTypes.includes(selectedSection?.type ?? "")) ?? easyGroups[0];
-  useEffect(() => {
-    const matchingGroup = easyGroups.find((group) => group.sectionTypes.includes(selectedSection?.type ?? ""));
-    if (matchingGroup && matchingGroup.id !== easyGroupId) setEasyGroupId(matchingGroup.id);
-  }, [document, selectedSection?.id, selectedSection?.type, easyGroupId, easyGroups]);
+  const activeEasyGroup = easyGroups.find((group) => group.sectionTypes.includes(selectedSection?.type ?? "")) ?? easyGroups.find((group) => group.id === easyGroupId) ?? easyGroups[0];
   const fields = Object.entries(selectedDefinition?.propsSchema.properties ?? {}).filter(([key, schema]) => {
     const value = selectedSection?.props[key];
     const isPickerManagedAltText = ["logoAltText", "heroImageAlt", "imageAlt"].includes(key);

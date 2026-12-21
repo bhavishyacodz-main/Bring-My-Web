@@ -7,13 +7,13 @@ import HomePage from "@/app/page";
 describe("BringMyWeb product shell", () => {
   it("renders the redesigned landing page with clear entry points", () => {
     const html = renderToStaticMarkup(<HomePage />);
-    expect(html).toContain('class="marketing-shell"');
-    expect(html).toContain("A website that feels");
-    expect(html).toContain("Create your website");
-    expect(html).toContain("Explore templates");
+    expect(html).toContain('class="lp-shell"');
+    expect(html).toContain("Create your website for free.");
+    expect(html).toContain("Create my website — free");
+    expect(html).toContain("href=\"/templates\"");
     expect(html).toContain('aria-label="Main navigation"');
-    expect(html).toContain('aria-label="Website workspace preview"');
-    expect(html).toContain("Make it your own");
+    expect(html).toContain('aria-label="Website and customer dashboard illustration"');
+    expect(html).toContain("Try live demo");
   });
 
   it("defines responsive landing and signed-in workspace layouts", () => {

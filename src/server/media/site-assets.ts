@@ -77,7 +77,7 @@ export async function createSiteAsset(input: {
   return { id: assetId, objectPath, mimeType, byteSize: input.bytes.byteLength, altText: metadata.alt_text, signedUrl: data.signedUrl };
 }
 
-export async function getSiteAssetUrl(supabase: SupabaseClient, siteId: string, assetId: string) {
+export async function getSiteAssetUrl(supabase: SupabaseClient, siteId: string, userId: string, assetId: string) {
   const { data: asset, error } = await supabase.from("site_assets")
     .select("id, object_path, mime_type, byte_size, alt_text, created_at")
     .eq("id", assetId).eq("site_id", siteId).eq("owner_id", userId).maybeSingle();

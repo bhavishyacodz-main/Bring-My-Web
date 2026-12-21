@@ -1,24 +1,18 @@
-# RentAnything — Auto Edition checkpoint
+# RentAnything Auto Edition | Implementation checkpoint
 
-## Baseline
-Repository bhavishyacodz-main/Bring-My-Web; branch work/rentanything-auto-preview; last known implementation commit 4841041611247978926d7672c5284a67b00109aa. Development Supabase project noclvtkwkgyxatfjokra. Do not touch old Production, enable live payments, deploy or spend money.
+Repository: bhavishyacodz-main/Bring-My-Web
+Branch: work/rentanything-auto-preview
+Base: 92280c0c7c4d141ba9beb377f92365af49bfdaa8
 
-## Previously committed preview
-Responsive rental website, Creative Studio, layouts/colors, simulated self-drive/chauffeur bookings and Fleet Studio, pricing and deposit calculators. Earlier report: 47 focused tests passed.
+Implemented persistent car and driver management, availability search, atomic holds, booking requests, offers, acceptance, manual receipt verification, pickup, return, extras, refund settlement, disputes, customer history, calendar and settings. Published renderer is separate from the editable demo. My Sites links rental sites to Fleet Studio. The database stores only a digest of each guest capability and checks authenticated ownership of operator requests.
 
-## Subsequent work reported in interrupted session (not confirmed committed)
-- Existing migrations loaded in disposable PostgreSQL; reproduced baseline test/type failures including undefined user ID in media lookup.
-- Rental migration loaded alongside existing schema; fleet data separated from website content; atomic car and driver reservations.
-- Two-session contention tests reportedly allowed only one offer for same car and same driver; failed driver booking left no car reserved.
-- INR 3800 refund and INR 2780 chauffeur examples passed.
-- Mobile booking survived reload, appeared in desktop operator queue, and renter accepted returned offer using actual components and PostgreSQL with simulated sign-in.
-- Existing preview browser checks passed; ordinary customer catalogue excludes RentAnything.
+Migration: supabase/migrations/20261221230000_rental_operations.sql. It creates an unpublished registry entry and no enabled sites or merchants. Site eligibility, service modes and verified payee require administrator provisioning. New customer catalogue visibility is disabled unless NEXT_PUBLIC_RENTAL_PILOT is true and the database registry is approved. Real UPI is disabled separately.
 
-## Recovery warning
-The interrupted session's local source tree and test logs are not accessible in the current runtime. This documentation commit does not contain or prove preservation of those uncommitted implementation changes. Recover original workspace/patch if available; otherwise inspect branch head and implement missing changes. Do not claim tests ran against the documentation commit.
+Local verification in this implementation session:
+- 270 application tests across 34 files; TypeScript passed; ESLint had zero errors and four existing warnings.
+- Disposable PGlite loaded all branch migrations, exercised publication, tenant authorization, availability, request replay, pricing, receipts, disputes, expiration and return settlement. Self-drive refund INR 3,800 and chauffeur total INR 2,780 matched examples.
+- Two independent PostgreSQL 17 sessions competed on the actual car and driver reservation function; only one succeeded and the other left no partial reservation.
+- Chromium mobile renter to desktop operator test passed against actual Next.js routes with a loopback Supabase HTTP test double and disposable PostgreSQL; booking survived reload and completed offer, acceptance and manual verification.
+- Private editor simulation and ordinary catalogue exclusion passed separately with the pilot flag disabled.
 
-## Next steps
-1. Inspect branch head and recover prior working tree/diff before reimplementing anything. Check src/features/rentals, src/features/templates/packages/rent-anything-auto/v1, tests/rentals, migrations and site publication integration.
-2. Complete persistent fleet/driver/customer management, reservation lifecycle, payment reporting and verification, returns/deposit settlement, tenant isolation and public booking protections. Keep preview simulation separate from actual records.
-3. Verify hosted development migration drift (publication tables previously reported absent), apply only reviewed migrations to the intended development project, then test real authenticated flows and concurrent reservations. Do not enable real UPI or commercial publishing until explicitly approved and validated.
-4. Run focused rental tests, full typecheck/lint/tests/build and browser acceptance; record exact results, commit source and tests, verify remote SHA. Keep existing templates and catalogue unchanged until release approval.
+See tests/rentals/README.md for reproducible verification, pilot activation and recovery instructions. Hosted database application, hosted Auth/PostgREST acceptance, approved pilot deployment and merchant activation remain separate. No hosted mutation, deployment, real payment, or paid resource was used. The project's release policy protects the designated hosted database; the owner has not resolved whether the newly connected project is approved for rental migrations. Do not expose customer bookings until the pilot is approved and hosted checks are complete.

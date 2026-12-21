@@ -49,8 +49,8 @@ describe("Easy Editor workspace", () => {
     expect(html).toContain('aria-label="Website details"');
     expect(html).toContain('id="bmw-site-title"');
     expect(html).toContain('id="bmw-site-description"');
-    expect(html).toContain('maxlength="120"');
-    expect(html).toContain('maxlength="320"');
+    expect(html.toLowerCase()).toContain('maxlength="120"');
+    expect(html.toLowerCase()).toContain('maxlength="320"');
     expect(html).toContain(template.defaultDocument.site.title);
     expect(html).toContain(template.defaultDocument.site.description);
   });
@@ -75,7 +75,9 @@ describe("Easy Editor workspace", () => {
     expect(preview).not.toContain("Save draft");
     expect(persisted).toContain("Save draft");
     expect(persisted).toContain("Publishing and version history");
-    expect(persisted).toContain("Checking publication readiness");\n    expect(persisted).toContain("Publish saved draft");\n    expect(persisted).toContain("disabled");
+    expect(persisted).toContain("Checking publication readiness");
+    expect(persisted).toContain("Publish saved draft");
+    expect(persisted).toContain("disabled");
     expect(preview).not.toContain("Publishing and version history");
   });
 

@@ -92,7 +92,7 @@ export async function getSitePublicationReadiness(
     status: "draft",
     canPublish: publicationSchemaAvailable && mediaReferencesValid,
     publicationEnabled: publicationSchemaAvailable,
-    currentPublicationVersion: publicationSchemaAvailable && Number.isSafeInteger(publishedVersion) && publishedVersion > 0 ? publishedVersion : null,
+    currentPublicationVersion: publicationSchemaAvailable && publishedVersion !== null && Number.isSafeInteger(publishedVersion) && publishedVersion > 0 ? publishedVersion : null,
     checks: {
       savedDraftValid: true,
       mediaReferencesValid,
