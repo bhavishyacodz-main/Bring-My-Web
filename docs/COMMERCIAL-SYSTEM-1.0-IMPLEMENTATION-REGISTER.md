@@ -44,14 +44,14 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 | Traffic allowance | Metering and enforcement not included in first-launch scope; must not be advertised | **Deferred** |
 | Customer billing | Billing workspace, payment history and refund request UI present | Pending usability and server-data acceptance |
 | Refunds | Request/review/manual provider-reference workflow present | Provider-confirmed refund automation/verification is not established |
-| Owner administration | Owner-only Pricing Centre, Customer Offer Centre and refund console are present | **Pending**: minimal owner-approved complimentary access control and basic payment/refund review acceptance; CRM, advanced reconciliation and broad resource-grant tools deferred |
+| Owner administration | Owner-only Pricing Centre, Customer Offer Centre, complimentary-access approval and refund console are present | Pending acceptance of the minimal owner and refund workflows; CRM, advanced reconciliation and broad resource-grant tools deferred |
 | First-purchase launch offers | Exact ₹99/₹199/₹399 30-day fixed-price snapshots and serialized first-purchase reservation/redemption implemented in migration source; percentage offers remain supported | Pending migration, concurrency and checkout acceptance tests |
 | Immutable plan versions | Initial immutable catalogue snapshots and versioned owner price changes are now implemented in source; billing orders already retain price and feature snapshots | Pending migration reconciliation, version-link acceptance and tests |
 | Resource usage dashboard | Advanced measured usage centre is not required for first launch; existing enforced resource limits remain required | **Deferred** |
 | Affiliate programme | Not found | Post-launch |
 | Resource packs | Not found; must remain unavailable until measured enforcement exists | Post-launch |
 | Custom domain service | Not found | Post-launch |
-| Administrative audit log | Complete financial-action audit trail not established | **Blocker** |
+| Administrative audit log | Reasoned audit records exist for price changes, offers and complimentary access; verify refund audit coverage during acceptance | Pending acceptance |
 
 ## Commercial pricing targets
 
@@ -74,7 +74,7 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 ## Required first-launch completion sequence
 
 1. Hide unmetered traffic allowances from customer-facing pricing and plan summaries; keep traffic add-ons disabled. Completed in public pricing and billing summaries.
-2. Complete the minimal owner-approved 24-hour complimentary-access workflow with reason and audit record. Owner API and console section are now present; acceptance remains pending.
+2. Complete the minimal owner-approved 24-hour complimentary-access workflow with reason and audit record. Owner API and console section are present; acceptance remains pending.
 3. Confirm customer-visible launch-offer eligibility before checkout; preserve server-side order amount as the source of truth.
 4. Confirm owner refund review can record a provider reference only after manual provider processing; never infer that a refund succeeded.
 5. Verify rental expiry behavior: confirmed bookings remain manageable while new public booking requests stop.
