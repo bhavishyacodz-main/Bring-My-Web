@@ -39,6 +39,7 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
   const [storageUsage, setStorageUsage] = useState<AssetListResponse["storageUsage"]>();
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [deletingAssetId, setDeletingAssetId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -123,6 +124,28 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
     void loadAssets();
   };
 
+  const deleteAsset = async (asset: MediaAsset) => {
+    if (!siteId || deletingAssetId) return;
+    setDeletingAssetId(asset.id);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(
+        "/api/sites/" + encodeURIComponent(siteId) + "/assets/" + encodeURIComponent(asset.id),
+        { method: "DELETE" },
+      );
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error ?? "The image could not be deleted.");
+      setAssets((current) => current.filter((entry) => entry.id !== asset.id));
+      if (asset.id === assetId) onChange("", altText, null);
+      setNotice("Image deleted. Its storage space is now available.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The image could not be deleted.");
+    } finally {
+      setDeletingAssetId("");
+    }
+  };
+
   const upload = async (file?: File) => {
     if (!file || !siteId) return;
     const requestId = uploadRequests.begin();
@@ -186,7 +209,15 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
               {asset.signedUrl ? <img src={asset.signedUrl} alt={asset.alt_text || "Uploaded site image"} loading="lazy" /> : <div className="bmw-media-unavailable">Preview unavailable</div>}
               <div className="bmw-media-card-copy"><strong>{asset.alt_text || "Untitled image"}</strong><small>{Math.ceil(asset.byte_size / 1024)} KB</small></div>
               <div className="bmw-media-card-actions">
-                <button type="button" onClick={() => { onChange(asset.id, asset.alt_text || altText, asset.signedUrl); closePicker(); }}> {asset.id === assetId ? "Selected" : "Select"} </button>
+                <button type="button" disabled={Boolean(deletingAssetId) || uploading} onClick={() => { onChange(asset.id, asset.alt_text || altText, asset.signedUrl); closePicker(); }}> {asset.id === assetId ? "Selected" : "Select"} </button>
+                <button
+                  type="button"
+                  aria-label={"Delete image " + (asset.alt_text || asset.id.slice(0, 8))}
+                  disabled={Boolean(deletingAssetId) || uploading}
+                  onClick={() => void deleteAsset(asset)}
+                >
+                  {deletingAssetId === asset.id ? "Deleting…" : "Delete"}
+                </button>
               </div>
             </article>)}
           </div>
