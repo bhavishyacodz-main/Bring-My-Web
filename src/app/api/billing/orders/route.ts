@@ -132,6 +132,7 @@ export async function POST(request: Request) {
       discountPercent:order.discount_percent,
       expiresAt:order.expires_at,
       customerEmail:auth.user.email??null,
+      mode,
     },{status:201,headers:{"Cache-Control":"no-store"}});
   }catch{
     return NextResponse.json({error:"Checkout is temporarily unavailable. No payment was taken."},{status:503});
