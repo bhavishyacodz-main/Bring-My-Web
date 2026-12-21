@@ -198,6 +198,9 @@ try {
   const stillPresent = await db.query("SELECT id FROM public.site_assets WHERE id=$1::uuid",[assetA]);
   assert(stillPresent.rows.length === 1, "historically referenced asset metadata must remain");
 
+  await rejected("publication-retained asset cannot be prepared for deletion", () =>
+    asUser(ownerA,"SELECT * FROM public.prepare_site_asset_deletion($1::uuid,$2::uuid)",[siteA,assetA]),"23514");
+
   // Unused assets require a durable prepare -> Storage delete -> finalize sequence.
   const preparedDelete = await asUser(ownerA,
     "SELECT * FROM public.prepare_site_asset_deletion($1::uuid,$2::uuid)",[siteA,assetB]);
