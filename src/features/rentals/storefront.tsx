@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Panorama, Vehicle } from "../templates/packages/rent-anything-auto/v1/Vehicle";
 import type { SiteDocument } from "../templates/template-types";
 import { Dates, Check, fields, useTask, command, money, TripCard, type Car, type Trip } from "./operations";
@@ -51,31 +51,28 @@ export default function Storefront({ site, document }: { site: string; document:
   const [chosen, choose] = useState("");
   const { run, busy, message, setMessage } = useTask();
   const pending = useRef("");
-  const refreshLock = useRef(false);
-  const refreshSequence = useRef(0);
-  const refresh = () => run(async () => {
-    if (refreshLock.current) return;
-    refreshLock.current = true;
-    const sequence = ++refreshSequence.current;
-    try {
-      const data = await load(site, storage);
-      if (sequence === refreshSequence.current) setSaved(data);
-    } finally { refreshLock.current = false; }
-  });
+  const refreshPromiseRef = useRef<Promise<Saved[]> | null>(null);
+  const loadCurrent = useCallback(() => {
+    if (!refreshPromiseRef.current) {
+      const pendingLoad = load(site, storage);
+      refreshPromiseRef.current = pendingLoad;
+      void pendingLoad.then(
+        () => { if (refreshPromiseRef.current === pendingLoad) refreshPromiseRef.current = null; },
+        () => { if (refreshPromiseRef.current === pendingLoad) refreshPromiseRef.current = null; },
+      );
+    }
+    return refreshPromiseRef.current;
+  }, [site, storage]);
+  const refresh = () => run(async () => { setSaved(await loadCurrent()); });
   useEffect(() => {
     let active = true;
     if (!mine) return;
     const update = async () => {
-      if (refreshLock.current) return;
-      refreshLock.current = true;
-      const sequence = ++refreshSequence.current;
       try {
-        const data = await load(site, storage);
-        if (active && sequence === refreshSequence.current) setSaved(data);
+        const data = await loadCurrent();
+        if (active) setSaved(data);
       } catch (cause) {
         if (active) setMessage(cause instanceof Error ? cause.message : "Refresh to check your latest booking status.");
-      } finally {
-        refreshLock.current = false;
       }
     };
     if (busy) return;
@@ -85,11 +82,10 @@ export default function Storefront({ site, document }: { site: string; document:
     window.addEventListener("focus", update);
     return () => {
       active = false;
-      refreshSequence.current += 1;
       clearInterval(timer);
       window.removeEventListener("focus", update);
     };
-  }, [mine, busy, site, storage, setMessage]);
+  }, [mine, busy, site, storage, setMessage, loadCurrent]);
   function openTrips() {
     setMine(true);
     refresh();
