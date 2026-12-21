@@ -48,6 +48,11 @@ beforeEach(() => {
 });
 
 describe("getSiteDraftForUser persisted revision contract", () => {
+  it("rejects malformed site IDs before creating a database client", async () => {
+    await expect(getSiteDraftForUser("synthetic-user", "not-a-uuid")).resolves.toBeNull();
+    expect(createClientMock).not.toHaveBeenCalled();
+  });
+
   it("returns a validated owner-scoped draft with a safe revision", async () => {
     const query = configureClient();
 
