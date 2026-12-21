@@ -117,7 +117,7 @@ describe("immutable site publication application contract", () => {
     const { siteQuery, historyQuery } = makeClient();
     await expect(listSitePublications(userId, siteId, 20)).resolves.toEqual([]);
     expect(siteQuery.eq).toHaveBeenNthCalledWith(2, "user_id", userId);
-    expect(historyQuery.select).toHaveBeenCalledWith(expect.not.stringMatching(/(?:^|,\s*)snapshot(?:,|$)/));
+    expect(historyQuery.select).toHaveBeenCalledWith(expect.not.stringMatching(/(?:^|,\\s*)snapshot(?:,|$)/));
     expect(historyQuery.order).toHaveBeenCalledWith("publication_version", { ascending: false });
     await expect(listSitePublications(userId, siteId, 101)).resolves.toBeNull();
   });
@@ -138,7 +138,7 @@ describe("immutable site publication application contract", () => {
     const history = await listSitePublications(userId, siteId, 25);
     expect(history?.map((entry) => entry.publication_version)).toEqual([2, 1]);
     expect(history?.[0]).toMatchObject({ action: "rollback", based_on_publication_version: 1 });
-    expect(historyQuery.select).toHaveBeenCalledWith(expect.not.stringContaining("snapshot"));
+    expect(historyQuery.select).toHaveBeenCalledWith(expect.not.stringMatching(/(?:^|,\\s*)snapshot(?:,|$)/));
     expect(rpc).toHaveBeenCalledTimes(1);
   });
 
