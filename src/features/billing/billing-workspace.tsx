@@ -93,17 +93,18 @@ const date = (value: string | null) => {
   return Number.isNaN(parsed.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(parsed) + " UTC";
 };
 
-export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId, siteSelectionNotice = "" }: { sites: SiteSummary[]; plans: Plan[]; plansError?: string; initialSiteId?: string; siteSelectionNotice?: string }) {
+export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId, initialDurationDays = 30, siteSelectionNotice = "" }: { sites: SiteSummary[]; plans: Plan[]; plansError?: string; initialSiteId?: string; initialDurationDays?: number; siteSelectionNotice?: string }) {
   const [siteId, setSiteId] = useState(initialSiteId ?? sites[0]?.id ?? "");
   const [availablePlans, setAvailablePlans] = useState(plans);
   const [planLoadError, setPlanLoadError] = useState(plansError);
   const [plansLoading, setPlansLoading] = useState(false);
-  const [durationDays, setDurationDays] = useState(30);
+  const [durationDays, setDurationDays] = useState([7, 30, 90, 180, 365].includes(initialDurationDays) ? initialDurationDays : 30);
   const [checkoutReady, setCheckoutReady] = useState(false);
   const [checkoutScriptAttempt, setCheckoutScriptAttempt] = useState(0);
   const [loading, setLoading] = useState(false);
   const [checkoutActive, setCheckoutActive] = useState(false);
   const [paymentVerifying, setPaymentVerifying] = useState(false);
+  const [verifiedSiteId, setVerifiedSiteId] = useState("");
   const [pendingCheckout, setPendingCheckout] = useState<{ response: CheckoutResponse; amountInr: number; basePriceInr: number; siteName: string; templateId: string; siteId: string; durationDays: number } | null>(null);
   const [message, setMessage] = useState("");
   const [orders, setOrders] = useState<BillingOrder[]>([]);
@@ -290,6 +291,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
               if (latestOrder?.status === "paid") {
                 setPendingCheckout(null);
                 setPaymentVerifying(false);
+                setVerifiedSiteId(pending.siteId);
                 setMessage("Payment verified. Publishing access has been updated. Your website is not live until you publish it.");
                 return;
               }
@@ -324,6 +326,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       if (order?.status === "paid") {
         setPendingCheckout(null);
         setPaymentVerifying(false);
+        setVerifiedSiteId(pendingCheckout.siteId);
         setMessage("Payment verified. Publishing access has been updated. Your website is not live until you publish it.");
       } else if (order && ["failed", "cancelled"].includes(order.status)) {
         setPendingCheckout(null);
@@ -353,7 +356,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
             <div className="sites-page-heading">
               <div><p className="sites-eyebrow">PUBLISHING & PAYMENTS</p><h1>Billing Centre</h1>
                 <p className="sites-subtitle">Purchase or renew publishing for each website independently.</p></div>
-              <Link className="sites-secondary-button" href="/pricing">View all pricing</Link>
+              <div className="billing-heading-actions">{selectedSite ? <Link className="sites-secondary-button" href={"/dashboard/sites/" + encodeURIComponent(selectedSite.id) + "/edit"}>Back to website editor</Link> : null}<Link className="sites-secondary-button" href={"/pricing" + (siteId ? "?site=" + encodeURIComponent(siteId) + "&duration=" + durationDays : "")}>View all pricing</Link></div>
             </div>
 
             {siteSelectionNotice ? <p className="billing-notice" role="status">{siteSelectionNotice}</p> : null}
@@ -426,6 +429,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <button className="billing-refund-cancel" type="button" disabled={checkoutActive} onClick={() => { setPendingCheckout(null); setMessage("Order review closed. No payment was started."); }}>Cancel order review</button>
                 </section> : null}
                 {message ? <p className="billing-notice" role="status">{message}</p> : null}
+                {verifiedSiteId ? <Link className="sites-primary-button billing-checkout-button" href={"/dashboard/sites/" + encodeURIComponent(verifiedSiteId) + "/edit"}>Continue publishing this website</Link> : null}
               </section>
             )}
 
