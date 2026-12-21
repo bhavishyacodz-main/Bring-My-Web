@@ -468,3 +468,29 @@
     padding: 7px;
   }
 }
+
+
+/* Real Fleet Studio vehicle photographs; missing photos stay neutral and labelled. */
+.ra .ra-picture .ra-real-photo {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: clamp(150px, 22vw, 220px);
+  object-fit: cover;
+  border-radius: 12px;
+  background: #e2e8e5;
+}
+.ra .ra-picture .ra-photo-placeholder {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: clamp(150px, 22vw, 220px);
+  padding: 18px;
+  border: 1px dashed #91a49c;
+  border-radius: 12px;
+  color: var(--type);
+  background: linear-gradient(135deg, #eaf1ee, #d3e5dd);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 650;
+}
