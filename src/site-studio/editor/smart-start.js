@@ -1,10 +1,11 @@
 import bio from "../packages/bio-studio/default-data.json" with {type:"json"};
 import skill from "../packages/skillbridge-education/default-data.json" with {type:"json"};
+import rental from "../../features/templates/packages/rent-anything-auto/v1/default-document.json" with {type:"json"};
 import {whatsappLink} from "../packages/bio-studio/whatsapp.js";
 
 // Read-only guidance derived from the real draft, never the sample projection.
 // Completion is a suggestion, not a publishing or payment eligibility check.
-const STARTERS = {"tpl_biostudio_v1":bio,"tpl_skillbridge_education_v1":skill};
+const STARTERS = {"tpl_biostudio_v1":bio,"tpl_skillbridge_education_v1":skill,"tpl_rentanything_auto_v1":rental};
 const clean = value => typeof value === "string" ? value.trim() : "";
 const normalized = value => clean(value).replace(/\s+/g," ").toLowerCase();
 const placeholder = new Set(["new product","new course","new service","untitled","untitled product","untitled course","untitled service"]);
