@@ -8,6 +8,7 @@ const migration = readFileSync(
 const fleet = readFileSync(new URL("../../src/features/rentals/fleet.tsx", import.meta.url), "utf8");
 const storefront = readFileSync(new URL("../../src/features/rentals/storefront.tsx", import.meta.url), "utf8");
 const operations = readFileSync(new URL("../../src/features/rentals/operations.tsx", import.meta.url), "utf8");
+const operationsCss = readFileSync(new URL("../../src/features/rentals/operations.css", import.meta.url), "utf8");
 
 describe("RentAnything fleet vehicle photos", () => {
   it("keeps existing fleet records compatible and constrains photos to the same website", () => {
@@ -51,6 +52,13 @@ describe("RentAnything fleet vehicle photos", () => {
     expect(migration).toContain("CREATE TRIGGER site_assets_retain_rental_vehicle_photos");
     expect(migration).toContain("r.photo_asset_id = OLD.id");
     expect(migration).toContain("USING ERRCODE = '23514'");
+  });
+
+  it("keeps Fleet Studio on the platform theme rather than the customer palette", () => {
+    expect(fleet).toContain('className="ra fleet-studio-shell"');
+    expect(operationsCss).toContain(':root[data-theme="dark"] .ra.fleet-studio-shell');
+    expect(operationsCss).toContain("color-scheme: dark");
+    expect(operationsCss).toContain("background: #1e293b");
   });
 
   it("keeps Fleet Studio status and booking navigation honest on mobile", () => {
