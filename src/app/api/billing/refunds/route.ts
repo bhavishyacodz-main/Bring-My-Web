@@ -9,8 +9,8 @@ async function readBoundedJson(request:Request):Promise<unknown|null>{
  if(length&&(!/^\d+$/.test(length)||Number(length)>4096))return null;
  if(!request.body)return null;
  const reader=request.body.getReader();const chunks:Uint8Array[]=[];let total=0;
- try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>4096){await reader.cancel();return null;}chunks.push(value);}}
- catch{return null;}finally{reader.releaseLock();}
+ try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>4096){await reader.cancel();throw new RangeError("BODY_TOO_LARGE");}chunks.push(value);}}
+ catch(cause){if(cause instanceof RangeError)throw cause;return null;}finally{reader.releaseLock();}
  const bytes=new Uint8Array(total);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
  try{return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes)) as unknown;}catch{return null;}
 }
@@ -35,7 +35,8 @@ export async function POST(request:Request){
  const length=request.headers.get("content-length");
  if(length&&(!/^\d+$/.test(length)||Number(length)>4096))return NextResponse.json({error:"The request is too large."},{status:413});
  if(!request.headers.get("content-type")?.toLowerCase().includes("application/json"))return NextResponse.json({error:"A JSON request is required."},{status:415});
- const body=await readBoundedJson(request);
+ let body:unknown|null;
+ try{body=await readBoundedJson(request);}catch(cause){if(cause instanceof RangeError)return NextResponse.json({error:"The request is too large."},{status:413});return NextResponse.json({error:"A valid JSON request is required."},{status:400});}
  if(body===null)return NextResponse.json({error:"A valid JSON request under 4 KB is required."},{status:400});
  if(!body||typeof body!=="object"||Array.isArray(body))return NextResponse.json({error:"The refund request is invalid."},{status:400});
  const payload=body as Record<string,unknown>;
