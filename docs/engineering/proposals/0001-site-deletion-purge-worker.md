@@ -377,3 +377,161 @@ The current Supabase changelog/docs reviewed for this proposal show no new break
 Before destructive implementation is authorized, the design must pass: (1) a full inbound-FK inventory, (2) a proof/test of the Storage upload write barrier, (3) RLS and role-grant tests showing each runtime role can do only its listed operations, (4) cancellation-vs-claim and lease-replacement race tests, (5) gateway replay/path/bucket/versioning tests, (6) immutable-publication capability tests, and (7) retry/resume tests for partial and ambiguous Storage outcomes. No such tests or migrations were run during this review.
 
 **Review outcome:** conditional design approval only after these corrections are accepted; no approval to implement or enable destructive deletion. The site purge remains a separate, explicitly authorized future task.
+
+
+## 13.10 Complete static database dependency and privilege inventory
+
+This inventory was completed against `rebuild/clean-slate` at commit `d2d5a90419dabc7180d5cc905be216d748c044ea`. The recursive Git tree was not truncated. It contained 17 ordered SQL migrations under `supabase/migrations`, six declarative public table definitions plus the public schema/function definitions, and `supabase/tests/rls.sql`. All 17 migration blobs were inspected for table/constraint, function, trigger, policy, grant and revoke declarations. This is a source audit only: no database was started, no SQL was executed, and no live `pg_catalog` state was queried.
+
+### Public and managed tables in the staged schema
+
+| Table | RLS | Site purge relationship |
+|---|---:|---|
+| `public.profiles` | Enabled | `id -> auth.users.id ON DELETE CASCADE`; account-profile lifecycle only. |
+| `public.sites` | Enabled | Root customer site row; `user_id -> auth.users.id ON DELETE CASCADE`; referenced by assets, publications and deletion requests. |
+| `public.site_template_registry` | Enabled | Global template catalogue; no site FK. |
+| `public.site_template_schema_registry` | Enabled | Global immutable validation contracts; no site FK. |
+| `public.site_assets` | Enabled | Site-owned Storage metadata; site and Auth references are RESTRICT. |
+| `public.site_publications` | Enabled | Immutable publication snapshots; site and Auth references are RESTRICT. |
+| `public.site_deletion_requests` | Enabled | One live request per site; site and Auth references are RESTRICT. |
+
+The relevant managed tables outside `public` are `auth.users`, `storage.objects`, and the Storage bucket metadata. The application migrations do not create a site-specific domain, billing, subscription, order, or custom-host table. This statement is limited to the complete staged SQL history in this branch; it is not a claim about untracked or hosted database objects.
+
+### Complete declared foreign-key closure
+
+The migration history declares these site/account relationships:
+
+| Child column | Parent | Delete action | Purge consequence |
+|---|---|---|---|
+| `profiles.id` | `auth.users.id` | CASCADE | Profile follows account deletion. |
+| `sites.user_id` | `auth.users.id` | CASCADE | Auth deletion attempts to cascade into sites. |
+| `site_assets.site_id` | `sites.id` | RESTRICT | Assets must be removed before site. |
+| `site_assets.owner_id` | `auth.users.id` | RESTRICT | Auth deletion is blocked while asset metadata remains. |
+| `site_publications.site_id` | `sites.id` | RESTRICT | Publication history must be removed before site. |
+| `site_publications.created_by` | `auth.users.id` | RESTRICT | Auth deletion is blocked while publication rows remain. |
+| `site_deletion_requests.site_id` | `sites.id` | RESTRICT | Live request must be removed before site. |
+| `site_deletion_requests.owner_id` | `auth.users.id` | RESTRICT | Auth deletion is blocked while request remains. |
+| `sites(id, published_version)` | `site_publications(site_id, publication_version)` | NO ACTION, DEFERRABLE INITIALLY DEFERRED | Clear pointer before deleting publication history; constraint is checked at transaction end. |
+
+The asset references in `site_publications.asset_ids uuid[]` are **not foreign keys**. They are semantic references validated by publication/draft code and the `can_delete_site_media_object` / `delete_site_asset_metadata` routines. The purge must remove all publication rows before asset metadata, and must not mistake the array for referential integrity enforced by PostgreSQL.
+
+The site template IDs/versions are text values, not foreign keys to either template registry. There are no other declared inbound foreign keys to `public.sites` or `public.site_assets` in the 17 staged migrations. Storage object rows have no declared FK to `site_assets`; correspondence is enforced by bucket/path metadata and Storage RLS, not relational FK integrity.
+
+**Account deletion remains blocked by design:** the site FK cascades from Auth, but the asset, publication and deletion-request RESTRICT references prevent an account deletion from silently cascading through Storage-backed or retained records. Site purge must never delete an Auth user. Account deletion requires its own separate, reviewed workflow.
+
+### Complete trigger inventory
+
+| Trigger | Table/event | Function and effect |
+|---|---|---|
+| `profiles_set_updated_at` | `profiles`, BEFORE UPDATE | `set_updated_at()`; timestamp only, SECURITY INVOKER. |
+| `sites_set_updated_at` | `sites`, BEFORE UPDATE | `set_updated_at()`; timestamp only, SECURITY INVOKER. |
+| `on_auth_user_created` | `auth.users`, AFTER INSERT | `handle_new_user()`; SECURITY DEFINER creates profile. |
+| `site_template_schema_registry_immutable` | schema registry, BEFORE UPDATE OR DELETE, row | `reject_template_schema_mutation()`; unconditional reject. No TRUNCATE trigger is declared. |
+| `site_template_schema_registry_validate_insert` | schema registry, BEFORE INSERT, row | `validate_template_schema_registry_insert()`; SECURITY DEFINER validates schema contract and size. |
+| `site_template_registry_require_schema` | template registry, BEFORE INSERT OR selected UPDATE columns, row | `require_published_template_schema()`; SECURITY DEFINER requires exact immutable validation schema for published template. |
+| `site_publications_immutable_update_delete` | publications, BEFORE UPDATE OR DELETE, row | `reject_site_publication_mutation()`; SECURITY INVOKER, unconditional reject. |
+| `site_publications_immutable_truncate` | publications, BEFORE TRUNCATE, statement | Same reject function; unconditional reject. |
+| `sites_reject_update_during_deletion` | sites, BEFORE UPDATE, row | `reject_site_update_during_deletion()`; SECURITY DEFINER rejects every update while helper reports pending. |
+| `site_assets_reject_insert_during_deletion` | site_assets, BEFORE INSERT, row | `reject_site_asset_insert_during_deletion()`; SECURITY DEFINER locks the site row FOR UPDATE and rejects insert while pending. |
+
+There is no declared `BEFORE DELETE` guard on `sites` or `site_assets`. The publication table has a DELETE guard. The deletion-request table has no trigger protecting status transitions, row deletion, or TRUNCATE. These absences matter because privileged roles bypass RLS and can use table grants directly.
+
+### Complete RLS policy inventory
+
+All seven public application tables above enable RLS. None of the inspected migrations declares `FORCE ROW LEVEL SECURITY`. Therefore table owners bypass RLS, and Supabase's `service_role` bypasses RLS by role attribute. A policy is not a substitute for revoking table privileges.
+
+| Table | Policies in final migration state |
+|---|---|
+| `profiles` | `profiles_select_own`, `profiles_insert_own`, `profiles_update_own`. No delete policy. |
+| `sites` | `sites_select_own`, `sites_insert_own`, `sites_update_own`, `sites_delete_own`. Authenticated table grants are later narrowed to SELECT only; policies alone do not grant operations. |
+| `site_template_registry` | No row policies. Access is intended for privileged template publication operations. |
+| `site_template_schema_registry` | No row policies. Access is intended for privileged schema registration/validation. |
+| `site_assets` | `site_assets_select_own`, `site_assets_insert_own`. The earlier `site_assets_delete_own` policy is dropped by the immutable-publications migration. |
+| `site_publications` | `site_publications_select_own`. No customer write policy. |
+| `site_deletion_requests` | `site_deletion_requests_select_own`. Request/cancel use SECURITY DEFINER RPCs. |
+
+Storage policies on `storage.objects`:
+
+- `site_media_select_own`: authenticated owner read of matching asset objects, blocked only for deletion status `pending`.
+- `site_media_insert_own`: authenticated owner insert of matching asset objects, blocked only for deletion status `pending`; it does not lock the site/request row.
+- `site_media_delete_own`: authenticated deletion through `can_delete_site_media_object`, with the final definition also excluding pending requests.
+- `site_media_select_published`: anonymous read only when `is_public_site_media_object` says the object belongs to the current publication.
+
+The final definitions of public snapshot and asset predicates check `is_site_deletion_pending`; direct anonymous Storage reads route through `is_public_site_media_object -> is_public_site_asset`. The authenticated Storage read/insert/delete policies and `site_assets_insert_own` contain their own direct `status = 'pending'` tests. Every one of these checks must be updated consistently for `purging` and `manual_review`. PostgreSQL permissive policies combine with OR, so a new restrictive policy does not override an older permissive policy; replace/drop old policies or use a deliberate restrictive-policy design and verify the effective policy set.
+
+### SECURITY DEFINER function inventory and source-level grants
+
+The staged migrations declare 20 distinct SECURITY DEFINER functions. All inspected definitions set `search_path = ''`; none declares an explicit owner change. Function ownership is therefore determined by the role executing each migration and cannot be proven from repository text alone.
+
+**Customer or public callable functions:**
+
+- `handle_new_user()`: granted to `supabase_auth_admin`; Auth trigger entry point.
+- `save_site_draft(uuid,bigint,jsonb,integer)`: granted to `authenticated`.
+- `create_site_draft(text,text,text,text,integer)`: final overload granted to `authenticated`; obsolete overloads are dropped.
+- `publish_site_snapshot(uuid,bigint,bigint)` and `rollback_site_publication(uuid,bigint,bigint)`: granted to `authenticated`.
+- `can_delete_site_media_object(text,text)`: granted to `authenticated`.
+- `delete_site_asset_metadata(uuid,uuid)`: granted to `authenticated`.
+- `get_public_site_snapshot(uuid)`, `is_public_site_asset(uuid,uuid)`, and `get_public_site_asset(uuid,uuid)`: granted to `anon, authenticated`.
+- `is_public_site_media_object(text,text)`: granted to `anon`.
+- `request_site_deletion(uuid)` and `cancel_site_deletion(uuid)`: granted to `authenticated`.
+
+**Internal helper or trigger functions:**
+
+- `is_site_deletion_pending(uuid)` and `has_recent_authentication()`: PUBLIC/anon/authenticated execute revoked; invoked by privileged routines.
+- `reject_template_schema_mutation()`, `require_published_template_schema()`, `validate_template_schema_registry_insert()`, `reject_site_update_during_deletion()`, and `reject_site_asset_insert_during_deletion()`: execute revoked from PUBLIC/anon/authenticated; trigger entry points.
+- `handle_new_user()` is additionally restricted to the Auth admin role as noted above.
+
+The inventory is intentionally of distinct final function identities; several earlier migrations replace the same `save_site_draft`, `create_site_draft`, and schema-validation definitions. Non-SECURITY-DEFINER helpers include `set_updated_at()`, `reject_site_publication_mutation()`, `site_snapshot_asset_ids(jsonb)`, URL/JSON/template validators, and other pure validation routines. These are not purge authorization functions.
+
+Source-level grant caveats:
+
+1. Most function definitions revoke `PUBLIC` execute and grant the intended role. This is good practice, but the repository does not explicitly pin function ownership. A new purge migration must create functions under explicit NOLOGIN owners or `ALTER FUNCTION ... OWNER TO` reviewed roles, then reapply exact grants.
+2. The private helper `is_site_deletion_pending` is intentionally not callable by authenticated clients. New role-owned functions will need explicit internal EXECUTE grants to their function owners where ownership differs.
+3. The current `public` schema is exposed by the local Data API configuration; a purge-private schema must remain outside `api.schemas` and must not be exposed through PostgREST.
+4. No staged migration sets `FORCE ROW LEVEL SECURITY`. A SECURITY DEFINER owner that owns a table can bypass RLS; purge function owners must not own application tables.
+
+### Newly confirmed high-severity service_role privilege gaps
+
+The earlier proposal warned that the gateway's service-role key has project-wide elevated authority. The complete migration review identifies specific table-level consequences that must be fixed before using that key in a Storage gateway:
+
+- `public.sites`: the later bounded-privilege migration explicitly revokes all service_role table privileges, then grants SELECT, INSERT, UPDATE, **DELETE**. The migration that restricts direct site deletion revokes DELETE only from PUBLIC, anon and authenticated, not service_role. Because service_role bypasses RLS and there is no site BEFORE DELETE trigger, a service-role PostgREST request can directly delete a site whenever FK constraints permit.
+- `public.site_assets`: the media migration grants service_role SELECT, INSERT, UPDATE, **DELETE**. There is no BEFORE DELETE trigger. This permits direct metadata deletion without first proving Storage bytes are gone, bypassing `delete_site_asset_metadata`.
+- `public.site_deletion_requests`: the deletion migration explicitly grants service_role **ALL**. This includes direct status mutation/deletion and TRUNCATE privilege. There is no trigger protecting the request state machine. A service-role client can bypass request/cancel RPC invariants.
+- `public.site_publications`: the migration explicitly grants SELECT to service_role but does not first revoke all privileges from service_role. Effective ACL may therefore include Supabase default privileges not visible in the migration text. Do not assume SELECT-only until effective ACL is inspected.
+- `public.site_template_schema_registry`: the migration grants service_role SELECT, INSERT but does not first revoke all privileges from service_role. Again, effective default ACL must be inspected. Its UPDATE/DELETE trigger does not protect TRUNCATE.
+- `public.site_template_registry`: the bounded migration explicitly narrows service_role to SELECT, INSERT, UPDATE, DELETE; this is global template authority, not a site purge capability.
+
+**Mandatory remediation before the gateway is approved:** explicitly `REVOKE ALL` from service_role on `sites`, `site_assets`, `site_publications`, and `site_deletion_requests`, then grant only separately justified operations. At minimum, do not leave service_role DELETE on sites/assets, and do not leave ALL/TRUNCATE on deletion requests. For any table that intentionally remains accessible to service_role, explicitly revoke first and grant the exact minimum set; do not rely on additive GRANT statements to narrow inherited/default privileges. Preserve required non-purge application behavior and verify the final ACL using `aclexplode`, `has_table_privilege`, `pg_roles.rolbypassrls`, and `pg_class.relforcerowsecurity` on a disposable local database before rollout. These are design requirements only; no ACL change was made.
+
+A Storage gateway using the Supabase service-role key must be treated as capable of calling the project's Data API as service_role, not merely Storage Admin methods. Revoke unnecessary application-table privileges even if the gateway code only imports Storage APIs. Do not expose a general PostgREST client or arbitrary SQL execution surface from the gateway.
+
+### Additional lifecycle blockers and corrections
+
+1. **State constraint:** `site_deletion_requests_status_check` currently permits only `pending` and `cancelled`. The proposed `purging`, `completed`, and `manual_review` states cannot be written until a reviewed migration replaces this constraint. There are no attempt count, next-attempt, lease token, lease generation, lease expiry, or safe error-code columns today.
+2. **No request immutability:** no trigger protects request state, grace deadline, owner, or site identity. Restrict service_role and add private state-transition routines with strict legal transitions; do not let the gateway directly update the request row.
+3. **No site DELETE guard:** current customer grants block authenticated direct deletion, but service_role has DELETE. Add a site DELETE guard requiring the final exact purge capability, and revoke service_role direct DELETE.
+4. **No asset DELETE guard:** the metadata RPC checks Storage absence and publication references, but service_role can currently delete metadata directly. Revoke direct service_role DELETE and make the capability/RLS/trigger boundary enforce the intended purge-only route.
+5. **No request TRUNCATE guard:** service_role currently has ALL on the request table. Remove TRUNCATE and all unnecessary direct DML. A row trigger cannot stop TRUNCATE.
+6. **Storage write race:** the asset metadata BEFORE INSERT trigger locks the site row, but Storage object INSERT RLS does not. A Storage upload may pass its policy check before request commit and finish after it. The write-quiescence barrier must cover the Storage API transaction itself, not merely metadata insertion.
+7. **Public URL residual:** the deletion migration comments that already-issued signed URLs remain bearer URLs for up to five minutes; the gate prevents new issuance but does not revoke existing tokens. The grace period normally exceeds this, but document the maximum URL lifetime and do not claim instantaneous revocation.
+8. **Immutable template schema TRUNCATE:** the schema registry has an UPDATE/DELETE trigger but no TRUNCATE trigger. Its current service_role grants do not explicitly include TRUNCATE, but the effective ACL is uncertain because service_role is not revoked before GRANT. Verify and explicitly remove TRUNCATE.
+9. **No complete live catalog proof:** static migration review finds no additional inbound site FK, but only a disposable local catalog inspection can establish effective owners, default privileges, inherited role membership, triggers/policies after migration application, and actual FK closure. Hosted inspection remains prohibited by the current task.
+
+### Required cleanup closure, revised
+
+After a verified Storage write-quiescence barrier and complete Storage/version inventory, the final relational transaction must:
+
+1. Lock site/gate row, then request row; validate the active generation and unexpired lease.
+2. Verify the exact site-media prefix has no objects or retained versions.
+3. Issue the transaction-bound capability for this exact site/request/generation.
+4. Clear `sites.published_version` (the deferred composite FK pointer).
+5. Delete `site_publications` under the exact publication DELETE capability.
+6. Delete `site_assets` metadata only after Storage is confirmed empty.
+7. Append the minimal detached completion receipt.
+8. Delete the live `site_deletion_requests` row.
+9. Delete the `sites` row under the exact site DELETE capability.
+10. Remove/consume the capability before commit; all operations roll back together on failure.
+
+The final transaction must be the only place that can delete relational site state. The Storage gateway performs byte deletion outside the DB transaction and can retry safely. No direct service_role or worker table DML may bypass these gates.
+
+**Updated audit outcome:** the staged schema is now statically enumerated, but the current service_role ACLs on sites, assets and deletion requests are a concrete blocker—not just an abstract risk. The proposal remains design-only. No purge implementation is approved.
