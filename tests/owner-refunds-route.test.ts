@@ -14,6 +14,7 @@ vi.mock("@/lib/security/request-origin", () => ({ isSameOriginRequest: sameOrigi
 vi.mock("@/server/auth/require-owner", () => ({ isOwnerUserId: ownerMock }));
 vi.mock("@/server/billing/razorpay", () => ({ fetchRazorpayRefund: fetchRefundMock, isRazorpayKeyId: (key: string | undefined, mode: string) => key === `rzp_${mode}_example123` }));
 
+import { GET as listRefundsGET } from "@/app/api/owner/refunds/route";
 import { POST as reviewPOST } from "@/app/api/owner/refunds/[refundId]/review/route";
 import { POST as completePOST } from "@/app/api/owner/refunds/[refundId]/complete/route";
 
@@ -54,6 +55,28 @@ beforeEach(() => {
 });
 
 describe("owner refund review and completion routes", () => {
+  it("requires MFA step-up before exposing customer refund records", async () => {
+    createClientMock.mockResolvedValue({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({ data: { user: { id: ownerId } }, error: null }),
+        mfa: { getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({ data: { currentLevel: "aal1" }, error: null }) },
+      },
+    });
+    const response = await listRefundsGET();
+    expect(response.status).toBe(403);
+    expect(createServiceClientMock).not.toHaveBeenCalled();
+  });
+
+  it("loads owner refund records after MFA step-up", async () => {
+    const limit = vi.fn().mockResolvedValue({ data: [{ id: refundId, mobile_number: "+911234567890" }], error: null });
+    const order = vi.fn().mockReturnValue({ limit });
+    const select = vi.fn().mockReturnValue({ order });
+    createServiceClientMock.mockReturnValue({ from: vi.fn().mockReturnValue({ select }) });
+    const response = await listRefundsGET();
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ refunds: [{ id: refundId }] });
+  });
+
   it("rejects non-owner refund review", async () => {
     ownerMock.mockReturnValue(false);
     const response = await reviewPOST(request("/review", { decision: "approved" }), context);
