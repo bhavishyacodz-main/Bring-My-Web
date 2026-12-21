@@ -49,7 +49,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 12000);
+    const timeout = window.setTimeout(() => controller.abort(), 30000);
     (async () => {
       const allAssets: AssetRecord[] = [];
       let offset = 0;
