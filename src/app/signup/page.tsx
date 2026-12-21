@@ -6,11 +6,13 @@ export const metadata: Metadata = {
   title: "Create account",
 };
 
-export default function SignupPage() {
+export default async function SignupPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const { next } = await searchParams;
+  const nextPath = typeof next === "string" && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : "/dashboard";
   return (
     <main className="page-shell">
       <div className="auth-layout">
-        <AuthForm mode="signup" />
+        <AuthForm mode="signup" nextPath={nextPath} />
         <Link className="back-link" href="/">Back to home</Link>
       </div>
     </main>
