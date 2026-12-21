@@ -29,6 +29,9 @@ describe("platform theme coverage", () => {
   const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
   const control = readFileSync(join(process.cwd(), "src/features/theme/theme-control.tsx"), "utf8");
   const initializer = readFileSync(join(process.cwd(), "src/features/theme/theme-initializer.tsx"), "utf8");
+  const bootstrap = readFileSync(join(process.cwd(), "public/theme-bootstrap.js"), "utf8");
+  const guidedCss = readFileSync(join(process.cwd(), "src/site-studio/editor/guided-editing-renovation.css"), "utf8");
+  const stackCss = readFileSync(join(process.cwd(), "src/site-studio/editor/stack-mode-theme.css"), "utf8");
 
   it("defines semantic light and dark surface, text, border and input tokens", () => {
     for (const token of ["--ui-background", "--ui-surface", "--ui-surface-raised", "--ui-text", "--ui-muted", "--ui-border", "--ui-input"]) {
@@ -74,6 +77,11 @@ describe("platform theme coverage", () => {
     }
     expect(css).toContain(".easy-editing__render");
     expect(css).toContain(".customer-template-preview-document");
+    expect(guidedCss).toContain("Platform appearance for guided onboarding");
+    expect(guidedCss).toContain(".guided-question :is(input,textarea)");
+    expect(stackCss).toContain("Semantic platform tokens for section stack");
+    expect(stackCss).toContain("dialog.bio-crop-overlay .bio-crop-sheet");
+    expect(stackCss).toContain(".flow-form-editor");
   });
 
   it("uses one theme-change event path and follows system preference when saved theme is removed", () => {
@@ -82,6 +90,8 @@ describe("platform theme coverage", () => {
     expect(initializer).toContain("saved ?? (systemDark ? \"dark\" : \"light\")");
     expect(initializer).toContain("window.matchMedia(\"(prefers-color-scheme: dark)\")");
     expect(initializer).toContain("bmw-theme-fallback");
+    expect(bootstrap).toContain("bmw-theme-fallback");
+    expect(bootstrap.indexOf("bmw-theme-fallback")).toBeLessThan(bootstrap.indexOf('getItem("bmw-theme")'));
   });
 });
 
