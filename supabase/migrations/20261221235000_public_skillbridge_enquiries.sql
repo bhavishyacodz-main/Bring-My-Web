@@ -9,6 +9,7 @@ CREATE TABLE public.site_enquiries (
   email text NOT NULL DEFAULT '',
   phone text NOT NULL DEFAULT '',
   message text NOT NULL DEFAULT '',
+  consent_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
   created_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
   CONSTRAINT site_enquiries_name_length_check CHECK (char_length(pg_catalog.btrim(name)) BETWEEN 1 AND 100),
   CONSTRAINT site_enquiries_email_length_check CHECK (char_length(email) <= 254),
@@ -37,6 +38,7 @@ CREATE OR REPLACE FUNCTION public.submit_public_site_enquiry(
   p_email text,
   p_phone text,
   p_message text,
+  p_consent boolean,
   p_honeypot text DEFAULT ''
 )
 RETURNS boolean
@@ -74,7 +76,8 @@ BEGIN
     RETURN true;
   END IF;
 
-  IF pg_catalog.char_length(v_name) NOT BETWEEN 1 AND 100
+  IF p_consent IS DISTINCT FROM true
+     OR pg_catalog.char_length(v_name) NOT BETWEEN 1 AND 100
      OR pg_catalog.char_length(v_email) > 254
      OR pg_catalog.char_length(v_phone) > 30
      OR pg_catalog.char_length(v_message) > 4000
@@ -101,14 +104,14 @@ BEGIN
     RAISE EXCEPTION 'Enquiry rate limit reached' USING ERRCODE = 'P0001';
   END IF;
 
-  INSERT INTO public.site_enquiries (site_id, owner_id, name, email, phone, message)
-  VALUES (p_site_id, v_owner_id, v_name, v_email, v_phone, v_message);
+  INSERT INTO public.site_enquiries (site_id, owner_id, name, email, phone, message, consent_at)
+  VALUES (p_site_id, v_owner_id, v_name, v_email, v_phone, v_message, pg_catalog.now());
 
   RETURN true;
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.submit_public_site_enquiry(uuid, text, text, text, text, text)
+REVOKE ALL ON FUNCTION public.submit_public_site_enquiry(uuid, text, text, text, text, boolean, text)
   FROM PUBLIC, authenticated;
-GRANT EXECUTE ON FUNCTION public.submit_public_site_enquiry(uuid, text, text, text, text, text)
+GRANT EXECUTE ON FUNCTION public.submit_public_site_enquiry(uuid, text, text, text, text, boolean, text)
   TO anon, authenticated;
