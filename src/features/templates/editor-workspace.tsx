@@ -123,10 +123,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const selectedDefinition = template?.schema.sections.find((section) => section.type === selectedSection?.type);
   const easyGroups = getEasyEditingGroups(templateId, document);
   const activeEasyGroup = easyGroups.find((group) => group.id === easyGroupId) ?? easyGroups.find((group) => group.sectionTypes.includes(selectedSection?.type ?? "")) ?? easyGroups[0];
-  useEffect(() => {
-    const matchingGroup = easyGroups.find((group) => group.sectionTypes.includes(selectedSection?.type ?? ""));
-    if (matchingGroup && matchingGroup.id !== easyGroupId) setEasyGroupId(matchingGroup.id);
-  }, [document, selectedSection?.id, selectedSection?.type, easyGroupId, easyGroups]);
+  // activeEasyGroup derives from the selected section; no synchronization state is needed.
   const fields = Object.entries(selectedDefinition?.propsSchema.properties ?? {}).filter(([key, schema]) => {
     const value = selectedSection?.props[key];
     const isPickerManagedAltText = ["logoAltText", "heroImageAlt", "imageAlt"].includes(key);
