@@ -159,7 +159,7 @@ export default function PublicationControls({
       setCurrentVersion(result.publication.publication_version);
       setMessage("Restored version " + targetVersion + " as new version " + result.publication.publication_version + ".");
       try { await refresh(); } catch {
-        setError("The restore succeeded, but version history could not be refreshed. Use Refresh to check the latest status.");
+        setError("The restore succeeded, but version history could not be refreshed. Use Refresh status to check the latest status.");
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The rollback could not be created.");
@@ -199,7 +199,7 @@ export default function PublicationControls({
       </div>
       {message ? <p className="bmw-publication-success" role="status">{message}</p> : null}
       {rollbackTarget !== null ? <div className="ss-exit-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !working) setRollbackTarget(null); }}>
-        <section className="ss-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="bmw-rollback-title" aria-describedby="bmw-rollback-description">
+        <section className="ss-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="bmw-rollback-title" aria-describedby="bmw-rollback-description" onKeyDown={(event) => { if (event.key === "Escape" && !working) setRollbackTarget(null); }}>
           <p className="ss-exit-dialog-kicker">PUBLICATION HISTORY</p>
           <h2 id="bmw-rollback-title">Restore version {rollbackTarget}?</h2>
           <p id="bmw-rollback-description">This creates a new publication version from the selected snapshot. Existing publication history is preserved.</p>
