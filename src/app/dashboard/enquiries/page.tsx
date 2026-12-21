@@ -15,6 +15,7 @@ type Enquiry = {
   phone: string;
   message: string;
   created_at: string;
+  consent_at: string;
 };
 
 export default async function EnquiriesPage() {
@@ -22,7 +23,7 @@ export default async function EnquiriesPage() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("site_enquiries")
-    .select("id, site_id, name, email, phone, message, created_at")
+    .select("id, site_id, name, email, phone, message, created_at, consent_at")
     .eq("owner_id", user.id)
     .order("created_at", { ascending: false })
     .limit(200);
@@ -70,6 +71,7 @@ export default async function EnquiriesPage() {
                     {item.phone ? <a href={"tel:" + item.phone}>{item.phone}</a> : null}
                   </div>
                   {item.message ? <p className="bmw-enquiry-message">{item.message}</p> : <p className="bmw-enquiry-message bmw-enquiry-message-empty">No message provided.</p>}
+                  <small className="bmw-enquiry-consent">Contact consent recorded · {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.consent_at))}</small>
                   <Link href={"/dashboard/sites/" + encodeURIComponent(item.site_id) + "/edit"}>Open website editor</Link>
                 </article>
               ))}
