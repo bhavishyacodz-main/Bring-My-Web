@@ -64,7 +64,7 @@ export default async function TemplatesPage({
                   <p>{template.description}</p>
                   <ul className="customer-template-tags">{template.tags.slice(0, 5).map((tag) => <li key={tag}>{tag}</li>)}</ul>
                   <Link className="secondary-button" href={"/templates/" + template.slug}>Preview template</Link>
-                  <CreateSiteForm templateId={template.id} templateName={template.name} />
+                  <CreateSiteForm templateId={template.id} templateName={template.name} nextPath="/templates" />
                 </div>
               </li>
             );
