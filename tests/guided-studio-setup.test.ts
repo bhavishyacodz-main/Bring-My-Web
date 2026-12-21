@@ -13,6 +13,7 @@ import type { SiteDocument } from "../src/features/templates/template-types";
 import { getSmartStartSteps } from "../src/site-studio/editor/smart-start.js";
 import { publishReview } from "../src/site-studio/editor/flow-publishing.js";
 import { updateFlowBrand } from "../src/site-studio/editor/flow-content.js";
+import { readFlowContext, writeFlowContext } from "../src/site-studio/editor/flow-reliability.js";
 
 const cases = [
   { id: "bio-studio", packageId: "tpl_biostudio_v1", contact: "+919876543210", name: "North Star Studio" },
@@ -100,3 +101,30 @@ it("includes rental setup gaps in the publishing review", () => {
   expect(review.suggestions.map((item) => item.id)).toEqual(["brand", "city", "pickup", "policy"]);
   expect(review.canContinue).toBe(true);
 });
+
+
+describe("returning editor context", () => {
+  it.each(cases)("restores the last editor device, section and scroll position for $id", ({ id }) => {
+    const template = getTemplatePackage(id)!;
+    const document = structuredClone(template.defaultDocument);
+    const values = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value); },
+    };
+    const section = document.sections[0]!.type;
+    expect(writeFlowContext(storage, "returning-" + id, {
+      device: "mobile",
+      section,
+      panel: "",
+      scroll: 420,
+    }, document)).toBe(true);
+    expect(readFlowContext(storage, "returning-" + id, document)).toEqual({
+      device: "mobile",
+      section,
+      panel: "",
+      scroll: 420,
+    });
+  });
+});
+
