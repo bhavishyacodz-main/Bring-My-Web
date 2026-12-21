@@ -14,6 +14,7 @@ export type RazorpayOrder = {
   amount: number;
   currency: string;
   status: string;
+  attempts: number;
 };
 
 export function isRazorpayTestKeyId(keyId: string | undefined): keyId is string {
@@ -102,7 +103,7 @@ export async function fetchRazorpayOrder(input: {
   const payload = await response.json().catch(() => null) as Partial<RazorpayOrder> | null;
   if (!response.ok || !payload || payload.id !== input.orderId ||
       !Number.isSafeInteger(payload.amount) || payload.currency !== "INR" ||
-      typeof payload.status !== "string") {
+      typeof payload.status !== "string" || !Number.isSafeInteger(payload.attempts) || (payload.attempts as number) < 0) {
     throw new Error("Razorpay order verification failed.");
   }
   return payload as RazorpayOrder;
