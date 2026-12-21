@@ -35,6 +35,11 @@ export function OwnerMfaGate({ children }: { children: ReactNode }) {
       let selectedFactorId = verified?.id ?? "";
 
       if (!selectedFactorId) {
+        const pendingFactor = factors.totp.find((factor) => factor.status !== "verified");
+        if (pendingFactor) {
+          const { error: removePendingError } = await client.auth.mfa.unenroll({ factorId: pendingFactor.id });
+          if (removePendingError) throw removePendingError;
+        }
         const { data: enrolled, error: enrollError } = await client.auth.mfa.enroll({
           factorType: "totp",
           friendlyName: "BringMyWeb Owner Console",
