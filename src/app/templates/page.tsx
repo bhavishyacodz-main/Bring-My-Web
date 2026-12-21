@@ -26,7 +26,8 @@ export default async function TemplatesPage({
   const galleryState = new URLSearchParams();
   if (query) galleryState.set("q", query);
   if (category) galleryState.set("category", category);
-  const galleryReturnTo = "/templates" + (galleryState.size ? "?" + galleryState.toString() : "");
+  const galleryQuery = galleryState.toString();
+  const galleryReturnTo = "/templates" + (galleryQuery ? "?" + galleryQuery : "");
 
   return (
     <div className="workspace-shell workspace-shell-light customer-workspace-shell">
@@ -70,7 +71,7 @@ export default async function TemplatesPage({
                   <p>{template.description}</p>
                   <ul className="customer-template-tags">{template.tags.slice(0, 5).map((tag) => <li key={tag}>{tag}</li>)}</ul>
                   <Link className="secondary-button" href={"/templates/" + template.slug + "?returnTo=" + encodeURIComponent(galleryReturnTo)}>Preview template</Link>
-                  <CreateSiteForm templateId={template.id} templateName={template.name} nextPath="/templates" initialName={draftTemplate === template.id ? draftName : undefined} />
+                  <CreateSiteForm templateId={template.id} templateName={template.name} nextPath={galleryReturnTo} initialName={draftTemplate === template.id ? draftName : undefined} />
                 </div>
               </li>
             );
