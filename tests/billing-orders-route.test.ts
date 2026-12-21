@@ -138,6 +138,25 @@ describe("customer billing order API", () => {
     });
   });
 
+  it("fulfils a provider-confirmed captured payment after local checkout expiry", async () => {
+    createClientMock.mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
+      rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
+    });
+    fetchOrderMock.mockResolvedValue({ id: "order_1234567890abcdef", amount: 19900, currency: "INR", status: "paid" });
+    fetchPaymentsMock.mockResolvedValue([{ id: "pay_1234567890abcdef", order_id: "order_1234567890abcdef", amount: 19900, currency: "INR", status: "captured" }]);
+    const serviceRpc = vi.fn().mockResolvedValue({ data: [{ order_id: orderId }], error: null });
+    createServiceClientMock.mockReturnValue({ rpc: serviceRpc });
+    const response = await POST(request({ siteId, durationDays: 30, requestKey }));
+    expect(response.status).toBe(409);
+    expect(serviceRpc).toHaveBeenCalledWith("complete_billing_order", {
+      p_razorpay_order_id: "order_1234567890abcdef",
+      p_razorpay_payment_id: "pay_1234567890abcdef",
+      p_amount_paise: 19900,
+      p_currency: "INR",
+    });
+  });
+
   it("rejects a streamed oversized body before the billing RPC", async () => {
     const response = await POST(request({ siteId, durationDays: 30, requestKey, extra: "x".repeat(5000) }));
     expect(response.status).toBe(413);
