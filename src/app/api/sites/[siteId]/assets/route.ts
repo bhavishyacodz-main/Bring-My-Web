@@ -50,34 +50,7 @@ export async function GET(_request: Request, context: { params: Promise<{ siteId
       p_site_id: siteId,
     });
     if (reservationError) throw new Error("Pending media cleanup could not be checked.");
-    let cleanupPending = 0;
-    for (const reservation of Array.isArray(reservations) ? reservations : []) {
-      if (typeof reservation.asset_id !== "string" || typeof reservation.deletion_token !== "string" ||
-          reservation.bucket_id !== "site-media" || typeof reservation.object_path !== "string" ||
-          !reservation.object_path.startsWith(siteId + "/" + reservation.asset_id + "/")) {
-        cleanupPending += 1;
-        continue;
-      }
-      const { error: storageError } = await supabase.storage.from("site-media").remove([reservation.object_path]);
-      if (storageError && (storageError as { statusCode?: string }).statusCode !== "404") {
-        cleanupPending += 1;
-        continue;
-      }
-      const { data: finalized, error: finalizeError } = await supabase.rpc("finalize_site_asset_deletion", {
-        p_site_id: siteId,
-        p_asset_id: reservation.asset_id,
-        p_deletion_token: reservation.deletion_token,
-      });
-      if (finalizeError || finalized !== true) cleanupPending += 1;
-    }
-    const { data: remainingReservations, error: remainingError } = await supabase.rpc("list_site_asset_deletion_reservations", {
-      p_site_id: siteId,
-    });
-    if (!remainingError && Array.isArray(remainingReservations)) {
-      cleanupPending = remainingReservations.length;
-    } else if (remainingError) {
-      cleanupPending = Math.max(cleanupPending, 1);
-    }
+    const cleanupPending = Array.isArray(reservations) ? reservations.length : 0;
     const url = new URL(_request.url);
     const rawOffset = url.searchParams.get("offset");
     const offset = rawOffset === null ? 0 : Number(rawOffset);
