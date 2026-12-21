@@ -2,6 +2,14 @@
 
 import { useEffect } from "react";
 
+function readSavedTheme(): string | null {
+  try {
+    return window.localStorage.getItem("bmw-theme");
+  } catch {
+    return null;
+  }
+}
+
 export function ThemeInitializer() {
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -10,12 +18,12 @@ export function ThemeInitializer() {
       document.documentElement.dataset.theme = theme;
       window.dispatchEvent(new Event("bmw-theme-change"));
     };
-    applyTheme(window.localStorage.getItem("bmw-theme"));
+    applyTheme(readSavedTheme());
     const onStorage = (event: StorageEvent) => {
       if (event.key === "bmw-theme" || event.key === null) applyTheme(event.newValue);
     };
     const onSystemChange = () => {
-      if (!window.localStorage.getItem("bmw-theme")) applyTheme(null);
+      if (!readSavedTheme()) applyTheme(null);
     };
     window.addEventListener("storage", onStorage);
     media.addEventListener("change", onSystemChange);
