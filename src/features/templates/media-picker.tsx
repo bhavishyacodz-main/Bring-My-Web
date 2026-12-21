@@ -21,6 +21,7 @@ type Props = {
 export default function MediaPicker({ siteId, label, assetId, previewUrl, altText, onChange }: Props) {
   const [open, setOpen] = useState(false);
   const [assets, setAssets] = useState<MediaAsset[]>([]);
+  const [nextOffset, setNextOffset] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
@@ -77,17 +78,19 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
     }
   };
 
-  const loadAssets = async () => {
-    if (!siteId) return;
+  const loadAssets = async (reset = true) => {
+    if (!siteId || (!reset && nextOffset === null)) return;
     const requestId = assetRequests.begin();
+    const offset = reset ? 0 : nextOffset ?? 0;
     setLoading(true);
     setError("");
     try {
-      const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets", { cache: "no-store" });
-      const result = await response.json() as { assets?: MediaAsset[]; error?: string };
+      const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets?offset=" + offset, { cache: "no-store" });
+      const result = await response.json() as AssetListResponse;
       if (!assetRequests.isCurrent(requestId)) return;
       if (!response.ok || !Array.isArray(result.assets)) throw new Error(result.error ?? "The media library could not be loaded.");
-      setAssets(result.assets);
+      setAssets((current) => reset ? result.assets! : [...current, ...result.assets!]);
+      setNextOffset(typeof result.nextOffset === "number" ? result.nextOffset : null);
     } catch (cause) {
       if (assetRequests.isCurrent(requestId)) setError(cause instanceof Error ? cause.message : "The media library could not be loaded.");
     } finally {
@@ -117,7 +120,7 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
       if (!response.ok || !result.asset) throw new Error(result.error ?? "The image could not be uploaded.");
       onChange(result.asset.id, result.asset.altText, result.asset.signedUrl);
       setNotice("Image uploaded and selected.");
-      await loadAssets();
+      await loadAssets(true);
     } catch (cause) {
       if (uploadRequests.isCurrent(requestId)) setError(cause instanceof Error ? cause.message : "The image could not be uploaded.");
     } finally {
@@ -149,7 +152,7 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
         {siteId ? <>
           <div className="bmw-media-upload-row">
             <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label="Upload an image" disabled={uploading} onChange={(event) => void upload(event.target.files?.[0])} />
-            <span>JPEG, PNG, WebP or AVIF · up to 10 MB</span>
+            <span>JPEG, PNG, WebP or AVIF · up to 3 MB</span>
           </div>
           {loading ? <p className="bmw-media-state" role="status">Loading your site&apos;s images…</p> : null}
           {error ? <p className="bmw-media-error" role="alert">{error}</p> : null}
@@ -164,6 +167,7 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
               </div>
             </article>)}
           </div>
+          {nextOffset !== null ? <button type="button" className="bmw-media-load-more" disabled={loading || uploading} onClick={() => void loadAssets(false)}>Load more images</button> : null}
           {uploading ? <p role="status" className="bmw-media-state">Uploading image…</p> : null}
         </> : <p className="bmw-media-state">This preview is not connected to a saved website, so its private media library is unavailable.</p>}
       </section>
