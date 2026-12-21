@@ -36,7 +36,8 @@ export default async function EnquiriesPage({ searchParams }: {
      .from("sites").select("id, name, template_id").eq("user_id", user.id).order("name");
   const sites = ownedSites ?? [];
   const siteNames = new Map(sites.map((site) => [site.id, site.name]));
-  const requestedSite = typeof params.site === "string" && sites.some((site) => site.id === params.site) ? params.site : "";
+  const skillBridgeSites = sites.filter((site) => site.template_id === "tpl_skillbridge_education_v1");
+  const requestedSite = typeof params.site === "string" && skillBridgeSites.some((site) => site.id === params.site) ? params.site : "";
 
   let enquiryQuery = supabase.from("site_enquiries")
     .select("id, site_id, name, email, phone, message, created_at, consent_at", { count: "exact" })
@@ -111,7 +112,7 @@ export default async function EnquiriesPage({ searchParams }: {
             <label>Website
               <select name="site" defaultValue={requestedSite}>
                 <option value="">All SkillBridge websites</option>
-                {sites.filter((site) => site.template_id === "tpl_skillbridge_education_v1").map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}
+                {skillBridgeSites.map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}
               </select>
             </label>
             <label>Sort by
