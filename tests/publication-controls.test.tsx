@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import PublicationControls, { PublicationHistory, getPublicationPresentation } from "@/features/templates/publication-controls";
+import PublicationControls, { PublicationHistory, getPublicationPresentation, isPublicationRestoreDisabled } from "@/features/templates/publication-controls";
 
 const publications = [
   {
@@ -22,6 +22,13 @@ describe("publication controls UI contracts", () => {
     expect(getPublicationPresentation(3, false)).toEqual({ status: "Offline · v3", publicUrlAvailable: false });
     expect(getPublicationPresentation(3, true)).toEqual({ status: "Live · v3", publicUrlAvailable: true });
     expect(getPublicationPresentation(null, false)).toEqual({ status: "Not published", publicUrlAvailable: false });
+  });
+
+  it("blocks version restoration when publishing entitlement is inactive", () => {
+    expect(isPublicationRestoreDisabled(false, false)).toBe(true);
+    expect(isPublicationRestoreDisabled(false, undefined)).toBe(true);
+    expect(isPublicationRestoreDisabled(false, true)).toBe(false);
+    expect(isPublicationRestoreDisabled(true, true)).toBe(true);
   });
 
   it("keeps publish disabled and explains the unsaved-draft gate", () => {
