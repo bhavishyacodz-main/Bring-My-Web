@@ -107,3 +107,7 @@
     linear-gradient(135deg, var(--dimw-surface), var(--dimw-soft));
   box-shadow: 8px 8px 0 color-mix(in srgb, var(--dimw-primary) 14%, transparent);
 }
+
+.dimw-form-consent { display: flex; align-items: flex-start; gap: 10px; margin: 14px 0; color: var(--skill-text, inherit); font-size: 12px; line-height: 1.5; }
+.dimw-form-consent input[type="checkbox"] { flex: 0 0 auto; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--skill-primary, #2563eb); }
+.dimw-form-consent span { min-width: 0; }
