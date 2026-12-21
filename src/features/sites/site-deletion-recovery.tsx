@@ -36,14 +36,39 @@ export function SiteDeletionRecovery({ siteId, ownerId, ownerEmail, requestedAt,
     setError("");
     try {
       const supabase = createClient();
+
+      // Confirm the currently active cookie-backed identity before step-up.
+      // Never let a recovery panel silently switch the browser to another account.
+      const { data: currentUser, error: currentUserError } = await supabase.auth.getUser();
+      if (currentUserError || currentUser.user?.id !== ownerId) {
+        throw new Error("Your signed-in account no longer matches this website. Refresh the page and sign in again.");
+      }
+
+      const { data: previousSession, error: sessionError } = await supabase.auth.getSession();
+      const previous = previousSession.session;
+      if (sessionError || !previous?.access_token || !previous.refresh_token) {
+        throw new Error("Your session could not be safely preserved. Refresh the page and sign in again.");
+      }
+
       const { data, error: authError } = await supabase.auth.signInWithPassword({ email: ownerEmail, password });
-      if (authError || !data.user) {
+      if (authError || !data.user || !data.session) {
         throw new Error("Reauthentication failed. Check your password and try again.");
       }
+
       if (data.user.id !== ownerId) {
-        await supabase.auth.signOut();
-        throw new Error("Use the account that owns this website.");
+        // A valid password for a different account must not strand the owner
+        // in the wrong account. Restore the previously verified owner session.
+        const { error: restoreError } = await supabase.auth.setSession({
+          access_token: previous.access_token,
+          refresh_token: previous.refresh_token,
+        });
+        if (restoreError) {
+          await supabase.auth.signOut();
+          throw new Error("The account did not match, and your previous session could not be restored. Please sign in again.");
+        }
+        throw new Error("Use the account that owns this website. Your previous session has been restored.");
       }
+
       const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/deletion", { method: "DELETE", cache: "no-store" });
       const result = await response.json() as { error?: string; status?: string };
       if (!response.ok || result.status !== "cancelled") throw new Error(result.error ?? "The deletion request could not be cancelled.");
