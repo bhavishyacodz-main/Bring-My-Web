@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { listPublicCommercialPlans } from "@/server/billing/list-commercial-plans";
+import { listPublicCommercialPlans, type PublicCommercialPlan } from "@/server/billing/list-commercial-plans";
 
 export const metadata: Metadata = {
   title: "Pricing | BringMyWeb",
-  description: "Publishing plans for BioStudio, My SkillBridge and RentAnything.",
+  description: "Transparent publishing plans for BioStudio, My SkillBridge and RentAnything.",
 };
 export const dynamic = "force-dynamic";
 
@@ -14,6 +14,28 @@ const templates = [
   { id: "tpl_rentanything_auto_v1", name: "RentAnything", audience: "Vehicle rental businesses", description: "Fleet management, booking requests and vehicle return records." },
 ];
 
+function includedFeatures(templateId: string, plan: PublicCommercialPlan): string[] {
+  const { limits } = plan;
+  const features = [`${limits.storageMb} MB website storage`];
+  if (templateId === "tpl_biostudio_v1") {
+    features.push(`${limits.productsOrServices ?? "—"} products or services`);
+  } else if (templateId === "tpl_skillbridge_education_v1") {
+    features.push(`${limits.courses ?? "—"} courses`, `${limits.faculty ?? "—"} faculty profiles`);
+  } else if (templateId === "tpl_rentanything_auto_v1") {
+    features.push(`${limits.vehicles ?? "—"} vehicles`, `${limits.drivers ?? "—"} driver profiles`);
+    if (limits.bookingRequestsPer30Days !== null) {
+      features.push(`${limits.bookingRequestsPer30Days} booking requests per 30 days`);
+    }
+  }
+  if (limits.enquiriesMode === "whatsapp-based") {
+    features.push("WhatsApp-based enquiries");
+  } else if (limits.enquiriesPer30Days !== null) {
+    features.push(`${limits.enquiriesPer30Days} enquiries per 30 days`);
+  }
+  features.push(plan.support === "priority" ? "Priority support" : "Standard support");
+  return features;
+}
+
 export default async function PricingPage() {
   const plans = await listPublicCommercialPlans().catch(() => []);
   return <main className="public-pricing-page">
@@ -22,10 +44,10 @@ export default async function PricingPage() {
       <nav aria-label="Main navigation"><Link href="/login">Log in</Link><Link href="/signup">Create account</Link></nav>
     </header>
     <section className="public-pricing-intro">
-      <p className="sites-eyebrow">SIMPLE PUBLISHING PLANS</p>
+      <p className="sites-eyebrow">SIMPLE, UPFRONT PUBLISHING PLANS</p>
       <h1>Choose the right plan for your website</h1>
       <p>Create, edit and preview for free. Pay only when you are ready to publish.</p>
-      <p>Free accounts can keep up to three drafts with 50 MB total draft storage. An owner-approved live trial is available once per customer account.</p>
+      <p>Free accounts can keep up to three drafts with 50 MB total draft storage. An owner-approved 24-hour publishing trial is available once per customer account.</p>
     </section>
     {plans.length ? <section className="public-pricing-grid">
       {templates.filter((template) => plans.some((plan) => plan.templateId === template.id)).map((template) => {
@@ -34,15 +56,34 @@ export default async function PricingPage() {
           <p className="sites-eyebrow">{template.audience}</p>
           <h2>{template.name}</h2>
           <p>{template.description}</p>
-          <table><thead><tr><th>Duration</th><th>Price</th></tr></thead><tbody>
-            {templatePlans.map((plan) => <tr key={plan.durationDays}><td>{plan.durationDays} days</td><td>₹{plan.priceInr.toLocaleString("en-IN")}</td></tr>)}
-          </tbody></table>
-          <p className="public-pricing-limits">
-            {templatePlans[0]?.limits.storageMb} MB website storage
-          </p>
+          <table>
+            <thead><tr><th>Duration</th><th>One-time price</th></tr></thead>
+            <tbody>
+              {templatePlans.map((plan) => <tr key={plan.durationDays}>
+                <td>{plan.durationDays} days</td>
+                <td>₹{plan.priceInr.toLocaleString("en-IN")}</td>
+              </tr>)}
+            </tbody>
+          </table>
+          <h3>What each plan includes</h3>
+          {templatePlans.map((plan) => <section className="public-pricing-plan-features" key={plan.durationDays}>
+            <h4>{plan.durationDays}-day plan</h4>
+            <ul>{includedFeatures(template.id, plan).map((feature) => <li key={feature}>{feature}</li>)}</ul>
+          </section>)}
           <Link className="sites-primary-button" href="/signup">Create a website</Link>
         </article>;
       })}
     </section> : <p className="billing-notice" role="status">Pricing is temporarily unavailable. Please try again later.</p>}
+    <section className="public-pricing-terms">
+      <h2>Clear terms, no surprises</h2>
+      <ul>
+        <li>Creating, editing and previewing a draft is free.</li>
+        <li>Publishing access is time-limited to the plan you purchase.</li>
+        <li>Plans do not renew automatically. You choose whether and when to renew.</li>
+        <li>When publishing access expires, your saved website data is retained; public publishing is suspended until access is renewed.</li>
+        <li>Traffic allowances and traffic add-ons are not included in these Version 1.0 plan promises.</li>
+      </ul>
+      <p>Review the applicable terms and refund policy before purchasing. Contact <a href="mailto:hello@bringmyweb.in">hello@bringmyweb.in</a> if you need help choosing a plan.</p>
+    </section>
   </main>;
 }
