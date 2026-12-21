@@ -5,6 +5,7 @@ import { createSiteAsset, listSiteAssets, ownsSite, SITE_MEDIA_MAX_BYTES, SITE_M
 
 export const dynamic = "force-dynamic";
 const MAX_MULTIPART_BYTES = SITE_MEDIA_MAX_BYTES + 64 * 1024;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 async function readBoundedUpload(request: Request): Promise<Uint8Array | null> {
   if (!request.body) return null;
@@ -42,6 +43,7 @@ export async function GET(_request: Request, context: { params: Promise<{ siteId
   const { data: auth, error } = await supabase.auth.getUser();
   if (error || !auth.user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   const { siteId } = await context.params;
+  if (!UUID_PATTERN.test(siteId)) return NextResponse.json({ error: "The website identifier is invalid." }, { status: 400 });
   try {
     if (!await ownsSite(supabase, siteId, auth.user.id)) return NextResponse.json({ error: "This website is unavailable." }, { status: 404 });
     const { data: reservations, error: reservationError } = await supabase.rpc("list_site_asset_deletion_reservations", {
@@ -120,6 +122,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     return NextResponse.json({ error: "A multipart image upload is required." }, { status: 415 });
   }
   const { siteId } = await context.params;
+  if (!UUID_PATTERN.test(siteId)) return NextResponse.json({ error: "The website identifier is invalid." }, { status: 400 });
   try {
     if (!await ownsSite(supabase, siteId, auth.user.id)) return NextResponse.json({ error: "This website is unavailable." }, { status: 404 });
     const body = await readBoundedUpload(request);
