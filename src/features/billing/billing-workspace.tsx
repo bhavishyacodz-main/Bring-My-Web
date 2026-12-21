@@ -133,7 +133,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       if (refundsResponse?.ok && refundsResult && Array.isArray(refundsResult.refunds)) {
         setRefunds(refundsResult.refunds);
         setRefundsNextOffset(typeof refundsResult.nextOffset === "number" ? refundsResult.nextOffset : null);
-        setRefundMessage("");
+        setRefundMessage((current) => current.startsWith("Refund history is temporarily unavailable.") ? "" : current);
       } else {
         setRefunds([]);
         setRefundsNextOffset(null);
