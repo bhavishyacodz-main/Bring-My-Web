@@ -1,6 +1,6 @@
 import { describe,expect,it,vi } from "vitest";
 import { createHmac } from "node:crypto";
-import { createRazorpayOrder,isRazorpayKeyId,isRazorpayLiveKeyId,isRazorpayTestKeyId,verifyRazorpayWebhookSignature } from "@/server/billing/razorpay";
+import { createRazorpayOrder,fetchRazorpayRefund,isRazorpayKeyId,isRazorpayLiveKeyId,isRazorpayTestKeyId,verifyRazorpayWebhookSignature } from "@/server/billing/razorpay";
 
 describe("Razorpay Test Mode boundary",()=>{
   it("accepts only Test Mode key identifiers",()=>{
@@ -51,6 +51,12 @@ describe("Razorpay Test Mode boundary",()=>{
   it("supports live credentials only when Live Mode is explicitly selected",async()=>{
     const fetcher=vi.fn().mockResolvedValue(new Response(JSON.stringify({id:"order_1234567890abcdef",amount:19900,currency:"INR",status:"created"}),{status:200}));
     await expect(createRazorpayOrder({credentials:{keyId:"rzp_live_123abc",keySecret:"live-secret",mode:"live"},amountInr:199,receipt:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",siteId:"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",billingOrderId:"cccccccc-cccc-4ccc-8ccc-cccccccccccc",fetcher})).resolves.toMatchObject({id:"order_1234567890abcdef"});
+  });
+  it("verifies a refund against the original Razorpay payment",async()=>{
+    const fetcher=vi.fn().mockResolvedValue(new Response(JSON.stringify({items:[{id:"rfnd_123456789",payment_id:"pay_123456789",amount:19900,status:"processed"}]}),{status:200}));
+    const refund=await fetchRazorpayRefund({credentials:{keyId:"rzp_test_123abc",keySecret:"test-secret",mode:"test"},paymentId:"pay_123456789",refundId:"rfnd_123456789",fetcher});
+    expect(refund).toMatchObject({id:"rfnd_123456789",payment_id:"pay_123456789",amount:19900,status:"processed"});
+    expect(fetcher.mock.calls[0][0]).toBe("https://api.razorpay.com/v1/payments/pay_123456789/refunds");
   });
   it("refuses to create an order with a live key",async()=>{
     await expect(createRazorpayOrder({
