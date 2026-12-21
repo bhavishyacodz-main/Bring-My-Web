@@ -59,7 +59,7 @@
 .easy-editing__backdrop{position:fixed;inset:0;z-index:35;background:#1E1B4B66;display:flex;justify-content:flex-end}
 .easy-editing__content-panel{position:relative;top:auto;right:auto;width:min(520px,100%);max-height:100dvh;height:100%;border-radius:24px 0 0 24px}
 .easy-editing__section{padding:14px 0;border-top:1px solid var(--easy-line)}
-.easy-editing[data-theme="dark"]{--easy-surface:#211e2d;--easy-ink:#f0eafa;--easy-muted:#c3b9d4;--easy-line:#494158;--easy-soft:#39304c;--easy-accent:#7654b8;background:#171522}
+:root[data-theme="dark"] .easy-editing{--easy-surface:#211e2d;--easy-ink:#f0eafa;--easy-muted:#c3b9d4;--easy-line:#494158;--easy-soft:#39304c;--easy-accent:#7654b8;background:#171522}
 @media(max-width:1050px){.easy-editing__bar{flex-wrap:wrap}.easy-editing__actions{flex:1 1 100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}.easy-editing__actions button{padding:7px 5px}.easy-editing__panel{top:135px;max-height:calc(100dvh - 155px)}}
 @media(max-width:760px){.easy-editing__bar{gap:8px;padding:9px 12px}.easy-editing__actions{grid-template-columns:repeat(4,minmax(0,1fr))}.easy-editing__actions button{font-size:12px}.easy-editing__canvas-hint{display:grid}.easy-editing__render{border-radius:14px}.easy-editing__panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:min(70dvh,720px);padding:16px 14px calc(14px + env(safe-area-inset-bottom))}.easy-editing__panel.is-stack-mode{height:min(70dvh,720px)}}
 @media(prefers-reduced-motion:reduce){.easy-editing__bar button,.easy-editing__panel button{transition:none!important;scroll-behavior:auto!important}}
@@ -476,3 +476,8 @@ body:has(.guided-studio){margin:0}
 
 .easy-editing[data-creative-device="tablet"] .easy-editing__render{width:min(100%,768px);min-width:768px;max-width:none;margin-inline:auto}
 @media(max-width:800px){.easy-editing[data-creative-device="tablet"] .easy-editing__render{width:768px;min-width:768px}}
+
+:root[data-theme="dark"] .easy-editing[data-creative-device] .easy-editing__canvas { background: #101828; }
+:root[data-theme="dark"] .easy-editing .easy-editing__validation { border-color: #85434b; background: #3b2028; color: #fecdd3; }
+:root[data-theme="dark"] .easy-editing .easy-editing__backdrop { background: rgb(3 7 18 / 78%); }
+:root[data-theme="dark"] .easy-editing .easy-editing__render { border-color: #536176; }
