@@ -33,7 +33,7 @@ beforeEach(() => {
       range: vi.fn().mockResolvedValue({ data: [], error: null }),
     }),
     rpc: vi.fn().mockResolvedValue({
-      data: [{ refund_request_id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", status: "pending" }],
+      data: [{ refund_request_id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", status: "pending", amount_inr: 199 }],
       error: null,
     }),
   });
@@ -93,6 +93,19 @@ describe("customer refund API", () => {
       p_mobile_number: "+919876543210",
     });
     await expect(response.json()).resolves.toMatchObject({ refund: { status: "pending" } });
+  });
+
+  it("does not confirm a malformed refund RPC response", async () => {
+    createClientMock.mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId } }, error: null }) },
+      rpc: vi.fn().mockResolvedValue({
+        data: [{ refund_request_id: "not-a-uuid", status: "pending", amount_inr: 199 }],
+        error: null,
+      }),
+    });
+    const response = await POST(request({ orderId, reason: "The service did not meet the agreed requirements.", mobileNumber: "+919876543210" }));
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({ error: expect.any(String) });
   });
 
   it("rejects a streamed oversized refund request", async () => {
