@@ -42,6 +42,7 @@ describe("original Unified Studio editor", () => {
       expect(html).toContain("Publish website");
       expect(html).toContain("Website preview");
       expect(html).toContain('aria-label="Smart Start"');
+      expect(html.match(/class="flow-smart-start"/g)).toHaveLength(1);
       expect(html).toContain("View all setup steps");
       expect(html).toContain(templateId === "bio-studio" ? "Your first product" : "Your first course");
       expect(html).not.toContain("Simple editing");
