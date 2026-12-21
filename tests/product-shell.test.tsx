@@ -10,7 +10,7 @@ describe("BringMyWeb product shell", () => {
     expect(html).toContain('class="lp-shell"');
     expect(html).toContain("Create your website for free.");
     expect(html).toContain("Try live demo");
-    expect(html).toContain("Explore templates");
+    expect(html).toContain('href="/templates">Templates</a>');
     expect(html).toContain('aria-label="Main navigation"');
     expect(html).toContain('aria-label="Website and customer dashboard illustration"');
     expect(html).toContain("Edit it yourself.");
