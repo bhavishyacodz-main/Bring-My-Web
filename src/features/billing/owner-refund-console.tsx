@@ -24,7 +24,7 @@ export function OwnerRefundConsole(){
  const [refunds,setRefunds]=useState<Refund[]>([]);
  const [loading,setLoading]=useState(true);
  const [busyId,setBusyId]=useState("");
- const [note,setNote]=useState("");
+ const [notes,setNotes]=useState<Record<string,string>>({});
  const [references,setReferences]=useState<Record<string,string>>({});
  const [message,setMessage]=useState("");
  const [error,setError]=useState("");
@@ -47,12 +47,12 @@ export function OwnerRefundConsole(){
   setBusyId(refundId);setMessage("");setError("");
   try{
    const response=await fetch("/api/owner/refunds/"+refundId+"/review",{
-    method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({decision,note}),
+    method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({decision,note:notes[refundId]?.trim()??""}),
    });
    const result=await response.json() as {error?:string};
    if(!response.ok)throw new Error(result.error??"Refund review failed.");
    setMessage(decision==="approved"?"Refund approved. Process it manually in the configured Razorpay mode before recording completion.":"Refund request rejected.");
-   setNote("");await load();
+   setNotes((current)=>{const next={...current};delete next[refundId];return next;});await load();
   }catch(cause){setError(cause instanceof Error?cause.message:"Refund review failed.");}
   finally{setBusyId("");}
  }
@@ -87,7 +87,7 @@ export function OwnerRefundConsole(){
      <p><b>Reason:</b> {refund.reason}</p>
      {refund.review_note?<p><b>Review note:</b> {refund.review_note}</p>:null}
      {refund.status==="pending"? <div className="owner-refund-actions">
-      <label>Review note<textarea value={note} maxLength={1000} onChange={(event)=>setNote(event.target.value)} placeholder="Optional note for the customer"/></label>
+      <label>Review note<textarea value={notes[refund.id]??""} maxLength={1000} onChange={(event)=>setNotes((current)=>({...current,[refund.id]:event.target.value}))} placeholder="Optional note for the customer"/></label>
       <button type="button" className="sites-primary-button" disabled={busyId===refund.id} onClick={()=>void review(refund.id,"approved")}>Approve</button>
       <button type="button" className="sites-secondary-button" disabled={busyId===refund.id} onClick={()=>void review(refund.id,"rejected")}>Reject</button>
      </div>:null}
