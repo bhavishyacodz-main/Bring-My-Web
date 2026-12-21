@@ -42,6 +42,11 @@ describe("exact launch-price offer contracts", () => {
     expect(launchOffers).toContain("redeemed_count+o.reserved_count<o.max_redemptions");
     expect(launchOffers).toContain("grant_customer_fixed_price_offer");
   });
+  it("keeps fixed-price offers limited to valid 30-day plan prices", () => {
+    expect(launchOffers).toContain("o.fixed_price_inr IS NULL OR p_duration_days=30");
+    expect(launchOffers).toContain("p.duration_days=30 AND p.is_active");
+    expect(launchOffers).toContain("p_fixed_price_inr>=v_plan_price");
+  });
 });
 
 const rental = readFileSync(resolve(process.cwd(), "supabase/migrations/20261221230000_rental_operations.sql"), "utf8");
