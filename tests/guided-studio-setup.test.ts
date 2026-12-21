@@ -12,7 +12,8 @@ import { getTemplatePackage } from "../src/features/templates/template-registry"
 import type { SiteDocument } from "../src/features/templates/template-types";
 import { getSmartStartSteps } from "../src/site-studio/editor/smart-start.js";
 import { publishReview } from "../src/site-studio/editor/flow-publishing.js";
-import { updateFlowBrand } from "../src/site-studio/editor/flow-content.js";
+import { contentShortcuts, updateFlowBrand } from "../src/site-studio/editor/flow-content.js";
+import { createUniversalSimpleEditingManifest } from "../src/site-studio/editor/simple-editor-manifest-adapter.js";
 import { readFlowContext, writeFlowContext } from "../src/site-studio/editor/flow-reliability.js";
 
 const cases = [
@@ -75,6 +76,47 @@ it.each(cases)("keeps website metadata in sync when the business name changes fo
   const field = id === "rent-anything-auto" ? "businessName" : "brandName";
   expect(updated.sections.find((section: SiteDocument["sections"][number]) => section.type === sectionType)?.props[field]).toBe(name);
 });
+
+
+  it("reapplies a rental palette when the document palette differs from stale metadata", () => {
+    const template = getTemplatePackage("rent-anything-auto")!;
+    const document = structuredClone(template.defaultDocument);
+    const sunset = applyGuidedPalette(template.manifest.id, document, "Sunset");
+    const editedAway = {
+      ...sunset,
+      sections: sunset.sections.map((section: SiteDocument["sections"][number]) =>
+        section.type === "identity" ? { ...section, props: { ...section.props, palette: "Orchid" } } : section
+      ),
+    };
+    expect(editedAway.metadata.theme?.preset).toBe("Sunset");
+    expect(guidedCurrentPalette(template.manifest.id, editedAway)).toBe("Orchid");
+    const restored = applyGuidedPalette(template.manifest.id, editedAway, "Sunset");
+    expect(guidedCurrentPalette(template.manifest.id, restored)).toBe("Sunset");
+    expect(restored.sections.find((section: SiteDocument["sections"][number]) => section.type === "identity")?.props.palette).toBe("Sunset");
+  });
+
+  it("exposes rental-specific Content shortcuts for all editable public business details", () => {
+    const template = getTemplatePackage("rent-anything-auto")!;
+    const editing = createUniversalSimpleEditingManifest(template.schema, template.defaultDocument);
+    const shortcuts = contentShortcuts(template.manifest.id, template.defaultDocument, editing.sections);
+    expect(shortcuts.map((entry) => entry.label)).toEqual([
+      "Business name", "Operating city", "Main headline", "Introduction", "Pickup location", "Booking instructions",
+    ]);
+    expect(shortcuts.every((entry) => Boolean(entry.sectionId && entry.fieldId))).toBe(true);
+  });
+
+  it("does not require a deliberately hidden rental guide in Smart Start", () => {
+    const template = getTemplatePackage("rent-anything-auto")!;
+    const document = structuredClone(template.defaultDocument);
+    const hidden = {
+      ...document,
+      sections: document.sections.map((section: SiteDocument["sections"][number]) =>
+        section.type === "guide" ? { ...section, enabled: false } : section
+      ),
+    };
+    expect(getSmartStartSteps(template.manifest.id, hidden, template.schema.sections).map((step) => step.id))
+      .toEqual(["brand", "city", "pickup"]);
+  });
 
 describe("RentAnything Smart Start", () => {
   it("tracks the rental identity, operating city, pickup point and customer instructions", () => {
