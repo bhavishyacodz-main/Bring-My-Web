@@ -90,7 +90,7 @@ try {
   checks += 1;
   await db.exec("RESET ROLE");
 
-  await db.query("UPDATE public.site_publish_entitlements SET expires_at=pg_catalog.now()-interval '1 second' WHERE site_id=$1", [skillSite]);
+  await db.query("UPDATE public.site_publish_entitlements SET starts_at=pg_catalog.now()-interval '2 seconds', expires_at=pg_catalog.now()-interval '1 second' WHERE site_id=$1", [skillSite]);
   await db.exec("SET ROLE anon");
   ok(await submit(skillSite, "expired@example.invalid") === false,
     "expired publishing entitlement must reject direct enquiry RPC calls");
