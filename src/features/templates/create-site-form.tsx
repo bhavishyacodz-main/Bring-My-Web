@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 
@@ -9,6 +9,7 @@ export default function CreateSiteForm({ templateId, templateName }: {
   templateName: string;
 }) {
   const router = useRouter();
+  const nameInputId = useId();
   const [name, setName] = useState(templateName);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -39,9 +40,9 @@ export default function CreateSiteForm({ templateId, templateName }: {
 
   return (
     <form className="create-site-form" onSubmit={submit}>
-      <label htmlFor="new-site-name">Name your website</label>
+      <label htmlFor={nameInputId}>Name your website</label>
       <input
-        id="new-site-name"
+        id={nameInputId}
         name="name"
         value={name}
         onChange={(event) => setName(event.target.value)}
