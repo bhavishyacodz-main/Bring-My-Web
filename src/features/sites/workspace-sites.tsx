@@ -8,7 +8,7 @@ import { SiteDeletionRecovery } from "./site-deletion-recovery";
 import { SiteDeletionStatusSync } from "./site-deletion-status-sync";
 import { WorkspaceNavigation } from "./workspace-navigation";
 
-type Filter = "all" | "published" | "unconfirmed";
+type Filter = "all" | "published" | "expired" | "unconfirmed";
 type Sort = "updated" | "name" | "status";
 type View = "grid" | "list";
 
@@ -38,11 +38,13 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail }: { sites: SiteSumm
   const [sort, setSort] = useState<Sort>("updated");
   const [view, setView] = useState<View>("grid");
   const publishedCount = sites.filter((site) => site.status === "published" || site.status === "live").length;
-  const unconfirmedCount = sites.length - publishedCount;
+  const expiredCount = sites.filter((site) => site.status === "expired").length;
+  const unconfirmedCount = sites.length - publishedCount - expiredCount;
   const visibleSites = useMemo(() => sites.filter((site) => {
     const published = site.status === "published" || site.status === "live";
     if (filter === "published" && !published) return false;
-    if (filter === "unconfirmed" && published) return false;
+    if (filter === "expired" && site.status !== "expired") return false;
+    if (filter === "unconfirmed" && (published || site.status === "expired")) return false;
     const query = search.trim().toLocaleLowerCase();
     return !query || site.name.toLocaleLowerCase().includes(query) || site.slug.toLocaleLowerCase().includes(query);
   }).sort((a, b) => {
@@ -89,6 +91,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail }: { sites: SiteSumm
           <div className="sites-filter-row" role="group" aria-label="Filter websites">
             <button type="button" aria-pressed={filter === "all"} className={filter === "all" ? "active" : ""} onClick={() => setFilter("all")}>All <span>{sites.length}</span></button>
             <button type="button" aria-pressed={filter === "published"} className={filter === "published" ? "active" : ""} onClick={() => setFilter("published")}>Published <span>{publishedCount}</span></button>
+            <button type="button" aria-pressed={filter === "expired"} className={filter === "expired" ? "active" : ""} onClick={() => setFilter("expired")}>Expired <span>{expiredCount}</span></button>
             <button type="button" aria-pressed={filter === "unconfirmed"} className={filter === "unconfirmed" ? "active" : ""} onClick={() => setFilter("unconfirmed")}>Not confirmed live <span>{unconfirmedCount}</span></button>
           </div>
 
