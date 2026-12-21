@@ -32,6 +32,7 @@ describe("platform theme coverage", () => {
   const bootstrap = readFileSync(join(process.cwd(), "public/theme-bootstrap.js"), "utf8");
   const guidedCss = readFileSync(join(process.cwd(), "src/site-studio/editor/guided-editing-renovation.css"), "utf8");
   const stackCss = readFileSync(join(process.cwd(), "src/site-studio/editor/stack-mode-theme.css"), "utf8");
+  const pricingPage = readFileSync(join(process.cwd(), "src/app/pricing/page.tsx"), "utf8");
 
   it("defines semantic light and dark surface, text, border and input tokens", () => {
     for (const token of ["--ui-background", "--ui-surface", "--ui-surface-raised", "--ui-text", "--ui-muted", "--ui-border", "--ui-input"]) {
@@ -72,7 +73,7 @@ describe("platform theme coverage", () => {
   });
 
   it("themes billing, pricing, gallery and editor chrome without theming website previews", () => {
-    for (const selector of [".billing-purchase-card", ".billing-site-choice", ".billing-duration-choice", ".billing-order-review", ".billing-refund-dialog", ".billing-payment-processing", ".public-pricing-page", ".customer-catalogue-shell", ".easy-editing .flow-section-row", ".flow-publish-review", ".bmw-publication-panel", ".bmw-deletion-kicker"]) {
+    for (const selector of [".billing-purchase-card", ".billing-site-choice", ".billing-duration-choice", ".billing-order-review", ".billing-refund-dialog", ".billing-payment-processing", ".public-pricing-page", ".customer-catalogue-shell", ".easy-editing .flow-section-row", ".flow-publish-review", ".bmw-publication-panel", ".bmw-deletion-kicker", ".customer-template-create", ".customer-template-use-cases", ".public-pricing-plan-features h4"]) {
       expect(css).toContain(selector);
     }
     expect(css).toContain(".easy-editing__render");
@@ -90,6 +91,7 @@ describe("platform theme coverage", () => {
     expect(initializer).toContain("saved ?? (systemDark ? \"dark\" : \"light\")");
     expect(initializer).toContain("window.matchMedia(\"(prefers-color-scheme: dark)\")");
     expect(initializer).toContain("bmw-theme-fallback");
+    expect(pricingPage).toContain("<ThemeControl />");
     expect(bootstrap).toContain("bmw-theme-fallback");
     expect(bootstrap.indexOf("bmw-theme-fallback")).toBeLessThan(bootstrap.indexOf('getItem("bmw-theme")'));
   });
