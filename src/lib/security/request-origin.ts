@@ -22,10 +22,13 @@ export function isSameOriginRequest(
     const isLoopback = (hostname: string) => hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
     if (process.env.NODE_ENV === "development" && isLoopback(suppliedOrigin.hostname)) {
       const requestUrl = new URL(request.url);
+      // Next's development server can expose its wildcard bind address in
+      // the internal Request URL even though the browser correctly uses localhost.
+      const isLocalRequestHost = isLoopback(requestUrl.hostname) || requestUrl.hostname === "0.0.0.0";
       const sameLocalTransport =
         requestUrl.protocol === suppliedOrigin.protocol &&
         requestUrl.port === suppliedOrigin.port &&
-        isLoopback(requestUrl.hostname);
+        isLocalRequestHost;
       return sameLocalTransport;
     }
 
