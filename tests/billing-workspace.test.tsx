@@ -49,7 +49,7 @@ describe("Billing Centre", () => {
   });
 
   it("restores the duration selected in the billing URL", () => {
-    const html = renderToStaticMarkup(<BillingWorkspace sites={sites} plans={[plan]} initialSiteId="site-bio" initialDurationDays={30} />);
+    const html = renderToStaticMarkup(<BillingWorkspace sites={sites} plans={[plan, { ...plan, durationDays: 90, priceInr: 499 }]} initialSiteId="site-bio" initialDurationDays={90} />);
     expect(html).toContain('aria-label="Publishing duration"');
     expect(html).toContain('aria-pressed="true"');
     expect(html).toContain("Back to website editor");
