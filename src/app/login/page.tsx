@@ -17,7 +17,10 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   return (
     <main className="page-shell">
       <div className="auth-layout">
-        {error === "auth_callback_failed" ? (\n          <p className="form-message form-error" role="alert">Your sign-in link could not be verified or has expired. Sign in again to continue.</p>\n        ) : null}\n        {message === "password-updated" ? (
+        {error === "auth_callback_failed" ? (
+          <p className="form-message form-error" role="alert">Your sign-in link could not be verified or has expired. Sign in again to continue.</p>
+        ) : null}
+        {message === "password-updated" ? (
           <p className="form-message form-success" role="status">Your password has been updated. You can now sign in.</p>
         ) : message === "reset-link-invalid" ? (
           <p className="form-message form-error" role="alert">That password-reset link is invalid or expired. Request a new one.</p>
