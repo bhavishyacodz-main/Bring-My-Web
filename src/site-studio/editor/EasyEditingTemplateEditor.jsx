@@ -630,7 +630,7 @@ export default function EasyEditingTemplateEditor({
     {isBio&&recoveryWarning&&!bioCustomizing&&<div className="easy-editing__validation" role="status">{recoveryWarning}</div>}
     {issues.length > 0 && <div className="easy-editing__validation" role="status"><strong>Some content needs attention</strong>{issues.slice(0, 4).map((issue, index) => <p key={issue.path + index}>{issue.path}: {issue.message}</p>)}</div>}
     {storedConflictDialogOpen ? <div className="ss-exit-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setStoredConflictDialogOpen(false); }}>
-      <section className="ss-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="ss-recovery-dialog-title" aria-describedby="ss-recovery-dialog-description" onKeyDown={(event) => { if (event.key === "Escape") setStoredConflictDialogOpen(false); }}>
+      <section className="ss-exit-dialog" role="dialog" aria-modal="true" tabIndex={-1} autoFocus aria-labelledby="ss-recovery-dialog-title" aria-describedby="ss-recovery-dialog-description" onKeyDown={(event) => { if (event.key === "Escape") setStoredConflictDialogOpen(false); }}>
         <p className="ss-exit-dialog-kicker">DRAFT RECOVERY</p>
         <h2 id="ss-recovery-dialog-title">Use the newer saved draft?</h2>
         <p id="ss-recovery-dialog-description">The older recovery copy will be cleared from this browser tab. Download it first if you may need it later.</p>
@@ -641,7 +641,7 @@ export default function EasyEditingTemplateEditor({
       </section>
     </div> : null}
     {exitDialogOpen ? <div className="ss-exit-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving && !uploading) setExitDialogOpen(false); }}>
-      <section className="ss-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="ss-exit-dialog-title" aria-describedby="ss-exit-dialog-description" onKeyDown={(event) => { if (event.key === "Escape" && !saving && !uploading) setExitDialogOpen(false); }}>
+      <section className="ss-exit-dialog" role="dialog" aria-modal="true" tabIndex={-1} autoFocus aria-labelledby="ss-exit-dialog-title" aria-describedby="ss-exit-dialog-description" onKeyDown={(event) => { if (event.key === "Escape" && !saving && !uploading) setExitDialogOpen(false); }}>
         <p className="ss-exit-dialog-kicker">UNSAVED CHANGES</p>
         <h2 id="ss-exit-dialog-title">Leave the editor?</h2>
         <p id="ss-exit-dialog-description">Your latest changes have not been saved. Save them before leaving, discard them, or continue editing.</p>
