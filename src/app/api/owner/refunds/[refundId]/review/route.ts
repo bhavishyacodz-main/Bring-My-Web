@@ -38,7 +38,7 @@ export async function POST(request:Request,{params}:{params:Promise<{refundId:st
  try{
   const service=createServiceClient();
   const {data,error:reviewError}=await service.rpc("review_billing_refund",{
-   p_refund_request_id:refundId,p_decision:payload.decision,p_review_note:typeof payload.note==="string"?payload.note:"",
+   p_refund_request_id:refundId,p_decision:payload.decision,p_review_note:typeof payload.note==="string"?payload.note:"",p_actor_id:auth.user.id,
   });
   if(reviewError)return NextResponse.json({error:"The refund request could not be reviewed."},{status:409});
   return NextResponse.json({reviewed:Boolean(data)},{headers:{"Cache-Control":"no-store"}});
