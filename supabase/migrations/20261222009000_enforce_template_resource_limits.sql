@@ -278,5 +278,5 @@ REVOKE ALL ON FUNCTION public.enforce_site_enquiry_plan_limit() FROM PUBLIC,anon
 CREATE TRIGGER site_enquiries_enforce_plan_limit BEFORE INSERT ON public.site_enquiries
   FOR EACH ROW EXECUTE FUNCTION public.enforce_site_enquiry_plan_limit();
 
-CREATE INDEX site_enquiries_site_created_idx ON public.site_enquiries(site_id,created_at DESC);
-CREATE INDEX rental_trips_site_created_idx ON rental.trips(site,created DESC);
+CREATE INDEX IF NOT EXISTS site_enquiries_site_created_idx ON public.site_enquiries(site_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS rental_trips_site_created_idx ON rental.trips(site,created DESC);
