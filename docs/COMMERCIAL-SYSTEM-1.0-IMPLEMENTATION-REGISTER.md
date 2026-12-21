@@ -55,7 +55,7 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 
 ## Commercial reliability and security follow-up
 
-- Added `20261222019000_billing_reconciliation_and_checkout_leases.sql`: checkout provider-order creation is serialized by a 30-second database lease; attached provider orders cannot be marked failed by a retry; only service-role code can mark provider-order-less attempts failed.
+- Added `20261222019000_billing_reconciliation_and_checkout_leases.sql`: checkout provider-order creation is serialized by a 30-second database lease; attached provider orders cannot be marked failed by a retry; only service-role code can mark provider-order-less attempts failed. Captured-payment fulfilment is not blocked by a stale legacy offer-reservation counter.
 - Added `20261222020000_preserve_provider_attached_orders.sql`: local checkout expiry no longer cancels an order already attached to Razorpay. Attached pending orders remain recoverable and are reused until provider reconciliation; provider-verified captured payments can fulfil even after an older failed/cancelled transition.
 - Payment fulfilment now takes a per-site advisory transaction lock before calculating the latest entitlement expiry, preventing concurrent renewal windows from overlapping.
 - Checkout and webhook now share an explicit `RAZORPAY_MODE` setting. It defaults to `test`; `live` requires matching `rzp_live_` credentials and the matching webhook secret. No live credentials or environment activation were performed.
