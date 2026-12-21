@@ -132,7 +132,7 @@ export function LandingPage() {
       </section>
 
       <section className="lp-bottom-cta"><div><p className="lp-eyebrow">YOUR NEXT STEP</p><h2>Ready to launch your website?</h2><p>Start with a template, make it yours, and build at your own pace.</p><Link className="lp-button lp-button-primary" href="/signup">Start building for free →</Link></div></section>
-      <footer className="lp-footer" id="footer"><Brand/><span>© {new Date().getFullYear()} BringMyWeb. Build something meaningful.</span><nav aria-label="Footer navigation"><Link href="/templates">Templates</Link><Link href="/login">Sign in</Link><a href="mailto:hello@bringmyweb.in">Help</a></nav></footer>
+      <footer className="lp-footer" id="footer"><Brand/><span>© {new Date().getFullYear()} BringMyWeb. Build something meaningful.</span><nav aria-label="Footer navigation"><Link href="/templates">Templates</Link><Link href="/login">Sign in</Link><span>Support contact details will be published before paid checkout opens.</span></nav></footer>
     </main>
   );
 }
