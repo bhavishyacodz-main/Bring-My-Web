@@ -10,6 +10,7 @@ const publicationMigration = readFileSync(resolve(root, "supabase/migrations/202
 const deletionMigration = readFileSync(resolve(root, "supabase/migrations/20261221220000_site_deletion_requests.sql"), "utf8");
 const entitlementMigration = readFileSync(resolve(root, "supabase/migrations/20261221235930_site_publish_entitlements.sql"), "utf8");
 const hardeningMigration = readFileSync(resolve(root, "supabase/migrations/20261222000000_harden_media_metadata_and_privileges.sql"), "utf8");
+const assetDeletionMigration = readFileSync(resolve(root, "supabase/migrations/20261222001000_complete_site_asset_deletion.sql"), "utf8");
 let PGlite;
 try {
   ({ PGlite } = await import("@electric-sql/pglite"));
@@ -87,6 +88,7 @@ try {
   await db.exec(deletionMigration);
   await db.exec(entitlementMigration);
   await db.exec(hardeningMigration);
+  await db.exec(assetDeletionMigration);
 
   await db.query("INSERT INTO auth.users (id) VALUES ($1::uuid),($2::uuid),($3::uuid)", [ownerA, ownerB, ownerC]);
   await db.query("INSERT INTO public.profiles (id,display_name) VALUES ($1::uuid,$2)", [ownerC,"Disposable account"]);
