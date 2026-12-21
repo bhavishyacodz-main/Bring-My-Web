@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { listPublicCommercialPlans, type PublicCommercialPlan } from "@/server/billing/list-commercial-plans";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Pricing | BringMyWeb",
@@ -36,12 +37,21 @@ function includedFeatures(templateId: string, plan: PublicCommercialPlan): strin
   return features;
 }
 
-export default async function PricingPage() {
-  const plans = await listPublicCommercialPlans().catch(() => []);
+export default async function PricingPage({ searchParams }: { searchParams: Promise<{ site?: string; template?: string; duration?: string }> }) {
+  const params = await searchParams;
+  const siteId = typeof params.site === "string" && /^[0-9a-f-]{36}$/i.test(params.site) ? params.site : "";
+  const selectedTemplate = typeof params.template === "string" ? params.template : "";
+  const requestedDuration = typeof params.duration === "string" ? Number(params.duration) : 30;
+  const durationDays = [7, 30, 90, 180, 365].includes(requestedDuration) ? requestedDuration : 30;
+  const [plans, auth] = await Promise.all([
+    listPublicCommercialPlans().catch(() => []),
+    createClient().then((supabase) => supabase.auth.getUser()).catch(() => ({ data: { user: null }, error: null })),
+  ]);
+  const signedIn = Boolean(auth.data.user);
   return <main className="public-pricing-page">
     <header className="public-pricing-header">
       <Link href="/" className="public-pricing-brand">BringMyWeb</Link>
-      <nav aria-label="Main navigation"><Link href="/login">Log in</Link><Link href="/signup">Create account</Link></nav>
+      <nav aria-label="Main navigation">{signedIn ? <Link href="/dashboard">My workspace</Link> : <><Link href="/login">Log in</Link><Link href="/signup">Create account</Link></>}</nav>
     </header>
     <section className="public-pricing-intro">
       <p className="sites-eyebrow">CREATE FREE · EDIT FREE · PUBLISH WHEN READY</p>
@@ -71,7 +81,7 @@ export default async function PricingPage() {
             <h4>{plan.durationDays}-day plan</h4>
             <ul>{includedFeatures(template.id, plan).map((feature) => <li key={feature}>{feature}</li>)}</ul>
           </section>)}
-          <Link className="sites-primary-button" href="/signup">Create a website</Link>
+          {(() => { const matchingSite = Boolean(siteId && selectedTemplate === template.id); const nextPath = matchingSite ? "/dashboard/billing?site=" + encodeURIComponent(siteId) + "&duration=" + durationDays : "/templates?draftTemplate=" + encodeURIComponent(template.id); const href = signedIn ? (matchingSite ? nextPath : nextPath) : "/signup?next=" + encodeURIComponent(nextPath); const label = matchingSite ? (signedIn ? "Choose this publishing plan" : "Sign in to continue with this website") : (signedIn ? "Create with this template" : "Create a website"); return <Link className="sites-primary-button" href={href}>{label}</Link>; })()}
         </article>;
       })}
     </section> : <p className="billing-notice" role="status">Pricing is temporarily unavailable. Please try again later.</p>}
