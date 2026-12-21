@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import EasyEditingTemplateEditor from "@/site-studio/editor/EasyEditingTemplateEditor.jsx";
 import { getTemplatePackage } from "@/features/templates/template-registry";
+import type { SiteDocument } from "@/features/templates/template-types";
 import { guidedPalettes, guidedQuestions } from "@/site-studio/editor/guided-studio.js";
 import { validateSiteDocument } from "@/site-studio/schema/validate-site-document.js";
 
@@ -103,6 +104,38 @@ it("opens the rental-specific Guided Studio before ordinary editing", () => {
   expect(questions.find((question) => question.id === "pickup")?.title).toBe("Choose your pickup location.");
   expect(questions.find((question) => question.id === "pickup")?.prompt).toContain("meet you to collect a vehicle");
   expect(guidedPalettes(manifest.packageId)).toHaveLength(3);
+});
+
+
+it("restores a rental draft recovery copy in Unified Studio", () => {
+  const template = getTemplatePackage("rent-anything-auto")!;
+  const manifest = {
+    ...template.schema,
+    packageId: template.manifest.id,
+    name: template.manifest.name,
+  };
+  const recovered = structuredClone(template.defaultDocument);
+  recovered.sections.find((section) => section.type === "identity")!.props.businessName = "Recovered Rental Name";
+  const html = renderToStaticMarkup(
+    <EasyEditingTemplateEditor
+      manifest={manifest}
+      templateName={template.manifest.name}
+      initialDocument={structuredClone(template.defaultDocument)}
+      recoveredDocument={recovered}
+      Renderer={({ document }: { document: SiteDocument }) => (
+        <div>{String(document.sections.find((section) => section.type === "identity")?.props.businessName)}</div>
+      )}
+      onUploadImage={async () => ({ assetId: "ast_rental_recovery", publicUrl: "/test-image" })}
+      onSave={async () => ({ revision: 2 })}
+      onPublish={async () => undefined}
+      onExit={() => undefined}
+      onDirtyChange={() => undefined}
+      recoveryScope="rental-recovery-regression"
+      recoveryRevision={1}
+      recoveryStatus="none"
+    />,
+  );
+  expect(html).toContain("Recovered Rental Name");
 });
 
 it("keeps RentAnything inside the Unified Studio after guided setup", () => {
