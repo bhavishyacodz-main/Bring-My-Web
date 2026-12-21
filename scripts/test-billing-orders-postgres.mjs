@@ -46,6 +46,9 @@ try{
  GRANT EXECUTE ON FUNCTION auth.uid() TO anon,authenticated,service_role;
  `);
  for(const migration of migrations)await db.exec(migration);
+ await db.exec("ALTER TABLE public.billing_orders ADD COLUMN checkout_claimed_until timestamptz");
+ const retryMigration=readFileSync(new URL("20261222026000_rotate_expired_failed_razorpay_orders.sql",migrationRoot),"utf8");
+ await db.exec(retryMigration);
  await db.query("INSERT INTO auth.users(id) VALUES($1::uuid)",[owner]);
  await db.query("INSERT INTO public.sites(id,user_id,template_id) VALUES($1::uuid,$2::uuid,'tpl_biostudio_v1')",[site,owner]);
  const offer=await asRole("service_role",null,
@@ -123,5 +126,19 @@ try{
   [refund.rows[0].refund_request_id,"rfnd_1234567890abcdef",2000]);
  assert.equal(refundReplay.rows[0].complete_billing_refund,true,"refund fulfilment must be idempotent");
 
- console.log("PASS billing orders, personalized discounts, payment fulfilment and full refund workflow");
+ const retryOrder=await asRole("authenticated",owner,
+  "SELECT * FROM public.create_billing_order($1::uuid,30,$2::uuid)",[site,"20000000-0000-4000-8000-000000000003"]);
+ const retryOrderId=retryOrder.rows[0].order_id;
+ await asRole("service_role",null,
+  "SELECT public.attach_razorpay_order($1::uuid,$2)",[retryOrderId,"order_abcdef1234567890"]);
+ await db.query("UPDATE public.billing_orders SET expires_at=now()-interval '1 minute' WHERE id=$1::uuid",[retryOrderId]);
+ const replacement=await asRole("service_role",null,
+  "SELECT public.replace_failed_razorpay_billing_order($1::uuid,$2,'attempted',1,true) AS expires_at",
+  [retryOrderId,"order_abcdef1234567890"]);
+ assert.ok(Date.parse(replacement.rows[0].expires_at)>Date.now(),"verified failed checkout rotation must issue a fresh local expiry");
+ const rotated=await db.query("SELECT razorpay_order_id,expires_at>now() AS fresh FROM public.billing_orders WHERE id=$1::uuid",[retryOrderId]);
+ assert.equal(rotated.rows[0].razorpay_order_id,null,"old provider order must be detached before a retry");
+ assert.equal(rotated.rows[0].fresh,true);
+
+ console.log("PASS billing orders, offers, payment fulfilment, refunds and safe Razorpay retry rotation");
 }finally{await db.close();}
