@@ -371,7 +371,7 @@ export default function Fleet({ site, name }: { site: string; name: string }) {
                         placeholder="name@bank"
                       />
                     </label>
-                    <p>Customers see your UPI ID only after an offer is accepted. Verify the recipient and amount before confirming any transfer.</p>
+                    <p>UPI QR is shown after an offer is accepted only when the platform UPI setting is enabled and this UPI ID is saved. Otherwise customers are asked to contact the operator. Verify the recipient and amount before confirming any transfer.</p>
                     <button className="ra-action">Save service settings</button>
                   </form>
                   <p>
