@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import EasyEditingTemplateEditor from "@/site-studio/editor/EasyEditingTemplateEditor.jsx";
-import { createUniversalSimpleEditingManifest } from "@/site-studio/editor/simple-editor-manifest-adapter.js";
 import { bioTabStorage, readBioRecovery } from "@/site-studio/packages/bio-studio/draft-recovery.js";
 import { validateSiteDocument } from "@/site-studio/schema/validate-site-document.js";
 import PublicationControls from "./publication-controls";
@@ -22,9 +21,12 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
   const router = useRouter();
   const template = getTemplatePackage(templateId);
   const editorInitialDocument = useMemo(() => mapSiteAssetReferences(initialDocument, "editor"), [initialDocument]);
-  const manifest = useMemo(() => template ? createUniversalSimpleEditingManifest({
+  // Pass the untouched package schema to the original Unified Studio editor.
+  // The editor builds its own editing contract internally; adapting here as well
+  // would apply the legacy adapter twice and can strip original editor metadata.
+  const manifest = useMemo(() => template ? ({
     ...template.schema, packageId: template.manifest.id, name: template.manifest.name,
-  }, editorInitialDocument) : null, [template, editorInitialDocument]);
+  }) : null, [template]);
   const [assetUrls, setAssetUrls] = useState<Record<string, string>>({});
   const [assetsReady, setAssetsReady] = useState(false);
   const [assetError, setAssetError] = useState("");
