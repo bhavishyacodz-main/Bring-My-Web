@@ -10,7 +10,7 @@ CREATE OR REPLACE FUNCTION public.replace_failed_razorpay_billing_order(
 )
 RETURNS timestamptz
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
-AS $
+AS $replace$
 DECLARE v_expires_at timestamptz;
 BEGIN
   IF p_order_id IS NULL
@@ -37,7 +37,7 @@ BEGIN
 
   RETURN v_expires_at;
 END;
-$$;
+$replace$;
 REVOKE ALL ON FUNCTION public.replace_failed_razorpay_billing_order(uuid,text,text,integer,boolean)
   FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.replace_failed_razorpay_billing_order(uuid,text,text,integer,boolean)
