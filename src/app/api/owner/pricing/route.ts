@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isOwnerUserId } from "@/server/auth/require-owner";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
+import { hasOwnerStepUp } from "@/server/auth/owner-step-up";
 
 export const dynamic = "force-dynamic";
 
@@ -35,12 +36,13 @@ async function owner() {
   const { data, error } = await authClient.auth.getUser();
   if (error || !data.user) return { response: NextResponse.json({ error: "Authentication required." }, { status: 401 }) };
   if (!isOwnerUserId(data.user.id)) return { response: NextResponse.json({ error: "Owner access required." }, { status: 403 }) };
-  return { user: data.user };
+  return { user: data.user, client };
 }
 
 export async function GET() {
   const auth = await owner();
   if ("response" in auth) return auth.response;
+  if (!(await hasOwnerStepUp(auth.client))) return NextResponse.json({ error: "Complete MFA verification before changing commercial settings." }, { status: 403 });
   try {
     const service = createServiceClient();
     const [{ data: plans, error: planError }, { data: versions, error: versionError }] = await Promise.all([
