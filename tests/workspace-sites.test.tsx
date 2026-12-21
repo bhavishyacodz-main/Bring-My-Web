@@ -20,7 +20,11 @@ describe("workspace sites dashboard", () => {
     expect(html).toContain("Olive Studio");
     expect(html).toContain("Published Portfolio");
     expect(html).toContain("Not confirmed live");
+    expect(html).toContain("Fleet Studio");
     expect(html).toContain("Create website");
+    expect(html).toContain("Refresh");
+    expect(html).toContain('role="group" aria-label="Filter websites"');
+    expect(html).not.toContain('role="tablist"');
     expect(html).toContain("aria-label=\"Website layout\"");
     expect(html).toContain("workspace-site-cards--grid");
   });
