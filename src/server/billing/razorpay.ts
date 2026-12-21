@@ -107,3 +107,47 @@ export async function fetchRazorpayOrder(input: {
   }
   return payload as RazorpayOrder;
 }
+
+
+export type RazorpayRefund = {
+  id: string;
+  payment_id: string;
+  amount: number;
+  status: string;
+};
+
+export async function fetchRazorpayRefund(input: {
+  credentials: RazorpayCredentials;
+  paymentId: string;
+  refundId: string;
+  fetcher?: typeof fetch;
+}): Promise<RazorpayRefund> {
+  if (!/^pay_[A-Za-z0-9]{8,40}$/.test(input.paymentId) ||
+      !/^rfnd_[A-Za-z0-9]{8,40}$/.test(input.refundId)) {
+    throw new Error("Invalid Razorpay refund reference.");
+  }
+  const fetcher = input.fetcher ?? fetch;
+  const response = await fetcher(
+    "https://api.razorpay.com/v1/payments/" + encodeURIComponent(input.paymentId) + "/refunds",
+    {
+      method: "GET",
+      headers: { Authorization: basicAuthorization(input.credentials) },
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    },
+  );
+  const payload = await response.json().catch(() => null) as {
+    items?: unknown;
+  } | null;
+  if (!response.ok || !payload || !Array.isArray(payload.items)) {
+    throw new Error("Razorpay refund verification failed.");
+  }
+  const refund = payload.items.find((item) =>
+    item && typeof item === "object" && (item as Record<string, unknown>).id === input.refundId
+  ) as Partial<RazorpayRefund> | undefined;
+  if (!refund || refund.id !== input.refundId || refund.payment_id !== input.paymentId ||
+      !Number.isSafeInteger(refund.amount) || typeof refund.status !== "string") {
+    throw new Error("The refund could not be verified against Razorpay.");
+  }
+  return refund as RazorpayRefund;
+}
