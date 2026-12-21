@@ -1,3 +1,4 @@
+/* eslint @next/next/no-img-element: "off" -- dynamic user-upload and preview URLs require native img rendering. */
 "use client";
 
 import { useEffect, useRef, useState } from "react";
