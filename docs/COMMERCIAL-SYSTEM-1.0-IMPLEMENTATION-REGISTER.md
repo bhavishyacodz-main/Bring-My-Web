@@ -31,16 +31,16 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 
 | Area | Source status | Launch acceptance |
 |---|---|---|
-| Three-template pricing catalogue | Present: database-backed `commercial_plan_catalog`; 7/30/90/180/365-day price rows | Pending consolidated DB checks |
+| Three-template pricing catalogue | Present: database-backed `commercial_plan_catalog`; 7/30/90/180/365-day price rows; RentAnything registry activation and entitlement-to-rental-expiry sync added in `20261222016000_rentanything_launch_activation.sql` | Pending migration and consolidated DB checks |
 | Plan feature snapshots | Present in billing orders and publishing entitlements | Pending |
 | Free account draft cap | Database function enforces 3 drafts | Pending |
 | Free draft storage | Database asset metadata function enforces shared 50 MiB free allowance | Pending |
 | Complimentary publishing | Owner-only grant function and owner-console 24-hour approval workflow with reasoned audit record are present | Pending acceptance |
 | Razorpay Test Mode checkout | Order creation and server-side amount calculation present | Pending provider sandbox acceptance |
 | Payment webhook | HMAC verification, provider order lookup and fulfilment RPC present | Pending duplicate/replay and provider acceptance |
-| Publishing entitlement | Grant/renewal/expiry foundation present | Pending expiry and public-route acceptance |
+| Publishing entitlement | Grant/renewal/expiry foundation present; public snapshot and asset reads check active entitlement; RentAnything access expiry now follows site publishing entitlements | Pending expiry and public-route acceptance |
 | Storage quota | Backend enforcement present | Pending lifecycle/usage display acceptance |
-| Product/course/faculty/rental limits | Several database triggers/functions present | Pending edge-case acceptance |
+| Product/course/faculty/rental limits | Database triggers/functions enforce media, collection, fleet, driver, enquiry and booking limits; RentAnything is now activated by a follow-up registry migration | Pending edge-case acceptance |
 | Traffic allowance | Metering and enforcement not included in first-launch scope; must not be advertised | **Deferred** |
 | Customer billing | Billing workspace, payment history and refund request UI present | Pending usability and server-data acceptance |
 | Refunds | Customer request, owner review, manual provider processing and completion workflow present; review/completion now write owner audit records atomically | Provider API verification remains deferred; manual provider processing and owner reference entry require acceptance |
@@ -104,3 +104,10 @@ All advanced systems listed as deferred above must stay out of the Version 1.0 c
 ## Progress rule
 
 This file is a register, not a claim that any listed item is complete. Update statuses only when source evidence and the required acceptance evidence exist.
+
+
+## Follow-up launch activation
+
+- Added `20261222016000_rentanything_launch_activation.sql` after identifying that the RentAnything app manifest could appear published while the database template registry still marked it unpublished. The migration publishes the exact registered 1.0.0 / schema-v1 package and adds an entitlement trigger that keeps `rental.access.valid_until` aligned with paid or complimentary site publishing access. It preserves owner control of `accepting`, self-drive and chauffeur settings.
+- Added migration contract coverage for the RentAnything registry activation, expiry synchronization and preservation of owner intake controls. These tests have not been run.
+- The application-side `NEXT_PUBLIC_RENTAL_PILOT` flag can still hide RentAnything when explicitly set to `false`; release configuration must be checked before launch. This source change does not configure hosting environment variables or apply migrations.
