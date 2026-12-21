@@ -79,3 +79,19 @@ describe("RentAnything fleet vehicle photos", () => {
     expect(storefront).toContain("car.photo_alt || car.label");
   });
 });
+
+
+describe("RentAnything editor preview selection", () => {
+  it("keeps one section root and one DOM id per identity and fleet section", () => {
+    const renderer = readFileSync(
+      new URL("../../src/features/templates/packages/rent-anything-auto/v1/Template.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(renderer).toContain('<div key={s.id} id={s.id} data-av-section-root data-av-section-id={s.id}');
+    expect(renderer).toContain('<div className="ra-search">');
+    expect(renderer).not.toContain('id={sectionId}');
+    expect(renderer).not.toContain('data-av-section-type="fleet">');
+    expect(renderer).not.toContain('data-av-section-type="identity"><span data-av-path="props.city"');
+    expect(renderer).toContain('<span data-av-path="props.city">');
+  });
+});
