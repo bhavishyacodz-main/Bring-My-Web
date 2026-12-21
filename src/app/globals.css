@@ -2077,6 +2077,8 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
 
 
 
+:root:not([data-theme]) { color-scheme: light; }
+
 /* Semantic platform theme tokens. These rules are scoped to the application
    root; published customer websites keep their own renderer and palette. */
 :root {
@@ -2122,7 +2124,7 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
   color-scheme: dark;
 }
 :root[data-theme] body { background: var(--ui-background); color: var(--ui-text); }
-:root[data-theme] :is(h1,h2,h3,h4,h5,h6):not(.easy-editing__render *) { color: var(--ui-text); }
+:root[data-theme] :is(h1,h2,h3,h4,h5,h6):not(.easy-editing__render *):not(.customer-template-preview-document *) { color: var(--ui-text); }
 :root[data-theme] :is(.intro,.auth-intro,.field-hint,.dashboard-note,.auth-switch) { color: var(--ui-muted); }
 :root[data-theme] .auth-panel {
   border-color: var(--ui-border);
