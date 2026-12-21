@@ -9,6 +9,7 @@ import {
 } from "../src/site-studio/editor/guided-studio.js";
 import { getTemplatePackage } from "../src/features/templates/template-registry";
 import { getSmartStartSteps } from "../src/site-studio/editor/smart-start.js";
+import { publishReview } from "../src/site-studio/editor/flow-publishing.js";
 
 const cases = [
   { id: "bio-studio", packageId: "tpl_biostudio_v1", contact: "+919876543210", name: "North Star Studio" },
@@ -69,4 +70,16 @@ describe("RentAnything Smart Start", () => {
     const steps = getSmartStartSteps(template.manifest.id, updated, manifest.sections);
     expect(steps.find((step) => step.id === "pickup")?.complete).toBe(true);
   });
+});
+
+it("includes rental setup gaps in the publishing review", () => {
+  const template = getTemplatePackage("rent-anything-auto")!;
+  const document = structuredClone(template.defaultDocument);
+  const review = publishReview({
+    packageId: template.manifest.id,
+    document,
+    definitions: template.schema.sections,
+  });
+  expect(review.suggestions.map((item) => item.id)).toEqual(["brand", "city", "pickup", "policy"]);
+  expect(review.canContinue).toBe(true);
 });
