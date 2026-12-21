@@ -3,6 +3,7 @@ import {
   applyGuidedAnswer,
   applyGuidedPalette,
   guidedAnswerValid,
+  guidedCurrentPalette,
   guidedPalettes,
   guidedQuestions,
   shouldStartGuided,
@@ -52,8 +53,10 @@ describe("Guided Studio customer setup", () => {
     const template = getTemplatePackage(id)!;
     const document = structuredClone(template.defaultDocument);
     const palette = guidedPalettes(packageId)[0]!;
+    expect(guidedPalettes(packageId).some((item) => item.id === guidedCurrentPalette(packageId, document))).toBe(true);
 
     const updated = applyGuidedPalette(packageId, document, palette.id);
+    expect(guidedCurrentPalette(packageId, updated)).toBe(palette.id);
 
     expect(updated).not.toBe(document);
     expect(JSON.stringify(updated.metadata)).toContain(palette.id);
