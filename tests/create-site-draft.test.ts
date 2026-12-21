@@ -16,6 +16,7 @@ vi.mock("@/server/sites/site-slug", () => ({ makeSiteSlug: makeSiteSlugMock }));
 import { createSiteDraft } from "@/server/sites/create-site-draft";
 
 const siteId = "10000000-0000-4000-8000-000000000001";
+const requestKey = "20000000-0000-4000-8000-000000000002";
 const slug = "example-studio-12345678123442348234123456789abc";
 const template = {
   manifest: {
@@ -55,19 +56,20 @@ describe("createSiteDraft persistence response contract", () => {
   it("confirms the exact requested identity and versioned template metadata", async () => {
     const rpc = configureClient();
 
-    await expect(createSiteDraft({ templateId: template.manifest.id, name: "  Example studio  " })).resolves.toEqual({
+    await expect(createSiteDraft({ templateId: template.manifest.id, name: "  Example studio  ", requestKey })).resolves.toEqual({
       ok: true,
       siteId,
       name: "Example studio",
       slug,
     });
     expect(makeSiteSlugMock).toHaveBeenCalledWith("Example studio");
-    expect(rpc).toHaveBeenCalledWith("create_site_draft", {
+    expect(rpc).toHaveBeenCalledWith("create_site_draft_idempotent", {
       p_name: "Example studio",
       p_slug: slug,
       p_template_id: template.manifest.id,
       p_expected_template_version: template.manifest.version,
       p_expected_content_schema_version: 1,
+      p_request_key: requestKey,
     });
   });
 
@@ -84,6 +86,7 @@ describe("createSiteDraft persistence response contract", () => {
     await expect(createSiteDraft({
       templateId: template.manifest.id,
       name: "Example studio",
+      requestKey,
     })).rejects.toThrow("requested identity and registered template version");
   });
 
@@ -94,10 +97,10 @@ describe("createSiteDraft persistence response contract", () => {
     const publishedTemplate = { ...template, manifest: { ...template.manifest, id: templateId, slug: slugName, publicationStatus: "published" } };
     getTemplatePackageMock.mockReturnValue(publishedTemplate);
     const rpc = configureClient({ template_id: templateId });
-    await expect(createSiteDraft({ templateId, name: "Example studio" })).resolves.toMatchObject({ ok: true, siteId, name: "Example studio", slug });
-    expect(rpc).toHaveBeenCalledWith("create_site_draft", {
+    await expect(createSiteDraft({ templateId, name: "Example studio", requestKey })).resolves.toMatchObject({ ok: true, siteId, name: "Example studio", slug });
+    expect(rpc).toHaveBeenCalledWith("create_site_draft_idempotent", {
       p_name: "Example studio", p_slug: slug, p_template_id: templateId,
-      p_expected_template_version: "1.0.0", p_expected_content_schema_version: 1,
+      p_expected_template_version: "1.0.0", p_expected_content_schema_version: 1, p_request_key: requestKey,
     });
   });
 
@@ -111,6 +114,7 @@ describe("createSiteDraft persistence response contract", () => {
     await expect(createSiteDraft({
       templateId: template.manifest.id,
       name: "Example studio",
+      requestKey,
     })).resolves.toMatchObject({ ok: false, reason: "unavailable" });
     expect(createClient).not.toHaveBeenCalled();
   });
