@@ -9,11 +9,23 @@ function capability() {
     n.toString(16).padStart(2, "0"),
   ).join("");
 }
-type Saved = { key: string; trip: Trip | null };
+type Saved = { key: string; trip: Trip | null; refreshFailed?: boolean };
 function keys(storage: string) {
-  return (JSON.parse(localStorage.getItem(storage) || "[]") as string[]).filter((k) =>
-    /^[0-9a-f]{64}$/.test(k),
-  );
+  let raw: string | null;
+  try {
+    raw = localStorage.getItem(storage);
+  } catch {
+    throw new Error("Saved trips are unavailable because this browser is blocking site storage. Check browser storage settings and try again.");
+  }
+  if (raw === null) return [];
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch {
+    throw new Error("The saved trip list could not be read. Keep this browser's site data and contact the rental operator with your booking reference.");
+  }
+  if (!Array.isArray(parsed)) {
+    throw new Error("The saved trip list has an unexpected format. Keep this browser's site data and contact the rental operator.");
+  }
+  return parsed.filter((key): key is string => typeof key === "string" && /^[0-9a-f]{64}$/.test(key));
 }
 async function load(site: string, storage: string) {
   const saved: Saved[] = [];
@@ -22,7 +34,7 @@ async function load(site: string, storage: string) {
       saved.push({ key, trip: await command<Trip>(site, "status", {}, key) });
     } catch (e) {
       if (e instanceof Error && e.message === "Trip unavailable.") saved.push({ key, trip: null });
-      else throw e;
+      else saved.push({ key, trip: null, refreshFailed: true });
     }
   }
   return saved;
@@ -39,16 +51,31 @@ export default function Storefront({ site, document }: { site: string; document:
   const [chosen, choose] = useState("");
   const { run, busy, message, setMessage } = useTask();
   const pending = useRef("");
-  const refresh = () => run(async () => setSaved(await load(site, storage)));
+  const refreshLock = useRef(false);
+  const refreshSequence = useRef(0);
+  const refresh = () => run(async () => {
+    if (refreshLock.current) return;
+    refreshLock.current = true;
+    const sequence = ++refreshSequence.current;
+    try {
+      const data = await load(site, storage);
+      if (sequence === refreshSequence.current) setSaved(data);
+    } finally { refreshLock.current = false; }
+  });
   useEffect(() => {
     let active = true;
     if (!mine) return;
     const update = async () => {
+      if (refreshLock.current) return;
+      refreshLock.current = true;
+      const sequence = ++refreshSequence.current;
       try {
         const data = await load(site, storage);
-        if (active) setSaved(data);
-      } catch {
-        if (active) setMessage("Refresh to check your latest booking status.");
+        if (active && sequence === refreshSequence.current) setSaved(data);
+      } catch (cause) {
+        if (active) setMessage(cause instanceof Error ? cause.message : "Refresh to check your latest booking status.");
+      } finally {
+        refreshLock.current = false;
       }
     };
     if (busy) return;
@@ -58,6 +85,7 @@ export default function Storefront({ site, document }: { site: string; document:
     window.addEventListener("focus", update);
     return () => {
       active = false;
+      refreshSequence.current += 1;
       clearInterval(timer);
       window.removeEventListener("focus", update);
     };
@@ -119,7 +147,7 @@ export default function Storefront({ site, document }: { site: string; document:
                       }
                     />
                   ) : (
-                    <p>Trip unavailable or expired. Refresh before requesting again.</p>
+                    <p role={item.refreshFailed ? "alert" : "status"}>{item.refreshFailed ? "This trip's latest status could not be checked. Use Refresh to try again." : "Trip unavailable or expired. Refresh before requesting again."}</p>
                   )}
                   <details>
                     <summary>Remove from device</summary>
