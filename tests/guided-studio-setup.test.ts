@@ -20,8 +20,8 @@ describe("Guided Studio customer setup", () => {
     const questions = guidedQuestions(packageId, structuredClone(template.defaultDocument), manifest);
 
     expect(questions.map((question) => question.id)).toEqual(["name", "story", "contact"]);
-    expect(questions[0].title).toContain(id === "bio-studio" ? "business" : "academy");
-    expect(questions[2].key).toBe(id === "bio-studio" ? "whatsapp" : "phone");
+    expect(questions[0]!.title).toContain(id === "bio-studio" ? "business" : "academy");
+    expect(questions[2]!.key).toBe(id === "bio-studio" ? "whatsapp" : "phone");
     expect(guidedPalettes(packageId)).toHaveLength(3);
   });
 
@@ -37,13 +37,13 @@ describe("Guided Studio customer setup", () => {
 
     const updated = applyGuidedAnswer(packageId, document, manifest, "name", name);
     expect(updated).not.toBe(document);
-    expect(guidedQuestions(packageId, updated, manifest)[0].value).toBe(name);
+    expect(guidedQuestions(packageId, updated, manifest)[0]!.value).toBe(name);
   });
 
   it.each(cases)("applies a supported visual palette for $id", ({ id, packageId }) => {
     const template = getTemplatePackage(id)!;
     const document = structuredClone(template.defaultDocument);
-    const palette = guidedPalettes(packageId)[0];
+    const palette = guidedPalettes(packageId)[0]!;
 
     const updated = applyGuidedPalette(packageId, document, palette.id);
 
