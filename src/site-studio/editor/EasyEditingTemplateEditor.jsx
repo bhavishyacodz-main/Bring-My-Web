@@ -177,6 +177,7 @@ export default function EasyEditingTemplateEditor({
   // React state updates are deferred; reserve the shared operation synchronously.
   const operationRef = useRef(false);
   const panelHistoryRef = useRef(false);
+  const panelHistoryDepthRef = useRef(0);
   const panelReturnModeRef = useRef("sections");
   const publishReturnStateRef = useRef(null);
   const panelOpenerRef = useRef(null);
@@ -262,6 +263,10 @@ export default function EasyEditingTemplateEditor({
   const openStackEditing = (preferredType) => {
     rememberPanelOpener();
     panelReturnModeRef.current = panelOpen ? panelMode : "sections";
+    if (flowEnabled && !isBio && panelOpen && panelHistoryRef.current) {
+      panelHistoryDepthRef.current += 1;
+      window.history.pushState({ ...window.history.state, bmwEditorPanel: true, bmwEditorScope: recoveryScope, bmwEditorPanelDepth: panelHistoryDepthRef.current }, "", window.location.href);
+    }
     clearCanvasSelection();
     const exists = (type) => document.sections.some((section) => section.type === type);
     const nextType = exists(preferredType) ? preferredType
@@ -450,6 +455,10 @@ export default function EasyEditingTemplateEditor({
   };
   const returnFromStack = () => {
     if (saving || uploading || operationRef.current) return;
+    if (!isBio && panelHistoryDepthRef.current > 1) {
+      window.history.back();
+      return;
+    }
     clearCanvasSelection();
     setSelection(null);
     setStackSectionType("");
@@ -458,8 +467,10 @@ export default function EasyEditingTemplateEditor({
   };
   const closePanel = (restoreFocus = false) => {
     if (panelHistoryRef.current && !isBio) {
+      const depth = Math.max(1, panelHistoryDepthRef.current);
       panelHistoryRef.current = false;
-      window.history.back();
+      panelHistoryDepthRef.current = 0;
+      window.history.go(-depth);
     }
     clearCanvasSelection();
     setPanelOpen(false);
@@ -470,10 +481,14 @@ export default function EasyEditingTemplateEditor({
   useEffect(() => {
     if (!flowEnabled || isBio) return;
     if (panelOpen && !panelHistoryRef.current) {
-      window.history.pushState({ ...window.history.state, bmwEditorPanel: true, bmwEditorScope: recoveryScope }, "", window.location.href);
+      panelHistoryDepthRef.current = 1;
+      window.history.pushState({ ...window.history.state, bmwEditorPanel: true, bmwEditorScope: recoveryScope, bmwEditorPanelDepth: 1 }, "", window.location.href);
       panelHistoryRef.current = true;
     }
-    if (!panelOpen) panelHistoryRef.current = false;
+    if (!panelOpen) {
+      panelHistoryRef.current = false;
+      panelHistoryDepthRef.current = 0;
+    }
   }, [flowEnabled, isBio, panelOpen, recoveryScope]);
   useEffect(() => {
     if (!flowEnabled || isBio) return;
@@ -482,11 +497,20 @@ export default function EasyEditingTemplateEditor({
       if (saving || uploading || operationRef.current) {
         // The browser already popped the panel entry. Restore it so an active
         // upload/save cannot be abandoned by hardware or browser Back.
-        window.history.pushState({ ...window.history.state, bmwEditorPanel: true, bmwEditorScope: recoveryScope }, "", window.location.href);
+        window.history.pushState({ ...window.history.state, bmwEditorPanel: true, bmwEditorScope: recoveryScope, bmwEditorPanelDepth: panelHistoryDepthRef.current }, "", window.location.href);
         panelHistoryRef.current = true;
         return;
       }
+      if (panelHistoryDepthRef.current > 1) {
+        panelHistoryDepthRef.current -= 1;
+        clearCanvasSelection();
+        setSelection(null);
+        setStackSectionType("");
+        setPanelMode(panelReturnModeRef.current || "sections");
+        return;
+      }
       panelHistoryRef.current = false;
+      panelHistoryDepthRef.current = 0;
       clearCanvasSelection();
       setPanelOpen(false);
       setSelection(null);
@@ -556,7 +580,7 @@ export default function EasyEditingTemplateEditor({
   const flowBusy = saving || Boolean(uploading);
   const openFlowDesign = () => { if (flowBusy) return; setFlowPreview(false); if(rentalGuidedEnabled){openStackEditing("identity");return;} closePanel(); bioNav.navigate("hub"); };
   const openFlowContent = () => { if (flowBusy) return; rememberPanelOpener(); if(!quickContent.length){setFlowPreview(false); openStackEditing();return;} setFlowPreview(false); clearCanvasSelection(); setSelection(null); setPanelMode("content"); setPanelOpen(true); };
-  const openQuickContent = entry => { if (flowBusy) return; rememberPanelOpener(); const next=resolveSimpleEditorPreviewSelection(editingContract,document,entry.sectionId,entry.path); if(!next)return; clearCanvasSelection();setSelection(next);setPanelMode("element");setPanelOpen(true); };
+  const openQuickContent = entry => { if (flowBusy) return; rememberPanelOpener(); panelReturnModeRef.current = panelOpen ? panelMode : "content"; if(!isBio&&panelOpen&&panelHistoryRef.current){panelHistoryDepthRef.current+=1;window.history.pushState({...window.history.state,bmwEditorPanel:true,bmwEditorScope:recoveryScope,bmwEditorPanelDepth:panelHistoryDepthRef.current},"",window.location.href);} const next=resolveSimpleEditorPreviewSelection(editingContract,document,entry.sectionId,entry.path); if(!next)return; clearCanvasSelection();setSelection(next);setPanelMode("element");setPanelOpen(true); };
   const openFlowItems = () => { if (flowBusy) return; setFlowPreview(false); closePanel(); bioNav.navigate("products"); };
   const flowItemType=manifest.packageId===SKILL_PACKAGE?"services":"products";
   const flowHasItems=flowEnabled&&document.sections.some(section=>section.type===flowItemType);
@@ -636,7 +660,7 @@ export default function EasyEditingTemplateEditor({
       </div>}
       {panelMode==="settings"&&<div className="easy-editing__panel-body flow-content-list">{sectionDefinitions.filter(definition=>/identity|header|contact|footer|location|business|settings/i.test(definition.type)).map(definition=><button type="button" className="easy-editing__secondary" key={definition.type} disabled={flowBusy} onClick={()=>openStackEditing(definition.type)}>{labelForSection(definition)}<span aria-hidden="true">›</span></button>)}<p className="easy-editing__note">These settings change the information shown on your website. They do not manage bookings or business operations.</p></div>}
       {panelMode==="content"&&<div className="easy-editing__panel-body flow-content-list">{flowHasItems&&<button type="button" className="easy-editing__secondary" disabled={flowBusy} onClick={openFlowItems}>{manifest.packageId===SKILL_PACKAGE?"Your courses":"Your products"}<span aria-hidden="true">›</span></button>}{flowHasForm&&<button type="button" className="easy-editing__secondary" disabled={flowBusy} onClick={()=>openStackEditing("enquiry_form")}>Edit form<span aria-hidden="true">›</span></button>}{quickContent.map(entry=><button type="button" className="easy-editing__secondary" key={entry.type+entry.path} disabled={flowBusy} onClick={()=>openQuickContent(entry)}>{entry.label}<span aria-hidden="true">›</span></button>)}<button type="button" className="easy-editing__secondary" disabled={flowBusy} onClick={()=>openStackEditing()}>All content and photos<span aria-hidden="true">›</span></button></div>}
-      {flowEnabled && panelMode === "element" && <button type="button" className="easy-editing__text-button" onClick={openFlowContent} disabled={flowBusy}>← All content</button>}
+      {flowEnabled && panelMode === "element" && <button type="button" className="easy-editing__text-button" onClick={returnFromStack} disabled={flowBusy}>← All content</button>}
       {flowEnabled && panelMode === "stack" && <button type="button" className="easy-editing__text-button" onClick={returnFromStack} disabled={flowBusy}>← Back to {panelReturnModeRef.current === "settings" ? "Settings" : panelReturnModeRef.current === "content" ? "Content" : "Sections"}</button>}
       {panelMode === "sections" && <div className="easy-editing__panel-body flow-section-list">
         <div className="flow-section-filter" role="group" aria-label="Section visibility">{["visible","hidden"].map(value=><button type="button" key={value} aria-pressed={flowSectionFilter===value} onClick={()=>{setFlowSectionFilter(value);setExpandedFlowSection("");}}>{value==="visible"?"Visible":"Hidden"} ({document.sections.filter(item=>sectionDefinitions.some(d=>d.type===item.type)&&(item.enabled===false)===(value==="hidden")).length})</button>)}</div>
