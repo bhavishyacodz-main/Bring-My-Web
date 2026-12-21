@@ -54,7 +54,8 @@ export async function POST(request: Request) {
   if (contentLength && (!/^\d+$/.test(contentLength) || Number(contentLength) > 4096)) {
     return NextResponse.json({ error: "The request is too large." }, { status: 413 });
   }
-  if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
+  const contentType = request.headers.get("content-type")?.trim() ?? "";
+  if (!/^application\/json(?:\s*;|$)/i.test(contentType)) {
     return NextResponse.json({ error: "A JSON request is required." }, { status: 415 });
   }
 
