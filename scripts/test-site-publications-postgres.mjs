@@ -78,14 +78,23 @@ try {
   );
   await db.query("INSERT INTO storage.objects (bucket_id,name,owner_id) VALUES ('site-media',$1,$2)", [assetPath, ownerA]);
 
+  await rejected("first publication without an explicit entitlement", () =>
+    asUser(ownerA, "SELECT * FROM public.publish_site_snapshot($1::uuid,7,NULL)", [siteA]), "P0001");
+  const beforePurchase = await asUser(ownerA,
+    "SELECT id FROM public.site_publish_entitlements WHERE site_id=$1::uuid", [siteA]);
+  assert(beforePurchase.rows.length === 0, "draft creation and first publish attempt must not create a free entitlement");
+  await db.exec("SET ROLE service_role");
+  try {
+    await db.query("SELECT * FROM public.grant_site_publish_entitlement($1::uuid,$2::uuid,'pay_test_001',2592000)", [siteA, ownerA]);
+  } finally { await db.exec("RESET ROLE"); }
   const first = await asUser(ownerA, "SELECT * FROM public.publish_site_snapshot($1::uuid,7,NULL)", [siteA]);
-  assert(Number(first.rows[0]?.publication_version) === 1, "owner publish must create version 1");
-  const complimentary = await asUser(ownerA,
+  assert(Number(first.rows[0]?.publication_version) === 1, "owner with paid entitlement must create version 1");
+  const purchased = await asUser(ownerA,
     "SELECT source, starts_at, expires_at FROM public.site_publish_entitlements WHERE site_id=$1::uuid", [siteA]);
-  assert(complimentary.rows.length === 1 && complimentary.rows[0].source === "complimentary",
-    "first publication must create exactly one complimentary entitlement");
-  assert(Date.parse(complimentary.rows[0].expires_at) > Date.now(),
-    "first publication complimentary entitlement must be active immediately");
+  assert(purchased.rows.length === 1 && purchased.rows[0].source === "payment",
+    "publishing must use the explicit verified payment entitlement");
+  assert(Date.parse(purchased.rows[0].expires_at) > Date.now(),
+    "purchased publishing entitlement must be active");
   await db.query("UPDATE public.site_publish_entitlements SET expires_at=pg_catalog.now()-interval '1 second' WHERE site_id=$1::uuid", [siteA]);
   const expiredSnapshot = await asAnon("SELECT * FROM public.get_public_site_snapshot($1::uuid)", [siteA]);
   assert(expiredSnapshot.rows.length === 0, "expired entitlement must hide the public site");
@@ -95,7 +104,7 @@ try {
     asUser(ownerA, "SELECT * FROM public.rollback_site_publication($1::uuid,1,1)", [siteA]), "P0001");
   await db.exec("SET ROLE service_role");
   try {
-    await db.query("SELECT * FROM public.grant_site_publish_entitlement($1::uuid,$2::uuid,'pay_test_001',2592000)", [siteA, ownerA]);
+    await db.query("SELECT * FROM public.grant_site_publish_entitlement($1::uuid,$2::uuid,'pay_test_002',2592000)", [siteA, ownerA]);
   } finally { await db.exec("RESET ROLE"); }
   const renewedSnapshot = await asAnon("SELECT * FROM public.get_public_site_snapshot($1::uuid)", [siteA]);
   assert(renewedSnapshot.rows.length === 1, "verified paid entitlement must restore public access");
