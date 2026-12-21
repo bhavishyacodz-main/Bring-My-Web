@@ -147,6 +147,13 @@ describe("owner refund review and completion routes", () => {
     expect(createServiceClientMock().rpc).not.toHaveBeenCalledWith("complete_billing_refund", expect.anything());
   });
 
+  it("does not complete a refund when Razorpay returns a different payment or amount", async () => {
+    fetchRefundMock.mockResolvedValue({ id: "rfnd_123456789", payment_id: "pay_another123", amount: 10000, status: "processed" });
+    const response = await completePOST(request("/complete", { refundReference: "rfnd_123456789" }), context);
+    expect(response.status).toBe(409);
+    expect(createServiceClientMock().rpc).not.toHaveBeenCalledWith("complete_billing_refund", expect.anything());
+  });
+
   it("rejects invalid refund decisions and references", async () => {
     const review = await reviewPOST(request("/review", { decision: "maybe" }), context);
     expect(review.status).toBe(400);
