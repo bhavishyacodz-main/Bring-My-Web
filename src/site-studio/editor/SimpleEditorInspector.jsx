@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import SimpleEditorFieldControl from "./SimpleEditorFieldControl.jsx";
 
 const readPath = (value, path) => path.split(".").reduce((current, key) => current?.[key], value);
@@ -9,7 +9,6 @@ export default function SimpleEditorInspector({
   assetUrls = {},
   uploading = "",
   onUpdateField,
-  onApplyDocumentOperation,
   onMoveSection,
   previewSelection = null,
   onClearPreviewSelection,
