@@ -358,3 +358,98 @@ body:has(.guided-studio){margin:0}
 .easy-editing[data-flow-edition="true"] .easy-editing__bar .easy-editing__actions>.guided-reopen{color:#3730A3;background:#EEF2FF;border-color:#C7D2FE;font-weight:750}
 
 .flow-smart-start details{display:grid;gap:8px;border-top:1px solid #CBD5E1;padding-top:9px}.flow-smart-start details summary{min-height:40px;display:flex;align-items:center;cursor:pointer;color:#344F85;font-weight:700}.flow-smart-start details ul{display:grid;gap:6px;margin:0;padding:0;list-style:none}.flow-smart-start details li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid #E2E8F0;border-radius:9px;background:#fff}.flow-smart-start details li span{font-size:12px}.flow-smart-start details li button{min-height:36px}
+
+
+/* Workspace theme controls editor chrome only; the rendered customer website stays independent. */
+:root[data-theme="dark"] .easy-editing {
+  --easy-surface: #182230;
+  --easy-ink: #f8fafc;
+  --easy-muted: #b5c0d0;
+  --easy-line: #344054;
+  --easy-soft: #26364d;
+  --easy-accent: #9dbaff;
+  background: #101828;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .easy-editing__bar,
+:root[data-theme="dark"] .easy-editing__panel,
+:root[data-theme="dark"] .easy-editing__content-panel {
+  background: var(--easy-surface);
+  color: var(--easy-ink);
+  border-color: var(--easy-line);
+}
+:root[data-theme="dark"] .easy-editing__status,
+:root[data-theme="dark"] .easy-editing__mode-switch,
+:root[data-theme="dark"] .easy-editing__note {
+  background: var(--easy-soft);
+  color: var(--easy-ink);
+}
+:root[data-theme="dark"] .easy-editing__bar .easy-editing__save {
+  border-color: #53678b;
+  background: #26364d;
+  color: #dbeafe;
+}
+:root[data-theme="dark"] .easy-editing__bar button.is-primary,
+:root[data-theme="dark"] .easy-editing__panel-footer > button {
+  background: #536fc0;
+  color: #fff;
+}
+:root[data-theme="dark"] .easy-editing__canvas {
+  background: #182230;
+}
+:root[data-theme="dark"] .easy-editing__canvas-hint,
+:root[data-theme="dark"] .easy-editing__identity small,
+:root[data-theme="dark"] .easy-editing__panel-title p,
+:root[data-theme="dark"] .easy-editing__panel-footer > span {
+  color: var(--easy-muted);
+}
+:root[data-theme="dark"] .easy-editing__field input:not([type=checkbox]):not([type=file]),
+:root[data-theme="dark"] .easy-editing__field textarea,
+:root[data-theme="dark"] .easy-editing__field select,
+:root[data-theme="dark"] .easy-editing__collection input:not([type=checkbox]):not([type=file]) {
+  border-color: #536176;
+  background: #101828;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .easy-editing__section-tabs button,
+:root[data-theme="dark"] .easy-editing__collection fieldset {
+  border-color: var(--easy-line);
+  color: var(--easy-ink);
+}
+:root[data-theme="dark"] .easy-editing__section-tabs button.is-active {
+  border-color: #647fc4;
+  background: #26364d;
+  color: #dbeafe;
+}
+:root[data-theme="dark"] .easy-editing__image-control input[type=file] {
+  border-color: #536176;
+  background: #101828;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .easy-editing__image-control input[type=file]::file-selector-button {
+  background: #26364d;
+  color: #dbeafe;
+}
+:root[data-theme="dark"] .creative-intro {
+  border-color: var(--easy-line);
+  background: var(--easy-surface);
+  color: var(--easy-ink);
+}
+:root[data-theme="dark"] .easy-editing__error,
+:root[data-theme="dark"] .easy-editing__validation {
+  border-color: #85434b;
+  background: #3b2028;
+  color: #fecdd3;
+}
+:root[data-theme="dark"] .easy-editing__bar button:focus-visible,
+:root[data-theme="dark"] .easy-editing__panel :is(button,input,textarea,select):focus-visible {
+  outline-color: #a5b4fc;
+}
+@media (prefers-reduced-motion: reduce) {
+  .easy-editing__render,
+  .easy-editing__bar button,
+  .easy-editing__panel button {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
