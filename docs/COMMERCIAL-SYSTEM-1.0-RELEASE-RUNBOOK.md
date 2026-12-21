@@ -64,7 +64,7 @@ The hosting owner must verify:
 - Service-role key is configured only as a server secret.
 - Owner user UUID allowlist is explicit and limited to authorized owners.
 - Razorpay production credentials are not configured or enabled until separate commercial approval.
-- The RentAnything catalogue flag is not unintentionally set to `false`.
+- RentAnything is now an unconditional Version 1.0 app-catalogue entry; verify the database registry migration is applied before enabling customer publication.
 - Authentication redirect URLs, email templates, cookie/security settings and storage CORS/origin policy match the production domain.
 - Logs and monitoring do not expose secrets, payment credentials, customer content or private booking capabilities.
 
