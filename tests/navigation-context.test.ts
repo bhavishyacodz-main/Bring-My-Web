@@ -36,6 +36,17 @@ describe("customer navigation context", () => {
     expect(signup).toContain("Back to template selection");
   });
 
+  it("guards plan navigation and offers a return after verified payment", () => {
+    const publication = source("src/features/templates/publication-controls.tsx");
+    const billing = source("src/features/billing/billing-workspace.tsx");
+    expect(publication).toContain("hasUnsavedChanges || saving");
+    expect(publication).toContain("Save your draft before choosing a plan");
+    expect(billing).toContain("setVerifiedSiteId(pending.siteId)");
+    expect(billing).toContain("setVerifiedSiteId(pendingCheckout.siteId)");
+    expect(billing).toContain("Continue publishing this website");
+    expect(billing).toContain("Back to website editor");
+  });
+
   it("uses one shared mobile workspace navigation bar", () => {
     const css = source("src/app/globals.css");
     expect(css).toContain(".workspace-shell-light .workspace-rail-links,");
