@@ -176,21 +176,30 @@ BEGIN
     RETURN;
   END IF;
 
+  WITH candidates AS (
+    SELECT a.id
+    FROM public.site_assets a
+    WHERE a.site_id = p_site_id AND a.owner_id = v_user_id
+      AND NOT EXISTS (
+        SELECT 1 FROM storage.objects o
+        WHERE o.bucket_id = a.bucket_id AND o.name = a.object_path
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM public.jsonb_referenced_asset_ids(v_site.draft_content) ref
+        WHERE pg_catalog.lower(pg_catalog.btrim(ref.asset_id)) = a.id::text
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM public.site_publications p
+        WHERE p.site_id = p_site_id AND p.asset_ids @> ARRAY[a.id]::uuid[]
+      )
+    ORDER BY a.created_at ASC
+    LIMIT 20
+    FOR UPDATE
+  )
   UPDATE public.site_assets a
   SET deletion_token = COALESCE(a.deletion_token, pg_catalog.gen_random_uuid())
-  WHERE a.site_id = p_site_id AND a.owner_id = v_user_id
-    AND NOT EXISTS (
-      SELECT 1 FROM storage.objects o
-      WHERE o.bucket_id = a.bucket_id AND o.name = a.object_path
-    )
-    AND NOT EXISTS (
-      SELECT 1 FROM public.jsonb_referenced_asset_ids(v_site.draft_content) ref
-      WHERE pg_catalog.lower(pg_catalog.btrim(ref.asset_id)) = a.id::text
-    )
-    AND NOT EXISTS (
-      SELECT 1 FROM public.site_publications p
-      WHERE p.site_id = p_site_id AND p.asset_ids @> ARRAY[a.id]::uuid[]
-    );
+  FROM candidates c
+  WHERE a.id = c.id;
 
   RETURN QUERY
   SELECT a.id, a.deletion_token, a.bucket_id, a.object_path
