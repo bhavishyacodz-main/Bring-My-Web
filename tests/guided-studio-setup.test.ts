@@ -8,6 +8,7 @@ import {
   shouldStartGuided,
 } from "../src/site-studio/editor/guided-studio.js";
 import { getTemplatePackage } from "../src/features/templates/template-registry";
+import type { SiteDocument } from "../src/features/templates/template-types";
 import { getSmartStartSteps } from "../src/site-studio/editor/smart-start.js";
 import { publishReview } from "../src/site-studio/editor/flow-publishing.js";
 
@@ -54,7 +55,7 @@ describe("Guided Studio customer setup", () => {
 
     expect(updated).not.toBe(document);
     expect(JSON.stringify(updated.metadata)).toContain(palette.id);
-    if (id === "rent-anything-auto") expect(updated.sections.find((section) => section.type === "identity")?.props.palette).toBe(palette.id);
+    if (id === "rent-anything-auto") expect(updated.sections.find((section: SiteDocument["sections"][number]) => section.type === "identity")?.props.palette).toBe(palette.id);
   });
 });
 
