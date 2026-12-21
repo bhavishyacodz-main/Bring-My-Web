@@ -13,6 +13,9 @@ AS $$
   JOIN public.site_publications p
     ON p.site_id = s.id AND p.publication_version = s.published_version
   WHERE s.id = p_site_id AND s.published_version IS NOT NULL
+    AND public.is_site_publication_entitled(s.id)
+    AND NOT public.is_site_deletion_pending(s.id)
+    AND p.snapshot_checksum = pg_catalog.md5(p.snapshot::text)
   LIMIT 1;
 $$;
 
