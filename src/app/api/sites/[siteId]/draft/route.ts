@@ -99,14 +99,21 @@ export async function PUT(
   }
 
   const { siteId } = await context.params;
-  const result = await saveSiteDraft({
-    userId: auth.user.id,
-    siteId,
-    expectedRevision: Number(payload.expectedRevision),
-    document: payload.document,
-  });
+  try {
+    const result = await saveSiteDraft({
+      userId: auth.user.id,
+      siteId,
+      expectedRevision: Number(payload.expectedRevision),
+      document: payload.document,
+    });
 
-  if (result.ok) return NextResponse.json(result);
-  const status = result.reason === "not-found" ? 404 : result.reason === "conflict" ? 409 : result.reason === "too-large" ? 413 : result.reason === "invalid" ? 400 : 422;
-  return NextResponse.json(result, { status });
+    if (result.ok) return NextResponse.json(result, { headers: { "Cache-Control": "private, no-store" } });
+    const status = result.reason === "not-found" ? 404 : result.reason === "conflict" ? 409 : result.reason === "too-large" ? 413 : result.reason === "invalid" ? 400 : 422;
+    return NextResponse.json(result, { status, headers: { "Cache-Control": "private, no-store" } });
+  } catch {
+    return NextResponse.json(
+      { error: "The draft could not be saved or confirmed. Reload the latest version before retrying." },
+      { status: 503, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
 }
