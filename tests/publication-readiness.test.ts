@@ -19,9 +19,10 @@ function configureDatabase(options: {
   site?: unknown;
   siteError?: unknown;
   publicationError?: unknown;
-  assets?: unknown[];
-  assetError?: unknown;
-  storageError?: unknown;
+  entitlements?: unknown[];
+  entitlementError?: unknown;
+  mediaAvailable?: boolean;
+  mediaError?: unknown;
   rpcError?: unknown;
 } = {}) {
   const makeQuery = (result: { data?: unknown; error?: unknown }) => {
@@ -30,24 +31,27 @@ function configureDatabase(options: {
       query[method] = vi.fn().mockReturnValue(query);
     }
     query.maybeSingle = vi.fn().mockResolvedValue(result);
+    query.order = vi.fn().mockResolvedValue(result);
+    query.limit = vi.fn().mockResolvedValue(result);
     return query;
   };
 
   const siteQuery = makeQuery({ data: options.site ?? { published_version: null }, error: options.siteError ?? null });
   const publicationQuery = makeQuery({ data: [], error: options.publicationError ?? null });
-  const assetQuery = makeQuery({ data: options.assets ?? [{ id: assetId, object_path: siteId + "/" + assetId + "/image.webp" }], error: options.assetError ?? null });
-  publicationQuery.limit.mockResolvedValue({ data: [], error: options.publicationError ?? null });
-  assetQuery.in.mockResolvedValue({ data: options.assets ?? [{ id: assetId, object_path: siteId + "/" + assetId + "/image.webp" }], error: options.assetError ?? null });
+  const entitlementQuery = makeQuery({ data: options.entitlements ?? [], error: options.entitlementError ?? null });
   const from = vi.fn((table: string) => {
     if (table === "sites") return siteQuery;
     if (table === "site_publications") return publicationQuery;
-    if (table === "site_assets") return assetQuery;
+    if (table === "site_publish_entitlements") return entitlementQuery;
     throw new Error("Unexpected table query: " + table);
   });
-  const createSignedUrl = vi.fn().mockResolvedValue({ data: { signedUrl: "https://storage.example.test/signed" }, error: options.storageError ?? null });
-  const rpc = vi.fn().mockResolvedValue({ data: [], error: options.rpcError ?? null });
-  createClientMock.mockResolvedValue({ from, storage: { from: vi.fn(() => ({ createSignedUrl })) }, rpc });
-  return { from, siteQuery, publicationQuery, assetQuery };
+  const rpc = vi.fn(async (name: string) => {
+    if (name === "get_public_site_snapshot") return { data: null, error: options.rpcError ?? null };
+    if (name === "site_media_references_available") return { data: options.mediaAvailable ?? true, error: options.mediaError ?? null };
+    throw new Error("Unexpected RPC: " + name);
+  });
+  createClientMock.mockResolvedValue({ from, rpc });
+  return { from, siteQuery, publicationQuery, entitlementQuery, rpc };
 }
 
 beforeEach(() => {
@@ -71,9 +75,8 @@ describe("read-only site publication readiness", () => {
   });
 
   it("enables publishing only when the schema and owner-scoped media checks pass", async () => {
-    const { from, siteQuery, publicationQuery, assetQuery } = configureDatabase({
+    const { from, siteQuery, publicationQuery, entitlementQuery, rpc } = configureDatabase({
       site: { published_version: null },
-      assets: [{ id: assetId, object_path: siteId + "/" + assetId + "/image.webp" }],
     });
     const result = await getSitePublicationReadiness(userId, siteId);
 
@@ -81,8 +84,8 @@ describe("read-only site publication readiness", () => {
     expect(siteQuery.eq).toHaveBeenNthCalledWith(1, "id", siteId);
     expect(siteQuery.eq).toHaveBeenNthCalledWith(2, "user_id", userId);
     expect(publicationQuery.select).toHaveBeenCalledWith("publication_version");
-    expect(assetQuery.eq).toHaveBeenCalledWith("owner_id", userId);
-    expect(assetQuery.select).toHaveBeenCalledWith("id, object_path");
+    expect(entitlementQuery.eq).toHaveBeenCalledWith("site_id", siteId);
+    expect(rpc).toHaveBeenCalledWith("site_media_references_available", { p_site_id: siteId, p_asset_ids: [assetId] });
     expect(from).toHaveBeenCalledWith("site_publications");
     expect(result).toMatchObject({
       status: "draft",
@@ -98,11 +101,11 @@ describe("read-only site publication readiness", () => {
   });
 
   it("blocks publishing when a referenced asset is missing", async () => {
-    configureDatabase({ assets: [] });
+    configureDatabase({ mediaAvailable: false });
     const result = await getSitePublicationReadiness(userId, siteId);
     expect(result?.canPublish).toBe(false);
     expect(result?.checks.mediaReferencesValid).toBe(false);
-    expect(result?.blockers).toHaveLength(1);
+    expect(result?.blockers).toContain("One or more draft images are missing, inaccessible or do not belong to this website.");
   });
 
   it("keeps publishing disabled when the publication schema is not deployed", async () => {
@@ -113,7 +116,7 @@ describe("read-only site publication readiness", () => {
     expect(result?.publicationEnabled).toBe(false);
     expect(result?.canPublish).toBe(false);
     expect(result?.checks.publicationSchemaAvailable).toBe(false);
-    expect(result?.blockers).toContain("Publishing remains disabled until the immutable publication schema and public snapshot contract are deployed.");
+    expect(result?.blockers).toContain("Publishing remains disabled until the publication and entitlement database contracts are deployed.");
     expect(from).not.toHaveBeenCalledWith("site_publications");
   });
 
@@ -140,13 +143,16 @@ describe("read-only site publication readiness", () => {
   });
 
   it("fails closed when the media ownership lookup errors", async () => {
-    configureDatabase({ assetError: { message: "database unavailable" } });
-    await expect(getSitePublicationReadiness(userId, siteId))
-      .rejects.toThrow("media references could not be verified");
+    const result = await (async () => {
+      configureDatabase({ mediaError: { message: "database unavailable" } });
+      return getSitePublicationReadiness(userId, siteId);
+    })();
+    expect(result?.checks.mediaReferencesValid).toBe(false);
+    expect(result?.canPublish).toBe(false);
   });
 
   it("blocks publishing when the media object is missing from private storage", async () => {
-    configureDatabase({ storageError: { message: "Object not found" } });
+    configureDatabase({ mediaAvailable: false });
     const result = await getSitePublicationReadiness(userId, siteId);
     expect(result?.canPublish).toBe(false);
     expect(result?.checks.mediaReferencesValid).toBe(false);
@@ -154,7 +160,7 @@ describe("read-only site publication readiness", () => {
   });
 
   it("reports an existing publication as published instead of always returning draft", async () => {
-    configureDatabase({ site: { published_version: 2 } });
+    configureDatabase({ site: { published_version: 2 }, entitlements: [{ starts_at: new Date(Date.now() - 1000).toISOString(), expires_at: new Date(Date.now() + 86400000).toISOString() }] });
     const result = await getSitePublicationReadiness(userId, siteId);
     expect(result?.status).toBe("published");
     expect(result?.currentPublicationVersion).toBe(2);
