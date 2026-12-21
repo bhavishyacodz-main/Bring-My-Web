@@ -124,9 +124,10 @@ describe("read-only site publication readiness", () => {
     getSiteDraftForUserMock.mockResolvedValueOnce({
       id: siteId, name: "Text site", slug: "text-site", document: { sections: [] },
     });
-    const { from } = configureDatabase({ siteError: { message: "schema not deployed" } });
+    const { from, rpc } = configureDatabase({ siteError: { message: "schema not deployed" } });
     const result = await getSitePublicationReadiness(userId, siteId);
     expect(from).not.toHaveBeenCalledWith("site_assets");
+    expect(rpc).not.toHaveBeenCalledWith("site_media_references_available", expect.anything());
     expect(result?.checks.mediaReferencesValid).toBe(true);
     expect(result?.canPublish).toBe(false);
   });
