@@ -88,7 +88,7 @@ export default function SitePrivacySettings({ activeDraft, onBack, onPublish, on
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [activeDraft?.projectId, selectedForm?.formId, selectedForm?.formVersion]);
+  }, [activeDraft?.projectId, selectedForm]);
 
   const update = (key, value) => {
     setDirty(true);
