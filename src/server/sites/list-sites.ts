@@ -7,13 +7,25 @@ const MAX_WORKSPACE_SITES = 50;
 
 export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("sites")
-    .select("id, name, slug, template_id, status, updated_at")
+    .select("id, name, slug, template_id, status, updated_at, published_version")
     .eq("user_id", userId)
     .order("updated_at", { ascending: false })
     .limit(MAX_WORKSPACE_SITES);
 
+  // The immutable-publication migration is optional during staged rollout.
+  // Keep draft-only workspaces usable until its published_version column exists.
+  if (error?.code === "42703" || error?.code === "PGRST204") {
+    const fallback = await supabase
+      .from("sites")
+      .select("id, name, slug, template_id, status, updated_at")
+      .eq("user_id", userId)
+      .order("updated_at", { ascending: false })
+      .limit(MAX_WORKSPACE_SITES);
+    data = fallback.data;
+    error = fallback.error;
+  }
   if (error) {
     // Do not expose database/provider details in a rendered workspace response.
     throw new Error("Your websites could not be loaded. Please try again.");
