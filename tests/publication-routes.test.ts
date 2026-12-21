@@ -86,6 +86,19 @@ describe("publication API route contracts", () => {
     await expect(response.json()).resolves.toMatchObject({ publications: [publication] });
   });
 
+  it("rejects oversized publication requests before creating a snapshot", async () => {
+    const response = await publishPOST(
+      request("/api/sites/" + siteId + "/publications", {
+        expectedDraftRevision: 9,
+        expectedPublicationVersion: 2,
+        extra: "x".repeat(5000),
+      }),
+      context,
+    );
+    expect(response.status).toBe(413);
+    expect(publishMock).not.toHaveBeenCalled();
+  });
+
   it("maps stale draft conflicts to HTTP 409 without creating a public URL", async () => {
     publishMock.mockResolvedValue({ ok: false, reason: "conflict", message: "The draft changed." });
     const response = await publishPOST(
