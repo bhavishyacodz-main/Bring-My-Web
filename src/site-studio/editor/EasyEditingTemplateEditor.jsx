@@ -122,7 +122,7 @@ function EasyField({ field, value, id, assetUrls, uploading, uploadDisabled = fa
 
 export default function EasyEditingTemplateEditor({
   manifest, Renderer, templateName = "Website", initialDocument, initialAssetUrls = {}, assetUrlUpdates = {},
-  onUploadImage, onSave, onPublish, onExit, onDirtyChange, recoveryScope="", recoveryRevision, recoveredDocument, recoveryStatus="none"
+  onUploadImage, onSave, onPublish, onExit, onDirtyChange, onValidationChange, recoveryScope="", recoveryRevision, recoveredDocument, recoveryStatus="none"
 }) {
   const isBio=CREATIVE_PACKAGES.includes(manifest.packageId);
   const isSkill=isBio&&manifest.packageId!=="tpl_biostudio_v1";
@@ -174,10 +174,12 @@ export default function EasyEditingTemplateEditor({
   // React state updates are deferred; reserve the shared operation synchronously.
   const operationRef = useRef(false);
   const [saving, setSaving] = useState(false);
+  const [exitDialogOpen, setExitDialogOpen] = useState(false);
   const [uploading, setUploading] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const issues = useMemo(() => validateSiteDocument(document, manifest), [document, manifest]);
+  useEffect(() => { onValidationChange?.(issues.length === 0); }, [issues.length, onValidationChange]);
   const sectionDefinitions = editingContract.sections || [];
   const quickContent=useMemo(()=>flowEnabled?contentShortcuts(manifest.packageId,document,editingContract.sections):[],[flowEnabled,manifest.packageId,document,editingContract]);
   const footerCanSync=flowEnabled&&Boolean(brandFooterMatch(manifest.packageId,document));
@@ -365,17 +367,19 @@ export default function EasyEditingTemplateEditor({
     finally { operationRef.current = false; setSaving(false); }
   };
 
-  const exitEditor = async () => {
+  const exitEditor = () => {
     if (saving || uploading || operationRef.current) return;
-    if (isDirty) {
-      const saveBeforeExit = window.confirm("You have unsaved changes. Save your website before leaving the editor?");
-      if (saveBeforeExit) {
-        const saved = await save();
-        if (!saved) return;
-      } else if (!window.confirm("Leave without saving? Your latest changes may be lost.")) {
-        return;
-      }
-    }
+    if (isDirty) { setExitDialogOpen(true); return; }
+    onExit?.();
+  };
+  const saveAndExit = async () => {
+    if (saving || uploading || operationRef.current) return;
+    const saved = await save();
+    if (saved) { setExitDialogOpen(false); onExit?.(); }
+  };
+  const discardAndExit = () => {
+    if (saving || uploading || operationRef.current) return;
+    setExitDialogOpen(false);
     onExit?.();
   };
 
@@ -611,5 +615,17 @@ export default function EasyEditingTemplateEditor({
     {stackModeOpen && <StackModeErrorBoundary onClose={() => setStackModeOpen(false)}><StackModeDirectWorkspace manifest={manifest} document={document} setDocument={setDocument} assetUrls={assetUrls} Renderer={Renderer} onUploadImage={onUploadImage} onAssetUploaded={(result) => setAssetUrls((current) => ({ ...current, [result.assetId]: result.publicUrl }))} onClose={() => setStackModeOpen(false)} /></StackModeErrorBoundary>}
     {isBio&&recoveryWarning&&!bioCustomizing&&<div className="easy-editing__validation" role="status">{recoveryWarning}</div>}
     {issues.length > 0 && <div className="easy-editing__validation" role="status"><strong>Some content needs attention</strong>{issues.slice(0, 4).map((issue, index) => <p key={issue.path + index}>{issue.path}: {issue.message}</p>)}</div>}
+    {exitDialogOpen ? <div className="ss-exit-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving && !uploading) setExitDialogOpen(false); }}>
+      <section className="ss-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="ss-exit-dialog-title" aria-describedby="ss-exit-dialog-description" onKeyDown={(event) => { if (event.key === "Escape" && !saving && !uploading) setExitDialogOpen(false); }}>
+        <p className="ss-exit-dialog-kicker">UNSAVED CHANGES</p>
+        <h2 id="ss-exit-dialog-title">Leave the editor?</h2>
+        <p id="ss-exit-dialog-description">Your latest changes have not been saved. Save them before leaving, discard them, or continue editing.</p>
+        <div className="ss-exit-dialog-actions">
+          <button type="button" disabled={saving || Boolean(uploading)} onClick={() => setExitDialogOpen(false)}>Continue editing</button>
+          <button type="button" className="ss-exit-dialog-danger" disabled={saving || Boolean(uploading)} onClick={discardAndExit}>Discard changes</button>
+          <button type="button" className="ss-exit-dialog-primary" disabled={saving || Boolean(uploading)} onClick={() => void saveAndExit()}>{saving ? "Saving…" : "Save and exit"}</button>
+        </div>
+      </section>
+    </div> : null}
   </main>;
 }
