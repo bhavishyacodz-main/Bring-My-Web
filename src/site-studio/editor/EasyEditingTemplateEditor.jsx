@@ -451,7 +451,7 @@ export default function EasyEditingTemplateEditor({
   const openFlowItems = () => { if (flowBusy) return; setFlowPreview(false); closePanel(); bioNav.navigate("products"); };
   const flowItemType=manifest.packageId===SKILL_PACKAGE?"services":"products";
   const flowHasItems=flowEnabled&&document.sections.some(section=>section.type===flowItemType);
-  const smartStartSteps=flowEnabled?getSmartStartSteps(manifest.packageId,document,manifest.sections):[];
+  const smartStartSteps=setupEnabled?getSmartStartSteps(manifest.packageId,document,manifest.sections):[];
   const completed=smartStartSteps.filter(step=>step.complete).length;
   const next=smartStartSteps.find(step=>!step.complete)||smartStartSteps[0];
   const flowHasForm=manifest.packageId===SKILL_PACKAGE&&document.sections.some(section=>section.type==="enquiry_form");
