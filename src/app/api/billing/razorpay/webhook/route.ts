@@ -11,10 +11,10 @@ async function readBoundedBody(request:Request):Promise<string|null>{
   try{
     while(true){
       const {done,value}=await reader.read();if(done)break;
-      total+=value.byteLength;if(total>128*1024){await reader.cancel();return null;}
+      total+=value.byteLength;if(total>128*1024){await reader.cancel();throw new RangeError("BODY_TOO_LARGE");}
       chunks.push(value);
     }
-  }catch{return null;}finally{reader.releaseLock();}
+  }catch(cause){if(cause instanceof RangeError)throw cause;return null;}finally{reader.releaseLock();}
   const bytes=new Uint8Array(total);let offset=0;
   for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
   try{return new TextDecoder("utf-8",{fatal:true}).decode(bytes);}catch{return null;}
@@ -36,7 +36,8 @@ export async function POST(request:Request){
   if(length&&(!/^\d+$/.test(length)||Number(length)>128*1024)){
     return NextResponse.json({error:"Webhook payload is too large."},{status:413});
   }
-  const rawBody=await readBoundedBody(request);
+  let rawBody:string|null;
+  try{rawBody=await readBoundedBody(request);}catch(cause){if(cause instanceof RangeError)return NextResponse.json({error:"Webhook payload is too large."},{status:413});return NextResponse.json({error:"Invalid webhook payload."},{status:400});}
   const signature=request.headers.get("x-razorpay-signature")??"";
   if(rawBody===null||!verifyRazorpayWebhookSignature(rawBody,signature,webhookSecret)){
     return NextResponse.json({error:"Invalid webhook signature."},{status:401});
