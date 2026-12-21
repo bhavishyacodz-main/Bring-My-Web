@@ -226,6 +226,9 @@ CREATE POLICY site_assets_select_own ON public.site_assets FOR SELECT TO authent
     )
   );
 
+REVOKE ALL ON FUNCTION public.delete_site_asset_metadata(uuid, uuid)
+  FROM PUBLIC, anon, authenticated, service_role;
+
 CREATE OR REPLACE FUNCTION public.reject_publication_with_deleting_media()
 RETURNS trigger
 LANGUAGE plpgsql
