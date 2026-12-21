@@ -3,7 +3,7 @@ import { normalizeBioPanel } from "./draft-recovery.js";
 
 // Subpanels own same-URL history entries. Workspace history ignores same-screen
 // pops; Back moves one level without resetting the shared editor document.
-export function useBioPanelNavigation(enabled, scope = "", document) {
+export function useBioPanelNavigation(enabled, scope = "", document, busy = false) {
   const documentRef = useRef(document);
   const [panel, setPanel] = useState(() => (
     enabled &&
@@ -131,6 +131,16 @@ export function useBioPanelNavigation(enabled, scope = "", document) {
     if (!enabled) return undefined;
     const pop = () => {
       popping.current = false;
+      if (busy && !pending.current) {
+        // Keep the active panel in history while a crop upload/save is running.
+        window.history.pushState({
+          ...window.history.state,
+          bioPanel: state.current.panel,
+          bioCrop: false,
+          bioScope: scope
+        }, "", window.location.href);
+        return;
+      }
       if (pending.current) {
         const resolve = pending.current;
         pending.current = null;
@@ -155,7 +165,7 @@ export function useBioPanelNavigation(enabled, scope = "", document) {
       pending.current?.(null);
       pending.current = null;
     };
-  }, [enabled, scope, readPanel]);
+  }, [enabled, scope, readPanel, busy]);
 
   return { panel, crop, navigate, back, home, exit, finish, requestCrop };
 }
