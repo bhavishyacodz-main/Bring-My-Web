@@ -1541,6 +1541,7 @@ body { background: var(--lp-bg); color: var(--lp-text); }
 :root[data-theme="dark"] .workspace-shell-light .sites-page-heading h1,
 :root[data-theme="dark"] .workspace-shell-light .workspace-site-title-row h2,
 :root[data-theme="dark"] .workspace-shell-light .sites-empty-filter h2 { color:#f8fafc; }
+:root[data-theme="dark"] .workspace-shell-light .rail-label,
 :root[data-theme="dark"] .workspace-shell-light .rail-link,
 :root[data-theme="dark"] .workspace-shell-light .rail-account,
 :root[data-theme="dark"] .workspace-shell-light .workspace-topbar,
