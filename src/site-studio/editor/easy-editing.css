@@ -531,3 +531,26 @@ body:has(.guided-studio){margin:0}
   color:#fff;
   border-color:#a78bfa;
 }
+
+
+/* Phone preview is a real phone-width canvas, not a clipped desktop canvas. */
+@media (max-width: 760px) {
+  .easy-editing[data-creative-device="mobile"] .easy-editing__canvas {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+    padding-inline: 8px;
+  }
+  .easy-editing[data-creative-device="mobile"] .easy-editing__render {
+    box-sizing: border-box;
+    width: min(100%, 390px);
+    min-width: 0;
+    max-width: 390px;
+    margin-inline: auto;
+    overflow-x: clip;
+  }
+  .easy-editing[data-creative-device="mobile"] .easy-editing__render > :where(*) {
+    max-width: 100%;
+  }
+}
