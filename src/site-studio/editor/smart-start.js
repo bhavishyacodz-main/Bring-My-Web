@@ -22,7 +22,7 @@ export function getSmartStartSteps(packageId, document, definitions) {
    {id:"brand",target:"identity",label:"Rental business name",action:"Add your rental business name",detail:"Give your website a clear identity.",complete:changed(identity?.props?.businessName,baseIdentity?.props?.businessName)},
    {id:"city",target:"identity",label:"Operating city",action:"Set your operating city",detail:"Help customers understand where your service operates.",complete:changed(identity?.props?.city,baseIdentity?.props?.city)},
    {id:"pickup",target:"fleet",label:"Pickup location",action:"Set your vehicle pickup point",detail:"Tell customers where vehicle handover takes place.",complete:changed(fleet?.props?.pickupPoint,baseFleet?.props?.pickupPoint)},
-   {id:"policy",target:"guide",label:"Booking and pickup policy",action:"Review your booking and pickup policy",detail:"Explain deposit, cancellation, document and return expectations.",complete:changed(guide?.props?.instructions,baseGuide?.props?.instructions)}
+   ...(guide? [{id:"policy",target:"guide",label:"Booking and pickup policy",action:"Review your booking and pickup policy",detail:"Explain deposit, cancellation, document and return expectations.",complete:changed(guide.props?.instructions,baseGuide?.props?.instructions)}] : [])
   ];
  }
   const find=type=>document.sections.find(s=>s?.type===type && s.enabled!==false);
