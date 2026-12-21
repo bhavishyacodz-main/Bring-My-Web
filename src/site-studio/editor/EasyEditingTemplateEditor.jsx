@@ -39,7 +39,7 @@ import {brandFooterMatch,updateFlowBrand,contentShortcuts} from "./flow-content.
 import StackModeDirectWorkspace from "./StackModeDirectWorkspace.jsx";
 import SampleReviewNotice from "./SampleReviewNotice.jsx";
 import EditorPreviewMode from "./EditorPreviewMode.jsx";
-import {LayoutTemplate,Save,Globe,PenLine,Layers,Eye,EyeOff} from "lucide-react";
+import {LayoutTemplate,Save,Globe,PenLine,Layers,Eye,EyeOff,Monitor,Tablet,Smartphone,Settings} from "lucide-react";
 import { readEasyEditingPath } from "./easy-editing-paths.js";
 
 class StackModeErrorBoundary extends React.Component {
@@ -505,13 +505,17 @@ export default function EasyEditingTemplateEditor({
         <button type="button" data-editor-action="history" aria-label="Redo last change" onClick={redo} disabled={!canRedo || saving || Boolean(uploading)}>Redo</button>
         {!flowEnabled&&<button type="button" className="ss-editor-content-action" disabled={saving||Boolean(uploading)} onClick={() => openStackEditing()}><PenLine size={15} aria-hidden="true"/>Edit content</button>}
         <div className="ss-preview-device-switch" role="group" aria-label="Preview device">
-          {["desktop", "tablet", "mobile"].map((device) => <button key={device} type="button" aria-pressed={(previewDevice === "auto" ? "desktop" : previewDevice) === device} onClick={() => setPreviewDevice(device)}>{device === "desktop" ? "Desktop" : device === "tablet" ? "Tablet" : "Mobile"}</button>)}
+          {["desktop", "tablet", "mobile"].map((device) => {
+            const DeviceIcon = device === "desktop" ? Monitor : device === "tablet" ? Tablet : Smartphone;
+            const label = device === "desktop" ? "Desktop preview" : device === "tablet" ? "Tablet preview" : "Mobile preview";
+            return <button key={device} type="button" aria-label={label} title={label} aria-pressed={(previewDevice === "auto" ? "desktop" : previewDevice) === device} onClick={() => setPreviewDevice(device)}><DeviceIcon size={16} aria-hidden="true"/></button>;
+          })}
         </div>
         {!flowEnabled&&<button type="button" className="ss-editor-layout-action" data-creative-tour-target="layout" onClick={() => { if(isBio){closePanel();bioNav.navigate("hub");}else setStackModeOpen(true); }} disabled={saving || Boolean(uploading)}><LayoutTemplate size={16} aria-hidden="true"/>Change layout</button>}
         {flowEnabled&&<button type="button" aria-pressed={flowPreview} disabled={flowBusy} onClick={toggleFlowPreview}>{flowPreview?<EyeOff size={16} aria-hidden="true"/>:<Eye size={16} aria-hidden="true"/>}{flowPreview?"Edit website":"Preview"}</button>}
         {canReopenGuidedStudio({flowEnabled:setupEnabled,bioCustomizing,flowPreview,introOpen,tourStep,flowConflict})&&<button type="button" className="guided-reopen" disabled={flowBusy} onClick={()=>{if(operationRef.current)return;setFlowPreview(false);closePanel();setSmartStartVisibility(true);setGuidedOpen(true);}}>Website setup</button>}
-        <button type="button" className="easy-editing__save" data-dirty={isDirty} data-creative-tour-target="save" onClick={save} disabled={saving || Boolean(uploading) || issues.length > 0 || (flowEnabled&&(!flowOnline||Boolean(flowConflict)))}><Save size={16} aria-hidden="true"/>Save changes</button>
-        <button type="button" className="is-primary" onClick={flowEnabled?()=>{if(operationRef.current)return;setError("");closePanel();setFlowPublishReview(true);}:publish} disabled={saving || Boolean(uploading) || (!flowEnabled&&issues.length > 0)}><Globe size={16} aria-hidden="true"/>Publish website</button>
+        <button type="button" className="easy-editing__save" data-dirty={isDirty} data-creative-tour-target="save" onClick={save} disabled={saving || Boolean(uploading) || issues.length > 0 || (flowEnabled&&(!flowOnline||Boolean(flowConflict)))}><Save size={16} aria-hidden="true"/>Save draft</button>
+        <button type="button" className="is-primary" onClick={flowEnabled?()=>{if(operationRef.current)return;setError("");closePanel();setFlowPublishReview(true);}:publish} disabled={saving || Boolean(uploading) || (!flowEnabled&&issues.length > 0)}><Globe size={16} aria-hidden="true"/>{flowEnabled?"Review & publish":"Publish website"}</button>
       </div>
       {issues.length>0&&<p className="easy-editing__action-hint" role="status">Fix the highlighted content issues before saving or publishing.</p>}
     </header>
@@ -537,7 +541,7 @@ export default function EasyEditingTemplateEditor({
       <button type="button" className="ss-editor-content-action" aria-pressed={panelOpen&&panelMode==="content"} onClick={openFlowContent} disabled={flowBusy}><PenLine size={22} aria-hidden="true"/><strong>Content</strong><small>Words &amp; photos</small></button>
       <button type="button" className="ss-editor-layout-action" data-creative-tour-target="layout" aria-pressed={bioCustomizing || (rentalGuidedEnabled && panelOpen && panelMode==="stack" && stackSectionType==="identity")} onClick={openFlowDesign} disabled={flowBusy}><LayoutTemplate size={22} aria-hidden="true"/><strong>Design</strong><small>{rentalGuidedEnabled?"Brand & colours":"Layouts & colours"}</small></button>
       <button type="button" aria-pressed={panelOpen&&panelMode==="sections"} onClick={openFlowSections} disabled={flowBusy}><Layers size={22} aria-hidden="true"/><strong>Sections</strong><small>Manage your site</small></button>
-      <button type="button" className="ss-editor-layout-action" aria-pressed={panelOpen&&panelMode==="settings"} onClick={openFlowSettings} disabled={flowBusy}><Save size={22} aria-hidden="true"/><strong>Settings</strong><small>Business &amp; contact details</small></button>
+      <button type="button" className="ss-editor-layout-action" aria-pressed={panelOpen&&panelMode==="settings"} onClick={openFlowSettings} disabled={flowBusy}><Settings size={22} aria-hidden="true"/><strong>Settings</strong><small>Business &amp; contact details</small></button>
     </nav>}
     {panelOpen && !bioCustomizing && <aside
       className={"easy-editing__panel" + (panelMode === "stack" ? " is-stack-mode" : "")}
