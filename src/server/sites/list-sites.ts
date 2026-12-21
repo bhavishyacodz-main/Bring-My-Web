@@ -44,7 +44,7 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
   if (!records.length) return [];
   const { data: requests, error: deletionError } = await supabase
     .from("site_deletion_requests").select("site_id, requested_at, grace_until")
-    .eq("owner_id", userId).eq("status", "pending").in("site_id", records.map((site) => site.id));
+    .eq("owner_id", userId).eq("status", "pending");
   if (deletionError) throw new Error("Your website deletion status could not be loaded. Please try again.");
   const deletionBySite = new Map((requests ?? []).map((request) => [request.site_id, {
     requestedAt: request.requested_at, graceUntil: request.grace_until,
