@@ -79,7 +79,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const [recoveryState, setRecoveryState] = useState<"none" | "available" | "stale">("none");
   const [recoveryRecord, setRecoveryRecord] = useState<DraftRecoveryRecord | null>(null);
   const [assetState, setAssetState] = useState<{ siteId: string; urls: Record<string, string> } | null>(null);
-  const assetUrls = assetState?.siteId === siteId ? assetState.urls : {};
+  const assetUrls = assetState && assetState.siteId === siteId ? assetState.urls : {};
 
   useEffect(() => {
     if (!siteId) return;
@@ -283,7 +283,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
     if (!selectedSection) return;
     const sectionIndex = document.sections.findIndex((section) => section.id === selectedSection.id);
     const base = "sections." + sectionIndex + ".";
-    if (assetId && signedUrl) setAssetUrls((current) => ({ ...current, [assetId]: signedUrl }));
+    if (assetId && signedUrl) setAssetState((current) => ({ siteId: siteId ?? "", urls: { ...(current?.siteId === siteId ? current.urls : {}), [assetId]: signedUrl } }));
     commit(writePath(writePath(document, base + assetPath, assetId), base + altPath, altText), assetId ? "Image selected for this site" : "Image removed from this field");
   };
 
@@ -583,7 +583,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
                       if (/assetId$/i.test(fieldKey)) {
                         return <MediaPicker key={fieldKey} siteId={siteId} label={labelFor(title) + " image"} assetId={String(value)} previewUrl={assetUrls[String(value)]} altText={String(record.altText ?? "")}
                           onChange={(assetId, altText, signedUrl) => {
-                            if (assetId && signedUrl) setAssetUrls((current) => ({ ...current, [assetId]: signedUrl }));
+                            if (assetId && signedUrl) setAssetState((current) => ({ siteId: siteId ?? "", urls: { ...(current?.siteId === siteId ? current.urls : {}), [assetId]: signedUrl } }));
                             const sectionIndex = document.sections.findIndex((section) => section.id === selectedSection.id);
                             const base = "sections." + sectionIndex + ".props." + collectionKey + ".@" + itemId + ".";
                             const next = writePath(writePath(document, base + fieldKey, assetId), base + "altText", altText);
