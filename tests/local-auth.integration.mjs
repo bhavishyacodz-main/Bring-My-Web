@@ -14,7 +14,8 @@ if (!isLocalAuthIntegrationSupported()) {
     "Android/Termux cannot run the required local Supabase CLI stack. " +
     "This is a platform skip, not a passing integration test; run it on a supported machine with a disposable local stack."
   );
-  process.exit(0);
+  // Exit 78 marks an unsupported integration environment; it is never a passing test.
+  process.exit(78);
 }
 
 // Load the same local environment file used by Next.js before validating backend targets.
