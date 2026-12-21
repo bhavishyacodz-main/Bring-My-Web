@@ -26,7 +26,7 @@ Post-launch / not a launch blocker unless required for an accepted launch workfl
 
 ## Source audit snapshot
 
-Audited branch head: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`.
+Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implementation commits are recorded on the same feature branch.
 
 | Area | Source status | Launch acceptance |
 |---|---|---|
@@ -43,9 +43,9 @@ Audited branch head: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`.
 | Traffic allowance | No complete metering and enforcement evidence found | **Blocker** |
 | Customer billing | Billing workspace, payment history and refund request UI present | Pending usability and server-data acceptance |
 | Refunds | Request/review/manual provider-reference workflow present | Provider-confirmed refund automation/verification is not established |
-| Owner administration | Owner page currently exposes refund console only | **Blocker**: pricing, offers, customers, resource grants and payment controls |
+| Owner administration | Pricing Centre with owner-only price updates and reasoned audit entries added; refund console retained | **Blocker**: offer, customer, resource-grant and payment-reconciliation controls |
 | First-purchase launch offers | Generic customer offer reservation/redemption infrastructure exists; exact ₹99/₹199/₹399 first-purchase policy not established | **Blocker** |
-| Immutable plan versions | No complete immutable plan-version lifecycle found | **Blocker** for safe owner-managed price changes |
+| Immutable plan versions | Initial immutable catalogue snapshots and versioned owner price changes are now implemented in source; billing orders already retain price and feature snapshots | Pending migration reconciliation, version-link acceptance and tests |
 | Resource usage dashboard | No complete measured traffic + all-resource customer view found | **Blocker** |
 | Affiliate programme | Not found | Post-launch |
 | Resource packs | Not found; must remain unavailable until measured enforcement exists | Post-launch |
@@ -61,6 +61,12 @@ Audited branch head: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`.
 - No automatic renewal.
 - The first-purchase launch offers are ₹99 / ₹199 / ₹399 for 30 days and must be account-limited, auditable and calculated server-side.
 - All monetary persistence and provider amounts must use integer paise or integer INR with explicit conversion at the provider boundary.
+
+## Implementation notes
+
+- Added `20261222012000_commercial_plan_versions_and_owner_audit.sql`, an owner-only pricing API, a Pricing Centre UI and route tests. Price changes create a new version snapshot and an owner audit record; existing billing orders retain their own purchase snapshot.
+- Corrected a malformed Razorpay order-ID validation expression in `20261222010000_billing_orders_and_offers.sql`. The previous expression was missing its closing regex delimiter and `THEN`, which would prevent the migration from parsing. The correction has not yet been applied to any database.
+- The new owner pricing feature and migration have not been run through the consolidated checks or applied to the approved development database.
 
 ## Required implementation sequence
 
