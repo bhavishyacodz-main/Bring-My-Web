@@ -88,6 +88,14 @@ describe("customer billing order API", () => {
     expect(invalidResponse.status).toBe(400);
   });
 
+  it("rejects JSONP media types before creating a billing order", async () => {
+    const response = await POST(request({ siteId, durationDays: 30, requestKey }, "application/jsonp"));
+    expect(response.status).toBe(415);
+    expect(createClientMock).toHaveBeenCalledOnce();
+    const client = await createClientMock.mock.results[0].value;
+    expect(client.rpc).not.toHaveBeenCalled();
+  });
+
   it("does not create a provider order when Test Mode credentials are missing", async () => {
     vi.stubEnv("RAZORPAY_KEY_ID", "rzp_live_not-allowed");
     const response = await POST(request({ siteId, durationDays: 30, requestKey }));
