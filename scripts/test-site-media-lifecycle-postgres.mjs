@@ -9,6 +9,7 @@ const mediaMigration = readFileSync(resolve(root, "supabase/migrations/202612202
 const publicationMigration = readFileSync(resolve(root, "supabase/migrations/20261221210000_immutable_site_publications.sql"), "utf8");
 const deletionMigration = readFileSync(resolve(root, "supabase/migrations/20261221220000_site_deletion_requests.sql"), "utf8");
 const entitlementMigration = readFileSync(resolve(root, "supabase/migrations/20261221235930_site_publish_entitlements.sql"), "utf8");
+const trialPolicyMigration = readFileSync(resolve(root, "supabase/migrations/20261222004000_account_trial_and_commercial_policy.sql"), "utf8");
 const hardeningMigration = readFileSync(resolve(root, "supabase/migrations/20261222000000_harden_media_metadata_and_privileges.sql"), "utf8");
 const assetDeletionMigration = readFileSync(resolve(root, "supabase/migrations/20261222001000_complete_site_asset_deletion.sql"), "utf8");
 let PGlite;
@@ -89,6 +90,7 @@ try {
   await db.exec(publicationMigration);
   await db.exec(deletionMigration);
   await db.exec(entitlementMigration);
+  await db.exec(trialPolicyMigration);
   await db.exec(hardeningMigration);
   await db.exec(assetDeletionMigration);
 
@@ -156,6 +158,14 @@ try {
   assert(emptyMedia.rows[0].available === true,
     "a website with no image references should pass media preflight");
 
+  const noTrialBeforeApproval = await db.query(
+    "SELECT id FROM public.site_publish_entitlements WHERE owner_id=$1::uuid AND source='complimentary'", [ownerA]);
+  assert(noTrialBeforeApproval.rows.length === 0,
+    "media lifecycle setup must not receive an automatic complimentary entitlement");
+  await db.exec("SET ROLE service_role");
+  try {
+    await db.query("SELECT * FROM public.grant_customer_complimentary_trial($1::uuid,$2::uuid)", [ownerA, siteA]);
+  } finally { await db.exec("RESET ROLE"); }
   const first = await asUser(ownerA,
     "SELECT * FROM public.publish_site_snapshot($1::uuid,7,NULL)",[siteA]);
   assert(Number(first.rows[0].publication_version) === 1, "publish should create first immutable version");
