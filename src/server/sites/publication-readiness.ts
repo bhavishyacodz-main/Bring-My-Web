@@ -104,7 +104,7 @@ export async function getSitePublicationReadiness(
     siteId: draft.id,
     name: draft.name,
     slug: draft.slug,
-    status: publishedVersion !== null ? "published" : "draft",
+    status: Number.isSafeInteger(publishedVersion) && publishedVersion > 0 ? "published" : "draft",
     canPublish: publicationSchemaAvailable && mediaReferencesValid,
     publicationEnabled: publicationSchemaAvailable,
     currentPublicationVersion: publicationSchemaAvailable && publishedVersion !== null && Number.isSafeInteger(publishedVersion) && publishedVersion > 0 ? publishedVersion : null,
