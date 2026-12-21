@@ -98,6 +98,8 @@ export function BillingWorkspace({ sites, plans }: { sites: SiteSummary[]; plans
   const [refundOrderId, setRefundOrderId] = useState("");
   const [refundReason, setRefundReason] = useState("");
   const [refundMobile, setRefundMobile] = useState("");
+  const [refundsNextOffset, setRefundsNextOffset] = useState<number | null>(null);
+  const [refundsLoadingMore, setRefundsLoadingMore] = useState(false);
   const [refundSubmitting, setRefundSubmitting] = useState(false);
   const [refundMessage, setRefundMessage] = useState("");
   const [historyLoading, setHistoryLoading] = useState(true);
@@ -112,16 +114,17 @@ export function BillingWorkspace({ sites, plans }: { sites: SiteSummary[]; plans
     try {
       const [ordersResponse, refundsResponse] = await Promise.all([
         fetch("/api/billing/history", { cache: "no-store" }),
-        fetch("/api/billing/refunds", { cache: "no-store" }),
+        fetch("/api/billing/refunds?offset=0", { cache: "no-store" }),
       ]);
       const [ordersResult, refundsResult] = await Promise.all([
         ordersResponse.json() as Promise<{ orders?: BillingOrder[] }>,
-        refundsResponse.json() as Promise<{ refunds?: RefundRequest[] }>,
+        refundsResponse.json() as Promise<{ refunds?: RefundRequest[]; nextOffset?: number | null }>,
       ]);
       if (ordersResponse.ok && refundsResponse.ok &&
           Array.isArray(ordersResult.orders) && Array.isArray(refundsResult.refunds)) {
         setOrders(ordersResult.orders);
         setRefunds(refundsResult.refunds);
+        setRefundsNextOffset(typeof refundsResult.nextOffset === "number" ? refundsResult.nextOffset : null);
         setHistoryError("");
       } else {
         setHistoryError("Payment and refund history is temporarily unavailable.");
@@ -134,6 +137,20 @@ export function BillingWorkspace({ sites, plans }: { sites: SiteSummary[]; plans
   }, []);
 
   useEffect(() => { void loadHistory(); }, [loadHistory]);
+
+  async function loadMoreRefunds() {
+    if (refundsNextOffset === null || refundsLoadingMore) return;
+    setRefundsLoadingMore(true);
+    try {
+      const response = await fetch("/api/billing/refunds?offset=" + refundsNextOffset, { cache: "no-store" });
+      const result = await response.json() as { refunds?: RefundRequest[]; nextOffset?: number | null; error?: string };
+      if (!response.ok || !Array.isArray(result.refunds)) throw new Error(result.error ?? "More refund history could not be loaded.");
+      setRefunds((current) => [...current, ...result.refunds!]);
+      setRefundsNextOffset(typeof result.nextOffset === "number" ? result.nextOffset : null);
+    } catch (cause) {
+      setRefundMessage(cause instanceof Error ? cause.message : "More refund history could not be loaded.");
+    } finally { setRefundsLoadingMore(false); }
+  }
 
   async function submitRefund(orderId: string) {
     if (refundReason.trim().length < 10 || refundMobile.replace(/[^0-9]/g, "").length < 8 || refundMobile.replace(/[^0-9]/g, "").length > 15 || refundSubmitting) return;
@@ -312,6 +329,7 @@ export function BillingWorkspace({ sites, plans }: { sites: SiteSummary[]; plans
                   </tr>)}</tbody>
                 </table>
               </div> : <p>No payment records yet.</p>}
+              {refundsNextOffset !== null ? <button className="sites-secondary-button" type="button" disabled={refundsLoadingMore} onClick={() => void loadMoreRefunds()}>{refundsLoadingMore ? "Loading…" : "Load more refund history"}</button> : null}
               {refundMessage ? <p className="billing-notice" role="status">{refundMessage}</p> : null}
               <p className="billing-smallprint">Refund requests are reviewed by the BringMyWeb owner. Approved refunds are processed manually; publishing access ends after the refund is recorded as completed.</p>
             </section>
