@@ -1,4 +1,47 @@
 {
+  "packageId": "tpl_rentanything_auto_v1",
+  "packageVersion": "1.0.0",
+  "documentSchemaVersion": 1,
+  "rendererCompatibility": {
+    "minimum": "1.0.0"
+  },
+  "manifestFormatVersion": 1,
+  "themeTokens": {
+    "color": {
+      "canvas": "#F7F8F4",
+      "surface": "#FFFFFF",
+      "subtle": "#D8F0E9",
+      "accentMuted": "#D8F0E9",
+      "primary": "#0A5047",
+      "primaryHover": "#083F38",
+      "secondary": "#536A67",
+      "textPrimary": "#112F30",
+      "textSecondary": "#536A67",
+      "borderSubtle": "#D6E1DB",
+      "error": "#93421F",
+      "success": "#0A5047"
+    },
+    "font": {
+      "heading": "Georgia, serif",
+      "body": "Arial, Helvetica, sans-serif"
+    },
+    "radius": {
+      "small": "9px",
+      "medium": "18px",
+      "large": "23px",
+      "pill": "9999px"
+    },
+    "layout": {
+      "containerMax": "1120px",
+      "sectionPaddingDesktop": "48px",
+      "sectionPaddingMobile": "22px",
+      "mobileBreakpoint": "680px"
+    }
+  },
+  "assetPurposes": [],
+  "registration": {
+    "maxFields": 0
+  },
   "registration": { "maxFields": 0 },
   "packageId": "tpl_rentanything_auto_v1",
   "packageVersion": "1.0.0",
