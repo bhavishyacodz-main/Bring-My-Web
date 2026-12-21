@@ -76,7 +76,8 @@ export async function POST(request: Request) {
   try {
     const result = await createSiteDraft({ templateId: payload.templateId, name: payload.name, requestKey: payload.requestKey });
     if (!result.ok) {
-      return NextResponse.json({ error: result.message }, { status: result.reason === "invalid" ? 400 : 404 });
+      const status = result.reason === "invalid" ? 400 : result.reason === "limit" ? 409 : 404;
+      return NextResponse.json({ error: result.message }, { status });
     }
     return NextResponse.json(result, { status: 201 });
   } catch {
