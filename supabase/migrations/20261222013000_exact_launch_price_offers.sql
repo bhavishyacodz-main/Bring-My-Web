@@ -153,6 +153,8 @@ BEGIN
     AND o.redeemed_count+o.reserved_count<o.max_redemptions
     AND (o.site_id IS NULL OR o.site_id=p_site_id)
     AND (o.template_id IS NULL OR o.template_id=v_template_id)
+    -- Fixed-price offers are for 30-day plans only; ignore them on other durations.
+    AND (o.fixed_price_inr IS NULL OR p_duration_days=30)
   ORDER BY (o.site_id IS NOT NULL) DESC,(o.template_id IS NOT NULL) DESC,
     (o.fixed_price_inr IS NOT NULL) DESC,o.discount_percent DESC,o.created_at
   LIMIT 1 FOR UPDATE;
@@ -203,7 +205,7 @@ CREATE OR REPLACE FUNCTION public.grant_customer_fixed_price_offer(
 )
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $$
-DECLARE v_id uuid;
+DECLARE v_id uuid; v_plan_price integer;
 BEGIN
   IF p_owner_id IS NULL OR p_template_id NOT IN (
       'tpl_biostudio_v1','tpl_skillbridge_education_v1','tpl_rentanything_auto_v1')
@@ -211,6 +213,15 @@ BEGIN
     OR p_starts_at IS NULL OR p_expires_at IS NULL OR p_expires_at<=p_starts_at
     OR p_max_redemptions IS NULL OR p_max_redemptions<1 THEN
     RAISE EXCEPTION 'Invalid fixed-price offer parameters' USING ERRCODE='22023';
+  END IF;
+  SELECT p.price_inr INTO v_plan_price
+  FROM public.commercial_plan_catalog p
+  WHERE p.template_id=p_template_id AND p.duration_days=30 AND p.is_active;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'The 30-day plan is unavailable for this offer' USING ERRCODE='P0002';
+  END IF;
+  IF p_fixed_price_inr>=v_plan_price THEN
+    RAISE EXCEPTION 'Fixed offer price must be below the current 30-day plan price' USING ERRCODE='22023';
   END IF;
   IF p_site_id IS NOT NULL AND NOT EXISTS (
     SELECT 1 FROM public.sites s
