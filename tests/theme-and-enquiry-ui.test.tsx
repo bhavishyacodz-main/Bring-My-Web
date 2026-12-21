@@ -91,6 +91,7 @@ describe("platform theme coverage", () => {
     expect(initializer).toContain("saved ?? (systemDark ? \"dark\" : \"light\")");
     expect(initializer).toContain("window.matchMedia(\"(prefers-color-scheme: dark)\")");
     expect(initializer).toContain("bmw-theme-fallback");
+    expect(initializer).toContain('window.sessionStorage.removeItem("bmw-theme-fallback")');
     expect(pricingPage).toContain("<ThemeControl />");
     expect(bootstrap).toContain("bmw-theme-fallback");
     expect(bootstrap.indexOf("bmw-theme-fallback")).toBeLessThan(bootstrap.indexOf('getItem("bmw-theme")'));
