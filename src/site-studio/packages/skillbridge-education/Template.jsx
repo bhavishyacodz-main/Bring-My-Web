@@ -228,7 +228,7 @@ function Carousel({section,assetUrls}) {
  const variant=["image","hero","product","service","testimonial","portfolio","logo","team","card"].includes(p.variant)?p.variant:"card";
  const preset=["minimal","modern","elegant","editorial","creative","full-width","compact-cards"].includes(p.preset)?p.preset:"modern";
  const reducedMotion=typeof window!=="undefined"&&window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
- const moveTo=(index)=>{const node=rail.current?.children?.[index];if(!node||!rail.current)return;const left=node.getBoundingClientRect().left-rail.current.getBoundingClientRect().left+rail.current.scrollLeft;rail.current.scrollTo({left,behavior:reducedMotion?"auto":"smooth"});setActive(index);};
+ const moveTo=React.useCallback((index)=>{const node=rail.current?.children?.[index];if(!node||!rail.current)return;const left=node.getBoundingClientRect().left-rail.current.getBoundingClientRect().left+rail.current.scrollLeft;rail.current.scrollTo({left,behavior:reducedMotion?"auto":"smooth"});setActive(index);},[reducedMotion]);
  const moveBy=React.useCallback((direction)=>{const next=(active+direction+slides.length)%slides.length;moveTo(next);},[active,slides.length,moveTo]);
  useEffect(()=>{
   if(!settings.autoplay||paused||reducedMotion||slides.length<2)return;
