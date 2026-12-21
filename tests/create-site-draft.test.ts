@@ -100,7 +100,7 @@ describe("createSiteDraft persistence response contract", () => {
     await expect(createSiteDraft({ templateId, name: "Example studio", requestKey })).resolves.toMatchObject({ ok: true, siteId, name: "Example studio", slug });
     expect(rpc).toHaveBeenCalledWith("create_site_draft_idempotent", {
       p_name: "Example studio", p_slug: slug, p_template_id: templateId,
-      p_expected_template_version: "1.0.0", p_expected_content_schema_version: 2, p_request_key: requestKey,
+      p_expected_template_version: publishedTemplate.manifest.version, p_expected_content_schema_version: 2, p_request_key: requestKey,
     });
   });
 
