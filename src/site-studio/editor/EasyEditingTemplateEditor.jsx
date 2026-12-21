@@ -155,7 +155,7 @@ export default function EasyEditingTemplateEditor({
   const [uploading, setUploading] = useState("");
   const bioNav = useBioPanelNavigation(isBio,recoveryScope,document,saving||Boolean(uploading));
   const bioCustomizing = isBio && Boolean(bioNav.panel);
-  useEffect(()=>{if(!resumeContext && window.matchMedia("(max-width:760px)").matches)setPreviewDevice("mobile");},[]);
+  useEffect(()=>{if(window.matchMedia("(max-width:760px)").matches)setPreviewDevice("mobile");},[]);
   const [introOpen,setIntroOpen]=useState(false);
   const [tourStep,setTourStep]=useState(0);
   const finishTour=()=>{setTourStep(0);setIntroOpen(false);try{window.localStorage.setItem("bmw-creative-intro-v1","1");}catch{}};
