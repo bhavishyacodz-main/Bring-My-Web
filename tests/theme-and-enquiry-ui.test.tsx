@@ -40,6 +40,32 @@ describe("platform theme coverage", () => {
     expect(css).toContain("color-scheme: dark");
   });
 
+  it("keeps primary and secondary text tokens above WCAG AA contrast on both surfaces", () => {
+    const channel = (value: number) => {
+      const normalized = value / 255;
+      return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = (hex: string) => {
+      const values = hex.match(/[0-9a-f]{2}/gi)?.map((part) => channel(Number.parseInt(part, 16))) ?? [];
+      return 0.2126 * values[0] + 0.7152 * values[1] + 0.0722 * values[2];
+    };
+    const contrast = (first: string, second: string) => {
+      const values = [luminance(first), luminance(second)].sort((a, b) => b - a);
+      return (values[0] + 0.05) / (values[1] + 0.05);
+    };
+    const tokens = (theme: "light" | "dark") => {
+      const block = css.match(new RegExp(`:root\\[data-theme="${theme}"\\]\\s*\\{([^}]*)\\}`))?.[1] ?? "";
+      const read = (name: string) => block.match(new RegExp(`--ui-${name}:\\s*(#[0-9a-fA-F]{6})`))?.[1] ?? "";
+      return { background: read("background"), text: read("text"), muted: read("muted") };
+    };
+    for (const theme of ["light", "dark"] as const) {
+      const value = tokens(theme);
+      expect(value.background).not.toBe("");
+      expect(contrast(value.text, value.background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(value.muted, value.background)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it("themes billing, pricing, gallery and editor chrome without theming website previews", () => {
     for (const selector of [".billing-purchase-card", ".billing-site-choice", ".billing-duration-choice", ".billing-order-review", ".billing-refund-dialog", ".billing-payment-processing", ".public-pricing-page", ".customer-catalogue-shell", ".easy-editing .flow-section-row", ".flow-publish-review"]) {
       expect(css).toContain(selector);
