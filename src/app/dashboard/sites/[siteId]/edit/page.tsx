@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import OriginalEditorWorkspace from "@/features/templates/original-editor-workspace";
+import "@/site-studio/editor/unified-editor-route.css";
 import "@/site-studio/editor/easy-editing.css";
 import "@/site-studio/editor/guided-editing-renovation.css";
 import "@/site-studio/packages/bio-studio/biostudio-brand-proposal.css";
