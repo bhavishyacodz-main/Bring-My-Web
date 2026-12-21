@@ -1730,3 +1730,40 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
 .workspace-sign-out:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 :root[data-theme="dark"] .workspace-shell-light .workspace-sign-out { color: #a8b5c9; }
 :root[data-theme="dark"] .workspace-shell-light .workspace-sign-out:hover { border-color: #414d78; background: #202b50; color: #f8fafc; }
+
+
+/* Private customer enquiry inbox */
+.bmw-enquiries-page { min-width: 0; }
+.bmw-enquiries-list { display: grid; gap: 14px; }
+.bmw-enquiry-card,
+.bmw-enquiries-empty {
+  min-width: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: clamp(16px, 2.5vw, 22px);
+  background: #fff;
+  color: #0f172a;
+}
+.bmw-enquiry-card > header { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+.bmw-enquiry-card h2,
+.bmw-enquiries-empty h2 { margin: 0; font-size: 18px; letter-spacing: -.025em; }
+.bmw-enquiry-card header p { margin: 4px 0 0; color: #64748b; font-size: 13px; }
+.bmw-enquiry-card time { color: #64748b; font-size: 12px; }
+.bmw-enquiry-contact { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 16px; }
+.bmw-enquiry-contact a,
+.bmw-enquiry-card > a { color: #4338ca; font-weight: 650; overflow-wrap: anywhere; }
+.bmw-enquiry-message { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; margin: 16px 0; }
+.bmw-enquiry-message-empty { color: #64748b; font-style: italic; }
+.bmw-enquiries-empty p { max-width: 620px; color: #64748b; line-height: 1.6; }
+:root[data-theme="dark"] .bmw-enquiry-card,
+:root[data-theme="dark"] .bmw-enquiries-empty { border-color: #344054; background: #182230; color: #f8fafc; }
+:root[data-theme="dark"] .bmw-enquiry-card header p,
+:root[data-theme="dark"] .bmw-enquiry-card time,
+:root[data-theme="dark"] .bmw-enquiry-message-empty,
+:root[data-theme="dark"] .bmw-enquiries-empty p { color: #b5c0d0; }
+:root[data-theme="dark"] .bmw-enquiry-contact a,
+:root[data-theme="dark"] .bmw-enquiry-card > a { color: #a5b4fc; }
+@media (max-width: 640px) {
+  .bmw-enquiry-card > header { display: grid; }
+  .bmw-enquiry-contact { display: grid; }
+}
