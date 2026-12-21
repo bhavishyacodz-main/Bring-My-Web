@@ -113,7 +113,7 @@ it("keeps RentAnything inside the Unified Studio after guided setup", () => {
   expect(html).toContain('aria-label="Creative Studio tools"');
   expect(html).toContain("Smart Start");
   expect(html).toContain("Rental business name");
-  expect(html).toContain("Vehicle pickup point");
+  expect(html).toContain("Pickup location");
   expect(html).toContain("Save changes");
   expect(html).toContain("Publish website");
 });
