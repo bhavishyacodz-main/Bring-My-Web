@@ -239,12 +239,12 @@ function Carousel({section,assetUrls}) {
  const preset=["minimal","modern","elegant","editorial","creative","full-width","compact-cards"].includes(p.preset)?p.preset:"modern";
  const reducedMotion=typeof window!=="undefined"&&window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
  const moveTo=(index)=>{const node=rail.current?.children?.[index];if(!node||!rail.current)return;const left=node.getBoundingClientRect().left-rail.current.getBoundingClientRect().left+rail.current.scrollLeft;rail.current.scrollTo({left,behavior:reducedMotion?"auto":"smooth"});setActive(index);};
- const moveBy=(direction)=>{const next=(active+direction+slides.length)%slides.length;moveTo(next);};
+ const moveBy=React.useCallback((direction)=>{const next=(active+direction+slides.length)%slides.length;moveTo(next);},[active,slides.length,moveTo]);
  useEffect(()=>{
   if(!settings.autoplay||paused||reducedMotion||slides.length<2)return;
   timer.current=window.setInterval(()=>moveBy(1),Math.max(3000,Math.min(9000,Number(settings.autoplaySpeed)||5000)));
   return ()=>window.clearInterval(timer.current);
- },[settings.autoplay,settings.autoplaySpeed,paused,reducedMotion,active,slides.length]);
+ },[settings.autoplay,settings.autoplaySpeed,paused,reducedMotion,active,slides.length,moveBy]);
  const visibleDesktop=Math.max(1,Math.min(4,Number(settings.visibleDesktop)||3));
  const visibleTablet=Math.max(1,Math.min(3,Number(settings.visibleTablet)||2));
  const visibleMobile=Math.max(1,Math.min(2,Number(settings.visibleMobile)||1));
