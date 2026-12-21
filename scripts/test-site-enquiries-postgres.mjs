@@ -17,8 +17,8 @@ async function rejected(action, code, message) {
 }
 async function submit(siteId, email = "student@example.invalid", extras = {}) {
   const result = await db.query(
-    "select public.submit_public_site_enquiry($1,$2,$3,$4,$5,$6) as accepted",
-    [siteId, extras.name ?? "Student Name", email, extras.phone ?? "", extras.message ?? "Please contact me.", extras.website ?? ""],
+    "select public.submit_public_site_enquiry($1,$2,$3,$4,$5,$6,$7) as accepted",
+    [siteId, extras.name ?? "Student Name", email, extras.phone ?? "", extras.message ?? "Please contact me.", extras.consent ?? true, extras.website ?? ""],
   );
   return result.rows[0].accepted;
 }
@@ -78,7 +78,7 @@ try {
   const grants = await db.query(`
     SELECT
       pg_catalog.has_table_privilege('anon','public.site_enquiries','SELECT') AS anon_select,
-      pg_catalog.has_function_privilege('anon','public.submit_public_site_enquiry(uuid,text,text,text,text,text)','EXECUTE') AS anon_submit
+      pg_catalog.has_function_privilege('anon','public.submit_public_site_enquiry(uuid,text,text,text,text,boolean,text)','EXECUTE') AS anon_submit
   `);
   ok(grants.rows[0].anon_select === false, "Anonymous users cannot query enquiry records directly.");
   ok(grants.rows[0].anon_submit === true, "Anonymous users can call only the bounded submission function.");
