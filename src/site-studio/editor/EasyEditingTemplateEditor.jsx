@@ -121,7 +121,7 @@ function EasyField({ field, value, id, assetUrls, uploading, uploadDisabled = fa
 }
 
 export default function EasyEditingTemplateEditor({
-  manifest, Renderer, templateName = "Website", initialDocument, initialAssetUrls = {},
+  manifest, Renderer, templateName = "Website", initialDocument, initialAssetUrls = {}, assetUrlUpdates = {},
   onUploadImage, onSave, onPublish, onExit, onDirtyChange, recoveryScope="", recoveryRevision, recoveredDocument, recoveryStatus="none"
 }) {
   const isBio=CREATIVE_PACKAGES.includes(manifest.packageId);
@@ -160,6 +160,7 @@ export default function EasyEditingTemplateEditor({
   useEffect(()=>{let active=true;Promise.resolve().then(()=>{if(!active)return;if(tourStep===1&&bioCustomizing)setTourStep(2);if(tourStep===3&&!bioCustomizing)setTourStep(4);});return()=>{active=false;};},[tourStep,bioCustomizing]);
 
   const [assetUrls, setAssetUrls] = useState(() => ({ ...initialAssetUrls }));
+  useEffect(() => { if (assetUrlUpdates && Object.keys(assetUrlUpdates).length) setAssetUrls((current) => ({ ...current, ...assetUrlUpdates })); }, [assetUrlUpdates]);
   const [showSampleImages, setShowSampleImages] = useState(false);
   const display = useMemo(() => buildSamplePreview(manifest.packageId, document, assetUrls, showSampleImages), [manifest.packageId, document, assetUrls, showSampleImages]);
   const [selection, setSelection] = useState(null);
