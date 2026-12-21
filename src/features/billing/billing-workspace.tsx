@@ -115,7 +115,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     [plans, selectedSite?.templateId, durationDays],
   );
 
-  const loadHistory = useCallback(async () => {
+  const loadHistory = useCallback(async (): Promise<BillingOrder[] | null> => {
     try {
       const [ordersResponse, refundsResponse] = await Promise.all([
         fetch("/api/billing/history", { cache: "no-store" }).catch(() => null),
@@ -127,7 +127,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       ]);
       if (!ordersResponse?.ok || !ordersResult || !Array.isArray(ordersResult.orders)) {
         setHistoryError("Payment history is temporarily unavailable.");
-        return;
+        return null;
       }
       setOrders(ordersResult.orders);
       setHistoryError("");
@@ -140,8 +140,10 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         setRefundsNextOffset(null);
         setRefundMessage("Refund history is temporarily unavailable. Payment history is still available.");
       }
+      return ordersResult.orders;
     } catch {
       setHistoryError("Payment history is temporarily unavailable.");
+      return null;
     } finally {
       setHistoryLoading(false);
     }
@@ -233,7 +235,23 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         handler: () => {
           setCheckoutActive(false);
           setMessage("Payment submitted. We are waiting for secure server verification before activating publishing.");
-          void loadHistory();
+          void (async () => {
+            // Razorpay's client callback can arrive before its signed webhook is
+            // processed. Refresh the server-owned order state briefly rather
+            // than leaving customers with a stale, unconfirmed billing screen.
+            for (let attempt = 0; attempt < 8; attempt += 1) {
+              const latestOrders = await loadHistory();
+              const latestOrder = latestOrders?.find((order) => order.id === result.orderId);
+              if (latestOrder?.status === "paid") {
+                setMessage("Payment verified. Publishing access has been updated.");
+                return;
+              }
+              if (attempt < 7) {
+                await new Promise((resolve) => setTimeout(resolve, 2000));
+              }
+            }
+            setMessage("Payment is still being verified. Your publishing access will update automatically after confirmation; you can safely refresh this page.");
+          })();
         },
         modal: {
           ondismiss: () => {
