@@ -33,7 +33,8 @@ export function LandingPage() {
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const sync = () => {
-      const saved = window.localStorage.getItem("bmw-theme");
+      let saved: string | null = null;
+      try { saved = window.localStorage.getItem("bmw-theme"); } catch { /* Use the system preference for this tab. */ }
       const next = saved === "dark" || saved === "light" ? saved : media.matches ? "dark" : "light";
       startTransition(() => setTheme(next));
       document.documentElement.dataset.theme = next;
@@ -42,7 +43,9 @@ export function LandingPage() {
       if (event.key === "bmw-theme" || event.key === null) sync();
     };
     const onSystemChange = () => {
-      if (!window.localStorage.getItem("bmw-theme")) sync();
+      let saved: string | null = null;
+      try { saved = window.localStorage.getItem("bmw-theme"); } catch { /* System preference remains the fallback. */ }
+      if (!saved) sync();
     };
     const onThemeChange = () => {
       const next = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
@@ -63,7 +66,7 @@ export function LandingPage() {
     const next = theme === "light" ? "dark" : "light";
     setTheme(next);
     document.documentElement.dataset.theme = next;
-    window.localStorage.setItem("bmw-theme", next);
+    try { window.localStorage.setItem("bmw-theme", next); } catch { /* The current tab still changes theme. */ }
     window.dispatchEvent(new Event("bmw-theme-change"));
   }
 
