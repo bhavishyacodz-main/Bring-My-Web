@@ -76,7 +76,7 @@ export async function POST(request:Request){
       p_amount_paise:captured.amount,
       p_currency:captured.currency,
     });
-    if(error||!data)return NextResponse.json({error:"Payment fulfilment is temporarily unavailable."},{status:503});
+    if(error||!Array.isArray(data)||data.length===0)return NextResponse.json({error:"Payment fulfilment is temporarily unavailable."},{status:503});
     return NextResponse.json({received:true},{status:200,headers:{"Cache-Control":"no-store"}});
   }catch{
     return NextResponse.json({error:"Payment fulfilment is temporarily unavailable."},{status:503});
