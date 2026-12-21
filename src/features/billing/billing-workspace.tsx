@@ -301,30 +301,44 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
               <Link className="sites-primary-button" href="/templates">Browse templates</Link>
             </section> : !plans.length ? <p className="billing-notice" role="status">No publishing plans are currently available for this website. Please check again later.</p> : (
               <section className="billing-purchase-card" aria-labelledby="billing-purchase-title">
-                <div><p className="sites-eyebrow">SELECT A WEBSITE</p><h2 id="billing-purchase-title">Choose a publishing plan</h2></div>
-                <label className="billing-field">Website
-                  <select value={siteId} onChange={(event) => setSiteId(event.target.value)}>
-                    {sites.map((site) => <option key={site.id} value={site.id}>{site.name} — {templateNames[site.templateId] ?? "Website"}</option>)}
-                  </select>
-                </label>
-                <label className="billing-field">Duration
-                  <select value={durationDays} onChange={(event) => setDurationDays(Number(event.target.value))}>
-                    {[7, 30, 90, 180, 365].map((days) => <option key={days} value={days}>{days} days</option>)}
-                  </select>
-                </label>
-                {selectedPlan ? <div className="billing-plan-summary">
-                  <div><span>{templateNames[selectedPlan.templateId]}</span><strong>{money(selectedPlan.priceInr)}</strong></div>
-                  <p>{selectedPlan.limits.storageMb} MB website storage</p>
-                  {selectedPlan.limits.productsOrServices !== null ? <p>Up to {selectedPlan.limits.productsOrServices} products/services</p> : null}
-                  {selectedPlan.limits.courses !== null ? <p>Up to {selectedPlan.limits.courses} courses and {selectedPlan.limits.faculty} faculty</p> : null}
-                  {selectedPlan.limits.vehicles !== null ? <p>Up to {selectedPlan.limits.vehicles} vehicles and {selectedPlan.limits.drivers} drivers · {selectedPlan.limits.bookingRequestsPer30Days} booking requests per 30 days</p> : null}
-                  <p>Personalized offers, if available, are applied securely at checkout. {selectedPlan.support === "priority" ? "Priority support." : "Standard support."}</p>
+                <div className="billing-purchase-heading">
+                  <div><p className="sites-eyebrow">PUBLISHING ACCESS</p><h2 id="billing-purchase-title">Choose your website</h2>
+                    <p className="billing-section-copy">Create and edit for free. Choose a publishing duration only when you are ready to go live.</p></div>
+                  <span className="billing-free-editing">Free editing</span>
+                </div>
+                <div className="billing-site-picker" role="group" aria-label="Choose a website">
+                  {sites.map((site) => <button key={site.id} type="button"
+                    className={"billing-site-choice" + (site.id === siteId ? " is-selected" : "")}
+                    aria-pressed={site.id === siteId} onClick={() => { setSiteId(site.id); setMessage(""); }}>
+                    <span className="billing-site-choice__icon" aria-hidden="true">{site.templateId === "tpl_biostudio_v1" ? "B" : site.templateId === "tpl_skillbridge_education_v1" ? "S" : "R"}</span>
+                    <span className="billing-site-choice__body"><strong>{site.name}</strong><small>{templateNames[site.templateId] ?? "Website"}</small></span>
+                    <span className={"billing-site-state " + (site.status === "published" ? "is-live" : "is-draft")}>{site.status === "published" ? "Live" : "Draft"}</span>
+                  </button>)}
+                </div>
+                <div className="billing-duration-heading"><div><p className="sites-eyebrow">PUBLISHING DURATION</p><h3>Choose how long to publish</h3></div><span>One-time payment · No auto-renewal</span></div>
+                <div className="billing-duration-grid" role="group" aria-label="Publishing duration">
+                  {[7, 30, 90, 180, 365].map((days) => {
+                    const plan = plans.find((item) => item.templateId === selectedSite?.templateId && item.durationDays === days);
+                    return <button key={days} type="button" disabled={!plan}
+                      className={"billing-duration-choice" + (durationDays === days ? " is-selected" : "")}
+                      aria-pressed={durationDays === days} onClick={() => { setDurationDays(days); setMessage(""); }}>
+                      <span>{days === 365 ? "1 year" : days + " days"}</span>
+                      <strong>{plan ? money(plan.priceInr) : "Unavailable"}</strong>
+                      {plan ? <small>{money(plan.priceInr / days)} / day</small> : null}
+                    </button>;
+                  })}
+                </div>
+                {selectedPlan ? <div className="billing-order-review">
+                  <div><span>Selected plan</span><strong>{templateNames[selectedPlan.templateId]} · {durationDays} days</strong></div>
+                  <div><span>Plan price</span><strong>{money(selectedPlan.priceInr)}</strong></div>
+                  <div className="billing-order-total"><span>Final payable amount</span><strong>{money(selectedPlan.priceInr)}</strong></div>
+                  <p>Any eligible personal offer is checked by the server when you continue. The confirmed discount and final amount are shown before Razorpay opens.</p>
                 </div> : <p className="billing-notice">This plan is not currently available.</p>}
                 <button className="sites-primary-button billing-checkout-button" type="button"
                   disabled={!selectedPlan || !checkoutReady || loading || checkoutActive} onClick={() => void startCheckout()}>
-                  {loading ? "Preparing secure checkout…" : checkoutActive ? "Checkout is open…" : checkoutReady ? "Continue to secure checkout" : "Loading secure checkout…"}
+                  {loading ? "Preparing secure checkout…" : checkoutActive ? "Checkout is open…" : checkoutReady && selectedPlan ? "Continue · " + money(selectedPlan.priceInr) : "Loading secure checkout…"}
                 </button>
-                <p className="billing-smallprint">Secure checkout uses the Razorpay mode configured for this environment. Publishing activates only after server-side payment verification.</p>
+                <p className="billing-smallprint">Your website and saved content remain yours after publishing access expires. Payment is verified securely before access changes.</p>
                 {message ? <p className="billing-notice" role="status">{message}</p> : null}
               </section>
             )}
