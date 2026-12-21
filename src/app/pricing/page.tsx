@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { listPublicCommercialPlans, type PublicCommercialPlan } from "@/server/billing/list-commercial-plans";
 import { createClient } from "@/lib/supabase/server";
-import { ThemeControl } from "@/features/theme/theme-control";
 
 export const metadata: Metadata = {
   title: "Pricing | BringMyWeb",
@@ -98,5 +97,5 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
       </ul>
       <p>Review the applicable terms and refund policy before purchasing. Verified support contact details will be published here before paid checkout is enabled. Payments are one-time; no automatic renewal is enabled.</p>
     </section>
-  </main><ThemeControl /></>;
+  </main></>;
 }
