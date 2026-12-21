@@ -124,11 +124,6 @@ describe("site media upload cleanup", () => {
 describe("site media deletion ordering", () => {
   function deletionClient(storageError: { message: string; statusCode?: string } | null, rpcError: { code: string; message: string } | null = null) {
     const calls: string[] = [];
-    const selectQuery = {
-      select: vi.fn(() => selectQuery),
-      eq: vi.fn(() => selectQuery),
-      maybeSingle: vi.fn(async () => ({ data: { id: "asset-id", object_path: "site-id/asset-id/image.png" }, error: null })),
-    };
     const supabase = {
       rpc: vi.fn(async (name: string) => {
         calls.push(name);
@@ -154,13 +149,12 @@ describe("site media deletion ordering", () => {
       fixture.supabase, "site-id", "asset-id",
     )).rejects.toThrow("storage-delete-failed");
     expect(fixture.calls).toEqual(["prepare_site_asset_deletion", "storage-remove"]);
-    expect(fixture.calls).toEqual(["site-assets", "storage-remove"]);
   });
 
   it("deletes metadata only after Storage confirms object removal", async () => {
     const fixture = deletionClient(null);
     await expect(deleteSiteAsset(
-      fixture.supabase, "site-id", "owner-id", "asset-id",
+      fixture.supabase, "site-id", "asset-id",
     )).resolves.toBe(true);
     expect(fixture.calls).toEqual(["prepare_site_asset_deletion", "storage-remove", "finalize_site_asset_deletion"]);
   });
@@ -170,14 +164,14 @@ describe("site media deletion ordering", () => {
     await expect(deleteSiteAsset(
       fixture.supabase, "site-id", "owner-id", "asset-id",
     )).rejects.toThrow("asset-in-use");
-    expect(fixture.calls).toEqual(["site-assets", "storage-remove"]);
+    expect(fixture.calls).toEqual(["prepare_site_asset_deletion", "storage-remove"]);
   });
 
   it("keeps metadata and reports a conflict if the guarded metadata RPC detects a reference", async () => {
-    const fixture = deletionClient(null, { code: "22023", message: "media is retained" });
+    const fixture = deletionClient(null, { code: "23514", message: "media is retained" });
     await expect(deleteSiteAsset(
       fixture.supabase, "site-id", "owner-id", "asset-id",
     )).rejects.toThrow("asset-in-use");
-    expect(fixture.calls).toEqual(["site-assets", "storage-remove", "metadata-rpc"]);
+    expect(fixture.calls).toEqual(["prepare_site_asset_deletion", "storage-remove", "finalize_site_asset_deletion"]);
   });
 });
