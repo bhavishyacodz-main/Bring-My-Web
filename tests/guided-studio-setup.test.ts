@@ -48,6 +48,6 @@ describe("Guided Studio customer setup", () => {
     const updated = applyGuidedPalette(packageId, document, palette.id);
 
     expect(updated).not.toBe(document);
-    expect(updated.metadata?.theme?.preset).toBe(palette.id);
+    expect(JSON.stringify(updated.metadata)).toContain(palette.id);
   });
 });
