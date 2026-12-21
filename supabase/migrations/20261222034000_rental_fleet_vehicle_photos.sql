@@ -103,7 +103,7 @@ RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $spec$
 DECLARE
   v_user_id uuid := auth.uid();
   v_owner_id uuid;
@@ -136,7 +136,7 @@ BEGIN
   END IF;
   RETURN true;
 END;
-$;
+$spec$;
 
 REVOKE ALL ON FUNCTION public.set_rental_resource_specs(uuid, uuid, text, smallint, text, text)
   FROM PUBLIC, anon, authenticated, service_role;
