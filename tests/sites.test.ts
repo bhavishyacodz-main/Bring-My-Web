@@ -21,7 +21,6 @@ describe("site summary mapping", () => {
       updatedAt: record.updated_at,
     });
   });
-});
 
   it("marks a site live from its immutable publication pointer", () => {
     const record: SiteRecord = {
@@ -35,3 +34,4 @@ describe("site summary mapping", () => {
     };
     expect(toSiteSummary(record).status).toBe("published");
   });
+});
