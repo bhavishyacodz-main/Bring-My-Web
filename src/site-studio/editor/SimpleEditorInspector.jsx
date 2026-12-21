@@ -19,21 +19,14 @@ export default function SimpleEditorInspector({
   const definitions = manifest.sections || [];
   const [selectedType, setSelectedType] = useState(() => definitions[0]?.type || "");
   const labels = useMemo(() => new Map([...(manifest.showcase?.slides || []).map((slide) => [slide.sectionType, slide.label]), ...(manifest.simpleEditing?.sections || []).map((section) => [section.sectionType, section.label])]), [manifest]);
-  useEffect(() => {
-    if (previewSelection?.sectionType && definitions.some((section) => section.type === previewSelection.sectionType)) {
-      setSelectedType(previewSelection.sectionType);
-      return;
-    }
-    if (!definitions.some((section) => section.type === selectedType)) {
-      setSelectedType(definitions[0]?.type || "");
-    }
-  }, [manifest, selectedType, previewSelection?.sectionType]);
-
-  const definition = definitions.find((section) => section.type === selectedType);
-  const section = document.sections.find((item) => item.type === selectedType);
-  const sectionIndex = document.sections.findIndex((item) => item.type === selectedType);
-  const sectionLabel = labels.get(selectedType) || selectedType.replace(/_/g, " ");
-  const visibleFields = definition ? (definition.editor || []).filter((field) => previewSelection?.sectionType !== selectedType || field.id === previewSelection.fieldId) : [];
+  const effectiveSelectedType = previewSelection?.sectionType && definitions.some((section) => section.type === previewSelection.sectionType)
+    ? previewSelection.sectionType
+    : definitions.some((section) => section.type === selectedType) ? selectedType : definitions[0]?.type || "";
+  const definition = definitions.find((section) => section.type === effectiveSelectedType);
+  const section = document.sections.find((item) => item.type === effectiveSelectedType);
+  const sectionIndex = document.sections.findIndex((item) => item.type === effectiveSelectedType);
+  const sectionLabel = labels.get(effectiveSelectedType) || effectiveSelectedType.replace(/_/g, " ");
+  const visibleFields = definition ? (definition.editor || []).filter((field) => previewSelection?.sectionType !== effectiveSelectedType || field.id === previewSelection.fieldId) : [];
   const selectedField = visibleFields.find((field) => field.id === previewSelection?.fieldId);
 
   return <div className="ss-simple-inspector">
@@ -53,8 +46,8 @@ export default function SimpleEditorInspector({
           return <button
             key={item.type}
             type="button"
-            className={item.type === selectedType ? "is-active" : ""}
-            aria-current={item.type === selectedType ? "step" : undefined}
+            className={item.type === effectiveSelectedType ? "is-active" : ""}
+            aria-current={item.type === effectiveSelectedType ? "step" : undefined}
             onClick={() => { setSelectedType(item.type); onClearPreviewSelection?.(); }}
           >
             <span className="ss-simple-inspector__nav-label">{label}</span>
