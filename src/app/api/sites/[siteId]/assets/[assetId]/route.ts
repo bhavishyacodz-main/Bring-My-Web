@@ -51,7 +51,7 @@ export async function DELETE(request: Request, context: Context) {
   } catch (cause) {
     const reason = cause instanceof Error ? cause.message : "";
     if (reason === "asset-in-use") {
-      return NextResponse.json({ error: "This image is retained by a draft or publication and cannot be deleted." }, { status: 409 });
+      return NextResponse.json({ error: "This image is used by a saved website, publication or fleet vehicle and cannot be deleted." }, { status: 409 });
     }
     if (reason === "site-deletion-pending") {
       return NextResponse.json({ error: "This website has a pending deletion request. Cancel it before deleting media." }, { status: 409 });
