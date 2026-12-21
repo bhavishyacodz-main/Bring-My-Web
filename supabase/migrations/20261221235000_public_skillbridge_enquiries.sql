@@ -26,7 +26,6 @@ CREATE INDEX site_enquiries_site_created_idx
 ALTER TABLE public.site_enquiries ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.site_enquiries FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.site_enquiries TO authenticated;
-GRANT SELECT ON public.site_enquiries TO service_role;
 
 CREATE POLICY site_enquiries_select_own
   ON public.site_enquiries FOR SELECT TO authenticated
