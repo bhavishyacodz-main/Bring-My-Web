@@ -11,6 +11,7 @@ import type { SiteSummary } from "@/features/sites/site-types";
 const sites: SiteSummary[] = [
   { id:"one", name:"Olive Studio", slug:"olive-studio", templateId:"biostudio", status:"draft", updatedAt:"2026-12-15T00:00:00.000Z" },
   { id:"two", name:"Published Portfolio", slug:"published-portfolio", templateId:"skillbridge", status:"published", updatedAt:"2026-12-14T00:00:00.000Z" },
+  { id:"three", name:"North Star Rentals", slug:"north-star-rentals", templateId:"tpl_rentanything_auto_v1", status:"draft", updatedAt:"2026-12-13T00:00:00.000Z" },
 ];
 
 describe("workspace sites dashboard", () => {
@@ -19,6 +20,8 @@ describe("workspace sites dashboard", () => {
     expect(html).toContain("My Sites");
     expect(html).toContain("Olive Studio");
     expect(html).toContain("Published Portfolio");
+    expect(html).toContain("North Star Rentals");
+    expect(html).toContain("workspace-site-art--rentanything");
     expect(html).toContain("Not confirmed live");
     expect(html).toContain("Create website");
     expect(html).toContain("Refresh");
