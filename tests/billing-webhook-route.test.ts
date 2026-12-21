@@ -1,0 +1,113 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { createServiceClientMock, fetchRazorpayOrderMock, testKeyMock, verifySignatureMock } = vi.hoisted(() => ({
+  createServiceClientMock: vi.fn(),
+  fetchRazorpayOrderMock: vi.fn(),
+  testKeyMock: vi.fn(),
+  verifySignatureMock: vi.fn(),
+}));
+
+vi.mock("@/lib/supabase/service", () => ({ createServiceClient: createServiceClientMock }));
+vi.mock("@/server/billing/razorpay", () => ({
+  fetchRazorpayOrder: fetchRazorpayOrderMock,
+  isRazorpayTestKeyId: testKeyMock,
+  verifyRazorpayWebhookSignature: verifySignatureMock,
+}));
+
+import { POST } from "@/app/api/billing/razorpay/webhook/route";
+
+const rawEvent = JSON.stringify({
+  event: "payment.captured",
+  payload: {
+    payment: {
+      entity: {
+        id: "pay_1234567890abcdef",
+        order_id: "order_1234567890abcdef",
+        amount: 19900,
+        currency: "INR",
+        status: "captured",
+      },
+    },
+  },
+});
+
+function request(body = rawEvent) {
+  return new Request("https://example.test/api/billing/razorpay/webhook", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-razorpay-signature": "a".repeat(64) },
+    body,
+  });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubEnv("RAZORPAY_KEY_ID", "rzp_test_example123");
+  vi.stubEnv("RAZORPAY_KEY_SECRET", "test-secret");
+  vi.stubEnv("RAZORPAY_WEBHOOK_SECRET", "webhook-secret");
+  testKeyMock.mockReturnValue(true);
+  verifySignatureMock.mockReturnValue(true);
+  fetchRazorpayOrderMock.mockResolvedValue({
+    id: "order_1234567890abcdef",
+    amount: 19900,
+    currency: "INR",
+    status: "paid",
+  });
+  createServiceClientMock.mockReturnValue({
+    rpc: vi.fn().mockResolvedValue({ data: [{ order_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" }], error: null }),
+  });
+});
+
+afterEach(() => vi.unstubAllEnvs());
+
+describe("Razorpay captured-payment webhook", () => {
+  it("refuses to run when Test Mode webhook credentials are not configured", async () => {
+    vi.stubEnv("RAZORPAY_KEY_ID", "rzp_live_not-allowed");
+    const response = await POST(request());
+    expect(response.status).toBe(503);
+    expect(verifySignatureMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a webhook with an invalid raw-body signature", async () => {
+    verifySignatureMock.mockReturnValue(false);
+    const response = await POST(request());
+    expect(response.status).toBe(401);
+    expect(fetchRazorpayOrderMock).not.toHaveBeenCalled();
+    expect(createServiceClientMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a captured payment whose provider order amount does not match", async () => {
+    fetchRazorpayOrderMock.mockResolvedValue({
+      id: "order_1234567890abcdef",
+      amount: 20000,
+      currency: "INR",
+      status: "paid",
+    });
+    const response = await POST(request());
+    expect(response.status).toBe(409);
+    expect(createServiceClientMock).not.toHaveBeenCalled();
+  });
+
+  it("fulfils only after signature and provider order checks succeed", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: [{ order_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" }], error: null });
+    createServiceClientMock.mockReturnValue({ rpc });
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(fetchRazorpayOrderMock).toHaveBeenCalledWith({
+      credentials: { keyId: "rzp_test_example123", keySecret: "test-secret" },
+      orderId: "order_1234567890abcdef",
+    });
+    expect(rpc).toHaveBeenCalledWith("complete_billing_order", {
+      p_razorpay_order_id: "order_1234567890abcdef",
+      p_razorpay_payment_id: "pay_1234567890abcdef",
+      p_amount_paise: 19900,
+      p_currency: "INR",
+    });
+  });
+
+  it("rejects an oversized webhook before provider or database work", async () => {
+    const response = await POST(request(JSON.stringify({ event: "payment.captured", extra: "x".repeat(130 * 1024) })));
+    expect(response.status).toBe(413);
+    expect(fetchRazorpayOrderMock).not.toHaveBeenCalled();
+    expect(createServiceClientMock).not.toHaveBeenCalled();
+  });
+});
