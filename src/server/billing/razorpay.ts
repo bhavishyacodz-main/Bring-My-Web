@@ -151,3 +151,44 @@ export async function fetchRazorpayRefund(input: {
   }
   return refund as RazorpayRefund;
 }
+
+
+export async function fetchRazorpayOrderPayments(input: {
+  credentials: RazorpayCredentials;
+  orderId: string;
+  fetcher?: typeof fetch;
+}): Promise<Array<{ id: string; order_id: string; amount: number; currency: string; status: string }>> {
+  if (!/^order_[A-Za-z0-9]{8,40}$/.test(input.orderId)) {
+    throw new Error("Invalid Razorpay order reference.");
+  }
+  const fetcher = input.fetcher ?? fetch;
+  const response = await fetcher(
+    "https://api.razorpay.com/v1/orders/" + encodeURIComponent(input.orderId) + "/payments",
+    {
+      method: "GET",
+      headers: { Authorization: basicAuthorization(input.credentials) },
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    },
+  );
+  const payload = await response.json().catch(() => null) as { items?: unknown } | null;
+  if (!response.ok || !payload || !Array.isArray(payload.items)) {
+    throw new Error("Razorpay payment reconciliation failed.");
+  }
+  return payload.items.filter((item): item is Record<string, unknown> =>
+    Boolean(item) && typeof item === "object" && !Array.isArray(item)
+  ).map((item) => {
+    if (typeof item.id !== "string" || typeof item.order_id !== "string" ||
+        !Number.isSafeInteger(item.amount) || typeof item.currency !== "string" ||
+        typeof item.status !== "string") {
+      throw new Error("Razorpay returned an invalid order payment.");
+    }
+    return {
+      id: item.id,
+      order_id: item.order_id,
+      amount: item.amount as number,
+      currency: item.currency,
+      status: item.status,
+    };
+  });
+}
