@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState, useEffect } from "react";
+import { createClient } from "@/lib/supabase/client";
 import {
   Dates,
   Num,
@@ -331,19 +332,63 @@ export default function Fleet({ site, name }: { site: string; name: string }) {
                   <p>
                     {desk.live
                       ? "Published · eligible until " + stamp(desk.until)
-                      : "Publish this website and obtain service approval to accept requests."}
+                      : "Publish this website and enable at least one service before accepting requests."}
                   </p>
+                  <form
+                    onSubmit={(event) => {
+                      const values = fields(event);
+                      void run(async () => {
+                        const { error } = await createClient().rpc("rental_configure_access", {
+                          p_site_id: site,
+                          p_self_drive: values.selfDrive === "yes",
+                          p_chauffeur: values.chauffeur === "yes",
+                          p_payee: values.payee,
+                        });
+                        if (error) throw new Error("Rental settings could not be saved. Check the UPI ID and try again.");
+                        setDesk(await command<Desk>(site, "desk"));
+                        setMessage("Service settings saved");
+                      });
+                    }}
+                  >
+                    <h4>Services offered</h4>
+                    <label className="ra-check">
+                      <input type="checkbox" name="selfDrive" value="yes" defaultChecked={desk.self} />
+                      Self-drive rentals
+                    </label>
+                    <label className="ra-check">
+                      <input type="checkbox" name="chauffeur" value="yes" defaultChecked={desk.driver} />
+                      Rentals with driver
+                    </label>
+                    <label>
+                      UPI ID (optional)
+                      <input
+                        name="payee"
+                        type="text"
+                        autoComplete="off"
+                        maxLength={165}
+                        pattern="[A-Za-z0-9._-]{2,100}@[A-Za-z0-9.-]{2,64}"
+                        defaultValue={desk.merchant ?? ""}
+                        placeholder="name@bank"
+                      />
+                    </label>
+                    <p>Customers see your UPI ID only after an offer is accepted. Verify the recipient and amount before confirming any transfer.</p>
+                    <button className="ra-action">Save service settings</button>
+                  </form>
                   <p>
-                    Self-drive · {desk.self ? "Approved" : "Off"} / Chauffeur ·{" "}
-                    {desk.driver ? "Approved" : "Off"}
+                    Self-drive · {desk.self ? "Enabled" : "Off"} / Chauffeur ·{" "}
+                    {desk.driver ? "Enabled" : "Off"}
                   </p>
-                  <p>Merchant · {desk.merchant ?? "Unconfigured"} · No automatic payments or refunds</p>
-                  <button className="ra-action" onClick={() => act("intake", { enabled: !desk.accepting })}>
+                  <p>Merchant · {desk.merchant ?? "Unconfigured"} · Payments and refunds are manually verified.</p>
+                  <button
+                    className="ra-action"
+                    disabled={!desk.accepting && (!desk.live || (!desk.self && !desk.driver))}
+                    onClick={() => act("intake", { enabled: !desk.accepting })}
+                  >
                     {desk.accepting ? "Pause requests" : "Allow requests when eligible"}
                   </button>
                   {desk.live && <Link href={"/s/" + site}>View rental website →</Link>}
                 </section>
-              )}
+              )}}
             </>
           )}
         </fieldset>
