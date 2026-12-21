@@ -13,7 +13,7 @@ export function ForgotPasswordForm() {
     <section className="auth-panel" aria-labelledby="reset-title">
       <p className="eyebrow">BringMyWeb account</p>
       <h1 id="reset-title">Reset your password</h1>
-      <p className="auth-intro">Enter the email address for your account. If an account exists, we'll send a secure reset link.</p>
+      <p className="auth-intro">Enter the email address for your account. If an account exists, we&apos;ll send a secure reset link.</p>
 
       <form action={formAction} className="auth-form">
         <label htmlFor="email">Email address</label>
