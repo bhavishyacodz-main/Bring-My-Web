@@ -354,3 +354,5 @@ body:has(.guided-studio){margin:0}
  .easy-editing[data-flow-edition="true"] .bio-crop-sheet .bio-crop-actions>.bio-primary{grid-column:auto}
  .easy-editing[data-flow-edition="true"] .bio-crop-sheet{scroll-padding-bottom:76px}
 }
+
+.easy-editing[data-flow-edition="true"] .easy-editing__bar .easy-editing__actions>.guided-reopen{color:#3730A3;background:#EEF2FF;border-color:#C7D2FE;font-weight:750}
