@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Panorama, Vehicle } from "../templates/packages/rent-anything-auto/v1/Vehicle";
 import type { SiteDocument } from "../templates/template-types";
-import { Dates, Check, fields, useTask, command, money, TripCard, type Car, type Trip } from "./operations";
+import { Dates, Check, fields, useTask, command, money, TripCard, getRentalResourcePhotos, type Car, type Trip } from "./operations";
 
 function capability() {
   return Array.from(crypto.getRandomValues(new Uint8Array(32)), (n) =>
@@ -201,7 +201,17 @@ export default function Storefront({ site, document }: { site: string; document:
                           setCars(null);
                           setSearch(d);
                           choose("");
-                          setCars(await command<Car[]>(site, "search", d, capability()));
+                          const results = await command<Car[]>(site, "search", d, capability());
+                          try {
+                            const photos = await getRentalResourcePhotos(site);
+                            const byResource = new Map(photos.map((photo) => [photo.resource_id, photo]));
+                            setCars(results.map((car) => {
+                              const photo = byResource.get(car.id);
+                              return photo ? { ...car, photo_asset_id: photo.asset_id, photo_alt: photo.alt_text } : car;
+                            }));
+                          } catch {
+                            setCars(results);
+                          }
                         });
                       }}
                     >
@@ -239,7 +249,9 @@ export default function Storefront({ site, document }: { site: string; document:
                         <section key={car.id} className="ra-card">
                           <div className="ra-picture">
                             <span className="ra-tag">{search.service}</span>
-                            <Vehicle compact={i % 2 === 1} />
+                            {car.photo_asset_id
+                              ? <img className="ra-real-photo" src={"/api/public/sites/" + encodeURIComponent(site) + "/assets/" + encodeURIComponent(car.photo_asset_id)} alt={car.photo_alt || car.label + " rental vehicle"} loading="lazy" />
+                              : <div className="ra-photo-placeholder" role="img" aria-label={car.label + " photo not provided"}><span>Vehicle photo not provided</span></div>}
                           </div>
                           <div className="ra-info">
                             <h3>{car.label}</h3>
