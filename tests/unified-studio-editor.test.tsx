@@ -24,7 +24,6 @@ describe("original Unified Studio editor", () => {
           onPublish={async () => undefined}
           onExit={() => undefined}
           onDirtyChange={() => undefined}
-          onLoadBioEnquiries={async () => []}
           recoveredDocument={undefined}
           recoveryScope="unified-studio-regression"
           recoveryRevision={1}
