@@ -233,7 +233,7 @@ CREATE TRIGGER site_assets_reject_insert_during_deletion
   FOR EACH ROW EXECUTE FUNCTION public.reject_site_asset_insert_during_deletion();
 
 -- No new private media metadata or object reads/writes once deletion is pending.
-DROP POLICY site_assets_insert_own ON public.site_assets;
+DROP POLICY IF EXISTS site_assets_insert_own ON public.site_assets;
 CREATE POLICY site_assets_insert_own ON public.site_assets FOR INSERT TO authenticated
   WITH CHECK (
     owner_id = (SELECT auth.uid())
@@ -247,7 +247,7 @@ CREATE POLICY site_assets_insert_own ON public.site_assets FOR INSERT TO authent
     )
   );
 
-DROP POLICY site_media_select_own ON storage.objects;
+DROP POLICY IF EXISTS site_media_select_own ON storage.objects;
 CREATE POLICY site_media_select_own ON storage.objects FOR SELECT TO authenticated USING (
   bucket_id = 'site-media' AND EXISTS (
     SELECT 1 FROM public.site_assets a
@@ -261,7 +261,7 @@ CREATE POLICY site_media_select_own ON storage.objects FOR SELECT TO authenticat
   )
 );
 
-DROP POLICY site_media_insert_own ON storage.objects;
+DROP POLICY IF EXISTS site_media_insert_own ON storage.objects;
 CREATE POLICY site_media_insert_own ON storage.objects FOR INSERT TO authenticated WITH CHECK (
   bucket_id = 'site-media' AND EXISTS (
     SELECT 1 FROM public.site_assets a
@@ -275,7 +275,7 @@ CREATE POLICY site_media_insert_own ON storage.objects FOR INSERT TO authenticat
   )
 );
 
-DROP POLICY site_media_delete_own ON storage.objects;
+DROP POLICY IF EXISTS site_media_delete_own ON storage.objects;
 CREATE POLICY site_media_delete_own ON storage.objects FOR DELETE TO authenticated USING (
   bucket_id = 'site-media'
   AND public.can_delete_site_media_object(bucket_id, name)
