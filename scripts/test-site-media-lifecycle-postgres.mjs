@@ -8,6 +8,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const mediaMigration = readFileSync(resolve(root, "supabase/migrations/20261220200000_site_scoped_private_media.sql"), "utf8");
 const publicationMigration = readFileSync(resolve(root, "supabase/migrations/20261221210000_immutable_site_publications.sql"), "utf8");
 const deletionMigration = readFileSync(resolve(root, "supabase/migrations/20261221220000_site_deletion_requests.sql"), "utf8");
+const entitlementMigration = readFileSync(resolve(root, "supabase/migrations/20261221235930_site_publish_entitlements.sql"), "utf8");
 let PGlite;
 try {
   ({ PGlite } = await import("@electric-sql/pglite"));
@@ -80,6 +81,7 @@ try {
   await db.exec(mediaMigration);
   await db.exec(publicationMigration);
   await db.exec(deletionMigration);
+  await db.exec(entitlementMigration);
 
   await db.query("INSERT INTO auth.users (id) VALUES ($1::uuid),($2::uuid),($3::uuid)", [ownerA, ownerB, ownerC]);
   await db.query("INSERT INTO public.profiles (id,display_name) VALUES ($1::uuid,$2)", [ownerC,"Disposable account"]);
@@ -110,12 +112,48 @@ try {
   const first = await asUser(ownerA,
     "SELECT * FROM public.publish_site_snapshot($1::uuid,7,NULL)",[siteA]);
   assert(Number(first.rows[0].publication_version) === 1, "publish should create first immutable version");
+  const complimentary = await db.query(
+    "SELECT source, starts_at, expires_at FROM public.site_publish_entitlements WHERE site_id=$1::uuid",[siteA]);
+  assert(complimentary.rows.length === 1 && complimentary.rows[0].source === "complimentary",
+    "first publication should grant exactly one complimentary entitlement");
+  const firstExpiry = new Date(complimentary.rows[0].expires_at).getTime();
+  const firstStart = new Date(complimentary.rows[0].starts_at).getTime();
+  assert(firstExpiry - firstStart === 24 * 60 * 60 * 1000,
+    "complimentary publishing access must last exactly 24 hours");
 
   // A published asset remains protected even after the current draft stops using it.
   const saved = await asUser(ownerA,
     "SELECT * FROM public.save_site_draft($1::uuid,7,$2::jsonb,1)",
     [siteA,JSON.stringify({site:{title:"A without hero"}})]);
   assert(Number(saved.rows[0].revision) === 8, "draft without the old media should save");
+  const second = await asUser(ownerA,
+    "SELECT * FROM public.publish_site_snapshot($1::uuid,8,1)",[siteA]);
+  assert(Number(second.rows[0].publication_version) === 2, "republishing during an active pass should work");
+  const afterRepublish = await db.query(
+    "SELECT expires_at FROM public.site_publish_entitlements WHERE site_id=$1::uuid AND source='complimentary'",[siteA]);
+  assert(new Date(afterRepublish.rows[0].expires_at).getTime() === firstExpiry,
+    "republishing must not extend the complimentary period");
+
+  await db.query("UPDATE public.site_publish_entitlements SET expires_at=pg_catalog.now()-interval '1 second' WHERE site_id=$1::uuid",[siteA]);
+  const expiredPublic = await asRole("anon", null,
+    "SELECT * FROM public.get_public_site_snapshot($1::uuid)",[siteA]);
+  assert(expiredPublic.rows.length === 0, "expired entitlement must stop public website access");
+  await rejected("publishing after entitlement expiry", () =>
+    asUser(ownerA,"SELECT * FROM public.publish_site_snapshot($1::uuid,8,2)",[siteA]),"PUBLISH_ENTITLEMENT_REQUIRED");
+  await rejected("authenticated customer cannot grant paid access", () =>
+    asUser(ownerA,"SELECT * FROM public.grant_site_publish_entitlement($1::uuid,$2::uuid,'forged',86400)",[siteA,ownerA]));
+  const paid = await asRole("service_role", null,
+    "SELECT * FROM public.grant_site_publish_entitlement($1::uuid,$2::uuid,$3,86400)",[siteA,ownerA,"payment-ref-001"]);
+  const paidAgain = await asRole("service_role", null,
+    "SELECT * FROM public.grant_site_publish_entitlement($1::uuid,$2::uuid,$3,86400)",[siteA,ownerA,"payment-ref-001"]);
+  assert(paid.rows[0].entitlement_id === paidAgain.rows[0].entitlement_id,
+    "payment reference retries must be idempotent");
+  const renewed = await asUser(ownerA,
+    "SELECT * FROM public.publish_site_snapshot($1::uuid,8,2)",[siteA]);
+  assert(Number(renewed.rows[0].publication_version) === 3, "verified paid entitlement should restore publishing");
+  const restoredPublic = await asRole("anon", null,
+    "SELECT * FROM public.get_public_site_snapshot($1::uuid)",[siteA]);
+  assert(restoredPublic.rows.length === 1, "active renewed entitlement should restore public access");
   const blockedHistoricalDelete = await asUser(ownerA,
     "DELETE FROM storage.objects WHERE bucket_id='site-media' AND name=$1 RETURNING name",
     [pathFor(siteA,assetA)]);
