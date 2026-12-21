@@ -4,7 +4,7 @@ import EasyEditingTemplateEditor from "@/site-studio/editor/EasyEditingTemplateE
 import { getTemplatePackage } from "@/features/templates/template-registry";
 
 describe("original Unified Studio editor", () => {
-  it.each(["bio-studio", "skillbridge-education"])(
+  it.each(["bio-studio", "skillbridge-education", "rent-anything-auto"])(
     "renders the unified Studio workspace for %s when reopening an existing draft",
     (templateId) => {
       const template = getTemplatePackage(templateId)!;
