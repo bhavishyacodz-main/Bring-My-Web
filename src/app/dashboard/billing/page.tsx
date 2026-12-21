@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/server/auth/require-user";
+import { createClient } from "@/lib/supabase/server";
 import { listSitesForUser } from "@/server/sites/list-sites";
 import { listPublicCommercialPlans } from "@/server/billing/list-commercial-plans";
 import { BillingWorkspace } from "@/features/billing/billing-workspace";
@@ -25,8 +26,19 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   ]);
   const initialDurationDays = [7, 30, 90, 180, 365].includes(requestedDuration) ? requestedDuration : 30;
   const validSite = sites.find((item) => item.id === requestedSiteId);
+  const entitlementSite = validSite ?? sites[0];
+  let complimentaryPublishing = false;
+  if (entitlementSite) {
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("get_my_site_publication_entitlement", {
+      p_site_id: entitlementSite.id,
+    });
+    const entitlement = Array.isArray(data) ? data[0] as { entitled?: unknown; expires_at?: unknown } | undefined : undefined;
+    complimentaryPublishing = !error && entitlement?.entitled === true && entitlement.expires_at === null;
+  }
   return <BillingWorkspace
     sites={sites}
+    complimentaryPublishing={complimentaryPublishing}
     plans={plansResult.plans}
     plansError={plansResult.error}
     initialSiteId={validSite?.id ?? sites[0]?.id}

@@ -93,7 +93,7 @@ const date = (value: string | null) => {
   return Number.isNaN(parsed.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(parsed) + " UTC";
 };
 
-export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId, initialDurationDays = 30, siteSelectionNotice = "" }: { sites: SiteSummary[]; plans: Plan[]; plansError?: string; initialSiteId?: string; initialDurationDays?: number; siteSelectionNotice?: string }) {
+export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId, initialDurationDays = 30, siteSelectionNotice = "", complimentaryPublishing = false }: { sites: SiteSummary[]; plans: Plan[]; plansError?: string; initialSiteId?: string; initialDurationDays?: number; siteSelectionNotice?: string; complimentaryPublishing?: boolean }) {
   const [siteId, setSiteId] = useState(initialSiteId ?? sites[0]?.id ?? "");
   const [availablePlans, setAvailablePlans] = useState(plans);
   const [planLoadError, setPlanLoadError] = useState(plansError);
@@ -360,13 +360,27 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
             </div>
 
             {siteSelectionNotice ? <p className="billing-notice" role="status">{siteSelectionNotice}</p> : null}
+            {complimentaryPublishing && selectedSite ? <section className="billing-purchase-card" aria-labelledby="billing-complimentary-title">
+              <div className="billing-purchase-heading">
+                <div><p className="sites-eyebrow">ACCOUNT COMPLIMENTARY ACCESS</p><h2 id="billing-complimentary-title">100% OFF — Publishing is completely free.</h2>
+                  <p className="billing-section-copy">Your account has permanent complimentary publishing access. Publishing fee: ₹0 · No payment required. This applies to your websites only; regular plan prices for other accounts are unchanged.</p></div>
+                <span className="billing-free-editing">100% OFF</span>
+              </div>
+              <div className="billing-order-review">
+                <div><span>Selected website</span><strong>{selectedSite.name}</strong></div>
+                <div><span>Publishing fee</span><strong>₹0</strong></div>
+                <div className="billing-order-total"><span>Amount due</span><strong>₹0</strong></div>
+              </div>
+              <Link className="sites-primary-button billing-checkout-button" href={"/dashboard/sites/" + encodeURIComponent(selectedSite.id) + "/edit"}>Open editor · Publish for ₹0</Link>
+              <p className="billing-smallprint">Save your latest changes in the editor, then choose Publish. Complimentary access does not automatically publish the website or create its public link.</p>
+            </section> : null}
             {planLoadError ? <section className="billing-notice" role="alert">
               <p>{planLoadError}</p>
               <button className="sites-secondary-button" type="button" disabled={plansLoading} onClick={() => void retryPlans()}>{plansLoading ? "Retrying…" : "Retry loading plans"}</button>
             </section> : !sites.length ? <section className="sites-empty-filter">
               <h2>Create a website first</h2><p>Choose one of the launch templates, then return here to purchase its publishing plan.</p>
               <Link className="sites-primary-button" href="/templates">Browse templates</Link>
-            </section> : !availablePlans.length ? <p className="billing-notice" role="status">No publishing plans are currently available for this website. Please check again later.</p> : (
+            </section> : complimentaryPublishing ? null : !availablePlans.length ? <p className="billing-notice" role="status">No publishing plans are currently available for this website. Please check again later.</p> : (
               <section className="billing-purchase-card" aria-labelledby="billing-purchase-title">
                 <div className="billing-purchase-heading">
                   <div><p className="sites-eyebrow">PUBLISHING ACCESS</p><h2 id="billing-purchase-title">Choose your website</h2>
