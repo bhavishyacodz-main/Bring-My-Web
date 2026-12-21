@@ -17,7 +17,9 @@ describe("RentAnything public service availability", () => {
     expect(migration).toContain("'chauffeur',a.chauffeur");
     expect(migration).toContain("'accepting',a.accepting");
     expect(migration).toContain("'live',live");
-    const optionsBranch = migration.match(/if op='options' and not staff then([\\s\\S]*?)end if;/)?.[1] ?? "";
+    const optionsStart = migration.indexOf("if op='options' and not staff then");
+    const optionsEnd = migration.indexOf("end if;", optionsStart);
+    const optionsBranch = migration.slice(optionsStart, optionsEnd);
     expect(optionsBranch).not.toContain("jsonb_agg");
   });
 
