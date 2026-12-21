@@ -33,6 +33,12 @@ jobs:
       - name: Install exact locked dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Test the Next.js WASM code-frame compatibility patch
+        run: npm run test:next-wasm-code-frame-patch
+
+      - name: Exercise the actual Next.js WASM code-frame binding
+        run: npm run test:next-wasm-code-frame
+
       - name: Run PostgreSQL migration contract suites
         run: npm run test:postgres
 
