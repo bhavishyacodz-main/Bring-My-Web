@@ -10,6 +10,8 @@ This runbook separates repository implementation from external acceptance. Compl
 - [ ] Run `npm run check:all` once after implementation is frozen.
 - [ ] Review the resulting test, typecheck, lint, PostgreSQL and production-build output. Record failures without weakening tests or suppressing errors.
 - [ ] Confirm the customer catalogue shows BioStudio, My SkillBridge and RentAnything.
+- [ ] Publish customer-readable Terms of Service, Privacy Policy, Refund/Cancellation Policy and support contact details; have the responsible business owner review the factual and legal terms before accepting payment.
+- [ ] Ensure signup, checkout and the public footer link to the applicable policies before a customer pays.
 - [ ] Confirm the owner console is inaccessible to non-owner accounts.
 - [ ] Confirm no secret, service-role key, Razorpay secret or customer data is present in the repository diff.
 
