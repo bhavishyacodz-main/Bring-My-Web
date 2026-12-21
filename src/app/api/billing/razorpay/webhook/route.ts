@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/service";
-import { fetchRazorpayOrder, isRazorpayTestKeyId, verifyRazorpayWebhookSignature } from "@/server/billing/razorpay";
+import { fetchRazorpayOrder, isRazorpayKeyId, verifyRazorpayWebhookSignature } from "@/server/billing/razorpay";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -21,11 +21,16 @@ async function readBoundedBody(request:Request):Promise<string|null>{
 }
 
 export async function POST(request:Request){
+  const configuredMode=process.env.RAZORPAY_MODE??"test";
+  if(configuredMode!=="test"&&configuredMode!=="live"){
+    return NextResponse.json({error:"Payment webhook mode is invalid."},{status:503});
+  }
+  const mode=configuredMode;
   const keyId=process.env.RAZORPAY_KEY_ID;
   const keySecret=process.env.RAZORPAY_KEY_SECRET;
   const webhookSecret=process.env.RAZORPAY_WEBHOOK_SECRET;
-  if(!isRazorpayTestKeyId(keyId)||!keySecret||!webhookSecret){
-    return NextResponse.json({error:"Payment webhook is not configured."},{status:503});
+  if(!isRazorpayKeyId(keyId,mode)||!keySecret||!webhookSecret){
+    return NextResponse.json({error:"Payment webhook credentials do not match the configured mode."},{status:503});
   }
   const length=request.headers.get("content-length");
   if(length&&(!/^\d+$/.test(length)||Number(length)>128*1024)){
@@ -58,7 +63,7 @@ export async function POST(request:Request){
 
   try{
     const providerOrder=await fetchRazorpayOrder({
-      credentials:{keyId,keySecret},orderId:captured.order_id,
+      credentials:{keyId,keySecret,mode},orderId:captured.order_id,
     });
     if(providerOrder.status!=="paid"||providerOrder.amount!==captured.amount||providerOrder.currency!=="INR"){
       return NextResponse.json({error:"Captured payment does not match the Razorpay order."},{status:409});
