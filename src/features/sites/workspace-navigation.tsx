@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SignOutButton } from "@/features/auth/sign-out-button";
 
-export function WorkspaceNavigation({ active }: { active: "sites" | "templates" }) {
+export function WorkspaceNavigation({ active }: { active: "sites" | "templates" | "enquiries" }) {
   return (
     <aside className="workspace-rail" aria-label="Workspace navigation">
       <Link className="brand-lockup" href="/dashboard">
@@ -14,6 +14,9 @@ export function WorkspaceNavigation({ active }: { active: "sites" | "templates" 
         </Link>
         <Link className={active === "templates" ? "rail-link rail-link-active" : "rail-link"} href="/templates" aria-current={active === "templates" ? "page" : undefined}>
           <span aria-hidden="true">＋</span> Template Gallery
+        </Link>
+        <Link className={active === "enquiries" ? "rail-link rail-link-active" : "rail-link"} href="/dashboard/enquiries" aria-current={active === "enquiries" ? "page" : undefined}>
+          <span aria-hidden="true">✉</span> Enquiries
         </Link>
       </nav>
       <div className="rail-bottom"><span className="rail-avatar">B</span><span className="rail-account">Your workspace</span><SignOutButton /></div>
