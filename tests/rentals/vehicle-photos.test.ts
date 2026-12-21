@@ -5,6 +5,10 @@ const migration = readFileSync(
   new URL("../../supabase/migrations/20261222034000_rental_fleet_vehicle_photos.sql", import.meta.url),
   "utf8",
 );
+const publicationGateMigration = readFileSync(
+  new URL("../../supabase/migrations/20261222035000_require_active_entitlement_for_rental_photo_reads.sql", import.meta.url),
+  "utf8",
+);
 const fleet = readFileSync(new URL("../../src/features/rentals/fleet.tsx", import.meta.url), "utf8");
 const storefront = readFileSync(new URL("../../src/features/rentals/storefront.tsx", import.meta.url), "utf8");
 const operations = readFileSync(new URL("../../src/features/rentals/operations.tsx", import.meta.url), "utf8");
@@ -48,6 +52,12 @@ describe("RentAnything fleet vehicle photos", () => {
     expect(fleet).toContain('name="fuelType"');
     expect(storefront).toContain("car.fuel_type");
   });
+  it("keeps rental vehicle photos private after entitlement expiry or pending deletion", () => {
+    expect(publicationGateMigration).toContain("public.is_site_publication_entitled(s.id)");
+    expect(publicationGateMigration).toContain("NOT public.is_site_deletion_pending(s.id)");
+    expect(publicationGateMigration).toContain("r.photo_asset_id = p_asset_id");
+  });
+
   it("prevents deleting media still used by a fleet vehicle", () => {
     expect(migration).toContain("CREATE TRIGGER site_assets_retain_rental_vehicle_photos");
     expect(migration).toContain("r.photo_asset_id = OLD.id");
