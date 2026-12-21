@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import EasyEditingTemplateEditor from "@/site-studio/editor/EasyEditingTemplateEditor.jsx";
 import { getTemplatePackage } from "@/features/templates/template-registry";
@@ -8,6 +9,15 @@ import { validateSiteDocument } from "@/site-studio/schema/validate-site-documen
 import { createUniversalSimpleEditingManifest } from "@/site-studio/editor/simple-editor-manifest-adapter.js";
 
 describe("original Unified Studio editor", () => {
+  it("keeps RentAnything Design focused on palette and Settings focused on rental operations", () => {
+    const source = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
+    expect(source).toContain('panelMode==="design"&&rentalGuidedEnabled');
+    expect(source).toContain('guidedPalettes(manifest.packageId).map');
+    expect(source).toContain('rentalGuidedEnabled? /fleet|guide/i');
+    expect(source).toContain('Colour palette');
+    expect(source).toContain('Pickup &amp; booking');
+  });
+
   it.each(["bio-studio", "skillbridge-education", "rent-anything-auto"])(
     "passes the complete publication manifest contract for %s",
     (templateId) => {
