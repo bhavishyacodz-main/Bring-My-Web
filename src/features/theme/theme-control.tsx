@@ -12,19 +12,10 @@ export function ThemeControl() {
     const syncTheme = () => {
       setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
     };
-    const syncStoredTheme = (event: StorageEvent) => {
-      if (event.key !== "bmw-theme" && event.key !== null) return;
-      const next = event.newValue === "dark" ? "dark" : "light";
-      document.documentElement.dataset.theme = next;
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#0b1020" : "#f8fafc");
-      setTheme(next);
-    };
     syncTheme();
     window.addEventListener("bmw-theme-change", syncTheme);
-    window.addEventListener("storage", syncStoredTheme);
     return () => {
       window.removeEventListener("bmw-theme-change", syncTheme);
-      window.removeEventListener("storage", syncStoredTheme);
     };
   }, [pathname]);
 
@@ -43,7 +34,7 @@ export function ThemeControl() {
       className="bmw-global-theme-toggle"
       type="button"
       onClick={toggleTheme}
-      aria-label="Dark theme"
+      aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
       aria-pressed={theme === "dark"}
     >
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
