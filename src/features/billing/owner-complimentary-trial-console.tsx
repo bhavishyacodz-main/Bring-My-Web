@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 
 export function OwnerComplimentaryTrialConsole() {
   const [ownerId, setOwnerId] = useState("");
@@ -8,7 +8,7 @@ export function OwnerComplimentaryTrialConsole() {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  async function grant(event: React.FormEvent<HTMLFormElement>) {
+  async function grant(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (busy) return;
     setBusy(true); setMessage("");
     try {
