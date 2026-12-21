@@ -17,6 +17,7 @@ try {
 const db = await PGlite.create({ dataDir: "memory://" });
 const ownerA = "10000000-0000-4000-8000-000000000001";
 const ownerB = "20000000-0000-4000-8000-000000000002";
+const ownerC = "30000000-0000-4000-8000-000000000003";
 const siteA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const siteB = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const assetA = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
@@ -49,6 +50,7 @@ try {
     "CREATE SCHEMA auth; " +
     "CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT NULLIF(pg_catalog.current_setting('request.jwt.claim.sub', true), '')::uuid $$; " +
     "CREATE TABLE auth.users (id uuid PRIMARY KEY); " +
+    "CREATE TABLE public.profiles (id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE, display_name text); " +
     "CREATE TABLE public.sites (" +
       "id uuid PRIMARY KEY, user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE, " +
       "name text NOT NULL, slug text NOT NULL, status text NOT NULL DEFAULT 'draft', " +
@@ -72,7 +74,8 @@ try {
   await db.exec(mediaMigration);
   await db.exec(publicationMigration);
 
-  await db.query("INSERT INTO auth.users (id) VALUES ($1::uuid),($2::uuid)", [ownerA, ownerB]);
+  await db.query("INSERT INTO auth.users (id) VALUES ($1::uuid),($2::uuid),($3::uuid)", [ownerA, ownerB, ownerC]);
+  await db.query("INSERT INTO public.profiles (id,display_name) VALUES ($1::uuid,$2)", [ownerC,"Disposable account"]);
   await db.query(
     "INSERT INTO public.sites (id,user_id,name,slug,template_id,template_version,content_schema_version,revision,draft_content) " +
     "VALUES ($1::uuid,$2::uuid,'Owner A','owner-a','tpl_biostudio_v1','1.0.0',1,7,$3::jsonb), " +
@@ -158,6 +161,11 @@ try {
     db.query("DELETE FROM public.sites WHERE id=$1::uuid",[siteB]));
   await rejected("account deletion cannot orphan an unpublished asset", () =>
     db.query("DELETE FROM auth.users WHERE id=$1::uuid",[ownerB]));
+
+  // Empty accounts may cascade their minimal profile; accounts with retained site data remain blocked.
+  await db.query("DELETE FROM auth.users WHERE id=$1::uuid",[ownerC]);
+  const deletedProfile = await db.query("SELECT id FROM public.profiles WHERE id=$1::uuid",[ownerC]);
+  assert(deletedProfile.rows.length === 0, "empty account deletion should cascade its minimal profile");
 
   // Even a privileged stale draft cannot publish a reference after its object is gone.
   await db.query("UPDATE public.sites SET draft_content=$2::jsonb WHERE id=$1::uuid",
