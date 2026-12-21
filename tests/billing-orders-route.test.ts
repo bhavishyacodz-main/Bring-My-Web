@@ -283,6 +283,23 @@ describe("customer billing order API", () => {
     expect(createRazorpayOrderMock).not.toHaveBeenCalled();
   });
 
+  it("does not release an expired provider order when its payment-attempt history is incomplete", async () => {
+    createClientMock.mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
+      rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
+    });
+    const serviceRpc = vi.fn();
+    createServiceClientMock.mockReturnValue({ rpc: serviceRpc });
+    fetchOrderMock.mockResolvedValue({ id: "order_1234567890abcdef", amount: 19900, currency: "INR", status: "expired", attempts: 1 });
+    fetchPaymentsMock.mockResolvedValue([]);
+
+    const response = await POST(request({ siteId, durationDays: 30, requestKey }));
+
+    expect(response.status).toBe(409);
+    expect(serviceRpc).not.toHaveBeenCalled();
+    expect(createRazorpayOrderMock).not.toHaveBeenCalled();
+  });
+
   it("fulfils a provider-confirmed captured payment after local checkout expiry", async () => {
     createClientMock.mockResolvedValue({
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
