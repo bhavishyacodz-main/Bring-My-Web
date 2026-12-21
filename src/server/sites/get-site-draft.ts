@@ -5,7 +5,10 @@ import { getTemplatePackage } from "@/features/templates/template-registry";
 import { validateTemplateDocument } from "@/features/templates/validate-template-document";
 import type { SiteDocument } from "@/features/templates/template-types";
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 export async function getSiteDraftForUser(userId: string, siteId: string) {
+  if (!UUID_PATTERN.test(siteId)) return null;
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("sites")
