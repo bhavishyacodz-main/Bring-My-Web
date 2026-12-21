@@ -583,7 +583,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
                       if (/assetId$/i.test(fieldKey)) {
                         return <MediaPicker key={fieldKey} siteId={siteId} label={labelFor(title) + " image"} assetId={String(value)} previewUrl={assetUrls[String(value)]} altText={String(record.altText ?? "")}
                           onChange={(assetId, altText, signedUrl) => {
-                            if (assetId && signedUrl) setAssetState((current) => ({ siteId: siteId ?? "", urls: { ...(current?.siteId === siteId ? current.urls : {}), [assetId]: signedUrl } }));
+                            if (assetId && signedUrl) setAssetState((current) => ({ siteId: siteId ?? "", urls: { ...(current && current.siteId === siteId ? current.urls : {}), [assetId]: signedUrl } }));
                             const sectionIndex = document.sections.findIndex((section) => section.id === selectedSection.id);
                             const base = "sections." + sectionIndex + ".props." + collectionKey + ".@" + itemId + ".";
                             const next = writePath(writePath(document, base + fieldKey, assetId), base + "altText", altText);
