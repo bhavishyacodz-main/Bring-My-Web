@@ -1,7 +1,7 @@
 {
   "site": {
-    "title": "Narmada Drive",
-    "description": "Car rentals in Jabalpur"
+    "title": "Your Rental Business",
+    "description": "Explore vehicle rental options and send a booking enquiry."
   },
   "sections": [
     {
@@ -9,8 +9,8 @@
       "type": "identity",
       "enabled": true,
       "props": {
-        "businessName": "Narmada Drive",
-        "city": "Jabalpur",
+        "businessName": "Your Rental Business",
+        "city": "Your city",
         "palette": "River"
       }
     },
@@ -19,8 +19,8 @@
       "type": "hero",
       "enabled": true,
       "props": {
-        "headline": "Take the scenic route.",
-        "subtitle": "Choose your own wheels or ride with a local driver.",
+        "headline": "Find the right ride for your journey.",
+        "subtitle": "Explore available vehicles and contact the rental team to discuss your trip.",
         "layoutVariant": "panorama"
       }
     },
@@ -29,8 +29,8 @@
       "type": "fleet",
       "enabled": true,
       "props": {
-        "heading": "Choose your car",
-        "pickupPoint": "Civic Centre",
+        "heading": "Explore the fleet",
+        "pickupPoint": "Add your pickup location",
         "layoutVariant": "cards"
       }
     },
@@ -39,8 +39,8 @@
       "type": "guide",
       "enabled": true,
       "props": {
-        "heading": "Before you go",
-        "instructions": "Bring your valid driving licence for self-drive. Meet us at the pickup desk 15 minutes early."
+        "heading": "Before you book",
+        "instructions": "Add your booking requirements, pickup process and any documents customers need. Confirm that all details match your local rules and actual business process."
       }
     }
   ],
