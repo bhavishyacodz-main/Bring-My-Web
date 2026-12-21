@@ -103,9 +103,13 @@ describe("site media route contracts", () => {
   });
 
   it("rejects malformed identifiers before attempting media deletion", async () => {
-    const invalidContext = { params: Promise.resolve({ siteId, assetId: "not-a-uuid" }) };
-    const response = await mediaDelete(request("/api/sites/" + siteId + "/assets/not-a-uuid", "DELETE"), invalidContext);
-    expect(response.status).toBe(400);
+    const invalidAssetContext = { params: Promise.resolve({ siteId, assetId: "not-a-uuid" }) };
+    const invalidAssetResponse = await mediaDelete(request("/api/sites/" + siteId + "/assets/not-a-uuid", "DELETE"), invalidAssetContext);
+    const invalidSiteContext = { params: Promise.resolve({ siteId: "not-a-uuid", assetId }) };
+    const invalidSiteResponse = await mediaDelete(request("/api/sites/not-a-uuid/assets/" + assetId, "DELETE"), invalidSiteContext);
+    expect(invalidAssetResponse.status).toBe(400);
+    expect(invalidSiteResponse.status).toBe(400);
+    expect(ownsSiteMock).not.toHaveBeenCalled();
     expect(deleteAssetMock).not.toHaveBeenCalled();
   });
 
