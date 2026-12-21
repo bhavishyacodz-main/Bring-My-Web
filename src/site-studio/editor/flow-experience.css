@@ -86,7 +86,7 @@
 .flow-customer-safety,
 .flow-customer-result,
 .flow-customer-checks {
-  width: min(100% - 24px, 1024px);
+  width: min(calc(100% - 24px), 1024px);
   margin: 12px auto 0;
   border: 1px solid #cbd5e1;
   border-radius: 12px;
