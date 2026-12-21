@@ -1,18 +1,19 @@
 # BringMyWeb
 
-BringMyWeb is being rebuilt from a clean foundation.
+BringMyWeb is a template-first website builder built with Next.js, React, TypeScript and Supabase. The active rebuild branch is `work/unified-studio-replacement`; the legacy `main` branch is not the rebuild target.
 
-## Application foundation
+## Technology
 
-- Next.js App Router
-- React
-- TypeScript
+- Next.js App Router 16.5
+- React 19 and TypeScript
 - Node.js 24.24.0 or later
-- npm 11.21.3
+- npm 11.21.3 (the version pinned by `package.json`)
+- Supabase Auth, PostgreSQL and private Storage
+- Vitest, PGlite and Playwright-based browser checks
 
 ## Local development
 
-Use the Node.js and npm versions pinned in `.nvmrc` and `package.json`. After cloning the repository, install the exact committed dependency graph:
+Use the Node.js and npm versions pinned by `.nvmrc` and `package.json`. Install the committed dependency graph and start the webpack-based Next.js development server:
 
 ```bash
 npm ci
@@ -21,50 +22,75 @@ npm run dev
 
 Open http://localhost:3000.
 
-## Local database development
+The app expects the public Supabase URL and publishable key in the local environment for authenticated flows. Keep service-role credentials server-side only; never add secrets to source control or expose them through client bundles.
 
-The Supabase project is local-first and requires Docker. The committed configuration has no hosted project reference or credentials.
+## Local Supabase development
+
+The integration suite is designed for a disposable local Supabase stack, including local Auth and Mailpit. Docker is required by the Supabase CLI.
 
 ```bash
 npx supabase start
 npx supabase status
-# After migrations are generated and reviewed:
-npx supabase db reset
-npx supabase stop
 ```
 
-Database definitions live under `supabase/schemas/`; reviewed migrations are generated under `supabase/migrations/`. Never use the Production project for local iteration or test data.
+Use only the local credentials printed by the local CLI for local development. Do not point integration tests at the hosted production-intended project, and do not place real customer data in disposable test runs.
 
-## Validation commands
+Database definitions and reviewed migrations live under `supabase/`. Review migration changes before applying them to any hosted project.
+
+## Validation
+
+Run the consolidated repository checks:
+
+```bash
+npm run check:all
+```
+
+Individual checks are also available:
 
 ```bash
 npm run typecheck
+npm test
 npm run lint
-npm audit --audit-level=high
+npm run test:local-safety
+npm run test:postgres
 npm run build
+npm audit --audit-level=high
 ```
 
-## Initial structure
+The consolidated runner reports optional browser and authenticated local-Supabase suites as `SKIP` when they are not enabled. A platform skip is not a passing integration test. To run authenticated local integration, use a supported Linux, macOS or Windows environment with a disposable local Supabase stack:
 
-- `src/app/` — route segments, layouts, metadata, and global styles.
+```bash
+BMW_RUN_INTEGRATION=1 npm run check:all
+```
+
+Browser acceptance is opt-in:
+
+```bash
+BMW_RUN_BROWSER=1 npm run check:all
+```
+
+Rental browser checks additionally require `BMW_BROWSER_BASE_URL` to point to an already-running local Next.js server on loopback. Do not use a public or production URL for these tests.
+
+## Product structure
+
+- `src/app/` — Next.js routes, layouts and API handlers.
+- `src/features/` — product features, editor and template packages.
+- `src/server/` — server-only application services and integrations.
 - `src/components/` — shared presentation components.
-- `src/features/` — product feature modules.
-- `src/server/` — server-only orchestration and application services.
-- `src/lib/` — small shared infrastructure utilities.
-- `docs/` — engineering decisions and dated project reports.
+- `src/lib/` — shared infrastructure utilities.
+- `supabase/` — database configuration, schemas and migrations.
+- `tests/` and `scripts/` — unit, integration, browser and database contract checks.
+- `docs/` — architecture, launch decisions and project reports.
 
-## Architecture boundaries
+The launch editor is the guided Easy Editor. The current launch template set includes BioStudio and SkillBridge Education; RentAnything has separate rental functionality and acceptance tests. Template publication and customer data access are controlled by database-backed registry and authorization rules.
 
-The initial application is a modular monolith. Do not split services prematurely.
+## Release and security policy
 
-Core business capabilities (payments, subscriptions and entitlements, affiliates, publishing lifecycle, authorization policy, and financial reconciliation) must remain independent of React and Next.js. The database and external providers are not connected in this initial scaffold.
+- Keep rebuild work on `work/unified-studio-replacement`; do not modify the legacy `main` branch as part of rebuild work.
+- Never commit secrets, real customer data, local environment files or generated test credentials.
+- Keep Supabase service-role credentials on the server.
+- Use disposable local infrastructure for integration tests.
+- Do not apply hosted database migrations, enable live payment/refund operations, run GitHub Actions, or deploy without explicit approval.
+- Do not treat skipped integration, browser, provider, backup/restore or production acceptance checks as passing.
 
-## Safety and release policy
-
-- `main` is the Production branch.
-- Work on `rebuild/clean-slate`.
-- Do not apply schema changes to the Production database without an independently reviewed migration and explicit approval.
-- Do not enable live payment, refund, payout, or Production release actions without explicit approval.
-- Never commit secrets or real customer data.
-
-See `docs/engineering/` for architecture and release policies.
+See `docs/engineering/` and `docs/launch/` for detailed architecture, commercial and release decisions.
