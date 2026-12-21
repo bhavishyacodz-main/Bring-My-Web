@@ -85,6 +85,7 @@ const templateNames: Record<string, string> = {
   tpl_rentanything_auto_v1: "RentAnything",
 };
 const money = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 }).format(value);
+const statusLabel = (value: string) => ({ paid: "Paid", pending: "Processing", created: "Awaiting payment", failed: "Payment failed", cancelled: "Cancelled", refunded: "Refunded", approved: "Approved", rejected: "Not approved", completed: "Refund completed" }[value] ?? value.replace(/[_-]+/g, " ").replace(/\\b\\w/g, (letter) => letter.toUpperCase()));
 const date = (value: string | null) => {
   if (!value) return "—";
   const parsed = new Date(value);
@@ -378,16 +379,16 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 <table className="billing-history-table">
                   <thead><tr><th>Website</th><th>Plan</th><th>Amount</th><th>Status</th><th>Payment date</th><th>Reference</th><th>Refund</th></tr></thead>
                   <tbody>{orders.map((order) => <tr key={order.id}>
-                    <td>{sites.find((site) => site.id === order.site_id)?.name ?? "Website"}</td>
-                    <td>{templateNames[order.template_id] ?? "Website"} · {order.duration_days} days</td>
-                    <td>{money(order.amount_due_inr)}</td>
-                    <td><span className={"billing-status billing-status--" + order.status}>{order.status}</span></td>
-                    <td>{date(order.paid_at ?? order.created_at)}</td>
-                    <td>{order.razorpay_payment_id ?? "—"}</td>
-                    <td>
+                    <td data-label="Website">{sites.find((site) => site.id === order.site_id)?.name ?? "Website"}</td>
+                    <td data-label="Plan">{templateNames[order.template_id] ?? "Website"} · {order.duration_days} days</td>
+                    <td data-label="Amount">{money(order.amount_due_inr)}</td>
+                    <td data-label="Status"><span className={"billing-status billing-status--" + order.status}>{statusLabel(order.status)}</span></td>
+                    <td data-label="Payment date">{date(order.paid_at ?? order.created_at)}</td>
+                    <td data-label="Payment reference">{order.razorpay_payment_id ?? "—"}</td>
+                    <td data-label="Refund">
                       {(() => {
                         const refund = refunds.find((item) => item.billing_order_id === order.id);
-                        if (refund) return <span className={"billing-status billing-status--" + refund.status}>{refund.status}</span>;
+                        if (refund) return <span className={"billing-status billing-status--" + refund.status}>{statusLabel(refund.status)}</span>;
                         if (order.status !== "paid") return "—";
                         const refundDeadline = order.paid_at ? Date.parse(order.paid_at) + 3 * 24 * 60 * 60 * 1000 : Number.NaN;
                         if (!Number.isFinite(refundDeadline) || Date.now() > refundDeadline) return <span>Refund window expired</span>;
