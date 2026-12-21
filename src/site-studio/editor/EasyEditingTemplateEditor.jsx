@@ -492,6 +492,7 @@ export default function EasyEditingTemplateEditor({
       <button type="button" className="ss-editor-content-action" aria-pressed={panelOpen&&panelMode==="content"} onClick={openFlowContent} disabled={flowBusy}><PenLine size={22} aria-hidden="true"/><strong>Content</strong><small>Words &amp; photos</small></button>
       <button type="button" className="ss-editor-layout-action" data-creative-tour-target="layout" onClick={openFlowDesign} disabled={flowBusy}><LayoutTemplate size={22} aria-hidden="true"/><strong>Design</strong><small>Layouts &amp; colours</small></button>
       <button type="button" aria-pressed={panelOpen&&panelMode==="sections"} onClick={openFlowSections} disabled={flowBusy}><Layers size={22} aria-hidden="true"/><strong>Sections</strong><small>Manage your site</small></button>
+      <button type="button" className="ss-editor-layout-action" aria-label="Open Stack Mode" onClick={()=>{if(!flowBusy){closePanel();setStackModeOpen(true);}}} disabled={flowBusy}><Layers size={22} aria-hidden="true"/><strong>Stack mode</strong><small>Full page editor</small></button>
     </nav>}
     {panelOpen && !bioCustomizing && <aside
       className={"easy-editing__panel" + (panelMode === "stack" ? " is-stack-mode" : "")}
