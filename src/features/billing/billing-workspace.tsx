@@ -392,25 +392,38 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                         if (order.status !== "paid") return "—";
                         const refundDeadline = order.paid_at ? Date.parse(order.paid_at) + 3 * 24 * 60 * 60 * 1000 : Number.NaN;
                         if (!Number.isFinite(refundDeadline) || Date.now() > refundDeadline) return <span>Refund window expired</span>;
-                        if (refundOrderId !== order.id) return <button className="billing-refund-button" type="button" onClick={() => { setRefundOrderId(order.id); setRefundMessage(""); }}>Request refund</button>;
-                        return <form className="billing-refund-form" onSubmit={(event) => { event.preventDefault(); void submitRefund(order.id); }}>
-                          <label className="sr-only" htmlFor={"refund-mobile-" + order.id}>Mobile number</label>
-                          <input id={"refund-mobile-" + order.id} type="tel" inputMode="tel" autoComplete="tel" maxLength={32} required value={refundMobile}
-                            onChange={(event) => setRefundMobile(event.target.value)} placeholder="Mobile number with country code" />
-                          <label className="sr-only" htmlFor={"refund-reason-" + order.id}>Refund reason</label>
-                          <textarea id={"refund-reason-" + order.id} value={refundReason} minLength={10} maxLength={1000} required
-                            onChange={(event) => setRefundReason(event.target.value)} placeholder="Explain why you are requesting a refund…" />
-                          <small>Full-refund requests must be submitted within three days of successful payment. Requests still require owner review.</small>
-                          <button className="billing-refund-button" type="submit" disabled={refundSubmitting || refundReason.trim().length < 10 || refundMobile.replace(/[^0-9]/g, "").length < 8 || refundMobile.replace(/[^0-9]/g, "").length > 15}>
-                            {refundSubmitting ? "Submitting…" : "Submit request"}
-                          </button>
-                          <button className="billing-refund-cancel" type="button" onClick={() => { setRefundOrderId(""); setRefundReason(""); setRefundMobile(""); }}>Cancel</button>
-                        </form>;
+                        if (refundOrderId !== order.id) return <button className="billing-refund-button" type="button" onClick={() => { setRefundOrderId(order.id); setRefundReason(""); setRefundMobile(""); setRefundMessage(""); }}>Request refund</button>;
+                        return <span>Refund form open</span>;
                       })()}
                     </td>
                   </tr>)}</tbody>
                 </table>
               </div> : <p>No payment records yet.</p>}
+              {refundOrderId ? <div className="billing-refund-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !refundSubmitting) { setRefundOrderId(""); setRefundReason(""); setRefundMobile(""); } }}>
+                <section className="billing-refund-dialog" role="dialog" aria-modal="true" aria-labelledby="billing-refund-dialog-title" onKeyDown={(event) => { if (event.key === "Escape" && !refundSubmitting) { setRefundOrderId(""); setRefundReason(""); setRefundMobile(""); } }}>
+                  <p className="sites-eyebrow">PAYMENT SUPPORT</p>
+                  <h3 id="billing-refund-dialog-title">Request a refund</h3>
+                  <p>Order {refundOrderId.slice(0, 8)} · {money(orders.find((order) => order.id === refundOrderId)?.amount_due_inr ?? 0)}</p>
+                  <form className="billing-refund-form" onSubmit={(event) => { event.preventDefault(); void submitRefund(refundOrderId); }}>
+                    <label htmlFor="billing-refund-mobile">Mobile number</label>
+                    <input id="billing-refund-mobile" type="tel" inputMode="tel" autoComplete="tel" maxLength={32} required value={refundMobile}
+                      onChange={(event) => setRefundMobile(event.target.value)} placeholder="Include country code" aria-describedby="billing-refund-mobile-help"/>
+                    <small id="billing-refund-mobile-help">Use a number where the support team can reach you.</small>
+                    <label htmlFor="billing-refund-reason">Why are you requesting a refund?</label>
+                    <textarea id="billing-refund-reason" value={refundReason} minLength={10} maxLength={1000} required
+                      onChange={(event) => setRefundReason(event.target.value)} placeholder="Explain your request (at least 10 characters)…" aria-describedby="billing-refund-reason-help"/>
+                    <small id="billing-refund-reason-help">{refundReason.trim().length}/10 minimum characters.</small>
+                    <p>Refund requests must be submitted within three days of successful payment and are reviewed before approval.</p>
+                    {refundMessage ? <p role="alert">{refundMessage}</p> : null}
+                    <div className="billing-refund-dialog-actions">
+                      <button className="billing-refund-cancel" type="button" disabled={refundSubmitting} onClick={() => { setRefundOrderId(""); setRefundReason(""); setRefundMobile(""); }}>Cancel</button>
+                      <button className="billing-refund-button" type="submit" disabled={refundSubmitting || refundReason.trim().length < 10 || refundMobile.replace(/[^0-9]/g, "").length < 8 || refundMobile.replace(/[^0-9]/g, "").length > 15}>
+                        {refundSubmitting ? "Submitting…" : "Submit refund request"}
+                      </button>
+                    </div>
+                  </form>
+                </section>
+              </div> : null}
               <section className="billing-refund-history" aria-labelledby="billing-refund-history-title">
                 <h3 id="billing-refund-history-title">Refund requests</h3>
                 {refunds.length ? <div className="billing-refund-history-list">{refunds.map((refund) => (
