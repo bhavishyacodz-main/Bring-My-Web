@@ -45,6 +45,9 @@ export async function createSiteDraft(input: {
     if (error.code === "23505") {
       return { ok: false, reason: "unavailable", message: "A website with this generated address already exists. Please try again." };
     }
+    if (error.code === "22023" && error.message.includes("Creation request key was reused")) {
+      return { ok: false, reason: "invalid", message: "This creation attempt was changed while it was being processed. Start a new website creation request." };
+    }
     if (error.code === "22023") {
       return { ok: false, reason: "unavailable", message: "This template version is no longer available. Refresh the template catalogue and try again." };
     }
