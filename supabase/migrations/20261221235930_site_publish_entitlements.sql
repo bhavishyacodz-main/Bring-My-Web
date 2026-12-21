@@ -24,6 +24,16 @@ CREATE TABLE public.site_publish_entitlements (
     )
 );
 
+-- Existing published sites receive one transition-period complimentary window
+-- from migration activation; this does not extend on subsequent republishing.
+INSERT INTO public.site_publish_entitlements (
+  site_id, owner_id, source, starts_at, expires_at
+)
+SELECT s.id, s.user_id, 'complimentary', pg_catalog.now(), pg_catalog.now() + interval '24 hours'
+FROM public.sites s
+WHERE s.published_version IS NOT NULL
+ON CONFLICT (site_id) WHERE source = 'complimentary' DO NOTHING;
+
 CREATE UNIQUE INDEX site_publish_entitlements_one_complimentary_per_site
   ON public.site_publish_entitlements (site_id)
   WHERE source = 'complimentary';
