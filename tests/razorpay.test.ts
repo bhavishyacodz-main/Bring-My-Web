@@ -1,12 +1,15 @@
 import { describe,expect,it,vi } from "vitest";
 import { createHmac } from "node:crypto";
-import { createRazorpayOrder,isRazorpayTestKeyId,verifyRazorpayWebhookSignature } from "@/server/billing/razorpay";
+import { createRazorpayOrder,isRazorpayKeyId,isRazorpayLiveKeyId,isRazorpayTestKeyId,verifyRazorpayWebhookSignature } from "@/server/billing/razorpay";
 
 describe("Razorpay Test Mode boundary",()=>{
   it("accepts only Test Mode key identifiers",()=>{
     expect(isRazorpayTestKeyId("rzp_test_123abc")).toBe(true);
     expect(isRazorpayTestKeyId("rzp_live_123abc")).toBe(false);
     expect(isRazorpayTestKeyId(undefined)).toBe(false);
+    expect(isRazorpayLiveKeyId("rzp_live_123abc")).toBe(true);
+    expect(isRazorpayKeyId("rzp_live_123abc","live")).toBe(true);
+    expect(isRazorpayKeyId("rzp_test_123abc","live")).toBe(false);
   });
   it("verifies the exact raw webhook body using constant-time signature comparison",()=>{
     const raw='{"event":"payment.captured"}';
@@ -20,7 +23,7 @@ describe("Razorpay Test Mode boundary",()=>{
       id:"order_1234567890abcdef",amount:19900,currency:"INR",status:"created",
     }),{status:200,headers:{"content-type":"application/json"}}));
     const order=await createRazorpayOrder({
-      credentials:{keyId:"rzp_test_123abc",keySecret:"test-secret"},
+      credentials:{keyId:"rzp_test_123abc",keySecret:"test-secret",mode:"test"},
       amountInr:199,receipt:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       siteId:"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
       billingOrderId:"cccccccc-cccc-4ccc-8ccc-cccccccccccc",
@@ -45,9 +48,13 @@ describe("Razorpay Test Mode boundary",()=>{
     expect(fetcher.mock.calls[0][0]).toBe("https://api.razorpay.com/v1/orders/order_1234567890abcdef");
     expect((fetcher.mock.calls[0][1] as RequestInit).signal).toBeInstanceOf(AbortSignal);
   });
+  it("supports live credentials only when Live Mode is explicitly selected",async()=>{
+    const fetcher=vi.fn().mockResolvedValue(new Response(JSON.stringify({id:"order_1234567890abcdef",amount:19900,currency:"INR",status:"created"}),{status:200}));
+    await expect(createRazorpayOrder({credentials:{keyId:"rzp_live_123abc",keySecret:"live-secret",mode:"live"},amountInr:199,receipt:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",siteId:"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",billingOrderId:"cccccccc-cccc-4ccc-8ccc-cccccccccccc",fetcher})).resolves.toMatchObject({id:"order_1234567890abcdef"});
+  });
   it("refuses to create an order with a live key",async()=>{
     await expect(createRazorpayOrder({
-      credentials:{keyId:"rzp_live_123abc",keySecret:"secret"},
+      credentials:{keyId:"rzp_live_123abc",keySecret:"secret",mode:"test"},
       amountInr:199,receipt:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       siteId:"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
       billingOrderId:"cccccccc-cccc-4ccc-8ccc-cccccccccccc",
