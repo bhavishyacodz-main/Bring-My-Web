@@ -1875,3 +1875,10 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
   .owner-console-header, .owner-console-section-heading { flex-direction: column; }
   .owner-console-section { padding: 16px; }
 }
+
+
+.owner-mfa-enrollment { display: grid; gap: 10px; justify-items: start; margin: 16px 0; }
+.owner-mfa-enrollment img { width: min(220px, 100%); height: auto; border: 1px solid var(--border, #dbe1ea); border-radius: 12px; background: #fff; padding: 8px; }
+.owner-mfa-enrollment code { overflow-wrap: anywhere; padding: 10px 12px; border-radius: 8px; background: var(--surface-muted, #f1f5f9); }
+.owner-mfa-form { display: grid; gap: 10px; max-width: 360px; }
+.owner-mfa-form input { min-height: 44px; padding: 10px 12px; border: 1px solid var(--border, #cbd5e1); border-radius: 8px; }
