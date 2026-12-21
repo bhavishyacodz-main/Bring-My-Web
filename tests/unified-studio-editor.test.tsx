@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import EasyEditingTemplateEditor from "@/site-studio/editor/EasyEditingTemplateEditor.jsx";
 import { getTemplatePackage } from "@/features/templates/template-registry";
+import { guidedPalettes, guidedQuestions } from "@/site-studio/editor/guided-studio.js";
 
 describe("original Unified Studio editor", () => {
   it.each(["bio-studio", "skillbridge-education"])(
@@ -79,8 +80,10 @@ it("opens the rental-specific Guided Studio before ordinary editing", () => {
   expect(html).toContain('aria-label="Website setup"');
   expect(html).toContain("Give your rental business a name.");
   expect(html).toContain("Rental business name");
-  expect(html).toContain("Vehicle pickup location");
-  expect(html).toContain("Website colour palettes");
+  const questions = guidedQuestions(manifest.packageId, structuredClone(template.defaultDocument), manifest);
+  expect(questions.find((question) => question.id === "pickup")?.title).toBe("Choose your pickup location.");
+  expect(questions.find((question) => question.id === "pickup")?.prompt).toContain("meet you to collect a vehicle");
+  expect(guidedPalettes(manifest.packageId)).toHaveLength(3);
 });
 
 it("keeps RentAnything inside the Unified Studio after guided setup", () => {
