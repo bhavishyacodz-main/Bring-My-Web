@@ -79,7 +79,7 @@ describe("createSiteDraft persistence response contract", () => {
     ["different generated slug", { slug: "another-site" }],
     ["different template ID", { template_id: "tpl_other" }],
     ["different package version", { template_version: "2.0.0" }],
-    ["different document schema version", { content_schema_version: 2 }],
+    ["different document schema version", { content_schema_version: 1 }],
   ])("rejects a persistence response with %s", async (_label, overrides) => {
     configureClient(overrides);
 
