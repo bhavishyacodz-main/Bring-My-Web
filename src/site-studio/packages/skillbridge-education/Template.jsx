@@ -115,16 +115,6 @@ function Services({ section, assetUrls }) {
   </article>)}</div>
  </section>;
 }
-function Products({section,assetUrls}) {
- const p=section.props||{};
- return <section id={section.id} className="dimw-section" data-section-id={section.id} data-section-type="products" data-layout-variant={p.layoutVariant || ""} data-bmw-id="section-products">
-  <SectionHeading title={p.title} subtitle={p.subtitle} base="products"/>
-  <div className="dimw-card-grid">{(p.items||[]).map(item=><article className="dimw-product-card" key={item.id} data-bmw-id={"product-"+item.id}>
-    <ImageSlot assetId={item.assetId} alt={item.altText} assetUrls={assetUrls} fieldPath={"props.items.@"+item.id+".assetId"} altPath={"props.items.@"+item.id+".altText"} label="Product image" className="dimw-card-image"/>
-    <div className="dimw-product-copy"><h3 {...bind("props.items.@"+item.id+".title")}>{item.title}</h3><p {...bind("props.items.@"+item.id+".description")}>{item.description}</p><strong {...bind("props.items.@"+item.id+".price")}>{item.price}</strong><small {...bind("props.items.@"+item.id+".priceNote")}>{item.priceNote}</small><CustomerPreviewLink href={safeHref(item.ctaHref)} {...bind("props.items.@"+item.id+".ctaLabel")}>{item.ctaLabel}<span hidden {...bind("props.items.@"+item.id+".ctaHref")}/></CustomerPreviewLink></div>
-  </article>)}</div>
- </section>;
-}
 function Pricing({section}) {
  const p=section.props||{};
  return <section id={section.id} className="dimw-section dimw-section--soft" data-section-id={section.id} data-section-type="pricing" data-layout-variant={p.layoutVariant || ""} data-bmw-id="section-pricing">
