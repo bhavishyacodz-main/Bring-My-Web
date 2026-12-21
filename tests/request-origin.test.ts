@@ -35,6 +35,15 @@ describe("cookie-authenticated mutation origin guard", () => {
     expect(isSameOriginRequest(request, "https://bringmyweb.example")).toBe(true);
   });
 
+  it("accepts localhost browser origin when the dev server exposes its wildcard bind host", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const request = new Request("http://0.0.0.0:3001/api/sites", {
+      method: "PUT",
+      headers: { origin: "http://localhost:3001" },
+    });
+    expect(isSameOriginRequest(request, "https://bringmyweb.example")).toBe(true);
+  });
+
   it("rejects a different local port even when both hosts are loopback", () => {
     vi.stubEnv("NODE_ENV", "development");
     const request = new Request("http://localhost:3001/api/sites", {
