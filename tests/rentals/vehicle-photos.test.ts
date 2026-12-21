@@ -34,6 +34,18 @@ describe("RentAnything fleet vehicle photos", () => {
     expect(migration).toContain("r.photo_asset_id = p_asset_id");
   });
 
+  it("stores bounded vehicle specifications with backwards-compatible defaults", () => {
+    expect(migration).toContain("ADD COLUMN category text NOT NULL DEFAULT 'Other'");
+    expect(migration).toContain("ADD COLUMN seats smallint NOT NULL DEFAULT 5");
+    expect(migration).toContain("rental_resources_seats_check CHECK (seats BETWEEN 1 AND 20)");
+    expect(migration).toContain("CREATE OR REPLACE FUNCTION public.set_rental_resource_specs");
+    expect(migration).toContain("p_seats smallint");
+    expect(fleet).toContain('name="category"');
+    expect(fleet).toContain('name="seats"');
+    expect(fleet).toContain('name="transmission"');
+    expect(fleet).toContain('name="fuelType"');
+    expect(storefront).toContain("car.fuel_type");
+  });
   it("prevents deleting media still used by a fleet vehicle", () => {
     expect(migration).toContain("CREATE TRIGGER site_assets_retain_rental_vehicle_photos");
     expect(migration).toContain("r.photo_asset_id = OLD.id");
