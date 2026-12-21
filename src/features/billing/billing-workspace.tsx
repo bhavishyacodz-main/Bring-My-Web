@@ -85,7 +85,7 @@ const templateNames: Record<string, string> = {
   tpl_rentanything_auto_v1: "RentAnything",
 };
 const money = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 }).format(value);
-const statusLabel = (value: string) => ({ paid: "Paid", pending: "Processing", created: "Awaiting payment", failed: "Payment failed", cancelled: "Cancelled", refunded: "Refunded", approved: "Approved", rejected: "Not approved", completed: "Refund completed" }[value] ?? value.replace(/[_-]+/g, " ").replace(/\\b\\w/g, (letter) => letter.toUpperCase()));
+const statusLabel = (value: string) => ({ paid: "Paid", pending: "Processing", created: "Awaiting payment", failed: "Payment failed", cancelled: "Cancelled", refunded: "Refunded", approved: "Approved", rejected: "Not approved", completed: "Refund completed" }[value] ?? value.split(/[_-]+/g).map((part) => part ? part[0].toUpperCase() + part.slice(1) : "").join(" "));
 const date = (value: string | null) => {
   if (!value) return "—";
   const parsed = new Date(value);
@@ -411,6 +411,18 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   </tr>)}</tbody>
                 </table>
               </div> : <p>No payment records yet.</p>}
+              <section className="billing-refund-history" aria-labelledby="billing-refund-history-title">
+                <h3 id="billing-refund-history-title">Refund requests</h3>
+                {refunds.length ? <div className="billing-refund-history-list">{refunds.map((refund) => (
+                  <article className="billing-refund-history-card" key={refund.id}>
+                    <div><strong>{money(refund.amount_inr)}</strong><span>{date(refund.created_at)}</span></div>
+                    <span className={"billing-status billing-status--" + refund.status}>{statusLabel(refund.status)}</span>
+                    <p>{refund.reason}</p>
+                    {refund.review_note ? <small>Update: {refund.review_note}</small> : null}
+                    {refund.refund_reference ? <small>Refund reference: {refund.refund_reference}</small> : null}
+                  </article>
+                ))}</div> : <p>No refund requests yet.</p>}
+              </section>
               {refundsNextOffset !== null ? <button className="sites-secondary-button" type="button" disabled={refundsLoadingMore} onClick={() => void loadMoreRefunds()}>{refundsLoadingMore ? "Loading…" : "Load more refund history"}</button> : null}
               {refundMessage ? <p className="billing-notice" role="status">{refundMessage}</p> : null}
               <p className="billing-smallprint">Refund requests are reviewed by the BringMyWeb owner. Approved refunds are processed manually; publishing access ends after the refund is recorded as completed.</p>
