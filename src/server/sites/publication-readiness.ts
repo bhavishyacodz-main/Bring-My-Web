@@ -81,7 +81,7 @@ export async function getSitePublicationReadiness(
   }
 
   let mediaReferencesValid = assetIds.every((id) => UUID_PATTERN.test(id));
-  if (mediaReferencesValid) {
+  if (mediaReferencesValid && assetIds.length > 0) {
     const { data, error } = await supabase.rpc("site_media_references_available", {
       p_site_id: siteId,
       p_asset_ids: assetIds,
