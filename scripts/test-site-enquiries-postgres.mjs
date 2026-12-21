@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 
 const migration = readFileSync(new URL("../supabase/migrations/20261221235000_public_skillbridge_enquiries.sql", import.meta.url), "utf8");
+const entitlementMigration = readFileSync(new URL("../supabase/migrations/20261221235930_site_publish_entitlements.sql", import.meta.url), "utf8");
 const db = await PGlite.create({ dataDir: "memory://" });
 const owner = "10000000-0000-4000-8000-000000000001";
 const otherOwner = "20000000-0000-4000-8000-000000000002";
@@ -38,19 +39,41 @@ try {
     CREATE TABLE public.sites (
       id uuid PRIMARY KEY,
       user_id uuid NOT NULL REFERENCES auth.users(id),
+      name text NOT NULL DEFAULT 'Site',
+      slug text NOT NULL DEFAULT 'site',
       published_version bigint
     );
     CREATE TABLE public.site_publications (
       site_id uuid NOT NULL,
       publication_version bigint NOT NULL,
       template_id text NOT NULL,
+      template_version text NOT NULL DEFAULT '1.0.0',
+      content_schema_version integer NOT NULL DEFAULT 1,
+      snapshot jsonb NOT NULL DEFAULT '{}'::jsonb,
+      asset_ids uuid[] NOT NULL DEFAULT '{}'::uuid[],
+      snapshot_checksum text NOT NULL DEFAULT '',
+      created_by uuid,
       PRIMARY KEY (site_id, publication_version)
     );
+    CREATE TABLE public.site_assets (
+      id uuid PRIMARY KEY,
+      site_id uuid NOT NULL,
+      owner_id uuid NOT NULL,
+      bucket_id text NOT NULL
+    );
+    CREATE TABLE public.site_deletion_requests (site_id uuid NOT NULL, status text NOT NULL);
+    CREATE FUNCTION public.is_site_deletion_pending(p_site_id uuid)
+    RETURNS boolean LANGUAGE sql STABLE SET search_path = ''
+    AS $function$ SELECT EXISTS (
+      SELECT 1 FROM public.site_deletion_requests d
+      WHERE d.site_id = p_site_id AND d.status = 'pending'
+    ) $function$;
   `);
   await db.exec(migration);
   await db.query("INSERT INTO auth.users(id) VALUES ($1),($2)", [owner, otherOwner]);
   await db.query("INSERT INTO public.sites(id,user_id,published_version) VALUES ($1,$2,1),($3,$4,1),($5,$2,1)", [skillSite, owner, otherSite, otherOwner, bioSite]);
   await db.query("INSERT INTO public.site_publications(site_id,publication_version,template_id) VALUES ($1,1,'tpl_skillbridge_education_v1'),($2,1,'tpl_skillbridge_education_v1'),($3,1,'tpl_biostudio_v1')", [skillSite, otherSite, bioSite]);
+  await db.exec(entitlementMigration);
 
   await db.exec("SET ROLE anon");
   ok(await submit(skillSite) === true, "Anonymous visitor can submit an enquiry for a published SkillBridge site.");
@@ -67,10 +90,28 @@ try {
   checks += 1;
   await db.exec("RESET ROLE");
 
+  await db.query("UPDATE public.site_publish_entitlements SET expires_at=pg_catalog.now()-interval '1 second' WHERE site_id=$1", [skillSite]);
+  await db.exec("SET ROLE anon");
+  ok(await submit(skillSite, "expired@example.invalid") === false,
+    "expired publishing entitlement must reject direct enquiry RPC calls");
+  await db.exec("RESET ROLE");
+
+  await db.exec("SET ROLE service_role");
+  await db.query("SELECT * FROM public.grant_site_publish_entitlement($1,$2,$3,$4)",
+    [skillSite, owner, "enquiry-renewal-ref", 86400]);
+  await db.exec("RESET ROLE");
+  await db.exec("SET ROLE anon");
+  ok(await submit(skillSite, "renewed@example.invalid") === true,
+    "a verified renewal entitlement should restore enquiry submissions");
+  await db.query("INSERT INTO public.site_deletion_requests(site_id,status) VALUES ($1,'pending')", [skillSite]);
+  ok(await submit(skillSite, "pending-delete@example.invalid") === false,
+    "pending website deletion must reject direct enquiry submissions");
+  await db.exec("RESET ROLE");
+
   await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub', $1, false)", [owner]);
   await db.exec("SET ROLE authenticated");
   const ownRows = await db.query("SELECT id, owner_id, name FROM public.site_enquiries");
-  ok(ownRows.rows.length === 5, "Owner can read only their stored enquiries.");
+  ok(ownRows.rows.length === 6, "Owner can read only their stored enquiries, including one after renewal.");
   ok(ownRows.rows.every((row) => row.owner_id === owner), "Enquiry rows carry the actual site owner.");
   await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub', $1, false)", [otherOwner]);
   const foreignRows = await db.query("SELECT id FROM public.site_enquiries");
