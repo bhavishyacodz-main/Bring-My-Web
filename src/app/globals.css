@@ -1,11 +1,11 @@
  :root {
-  color-scheme: dark;
-  --background: #101828;
-  --surface: #182230;
-  --text: #f9fafb;
-  --muted: #aab5c4;
-  --accent: #84adff;
-  --border: #344054;
+  color-scheme: light;
+  --background: #f8fafc;
+  --surface: #ffffff;
+  --text: #0f172a;
+  --muted: #64748b;
+  --accent: #4f46e5;
+  --border: #e2e8f0;
 }
 
 * {
@@ -2646,3 +2646,77 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
   color: var(--ui-muted);
 }
 :root[data-theme] .customer-catalogue-note { color: var(--ui-muted); }
+
+
+/* Unified workspace theme completion: every platform surface follows data-theme.
+   Customer website previews and published-site documents intentionally keep their own design. */
+:root[data-theme="light"] .workspace-shell-light {
+  --ws-bg:#f8fafc;--ws-surface:#fff;--ws-surface-raised:#f8fafc;--ws-border:#e2e8f0;
+  --ws-text:#0f172a;--ws-muted:#64748b;--ws-input:#fff;
+  background:var(--ws-bg);color:var(--ws-text);
+}
+:root[data-theme="dark"] .workspace-shell-light {
+  --ws-bg:#0b1220;--ws-surface:#121d30;--ws-surface-raised:#17243a;--ws-border:#2b3a52;
+  --ws-text:#f8fafc;--ws-muted:#a8b5c9;--ws-input:#101a2b;
+  background:var(--ws-bg);color:var(--ws-text);
+}
+:root[data-theme="dark"] .workspace-shell-light :is(.workspace-rail,.workspace-topbar,.workspace-site-card,.sites-search,.sites-sort select,.sites-view-toggle,.sites-empty-filter,.auth-panel,.billing-purchase-card,.billing-history-section,.billing-plan-summary,.bmw-enquiry-card,.bmw-enquiries-empty,.customer-template-card,.customer-catalogue-filters,.customer-catalogue-empty,.public-pricing-card,.public-pricing-terms) {
+  border-color:var(--ws-border);background:var(--ws-surface);color:var(--ws-text);
+}
+:root[data-theme="dark"] .workspace-shell-light :is(.workspace-main,.workspace-content,.customer-catalogue-shell) { background:var(--ws-bg);color:var(--ws-text); }
+:root[data-theme="dark"] .workspace-shell-light :is(h1,h2,h3,h4,strong,.workspace-site-title-row h2,.sites-page-heading h1,.sites-empty-filter h2,.customer-catalogue-heading h1,.customer-template-card h2,.billing-purchase-card h2,.billing-history-section h2,.public-pricing-card h2,.public-pricing-terms h2) { color:var(--ws-text); }
+:root[data-theme="dark"] .workspace-shell-light :is(p,small,label,.sites-subtitle,.workspace-secure,.workspace-site-slug,.workspace-site-updated,.sites-eyebrow,.customer-catalogue-heading>p,.customer-template-card-copy>p,.billing-smallprint,.billing-field,.billing-plan-summary,.billing-notice,.public-pricing-card>p,.public-pricing-limits,.public-pricing-terms p) { color:var(--ws-muted); }
+:root[data-theme="dark"] .workspace-shell-light :is(input,select,textarea,.sites-search,.sites-sort select,.bmw-enquiries-toolbar input,.bmw-enquiries-toolbar select,.billing-field select) {
+  border-color:var(--ws-border);background:var(--ws-input);color:var(--ws-text);color-scheme:dark;
+}
+:root[data-theme="dark"] .workspace-shell-light :is(input,textarea)::placeholder { color:#8291a7; }
+:root[data-theme="dark"] .workspace-shell-light :is(.sites-secondary-button,.billing-refund-button,.billing-refund-cancel,.customer-template-card .secondary-button) {
+  border-color:#40516d;background:#1a2940;color:#e2e8f0;
+}
+:root[data-theme="dark"] .workspace-shell-light :is(.sites-filter-row,.billing-history-table th,.billing-history-table td,.public-pricing-card th,.public-pricing-card td,.public-pricing-plan-features,.public-pricing-terms) { border-color:var(--ws-border); }
+:root[data-theme="dark"] .workspace-shell-light :is(.sites-filter-row button,.billing-history-table td,.public-pricing-card td,.public-pricing-terms ul) { color:#d5deeb; }
+:root[data-theme="dark"] .workspace-shell-light :is(.sites-filter-row button.active,.customer-template-tags li) { color:#c7d2fe; }
+:root[data-theme="dark"] .workspace-shell-light .sites-filter-row button span { background:#253550;color:#cbd5e1; }
+:root[data-theme="dark"] .workspace-shell-light .workspace-site-status--draft { background:#263449;color:#dbe5f3; }
+:root[data-theme="dark"] .workspace-shell-light .workspace-site-status--published { background:#123b30;color:#86efac; }
+:root[data-theme="dark"] .workspace-shell-light .workspace-site-status--pending { background:#493719;color:#fcd34d; }
+:root[data-theme="dark"] .workspace-shell-light .workspace-site-status--expired { background:#4b2029;color:#fda4af; }
+:root[data-theme="dark"] .workspace-shell-light .customer-template-tags li { border-color:var(--ws-border);background:var(--ws-surface-raised); }
+:root[data-theme="dark"] .workspace-shell-light .customer-catalogue-empty { border-color:var(--ws-border); }
+:root[data-theme="dark"] .workspace-shell-light .billing-plan-summary > div,
+:root[data-theme="dark"] .workspace-shell-light .billing-history-table th,
+:root[data-theme="dark"] .workspace-shell-light .public-pricing-card th { color:var(--ws-text); }
+:root[data-theme="dark"] .workspace-shell-light .billing-notice { background:#202d43;color:#dbe5f3; }
+:root[data-theme="dark"] .workspace-shell-light .billing-status { border:1px solid var(--ws-border);background:#263449;color:#dbe5f3; }
+:root[data-theme="dark"] .workspace-shell-light .billing-status--paid { border-color:#166534;background:#143323;color:#86efac; }
+:root[data-theme="dark"] .workspace-shell-light .billing-status--failed,
+:root[data-theme="dark"] .workspace-shell-light .billing-status--cancelled,
+:root[data-theme="dark"] .workspace-shell-light .billing-status--refunded { border-color:#7f1d1d;background:#3b1d28;color:#fca5a5; }
+:root[data-theme="dark"] .workspace-shell-light .bmw-enquiries-toolbar label { color:var(--ws-muted); }
+:root[data-theme="dark"] .workspace-shell-light .bmw-enquiry-contact a,
+:root[data-theme="dark"] .workspace-shell-light .bmw-enquiry-card > a,
+:root[data-theme="dark"] .workspace-shell-light .public-pricing-terms a { color:#a5b4fc; }
+:root[data-theme="dark"] .workspace-shell-light .workspace-sign-out { color:var(--ws-muted); }
+:root[data-theme="dark"] .workspace-shell-light :is(a,button,input,select,textarea):focus-visible {
+  outline:2px solid #a5b4fc;outline-offset:3px;
+}
+:root[data-theme="light"] .workspace-shell-light :is(a,button,input,select,textarea):focus-visible {
+  outline:2px solid #4f46e5;outline-offset:3px;
+}
+:root[data-theme="dark"] .bmw-global-theme-toggle {
+  border-color:#40516d;background:#17243a;color:#f8fafc;
+}
+:root[data-theme="light"] .bmw-global-theme-toggle {
+  border-color:#dbe2ec;background:#fff;color:#1e293b;
+}
+/* The workspace toggle must remain readable above mobile safe areas and page content. */
+.bmw-global-theme-toggle { min-height:44px;box-shadow:0 6px 20px rgb(15 23 42 / 16%); }
+@media (max-width:640px) {
+  .workspace-shell-light .workspace-rail { min-width:0; }
+  .workspace-shell-light .workspace-rail-links { min-width:0;max-width:100%;overflow-x:auto; }
+  .workspace-shell-light .workspace-rail-links .rail-link { white-space:nowrap; }
+  .workspace-shell-light .sites-page-heading h1 { overflow-wrap:anywhere; }
+  .workspace-shell-light .sites-toolbar-controls { min-width:0; }
+  .workspace-shell-light .sites-sort { min-width:0; }
+  .workspace-shell-light .billing-history-table-wrap { max-width:100%; }
+}
