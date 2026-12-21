@@ -68,6 +68,14 @@ export async function GET(_request: Request, context: { params: Promise<{ siteId
       });
       if (finalizeError || finalized !== true) cleanupPending += 1;
     }
+    const { data: remainingReservations, error: remainingError } = await supabase.rpc("list_site_asset_deletion_reservations", {
+      p_site_id: siteId,
+    });
+    if (!remainingError && Array.isArray(remainingReservations)) {
+      cleanupPending = remainingReservations.length;
+    } else if (remainingError) {
+      cleanupPending = Math.max(cleanupPending, 1);
+    }
     const url = new URL(_request.url);
     const rawOffset = url.searchParams.get("offset");
     const offset = rawOffset === null ? 0 : Number(rawOffset);
