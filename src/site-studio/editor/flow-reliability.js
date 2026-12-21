@@ -38,4 +38,5 @@ export function restoreEditorViewport(browser,position){
  if(!Number.isFinite(position)||typeof browser?.requestAnimationFrame!=="function"||typeof browser?.scrollTo!=="function")return false;
  browser.requestAnimationFrame(()=>browser.scrollTo({top:Math.max(0,position),behavior:"instant"}));return true;
 }
-\nexport function clearFlowContext(storage,scope){if(!scope)return true;try{storage.removeItem(contextKey(scope));return true;}catch{return false;}}\n
+
+export function clearFlowContext(storage,scope){if(!scope)return true;try{storage.removeItem(contextKey(scope));return true;}catch{return false;}}
