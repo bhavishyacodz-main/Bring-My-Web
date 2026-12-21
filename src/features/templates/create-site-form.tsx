@@ -4,9 +4,10 @@ import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 
-export default function CreateSiteForm({ templateId, templateName }: {
+export default function CreateSiteForm({ templateId, templateName, nextPath = "/dashboard" }: {
   templateId: string;
   templateName: string;
+  nextPath?: string;
 }) {
   const router = useRouter();
   const nameInputId = useId();
@@ -26,6 +27,10 @@ export default function CreateSiteForm({ templateId, templateName }: {
         body: JSON.stringify({ templateId, name }),
       });
       const result = await response.json() as { siteId?: string; error?: string };
+      if (response.status === 401) {
+        router.push("/login?next=" + encodeURIComponent(nextPath));
+        return;
+      }
       if (!response.ok || !result.siteId) {
         setError(result.error ?? "The website draft could not be created. Please try again.");
         return;
