@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import OriginalEditorWorkspace from "@/features/templates/original-editor-workspace";
 import "@/site-studio/editor/easy-editing.css";
@@ -42,16 +41,7 @@ export default async function EditWebsitePage({
   return (
     <>
     <SiteDeletionStatusSync />
-    <main className="template-preview-shell">
-      <header className="template-preview-toolbar">
-        <div>
-          <Link className="template-preview-back" href="/dashboard">← Workspace</Link>
-          <p className="template-dev-meta">Draft revision {draft.revision} · template {draft.templateId}</p>
-          <h1>{draft.name}</h1>
-          <p>Save your draft, review publishing readiness, and manage immutable publication versions below.</p>
-        </div>
-        <span className="template-preview-status">Draft</span>
-      </header>
+    <main className="studio-unified-editor-shell">
       {deletion ? <SiteDeletionRecovery siteId={draft.id} ownerId={user.id} ownerEmail={user.email ?? ""} requestedAt={deletion.requestedAt} graceUntil={deletion.graceUntil} /> : null}
       <OriginalEditorWorkspace
         deletionPending={Boolean(deletion)}
