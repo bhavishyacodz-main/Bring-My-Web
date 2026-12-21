@@ -25,7 +25,7 @@ function keys(storage: string) {
   if (!Array.isArray(parsed)) {
     throw new Error("The saved trip list has an unexpected format. Keep this browser's site data and contact the rental operator.");
   }
-  return parsed.filter((key): key is string => typeof key === "string" && /^[0-9a-f]{64}$/.test(key));
+  return Array.from(new Set(parsed.filter((key): key is string => typeof key === "string" && /^[0-9a-f]{64}$/i.test(key)).map((key) => key.toLowerCase())));
 }
 async function load(site: string, storage: string) {
   const savedKeys = keys(storage);
@@ -136,6 +136,40 @@ export default function Storefront({ site, document }: { site: string; document:
                 Private to this browser. Keep your reference for the operator. On a shared device, remove
                 the trip after use.
               </p>
+              <form
+                className="ra-panel"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const form = event.currentTarget;
+                  const token = String(new FormData(form).get("tripAccessCode") ?? "").trim().toLowerCase();
+                  if (!/^[0-9a-f]{64}$/.test(token)) {
+                    setMessage("Enter the complete 64-character trip recovery code.");
+                    return;
+                  }
+                  void run(async () => {
+                    const existing = keys(storage);
+                    localStorage.setItem(storage, JSON.stringify([token, ...existing.filter((key) => key !== token)]));
+                    const records = await load(site, storage);
+                    const recovered = records.find((record) => record.key === token);
+                    if (!recovered || (!recovered.trip && !recovered.refreshFailed)) {
+                      localStorage.setItem(storage, JSON.stringify(existing));
+                      setSaved(records.filter((record) => record.key !== token));
+                      throw new Error("No available trip matched that recovery code. Check it and try again.");
+                    }
+                    setSaved(records);
+                    form.reset();
+                    setMessage(recovered.trip ? "Trip recovered on this device." : "Code saved. Refresh when the connection is available.");
+                  });
+                }}
+              >
+                <label>
+                  Recover a trip on this device
+                  <input name="tripAccessCode" type="text" inputMode="text" autoComplete="off" spellCheck={false}
+                    minLength={64} maxLength={64} pattern="[A-Fa-f0-9]{64}" required />
+                </label>
+                <button className="ra-action" type="submit">Recover trip</button>
+                <p>Use the private recovery code saved when you made the booking. Anyone with the code can access that trip, so keep it secret.</p>
+              </form>
               {!saved.length && !busy && <div className="ra-panel">No saved trips on this device.</div>}
               {saved.map(({ key, trip, refreshFailed }) => (
                 <section key={key}>
@@ -153,6 +187,24 @@ export default function Storefront({ site, document }: { site: string; document:
                   ) : (
                     <p role={refreshFailed ? "alert" : "status"}>{refreshFailed ? "This trip's latest status could not be checked. Use Refresh to try again." : "Trip unavailable or expired. Refresh before requesting again."}</p>
                   )}
+                  <details>
+                    <summary>Save trip recovery code</summary>
+                    <label>
+                      Private recovery code
+                      <input readOnly value={key} onFocus={(event) => event.currentTarget.select()} aria-label="Trip recovery code" />
+                    </label>
+                    <button type="button" onClick={() => {
+                      if (!navigator.clipboard?.writeText) {
+                        setMessage("Copy is unavailable here. Select the recovery code to copy it manually.");
+                        return;
+                      }
+                      void navigator.clipboard.writeText(key).then(
+                        () => setMessage("Recovery code copied. Keep it private."),
+                        () => setMessage("Copy failed. Select the recovery code to copy it manually."),
+                      );
+                    }}>Copy recovery code</button>
+                    <p>Anyone with this code can view and manage this trip. Store it privately.</p>
+                  </details>
                   <details>
                     <summary>Remove from device</summary>
                     <p>
