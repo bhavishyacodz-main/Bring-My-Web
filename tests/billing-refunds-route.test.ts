@@ -49,8 +49,8 @@ describe("customer refund API", () => {
   });
 
   it("returns only the authenticated customer's refund history", async () => {
-    const client = await createClientMock.mock.results[0]?.value;
     const response = await GET();
+    const client = await createClientMock.mock.results[0].value;
     expect(response.status).toBe(200);
     expect(client.from).toHaveBeenCalledWith("billing_refund_requests");
     expect(client.from().eq).toHaveBeenCalledWith("owner_id", userId);
