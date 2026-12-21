@@ -156,9 +156,9 @@ export async function signUpAction(
   }
 
   let hasSession = false;
+  const nextPath = safeNextPath(formData.get("next"));
   try {
     const supabase = await createClient();
-    const nextPath = safeNextPath(formData.get("next"));
     const emailRedirectTo = new URL(
       "/auth/callback?next=" + encodeURIComponent(nextPath),
       getAppOrigin(),
@@ -181,7 +181,7 @@ export async function signUpAction(
     redirect(safeNextPath(formData.get("next")));
   }
 
-  redirect("/login?message=check-email");
+  redirect("/login?message=check-email&next=" + encodeURIComponent(nextPath));
 }
 
 export async function signOutAction(): Promise<void> {
