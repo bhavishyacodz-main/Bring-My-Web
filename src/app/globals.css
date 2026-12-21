@@ -1429,9 +1429,14 @@ h1 { color: #f8faff; letter-spacing: -.055em; }
   --background: var(--ui-background);
   --surface: var(--ui-surface);
   --surface-raised: var(--ui-surface-raised);
+  --surface-muted: var(--ui-surface-raised);
   --text: var(--ui-text);
   --muted: var(--ui-muted);
   --border: var(--ui-border);
+  --primary: var(--ui-primary);
+  --success: var(--ui-success);
+  --danger: var(--ui-danger);
+  --error: var(--ui-danger);
   --focus-ring: #a5b4fc;
 }
 :root[data-theme="light"] {
