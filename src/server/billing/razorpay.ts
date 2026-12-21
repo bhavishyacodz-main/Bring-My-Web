@@ -163,7 +163,7 @@ export async function fetchRazorpayOrderPayments(input: {
   }
   const fetcher = input.fetcher ?? fetch;
   const response = await fetcher(
-    "https://api.razorpay.com/v1/orders/" + encodeURIComponent(input.orderId) + "/payments",
+    "https://api.razorpay.com/v1/orders/" + encodeURIComponent(input.orderId) + "/payments?count=100",
     {
       method: "GET",
       headers: { Authorization: basicAuthorization(input.credentials) },
