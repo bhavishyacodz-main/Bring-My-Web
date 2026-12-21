@@ -13,6 +13,8 @@ export type SitePublicationReadiness = {
   status: "draft" | "published";
   canPublish: boolean;
   publicationEnabled: boolean;
+  publishingEntitled: boolean;
+  entitlementExpiresAt: string | null;
   currentPublicationVersion: number | null;
   checks: {
     savedDraftValid: true;
@@ -45,6 +47,8 @@ export async function getSitePublicationReadiness(
 
   const supabase = await createClient();
   let publicationSchemaAvailable = false;
+  let publishingEntitled = false;
+  let entitlementExpiresAt: string | null = null;
   const { data: site, error: siteError } = await supabase
     .from("sites")
     .select("published_version")
@@ -62,7 +66,18 @@ export async function getSitePublicationReadiness(
       .eq("site_id", siteId)
       .limit(1);
     const { error: snapshotRpcError } = await supabase.rpc("get_public_site_snapshot", { p_site_id: siteId });
-    publicationSchemaAvailable = !publicationError && !snapshotRpcError;
+    const { data: entitlements, error: entitlementError } = await supabase
+      .from("site_publish_entitlements")
+      .select("starts_at, expires_at")
+      .eq("site_id", siteId)
+      .order("expires_at", { ascending: false });
+    publicationSchemaAvailable = !publicationError && !snapshotRpcError && !entitlementError;
+    if (!entitlementError && Array.isArray(entitlements)) {
+      const now = Date.now();
+      const active = entitlements.find((item) => Date.parse(item.starts_at) <= now && Date.parse(item.expires_at) > now);
+      publishingEntitled = Boolean(active) || (entitlements.length === 0 && publishedVersion === null);
+      entitlementExpiresAt = active?.expires_at ?? null;
+    }
   }
 
   let mediaReferencesValid = assetIds.every((id) => UUID_PATTERN.test(id));
@@ -97,7 +112,9 @@ export async function getSitePublicationReadiness(
     blockers.push("One or more draft images are missing, inaccessible or do not belong to this website.");
   }
   if (!publicationSchemaAvailable) {
-    blockers.push("Publishing remains disabled until the immutable publication schema and public snapshot contract are deployed.");
+    blockers.push("Publishing remains disabled until the publication and entitlement database contracts are deployed.");
+  } else if (!publishingEntitled) {
+    blockers.push("Publishing access has expired. Renew publishing access before publishing or restoring this website.");
   }
 
   return {
@@ -105,8 +122,10 @@ export async function getSitePublicationReadiness(
     name: draft.name,
     slug: draft.slug,
     status: Number.isSafeInteger(publishedVersion) && publishedVersion > 0 ? "published" : "draft",
-    canPublish: publicationSchemaAvailable && mediaReferencesValid,
+    canPublish: publicationSchemaAvailable && mediaReferencesValid && publishingEntitled,
     publicationEnabled: publicationSchemaAvailable,
+    publishingEntitled,
+    entitlementExpiresAt,
     currentPublicationVersion: publicationSchemaAvailable && publishedVersion !== null && Number.isSafeInteger(publishedVersion) && publishedVersion > 0 ? publishedVersion : null,
     checks: {
       savedDraftValid: true,
