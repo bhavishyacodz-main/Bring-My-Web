@@ -21,6 +21,8 @@ CREATE UNIQUE INDEX site_publish_entitlements_payment_reference_unique
   ON public.site_publish_entitlements (payment_reference) WHERE payment_reference IS NOT NULL;
 CREATE INDEX site_publish_entitlements_active_lookup
   ON public.site_publish_entitlements (site_id, starts_at, expires_at DESC);
+CREATE INDEX site_publish_entitlements_owner_expiry_idx
+  ON public.site_publish_entitlements (owner_id, expires_at DESC);
 
 ALTER TABLE public.site_publish_entitlements ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.site_publish_entitlements FROM PUBLIC, anon, authenticated, service_role;
