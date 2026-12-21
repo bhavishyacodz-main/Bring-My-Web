@@ -150,7 +150,8 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     console.log("PASS: landing and dashboard theme controls stay synchronized across route navigation");
     assert.match(await page.locator("h1").first().textContent() ?? "", /^Templates$/);
     const cards = page.locator(".template-dev-card");
-    assert.equal(await cards.count(), packages.length, "Catalogue must expose exactly the two approved launch packages");
+    assert.equal(await cards.count(), packages.length + 1, "Internal previews include the private rental package");
+    assert.equal(await cards.filter({hasText:"RentAnything"}).filter({hasText:"unpublished"}).count(), 1);
     const cardText = await cards.allTextContents();
     for (const template of packages) {
       assert.ok(cardText.some((value) => value.includes(template.heading) && value.includes("published")),

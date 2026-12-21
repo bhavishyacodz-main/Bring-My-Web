@@ -5,7 +5,7 @@ import { filterCustomerTemplates, toCustomerTemplateSummary } from "@/features/t
 describe("customer-facing published template catalogue", () => {
   it("publishes exactly the two reviewed launch templates", () => {
     const packages = listTemplatePackages();
-    expect(packages.map((item) => item.manifest.publicationStatus)).toEqual(["published", "published"]);
+    expect(packages.map((item) => item.manifest.publicationStatus)).toEqual(["published", "published", "unpublished"]);
     expect(listPublishedTemplates().map((item) => item.manifest.slug)).toEqual(["bio-studio", "skillbridge-education"]);
     expect(filterCustomerTemplates(packages).map((item) => item.slug)).toEqual(["bio-studio", "skillbridge-education"]);
   });

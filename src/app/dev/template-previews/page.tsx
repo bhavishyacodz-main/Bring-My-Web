@@ -14,7 +14,7 @@ export default function DevelopmentTemplatePreviewIndexPage() {
       <header className="template-dev-heading">
         <p className="eyebrow">Development only · read-only</p>
         <h1>Templates</h1>
-        <p>Inspect the migrated launch templates without publishing them or creating a site.</p>
+        <p>Inspect published templates and private experiments without publishing them or creating a site.</p>
       </header>
       <ul className="template-dev-list">
         {templates.map(({ manifest }) => (

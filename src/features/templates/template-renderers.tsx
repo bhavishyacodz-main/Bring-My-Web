@@ -1,5 +1,6 @@
 "use client";
 
+import RentalPreview from "./packages/rent-anything-auto/v1/Template";
 import BioStudioTemplate from "./packages/bio-studio/v1/Template.jsx";
 import SkillBridgeEducationTemplate from "./packages/skillbridge-education/v1/Template.jsx";
 import type { JsonValue, SiteDocument } from "./template-types";
@@ -89,6 +90,9 @@ function legacyEditorLayoutCss(document: SiteDocument): string {
 }
 
 export default function TemplatePreviewRenderer({ templateId, document, assetUrls = {}, cataloguePreview = false }: TemplatePreviewRendererProps) {
+  if (templateId === "tpl_rentanything_auto_v1" || templateId === "rent-anything-auto") {
+    return <RentalPreview document={document} />;
+  }
   const packageId = templateId === "bio-studio" ? "tpl_biostudio_v1" : templateId === "skillbridge-education" ? "tpl_skillbridge_education_v1" : templateId;
   const effectiveDocument = applyLegacyEditorVisibility(document);
   const sample = cataloguePreview

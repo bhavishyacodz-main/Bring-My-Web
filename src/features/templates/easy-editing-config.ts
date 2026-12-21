@@ -31,6 +31,14 @@ const SKILLBRIDGE_GROUPS: readonly EasyEditingGroup[] = [
 ];
 
 export function getEasyEditingGroups(templateId: string, document: SiteDocument): EasyEditingGroup[] {
+  if (templateId === "tpl_rentanything_auto_v1" || templateId === "rent-anything-auto") {
+    return [
+      { id: "identity", label: "Rental brand", description: "Business name, city and palette", sectionTypes: ["identity"] },
+      { id: "hero", label: "Introduction", description: "Headline and scenery", sectionTypes: ["hero"] },
+      { id: "fleet", label: "Car selection", description: "Layout and pickup point", sectionTypes: ["fleet"] },
+      { id: "guide", label: "Pickup guide", description: "Instructions for renters", sectionTypes: ["guide"] }
+    ];
+  }
   const source = templateId === "tpl_biostudio_v1"
     ? BIO_STUDIO_GROUPS
     : templateId === "tpl_skillbridge_education_v1"

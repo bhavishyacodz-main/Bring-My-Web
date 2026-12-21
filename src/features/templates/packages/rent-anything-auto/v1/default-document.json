@@ -1,0 +1,51 @@
+{
+  "site": {
+    "title": "Narmada Drive",
+    "description": "Car rentals in Jabalpur"
+  },
+  "sections": [
+    {
+      "id": "identity",
+      "type": "identity",
+      "enabled": true,
+      "props": {
+        "businessName": "Narmada Drive",
+        "city": "Jabalpur",
+        "palette": "River"
+      }
+    },
+    {
+      "id": "hero",
+      "type": "hero",
+      "enabled": true,
+      "props": {
+        "headline": "Take the scenic route.",
+        "subtitle": "Choose your own wheels or ride with a local driver.",
+        "layoutVariant": "panorama"
+      }
+    },
+    {
+      "id": "fleet",
+      "type": "fleet",
+      "enabled": true,
+      "props": {
+        "heading": "Choose your car",
+        "pickupPoint": "Civic Centre",
+        "layoutVariant": "cards"
+      }
+    },
+    {
+      "id": "guide",
+      "type": "guide",
+      "enabled": true,
+      "props": {
+        "heading": "Before you go",
+        "instructions": "Bring your valid driving licence for self-drive. Meet us at the pickup desk 15 minutes early."
+      }
+    }
+  ],
+  "registration": {
+    "fields": []
+  },
+  "metadata": {}
+}
