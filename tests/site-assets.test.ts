@@ -64,7 +64,9 @@ describe("site media upload cleanup", () => {
     };
     const supabase = {
       from: vi.fn(() => query),
-      rpc: vi.fn(async () => ({ data: true, error: null })),
+      rpc: vi.fn(async (name: string) => name === "prepare_site_asset_deletion"
+        ? { data: [{ deletion_token: "delete-token" }], error: null }
+        : { data: true, error: null }),
       storage: {
         from: vi.fn(() => ({
           upload: vi.fn(async () => { calls.push("upload"); return { error: { message: "network failure" } }; }),
