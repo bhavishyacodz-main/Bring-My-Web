@@ -12,12 +12,19 @@ export function ThemeControl() {
     const syncTheme = () => {
       setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
     };
+    const syncStoredTheme = (event: StorageEvent) => {
+      if (event.key !== "bmw-theme" && event.key !== null) return;
+      const next = event.newValue === "dark" ? "dark" : "light";
+      document.documentElement.dataset.theme = next;
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#0b1020" : "#f8fafc");
+      setTheme(next);
+    };
     syncTheme();
     window.addEventListener("bmw-theme-change", syncTheme);
-    window.addEventListener("storage", syncTheme);
+    window.addEventListener("storage", syncStoredTheme);
     return () => {
       window.removeEventListener("bmw-theme-change", syncTheme);
-      window.removeEventListener("storage", syncTheme);
+      window.removeEventListener("storage", syncStoredTheme);
     };
   }, [pathname]);
 
