@@ -8,6 +8,7 @@ export default function CreateSiteForm({ templateId, templateName, nextPath = "/
   templateId: string;
   templateName: string;
   nextPath?: string;
+  initialName?: string;
 }) {
   const router = useRouter();
   const nameInputId = useId();
