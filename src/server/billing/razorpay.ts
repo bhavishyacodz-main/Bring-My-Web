@@ -182,9 +182,10 @@ export async function fetchRazorpayOrderPayments(input: {
     Boolean(item) && typeof item === "object" && !Array.isArray(item)
   ).map((item) => {
     if (typeof item.id !== "string" || typeof item.order_id !== "string" ||
+        item.order_id !== input.orderId ||
         !Number.isSafeInteger(item.amount) || typeof item.currency !== "string" ||
         typeof item.status !== "string") {
-      throw new Error("Razorpay returned an invalid order payment.");
+      throw new Error("Razorpay returned an invalid or mismatched order payment.");
     }
     return {
       id: item.id,
