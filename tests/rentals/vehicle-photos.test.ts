@@ -39,6 +39,7 @@ describe("RentAnything fleet vehicle photos", () => {
     expect(migration).toContain("ADD COLUMN seats smallint NOT NULL DEFAULT 5");
     expect(migration).toContain("rental_resources_seats_check CHECK (seats BETWEEN 1 AND 20)");
     expect(migration).toContain("CREATE OR REPLACE FUNCTION public.set_rental_resource_specs");
+    expect(operations).toContain('rpc("set_rental_resource_specs"');
     expect(migration).toContain("p_seats smallint");
     expect(fleet).toContain('name="category"');
     expect(fleet).toContain('name="seats"');
