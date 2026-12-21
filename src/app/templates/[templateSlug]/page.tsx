@@ -46,7 +46,7 @@ export default async function CustomerTemplatePreviewPage({
       <section className="customer-template-create" aria-labelledby="create-site-title">
         <h2 id="create-site-title">Make this template yours</h2>
         <p>Start with a private draft, then customise your content in the editor.</p>
-        <CreateSiteForm templateId={template.manifest.id} templateName={template.manifest.name} />
+        <CreateSiteForm templateId={template.manifest.id} templateName={template.manifest.name} nextPath={"/templates/" + encodeURIComponent(templateSlug)} />
       </section>
       <p className="customer-catalogue-note">This is a read-only preview of the published template. Your website and its versioned content snapshot are created only after you choose this template in the creation flow.</p>
         </main>
