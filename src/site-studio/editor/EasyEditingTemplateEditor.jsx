@@ -126,9 +126,9 @@ export default function EasyEditingTemplateEditor({
 }) {
   const isBio=CREATIVE_PACKAGES.includes(manifest.packageId);
   const isSkill=isBio&&manifest.packageId!=="tpl_biostudio_v1";
-  const flowEnabled = manifest.packageId === "tpl_biostudio_v1" || manifest.packageId === SKILL_PACKAGE;
   const rentalGuidedEnabled = manifest.packageId === "tpl_rentanything_auto_v1";
-  const setupEnabled = flowEnabled || rentalGuidedEnabled;
+  const flowEnabled = manifest.packageId === "tpl_biostudio_v1" || manifest.packageId === SKILL_PACKAGE || rentalGuidedEnabled;
+  const setupEnabled = flowEnabled;
   const [flowPreview, setFlowPreview] = useState(false);
   const [flowPublishReview,setFlowPublishReview]=useState(false);
   const [flowSectionFilter,setFlowSectionFilter]=useState("visible");
@@ -205,7 +205,7 @@ export default function EasyEditingTemplateEditor({
   const activeStackSection = activeStackDefinition && document.sections.find((section) => section.type === activeStackDefinition.type);
 
   useEffect(() => { onDirtyChange?.(isDirty); }, [isDirty, onDirtyChange]);
-  useEffect(()=>{if(!isBio||(!uploading&&!saving&&!(isDirty&&(!recoveryScope||recoveryWarning))))return;const warn=event=>{event.preventDefault();event.returnValue="";};window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn);},[isBio,isDirty,recoveryScope,recoveryWarning,uploading,saving]);
+  useEffect(()=>{if(!setupEnabled||(!uploading&&!saving&&!(isDirty&&(!recoveryScope||recoveryWarning))))return;const warn=event=>{event.preventDefault();event.returnValue="";};window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn);},[setupEnabled,isDirty,recoveryScope,recoveryWarning,uploading,saving]);
 
   const updateBrand = value => { if (saving || operationRef.current) return; setDocument(current=>updateFlowBrand(manifest.packageId,current,value,syncBrandFooter)); };
   const updateField = (sectionType, path, value) => { if (saving) return; if(manifest.packageId===SKILL_PACKAGE&&sectionType==="enquiry_form"){if(operationRef.current)return;setDocument(current=>updateSkillForm(current,manifest,path.replace(/^props\./,""),value));return;} if(flowEnabled&&sectionType==="header"&&path==="props.brandName"){updateBrand(value);return;} if(flowEnabled&&sectionType==="footer"&&path==="props.copyrightText")setSyncBrandFooter(false); setDocument((current) => ({
@@ -445,7 +445,7 @@ export default function EasyEditingTemplateEditor({
   );
 
   const flowBusy = saving || Boolean(uploading);
-  const openFlowDesign = () => { if (flowBusy) return; setFlowPreview(false); closePanel(); bioNav.navigate("hub"); };
+  const openFlowDesign = () => { if (flowBusy) return; setFlowPreview(false); closePanel(); if(rentalGuidedEnabled){openStackEditing("identity");return;} bioNav.navigate("hub"); };
   const openFlowContent = () => { if (flowBusy) return; if(!quickContent.length){setFlowPreview(false); openStackEditing();return;} setFlowPreview(false); clearCanvasSelection(); setSelection(null); setPanelMode("content"); setPanelOpen(true); };
   const openQuickContent = entry => { if (flowBusy) return; const next=resolveSimpleEditorPreviewSelection(editingContract,document,entry.sectionId,entry.path); if(!next)return; clearCanvasSelection();setSelection(next);setPanelMode("element");setPanelOpen(true); };
   const openFlowItems = () => { if (flowBusy) return; setFlowPreview(false); closePanel(); bioNav.navigate("products"); };
@@ -460,7 +460,7 @@ export default function EasyEditingTemplateEditor({
   const toggleFlowPreview = () => { if (flowBusy) return; if(!flowPreview){customerScrollRef.current=window.scrollY;setFlowPreview(true);}else{setFlowPreview(false);restoreEditorViewport(window,customerScrollRef.current);} };
   if(flowEnabled&&flowConflict==="stored")return <main className="easy-editing" data-flow-edition="true"><section className="flow-conflict-panel" role="region" aria-label="Draft conflict"><h1>{recoveryStatus==="invalid"?"A recovery copy needs review.":"A newer saved version exists."}</h1><p>{recoveryStatus==="invalid"?"Your tab recovery copy could not be safely loaded. It has not been replaced. Download it before continuing if you want to keep those edits.":"Your older tab recovery copy has not been applied. Download it before continuing if you want to keep those edits."}</p><button type="button" onClick={exportFlowRecovery}>Download older draft copy</button><button type="button" onClick={resolveStoredConflict}>Continue with newer saved version</button><button type="button" onClick={onExit}>Exit editor</button>{error&&<p role="alert">{error}</p>}</section></main>;
   if(setupEnabled&&guidedOpen&&!flowConflict&&!bioCustomizing&&!flowPreview&&!flowPublishReview)return <GuidedStudio progressKey={recoveryScope} manifest={manifest} document={document} display={buildSamplePreview(manifest.packageId,document,assetUrls,true)} Renderer={Renderer} device={previewDevice} onDevice={setPreviewDevice} busy={flowBusy} status={flowSaveStatus({online:flowOnline,dirty:isDirty,protectedDraft:Boolean(recoveryScope)&&!recoveryWarning,busy:saving,conflict:flowConflict,failed:flowSaveFailed})} error={error} canSave={isDirty&&!issues.length&&flowOnline&&!flowConflict} onSave={save} onAnswer={(id,value)=>{if(!operationRef.current)setDocument(current=>applyGuidedAnswer(manifest.packageId,current,manifest,id,value));}} onPalette={id=>{if(!operationRef.current)setDocument(current=>applyGuidedPalette(manifest.packageId,current,id));}} onDone={()=>{if(operationRef.current)return;setGuidedOpen(false);setSmartStartVisibility(false);}}/>;
-  if(flowEnabled&&flowPublishReview)return <FlowPublishReview templateName={templateName} brand={document.sections.find(s=>s.type==="header")?.props?.brandName} review={publishReview({packageId:manifest.packageId,document,definitions:sectionDefinitions,issues,online:flowOnline,conflict:Boolean(flowConflict),busy:flowBusy})} changes={sessionChangeSummary(initialDocument,document)} busy={flowBusy} error={error} onClose={()=>{if(!operationRef.current)setFlowPublishReview(false);}} onFix={type=>{if(operationRef.current)return;setFlowPublishReview(false);openStackEditing(type);}} onContinue={publish}/>;
+  if(flowEnabled&&flowPublishReview)return <FlowPublishReview templateName={templateName} brand={document.sections.find(s=>s.type==="header")?.props?.brandName||document.sections.find(s=>s.type==="identity")?.props?.businessName} review={publishReview({packageId:manifest.packageId,document,definitions:sectionDefinitions,issues,online:flowOnline,conflict:Boolean(flowConflict),busy:flowBusy})} changes={sessionChangeSummary(initialDocument,document)} busy={flowBusy} error={error} onClose={()=>{if(!operationRef.current)setFlowPublishReview(false);}} onFix={type=>{if(operationRef.current)return;setFlowPublishReview(false);openStackEditing(type);}} onContinue={publish}/>;
   if(flowEnabled&&flowPreview&&Renderer)return <FlowCustomerView document={document} assetUrls={assetUrls} Renderer={Renderer} packageId={manifest.packageId} initialDevice={previewDevice} onClose={toggleFlowPreview}/>;
   return <main className="easy-editing" data-flow-edition={flowEnabled ? "true" : undefined} data-flow-preview={flowEnabled && flowPreview ? "true" : undefined} data-easy-editing-root data-theme="light" data-creative-device={isBio?previewDevice:undefined} data-creative-tour={tourStep||undefined}>
     <header className="easy-editing__bar">
