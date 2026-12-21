@@ -56,7 +56,7 @@ beforeEach(() => {
     rpc,
   });
   createRazorpayOrderMock.mockResolvedValue({ id: "order_1234567890abcdef" });
-  fetchOrderMock.mockResolvedValue({ id: "order_1234567890abcdef", amount: 19900, currency: "INR", status: "expired" });
+  fetchOrderMock.mockResolvedValue({ id: "order_1234567890abcdef", amount: 19900, currency: "INR", status: "created", attempts: 0 });
   fetchPaymentsMock.mockResolvedValue([]);
   createServiceClientMock.mockReturnValue({
     rpc: vi.fn().mockResolvedValue({ data: true, error: null }),
@@ -93,6 +93,8 @@ describe("customer billing order API", () => {
     const response = await POST(request({ siteId, durationDays: 30, requestKey }));
     expect(response.status).toBe(503);
     expect(createRazorpayOrderMock).not.toHaveBeenCalled();
+    const client = await createClientMock.mock.results[0].value;
+    expect(client.rpc).not.toHaveBeenCalled();
   });
 
   it("serializes provider-order creation with a database checkout lease", async () => {
@@ -122,20 +124,81 @@ describe("customer billing order API", () => {
     });
   });
 
-  it("reconciles an expired provider order with no captured payment before allowing retry", async () => {
+  it("rotates a locally expired, never-attempted provider order before creating a fresh payment order", async () => {
     createClientMock.mockResolvedValue({
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
       rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
     });
-    const serviceRpc = vi.fn().mockResolvedValue({ data: true, error: null });
+    const serviceRpc = vi.fn()
+      .mockResolvedValueOnce({ data: "2099-12-21T12:20:00.000Z", error: null })
+      .mockResolvedValueOnce({ data: true, error: null })
+      .mockResolvedValueOnce({ data: true, error: null });
     createServiceClientMock.mockReturnValue({ rpc: serviceRpc });
-    fetchOrderMock.mockResolvedValue({ id: "order_1234567890abcdef", amount: 19900, currency: "INR", status: "expired" });
+    fetchOrderMock.mockResolvedValue({ id: "order_1234567890abcdef", amount: 19900, currency: "INR", status: "created", attempts: 0 });
     fetchPaymentsMock.mockResolvedValue([]);
+    createRazorpayOrderMock.mockResolvedValue({ id: "order_abcdef1234567890" });
+    const response = await POST(request({ siteId, durationDays: 30, requestKey }));
+    expect(response.status).toBe(201);
+    expect(serviceRpc).toHaveBeenNthCalledWith(1, "replace_failed_razorpay_billing_order", {
+      p_order_id: orderId, p_expected_razorpay_order_id: "order_1234567890abcdef",
+      p_provider_order_status: "created", p_provider_attempts: 0, p_all_attempts_failed: true,
+    });
+    expect(serviceRpc).toHaveBeenNthCalledWith(2, "claim_billing_order_checkout", { p_order_id: orderId });
+    expect(createRazorpayOrderMock).toHaveBeenCalledTimes(1);
+    await expect(response.json()).resolves.toMatchObject({
+      razorpayOrderId: "order_abcdef1234567890",
+      expiresAt: "2099-12-21T12:20:00.000Z",
+    });
+  });
+
+  it("does not release an expired order while a payment is authorised or unresolved", async () => {
+    createClientMock.mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
+      rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
+    });
+    const serviceRpc = vi.fn();
+    createServiceClientMock.mockReturnValue({ rpc: serviceRpc });
+    fetchOrderMock.mockResolvedValue({ id: "order_1234567890abcdef", amount: 19900, currency: "INR", status: "attempted", attempts: 1 });
+    fetchPaymentsMock.mockResolvedValue([{ id: "pay_1234567890abcdef", order_id: "order_1234567890abcdef", amount: 19900, currency: "INR", status: "authorized" }]);
     const response = await POST(request({ siteId, durationDays: 30, requestKey }));
     expect(response.status).toBe(409);
-    expect(serviceRpc).toHaveBeenCalledWith("expire_unpaid_billing_order", {
-      p_order_id: orderId, p_provider_order_status: "expired", p_no_captured_payment: true,
+    expect(serviceRpc).not.toHaveBeenCalled();
+    expect(createRazorpayOrderMock).not.toHaveBeenCalled();
+  });
+
+  it("reports reconciliation failure instead of claiming an expired checkout was released", async () => {
+    createClientMock.mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
+      rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
     });
+    createServiceClientMock.mockReturnValue({
+      rpc: vi.fn().mockResolvedValue({ data: null, error: { message: "database unavailable" } }),
+    });
+    fetchOrderMock.mockResolvedValue({ id: "order_1234567890abcdef", amount: 19900, currency: "INR", status: "created", attempts: 0 });
+    fetchPaymentsMock.mockResolvedValue([]);
+    const response = await POST(request({ siteId, durationDays: 30, requestKey }));
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({ error: expect.stringContaining("could not be safely released") });
+    expect(createRazorpayOrderMock).not.toHaveBeenCalled();
+  });
+
+  it("rotates a locally expired order only when every provider payment attempt is failed", async () => {
+    createClientMock.mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
+      rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
+    });
+    const serviceRpc = vi.fn()
+      .mockResolvedValueOnce({ data: "2099-12-21T12:20:00.000Z", error: null })
+      .mockResolvedValueOnce({ data: true, error: null })
+      .mockResolvedValueOnce({ data: true, error: null });
+    createServiceClientMock.mockReturnValue({ rpc: serviceRpc });
+    fetchOrderMock.mockResolvedValue({ id: "order_1234567890abcdef", amount: 19900, currency: "INR", status: "attempted", attempts: 1 });
+    fetchPaymentsMock.mockResolvedValue([{ id: "pay_1234567890abcdef", order_id: "order_1234567890abcdef", amount: 19900, currency: "INR", status: "failed" }]);
+    const response = await POST(request({ siteId, durationDays: 30, requestKey }));
+    expect(response.status).toBe(201);
+    expect(serviceRpc).toHaveBeenCalledWith("replace_failed_razorpay_billing_order", expect.objectContaining({
+      p_provider_order_status: "attempted", p_provider_attempts: 1, p_all_attempts_failed: true,
+    }));
   });
 
   it("fulfils a provider-confirmed captured payment after local checkout expiry", async () => {
@@ -143,7 +206,7 @@ describe("customer billing order API", () => {
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
       rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
     });
-    fetchOrderMock.mockResolvedValue({ id: "order_1234567890abcdef", amount: 19900, currency: "INR", status: "paid" });
+    fetchOrderMock.mockResolvedValue({ id: "order_1234567890abcdef", amount: 19900, currency: "INR", status: "paid", attempts: 1 });
     fetchPaymentsMock.mockResolvedValue([{ id: "pay_1234567890abcdef", order_id: "order_1234567890abcdef", amount: 19900, currency: "INR", status: "captured" }]);
     const serviceRpc = vi.fn().mockResolvedValue({ data: [{ order_id: orderId }], error: null });
     createServiceClientMock.mockReturnValue({ rpc: serviceRpc });
