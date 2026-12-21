@@ -90,6 +90,7 @@ describe("RentAnything editor preview selection", () => {
     expect(renderer).toContain('<div key={s.id} id={s.id} data-av-section-root data-av-section-id={s.id}');
     expect(renderer).toContain('<div className="ra-search">');
     expect(renderer).not.toContain('id={sectionId}');
+    expect(renderer).not.toContain('  sectionId,');
     expect(renderer).not.toContain('data-av-section-type="fleet">');
     expect(renderer).not.toContain('data-av-section-type="identity"><span data-av-path="props.city"');
     expect(renderer).toContain('<span data-av-path="props.city">');
