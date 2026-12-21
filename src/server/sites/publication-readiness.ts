@@ -81,30 +81,12 @@ export async function getSitePublicationReadiness(
   }
 
   let mediaReferencesValid = assetIds.every((id) => UUID_PATTERN.test(id));
-  if (mediaReferencesValid && assetIds.length > 0) {
-    const { data, error } = await supabase
-      .from("site_assets")
-      .select("id, object_path")
-      .eq("site_id", siteId)
-      .eq("owner_id", userId)
-      .in("id", assetIds);
-
-    if (error) throw new Error("The website media references could not be verified.");
-    mediaReferencesValid = Array.isArray(data) && data.length === assetIds.length &&
-      data.every((asset) => typeof asset.object_path === "string" && asset.object_path.length > 0);
-    if (mediaReferencesValid && Array.isArray(data)) {
-      const storageChecks = await Promise.all(data.map(async (asset) => {
-        try {
-          const { data: signed, error: storageError } = await supabase.storage
-            .from("site-media")
-            .createSignedUrl(asset.object_path, 60);
-          return !storageError && typeof signed?.signedUrl === "string" && signed.signedUrl.length > 0;
-        } catch {
-          return false;
-        }
-      }));
-      mediaReferencesValid = storageChecks.every(Boolean);
-    }
+  if (mediaReferencesValid) {
+    const { data, error } = await supabase.rpc("site_media_references_available", {
+      p_site_id: siteId,
+      p_asset_ids: assetIds,
+    });
+    mediaReferencesValid = !error && data === true;
   }
 
   const blockers: string[] = [];
