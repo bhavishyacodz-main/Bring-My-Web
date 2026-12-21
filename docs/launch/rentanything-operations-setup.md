@@ -7,7 +7,7 @@ RentAnything is a customer-operated rental workflow. Publishing a website does n
 1. Open the rental website's **Fleet Studio** from the dashboard.
 2. Under **Fleet**, add the cars and, where relevant, drivers. Enter accurate fleet identifiers and rates.
 3. Under **Settings**, enable only the services the operator is authorised and prepared to provide: self-drive and/or rentals with a driver.
-4. Optionally enter the operator's verified UPI ID. Use an account controlled by the rental operator; do not enter an unrelated or unverified recipient.
+4. Optionally enter a UPI ID for an account controlled by the rental operator. BringMyWeb validates only its format; it does not verify account ownership. The operator must independently confirm the receiving account before enabling customer QR payments.
 5. Publish the website and confirm its publishing entitlement is active.
 6. Enable booking intake only after the service details, fleet and operator arrangements are ready.
 7. Use **Calendar** to block maintenance, offline reservations and unavailable periods.
