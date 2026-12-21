@@ -99,7 +99,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
   try {
     if (!await ownsSite(supabase, siteId, auth.user.id)) return NextResponse.json({ error: "This website is unavailable." }, { status: 404 });
     const body = await readBoundedUpload(request);
-    if (!body) return NextResponse.json({ error: "A valid upload under 10 MB is required." }, { status: 400 });
+    if (!body) return NextResponse.json({ error: "A valid upload under 3 MiB is required." }, { status: 400 });
     const multipartBuffer = new ArrayBuffer(body.byteLength);
     new Uint8Array(multipartBuffer).set(body);
     const formRequest = new Request(request.url, {
@@ -117,7 +117,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     if (!(file instanceof File) || typeof altText !== "string" || altText.length > 500) {
       return NextResponse.json({ error: "A valid image and optional alt text are required." }, { status: 400 });
     }
-    if (file.size < 1 || file.size > SITE_MEDIA_MAX_BYTES) return NextResponse.json({ error: "The image must be between 1 byte and 10 MB." }, { status: 413 });
+    if (file.size < 1 || file.size > SITE_MEDIA_MAX_BYTES) return NextResponse.json({ error: "The image must be between 1 byte and 3 MiB." }, { status: 413 });
     if (!SITE_MEDIA_TYPES.includes(file.type as (typeof SITE_MEDIA_TYPES)[number])) {
       return NextResponse.json({ error: "Use a JPEG, PNG, WebP or AVIF image." }, { status: 415 });
     }
