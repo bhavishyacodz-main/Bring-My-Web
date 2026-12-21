@@ -466,6 +466,13 @@ export default function EasyEditingTemplateEditor({
     if (!flowEnabled || isBio) return;
     const onPopState = () => {
       if (!panelHistoryRef.current) return;
+      if (saving || uploading || operationRef.current) {
+        // The browser already popped the panel entry. Restore it so an active
+        // upload/save cannot be abandoned by hardware or browser Back.
+        window.history.pushState({ ...window.history.state, bmwEditorPanel: true, bmwEditorScope: recoveryScope }, "", window.location.href);
+        panelHistoryRef.current = true;
+        return;
+      }
       panelHistoryRef.current = false;
       clearCanvasSelection();
       setPanelOpen(false);
