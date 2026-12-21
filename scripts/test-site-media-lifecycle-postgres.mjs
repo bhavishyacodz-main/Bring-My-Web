@@ -249,6 +249,30 @@ try {
   const missingAsset = await db.query("SELECT id FROM public.site_assets WHERE id=$1::uuid",[assetB]);
   assert(missingAsset.rows.length === 0, "successful cleanup should remove metadata");
 
+  // A failed Storage request must leave a retryable reservation, not a permanent orphan.
+  const interrupted = await asUser(ownerA,
+    "SELECT * FROM public.prepare_site_asset_deletion($1::uuid,$2::uuid)",[siteA,assetD]);
+  assert(interrupted.rows.length === 1, "interrupted cleanup should retain its reservation");
+  const retryList = await asUser(ownerA,
+    "SELECT * FROM public.list_site_asset_deletion_reservations($1::uuid)",[siteA]);
+  const retryEntry = retryList.rows.find((row) => row.asset_id === assetD);
+  assert(retryEntry && retryEntry.deletion_token === interrupted.rows[0].deletion_token,
+    "cleanup recovery must return the same token while Storage removal is pending");
+  const retryAgain = await asUser(ownerA,
+    "SELECT * FROM public.prepare_site_asset_deletion($1::uuid,$2::uuid)",[siteA,assetD]);
+  assert(retryAgain.rows[0].deletion_token === interrupted.rows[0].deletion_token,
+    "repeated prepare must be idempotent after an interrupted request");
+  const retryObject = await asUser(ownerA,
+    "DELETE FROM storage.objects WHERE bucket_id='site-media' AND name=$1 RETURNING name",
+    [pathFor(siteA,assetD)]);
+  assert(retryObject.rows.length === 1, "owner can retry the pending Storage removal");
+  const retryFinalized = await asUser(ownerA,
+    "SELECT public.finalize_site_asset_deletion($1::uuid,$2::uuid,$3::uuid) AS deleted",
+    [siteA,assetD,interrupted.rows[0].deletion_token]);
+  assert(retryFinalized.rows[0].deleted === true, "retry can finalize metadata after Storage removal");
+  const recoveredAsset = await db.query("SELECT id FROM public.site_assets WHERE id=$1::uuid",[assetD]);
+  assert(recoveredAsset.rows.length === 0, "recovered cleanup removes the orphaned metadata");
+
   const preparedB = await asUser(ownerB,
     "SELECT * FROM public.prepare_site_asset_deletion($1::uuid,$2::uuid)",[siteB,assetC]);
   await rejected("metadata cannot be finalized before Storage bytes", () =>
