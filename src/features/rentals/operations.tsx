@@ -6,7 +6,7 @@ import "../templates/packages/rent-anything-auto/v1/styles.css";
 import "./operations.css";
 
 export type Fields = Record<string, string | boolean | number>;
-export type Car = { id: string; label: string; fare: number; deposit: number; km: number; per_km: number; photo_asset_id?: string | null; photo_alt?: string };
+export type Car = { id: string; label: string; fare: number; deposit: number; km: number; per_km: number; photo_asset_id?: string | null; photo_alt?: string; category?: string; seats?: number; transmission?: string; fuel_type?: string };
 export type Resource = Omit<Car, "fare"> & {
   unit: string;
   kind: "Car" | "Driver";
@@ -16,6 +16,10 @@ export type Resource = Omit<Car, "fare"> & {
   chauffeur: boolean;
   photo_asset_id?: string | null;
   photo_alt?: string;
+  category?: string;
+  seats?: number;
+  transmission?: string;
+  fuel_type?: string;
 };
 export type Trip = Omit<Car, "label"> & {
   model: string;
@@ -98,11 +102,20 @@ export async function setRentalResourcePhoto(siteId: string, resourceId: string,
   if (error) throw new Error("The vehicle photo could not be saved. Check that the image belongs to this website and try again.");
 }
 
-export async function getRentalResourcePhotos(siteId: string): Promise<Array<{ resource_id: string; asset_id: string; alt_text: string }>> {
+export async function setRentalResourceSpecs(siteId: string, resourceId: string, details: { category: string; seats: number; transmission: string; fuelType: string }) {
+  const { error } = await createClient().rpc("set_rental_resource_specs", {
+    p_site_id: siteId, p_resource_id: resourceId, p_category: details.category,
+    p_seats: details.seats, p_transmission: details.transmission, p_fuel_type: details.fuelType,
+  });
+  if (error) throw new Error("Vehicle specifications could not be saved. Check the values and try again.");
+}
+export async function getRentalResourcePhotos(siteId: string): Promise<Array<{ resource_id: string; asset_id: string | null; alt_text: string; category: string; seats: number; transmission: string; fuel_type: string }>> {
   const { data, error } = await createClient().rpc("get_rental_resource_photos", { p_site_id: siteId });
-  if (error) throw new Error("Vehicle photos could not be loaded.");
-  return Array.isArray(data) ? data.filter((item): item is { resource_id: string; asset_id: string; alt_text: string } =>
-    Boolean(item) && typeof item.resource_id === "string" && typeof item.asset_id === "string" && typeof item.alt_text === "string"
+  if (error) throw new Error("Vehicle details could not be loaded.");
+  return Array.isArray(data) ? data.filter((item): item is { resource_id: string; asset_id: string | null; alt_text: string; category: string; seats: number; transmission: string; fuel_type: string } =>
+    Boolean(item) && typeof item.resource_id === "string" && (typeof item.asset_id === "string" || item.asset_id === null) &&
+    typeof item.alt_text === "string" && typeof item.category === "string" && typeof item.seats === "number" &&
+    typeof item.transmission === "string" && typeof item.fuel_type === "string"
   ) : [];
 }
 export function useTask() {
