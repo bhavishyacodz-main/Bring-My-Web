@@ -198,19 +198,25 @@ try {
   const stillPresent = await db.query("SELECT id FROM public.site_assets WHERE id=$1::uuid",[assetA]);
   assert(stillPresent.rows.length === 1, "historically referenced asset metadata must remain");
 
-  // A genuinely unused asset can be removed in Storage first, then metadata.
+  // Unused assets require a durable prepare -> Storage delete -> finalize sequence.
+  const preparedDelete = await asUser(ownerA,
+    "SELECT * FROM public.prepare_site_asset_deletion($1::uuid,$2::uuid)",[siteA,assetB]);
+  assert(preparedDelete.rows.length === 1 && typeof preparedDelete.rows[0].deletion_token === "string",
+    "unused media should receive a deletion reservation token");
   const removedObject = await asUser(ownerA,
     "DELETE FROM storage.objects WHERE bucket_id='site-media' AND name=$1 RETURNING name",
     [pathFor(siteA,assetB)]);
-  assert(removedObject.rows.length === 1, "unused private object should be deletable");
+  assert(removedObject.rows.length === 1, "only prepared private media should be deletable");
   const removedMetadata = await asUser(ownerA,
-    "SELECT public.delete_site_asset_metadata($1::uuid,$2::uuid) AS deleted",[siteA,assetB]);
-  assert(removedMetadata.rows[0].deleted === true, "metadata RPC should remove only after Storage object removal");
+    "SELECT public.finalize_site_asset_deletion($1::uuid,$2::uuid,$3::uuid) AS deleted",
+    [siteA,assetB,preparedDelete.rows[0].deletion_token]);
+  assert(removedMetadata.rows[0].deleted === true, "metadata should finalize only after Storage removal");
   const missingAsset = await db.query("SELECT id FROM public.site_assets WHERE id=$1::uuid",[assetB]);
   assert(missingAsset.rows.length === 0, "successful cleanup should remove metadata");
 
-  await rejected("metadata cannot be removed before Storage bytes", () =>
-    asUser(ownerB,"SELECT public.delete_site_asset_metadata($1::uuid,$2::uuid)",[siteB,assetC]),"55000");
+  await rejected("metadata cannot be finalized before Storage bytes", () =>
+    asUser(ownerB,"SELECT public.finalize_site_asset_deletion($1::uuid,$2::uuid,$3::uuid)",
+      [siteB,assetC,"99999999-9999-4999-8999-999999999999"]),"23514");
   await rejected("direct authenticated metadata delete is revoked", () =>
     asUser(ownerB,"DELETE FROM public.site_assets WHERE id=$1::uuid",[assetC]));
 
