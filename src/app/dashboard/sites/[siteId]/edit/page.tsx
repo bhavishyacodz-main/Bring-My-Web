@@ -15,10 +15,15 @@ export const metadata: Metadata = { title: "Edit website" };
 
 export default async function EditWebsitePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ siteId: string }>;
+  searchParams: Promise<{ returnTo?: string | string[] }>;
 }) {
   const { siteId } = await params;
+  const query = await searchParams;
+  const candidate = typeof query.returnTo === "string" ? query.returnTo : "";
+  const returnTo = candidate.startsWith("/") && !candidate.startsWith("//") && !candidate.includes("\\") && !/[\r\n]/.test(candidate) ? candidate : "/dashboard";
   const user = await requireUser("/dashboard/sites/" + encodeURIComponent(siteId) + "/edit");
   const draft = await getSiteDraftForUser(user.id, siteId);
   if (!draft) notFound();
@@ -36,6 +41,7 @@ export default async function EditWebsitePage({
         initialDocument={draft.document}
         siteId={draft.id}
         initialRevision={draft.revision}
+        returnTo={returnTo}
       />
     </main>
     </>
