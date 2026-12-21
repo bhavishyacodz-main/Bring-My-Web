@@ -67,3 +67,21 @@ describe("first-launch rental expiry and complimentary access contracts", () => 
     expect(trial).toContain("TO service_role");
   });
 });
+
+const refundAudit = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222014000_first_launch_refund_audit.sql"), "utf8");
+
+describe("first-launch refund audit contracts", () => {
+  it("records owner review and completion in the same database transaction", () => {
+    expect(refundAudit).toContain("billing_refund.'||p_decision");
+    expect(refundAudit).toContain("'billing_refund.completed'");
+    expect(refundAudit).toContain("INSERT INTO public.owner_audit_logs");
+    expect(refundAudit).toContain("p_actor_id uuid");
+    expect(refundAudit).toContain("TO service_role");
+  });
+
+  it("keeps refund completion idempotent and tied to the approved full amount", () => {
+    expect(refundAudit).toContain("v_request.status='completed'");
+    expect(refundAudit).toContain("v_request.amount_inr*100::bigint IS DISTINCT FROM p_amount_paise");
+    expect(refundAudit).toContain("SET status='refunded'");
+  });
+});
