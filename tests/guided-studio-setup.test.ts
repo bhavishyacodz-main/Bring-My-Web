@@ -73,7 +73,7 @@ it.each(cases)("keeps website metadata in sync when the business name changes fo
   expect(updated.site.title).toBe(name);
   const sectionType = id === "rent-anything-auto" ? "identity" : "header";
   const field = id === "rent-anything-auto" ? "businessName" : "brandName";
-  expect(updated.sections.find((section) => section.type === sectionType)?.props[field]).toBe(name);
+  expect(updated.sections.find((section: SiteDocument["sections"][number]) => section.type === sectionType)?.props[field]).toBe(name);
 });
 
 describe("RentAnything Smart Start", () => {
