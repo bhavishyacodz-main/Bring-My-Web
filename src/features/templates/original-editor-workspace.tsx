@@ -36,6 +36,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
   const [recoveryStatus, setRecoveryStatus] = useState<RecoveryStatus>("none");
   const [revision, setRevision] = useState(initialRevision);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [documentValid, setDocumentValid] = useState(() => Boolean(manifest && validateSiteDocument(editorInitialDocument, manifest).length === 0));
   const [saving, setSaving] = useState(false);
   const [publicationRefreshKey, setPublicationRefreshKey] = useState(0);
   const revisionRef = useRef(initialRevision);
@@ -143,12 +144,12 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
         manifest={manifest} Renderer={Renderer} templateName={template.manifest.name}
         initialDocument={editorInitialDocument} initialAssetUrls={assetUrls}
         assetUrlUpdates={assetUrls} onUploadImage={onUploadImage} onSave={onSave} onPublish={onPublish}
-        onExit={() => router.push("/dashboard")} onDirtyChange={setHasUnsavedChanges}
+        onExit={() => router.push("/dashboard")} onDirtyChange={setHasUnsavedChanges} onValidationChange={setDocumentValid}
         recoveryScope={recoveryScope} recoveryRevision={initialRevision}
         recoveredDocument={recoveredDocument} recoveryStatus={recoveryStatus}
       />
     </fieldset>
     <PublicationControls key={publicationRefreshKey} siteId={siteId} draftRevision={revision}
-      hasUnsavedChanges={hasUnsavedChanges} saving={saving} documentValid={!hasUnsavedChanges} disabled={deletionPending} />
+      hasUnsavedChanges={hasUnsavedChanges} saving={saving} documentValid={documentValid} disabled={deletionPending} />
   </div>;
 }
