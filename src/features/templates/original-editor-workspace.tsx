@@ -11,7 +11,7 @@ import type { SiteDocument } from "./template-types";
 import { mapSiteAssetReferences, toEditorAssetReference } from "./original-editor-asset-refs";
 type RecoveryStatus = "none" | "conflict" | "invalid" | "unavailable";
 type AssetRecord = { id: string; signedUrl: string | null };
-type AssetListResponse = { assets?: AssetRecord[]; error?: string };
+type AssetListResponse = { assets?: AssetRecord[]; nextOffset?: number | null; error?: string };
 type SaveResponse = { revision?: number; updatedAt?: string; currentRevision?: number; message?: string };
 type PublishReadiness = { canPublish: boolean; publicationEnabled: boolean; currentPublicationVersion: number | null; blockers: string[] };
 export interface OriginalEditorWorkspaceProps {
@@ -51,15 +51,22 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 12000);
     setAssetLoading(true);
-    fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets", { cache: "no-store", signal: controller.signal })
-      .then(async (response) => {
+    (async () => {
+      const allAssets: AssetRecord[] = [];
+      let offset = 0;
+      while (true) {
+        const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets?offset=" + offset, { cache: "no-store", signal: controller.signal });
         const result = await response.json() as AssetListResponse;
         if (!response.ok || !Array.isArray(result.assets)) throw new Error(result.error ?? "The website's images could not be loaded.");
-        const urls = Object.fromEntries(result.assets
-          .filter((asset) => typeof asset.id === "string")
-          .map((asset): [string, string] => [toEditorAssetReference(asset.id), "/api/sites/" + encodeURIComponent(siteId) + "/assets/" + encodeURIComponent(asset.id) + "/image"]));
-        if (active) { setAssetUrls(urls); setAssetError(""); }
-      })
+        allAssets.push(...result.assets);
+        if (typeof result.nextOffset !== "number") break;
+        offset = result.nextOffset;
+      }
+      const urls = Object.fromEntries(allAssets
+        .filter((asset) => typeof asset.id === "string")
+        .map((asset): [string, string] => [toEditorAssetReference(asset.id), "/api/sites/" + encodeURIComponent(siteId) + "/assets/" + encodeURIComponent(asset.id) + "/image"]));
+      if (active) { setAssetUrls(urls); setAssetError(""); }
+    })()
       .catch((cause: unknown) => {
         if (active) setAssetError(cause instanceof Error && cause.name === "AbortError"
           ? "Image loading took too long. You can keep editing and retry the media library."
