@@ -20,11 +20,17 @@ export async function GET(request:Request){
  const supabase=await createClient();
  const {data:auth,error:authError}=await supabase.auth.getUser();
  if(authError||!auth.user)return NextResponse.json({error:"Authentication required."},{status:401});
+ const url=new URL(request.url);
+ const rawOffset=url.searchParams.get("offset")??"0";
+ const offset=Number(rawOffset);
+ if(!/^\d+$/.test(rawOffset)||!Number.isSafeInteger(offset)||offset<0||offset>1000000)return NextResponse.json({error:"The refund history page is invalid."},{status:400});
+ const pageSize=25;
  const {data,error}=await supabase.from("billing_refund_requests")
-  .select("id,billing_order_id,amount_inr,reason,status,review_note,refund_reference,created_at,reviewed_at,completed_at")
-  .eq("owner_id",auth.user.id).order("created_at",{ascending:false}).limit(100);
+  .select("id,billing_order_id,amount_inr,reason,mobile_number,refund_window_eligible,refund_window_reason,status,review_note,refund_reference,created_at,reviewed_at,completed_at")
+  .eq("owner_id",auth.user.id).order("created_at",{ascending:false}).range(offset,offset+pageSize);
  if(error)return NextResponse.json({error:"Refund requests are temporarily unavailable."},{status:503});
- return NextResponse.json({refunds:data??[]},{headers:{"Cache-Control":"private,no-store"}});
+ const rows=data??[];
+ return NextResponse.json({refunds:rows.slice(0,pageSize),nextOffset:rows.length>pageSize?offset+pageSize:null},{headers:{"Cache-Control":"private,no-store"}});
 }
 
 export async function POST(request:Request){
