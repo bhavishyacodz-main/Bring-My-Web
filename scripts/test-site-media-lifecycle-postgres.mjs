@@ -135,6 +135,8 @@ try {
   assert(reservedAsset.rows.length === 1 && reservedAsset.rows[0].id === assetD &&
     reservedAsset.rows[0].site_id === siteA && Number(reservedAsset.rows[0].byte_size) === 64,
     "authenticated owners should reserve validated media metadata through the RPC");
+  await db.query("INSERT INTO storage.objects (bucket_id,name,owner_id) VALUES ('site-media',$1,$2)",
+    [pathFor(siteA,assetD),ownerA]);
   const mediaAvailable = await asUser(ownerA,
     "SELECT public.site_media_references_available($1::uuid,ARRAY[$2::uuid]) AS available",[siteA,assetA]);
   assert(mediaAvailable.rows[0].available === true,
