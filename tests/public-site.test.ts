@@ -17,6 +17,8 @@ const assetId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const templateId = "tpl_biostudio_v1";
 const template = getTemplatePackage(templateId);
 if (!template) throw new Error("Public site test template is missing.");
+const templateManifest = template.manifest;
+const templateDefaultDocument = template.defaultDocument;
 
 function publicationRow(overrides: Record<string, unknown> = {}) {
   return {
@@ -25,9 +27,9 @@ function publicationRow(overrides: Record<string, unknown> = {}) {
     name: "Sample Shop",
     publication_version: 2,
     template_id: templateId,
-    template_version: template.manifest.version,
-    content_schema_version: template.manifest.documentSchemaVersion,
-    snapshot: template.defaultDocument,
+    template_version: templateManifest.version,
+    content_schema_version: templateManifest.documentSchemaVersion,
+    snapshot: templateDefaultDocument,
     asset_ids: [],
     ...overrides,
   };
@@ -52,9 +54,9 @@ describe("public site publication resolution", () => {
     const result = await getPublicSitePublication(siteId);
     expect(rpc).toHaveBeenCalledWith("get_public_site_snapshot", { p_site_id: siteId });
     expect(result).toMatchObject({
-      siteId, publicationVersion: 2, templateId, templateVersion: template.manifest.version, assetIds: [],
+      siteId, publicationVersion: 2, templateId, templateVersion: templateManifest.version, assetIds: [],
     });
-    expect(result?.document.site.title).toBe(template.defaultDocument.site.title);
+    expect(result?.document.site.title).toBe(templateDefaultDocument.site.title);
   });
 
   it("fails closed when the snapshot template version is unavailable", async () => {
