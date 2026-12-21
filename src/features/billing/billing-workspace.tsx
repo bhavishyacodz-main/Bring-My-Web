@@ -346,12 +346,12 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         <WorkspaceNavigation active="billing" />
         <section className="workspace-main">
           <header className="workspace-topbar workspace-topbar-light">
-            <span>Workspace <span aria-hidden="true">/</span> Billing & Plans</span>
+            <span>Workspace <span aria-hidden="true">/</span> Billing Centre</span>
             <span className="workspace-secure"><i /> PRIVATE WORKSPACE</span>
           </header>
           <div className="workspace-content workspace-content-light billing-content">
             <div className="sites-page-heading">
-              <div><p className="sites-eyebrow">PUBLISHING & PAYMENTS</p><h1>Billing & Plans</h1>
+              <div><p className="sites-eyebrow">PUBLISHING & PAYMENTS</p><h1>Billing Centre</h1>
                 <p className="sites-subtitle">Purchase or renew publishing for each website independently.</p></div>
               <Link className="sites-secondary-button" href="/pricing">View all pricing</Link>
             </div>
@@ -376,7 +376,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     disabled={Boolean(pendingCheckout)} aria-pressed={site.id === siteId} onClick={() => { setSiteId(site.id); setMessage(""); }}>
                     <span className="billing-site-choice__icon" aria-hidden="true">{site.templateId === "tpl_biostudio_v1" ? "B" : site.templateId === "tpl_skillbridge_education_v1" ? "S" : "R"}</span>
                     <span className="billing-site-choice__body"><strong>{site.name}</strong><small>{templateNames[site.templateId] ?? "Website"}</small></span>
-                    <span className={"billing-site-state " + (site.status === "published" ? "is-live" : "is-draft")}>{site.status === "published" ? "Live" : "Draft"}</span>
+                    <span className={"billing-site-state " + (site.status === "published" ? "is-published" : "is-draft")}>{site.status === "published" ? "Published" : "Draft"}</span>
                   </button>)}
                 </div>
                 <div className="billing-duration-heading"><div><p className="sites-eyebrow">PUBLISHING DURATION</p><h3>Choose how long to publish</h3></div><span>One-time payment · No auto-renewal</span></div>
