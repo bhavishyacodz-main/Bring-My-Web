@@ -5,19 +5,14 @@ import { usePathname } from "next/navigation";
 
 function readSavedTheme(): string | null {
   try {
+    const fallback = window.sessionStorage.getItem("bmw-theme-fallback");
+    if (fallback === "dark" || fallback === "light") return fallback;
+  } catch { /* Continue with persistent storage. */ }
+  try {
     const value = window.localStorage.getItem("bmw-theme");
-    if (value === "dark" || value === "light") return value;
-    try {
-      const fallback = window.sessionStorage.getItem("bmw-theme-fallback");
-      return fallback === "dark" || fallback === "light" ? fallback : null;
-    } catch { return null; }
+    return value === "dark" || value === "light" ? value : null;
   } catch {
-    try {
-      const fallback = window.sessionStorage.getItem("bmw-theme-fallback");
-      return fallback === "dark" || fallback === "light" ? fallback : null;
-    } catch {
-      return null;
-    }
+    return null;
   }
 }
 
