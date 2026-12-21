@@ -239,7 +239,7 @@ async function main() {
         origin: new URL(appUrl).origin,
         "content-type": "application/json",
       },
-      body: JSON.stringify({ templateId: template.id, name: template.name }),
+      body: JSON.stringify({ templateId: template.id, name: template.name, requestKey: randomUUID() }),
     });
     assert.equal(createResponse.status, 201,
       `Authenticated same-origin site creation failed for ${template.id}: ${await createResponse.clone().text()}`);
