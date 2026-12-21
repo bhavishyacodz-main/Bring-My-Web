@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const publication = await getPublicSitePublication(siteId);
   if (!publication) return { title: "Website unavailable", robots: { index: false, follow: false } };
   return {
-    title: publication.document.site.title,
+    title: { absolute: publication.document.site.title },
     description: publication.document.site.description,
     openGraph: {
       title: publication.document.site.title,
