@@ -36,7 +36,7 @@ export function ThemeControl() {
     const next = current === "light" ? "dark" : "light";
     setTheme(next);
     document.documentElement.dataset.theme = next;
-    window.localStorage.setItem("bmw-theme", next);
+    try { window.localStorage.setItem("bmw-theme", next); } catch { /* The current tab still changes theme. */ }
     window.dispatchEvent(new Event("bmw-theme-change"));
   }
 
