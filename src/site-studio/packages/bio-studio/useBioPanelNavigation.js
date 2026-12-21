@@ -4,7 +4,7 @@ import {normalizeBioPanel} from "./draft-recovery.js";
 // pops; Back moves one level without resetting the shared editor document.
 export function useBioPanelNavigation(enabled,scope="",document){
  const documentRef=useRef(document);documentRef.current=document;
- const readPanel=()=>enabled&&window.history.state?.bioScope===scope?normalizeBioPanel(window.history.state?.bioPanel,documentRef.current):"";
+ const readPanel=()=>enabled&&typeof window!=="undefined"&&window.history.state?.bioScope===scope?normalizeBioPanel(window.history.state?.bioPanel,documentRef.current):"";
  const [panel,setPanel]=useState(readPanel),[crop,setCrop]=useState(null);
  const state=useRef({panel:"",crop:null}),pending=useRef(null),popping=useRef(false);
  state.current={panel,crop};
