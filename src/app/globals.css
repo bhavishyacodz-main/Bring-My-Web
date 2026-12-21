@@ -2032,3 +2032,10 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
  .billing-history-table td:last-child::before{margin-bottom:5px}
  .billing-history-table .billing-refund-form{min-width:0}
 }
+
+
+.bmw-publication-history>summary{display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:#c7d2fe;font-size:13px;font-weight:700;list-style:none}
+.bmw-publication-history>summary::-webkit-details-marker{display:none}
+.bmw-publication-history>summary::after{content:"＋";font-size:15px}
+.bmw-publication-history[open]>summary::after{content:"−"}
+.bmw-publication-history>summary:focus-visible{outline:2px solid #a5b4fc;outline-offset:4px;border-radius:4px}
