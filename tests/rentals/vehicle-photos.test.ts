@@ -40,6 +40,13 @@ describe("RentAnything fleet vehicle photos", () => {
     expect(migration).toContain("USING ERRCODE = '23514'");
   });
 
+  it("keeps Fleet Studio status and booking navigation honest on mobile", () => {
+    expect(fleet).toContain("Status unavailable");
+    expect(fleet).toContain("Checking status");
+    expect(fleet).toContain("Booking status");
+    expect(fleet).toContain("stageFilter");
+  });
+
   it("reuses the private media library and renders real photos with a neutral fallback", () => {
     expect(fleet).toContain('label="Vehicle photograph"');
     expect(fleet).toContain("setRentalResourcePhoto");
