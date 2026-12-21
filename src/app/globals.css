@@ -1901,3 +1901,55 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
 @media (max-width: 640px) {
   .public-pricing-terms { padding: 18px; }
 }
+
+
+/* Search, filter and page controls for the private SkillBridge enquiry inbox. */
+.bmw-enquiries-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin: 18px 0 22px;
+}
+.bmw-enquiries-toolbar label {
+  display: grid;
+  flex: 1 1 220px;
+  gap: 6px;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 650;
+}
+.bmw-enquiries-toolbar input,
+.bmw-enquiries-toolbar select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  padding: 0 11px;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+}
+.bmw-enquiries-toolbar button,
+.bmw-enquiries-toolbar a { min-height: 44px; }
+.bmw-enquiries-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+}
+.bmw-enquiries-pagination > span { color: #64748b; font-size: 13px; }
+:root[data-theme="dark"] .bmw-enquiries-toolbar label { color: #cbd5e1; }
+:root[data-theme="dark"] .bmw-enquiries-toolbar input,
+:root[data-theme="dark"] .bmw-enquiries-toolbar select {
+  border-color: #475467;
+  background: #182230;
+  color: #f8fafc;
+}
+@media (max-width: 640px) {
+  .bmw-enquiries-toolbar { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .bmw-enquiries-toolbar button,
+  .bmw-enquiries-toolbar a { justify-content: center; }
+  .bmw-enquiries-pagination { flex-wrap: wrap; }
+}
