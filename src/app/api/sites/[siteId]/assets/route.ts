@@ -135,12 +135,15 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     return NextResponse.json({ asset }, { status: 201 });
   } catch (cause) {
     const reason = cause instanceof Error ? cause.message : "";
-    const status = reason === "site-deletion-pending" ? 409 : reason === "invalid-size" ? 413 : reason === "invalid-image" ? 415 :
-      reason === "metadata-create-failed" ? 500 : 502;
+    const status = reason === "site-deletion-pending" || reason === "site-storage-limit-exceeded" ||
+      reason === "free-account-storage-limit-exceeded" ? 409 : reason === "invalid-size" ? 413 :
+      reason === "invalid-image" ? 415 : reason === "metadata-create-failed" ? 500 : 502;
     const message = reason === "upload-failed-cleanup-pending"
       ? "The upload failed and cleanup needs attention. Retry after checking the media library."
       : reason === "upload-failed" ? "The image upload failed; its pending metadata was cleaned up."
       : reason === "site-deletion-pending" ? "This website has a pending deletion request. Cancel it before uploading media."
+      : reason === "site-storage-limit-exceeded" ? "This website has reached the storage allowance for its active publishing plan. Remove unused media or upgrade the plan."
+      : reason === "free-account-storage-limit-exceeded" ? "Your free account has reached its 50 MB draft storage allowance across your websites. Remove unused media or purchase a publishing plan."
       : reason === "invalid-image" ? "The file contents do not match a supported image format."
       : "The image could not be uploaded.";
     return NextResponse.json({ error: message }, { status });

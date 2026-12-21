@@ -70,6 +70,12 @@ export async function createSiteAsset(input: {
     p_alt_text: metadata.alt_text,
   });
   if (insertError?.code === "55000") throw new Error("site-deletion-pending");
+  if (insertError?.code === "P0001" && insertError.message.includes("SITE_STORAGE_LIMIT_EXCEEDED")) {
+    throw new Error("site-storage-limit-exceeded");
+  }
+  if (insertError?.code === "P0001" && insertError.message.includes("FREE_ACCOUNT_STORAGE_LIMIT_EXCEEDED")) {
+    throw new Error("free-account-storage-limit-exceeded");
+  }
   if (insertError) throw new Error("metadata-create-failed");
 
   const { error: uploadError } = await input.supabase.storage.from(SITE_MEDIA_BUCKET)

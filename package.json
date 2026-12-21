@@ -16,7 +16,7 @@
     "test:coverage": "vitest run --coverage",
     "test:local-auth": "node tests/local-auth.integration.mjs",
     "check:all": "node scripts/check-all.mjs",
-    "test:postgres": "node scripts/test-template-schema-postgres.mjs && node scripts/test-customer-url-postgres.mjs && node scripts/test-site-assets-postgres.mjs && node scripts/test-site-publications-postgres.mjs && node scripts/test-site-media-lifecycle-postgres.mjs && node scripts/test-site-enquiries-postgres.mjs && node scripts/test-site-creation-idempotency-postgres.mjs && node scripts/test-free-account-draft-cap-postgres.mjs && node tests/rentals/availability.postgres.mjs && node tests/rentals/operations.postgres.mjs",
+    "test:postgres": "node scripts/test-template-schema-postgres.mjs && node scripts/test-customer-url-postgres.mjs && node scripts/test-site-assets-postgres.mjs && node scripts/test-site-publications-postgres.mjs && node scripts/test-site-media-lifecycle-postgres.mjs && node scripts/test-site-enquiries-postgres.mjs && node scripts/test-site-creation-idempotency-postgres.mjs && node scripts/test-free-account-draft-cap-postgres.mjs && node scripts/test-storage-quotas-postgres.mjs && node tests/rentals/availability.postgres.mjs && node tests/rentals/operations.postgres.mjs",
     "test:local-safety": "node --test tests/local-test-safety.test.mjs",
     "test:browser": "node tests/template-previews.browser.mjs && node tests/rentals/operations.browser.mjs",
     "postinstall": "node scripts/patch-next-wasm-code-frame.mjs",
