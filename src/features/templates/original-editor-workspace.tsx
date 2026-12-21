@@ -129,8 +129,8 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
       setPublicationRefreshKey((value) => value + 1); router.refresh();
     } finally { setSaving(false); }
   }, [siteId, router]);
-  if (!template || !manifest) return <p role="alert">This website&apos;s original editor template is unavailable.</p>;
-  if (!assetsReady || !recoveryReady || !Renderer) return <p role="status">Loading your original Studio editor…</p>;
+  if (!template || !manifest) return <p role="alert">This website&apos;s Unified Studio template is unavailable.</p>;
+  if (!assetsReady || !recoveryReady || !Renderer) return <p role="status">Loading Unified Studio…</p>;
   return <div className="original-editor-workspace">
     {assetError ? <p className="bmw-editor-notice" role="status">{assetError} <button type="button" onClick={() => { setAssetError(""); setAssetReload((value) => value + 1); }}>Retry image loading</button></p> : null}
     {deletionPending ? <p className="bmw-publication-blocker" role="status">Editing is paused while this website has a pending deletion request.</p> : null}
