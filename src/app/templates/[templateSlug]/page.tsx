@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import TemplatePreviewFrame from "@/features/templates/template-preview-frame";
 import CreateSiteForm from "@/features/templates/create-site-form";
 import { getCustomerTemplate } from "@/server/templates/customer-catalogue";
+import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,11 @@ export default async function CustomerTemplatePreviewPage({
   if (!template) notFound();
 
   return (
-    <main className="customer-template-detail-shell">
+    <div className="workspace-shell workspace-shell-light customer-workspace-shell">
+      <WorkspaceNavigation active="templates" />
+      <div className="workspace-main">
+        <header className="workspace-topbar workspace-topbar-light"><span>Workspace <span aria-hidden="true">/</span> Template Gallery <span aria-hidden="true">/</span> Preview</span><Link href="/dashboard" className="customer-workspace-back">My Sites →</Link></header>
+        <main className="customer-template-detail-shell">
       <Link className="template-preview-back" href="/templates">← All templates</Link>
       <header className="customer-template-detail-heading">
         <p className="template-dev-meta">{template.manifest.category} · version {template.manifest.version}</p>
@@ -44,6 +49,8 @@ export default async function CustomerTemplatePreviewPage({
         <CreateSiteForm templateId={template.manifest.id} templateName={template.manifest.name} />
       </section>
       <p className="customer-catalogue-note">This is a read-only preview of the published template. Your website and its versioned content snapshot are created only after you choose this template in the creation flow.</p>
-    </main>
+        </main>
+      </div>
+    </div>
   );
 }
