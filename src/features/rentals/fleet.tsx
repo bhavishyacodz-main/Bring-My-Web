@@ -200,6 +200,12 @@ export default function Fleet({ site, name }: { site: string; name: string }) {
               )}
               {tab === "Bookings" && (
                 <>
+                  <label>Booking status
+                    <select value={stageFilter} onChange={(event) => setStageFilter(event.target.value)}>
+                      <option value="">All statuses</option>
+                      {["Requested", "Offered", "Accepted", "Review", "Confirmed", "Driving", "Returned", "Closed", "Cancelled", "Expired"].map((stage) => <option key={stage} value={stage}>{stage}</option>)}
+                    </select>
+                  </label>
                   {!matching.length && (
                     <p className="ra-panel">
                       No matching requests. Add cars under Fleet, then check Settings.
