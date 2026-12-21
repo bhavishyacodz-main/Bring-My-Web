@@ -376,7 +376,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 <div className="billing-site-picker" role="group" aria-label="Choose a website">
                   {sites.map((site) => <button key={site.id} type="button"
                     className={"billing-site-choice" + (site.id === siteId ? " is-selected" : "")}
-                    disabled={Boolean(pendingCheckout)} aria-pressed={site.id === siteId} onClick={() => { setSiteId(site.id); setMessage(""); }}>
+                    disabled={Boolean(pendingCheckout)} aria-pressed={site.id === siteId} onClick={() => { setSiteId(site.id); setMessage(""); const url = new URL(window.location.href); url.searchParams.set("site", site.id); window.history.replaceState(window.history.state, "", url); }}>
                     <span className="billing-site-choice__icon" aria-hidden="true">{site.templateId === "tpl_biostudio_v1" ? "B" : site.templateId === "tpl_skillbridge_education_v1" ? "S" : "R"}</span>
                     <span className="billing-site-choice__body"><strong>{site.name}</strong><small>{templateNames[site.templateId] ?? "Website"}</small></span>
                     <span className={"billing-site-state " + (site.status === "published" ? "is-published" : "is-draft")}>{site.status === "published" ? "Published" : "Draft"}</span>
@@ -389,7 +389,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     const plan = availablePlans.find((item) => item.templateId === selectedSite?.templateId && item.durationDays === days);
                     return <button key={days} type="button"
                       className={"billing-duration-choice" + (durationDays === days ? " is-selected" : "")}
-                      disabled={!plan || Boolean(pendingCheckout)} aria-pressed={durationDays === days} onClick={() => { setDurationDays(days); setMessage(""); }}>
+                      disabled={!plan || Boolean(pendingCheckout)} aria-pressed={durationDays === days} onClick={() => { setDurationDays(days); setMessage(""); const url = new URL(window.location.href); url.searchParams.set("duration", String(days)); window.history.replaceState(window.history.state, "", url); }}>
                       <span>{days === 365 ? "1 year" : days + " days"}</span>
                       <strong>{plan ? money(plan.priceInr) : "Unavailable"}</strong>
                       {plan ? <small>{money(plan.priceInr / days)} / day</small> : null}
