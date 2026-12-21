@@ -69,4 +69,13 @@ describe("owner customer offer API", () => {
     createServiceClientMock.mockReturnValue({ rpc });
     expect((await POST(request(payload))).status).toBe(409);
   });
+  it("passes percentage offers through the same atomic audit RPC", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: offer, error: null });
+    createServiceClientMock.mockReturnValue({ rpc });
+    const response = await POST(request({ ...payload, kind: "percent", value: 20 }));
+    expect(response.status).toBe(201);
+    expect(rpc).toHaveBeenCalledWith("owner_grant_customer_plan_offer", expect.objectContaining({
+      p_actor_id: actor, p_is_fixed_price: false, p_value: 20,
+    }));
+  });
 });
