@@ -14,6 +14,7 @@ export type SiteSummary = {
   templateId: string;
   status: string;
   updatedAt: string;
+  deletion?: { requestedAt: string; graceUntil: string };
 };
 
 export function toSiteSummary(record: SiteRecord): SiteSummary {

@@ -54,10 +54,11 @@ export interface TemplateEditorWorkspaceProps {
   initialDocument: SiteDocument;
   siteId?: string;
   initialRevision?: number;
+  deletionPending?: boolean;
   templatePackage?: TemplatePackage;
 }
 
-export default function TemplateEditorWorkspace({ templateId, initialDocument, siteId, initialRevision = 0, templatePackage }: TemplateEditorWorkspaceProps) {
+export default function TemplateEditorWorkspace({ templateId, initialDocument, siteId, initialRevision = 0, deletionPending = false, templatePackage }: TemplateEditorWorkspaceProps) {
   const template = templatePackage ?? getTemplatePackage(templateId);
   const [document, setDocument] = useState(() => clone(initialDocument));
   const [savedDocument, setSavedDocument] = useState(() => clone(initialDocument));
@@ -197,7 +198,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   if (!template) return <main className="editor-error"><h1>Template unavailable</h1><p>This template is not registered in the trusted package registry.</p></main>;
 
   const saveDraft = async () => {
-    if (!siteId || !validation.valid || saving || saveConflict || !hasUnsavedChanges) return;
+    if (deletionPending || !siteId || !validation.valid || saving || saveConflict || !hasUnsavedChanges) return;
     setSaving(true);
     try {
       const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/draft", {
@@ -229,6 +230,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   };
 
   const commit = (next: SiteDocument, message: string) => {
+    if (deletionPending) return;
     const result = validateTemplateDocument(next, template);
     if (!result.valid) {
       setNotice("That change was not applied because it would make the template document invalid.");
@@ -423,16 +425,17 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
         <div className="bmw-editor-brand"><span>BRINGMYWEB</span><strong>{template.manifest.name}</strong></div>
         <div className="bmw-editor-actions">
           <span className={validation.valid ? "bmw-editor-valid" : "bmw-editor-invalid"}>{validation.valid ? "Document valid" : "Needs attention"}</span>
-          <button type="button" onClick={undo} disabled={!history.length}>Undo</button>
-          <button type="button" onClick={redo} disabled={!future.length}>Redo</button>
-          {siteId ? <button type="button" onClick={saveDraft} disabled={!hasUnsavedChanges || saving || saveConflict || !validation.valid}>{saving ? "Saving…" : "Save draft"}</button> : null}
+          <button type="button" onClick={undo} disabled={deletionPending || !history.length}>Undo</button>
+          <button type="button" onClick={redo} disabled={deletionPending || !future.length}>Redo</button>
+          {siteId ? <button type="button" onClick={saveDraft} disabled={deletionPending || !hasUnsavedChanges || saving || saveConflict || !validation.valid}>{saving ? "Saving…" : "Save draft"}</button> : null}
           {saveConflict ? <button type="button" onClick={() => window.location.reload()}>Reload latest</button> : null}
           {!siteId ? <button type="button" className="bmw-editor-exit" onClick={() => setNotice("This preview has no saved draft to exit to.")}>Preview only</button> : null}
         </div>
       </header>
 
-      <div className="bmw-editor-notice" role="status">{notice}</div>
-      {siteId ? <PublicationControls siteId={siteId} draftRevision={revision} hasUnsavedChanges={hasUnsavedChanges} saving={saving} documentValid={validation.valid} /> : null}
+      <fieldset className="bmw-editor-lock" disabled={deletionPending}>
+      <div className="bmw-editor-notice" role="status">{deletionPending ? "Editing is paused while this website has a pending deletion request." : notice}</div>
+      {siteId ? <PublicationControls siteId={siteId} draftRevision={revision} hasUnsavedChanges={hasUnsavedChanges} saving={saving} documentValid={validation.valid} disabled={deletionPending} /> : null}
       {siteId && recoveryState === "available" && recoveryRecord ? <section className="bmw-editor-recovery" aria-label="Recovered local draft">
         <div><strong>Unsaved local changes found</strong><p>Saved in this tab on {new Date(recoveryRecord.savedAt).toLocaleString()}. Its base revision matches the current server draft (revision {revision}).</p></div>
         <div><button type="button" onClick={() => {
@@ -620,6 +623,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
           <p className="bmw-editor-inspector-note">Easy Editor changes are schema-validated; saved drafts use versioned snapshots and reject stale revisions. Publication history is immutable.</p>
         </aside>
       </div>
+      </fieldset>
     </main>
   );
 }

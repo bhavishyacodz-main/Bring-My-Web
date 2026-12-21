@@ -1661,3 +1661,26 @@ body:has(.published-site-shell) .bmw-global-theme-toggle {
   .bmw-publication-panel { margin: 10px; padding: 12px; }
   .bmw-publication-heading, .bmw-publication-history li { align-items: flex-start; flex-direction: column; }
 }
+
+
+/* Reversible site-deletion recovery state */
+.bmw-deletion-panel { display:grid;grid-template-columns:minmax(0,1.4fr) minmax(240px,.8fr);gap:18px;margin:12px 0 18px;border:1px solid #b54708;border-radius:14px;padding:18px;background:#332314;color:#fff1d6; }
+.bmw-deletion-panel h2 { margin:4px 0 8px;font-size:1.15rem; }
+.bmw-deletion-panel p { margin:7px 0;color:#f5d9ad;font-size:.84rem;line-height:1.55; }
+.bmw-deletion-kicker { margin:0!important;color:#fdbb74!important;font-size:.68rem!important;font-weight:800;letter-spacing:.1em; }
+.bmw-deletion-important { border-left:3px solid #fdbb74;padding-left:10px;color:#ffedcf!important;font-weight:650; }
+.bmw-deletion-recovery { display:grid;align-content:start;gap:9px; }
+.bmw-deletion-recovery label { font-size:.8rem;font-weight:700; }
+.bmw-deletion-recovery input { min-height:40px;border:1px solid #9a6b38;border-radius:8px;padding:8px 10px;background:#1f2937;color:#fff;font:inherit; }
+.bmw-deletion-recovery button { min-height:42px;border:1px solid #fdbb74;border-radius:8px;padding:8px 12px;background:#fdbb74;color:#422006;font:inherit;font-size:.8rem;font-weight:750;cursor:pointer; }
+.bmw-deletion-recovery button:disabled { opacity:.55;cursor:not-allowed; }
+.bmw-deletion-recovery small { color:#f5d9ad;font-size:.72rem;line-height:1.5; }
+.bmw-deletion-error { color:#fecaca!important;font-weight:700; }
+.bmw-deletion-panel--compact { grid-template-columns:1fr;margin:12px 0 0;padding:12px; }
+.bmw-deletion-panel--compact h2 { font-size:.95rem; }
+.bmw-deletion-panel--compact p { font-size:.75rem; }
+.bmw-editor-lock { display:contents;min-width:0;margin:0;padding:0;border:0; }
+:root[data-theme="light"] .bmw-deletion-panel { border-color:#d97706;background:#fffbeb;color:#78350f; }
+:root[data-theme="light"] .bmw-deletion-panel p,:root[data-theme="light"] .bmw-deletion-recovery small { color:#92400e; }
+:root[data-theme="light"] .bmw-deletion-panel .bmw-deletion-important { color:#78350f!important; }
+@media(max-width:700px) { .bmw-deletion-panel { grid-template-columns:1fr; } }

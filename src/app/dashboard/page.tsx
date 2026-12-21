@@ -9,5 +9,5 @@ export const dynamic = "force-dynamic";
 export default async function DashboardPage() {
   const user = await requireUser();
   const sites = await listSitesForUser(user.id);
-  return <WorkspaceSites sites={sites} />;
+  return <WorkspaceSites sites={sites} ownerId={user.id} ownerEmail={user.email ?? ""} />;
 }

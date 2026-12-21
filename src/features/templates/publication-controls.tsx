@@ -27,6 +27,7 @@ type Props = {
   hasUnsavedChanges: boolean;
   saving: boolean;
   documentValid: boolean;
+  disabled?: boolean;
 };
 
 export default function PublicationControls({
@@ -35,6 +36,7 @@ export default function PublicationControls({
   hasUnsavedChanges,
   saving,
   documentValid,
+  disabled = false,
 }: Props) {
   const [readiness, setReadiness] = useState<Readiness | null>(null);
   const [publications, setPublications] = useState<Publication[]>([]);
@@ -83,7 +85,7 @@ export default function PublicationControls({
   }, [siteId, draftRevision]);
 
   const publish = async () => {
-    if (!readiness?.canPublish || hasUnsavedChanges || saving || !documentValid || working) return;
+    if (disabled || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid || working) return;
     setWorking(true);
     setError("");
     setMessage("");
@@ -117,7 +119,7 @@ export default function PublicationControls({
   };
 
   const rollback = async (targetVersion: number) => {
-    if (currentVersion === null || targetVersion === currentVersion || working) return;
+    if (disabled || currentVersion === null || targetVersion === currentVersion || working) return;
     if (!window.confirm("Restore version " + targetVersion + "? This creates a new publication version and keeps all existing history.")) return;
     setWorking(true);
     setError("");
@@ -162,6 +164,7 @@ export default function PublicationControls({
         </div>
         <span className="bmw-publication-version">{currentVersion === null ? "Not published" : "Live · v" + currentVersion}</span>
       </div>
+      {disabled ? <p className="bmw-publication-blocker">Publishing and version restoration are paused until the deletion request is cancelled.</p> : null}
       {loading ? <p role="status">Checking publication readiness…</p> : null}
       {error ? <p className="bmw-publication-error" role="alert">{error}</p> : null}
       {readiness && !readiness.publicationEnabled ? (
@@ -171,7 +174,7 @@ export default function PublicationControls({
       {hasUnsavedChanges ? <p className="bmw-publication-blocker">Save your draft before publishing. Unsaved editor changes are never published.</p> : null}
       {!documentValid ? <p className="bmw-publication-blocker">Fix document validation issues before publishing.</p> : null}
       <div className="bmw-publication-actions">
-        <button type="button" onClick={publish} disabled={loading || working || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid}>
+        <button type="button" onClick={publish} disabled={disabled || loading || working || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid}>
           {working ? "Working…" : "Publish saved draft"}
         </button>
         {publicUrl ? <a href={publicUrl} target="_blank" rel="noreferrer">Open public website ↗</a> : null}
@@ -183,7 +186,7 @@ export default function PublicationControls({
           <PublicationHistory
             publications={publications}
             currentVersion={currentVersion}
-            working={working}
+            working={working || disabled}
             onRollback={(version) => void rollback(version)}
           />
         </div>

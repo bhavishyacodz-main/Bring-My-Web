@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { SiteSummary } from "@/features/sites/site-types";
+import { SiteDeletionRecovery } from "./site-deletion-recovery";
 
 type Filter = "all" | "published" | "unconfirmed";
 type Sort = "updated" | "name" | "status";
@@ -20,7 +21,7 @@ const dateLabel = (value: string) => {
   return Number.isNaN(date.getTime()) ? "Recently updated" : new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(date);
 };
 
-export function WorkspaceSites({ sites }: { sites: SiteSummary[] }) {
+export function WorkspaceSites({ sites, ownerId, ownerEmail }: { sites: SiteSummary[]; ownerId: string; ownerEmail: string }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<Sort>("updated");
@@ -87,10 +88,10 @@ export function WorkspaceSites({ sites }: { sites: SiteSummary[] }) {
               return <li className="workspace-site-card" key={site.id}>
                 <div className={`workspace-site-art workspace-site-art--${site.templateId.toLowerCase().replace(/[^a-z0-9-]/g, "")}`} aria-hidden="true"><span className="workspace-site-art-mark">B</span><span className="workspace-site-art-lines"><i/><i/><i/></span><span className="workspace-site-art-orb"/></div>
                 <div className="workspace-site-card-copy">
-                  <div className="workspace-site-title-row"><h2>{site.name}</h2><span className={`workspace-site-status workspace-site-status--${published ? "published" : site.status === "payment_pending" ? "pending" : site.status === "expired" ? "expired" : "draft"}`}>{statusLabel(site.status)}</span></div>
+                  <div className="workspace-site-title-row"><h2>{site.name}</h2><span className={`workspace-site-status workspace-site-status--${site.deletion ? "pending" : published ? "published" : site.status === "payment_pending" ? "pending" : site.status === "expired" ? "expired" : "draft"}`}>{site.deletion ? "Deletion pending" : statusLabel(site.status)}</span></div>
                   <p className="workspace-site-slug">/{site.slug}</p>
                   <p className="workspace-site-updated">Updated {dateLabel(site.updatedAt)}</p>
-                  <div className="workspace-site-actions"><Link className="sites-primary-button sites-primary-button--small" href={`/dashboard/sites/${site.id}/edit`}>Edit website <span aria-hidden="true">→</span></Link><Link className="sites-secondary-button" href={`/dashboard/sites/${site.id}/edit`}>Open editor</Link></div>
+                  {site.deletion ? <SiteDeletionRecovery compact siteId={site.id} ownerId={ownerId} ownerEmail={ownerEmail} requestedAt={site.deletion.requestedAt} graceUntil={site.deletion.graceUntil} /> : <div className="workspace-site-actions"><Link className="sites-primary-button sites-primary-button--small" href={`/dashboard/sites/${site.id}/edit`}>Edit website <span aria-hidden="true">→</span></Link><Link className="sites-secondary-button" href={`/dashboard/sites/${site.id}/edit`}>Open editor</Link></div>}
                 </div>
               </li>;
             })}

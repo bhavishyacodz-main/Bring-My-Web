@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import TemplateEditorWorkspace from "@/features/templates/editor-workspace";
 import { getSiteDraftForUser } from "@/server/sites/get-site-draft";
 import { requireUser } from "@/server/auth/require-user";
+import { getSiteDeletionRequestForUser } from "@/server/sites/site-deletion";
+import { SiteDeletionRecovery } from "@/features/sites/site-deletion-recovery";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +20,7 @@ export default async function EditWebsitePage({
   const { siteId } = await params;
   const draft = await getSiteDraftForUser(user.id, siteId);
   if (!draft) notFound();
+  const deletion = await getSiteDeletionRequestForUser(user.id, siteId);
 
   return (
     <main className="template-preview-shell">
@@ -30,7 +33,9 @@ export default async function EditWebsitePage({
         </div>
         <span className="template-preview-status">Draft</span>
       </header>
+      {deletion ? <SiteDeletionRecovery siteId={draft.id} ownerId={user.id} ownerEmail={user.email ?? ""} requestedAt={deletion.requestedAt} graceUntil={deletion.graceUntil} /> : null}
       <TemplateEditorWorkspace
+        deletionPending={Boolean(deletion)}
         templateId={draft.templateId}
         initialDocument={draft.document}
         siteId={draft.id}
