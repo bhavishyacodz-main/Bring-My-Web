@@ -17,7 +17,7 @@ Only the following is required to open the first controlled launch:
 - Razorpay checkout with explicit Test Mode default and separately gated Live Mode configuration; server-side payment verification, signed/idempotent webhook fulfilment and delayed-capture reconciliation.
 - Per-site publishing entitlement, renewal and expiry; expiry suspends public publishing without deleting customer data.
 - Essential template resource limits that are actually enforced.
-- Customer payment history and refund request; owner reviews and processes refunds manually, recording the provider reference only after processing.
+- Customer payment history and refund request; owner reviews and processes refunds manually, recording the provider reference only after processing. Refund requests require a mobile number and are accepted within three days of successful payment; owner approval remains separate.
 - Small owner console for pricing, offers, complimentary access and refund review.
 - Migration reconciliation, essential audit records, security checks and one consolidated acceptance run.
 
@@ -36,7 +36,7 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 | Free account draft cap | Database function enforces 3 drafts | Pending |
 | Free draft storage | Database asset metadata function enforces shared 50 MiB free allowance | Pending |
 | Complimentary publishing | Owner-only grant function and owner-console 24-hour approval workflow with reasoned audit record are present | Pending acceptance |
-| Razorpay Test Mode checkout | Authenticated, same-origin, bounded JSON order API; server-calculated price; Test Mode-only provider order creation; customer checkout workspace | Pending provider sandbox acceptance |
+| Razorpay checkout | Authenticated, same-origin, bounded JSON order API; server-calculated price; explicit Test default and separately gated Live configuration; customer UI reports active mode | Pending provider sandbox acceptance |
 | Payment webhook | Bounded raw body, exact-body HMAC verification, captured INR payload validation, provider order status/amount/currency lookup, and idempotent database fulfilment | Pending duplicate/replay and provider acceptance |
 | Publishing entitlement | Grant/renewal/expiry foundation present; public snapshot and asset reads check active entitlement; RentAnything access expiry now follows site publishing entitlements | Pending expiry and public-route acceptance |
 | Storage quota | Backend enforcement present | Pending lifecycle/usage display acceptance |
@@ -54,6 +54,10 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 | Administrative audit log | Reasoned audit records exist for price changes, offers, complimentary access, refund review and refund completion; refund state changes and audit writes are atomic | Pending acceptance |
 
 ## Commercial reliability and security follow-up
+
+- The confirmed complimentary-trial rule remains **one owner-approved 24-hour trial per customer account**, not one per website. The supplied audit item proposing per-website trial eligibility conflicts with the user-confirmed commercial policy; the account-level database uniqueness rule is intentionally retained.
+- Added `20261222022000_refund_window_and_customer_phone.sql`: the customer refund RPC enforces the three-day post-payment request window and records a validated mobile number. Customer refund history uses bounded 25-row pagination; owner review remains a separate approval step.
+- Added `20261222023000_refresh_launch_template_registry.sql`: registers the current BioStudio and SkillBridge 1.1.0 / schema 2 validation contracts as new immutable schema rows and refreshes the current starter-document registry entries. The PGlite template-contract harness now applies this migration and checks the current package versions.
 
 - Added `20261222019000_billing_reconciliation_and_checkout_leases.sql`: checkout provider-order creation is serialized by a 30-second database lease; attached provider orders cannot be marked failed by a retry; only service-role code can mark provider-order-less attempts failed. Captured-payment fulfilment is not blocked by a stale legacy offer-reservation counter.
 - Added `20261222020000_preserve_provider_attached_orders.sql`: local checkout expiry no longer cancels an order already attached to Razorpay. Attached pending orders remain recoverable and are reused until provider reconciliation; provider-verified captured payments can fulfil even after an older failed/cancelled transition.
