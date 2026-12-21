@@ -97,3 +97,26 @@ describe("atomic complimentary trial audit migration", () => {
     expect(atomicTrial).toContain("TO service_role");
   });
 });
+
+const rentalLaunch = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222016000_rentanything_launch_activation.sql"), "utf8");
+
+describe("RentAnything Version 1.0 activation contracts", () => {
+  it("publishes the exact registered launch schema version", () => {
+    expect(rentalLaunch).toContain("template_id='tpl_rentanything_auto_v1'");
+    expect(rentalLaunch).toContain("template_version='1.0.0'");
+    expect(rentalLaunch).toContain("content_schema_version=1");
+    expect(rentalLaunch).toContain("SET publication_status='published'");
+  });
+
+  it("synchronizes rental operations expiry with every publishing entitlement", () => {
+    expect(rentalLaunch).toContain("site_publish_entitlements_sync_rental_access");
+    expect(rentalLaunch).toContain("AFTER INSERT ON public.site_publish_entitlements");
+    expect(rentalLaunch).toContain("GREATEST(current_access.valid_until,EXCLUDED.valid_until)");
+  });
+
+  it("preserves owner control of new rental intake", () => {
+    expect(rentalLaunch).not.toContain("SET accepting=true");
+    expect(rentalLaunch).not.toContain("self_drive=true");
+    expect(rentalLaunch).not.toContain("chauffeur=true");
+  });
+});
