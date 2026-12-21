@@ -120,11 +120,15 @@ try {
   const serviceRoleAcl = await db.query(
     "SELECT pg_catalog.has_table_privilege('service_role','public.sites','DELETE') AS sites_delete, " +
     "pg_catalog.has_table_privilege('service_role','public.site_assets','DELETE') AS assets_delete, " +
-    "pg_catalog.has_table_privilege('service_role','public.site_deletion_requests','TRUNCATE') AS deletion_truncate"
+    "pg_catalog.has_table_privilege('service_role','public.site_deletion_requests','TRUNCATE') AS deletion_truncate, " +
+    "pg_catalog.has_table_privilege('service_role','public.site_enquiries','SELECT') AS enquiries_select, " +
+    "pg_catalog.has_table_privilege('service_role','rental.trips','SELECT') AS rental_select"
   );
   assert(serviceRoleAcl.rows[0].sites_delete === false &&
     serviceRoleAcl.rows[0].assets_delete === false &&
-    serviceRoleAcl.rows[0].deletion_truncate === false,
+    serviceRoleAcl.rows[0].deletion_truncate === false &&
+    serviceRoleAcl.rows[0].enquiries_select === false &&
+    serviceRoleAcl.rows[0].rental_select === false,
     "service_role must not have direct destructive access to customer site tables");
   await rejected("direct authenticated media metadata insert", () =>
     asUser(ownerA,
