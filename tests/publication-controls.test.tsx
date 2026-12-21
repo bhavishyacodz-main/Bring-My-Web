@@ -62,4 +62,18 @@ describe("publication controls UI contracts", () => {
     expect(html).toContain("Current");
     expect(html).not.toContain("Restore this version");
   });
+
+  it("keeps validity separate from unsaved state", () => {
+    const html = renderToStaticMarkup(
+      <PublicationControls
+        siteId="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        draftRevision={9}
+        hasUnsavedChanges={false}
+        saving={false}
+        documentValid={false}
+      />,
+    );
+    expect(html).toContain("Fix document validation issues before publishing.");
+    expect(html).not.toContain("Save your draft before publishing.");
+  });
 });
