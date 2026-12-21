@@ -16,7 +16,23 @@ describe("site-scoped media primitives", () => {
     expect(detectImageType(Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))).toBe("image/png");
     const webpSignature = Uint8Array.from([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]);
     expect(detectImageType(webpSignature)).toBe("image/webp");
-    expect(detectImageType(Uint8Array.from([0, 0, 0, 0, 0x66, 0x74, 0x79, 0x70, 0x61, 0x76, 0x69, 0x66]))).toBe("image/avif");
+    const avifFtyp = (majorBrand: string, compatibleBrands: string[]) => {
+      const brands = [majorBrand, ...compatibleBrands].map((brand) => new TextEncoder().encode(brand));
+      const boxSize = 16 + compatibleBrands.length * 4;
+      const bytes = new Uint8Array(boxSize);
+      new DataView(bytes.buffer).setUint32(0, boxSize);
+      bytes.set(new TextEncoder().encode("ftyp"), 4);
+      bytes.set(brands[0], 8);
+      for (let index = 0; index < compatibleBrands.length; index += 1) {
+        bytes.set(brands[index + 1], 16 + index * 4);
+      }
+      return bytes;
+    };
+    expect(detectImageType(avifFtyp("avif", []))).toBe("image/avif");
+    expect(detectImageType(avifFtyp("mif1", ["avif"]))).toBe("image/avif");
+    expect(detectImageType(avifFtyp("msf1", ["avis"]))).toBe("image/avif");
+    expect(detectImageType(avifFtyp("mif1", ["heic"]))).toBeNull();
+    expect(detectImageType(Uint8Array.from([0, 0, 0, 0, 0x66, 0x74, 0x79, 0x70, 0x61, 0x76, 0x69, 0x66]))).toBeNull();
   });
 
   it("rejects unsupported and truncated file signatures", () => {
