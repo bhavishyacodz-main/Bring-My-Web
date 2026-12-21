@@ -10,6 +10,7 @@ CREATE TABLE public.sites (
   revision bigint NOT NULL DEFAULT 0,
   status text NOT NULL DEFAULT 'draft',
   published_version bigint,
+  creation_request_key uuid,
   created_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
   updated_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
   CONSTRAINT sites_name_length_check CHECK (char_length(pg_catalog.btrim(name)) BETWEEN 1 AND 80),
@@ -41,6 +42,8 @@ COMMENT ON COLUMN public.sites.published_version IS
   'Pointer to the current immutable publication version. Draft saves never change this pointer.';
 
 CREATE INDEX sites_user_updated_at_idx ON public.sites (user_id, updated_at DESC);
+CREATE UNIQUE INDEX sites_user_creation_request_key_unique
+  ON public.sites (user_id, creation_request_key) WHERE creation_request_key IS NOT NULL;
 ALTER TABLE public.sites ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY sites_select_own ON public.sites FOR SELECT TO authenticated
@@ -55,7 +58,7 @@ CREATE POLICY sites_delete_own ON public.sites FOR DELETE TO authenticated
 
 REVOKE ALL ON public.sites FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.sites TO authenticated;
-GRANT ALL ON public.sites TO service_role;
+REVOKE ALL ON public.sites FROM service_role;
 
 CREATE TRIGGER sites_set_updated_at BEFORE UPDATE ON public.sites
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
