@@ -39,7 +39,9 @@
     }
   },
   "assetPurposes": [],
-  "registration": { "maxFields": 0 },
+  "registration": {
+    "maxFields": 0
+  },
   "sections": [
     {
       "type": "identity",
@@ -73,7 +75,8 @@
             ]
           }
         }
-      }
+      },
+      "editor": []
     },
     {
       "type": "hero",
@@ -106,7 +109,8 @@
             ]
           }
         }
-      }
+      },
+      "editor": []
     },
     {
       "type": "fleet",
@@ -139,7 +143,8 @@
             ]
           }
         }
-      }
+      },
+      "editor": []
     },
     {
       "type": "guide",
@@ -164,7 +169,17 @@
             "maxLength": 350
           }
         }
-      }
+      },
+      "editor": []
     }
-  ]
+  ],
+  "professionalEditing": {
+    "contractVersion": 1,
+    "capabilities": {
+      "sectionOrdering": true,
+      "sectionVisibility": true,
+      "elementSelection": true,
+      "elementGeometry": "read-only"
+    }
+  }
 }
