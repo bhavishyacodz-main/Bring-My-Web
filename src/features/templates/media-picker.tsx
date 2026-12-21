@@ -30,9 +30,14 @@ type Props = {
   previewUrl?: string;
   altText: string;
   onChange: (assetId: string, altText: string, signedUrl?: string | null) => void;
+  protectedAssetIds?: readonly string[];
 };
 
-export default function MediaPicker({ siteId, label, assetId, previewUrl, altText, onChange }: Props) {
+export function isMediaAssetProtected(assetId: string, protectedAssetIds: readonly string[] = []): boolean {
+  return Boolean(assetId) && protectedAssetIds.includes(assetId);
+}
+
+export default function MediaPicker({ siteId, label, assetId, previewUrl, altText, onChange, protectedAssetIds = [] }: Props) {
   const [open, setOpen] = useState(false);
   const [assets, setAssets] = useState<MediaAsset[]>([]);
   const [nextOffset, setNextOffset] = useState<number | null>(null);
@@ -213,10 +218,11 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
                 <button
                   type="button"
                   aria-label={"Delete image " + (asset.alt_text || asset.id.slice(0, 8))}
-                  disabled={Boolean(deletingAssetId) || uploading}
+                  disabled={Boolean(deletingAssetId) || uploading || isMediaAssetProtected(asset.id, protectedAssetIds)}
+                  title={isMediaAssetProtected(asset.id, protectedAssetIds) ? "Remove this image from every editor field before deleting it." : undefined}
                   onClick={() => void deleteAsset(asset)}
                 >
-                  {deletingAssetId === asset.id ? "Deleting…" : "Delete"}
+                  {deletingAssetId === asset.id ? "Deleting…" : isMediaAssetProtected(asset.id, protectedAssetIds) ? "In use" : "Delete"}
                 </button>
               </div>
             </article>)}
