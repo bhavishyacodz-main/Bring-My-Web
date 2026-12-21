@@ -67,7 +67,7 @@ describe("platform theme coverage", () => {
   });
 
   it("themes billing, pricing, gallery and editor chrome without theming website previews", () => {
-    for (const selector of [".billing-purchase-card", ".billing-site-choice", ".billing-duration-choice", ".billing-order-review", ".billing-refund-dialog", ".billing-payment-processing", ".public-pricing-page", ".customer-catalogue-shell", ".easy-editing .flow-section-row", ".flow-publish-review"]) {
+    for (const selector of [".billing-purchase-card", ".billing-site-choice", ".billing-duration-choice", ".billing-order-review", ".billing-refund-dialog", ".billing-payment-processing", ".public-pricing-page", ".customer-catalogue-shell", ".easy-editing .flow-section-row", ".flow-publish-review", ".bmw-publication-panel", ".bmw-deletion-kicker"]) {
       expect(css).toContain(selector);
     }
     expect(css).toContain(".easy-editing__render");
