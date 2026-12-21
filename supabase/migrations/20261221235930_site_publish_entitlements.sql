@@ -24,6 +24,15 @@ CREATE TABLE public.site_publish_entitlements (
     )
 );
 
+CREATE UNIQUE INDEX site_publish_entitlements_one_complimentary_per_site
+  ON public.site_publish_entitlements (site_id)
+  WHERE source = 'complimentary';
+CREATE UNIQUE INDEX site_publish_entitlements_payment_reference_unique
+  ON public.site_publish_entitlements (payment_reference)
+  WHERE payment_reference IS NOT NULL;
+CREATE INDEX site_publish_entitlements_active_lookup
+  ON public.site_publish_entitlements (site_id, starts_at, expires_at DESC);
+
 -- Existing published sites receive one transition-period complimentary window
 -- from migration activation; this does not extend on subsequent republishing.
 INSERT INTO public.site_publish_entitlements (
@@ -33,15 +42,6 @@ SELECT s.id, s.user_id, 'complimentary', pg_catalog.now(), pg_catalog.now() + in
 FROM public.sites s
 WHERE s.published_version IS NOT NULL
 ON CONFLICT (site_id) WHERE source = 'complimentary' DO NOTHING;
-
-CREATE UNIQUE INDEX site_publish_entitlements_one_complimentary_per_site
-  ON public.site_publish_entitlements (site_id)
-  WHERE source = 'complimentary';
-CREATE UNIQUE INDEX site_publish_entitlements_payment_reference_unique
-  ON public.site_publish_entitlements (payment_reference)
-  WHERE payment_reference IS NOT NULL;
-CREATE INDEX site_publish_entitlements_active_lookup
-  ON public.site_publish_entitlements (site_id, starts_at, expires_at DESC);
 
 ALTER TABLE public.site_publish_entitlements ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.site_publish_entitlements FROM PUBLIC, anon, authenticated, service_role;
@@ -183,7 +183,21 @@ BEGIN
   ) VALUES (
     p_site_id, p_owner_id, 'payment', p_payment_reference, v_starts_at, v_expires_at
   )
+  ON CONFLICT (payment_reference) WHERE payment_reference IS NOT NULL DO NOTHING
   RETURNING id INTO v_id;
+
+  IF v_id IS NULL THEN
+    SELECT e.* INTO v_existing
+    FROM public.site_publish_entitlements e
+    WHERE e.payment_reference = p_payment_reference;
+    IF NOT FOUND OR v_existing.site_id IS DISTINCT FROM p_site_id
+       OR v_existing.owner_id IS DISTINCT FROM p_owner_id THEN
+      RAISE EXCEPTION 'Payment reference is already associated with another website'
+        USING ERRCODE = '22023';
+    END IF;
+    RETURN QUERY SELECT v_existing.id, v_existing.starts_at, v_existing.expires_at;
+    RETURN;
+  END IF;
 
   RETURN QUERY SELECT v_id, v_starts_at, v_expires_at;
 END;
