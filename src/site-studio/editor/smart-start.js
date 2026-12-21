@@ -12,6 +12,19 @@ const placeholder = new Set(["new product","new course","new service","untitled"
 export function getSmartStartSteps(packageId, document, definitions) {
   if (!Object.hasOwn(STARTERS,packageId) || !Array.isArray(document?.sections) || !Array.isArray(definitions)) return [];
   const starter=STARTERS[packageId], isBio=packageId==="tpl_biostudio_v1";
+ if(packageId==="tpl_rentanything_auto_v1"){
+  const get=(doc,type)=>doc.sections.find(section=>section?.type===type&&section.enabled!==false);
+  const identity=get(document,"identity"),baseIdentity=get(starter,"identity");
+  const fleet=get(document,"fleet"),baseFleet=get(starter,"fleet");
+  const guide=get(document,"guide"),baseGuide=get(starter,"guide");
+  const changed=(value,base)=>Boolean(clean(value)&&normalized(value)!==normalized(base));
+  return [
+   {id:"brand",target:"identity",label:"Rental business name",action:"Add your rental business name",detail:"Give your website a clear identity.",complete:changed(identity?.props?.businessName,baseIdentity?.props?.businessName)},
+   {id:"city",target:"identity",label:"Operating city",action:"Set your operating city",detail:"Help customers understand where your service operates.",complete:changed(identity?.props?.city,baseIdentity?.props?.city)},
+   {id:"pickup",target:"fleet",label:"Pickup location",action:"Set your vehicle pickup point",detail:"Tell customers where vehicle handover takes place.",complete:changed(fleet?.props?.pickupPoint,baseFleet?.props?.pickupPoint)},
+   {id:"policy",target:"guide",label:"Customer instructions",action:"Review pickup and return instructions",detail:"Explain the documents and expectations before a trip.",complete:changed(guide?.props?.instructions,baseGuide?.props?.instructions)}
+  ];
+ }
   const find=type=>document.sections.find(s=>s?.type===type && s.enabled!==false);
   const editable=(type,path)=>definitions.some(d=>d.type===type && d.editor?.some(f=>f.path===path));
   const defaults=type=>starter.sections.find(s=>s.type===type)?.props||{};
