@@ -8,7 +8,7 @@ import BioStackTools from "../packages/bio-studio/BioStackTools.jsx";
 import {bioStackDesigns,currentBioStackDesign,applyBioStackDesign,bioStackCoverDocument} from "../packages/bio-studio/stack-design-adapter.js";
 
 import { placeSectionForm } from "./section-form-insertion.js";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HERO_DESIGNS, applyHeroDesign } from "../parts-library/hero-designs.js";
 import { ABOUT_DESIGNS, applyAboutDesign } from "../parts-library/about-designs.js";
 import { SERVICES_DESIGNS, applyServicesDesign } from "../parts-library/services-designs.js";
@@ -227,7 +227,7 @@ export default function StackModeDirectWorkspace({
   const bioDesignMode=isBio&&!isSkill;
   const bioPanel = bioNav?.panel || "";
   const selectedId = isBio ? (bioPanel.startsWith("section:") ? bioPanel.slice(8) : "") : localSelectedId;
-  const setSelectedId = id => {if(!isBio){setLocalSelectedId(id);return;}if(id){bioNav.navigate("section:"+id);}else if(selectedId){bioNav.back();}};
+  const setSelectedId = useCallback(id => {if(!isBio){setLocalSelectedId(id);return;}if(id){bioNav.navigate("section:"+id);}else if(selectedId){bioNav.back();}}, [isBio, bioNav, selectedId]);
   const bioToolOpen = isBio && bioPanel !== "hub" && !bioPanel.startsWith("section:");
   const bioBusy = Boolean(bioTools?.busy);
   const flowDesignEnabled=isBio&&supportsFlowDesign(manifest?.packageId);
@@ -279,7 +279,7 @@ export default function StackModeDirectWorkspace({
 
   const canvasRef = useRef(null);
   const railRef = useRef(null);
-  const sections = Array.isArray(document?.sections) ? document.sections : [];
+  const sections = useMemo(() => Array.isArray(document?.sections) ? document.sections : [], [document?.sections]);
   const addableSections = useMemo(() => listAddableNativeSections(manifest, document), [manifest, document]);
   const universalForms = useMemo(() => listUniversalFormLibraryDefinitions(), []);
   const formInsertLock = useRef(false);
@@ -300,7 +300,7 @@ export default function StackModeDirectWorkspace({
     && designs.some((item) => item.id === previewDesign.designId)
     ? previewDesign.designId
     : committedDesignId;
-  const previewDocument = useMemo(() => {
+  const previewDocument = (() => {
     if(flowDesignOpen)return flowCompare?document:flowCandidate;
     if (!selectedSection || !activeDesignId || activeDesignId === currentDesignId || previewDesign?.sectionId !== selectedSection.id) return document;
     if(bioDesignMode)return applyBioStackDesign(document,selectedSection.id,activeDesignId);
@@ -310,7 +310,7 @@ export default function StackModeDirectWorkspace({
         section.id === selectedSection.id ? applyManifestDesign(section, activeDesignId, manifest) : section
       )
     };
-  }, [document, sections, selectedSection, activeDesignId, currentDesignId, previewDesign, manifest, bioDesignMode,flowDesignOpen,flowCompare,flowCandidate]);
+  })();
 
   const sampleDisplay = useMemo(() => buildSamplePreview(manifest?.packageId, previewDocument, assetUrls, showSampleImages), [manifest?.packageId, previewDocument, assetUrls, showSampleImages]);
 
