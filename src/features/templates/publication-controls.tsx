@@ -98,8 +98,10 @@ export default function PublicationControls({
         if (refreshed && !controller.signal.aborted) setLoading(false);
       })
       .catch((cause: unknown) => {
-        if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Publication status is unavailable.");
-      })
+        if (!controller.signal.aborted) {
+          setError(cause instanceof Error ? cause.message : "Publication status is unavailable.");
+          setLoading(false);
+        }
       });
     return () => controller.abort();
   }, [siteId, draftRevision, refresh]);
