@@ -81,7 +81,7 @@ export async function GET(_request: Request, context: { params: Promise<{ siteId
     const url = new URL(_request.url);
     const rawOffset = url.searchParams.get("offset");
     const offset = rawOffset === null ? 0 : Number(rawOffset);
-    if (!Number.isSafeInteger(offset) || offset < 0) {
+    if (!Number.isSafeInteger(offset) || offset < 0 || offset > 1_000_000) {
       return NextResponse.json({ error: "The media library page is invalid." }, { status: 400 });
     }
     const page = await listSiteAssets(supabase, siteId, offset, SITE_MEDIA_PAGE_SIZE);
