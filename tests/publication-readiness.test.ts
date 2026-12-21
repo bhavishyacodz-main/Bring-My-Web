@@ -34,9 +34,9 @@ function configureDatabase(options: {
 
   const siteQuery = makeQuery({ data: options.site ?? { published_version: null }, error: options.siteError ?? null });
   const publicationQuery = makeQuery({ data: [], error: options.publicationError ?? null });
-  const assetQuery = makeQuery({ data: options.assets ?? [{ id: assetId }], error: options.assetError ?? null });
+  const assetQuery = makeQuery({ data: options.assets ?? [{ id: assetId, object_path: siteId + "/" + assetId + "/image.webp" }], error: options.assetError ?? null });
   publicationQuery.limit.mockResolvedValue({ data: [], error: options.publicationError ?? null });
-  assetQuery.in.mockResolvedValue({ data: options.assets ?? [{ id: assetId }], error: options.assetError ?? null });
+  assetQuery.in.mockResolvedValue({ data: options.assets ?? [{ id: assetId, object_path: siteId + "/" + assetId + "/image.webp" }], error: options.assetError ?? null });
   const from = vi.fn((table: string) => {
     if (table === "sites") return siteQuery;
     if (table === "site_publications") return publicationQuery;
