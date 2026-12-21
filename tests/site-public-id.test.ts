@@ -9,7 +9,7 @@ describe("public website identifiers", () => {
   it("maps the permanent public identifier separately from the internal UUID", () => {
     const record: SiteRecord = {
       id: "10000000-0000-4000-8000-000000000001",
-      public_id: "BMW-WEB-0123456789ABCDEF0123456789ABCDEF",
+      public_id: "BMW-WEB-01234567-89AB-4CDE-8FAB-0123456789AB",
       name: "Example studio",
       slug: "example-studio",
       template_id: "starter",
@@ -28,6 +28,6 @@ describe("public website identifiers", () => {
     expect(migration).toContain("gen_random_uuid()");
     expect(migration).toContain("ALTER COLUMN public_id SET NOT NULL");
     expect(migration).toContain("sites_public_id_unique UNIQUE (public_id)");
-    expect(migration).toContain("BMW-WEB-[0-9A-F]{32}");
+    expect(migration).toContain("BMW-WEB-[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}");
   });
 });
