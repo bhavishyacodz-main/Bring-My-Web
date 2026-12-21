@@ -7,7 +7,7 @@ import { BillingWorkspace } from "@/features/billing/billing-workspace";
 export const metadata: Metadata = { title: "Billing & Plans" };
 export const dynamic = "force-dynamic";
 
-export default async function BillingPage({ searchParams }: { searchParams: Promise<{ site?: string | string[] }> }) {
+export default async function BillingPage({ searchParams }: { searchParams: Promise<{ site?: string | string[]; duration?: string | string[] }> }) {
   const user = await requireUser("/dashboard/billing");
   const [sites, plansResult] = await Promise.all([
     listSitesForUser(user.id),
@@ -16,14 +16,17 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       error: "Publishing plans could not be loaded. Check your connection and retry.",
     })),
   ]);
-  const { site } = await searchParams;
+  const { site, duration } = await searchParams;
   const requestedSiteId = typeof site === "string" ? site : "";
+  const requestedDuration = typeof duration === "string" ? Number(duration) : 30;
+  const initialDurationDays = [7, 30, 90, 180, 365].includes(requestedDuration) ? requestedDuration : 30;
   const validSite = sites.find((item) => item.id === requestedSiteId);
   return <BillingWorkspace
     sites={sites}
     plans={plansResult.plans}
     plansError={plansResult.error}
     initialSiteId={validSite?.id ?? sites[0]?.id}
+    initialDurationDays={initialDurationDays}
     siteSelectionNotice={requestedSiteId && !validSite ? "The requested website is unavailable in this workspace. Select one of your websites below." : ""}
   />;
 }
