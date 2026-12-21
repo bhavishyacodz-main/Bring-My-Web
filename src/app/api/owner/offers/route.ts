@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isOwnerUserId } from "@/server/auth/require-owner";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
+import { hasOwnerStepUp } from "@/server/auth/owner-step-up";
 
 export const dynamic = "force-dynamic";
 const templates = ["tpl_biostudio_v1", "tpl_skillbridge_education_v1", "tpl_rentanything_auto_v1"];
@@ -12,7 +13,7 @@ async function authenticate() {
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) return { response: NextResponse.json({ error: "Authentication required." }, { status: 401 }) };
   if (!isOwnerUserId(data.user.id)) return { response: NextResponse.json({ error: "Owner access required." }, { status: 403 }) };
-  return { user: data.user };
+  return { user: data.user, client };
 }
 async function readBody(request: Request): Promise<unknown> {
   const reader = request.body?.getReader();
@@ -28,6 +29,7 @@ async function readBody(request: Request): Promise<unknown> {
 
 export async function GET() {
   const auth = await authenticate(); if ("response" in auth) return auth.response;
+  if (!(await hasOwnerStepUp(auth.client))) return NextResponse.json({ error: "Complete MFA verification before changing commercial settings." }, { status: 403 });
   try {
     const service = createServiceClient();
     const { data, error } = await service.from("customer_plan_offers")
