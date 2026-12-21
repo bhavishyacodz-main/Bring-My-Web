@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { BillingWorkspace } from "@/features/billing/billing-workspace";
+import type { SiteSummary } from "@/features/sites/site-types";
+
+const sites: SiteSummary[] = [
+  { id: "site-bio", publicId: "BMW-WEB-BIO", name: "My Business Website", slug: "my-business", templateId: "tpl_biostudio_v1", status: "published", updatedAt: "2026-12-20T00:00:00.000Z" },
+  { id: "site-skill", publicId: "BMW-WEB-SKILL", name: "My Coaching Website", slug: "my-coaching", templateId: "tpl_skillbridge_education_v1", status: "draft", updatedAt: "2026-12-20T00:00:00.000Z" },
+];
+
+const plan = {
+  templateId: "tpl_biostudio_v1",
+  durationDays: 30,
+  priceInr: 199,
+  limits: {
+    storageMb: 100,
+    trafficGbPer30Days: 10,
+    productsOrServices: 20,
+    courses: null,
+    faculty: null,
+    vehicles: null,
+    drivers: null,
+    enquiriesPer30Days: 50,
+    enquiriesMode: "limited" as const,
+    bookingRequestsPer30Days: null,
+  },
+  support: "standard" as const,
+};
+
+describe("Billing Centre", () => {
+  it("shows website cards and makes the free-editing rule clear", () => {
+    const html = renderToStaticMarkup(<BillingWorkspace sites={sites} plans={[plan]} initialSiteId="site-bio" />);
+    expect(html).toContain("Choose your website");
+    expect(html).toContain("Create and edit for free");
+    expect(html).toContain("My Business Website");
+    expect(html).toContain("My Coaching Website");
+    expect(html).toContain("Live");
+    expect(html).toContain("Draft");
+    expect(html).toContain('aria-pressed="true"');
+  });
+
+  it("shows available publishing durations as selectable plan cards", () => {
+    const html = renderToStaticMarkup(<BillingWorkspace sites={sites} plans={[plan]} initialSiteId="site-bio" />);
+    expect(html).toContain("Choose how long to publish");
+    expect(html).toContain("30 days");
+    expect(html).toContain("₹199");
+    expect(html).toContain("One-time payment");
+    expect(html).not.toContain("<select");
+  });
+
+  it("provides a dedicated retry instead of requiring a page reload when plans fail", () => {
+    const html = renderToStaticMarkup(<BillingWorkspace sites={sites} plans={[]} plansError="Plans unavailable" />);
+    expect(html).toContain("Retry loading plans");
+    expect(html).not.toContain("window.location.reload");
+  });
+});
