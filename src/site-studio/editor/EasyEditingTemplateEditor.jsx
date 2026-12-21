@@ -596,7 +596,7 @@ export default function EasyEditingTemplateEditor({
     >
       <div className="easy-editing__panel-head" onPointerDown={startPanelDrag} onPointerMove={movePanelDrag} onPointerUp={stopPanelDrag} onPointerCancel={stopPanelDrag}>
         <div className="easy-editing__panel-title"><span>{panelMode === "content" || panelMode === "sections" || panelMode === "settings" ? "YOUR WEBSITE" : panelMode === "stack" ? "EDIT PAGE SECTION" : "EDIT SELECTED ITEM"}</span><h2>{panelMode === "content" ? "Edit content" : panelMode === "sections" ? "Website sections" : panelMode === "settings" ? "Website settings" : panelMode === "stack" ? (activeStackDefinition ? labelForSection(activeStackDefinition) : "Website sections") : (selectedField ? elementTitle : "Select an item")}</h2><p>{panelMode === "content" ? "Choose a detail to change." : panelMode === "sections" ? "Choose a section to edit, hide or restore." : panelMode === "settings" ? "Update your business, location and contact details." : panelMode === "stack" ? "Choose a part of your page to edit." : (selectedDefinition ? labelForSection(selectedDefinition) : "Tap an editable item on the website")}</p></div>
-        <button type="button" aria-label="Close editing panel" onClick={closePanel}>×</button>
+        <button type="button" aria-label="Close editing panel" disabled={flowBusy} onClick={closePanel}>×</button>
       </div>
       {!flowEnabled && panelMode !== "sections" && panelMode !== "content" && panelMode !== "settings" && <div className="easy-editing__mode-switch" role="group" aria-label="Easy Editing method">
         <button type="button" aria-pressed={panelMode === "element"} className={panelMode === "element" ? "is-active" : ""} onClick={() => setPanelMode("element")}>Selected item</button>
