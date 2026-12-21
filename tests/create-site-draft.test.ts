@@ -21,8 +21,8 @@ const slug = "example-studio-12345678123442348234123456789abc";
 const template = {
   manifest: {
     id: "tpl_biostudio_v1",
-    version: "1.0.0",
-    documentSchemaVersion: 1,
+    version: "1.1.0",
+    documentSchemaVersion: 2,
     publicationStatus: "published",
   },
   defaultDocument: {},
@@ -68,7 +68,7 @@ describe("createSiteDraft persistence response contract", () => {
       p_slug: slug,
       p_template_id: template.manifest.id,
       p_expected_template_version: template.manifest.version,
-      p_expected_content_schema_version: 1,
+      p_expected_content_schema_version: 2,
       p_request_key: requestKey,
     });
   });
@@ -100,7 +100,7 @@ describe("createSiteDraft persistence response contract", () => {
     await expect(createSiteDraft({ templateId, name: "Example studio", requestKey })).resolves.toMatchObject({ ok: true, siteId, name: "Example studio", slug });
     expect(rpc).toHaveBeenCalledWith("create_site_draft_idempotent", {
       p_name: "Example studio", p_slug: slug, p_template_id: templateId,
-      p_expected_template_version: "1.0.0", p_expected_content_schema_version: 1, p_request_key: requestKey,
+      p_expected_template_version: "1.0.0", p_expected_content_schema_version: 2, p_request_key: requestKey,
     });
   });
 

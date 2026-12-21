@@ -432,4 +432,23 @@ describe("trusted template package registry", () => {
       expect(template.defaultDocument.sections.length).toBeGreaterThan(0);
     }
   });
+  it("enforces the commercial collection caps for BioStudio and SkillBridge", () => {
+    const bio = getTemplatePackage("bio-studio")!;
+    const productsDocument = cloneTemplateDefaultDocument(bio);
+    const products = productsDocument.sections.find((section) => section.type === "products")!;
+    products.props.items = Array.from({ length: 51 }, (_, index) => ({ id: "product-" + index }));
+    expect(validateDocumentForTemplate("bio-studio", productsDocument).valid).toBe(false);
+
+    const skill = getTemplatePackage("skillbridge-education")!;
+    const coursesDocument = cloneTemplateDefaultDocument(skill);
+    const courses = coursesDocument.sections.find((section) => section.type === "services")!;
+    courses.props.items = Array.from({ length: 31 }, (_, index) => ({ id: "course-" + index }));
+    expect(validateDocumentForTemplate("skillbridge-education", coursesDocument).valid).toBe(false);
+
+    const facultyDocument = cloneTemplateDefaultDocument(skill);
+    const faculty = facultyDocument.sections.find((section) => section.type === "portfolio")!;
+    faculty.props.items = Array.from({ length: 21 }, (_, index) => ({ id: "faculty-" + index }));
+    expect(validateDocumentForTemplate("skillbridge-education", facultyDocument).valid).toBe(false);
+  });
+
 });

@@ -1,7 +1,7 @@
 {
   "packageId": "tpl_biostudio_v1",
-  "packageVersion": "1.0.0",
-  "documentSchemaVersion": 1,
+  "packageVersion": "1.1.0",
+  "documentSchemaVersion": 2,
   "rendererCompatibility": {
     "minimum": "1.0.0"
   },
@@ -938,7 +938,7 @@
           "items": {
             "type": "array",
             "minItems": 0,
-            "maxItems": 12,
+            "maxItems": 50,
             "items": {
               "type": "object",
               "additionalProperties": false,
@@ -1149,7 +1149,7 @@
           "items": {
             "type": "array",
             "minItems": 0,
-            "maxItems": 30,
+            "maxItems": 50,
             "items": {
               "type": "object",
               "additionalProperties": false,

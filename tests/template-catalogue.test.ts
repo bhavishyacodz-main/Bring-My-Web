@@ -14,8 +14,8 @@ describe("customer-facing published template catalogue", () => {
     const packages = listPublishedTemplates();
     expect(packages).toHaveLength(3);
     const summaries = packages.map(toCustomerTemplateSummary);
-    expect(summaries[0]).toMatchObject({ id: "tpl_biostudio_v1", slug: "bio-studio", version: "1.0.0", category: "business", editorMode: "easy" });
-    expect(summaries[1]).toMatchObject({ id: "tpl_skillbridge_education_v1", slug: "skillbridge-education", version: "1.0.0", category: "education", editorMode: "easy" });
+    expect(summaries[0]).toMatchObject({ id: "tpl_biostudio_v1", slug: "bio-studio", version: "1.1.0", category: "business", editorMode: "easy" });
+    expect(summaries[1]).toMatchObject({ id: "tpl_skillbridge_education_v1", slug: "skillbridge-education", version: "1.1.0", category: "education", editorMode: "easy" });
     expect(summaries[2]).toMatchObject({ id: "tpl_rentanything_auto_v1", slug: "rent-anything-auto", version: "1.0.0", category: "business", editorMode: "easy" });
     for (const summary of summaries) {
       expect(summary).not.toHaveProperty("source");
