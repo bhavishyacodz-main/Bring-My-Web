@@ -1,3 +1,4 @@
+/* eslint @next/next/no-img-element: "off" -- dynamic user-upload and preview URLs require native img rendering. */
 import React from "react";
 import {Plus,Image as ImageIcon} from "lucide-react";
 import ActualLayoutCover from "../../editor/ActualLayoutCover.jsx";
