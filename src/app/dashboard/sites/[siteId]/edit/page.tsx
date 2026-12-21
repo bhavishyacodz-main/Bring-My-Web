@@ -33,8 +33,8 @@ export default async function EditWebsitePage({
 }: {
   params: Promise<{ siteId: string }>;
 }) {
-  const user = await requireUser();
   const { siteId } = await params;
+  const user = await requireUser("/dashboard/sites/" + encodeURIComponent(siteId) + "/edit");
   const draft = await getSiteDraftForUser(user.id, siteId);
   if (!draft) notFound();
   const deletion = await getSiteDeletionRequestForUser(user.id, siteId);
