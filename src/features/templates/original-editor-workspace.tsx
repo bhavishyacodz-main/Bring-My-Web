@@ -60,10 +60,10 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
     return () => { active = false; };
   }, [siteId, assetReload]);
   useEffect(() => {
-    if (!manifest || !template) { setRecoveryReady(true); return; }
     let active = true;
     Promise.resolve().then(() => {
       if (!active) return;
+      if (!manifest || !template) { setRecoveryReady(true); return; }
       const assessment = readBioRecovery(bioTabStorage(), recoveryScope, initialRevision, editorInitialDocument);
       if (assessment.status === "recovered" && validateSiteDocument(assessment.document, manifest).length === 0) {
         setRecoveredDocument(assessment.document as SiteDocument); setRecoveryStatus("none");
