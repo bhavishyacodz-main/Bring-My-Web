@@ -61,7 +61,14 @@ export async function createSiteAsset(input: {
     bucket_id: SITE_MEDIA_BUCKET, object_path: objectPath,
     mime_type: mimeType, byte_size: input.bytes.byteLength, alt_text: input.altText.trim(),
   };
-  const { error: insertError } = await input.supabase.from("site_assets").insert(metadata);
+  const { error: insertError } = await input.supabase.rpc("create_site_asset_metadata", {
+    p_asset_id: assetId,
+    p_site_id: input.siteId,
+    p_object_path: objectPath,
+    p_mime_type: mimeType,
+    p_byte_size: input.bytes.byteLength,
+    p_alt_text: metadata.alt_text,
+  });
   if (insertError?.code === "55000") throw new Error("site-deletion-pending");
   if (insertError) throw new Error("metadata-create-failed");
 
