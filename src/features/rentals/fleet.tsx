@@ -255,7 +255,8 @@ export default function Fleet({ site, name }: { site: string; name: string }) {
                         placeholder="Phone booking, maintenance or time off"
                       />
                     </label>
-                    <button className="ra-action">Block time</button>
+                    <button className="ra-action" disabled={resources.length === 0}>Block time</button>
+                    {!resources.length && <p>Add a car or driver under Fleet before blocking time.</p>}
                   </form>
                   <p>
                     Website bookings include one hour for turnaround. Include buffer time in manual blocks.
