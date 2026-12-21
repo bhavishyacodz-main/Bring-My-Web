@@ -194,6 +194,7 @@ describe("customer billing order API", () => {
     createServiceClientMock.mockReturnValue({ rpc: serviceRpc });
     fetchOrderMock.mockResolvedValue({ id: "order_1234567890abcdef", amount: 19900, currency: "INR", status: "attempted", attempts: 1 });
     fetchPaymentsMock.mockResolvedValue([{ id: "pay_1234567890abcdef", order_id: "order_1234567890abcdef", amount: 19900, currency: "INR", status: "failed" }]);
+    createRazorpayOrderMock.mockResolvedValue({ id: "order_abcdef1234567890" });
     const response = await POST(request({ siteId, durationDays: 30, requestKey }));
     expect(response.status).toBe(201);
     expect(serviceRpc).toHaveBeenCalledWith("replace_failed_razorpay_billing_order", expect.objectContaining({
