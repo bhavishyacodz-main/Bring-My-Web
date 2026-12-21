@@ -10,7 +10,7 @@ const MAX_ROLLBACK_REQUEST_BYTES = 4096;
 async function readBoundedJson(request: Request): Promise<{ ok: true; value: unknown } | { ok: false; status: 400 | 413 }> {
   const length = request.headers.get("content-length");
   if (length !== null) {
-    if (!/^\\d+$/.test(length)) return { ok: false, status: 400 };
+    if (!/^\d+$/.test(length)) return { ok: false, status: 400 };
     if (Number(length) > MAX_ROLLBACK_REQUEST_BYTES) return { ok: false, status: 413 };
   }
   if (!request.body) return { ok: false, status: 400 };
