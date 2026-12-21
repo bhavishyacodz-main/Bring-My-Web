@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
-import { createSiteAsset, listSiteAssets, ownsSite, SITE_MEDIA_MAX_BYTES, SITE_MEDIA_TYPES } from "@/server/media/site-assets";
+import { createSiteAsset, listSiteAssets, ownsSite, SITE_MEDIA_MAX_BYTES, SITE_MEDIA_PAGE_SIZE, SITE_MEDIA_TYPES } from "@/server/media/site-assets";
 
 export const dynamic = "force-dynamic";
 const MAX_MULTIPART_BYTES = SITE_MEDIA_MAX_BYTES + 64 * 1024;
@@ -44,12 +44,19 @@ export async function GET(_request: Request, context: { params: Promise<{ siteId
   const { siteId } = await context.params;
   try {
     if (!await ownsSite(supabase, siteId, auth.user.id)) return NextResponse.json({ error: "This website is unavailable." }, { status: 404 });
-    const assets = await listSiteAssets(supabase, siteId);
-    const withUrls = await Promise.all(assets.map(async ({ object_path: objectPath, ...asset }) => {
-      const { data } = await supabase.storage.from("site-media").createSignedUrl(objectPath, 60 * 10);
-      return { ...asset, signedUrl: data?.signedUrl ?? null };
+    const url = new URL(_request.url);
+    const rawOffset = url.searchParams.get("offset");
+    const offset = rawOffset === null ? 0 : Number(rawOffset);
+    if (!Number.isSafeInteger(offset) || offset < 0) {
+      return NextResponse.json({ error: "The media library page is invalid." }, { status: 400 });
+    }
+    const page = await listSiteAssets(supabase, siteId, offset, SITE_MEDIA_PAGE_SIZE);
+    const assets = page.assets.map(({ object_path: _objectPath, ...asset }) => ({
+      ...asset,
+      // A same-origin route refreshes the private Storage URL on demand.
+      signedUrl: "/api/sites/" + encodeURIComponent(siteId) + "/assets/" + encodeURIComponent(asset.id) + "/image",
     }));
-    return NextResponse.json({ assets: withUrls }, { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({ assets, nextOffset: page.nextOffset }, { headers: { "Cache-Control": "private, no-store" } });
   } catch { return NextResponse.json({ error: "The media library could not be loaded." }, { status: 500 }); }
 }
 
@@ -60,7 +67,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
   if (error || !auth.user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   const length = request.headers.get("content-length");
   if (length !== null && !/^\d+$/.test(length)) return NextResponse.json({ error: "The upload size header is invalid." }, { status: 400 });
-  if (length !== null && Number(length) > MAX_MULTIPART_BYTES) return NextResponse.json({ error: "The image exceeds the 10 MB upload limit." }, { status: 413 });
+  if (length !== null && Number(length) > MAX_MULTIPART_BYTES) return NextResponse.json({ error: "The image exceeds the 3 MB upload limit." }, { status: 413 });
   if (!request.headers.get("content-type")?.toLowerCase().startsWith("multipart/form-data;")) {
     return NextResponse.json({ error: "A multipart image upload is required." }, { status: 415 });
   }
@@ -91,7 +98,8 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       return NextResponse.json({ error: "Use a JPEG, PNG, WebP or AVIF image." }, { status: 415 });
     }
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const asset = await createSiteAsset({ supabase, siteId, userId: auth.user.id, bytes, declaredType: file.type, altText });
+    const uploaded = await createSiteAsset({ supabase, siteId, userId: auth.user.id, bytes, declaredType: file.type, altText });
+    const asset = { ...uploaded, signedUrl: "/api/sites/" + encodeURIComponent(siteId) + "/assets/" + encodeURIComponent(uploaded.id) + "/image" };
     return NextResponse.json({ asset }, { status: 201 });
   } catch (cause) {
     const reason = cause instanceof Error ? cause.message : "";
