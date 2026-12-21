@@ -57,7 +57,7 @@ try {
   ok(await submit(skillSite, "bot@example.invalid", { website: "filled-by-bot" }) === true, "Honeypot submissions are silently accepted.");
   await rejected(() => submit(skillSite, "not-an-email"), "22023", "Invalid email must be rejected.");
   await rejected(() => submit(skillSite, "student@example.invalid", { name: " " }), "22023", "Blank name must be rejected.");
-  for (let i = 0; i < 3; i += 1) await submit(skillSite);
+  for (let i = 0; i < 4; i += 1) await submit(skillSite);
   await rejected(() => submit(skillSite), "P0001", "Sixth enquiry from the same email in one hour must be rate limited.");
   await assert.rejects(db.query("select * from public.site_enquiries"), /permission denied/i);
   checks += 1;
