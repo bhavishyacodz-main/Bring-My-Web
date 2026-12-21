@@ -72,9 +72,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "The website details are invalid." }, { status: 400 });
   }
 
-  const result = await createSiteDraft({ templateId: payload.templateId, name: payload.name });
-  if (!result.ok) {
-    return NextResponse.json({ error: result.message }, { status: result.reason === "invalid" ? 400 : 404 });
+  try {
+    const result = await createSiteDraft({ templateId: payload.templateId, name: payload.name });
+    if (!result.ok) {
+      return NextResponse.json({ error: result.message }, { status: result.reason === "invalid" ? 400 : 404 });
+    }
+    return NextResponse.json(result, { status: 201 });
+  } catch {
+    return NextResponse.json(
+      { error: "We couldn't create your website draft right now. Your account is unchanged. Please try again shortly." },
+      { status: 503 },
+    );
   }
-  return NextResponse.json(result, { status: 201 });
 }
