@@ -20,10 +20,13 @@ export async function generateMetadata({ params }: { params: Promise<{ templateS
 
 export default async function CustomerTemplatePreviewPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ templateSlug: string }>;
+  searchParams: Promise<{ draftName?: string; draftTemplate?: string }>;
 }) {
   const { templateSlug } = await params;
+  const query = await searchParams;
   const template = getCustomerTemplate(templateSlug);
   if (!template) notFound();
 
