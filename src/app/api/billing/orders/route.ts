@@ -48,6 +48,17 @@ export async function POST(request: Request) {
     return NextResponse.json({error:"Choose a valid website and publishing duration."},{status:400});
   }
 
+  const configuredMode=process.env.RAZORPAY_MODE??"test";
+  if(configuredMode!=="test"&&configuredMode!=="live"){
+    return NextResponse.json({error:"Razorpay payment mode is invalid."},{status:503});
+  }
+  const mode=configuredMode;
+  const keyId=process.env.RAZORPAY_KEY_ID;
+  const keySecret=process.env.RAZORPAY_KEY_SECRET;
+  if(!isRazorpayKeyId(keyId,mode)||!keySecret){
+    return NextResponse.json({error:`Razorpay ${mode==="live"?"Live":"Test"} Mode credentials are not configured correctly.`},{status:503});
+  }
+
   try {
     const {data,error}=await supabase.rpc("create_billing_order",{
       p_site_id:payload.siteId,
@@ -65,38 +76,48 @@ export async function POST(request: Request) {
     const attachedProviderOrder=typeof order.razorpay_order_id==="string";
     if(order.status!=="pending"&&!attachedProviderOrder) return NextResponse.json({error:"This payment attempt has expired or is no longer payable. Start a new checkout."},{status:409});
 
-    const configuredMode=process.env.RAZORPAY_MODE??"test";
-    if(configuredMode!=="test"&&configuredMode!=="live"){
-      return NextResponse.json({error:"Razorpay payment mode is invalid."},{status:503});
-    }
-    const mode=configuredMode;
-    const keyId=process.env.RAZORPAY_KEY_ID;
-    const keySecret=process.env.RAZORPAY_KEY_SECRET;
-    if(!isRazorpayKeyId(keyId,mode)||!keySecret){
-      return NextResponse.json({error:`Razorpay ${mode==="live"?"Live":"Test"} Mode credentials are not configured correctly.`},{status:503});
-    }
-
     let razorpayOrderId=typeof order.razorpay_order_id==="string"?order.razorpay_order_id:null;
-    if(razorpayOrderId && (order.status!=="pending" || (typeof order.expires_at==="string" && Number.isFinite(Date.parse(order.expires_at)) && Date.parse(order.expires_at)<=Date.now()))){
+    let expiresAt=typeof order.expires_at==="string"?order.expires_at:null;
+    const localCheckoutExpired=typeof expiresAt==="string"&&Number.isFinite(Date.parse(expiresAt))&&Date.parse(expiresAt)<=Date.now();
+    if(razorpayOrderId && (order.status!=="pending" || localCheckoutExpired)){
       const service=createServiceClient();
       const providerOrder=await fetchRazorpayOrder({credentials:{keyId,keySecret,mode},orderId:razorpayOrderId});
       const payments=await fetchRazorpayOrderPayments({credentials:{keyId,keySecret,mode},orderId:razorpayOrderId});
-      const captured=payments.find((payment)=>payment.order_id===razorpayOrderId&&payment.status==="captured"&&payment.currency==="INR"&&payment.amount===order.amount_due_inr*100);
+      const orderPayments=payments.filter((payment)=>payment.order_id===razorpayOrderId);
+      const captured=orderPayments.find((payment)=>payment.status==="captured"&&payment.currency==="INR"&&payment.amount===order.amount_due_inr*100);
       if(captured&&providerOrder.status==="paid"&&providerOrder.amount===order.amount_due_inr*100&&providerOrder.currency==="INR"){
-        const {error:fulfilError}=await service.rpc("complete_billing_order",{
+        const {data:fulfilled,error:fulfilError}=await service.rpc("complete_billing_order",{
           p_razorpay_order_id:razorpayOrderId,p_razorpay_payment_id:captured.id,
           p_amount_paise:captured.amount,p_currency:captured.currency,
         });
-        if(fulfilError)return NextResponse.json({error:"The captured payment is being reconciled. Refresh your billing page shortly."},{status:503});
+        if(fulfilError||!Array.isArray(fulfilled)||fulfilled.length===0){
+          return NextResponse.json({error:"The captured payment is still being reconciled. Refresh your billing page shortly."},{status:503});
+        }
         return NextResponse.json({error:"Payment was already captured and has been reconciled. Refresh your billing page."},{status:409,headers:{"Cache-Control":"no-store"}});
       }
-      if(providerOrder.status==="expired"&&!payments.some((payment)=>payment.order_id===razorpayOrderId&&payment.status==="captured")){
-        await service.rpc("expire_unpaid_billing_order",{
-          p_order_id:order.order_id,p_provider_order_status:"expired",p_no_captured_payment:true,
+
+      const noPaymentAttempts=providerOrder.status==="created"&&providerOrder.attempts===0&&orderPayments.length===0;
+      const allAttemptsFailed=providerOrder.status==="attempted"&&providerOrder.attempts>0&&
+        orderPayments.length===providerOrder.attempts&&orderPayments.every((payment)=>payment.status==="failed");
+      if(localCheckoutExpired&&(noPaymentAttempts||allAttemptsFailed)){
+        const {data:replacementExpiry,error:replaceError}=await service.rpc("replace_failed_razorpay_billing_order",{
+          p_order_id:order.order_id,
+          p_expected_razorpay_order_id:razorpayOrderId,
+          p_provider_order_status:providerOrder.status,
+          p_provider_attempts:providerOrder.attempts,
+          p_all_attempts_failed:true,
         });
-        return NextResponse.json({error:"This checkout expired without a captured payment. Start a new checkout."},{status:409});
+        if(replaceError){
+          return NextResponse.json({error:"The previous checkout could not be safely released. Its payment status is being reconciled."},{status:503});
+        }
+        if(typeof replacementExpiry!=="string"||!Number.isFinite(Date.parse(replacementExpiry))){
+          return NextResponse.json({error:"The previous checkout is still active or being reconciled. Please refresh shortly."},{status:409});
+        }
+        expiresAt=replacementExpiry;
+        razorpayOrderId=null;
+      }else{
+        return NextResponse.json({error:"The previous payment is not confirmed as safely retryable. Please refresh your billing page while its status is checked."},{status:409});
       }
-      return NextResponse.json({error:"The previous payment is still being reconciled. Please refresh shortly."},{status:409});
     }
     if(!razorpayOrderId){
       const service=createServiceClient();
@@ -130,7 +151,7 @@ export async function POST(request: Request) {
       amount:order.amount_due_inr*100,
       currency:"INR",
       discountPercent:order.discount_percent,
-      expiresAt:order.expires_at,
+      expiresAt,
       customerEmail:auth.user.email??null,
       mode,
     },{status:201,headers:{"Cache-Control":"no-store"}});
