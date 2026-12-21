@@ -106,6 +106,21 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
     setLoading(true);
     setError("");
     try {
+      if (reset) {
+        try {
+          const cleanupResponse = await fetch(
+            "/api/sites/" + encodeURIComponent(siteId) + "/assets/cleanup",
+            { method: "POST", cache: "no-store" },
+          );
+          if (!cleanupResponse.ok && assetRequests.isCurrent(requestId)) {
+            setNotice("Earlier image cleanup could not be retried right now. Your library is still available.");
+          }
+        } catch {
+          if (assetRequests.isCurrent(requestId)) {
+            setNotice("Earlier image cleanup could not be retried right now. Your library is still available.");
+          }
+        }
+      }
       const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets?offset=" + offset, { cache: "no-store" });
       const result = await response.json() as AssetListResponse;
       if (!assetRequests.isCurrent(requestId)) return;
