@@ -136,7 +136,7 @@ export function BillingWorkspace({ sites, plans }: { sites: SiteSummary[]; plans
   useEffect(() => { void loadHistory(); }, [loadHistory]);
 
   async function submitRefund(orderId: string) {
-    if (refundReason.trim().length < 10 || refundSubmitting) return;
+    if (refundReason.trim().length < 10 || refundMobile.replace(/[^0-9]/g, "").length < 8 || refundMobile.replace(/[^0-9]/g, "").length > 15 || refundSubmitting) return;
     setRefundSubmitting(true);
     setRefundMessage("");
     try {
@@ -187,9 +187,7 @@ export function BillingWorkspace({ sites, plans }: { sites: SiteSummary[]; plans
         return;
       }
       const checkoutAmountInr = result.amount / 100;
-      setMessage(checkoutAmountInr < selectedPlan.priceInr
-        ? `First-purchase offer applied. Checkout total: ${money(checkoutAmountInr)}.`
-        : `Checkout total: ${money(checkoutAmountInr)}.`);
+      setMessage(`Razorpay ${result.mode === "live" ? "Live" : "Test"} Mode · ${checkoutAmountInr < selectedPlan.priceInr ? "First-purchase offer applied · " : ""}Checkout total: ${money(checkoutAmountInr)}.`);
       const checkout = new Checkout({
         key: result.keyId,
         amount: result.amount,
@@ -272,7 +270,7 @@ export function BillingWorkspace({ sites, plans }: { sites: SiteSummary[]; plans
                   disabled={!selectedPlan || !checkoutReady || loading} onClick={() => void startCheckout()}>
                   {loading ? "Preparing secure checkout…" : checkoutReady ? "Continue to secure checkout" : "Loading secure checkout…"}
                 </button>
-                <p className="billing-smallprint">Payments use Razorpay {process.env.NODE_ENV === "production" ? "configured payment mode" : "configured payment mode"}; publishing activates only after server-side payment verification.</p>
+                <p className="billing-smallprint">Secure checkout uses the Razorpay mode configured for this environment. Publishing activates only after server-side payment verification.</p>
                 {message ? <p className="billing-notice" role="status">{message}</p> : null}
               </section>
             )}
