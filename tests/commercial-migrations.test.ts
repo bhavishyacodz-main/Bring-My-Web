@@ -180,3 +180,14 @@ describe("billing checkout and payment recovery contracts", () => {
     expect(attachedOrderRecovery).toContain("OR b.razorpay_order_id IS NOT NULL");
   });
 });
+
+const providerExpiry = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222021000_reconcile_expired_unpaid_provider_orders.sql"), "utf8");
+
+describe("provider-confirmed expiry reconciliation", () => {
+  it("releases an attached order only after provider expiry and no-capture confirmation", () => {
+    expect(providerExpiry).toContain("p_provider_order_status IS DISTINCT FROM 'expired'");
+    expect(providerExpiry).toContain("p_no_captured_payment IS DISTINCT FROM true");
+    expect(providerExpiry).toContain("AND razorpay_order_id IS NOT NULL AND expires_at<=pg_catalog.now()");
+    expect(providerExpiry).toContain("GRANT EXECUTE ON FUNCTION public.expire_unpaid_billing_order(uuid,text,boolean)");
+  });
+});
