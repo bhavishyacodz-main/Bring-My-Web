@@ -28,7 +28,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
     ...template.schema, packageId: template.manifest.id, name: template.manifest.name,
   }) : null, [template]);
   const [assetUrls, setAssetUrls] = useState<Record<string, string>>({});
-  const [assetsReady, setAssetsReady] = useState(false);
+  const [assetLoading, setAssetLoading] = useState(true);
   const [assetError, setAssetError] = useState("");
   const [assetReload, setAssetReload] = useState(0);
   const [recoveryReady, setRecoveryReady] = useState(false);
@@ -47,17 +47,25 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
   }, [initialRevision, editorInitialDocument]);
   useEffect(() => {
     let active = true;
-    fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets", { cache: "no-store" })
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 12000);
+    setAssetLoading(true);
+    fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets", { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
         const result = await response.json() as AssetListResponse;
         if (!response.ok || !Array.isArray(result.assets)) throw new Error(result.error ?? "The website's images could not be loaded.");
-        const urls = Object.fromEntries(result.assets.filter((asset) => typeof asset.id === "string" && typeof asset.signedUrl === "string" && asset.signedUrl.length > 0)
-          .map((asset): [string, string] => [toEditorAssetReference(asset.id), asset.signedUrl as string]));
-        if (active) setAssetUrls(urls);
+        const urls = Object.fromEntries(result.assets
+          .filter((asset) => typeof asset.id === "string")
+          .map((asset): [string, string] => [toEditorAssetReference(asset.id), "/api/sites/" + encodeURIComponent(siteId) + "/assets/" + encodeURIComponent(asset.id) + "/image"]));
+        if (active) { setAssetUrls(urls); setAssetError(""); }
       })
-      .catch((cause: unknown) => { if (active) setAssetError(cause instanceof Error ? cause.message : "The website's images could not be loaded."); })
-      .finally(() => { if (active) setAssetsReady(true); });
-    return () => { active = false; };
+      .catch((cause: unknown) => {
+        if (active) setAssetError(cause instanceof Error && cause.name === "AbortError"
+          ? "Image loading took too long. You can keep editing and retry the media library."
+          : cause instanceof Error ? cause.message : "The website's images could not be loaded.");
+      })
+      .finally(() => { window.clearTimeout(timeout); if (active) setAssetLoading(false); });
+    return () => { active = false; window.clearTimeout(timeout); controller.abort(); };
   }, [siteId, assetReload]);
   useEffect(() => {
     let active = true;
@@ -103,14 +111,8 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
     const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets", { method: "POST", body: form });
     const result = await response.json() as { asset?: { id: string; signedUrl: string | null }; error?: string };
     if (!response.ok || !result.asset?.id) throw new Error(result.error ?? "The image could not be uploaded.");
-    let signedUrl = result.asset.signedUrl;
-    if (!signedUrl) {
-      const refresh = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets", { cache: "no-store" });
-      const refreshed = await refresh.json() as AssetListResponse;
-      signedUrl = refreshed.assets?.find((asset) => asset.id === result.asset?.id)?.signedUrl ?? null;
-    }
-    if (!signedUrl) throw new Error("The image uploaded, but its preview URL is not available yet. Please retry.");
-    return { assetId: toEditorAssetReference(result.asset.id), publicUrl: signedUrl };
+    const previewUrl = "/api/sites/" + encodeURIComponent(siteId) + "/assets/" + encodeURIComponent(result.asset.id) + "/image";
+    return { assetId: toEditorAssetReference(result.asset.id), publicUrl: previewUrl };
   }, [siteId]);
   const onPublish = useCallback(async (saved?: { revision?: number }) => {
     setSaving(true);
@@ -130,16 +132,17 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
     } finally { setSaving(false); }
   }, [siteId, router]);
   if (!template || !manifest) return <p role="alert">This website&apos;s Unified Studio template is unavailable.</p>;
-  if (!assetsReady || !recoveryReady || !Renderer) return <p role="status">Loading Unified Studio…</p>;
+  if (!recoveryReady || !Renderer) return <p role="status">Loading Unified Studio…</p>;
   return <div className="original-editor-workspace">
-    {assetError ? <p className="bmw-editor-notice" role="status">{assetError} <button type="button" onClick={() => { setAssetError(""); setAssetReload((value) => value + 1); }}>Retry image loading</button></p> : null}
+    {assetLoading ? <p className="bmw-editor-notice" role="status">Loading image library…</p> : null}
+    {assetError ? <p className="bmw-editor-notice" role="status">{assetError} <button type="button" disabled={assetLoading} onClick={() => { setAssetError(""); setAssetLoading(true); setAssetReload((value) => value + 1); }}>Retry image loading</button></p> : null}
     {deletionPending ? <p className="bmw-publication-blocker" role="status">Editing is paused while this website has a pending deletion request.</p> : null}
     <fieldset disabled={deletionPending} style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}>
       <EasyEditingTemplateEditor
         key={recoveryScope + ":" + manifest.packageId}
         manifest={manifest} Renderer={Renderer} templateName={template.manifest.name}
         initialDocument={editorInitialDocument} initialAssetUrls={assetUrls}
-        onUploadImage={onUploadImage} onSave={onSave} onPublish={onPublish}
+        assetUrlUpdates={assetUrls} onUploadImage={onUploadImage} onSave={onSave} onPublish={onPublish}
         onExit={() => router.push("/dashboard")} onDirtyChange={setHasUnsavedChanges}
         recoveryScope={recoveryScope} recoveryRevision={initialRevision}
         recoveredDocument={recoveredDocument} recoveryStatus={recoveryStatus}
