@@ -83,6 +83,7 @@ export function LandingPage() {
             <a href="#easy-editing" onClick={() => setMenuOpen(false)}>Easy editing</a>
             <a href="#footer" onClick={() => setMenuOpen(false)}>Help</a>
             <Link href="/templates">Templates</Link>
+            <Link href="/pricing">Pricing</Link>
           </nav>
           <div className="lp-nav-actions">
             <button className="lp-theme-toggle" type="button" onClick={changeTheme} aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`} aria-pressed={theme === "dark"} title={`Switch to ${theme === "light" ? "dark" : "light"} mode`}>

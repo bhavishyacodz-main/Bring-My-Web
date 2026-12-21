@@ -1,0 +1,243 @@
+"use client";
+
+import Link from "next/link";
+import Script from "next/script";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { SiteSummary } from "@/features/sites/site-types";
+import { SignOutButton } from "@/features/auth/sign-out-button";
+
+type Plan = {
+  templateId: string;
+  durationDays: number;
+  priceInr: number;
+  limits: {
+    storageMb: number;
+    trafficGbPer30Days: number;
+    productsOrServices: number | null;
+    courses: number | null;
+    faculty: number | null;
+    vehicles: number | null;
+    drivers: number | null;
+    enquiriesPer30Days: number | null;
+    enquiriesMode: "limited" | "whatsapp-based";
+    bookingRequestsPer30Days: number | null;
+  };
+  support: "standard" | "priority";
+};
+type BillingOrder = {
+  id: string;
+  site_id: string;
+  template_id: string;
+  duration_days: number;
+  base_price_inr: number;
+  discount_percent: number;
+  amount_due_inr: number;
+  currency: string;
+  status: string;
+  razorpay_payment_id: string | null;
+  created_at: string;
+  paid_at: string | null;
+  failure_code: string | null;
+};
+type CheckoutResponse = {
+  orderId: string;
+  razorpayOrderId: string;
+  keyId: string;
+  amount: number;
+  currency: string;
+  discountPercent: number;
+  expiresAt: string;
+  customerEmail: string | null;
+};
+type RazorpayOptions = {
+  key: string;
+  amount: number;
+  currency: string;
+  name: string;
+  description: string;
+  order_id: string;
+  prefill?: { email?: string };
+  notes?: Record<string, string>;
+  theme?: { color: string };
+  handler: (response: { razorpay_payment_id?: string; razorpay_order_id?: string }) => void;
+  modal?: { ondismiss?: () => void };
+};
+type RazorpayInstance = { open: () => void };
+type RazorpayWindow = Window & { Razorpay?: new (options: RazorpayOptions) => RazorpayInstance };
+
+const templateNames: Record<string, string> = {
+  tpl_biostudio_v1: "BioStudio",
+  tpl_skillbridge_education_v1: "My SkillBridge",
+  tpl_rentanything_auto_v1: "RentAnything",
+};
+const money = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
+const date = (value: string | null) => value ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "—";
+
+export function BillingWorkspace({ sites, plans }: { sites: SiteSummary[]; plans: Plan[] }) {
+  const [siteId, setSiteId] = useState(sites[0]?.id ?? "");
+  const [durationDays, setDurationDays] = useState(30);
+  const [checkoutReady, setCheckoutReady] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [orders, setOrders] = useState<BillingOrder[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyError, setHistoryError] = useState("");
+  const selectedSite = sites.find((site) => site.id === siteId);
+  const selectedPlan = useMemo(
+    () => plans.find((plan) => plan.templateId === selectedSite?.templateId && plan.durationDays === durationDays),
+    [plans, selectedSite?.templateId, durationDays],
+  );
+
+  const loadHistory = useCallback(async () => {
+    setHistoryLoading(true);
+    try {
+      const response = await fetch("/api/billing/history", { cache: "no-store" });
+      const result = await response.json() as { orders?: BillingOrder[] };
+      if (response.ok && Array.isArray(result.orders)) {
+        setOrders(result.orders);
+        setHistoryError("");
+      } else {
+        setHistoryError("Payment history is temporarily unavailable.");
+      }
+    } catch {
+      setHistoryError("Payment history is temporarily unavailable.");
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void loadHistory(); }, [loadHistory]);
+
+  async function startCheckout() {
+    if (!selectedSite || !selectedPlan || !checkoutReady || loading) return;
+    const Checkout = (window as RazorpayWindow).Razorpay;
+    if (!Checkout) {
+      setMessage("Secure checkout did not load. Check your connection and try again.");
+      return;
+    }
+    setLoading(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/billing/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          siteId: selectedSite.id,
+          durationDays,
+          requestKey: crypto.randomUUID(),
+        }),
+      });
+      const result = await response.json() as CheckoutResponse & { error?: string };
+      if (!response.ok || !result.orderId || !result.razorpayOrderId) {
+        setMessage(result.error ?? "Checkout could not be started.");
+        return;
+      }
+      const checkout = new Checkout({
+        key: result.keyId,
+        amount: result.amount,
+        currency: result.currency,
+        name: "BringMyWeb",
+        description: templateNames[selectedSite.templateId] + " · " + durationDays + " days",
+        order_id: result.razorpayOrderId,
+        prefill: result.customerEmail ? { email: result.customerEmail } : undefined,
+        notes: { billingOrderId: result.orderId },
+        theme: { color: "#4F46E5" },
+        handler: () => {
+          setMessage("Payment submitted. We are waiting for secure server verification before activating publishing.");
+          void loadHistory();
+        },
+        modal: {
+          ondismiss: () => setMessage("Checkout closed. If you completed payment, wait for server verification before starting another attempt."),
+        },
+      });
+      checkout.open();
+    } catch {
+      setMessage("Checkout is temporarily unavailable. No payment confirmation was received.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <>
+      <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload"
+        onReady={() => setCheckoutReady(true)} onError={() => { setCheckoutReady(false); setMessage("Secure checkout could not load. Please refresh and try again."); }} />
+      <main className="workspace-shell workspace-shell-light">
+        <aside className="workspace-rail" aria-label="Workspace navigation">
+          <Link className="brand-lockup" href="/dashboard"><span className="brand-mark">B</span><span>BringMyWeb</span></Link>
+          <p className="rail-label">WORKSPACE</p>
+          <nav className="workspace-rail-links" aria-label="Main">
+            <Link className="rail-link" href="/dashboard"><span aria-hidden="true">▦</span> My Sites</Link>
+            <Link className="rail-link" href="/templates"><span aria-hidden="true">＋</span> Template Gallery</Link>
+            <Link className="rail-link" href="/dashboard/enquiries"><span aria-hidden="true">✉</span> Enquiries</Link>
+            <Link className="rail-link rail-link-active" href="/dashboard/billing" aria-current="page"><span aria-hidden="true">₹</span> Billing & Plans</Link>
+          </nav>
+          <div className="rail-bottom"><span className="rail-avatar">B</span><span className="rail-account">Your workspace</span><SignOutButton /></div>
+        </aside>
+        <section className="workspace-main">
+          <header className="workspace-topbar workspace-topbar-light">
+            <span>Workspace <span aria-hidden="true">/</span> Billing & Plans</span>
+            <span className="workspace-secure"><i /> PRIVATE WORKSPACE</span>
+          </header>
+          <div className="workspace-content workspace-content-light billing-content">
+            <div className="sites-page-heading">
+              <div><p className="sites-eyebrow">PUBLISHING & PAYMENTS</p><h1>Billing & Plans</h1>
+                <p className="sites-subtitle">Purchase or renew publishing for each website independently.</p></div>
+              <Link className="sites-secondary-button" href="/pricing">View all pricing</Link>
+            </div>
+
+            {!sites.length ? <section className="sites-empty-filter">
+              <h2>Create a website first</h2><p>Choose one of the launch templates, then return here to purchase its publishing plan.</p>
+              <Link className="sites-primary-button" href="/templates">Browse templates</Link>
+            </section> : !plans.length ? <p className="billing-notice" role="status">Publishing plans are temporarily unavailable. Please try again later.</p> : (
+              <section className="billing-purchase-card" aria-labelledby="billing-purchase-title">
+                <div><p className="sites-eyebrow">SELECT A WEBSITE</p><h2 id="billing-purchase-title">Choose a publishing plan</h2></div>
+                <label className="billing-field">Website
+                  <select value={siteId} onChange={(event) => setSiteId(event.target.value)}>
+                    {sites.map((site) => <option key={site.id} value={site.id}>{site.name} — {templateNames[site.templateId] ?? "Website"}</option>)}
+                  </select>
+                </label>
+                <label className="billing-field">Duration
+                  <select value={durationDays} onChange={(event) => setDurationDays(Number(event.target.value))}>
+                    {[7, 30, 90, 180, 365].map((days) => <option key={days} value={days}>{days} days</option>)}
+                  </select>
+                </label>
+                {selectedPlan ? <div className="billing-plan-summary">
+                  <div><span>{templateNames[selectedPlan.templateId]}</span><strong>{money(selectedPlan.priceInr)}</strong></div>
+                  <p>{selectedPlan.limits.storageMb} MB website storage · {selectedPlan.limits.trafficGbPer30Days} GB traffic per 30 days</p>
+                  {selectedPlan.limits.productsOrServices !== null ? <p>Up to {selectedPlan.limits.productsOrServices} products/services</p> : null}
+                  {selectedPlan.limits.courses !== null ? <p>Up to {selectedPlan.limits.courses} courses and {selectedPlan.limits.faculty} faculty</p> : null}
+                  {selectedPlan.limits.vehicles !== null ? <p>Up to {selectedPlan.limits.vehicles} vehicles and {selectedPlan.limits.drivers} drivers · {selectedPlan.limits.bookingRequestsPer30Days} booking requests per 30 days</p> : null}
+                  <p>Personalized offers, if available, are applied securely at checkout. {selectedPlan.support === "priority" ? "Priority support." : "Standard support."}</p>
+                </div> : <p className="billing-notice">This plan is not currently available.</p>}
+                <button className="sites-primary-button billing-checkout-button" type="button"
+                  disabled={!selectedPlan || !checkoutReady || loading} onClick={() => void startCheckout()}>
+                  {loading ? "Preparing secure checkout…" : checkoutReady ? "Continue to secure checkout" : "Loading secure checkout…"}
+                </button>
+                <p className="billing-smallprint">Payments are currently configured for Razorpay Test Mode. Publishing activates only after server-side payment verification.</p>
+                {message ? <p className="billing-notice" role="status">{message}</p> : null}
+              </section>
+            )}
+
+            <section className="billing-history-section" aria-labelledby="billing-history-title">
+              <h2 id="billing-history-title">Payment history</h2>
+              {historyLoading ? <p>Loading payment history…</p> : historyError ? <p className="billing-notice" role="status">{historyError}</p> : orders.length ? <div className="billing-history-table-wrap">
+                <table className="billing-history-table">
+                  <thead><tr><th>Website</th><th>Plan</th><th>Amount</th><th>Status</th><th>Payment date</th><th>Reference</th></tr></thead>
+                  <tbody>{orders.map((order) => <tr key={order.id}>
+                    <td>{sites.find((site) => site.id === order.site_id)?.name ?? "Website"}</td>
+                    <td>{templateNames[order.template_id] ?? "Website"} · {order.duration_days} days</td>
+                    <td>{money(order.amount_due_inr)}</td>
+                    <td><span className={"billing-status billing-status--" + order.status}>{order.status}</span></td>
+                    <td>{date(order.paid_at ?? order.created_at)}</td>
+                    <td>{order.razorpay_payment_id ?? "—"}</td>
+                  </tr>)}</tbody>
+                </table>
+              </div> : <p>No payment records yet.</p>}
+            </section>
+          </div>
+        </section>
+      </main>
+    </>
+  );
+}

@@ -1775,3 +1775,66 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
 .workspace-sign-out:disabled { cursor: progress; opacity: .65; }
 .workspace-sign-out-error { max-width: 180px; color: #b91c1c; font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
 :root[data-theme="dark"] .workspace-sign-out-error { color: #fda4af; }
+
+
+/* Version 1.0 billing and public pricing */
+.billing-content { max-width: 1180px; }
+.billing-purchase-card, .billing-history-section {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 24px;
+  margin-top: 24px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .04);
+}
+.billing-purchase-card h2, .billing-history-section h2 { margin: 0 0 18px; color: #0f172a; font-size: 20px; }
+.billing-field { display: grid; gap: 8px; margin-top: 16px; color: #334155; font-weight: 600; }
+.billing-field select {
+  width: 100%; min-height: 44px; border: 1px solid #cbd5e1; border-radius: 10px;
+  padding: 0 12px; background: #fff; color: #0f172a; font: inherit;
+}
+.billing-plan-summary {
+  margin-top: 20px; padding: 18px; border: 1px solid #e2e8f0;
+  border-radius: 14px; background: #f8fafc; color: #475569;
+}
+.billing-plan-summary > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; color: #0f172a; }
+.billing-plan-summary strong { font-size: 24px; }
+.billing-plan-summary p { margin: 8px 0 0; line-height: 1.5; }
+.billing-checkout-button { margin-top: 20px; min-height: 46px; }
+.billing-checkout-button:disabled { opacity: .55; cursor: not-allowed; }
+.billing-smallprint { margin: 12px 0 0; color: #64748b; font-size: 13px; line-height: 1.5; }
+.billing-notice { margin-top: 14px; color: #334155; background: #f1f5f9; padding: 12px 14px; border-radius: 10px; }
+.billing-history-section { overflow: hidden; }
+.billing-history-table-wrap { overflow-x: auto; }
+.billing-history-table { width: 100%; border-collapse: collapse; min-width: 700px; }
+.billing-history-table th, .billing-history-table td { padding: 12px 10px; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 13px; }
+.billing-history-table th { color: #64748b; font-weight: 700; }
+.billing-history-table td { color: #334155; }
+.billing-status { display: inline-flex; padding: 4px 8px; border-radius: 999px; background: #f1f5f9; color: #475569; text-transform: capitalize; font-size: 12px; }
+.billing-status--paid { background: #dcfce7; color: #166534; }
+.billing-status--failed, .billing-status--cancelled, .billing-status--refunded { background: #fee2e2; color: #991b1b; }
+.public-pricing-page { min-height: 100vh; background: #f8fafc; color: #0f172a; padding: 0 24px 48px; }
+.public-pricing-header { max-width: 1180px; margin: 0 auto; min-height: 76px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #e2e8f0; }
+.public-pricing-brand { font-weight: 800; font-size: 20px; color: #0f172a; text-decoration: none; }
+.public-pricing-header nav { display: flex; gap: 18px; }
+.public-pricing-header nav a { color: #475569; text-decoration: none; font-weight: 600; }
+.public-pricing-intro { max-width: 800px; margin: 56px auto 36px; text-align: center; }
+.public-pricing-intro h1 { margin: 10px 0; font-size: clamp(30px, 4vw, 44px); letter-spacing: -.035em; }
+.public-pricing-intro > p:not(.sites-eyebrow) { color: #64748b; line-height: 1.6; }
+.public-pricing-grid { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
+.public-pricing-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 22px; display: flex; flex-direction: column; }
+.public-pricing-card h2 { margin: 6px 0; font-size: 23px; }
+.public-pricing-card > p:not(.sites-eyebrow) { color: #64748b; line-height: 1.5; }
+.public-pricing-card table { width: 100%; border-collapse: collapse; margin: 14px 0; }
+.public-pricing-card th, .public-pricing-card td { padding: 10px 4px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+.public-pricing-card th { color: #64748b; font-size: 12px; }
+.public-pricing-card td:last-child { text-align: right; font-weight: 700; }
+.public-pricing-limits { font-size: 13px; color: #475569; margin-top: auto; padding: 12px 0; }
+.public-pricing-card .sites-primary-button { align-self: flex-start; margin-top: 8px; }
+@media (max-width: 900px) { .public-pricing-grid { grid-template-columns: 1fr; max-width: 560px; } }
+@media (max-width: 640px) {
+  .billing-purchase-card, .billing-history-section { padding: 16px; }
+  .public-pricing-page { padding-left: 16px; padding-right: 16px; }
+  .public-pricing-intro { margin-top: 38px; }
+  .public-pricing-header nav { gap: 12px; font-size: 13px; }
+}
