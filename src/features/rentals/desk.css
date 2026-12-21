@@ -1,0 +1,59 @@
+.ra-desk {
+  padding-block: 1rem 4rem;
+  min-height: 100vh;
+}
+.ra-desk fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+.ra-desk form {
+  display: grid;
+  gap: 14px;
+  align-items: end;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  padding-block: 1rem;
+  border-top: 1px solid var(--edge);
+}
+.ra-desk summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: bold;
+}
+.ra-desk input[type="checkbox"] {
+  width: auto;
+  min-height: auto;
+  height: auto;
+  accent-color: var(--pine);
+}
+.ra-desk label:has([type="checkbox"]) {
+  display: block;
+  padding-block: 8px;
+}
+.ra-desk [role="status"]:not(:empty) {
+  position: sticky;
+  top: 0;
+  background: var(--mint);
+  padding: 12px;
+  z-index: 3;
+}
+.ra-desk .ra-nav {
+  flex-wrap: wrap;
+}
+.ra-desk .ra-card [aria-pressed="true"] {
+  background: var(--mint);
+}
+.ra-desk a {
+  color: var(--pine);
+  text-decoration: underline;
+}
+@media print {
+  .ra-desk :is(form, button, nav, .ra-nav, .ra-demo, [role="status"]) {
+    display: none;
+  }
+  .ra-desk:has(.printing) article:not(.printing) {display:none}
+  .ra-desk article {
+    break-inside: avoid;
+  }
+}

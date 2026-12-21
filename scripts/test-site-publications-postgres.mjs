@@ -90,7 +90,7 @@ try {
   await rejected("authenticated direct publication delete", () => asUser(ownerA, "DELETE FROM public.site_publications WHERE site_id=$1::uuid", [siteA]));
   await rejected("privileged publication update trigger", () => db.query("UPDATE public.site_publications SET snapshot='{}'::jsonb WHERE site_id=$1::uuid", [siteA]), "55000");
   await rejected("privileged publication delete trigger", () => db.query("DELETE FROM public.site_publications WHERE site_id=$1::uuid", [siteA]), "55000");
-  await rejected("privileged publication truncate trigger", () => db.exec("TRUNCATE public.site_publications"), "55000");
+  await rejected("privileged publication truncate trigger", () => db.exec("TRUNCATE public.site_publications CASCADE"), "55000");
   await rejected("site deletion cannot cascade through immutable history", () => db.query("DELETE FROM public.sites WHERE id=$1::uuid", [siteA]));
   await rejected("account deletion cannot cascade through immutable history", () => db.query("DELETE FROM auth.users WHERE id=$1::uuid", [ownerA]));
 

@@ -36,7 +36,7 @@ export default async function PublicSitePage({ params }: PageProps) {
   return (
     <div className="published-site-shell" data-publication-version={publication.publicationVersion}>
       <PublishedTemplateRenderer
-        templateId={publication.templateId}
+        siteId={publication.siteId} version={publication.publicationVersion} templateId={publication.templateId}
         document={publication.document}
         assetUrls={assetUrls}
       />

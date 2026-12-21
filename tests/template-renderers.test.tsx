@@ -44,7 +44,7 @@ describe("migrated launch template renderers", () => {
     const bio = getTemplatePackage("bio-studio")!;
     const skill = getTemplatePackage("skillbridge-education")!;
     const bioHtml = renderToStaticMarkup(
-      <TemplatePreviewRenderer templateId={bio.manifest.id} document={bio.defaultDocument} />
+      <TemplatePreviewRenderer cataloguePreview templateId={bio.manifest.id} document={bio.defaultDocument} />
     );
     const skillHtml = renderToStaticMarkup(
       <TemplatePreviewRenderer templateId={skill.manifest.id} document={skill.defaultDocument} />

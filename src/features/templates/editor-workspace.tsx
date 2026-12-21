@@ -57,7 +57,11 @@ export interface TemplateEditorWorkspaceProps {
   templatePackage?: TemplatePackage;
 }
 
-export default function TemplateEditorWorkspace({ templateId, initialDocument, siteId, initialRevision = 0, templatePackage }: TemplateEditorWorkspaceProps) {
+export default function TemplateEditorWorkspace(props: TemplateEditorWorkspaceProps) {
+  return <EditorSession key={props.siteId ?? props.templateId} {...props} />;
+}
+
+function EditorSession({ templateId, initialDocument, siteId, initialRevision = 0, templatePackage }: TemplateEditorWorkspaceProps) {
   const template = templatePackage ?? getTemplatePackage(templateId);
   const [document, setDocument] = useState(() => clone(initialDocument));
   const [savedDocument, setSavedDocument] = useState(() => clone(initialDocument));
@@ -80,13 +84,9 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const [assetUrls, setAssetUrls] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    if (!siteId) {
-      setAssetUrls({});
-      return;
-    }
+    if (!siteId) return;
     let active = true;
     let controller: AbortController | null = null;
-    setAssetUrls({});
     const loadSiteAssets = async () => {
       controller?.abort();
       const request = new AbortController();
@@ -125,10 +125,6 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const selectedDefinition = template?.schema.sections.find((section) => section.type === selectedSection?.type);
   const easyGroups = getEasyEditingGroups(templateId, document);
   const activeEasyGroup = easyGroups.find((group) => group.id === easyGroupId) ?? easyGroups.find((group) => group.sectionTypes.includes(selectedSection?.type ?? "")) ?? easyGroups[0];
-  useEffect(() => {
-    const matchingGroup = easyGroups.find((group) => group.sectionTypes.includes(selectedSection?.type ?? ""));
-    if (matchingGroup && matchingGroup.id !== easyGroupId) setEasyGroupId(matchingGroup.id);
-  }, [document, selectedSection?.id, selectedSection?.type, easyGroupId, easyGroups]);
   const fields = Object.entries(selectedDefinition?.propsSchema.properties ?? {}).filter(([key, schema]) => {
     const value = selectedSection?.props[key];
     const isPickerManagedAltText = ["logoAltText", "heroImageAlt", "imageAlt"].includes(key);

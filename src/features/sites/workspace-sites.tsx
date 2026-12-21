@@ -90,7 +90,7 @@ export function WorkspaceSites({ sites }: { sites: SiteSummary[] }) {
                   <div className="workspace-site-title-row"><h2>{site.name}</h2><span className={`workspace-site-status workspace-site-status--${published ? "published" : site.status === "payment_pending" ? "pending" : site.status === "expired" ? "expired" : "draft"}`}>{statusLabel(site.status)}</span></div>
                   <p className="workspace-site-slug">/{site.slug}</p>
                   <p className="workspace-site-updated">Updated {dateLabel(site.updatedAt)}</p>
-                  <div className="workspace-site-actions"><Link className="sites-primary-button sites-primary-button--small" href={`/dashboard/sites/${site.id}/edit`}>Edit website <span aria-hidden="true">→</span></Link><Link className="sites-secondary-button" href={`/dashboard/sites/${site.id}/edit`}>Open editor</Link></div>
+                  <div className="workspace-site-actions"><Link className="sites-primary-button sites-primary-button--small" href={`/dashboard/sites/${site.id}/edit`}>Edit website <span aria-hidden="true">→</span></Link>{site.templateId === "tpl_rentanything_auto_v1" ? <Link className="sites-secondary-button" href={`/dashboard/sites/${site.id}/fleet`}>Fleet Studio</Link> : <Link className="sites-secondary-button" href={`/dashboard/sites/${site.id}/edit`}>Open editor</Link>}</div>
                 </div>
               </li>;
             })}
