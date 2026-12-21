@@ -136,7 +136,7 @@
 .easy-editing[data-flow-edition="true"] .easy-editing__bar .easy-editing__actions>.is-primary{background:#4338CA;color:#fff;border-color:#4338CA}
 .easy-editing[data-flow-edition="true"] .easy-editing__render [data-easy-selected="true"][data-av-path]{outline:2px solid #4338CA;outline-offset:2px}
 .easy-editing[data-flow-preview="true"] .easy-editing__render [data-av-path]{cursor:default}
-.flow-studio-dock{position:sticky;bottom:0;z-index:21;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(760px,100%);box-sizing:border-box;margin:auto auto 0;padding:10px 12px max(10px,env(safe-area-inset-bottom));background:#F8FAFC;border:1px solid #CBD5E1;border-radius:18px 18px 0 0;box-shadow:0 -6px 22px #0F172A12}
+.flow-studio-dock{position:sticky;bottom:0;z-index:21;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:min(760px,100%);box-sizing:border-box;margin:auto auto 0;padding:10px 12px max(10px,env(safe-area-inset-bottom));background:#F8FAFC;border:1px solid #CBD5E1;border-radius:18px 18px 0 0;box-shadow:0 -6px 22px #0F172A12}
 .flow-studio-dock>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:62px;border:1px solid transparent;background:#EEF2FF;border-radius:12px;color:#0F172A;font:600 13px system-ui;cursor:pointer;padding:8px 4px}
 .flow-studio-dock>button svg{color:#4338CA}
 .flow-studio-dock>button small{font-size:10px;font-weight:400;color:#475569}
