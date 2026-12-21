@@ -15,6 +15,8 @@ vi.mock("@/server/auth/app-url", () => ({
 
 import {
   requestPasswordResetAction,
+  resendSignupConfirmationAction,
+  updateProfileAction,
   signInAction,
   signOutAction,
   signUpAction,
@@ -57,6 +59,7 @@ type AuthOverrides = Partial<{
   signOut: ReturnType<typeof vi.fn>;
   resetPasswordForEmail: ReturnType<typeof vi.fn>;
   updateUser: ReturnType<typeof vi.fn>;
+  resend: ReturnType<typeof vi.fn>;
   exchangeCodeForSession: ReturnType<typeof vi.fn>;
   getUser: ReturnType<typeof vi.fn>;
 }>;
@@ -69,6 +72,7 @@ function authClient(overrides: AuthOverrides = {}) {
       signOut: vi.fn().mockResolvedValue({ error: null }),
       resetPasswordForEmail: vi.fn().mockResolvedValue({ error: null }),
       updateUser: vi.fn().mockResolvedValue({ error: null }),
+      resend: vi.fn().mockResolvedValue({ error: null }),
       exchangeCodeForSession: vi.fn().mockResolvedValue({ error: null }),
       getUser: vi.fn().mockResolvedValue({
         data: { user: { id: "synthetic-user", email: "test@example.com" } },
@@ -147,6 +151,72 @@ describe("email/password Server Actions", () => {
     createClientMock.mockResolvedValue(client);
 
     await expect(signUpAction({}, credentials())).rejects.toThrow("REDIRECT:/dashboard");
+  });
+
+  it("resends signup confirmation using the canonical callback without disclosing account state", async () => {
+    const client = authClient();
+    createClientMock.mockResolvedValue(client);
+
+    await expect(resendSignupConfirmationAction({}, resetCredentials())).resolves.toEqual({
+      success: "If this address has a pending confirmation, a new email has been sent. Check your inbox and spam folder.",
+    });
+    expect(client.auth.resend).toHaveBeenCalledWith({
+      type: "signup",
+      email: "test@example.com",
+      options: { emailRedirectTo: "http://localhost:3000/auth/callback?next=%2Fdashboard" },
+    });
+  });
+
+  it("rejects malformed resend addresses before contacting Supabase", async () => {
+    createClientMock.mockResolvedValue(authClient());
+    await expect(resendSignupConfirmationAction({}, resetCredentials({ email: "bad" }))).resolves.toEqual({
+      error: "Enter a valid email address.",
+    });
+    expect(createClientMock).not.toHaveBeenCalled();
+  });
+
+  it("updates only the authenticated user's display name and supports clearing it", async () => {
+    const maybeSingle = vi.fn().mockResolvedValue({ data: { id: "synthetic-user" }, error: null });
+    const select = vi.fn().mockReturnValue({ maybeSingle });
+    const upsert = vi.fn().mockReturnValue({ select });
+    const client = {
+      ...authClient(),
+      from: vi.fn().mockReturnValue({ upsert }),
+    };
+    createClientMock.mockResolvedValue(client);
+    const form = new FormData();
+    form.set("displayName", "  Studio Owner  ");
+
+    await expect(updateProfileAction({}, form)).resolves.toEqual({
+      success: "Your profile has been updated.",
+    });
+    expect(client.from).toHaveBeenCalledWith("profiles");
+    expect(upsert).toHaveBeenCalledWith(
+      { id: "synthetic-user", display_name: "Studio Owner" },
+      { onConflict: "id" },
+    );
+
+    const clearForm = new FormData();
+    clearForm.set("displayName", "   ");
+    await expect(updateProfileAction({}, clearForm)).resolves.toEqual({
+      success: "Your profile has been updated.",
+    });
+    expect(upsert).toHaveBeenLastCalledWith(
+      { id: "synthetic-user", display_name: null },
+      { onConflict: "id" },
+    );
+  });
+
+  it("rejects overlong profile names without writing to the database", async () => {
+    const from = vi.fn();
+    createClientMock.mockResolvedValue({ ...authClient(), from });
+    const form = new FormData();
+    form.set("displayName", "x".repeat(81));
+    await expect(updateProfileAction({}, form)).resolves.toEqual({
+      error: "Your display name must be 80 characters or fewer.",
+    });
+    expect(createClientMock).not.toHaveBeenCalled();
+    expect(from).not.toHaveBeenCalled();
   });
 
   it("does not disclose account-existence details on signup errors", async () => {
