@@ -149,7 +149,7 @@ export default function Fleet({ site, name }: { site: string; name: string }) {
               <div className="ra-small">{name}</div>
               <h2>Fleet Studio</h2>
             </div>
-            <b className="ra-tag">{desk?.live && desk.accepting ? "Taking requests" : "Intake paused"}</b>
+            <b className="ra-tag">{!desk ? (message ? "Status unavailable" : "Checking status") : desk.live && desk.accepting ? "Taking requests" : "Intake paused"}</b>
           </div>
           {!desk && !message && <p>Loading fleet…</p>}
           {desk && (
