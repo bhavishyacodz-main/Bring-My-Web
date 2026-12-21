@@ -387,7 +387,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 <div className="billing-duration-grid" role="group" aria-label="Publishing duration">
                   {[7, 30, 90, 180, 365].map((days) => {
                     const plan = availablePlans.find((item) => item.templateId === selectedSite?.templateId && item.durationDays === days);
-                    return <button key={days} type="button" disabled={!plan}
+                    return <button key={days} type="button"
                       className={"billing-duration-choice" + (durationDays === days ? " is-selected" : "")}
                       disabled={!plan || Boolean(pendingCheckout)} aria-pressed={durationDays === days} onClick={() => { setDurationDays(days); setMessage(""); }}>
                       <span>{days === 365 ? "1 year" : days + " days"}</span>
