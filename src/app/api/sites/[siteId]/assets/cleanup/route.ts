@@ -4,7 +4,7 @@ import { isSameOriginRequest } from "@/lib/security/request-origin";
 import { ownsSite } from "@/server/media/site-assets";
 
 export const dynamic = "force-dynamic";
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;\nconst CLEANUP_BATCH_SIZE = 20;
 
 export async function POST(request: Request, context: { params: Promise<{ siteId: string }> }) {
   if (!isSameOriginRequest(request)) {
@@ -28,7 +28,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     }
 
     let cleanupPending = 0;
-    for (const reservation of reservations) {
+    for (const reservation of reservations.slice(0, CLEANUP_BATCH_SIZE)) {
       if (typeof reservation.asset_id !== "string" || typeof reservation.deletion_token !== "string" ||
           reservation.bucket_id !== "site-media" || typeof reservation.object_path !== "string" ||
           !reservation.object_path.startsWith(siteId + "/" + reservation.asset_id + "/")) {
