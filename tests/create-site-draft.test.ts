@@ -62,7 +62,7 @@ describe("createSiteDraft persistence response contract", () => {
       name: "Example studio",
       slug,
     });
-    expect(makeSiteSlugMock).toHaveBeenCalledWith("Example studio");
+    expect(makeSiteSlugMock).toHaveBeenCalledWith("Example studio", requestKey);
     expect(rpc).toHaveBeenCalledWith("create_site_draft_idempotent", {
       p_name: "Example studio",
       p_slug: slug,
@@ -102,6 +102,16 @@ describe("createSiteDraft persistence response contract", () => {
       p_name: "Example studio", p_slug: slug, p_template_id: templateId,
       p_expected_template_version: "1.0.0", p_expected_content_schema_version: 1, p_request_key: requestKey,
     });
+  });
+
+  it("rejects an invalid idempotency key before persistence", async () => {
+    const rpc = configureClient();
+    await expect(createSiteDraft({
+      templateId: template.manifest.id,
+      name: "Example studio",
+      requestKey: "not-a-uuid",
+    })).resolves.toMatchObject({ ok: false, reason: "invalid" });
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("does not call persistence when the template is unpublished", async () => {
