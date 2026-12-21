@@ -2339,7 +2339,35 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
 :root[data-theme] .bmw-deletion-recovery input { border-color: var(--ui-border); background: var(--ui-input); color: var(--ui-text); }
 :root[data-theme="light"] .bmw-deletion-panel p,
 :root[data-theme="light"] .bmw-deletion-recovery small { color: #92400e; }
-:root[data-theme="light"] .bmw-deletion-panel .bmw-deletion-warning-kicker { color: #92400e; }
+:root[data-theme="light"] .bmw-deletion-panel .bmw-deletion-kicker { color: #92400e !important; }
+:root[data-theme="light"] .bmw-deletion-panel .bmw-deletion-important { border-color: #d97706; color: #78350f !important; }
+:root[data-theme="light"] .bmw-deletion-recovery small { color: #92400e; }
+:root[data-theme="light"] .bmw-deletion-recovery input { border-color: #d97706; background: #fff; color: #78350f; }
+
+/* Publication controls use platform tokens; publication state and actions are unchanged. */
+:root[data-theme] .bmw-publication-panel {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+:root[data-theme] .bmw-publication-heading h2,
+:root[data-theme] .bmw-publication-history h3 { color: var(--ui-text); }
+:root[data-theme] .bmw-publication-heading p:not(.bmw-editor-kicker),
+:root[data-theme] .bmw-publication-history li span,
+:root[data-theme] .bmw-publication-history time { color: var(--ui-muted); }
+:root[data-theme] .bmw-publication-version,
+:root[data-theme] .bmw-publication-current,
+:root[data-theme] .bmw-publication-success { color: var(--ui-success); }
+:root[data-theme] .bmw-publication-blocker { color: #fbbf24; }
+:root[data-theme] .bmw-publication-error { color: var(--ui-danger); }
+:root[data-theme] .bmw-publication-history { border-color: var(--ui-border); }
+:root[data-theme] .bmw-publication-history li { border-color: var(--ui-border); }
+:root[data-theme] .bmw-publication-history button {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+}
+
 
 
 /* Public pricing and template catalogue use the platform theme, not a template palette. */
