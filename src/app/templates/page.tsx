@@ -15,11 +15,11 @@ export const metadata: Metadata = {
 export default async function TemplatesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; category?: string }>;
+  searchParams: Promise<{ q?: string; category?: string; draftName?: string; draftTemplate?: string }>;
 }) {
   const params = await searchParams;
   const category = params.category === "business" || params.category === "education" ? params.category : undefined;
-  const query = typeof params.q === "string" ? params.q.slice(0, 80) : "";
+  const query = typeof params.q === "string" ? params.q.slice(0, 80) : "";\n  const draftName = typeof params.draftName === "string" ? params.draftName.slice(0, 80) : undefined;\n  const draftTemplate = typeof params.draftTemplate === "string" ? params.draftTemplate : "";
   const templates = listCustomerTemplates({ query, category });
 
   return (
@@ -64,7 +64,7 @@ export default async function TemplatesPage({
                   <p>{template.description}</p>
                   <ul className="customer-template-tags">{template.tags.slice(0, 5).map((tag) => <li key={tag}>{tag}</li>)}</ul>
                   <Link className="secondary-button" href={"/templates/" + template.slug}>Preview template</Link>
-                  <CreateSiteForm templateId={template.id} templateName={template.name} nextPath="/templates" />
+                  <CreateSiteForm templateId={template.id} templateName={template.name} nextPath="/templates" initialName={draftTemplate === template.id ? draftName : undefined} />
                 </div>
               </li>
             );
