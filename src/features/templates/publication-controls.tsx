@@ -26,7 +26,7 @@ type Publication = {
 };
 
 export function getPublicationOfferLabel(complimentaryPublishing: boolean | undefined) {
-  return complimentaryPublishing ? "Review & publish · 100% OFF (₹0)" : "Review & publish";
+  return complimentaryPublishing ? "Publish now · 100% OFF (₹0)" : "Publish now";
 }
 
 export function isPublicationRestoreDisabled(working: boolean, publishingEntitled: boolean | undefined) {
@@ -206,7 +206,7 @@ export default function PublicationControls({
   const publicUrl = presentation.publicUrlAvailable ? "/s/" + siteId : null;
 
   return (
-    <section className="bmw-publication-panel" aria-label="Publishing and version history">
+    <section id="bmw-publication-controls" className="bmw-publication-panel" aria-label="Website publishing">
       <div className="bmw-publication-heading">
         <div>
           <p className="bmw-editor-kicker">PUBLISHING</p>
