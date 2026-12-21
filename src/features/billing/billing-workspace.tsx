@@ -95,6 +95,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [siteId, setSiteId] = useState(initialSiteId ?? sites[0]?.id ?? "");
   const [durationDays, setDurationDays] = useState(30);
   const [checkoutReady, setCheckoutReady] = useState(false);
+  const [checkoutScriptAttempt, setCheckoutScriptAttempt] = useState(0);
   const [loading, setLoading] = useState(false);
   const [checkoutActive, setCheckoutActive] = useState(false);
   const [pendingCheckout, setPendingCheckout] = useState<{ response: CheckoutResponse; amountInr: number; siteName: string; templateId: string; siteId: string; durationDays: number } | null>(null);
@@ -288,8 +289,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
 
   return (
     <>
-      <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload"
-        onReady={() => setCheckoutReady(true)} onError={() => { setCheckoutReady(false); setMessage("Secure checkout could not load. Please refresh and try again."); }} />
+      <Script id={"razorpay-checkout-" + checkoutScriptAttempt} src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload"
+        onReady={() => setCheckoutReady(true)} onError={() => { setCheckoutReady(false); setMessage("Secure checkout could not load. Use the retry button to try loading it again."); }} />
       <main className="workspace-shell workspace-shell-light">
         <WorkspaceNavigation active="billing" />
         <section className="workspace-main">
@@ -351,6 +352,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   {loading ? "Preparing secure checkout…" : checkoutActive ? "Checkout is open…" : checkoutReady && selectedPlan ? "Continue · " + money(selectedPlan.priceInr) : "Loading secure checkout…"}
                 </button>
                 <p className="billing-smallprint">Your website and saved content remain yours after publishing access expires. Payment is verified securely before access changes.</p>
+                {!checkoutReady ? <button className="billing-refund-button" type="button" onClick={() => { setCheckoutReady(false); setCheckoutScriptAttempt((attempt) => attempt + 1); setMessage("Retrying secure checkout…"); }}>Retry secure checkout</button> : null}
                 {pendingCheckout ? <section className="billing-confirmation" aria-labelledby="billing-confirmation-title">
                   <p className="sites-eyebrow">ORDER REVIEW · BEFORE PAYMENT</p>
                   <h3 id="billing-confirmation-title">Review your publishing order</h3>
