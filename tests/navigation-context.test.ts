@@ -81,6 +81,7 @@ describe("customer navigation context", () => {
     expect(editor).toContain("publishReturnStateRef.current=panelOpen?");
     expect(editor).toContain("setPanelMode(previous.panelMode)");
     expect(editor).toContain("setPanelOpen(true)");
+    expect(editor).toContain("const saved=await save();if(!saved)return;setFlowPublishReview(false)");
   });
 
   it("clears local recovery only after the explicit discard action", () => {
