@@ -97,3 +97,61 @@
  .guided-studio .guided-question .guided-save button { white-space:normal; }
 }
 @media(max-height:460px) { .easy-editing[data-easy-editing-root]>.creative-tour { max-height:calc(100dvh - 112px); overflow:auto; } }
+
+
+/* Guided setup follows the workspace preference; the website iframe remains untouched. */
+:root[data-theme="dark"] .guided-studio {
+  background: #101828;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .guided-studio .guided-header,
+:root[data-theme="dark"] .guided-studio .guided-question {
+  border-color: #344054;
+  background: #182230;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .guided-studio .guided-header > strong,
+:root[data-theme="dark"] .guided-studio .guided-question h1,
+:root[data-theme="dark"] .guided-studio .guided-input-label {
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .guided-studio .guided-header > span,
+:root[data-theme="dark"] .guided-studio .guided-preview > small,
+:root[data-theme="dark"] .guided-studio .guided-question p,
+:root[data-theme="dark"] .guided-studio .guided-question > small {
+  color: #b5c0d0;
+}
+:root[data-theme="dark"] .guided-studio .guided-kicker { color: #b9c8ff; }
+:root[data-theme="dark"] .guided-studio .guided-progress span { background: #344054; }
+:root[data-theme="dark"] .guided-studio .guided-progress span[data-active="true"] { background: #9dbaff; }
+:root[data-theme="dark"] .guided-studio .guided-devices button {
+  border-color: #536176;
+  background: #182230;
+  color: #dbeafe;
+}
+:root[data-theme="dark"] .guided-studio .guided-devices button[aria-pressed="true"] {
+  background: #26364d;
+  color: #dbeafe;
+}
+:root[data-theme="dark"] .guided-studio .guided-question :is(input,textarea) {
+  border-color: #536176;
+  background: #101828;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .guided-studio .guided-question :is(input,textarea)::placeholder { color: #98a2b3; }
+:root[data-theme="dark"] .guided-studio .guided-primary {
+  background: #536fc0;
+  color: #fff;
+}
+:root[data-theme="dark"] .guided-studio .guided-back,
+:root[data-theme="dark"] .guided-studio .guided-kicker button,
+:root[data-theme="dark"] .guided-studio .guided-save button {
+  border-color: #536176;
+  background: #182230;
+  color: #dbeafe;
+}
+:root[data-theme="dark"] .guided-studio .guided-error { color: #fecdd3 !important; }
+:root[data-theme="dark"] .guided-studio .guided-complete-icon { color: #86efac; }
+:root[data-theme="dark"] .guided-studio :is(button,input,textarea):focus-visible {
+  outline-color: #a5b4fc;
+}
