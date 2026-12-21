@@ -240,7 +240,12 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
             // processed. Refresh the server-owned order state briefly rather
             // than leaving customers with a stale, unconfirmed billing screen.
             for (let attempt = 0; attempt < 8; attempt += 1) {
-              const latestOrders = await loadHistory();
+              const historyResponse = await fetch("/api/billing/history", { cache: "no-store" }).catch(() => null);
+              const historyResult = await historyResponse?.json().catch(() => null) as { orders?: BillingOrder[] } | null | undefined;
+              const latestOrders = historyResponse?.ok && Array.isArray(historyResult?.orders)
+                ? historyResult.orders
+                : null;
+              if (latestOrders) setOrders(latestOrders);
               const latestOrder = latestOrders?.find((order) => order.id === result.orderId);
               if (latestOrder?.status === "paid") {
                 setMessage("Payment verified. Publishing access has been updated.");
@@ -250,7 +255,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 await new Promise((resolve) => setTimeout(resolve, 2000));
               }
             }
-            setMessage("Payment is still being verified. Your publishing access will update automatically after confirmation; you can safely refresh this page.");
+            setMessage("Payment is still being verified. Refresh this page in a moment to check the confirmed publishing status.");
           })();
         },
         modal: {
