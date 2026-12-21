@@ -46,7 +46,7 @@ export function OwnerRefundConsole(){
    });
    const result=await response.json() as {error?:string};
    if(!response.ok)throw new Error(result.error??"Refund review failed.");
-   setMessage(decision==="approved"?"Refund approved. Process it manually in Razorpay Test Mode before recording completion.":"Refund request rejected.");
+   setMessage(decision==="approved"?"Refund approved. Process it manually in the configured Razorpay mode before recording completion.":"Refund request rejected.");
    setNote("");await load();
   }catch(cause){setError(cause instanceof Error?cause.message:"Refund review failed.");}
   finally{setBusyId("");}
