@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
 
 type StepState = "loading" | "enrolling" | "challenge" | "ready" | "error";
@@ -108,7 +109,7 @@ export function OwnerMfaGate({ children }: { children: ReactNode }) {
       {state === "enrolling" ? (
         <div className="owner-mfa-enrollment">
           <p>Scan this QR code with an authenticator app, then enter its current six-digit code.</p>
-          {qrCode ? <img src={qrCode} alt="Authenticator setup QR code" width={220} height={220} /> : null}
+          {qrCode ? <Image src={qrCode} alt="Authenticator setup QR code" width={220} height={220} unoptimized /> : null}
           <p><strong>Manual setup key</strong></p>
           <code>{secret}</code>
         </div>
