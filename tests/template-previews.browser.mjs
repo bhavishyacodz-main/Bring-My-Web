@@ -136,7 +136,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
   try {
     await waitForServer(server, () => output, getSpawnError);
     browser = await chromium.launch({ headless: true, executablePath: process.env.LOCAL_CHROMIUM || undefined });
-    const context = await browser.newContext({ viewport: { width: 1365, height: 900 } });
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await context.newPage();
     const pageErrors = [];
     const mutatingSiteRequests = [];
@@ -256,8 +256,10 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
         assert.equal(theme.surface, "#ffffff", "Light theme surface token must use white");
         assert.equal(theme.accent, "#4f46e5", "Light theme accent token must use the brand palette");
       }
-      assert.ok(theme.editorBackground.length > 0 && theme.editorBorderRadius !== "0px",
-        "Editor must render with its refreshed dark surface and rounded workspace frame");
+      assert.equal(theme.editorBackground, theme.mode === "dark" ? "rgb(30, 41, 59)" : "rgb(255, 255, 255)",
+        "Editor platform chrome must use the active semantic surface");
+      assert.notEqual(theme.editorBorderRadius, "0px",
+        "Editor must retain its rounded workspace frame");
 
       const themeToggle = page.locator(".bmw-global-theme-toggle");
       await themeToggle.waitFor();
