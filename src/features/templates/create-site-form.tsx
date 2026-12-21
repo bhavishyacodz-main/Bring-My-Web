@@ -29,7 +29,8 @@ export default function CreateSiteForm({ templateId, templateName, nextPath = "/
       });
       const result = await response.json() as { siteId?: string; error?: string };
       if (response.status === 401) {
-        const returnPath = nextPath + (nextPath.includes("?") ? "&" : "?") + "draftName=" + encodeURIComponent(name) + "&draftTemplate=" + encodeURIComponent(templateId);\n        router.push("/login?next=" + encodeURIComponent(returnPath));
+        const returnPath = nextPath + (nextPath.includes("?") ? "&" : "?") + "draftName=" + encodeURIComponent(name) + "&draftTemplate=" + encodeURIComponent(templateId);
+        router.push("/login?next=" + encodeURIComponent(returnPath));
         return;
       }
       if (!response.ok || !result.siteId) {
