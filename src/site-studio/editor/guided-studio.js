@@ -1,20 +1,28 @@
 import bio from "../packages/bio-studio/default-data.json" with {type:"json"};
 import skill from "../packages/skillbridge-education/default-data.json" with {type:"json"};
+import rental from "../../features/templates/packages/rent-anything-auto/v1/default-document.json" with {type:"json"};
 import {BIO_PALETTES,applyBioDesign} from "../packages/bio-studio/design-presets.js";
 import {SKILL_PALETTES,applySkillPalette} from "../packages/skillbridge-education/design-presets.js";
 import {whatsappLink} from "../packages/bio-studio/whatsapp.js";
 import {updateFlowBrand} from "./flow-content.js";
 import {getSmartStartSteps} from "./smart-start.js";
-const BIO="tpl_biostudio_v1",SKILL="tpl_skillbridge_education_v1";
-const starterFor=id=>id===BIO?bio:id===SKILL?skill:null;
+const BIO="tpl_biostudio_v1",SKILL="tpl_skillbridge_education_v1",RENTAL="tpl_rentanything_auto_v1";
+const starterFor=id=>id===BIO?bio:id===SKILL?skill:id===RENTAL?rental:null;
 const unique=(doc,type)=>{const rows=doc?.sections?.filter(s=>s.type===type)||[];return rows.length===1&&rows[0].enabled!==false?rows[0]:null;};
 const definitions=[
  {id:"name",type:"header",key:"brandName",max:100,title:"Every business has a name.",prompt:"What should we call yours?",placeholder:"Your business name"},
  {id:"story",type:"hero",key:"subheadline",max:500,title:"Tell your story.",prompt:"What makes your business special?",placeholder:"We create beautiful handcrafted products…"},
  {id:"contact",type:"contact_info",key:"whatsapp",max:40,title:"Let customers reach you.",prompt:"Enter your business WhatsApp number.",placeholder:"+91"}
 ];
+const rentalQuestions=[
+ {id:"name",type:"identity",key:"businessName",max:52,title:"Give your rental business a name.",prompt:"What should customers call your rental service?",placeholder:"Your rental business name"},
+ {id:"city",type:"identity",key:"city",max:52,title:"Where do you operate?",prompt:"Enter the city or area where customers can pick up vehicles.",placeholder:"City or service area"},
+ {id:"pickup",type:"fleet",key:"pickupPoint",max:52,title:"Choose your pickup location.",prompt:"Where should customers meet you to collect a vehicle?",placeholder:"Pickup point or landmark"},
+ {id:"policy",type:"guide",key:"instructions",max:350,title:"Set clear pickup expectations.",prompt:"Add the important instructions customers should know before their trip.",placeholder:"Documents, arrival time, fuel and return instructions…"}
+];
 export function guidedQuestions(packageId,doc,manifest){
  const starter=starterFor(packageId);if(!starter||manifest?.packageId!==packageId)return [];
+ if(packageId===RENTAL)return rentalQuestions.flatMap(q=>{const section=unique(doc,q.type),base=unique(starter,q.type),spec=manifest.sections?.find(s=>s.type===q.type)?.propsSchema?.properties?.[q.key];if(!section||!base||spec?.type!=="string"||typeof section.props?.[q.key]!=="string")return [];return [{...q,max:Math.min(q.max,spec.maxLength||q.max),value:section.props[q.key],starter:base.props[q.key]}];});
  return definitions.flatMap(q=>{
   const item={...q};
   if(packageId===SKILL){if(q.id==="name")Object.assign(item,{title:"Every academy has a name.",placeholder:"Your academy name"});if(q.id==="story")Object.assign(item,{prompt:"What do you help your students learn?",placeholder:"We help students build confidence…"});if(q.id==="contact")Object.assign(item,{key:"phone",prompt:"Enter your academy contact number."});}
@@ -30,22 +38,26 @@ export function guidedAnswerValid(packageId,q,value){
 }
 export function shouldStartGuided(packageId,doc,manifest){
  const q=guidedQuestions(packageId,doc,manifest);
- return q.length===3&&q.every(x=>x.value===x.starter)&&!getSmartStartSteps(packageId,doc,manifest.sections).some(x=>x.complete);
+ const expected=packageId===RENTAL?4:3;
+ return q.length===expected&&q.every(x=>x.value===x.starter)&&!getSmartStartSteps(packageId,doc,manifest.sections).some(x=>x.complete);
 }
 export function applyGuidedAnswer(packageId,doc,manifest,id,value){
  const q=guidedQuestions(packageId,doc,manifest).find(q=>q.id===id);
  if(!q||typeof value!=="string"||value.length>q.max||value===q.value)return doc;
- if(q.id==="name")return updateFlowBrand(packageId,doc,value,false);
+ if(q.id==="name"&&packageId!==RENTAL)return updateFlowBrand(packageId,doc,value,false);
  const target=unique(doc,q.type);
- return {...doc,sections:doc.sections.map(s=>s===target?{...s,props:{...s.props,[q.key]:value}}:s)};
+ const sections=doc.sections.map(s=>s===target?{...s,props:{...s.props,[q.key]:value}}:s);
+ return {...doc,site:q.id==="name"&&packageId===RENTAL?{...doc.site,title:value}:doc.site,sections};
 }
 export function guidedPalettes(packageId){
+ if(packageId===RENTAL)return [{id:"River",label:"River",background:"#e8f2f5",foreground:"#164b5a"},{id:"Sunset",label:"Sunset",background:"#fff0e5",foreground:"#713b27"},{id:"Orchid",label:"Orchid",background:"#f2eafa",foreground:"#52366d"}];
  const ids=packageId===BIO?["warm","sage","cobalt"]:packageId===SKILL?["sand","sage","academy"]:[];
  const palette=packageId===BIO?BIO_PALETTES:SKILL_PALETTES;
  return ids.map((id,i)=>({id,label:["Editorial","Botanical","Contemporary"][i],background:palette[id].canvas,foreground:palette[id].ink}));
 }
 export function applyGuidedPalette(packageId,doc,id){
  if(!guidedPalettes(packageId).some(p=>p.id===id)||doc?.metadata?.theme?.preset===id)return doc;
+ if(packageId===RENTAL){const identity=unique(doc,"identity");if(!identity)return doc;return {...doc,sections:doc.sections.map(s=>s===identity?{...s,props:{...s.props,palette:id}}:s),metadata:{...doc.metadata,theme:{preset:id}}};}
  return packageId===BIO?applyBioDesign(doc,{palette:id}):applySkillPalette(doc,id);
 }
 
