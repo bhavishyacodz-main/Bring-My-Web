@@ -1955,3 +1955,37 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
 }
 
 .site-public-id{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:10px 14px;margin:0 0 14px;border:1px solid #dbe3f0;border-radius:12px;background:#f8fafc;color:#334155;font-size:12px}.site-public-id__label{font-weight:700;color:#64748b}.site-public-id__value{font:600 12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.045em;color:#1e293b;overflow-wrap:anywhere}.site-public-id__actions{display:flex;gap:6px;margin-left:auto}.site-public-id__actions button{border:1px solid #cbd5e1;border-radius:7px;background:#fff;padding:5px 9px;color:#334155;font:inherit;font-size:11px;font-weight:600;line-height:1.2;cursor:pointer}.site-public-id__actions button:hover{border-color:#6366f1;color:#4338ca}.site-public-id__feedback{min-width:1px;color:#15803d;font-size:11px}.site-public-id--compact{margin:8px 0 0;padding:7px 9px;gap:5px 8px}.site-public-id--compact .site-public-id__actions{margin-left:0}.site-public-id--compact .site-public-id__actions button{padding:4px 7px}
+
+
+/* Billing Centre: website-first plan selection */
+.billing-purchase-heading,.billing-duration-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+.billing-section-copy{max-width:620px;margin:8px 0 0;color:#64748b;line-height:1.55}
+.billing-free-editing{flex:0 0 auto;border:1px solid #bbf7d0;border-radius:999px;padding:7px 11px;background:#f0fdf4;color:#166534;font-size:12px;font-weight:750}
+.billing-site-picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;margin-top:22px}
+.billing-site-choice{display:flex;align-items:center;gap:11px;min-width:0;min-height:76px;padding:12px;border:1px solid #dbe3ef;border-radius:13px;background:#fff;color:#0f172a;text-align:left;cursor:pointer}
+.billing-site-choice:hover{border-color:#a5b4fc}
+.billing-site-choice.is-selected{border:2px solid #4f46e5;padding:11px;background:#f5f5ff}
+.billing-site-choice__icon{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:11px;background:#eef2ff;color:#4338ca;font-weight:850}
+.billing-site-choice__body{display:grid;gap:4px;flex:1;min-width:0}
+.billing-site-choice__body strong{overflow-wrap:anywhere;font-size:13px}
+.billing-site-choice__body small{color:#64748b;font-size:11px}
+.billing-site-state{flex:0 0 auto;border-radius:999px;padding:4px 7px;font-size:10px;font-weight:750}
+.billing-site-state.is-live{background:#dcfce7;color:#166534}
+.billing-site-state.is-draft{background:#f1f5f9;color:#475569}
+.billing-duration-heading{align-items:end;margin-top:28px}
+.billing-duration-heading h3{margin:4px 0 0;font-size:17px;color:#0f172a}
+.billing-duration-heading>span{color:#64748b;font-size:12px}
+.billing-duration-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin-top:14px}
+.billing-duration-choice{display:grid;gap:8px;min-width:0;min-height:105px;padding:13px 10px;border:1px solid #dbe3ef;border-radius:12px;background:#fff;color:#334155;text-align:left;cursor:pointer}
+.billing-duration-choice:disabled{opacity:.5;cursor:not-allowed}
+.billing-duration-choice.is-selected{border:2px solid #4f46e5;padding:12px 9px;background:#f5f5ff}
+.billing-duration-choice>span{font-size:12px;font-weight:700}
+.billing-duration-choice strong{font-size:clamp(16px,2vw,21px);color:#0f172a}
+.billing-duration-choice small{color:#64748b;font-size:11px}
+.billing-order-review{display:grid;gap:10px;margin-top:18px;padding:16px;border:1px solid #e2e8f0;border-radius:13px;background:#f8fafc}
+.billing-order-review>div{display:flex;justify-content:space-between;gap:12px;color:#475569;font-size:13px}
+.billing-order-review strong{color:#0f172a;text-align:right}
+.billing-order-review .billing-order-total{padding-top:11px;border-top:1px solid #dbe3ef;color:#0f172a;font-weight:750}
+.billing-order-review .billing-order-total strong{font-size:22px;color:#4338ca}
+.billing-order-review p{margin:0;color:#64748b;font-size:12px;line-height:1.5}
+@media(max-width:760px){.billing-duration-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.billing-duration-choice:last-child{grid-column:span 2}.billing-purchase-heading,.billing-duration-heading{flex-direction:column;align-items:flex-start}.billing-duration-heading>span{font-size:11px}}
