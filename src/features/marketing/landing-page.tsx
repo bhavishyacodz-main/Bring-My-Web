@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { startTransition, useEffect, useState, type FormEvent } from "react";
 
 type ScenarioKey = "coaching" | "studio" | "clinic";
 type Enquiry = { id: number; name: string; phone: string; message: string; unread: boolean; time: string };
