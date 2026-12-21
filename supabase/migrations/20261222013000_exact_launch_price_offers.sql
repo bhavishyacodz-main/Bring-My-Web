@@ -131,13 +131,12 @@ BEGIN
       WHEN 'tpl_rentanything_auto_v1' THEN 399
       ELSE NULL
     END;
-    IF v_launch_price IS NOT NULL AND v_plan.price_inr IN (
-      CASE v_template_id
-        WHEN 'tpl_biostudio_v1' THEN 199
-        WHEN 'tpl_skillbridge_education_v1' THEN 349
-        WHEN 'tpl_rentanything_auto_v1' THEN 599
-      END
-    ) THEN
+    IF v_launch_price IS NOT NULL AND v_plan.price_inr = CASE v_template_id
+      WHEN 'tpl_biostudio_v1' THEN 199
+      WHEN 'tpl_skillbridge_education_v1' THEN 349
+      WHEN 'tpl_rentanything_auto_v1' THEN 599
+      ELSE NULL
+    END THEN
       INSERT INTO public.customer_plan_offers(
         owner_id,site_id,template_id,discount_percent,fixed_price_inr,
         starts_at,expires_at,max_redemptions
