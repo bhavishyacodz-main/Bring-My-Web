@@ -98,7 +98,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [checkoutScriptAttempt, setCheckoutScriptAttempt] = useState(0);
   const [loading, setLoading] = useState(false);
   const [checkoutActive, setCheckoutActive] = useState(false);
-  const [pendingCheckout, setPendingCheckout] = useState<{ response: CheckoutResponse; amountInr: number; siteName: string; templateId: string; siteId: string; durationDays: number } | null>(null);
+  const [pendingCheckout, setPendingCheckout] = useState<{ response: CheckoutResponse; amountInr: number; basePriceInr: number; siteName: string; templateId: string; siteId: string; durationDays: number } | null>(null);
   const [message, setMessage] = useState("");
   const [orders, setOrders] = useState<BillingOrder[]>([]);
   const [refunds, setRefunds] = useState<RefundRequest[]>([]);
@@ -218,6 +218,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       setPendingCheckout({
         response: result,
         amountInr: result.amount / 100,
+        basePriceInr: selectedPlan.priceInr,
         siteName: selectedSite.name,
         templateId: selectedSite.templateId,
         siteId: selectedSite.id,
@@ -322,7 +323,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 <div className="billing-site-picker" role="group" aria-label="Choose a website">
                   {sites.map((site) => <button key={site.id} type="button"
                     className={"billing-site-choice" + (site.id === siteId ? " is-selected" : "")}
-                    aria-pressed={site.id === siteId} onClick={() => { setSiteId(site.id); setMessage(""); }}>
+                    disabled={Boolean(pendingCheckout)} aria-pressed={site.id === siteId} onClick={() => { setSiteId(site.id); setMessage(""); }}>
                     <span className="billing-site-choice__icon" aria-hidden="true">{site.templateId === "tpl_biostudio_v1" ? "B" : site.templateId === "tpl_skillbridge_education_v1" ? "S" : "R"}</span>
                     <span className="billing-site-choice__body"><strong>{site.name}</strong><small>{templateNames[site.templateId] ?? "Website"}</small></span>
                     <span className={"billing-site-state " + (site.status === "published" ? "is-live" : "is-draft")}>{site.status === "published" ? "Live" : "Draft"}</span>
@@ -334,7 +335,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     const plan = plans.find((item) => item.templateId === selectedSite?.templateId && item.durationDays === days);
                     return <button key={days} type="button" disabled={!plan}
                       className={"billing-duration-choice" + (durationDays === days ? " is-selected" : "")}
-                      aria-pressed={durationDays === days} onClick={() => { setDurationDays(days); setMessage(""); }}>
+                      disabled={!plan || Boolean(pendingCheckout)} aria-pressed={durationDays === days} onClick={() => { setDurationDays(days); setMessage(""); }}>
                       <span>{days === 365 ? "1 year" : days + " days"}</span>
                       <strong>{plan ? money(plan.priceInr) : "Unavailable"}</strong>
                       {plan ? <small>{money(plan.priceInr / days)} / day</small> : null}
@@ -358,7 +359,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <h3 id="billing-confirmation-title">Review your publishing order</h3>
                   <div><span>Website</span><strong>{pendingCheckout.siteName}</strong></div>
                   <div><span>Publishing duration</span><strong>{pendingCheckout.durationDays} days</strong></div>
-                  <div><span>Plan price</span><strong>{money(selectedPlan?.priceInr ?? pendingCheckout.amountInr)}</strong></div>
+                  <div><span>Plan price</span><strong>{money(pendingCheckout.basePriceInr)}</strong></div>
                   {pendingCheckout.response.discountPercent > 0 ? <div><span>Confirmed personal offer</span><strong>{pendingCheckout.response.discountPercent}% off</strong></div> : null}
                   <div className="billing-confirmation-total"><span>Payable now</span><strong>{money(pendingCheckout.amountInr)}</strong></div>
                   <p>One-time payment. No automatic renewal. Payment success and website publication are separate steps.</p>
