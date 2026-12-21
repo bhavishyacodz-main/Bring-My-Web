@@ -39,9 +39,8 @@ export function ThemeInitializer() {
     };
     const onStorage = (event: StorageEvent) => {
       if (event.key !== "bmw-theme" && event.key !== null) return;
-      if (event.key === null || event.newValue === null) {
-        try { window.sessionStorage.removeItem("bmw-theme-fallback"); } catch { /* Optional fallback only. */ }
-      }
+      // A cross-tab persistent preference is authoritative over this tab's temporary fallback.
+      try { window.sessionStorage.removeItem("bmw-theme-fallback"); } catch { /* Optional fallback only. */ }
       sync();
     };
     const onSystemChange = () => {
