@@ -1,0 +1,87 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+
+const migration = readFileSync(new URL("../supabase/migrations/20261221240000_public_skillbridge_enquiries.sql", import.meta.url), "utf8");
+const db = await PGlite.create({ dataDir: "memory://" });
+const owner = "10000000-0000-4000-8000-000000000001";
+const otherOwner = "20000000-0000-4000-8000-000000000002";
+const skillSite = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const otherSite = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const bioSite = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+let checks = 0;
+function ok(value, message) { assert.ok(value, message); checks += 1; }
+async function rejected(action, code, message) {
+  await assert.rejects(action, (error) => error.code === code, message);
+  checks += 1;
+}
+async function submit(siteId, email = "student@example.invalid", extras = {}) {
+  const result = await db.query(
+    "select public.submit_public_site_enquiry($1,$2,$3,$4,$5,$6) as accepted",
+    [siteId, extras.name ?? "Student Name", email, extras.phone ?? "", extras.message ?? "Please contact me.", extras.website ?? ""],
+  );
+  return result.rows[0].accepted;
+}
+
+try {
+  await db.exec(`
+    CREATE ROLE anon;
+    CREATE ROLE authenticated;
+    CREATE ROLE service_role;
+    CREATE SCHEMA auth;
+    CREATE TABLE auth.users (id uuid PRIMARY KEY);
+    CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
+      SELECT NULLIF(pg_catalog.current_setting('request.jwt.claim.sub', true), '')::uuid
+    $$;
+    CREATE TABLE public.sites (
+      id uuid PRIMARY KEY,
+      user_id uuid NOT NULL REFERENCES auth.users(id),
+      published_version bigint
+    );
+    CREATE TABLE public.site_publications (
+      site_id uuid NOT NULL,
+      publication_version bigint NOT NULL,
+      template_id text NOT NULL,
+      PRIMARY KEY (site_id, publication_version)
+    );
+  `);
+  await db.exec(migration);
+  await db.query("INSERT INTO auth.users(id) VALUES ($1),($2)", [owner, otherOwner]);
+  await db.query("INSERT INTO public.sites(id,user_id,published_version) VALUES ($1,$2,1),($3,$4,1),($5,$2,1)", [skillSite, owner, otherSite, otherOwner, bioSite]);
+  await db.query("INSERT INTO public.site_publications(site_id,publication_version,template_id) VALUES ($1,1,'tpl_skillbridge_education_v1'),($2,1,'tpl_skillbridge_education_v1'),($3,1,'tpl_biostudio_v1')", [skillSite, otherSite, bioSite]);
+
+  await db.exec("SET ROLE anon");
+  ok(await submit(skillSite) === true, "Anonymous visitor can submit an enquiry for a published SkillBridge site.");
+  ok(await submit("dddddddd-dddd-4ddd-8ddd-dddddddddddd") === false, "Unknown site is rejected without revealing owner data.");
+  ok(await submit(bioSite) === false, "Non-SkillBridge templates cannot receive SkillBridge enquiries.");
+  ok(await submit(skillSite, "bot@example.invalid", { website: "filled-by-bot" }) === true, "Honeypot submissions are silently accepted.");
+  await rejected(() => submit(skillSite, "not-an-email"), "22023", "Invalid email must be rejected.");
+  await rejected(() => submit(skillSite, "student@example.invalid", { name: " " }), "22023", "Blank name must be rejected.");
+  for (let i = 0; i < 3; i += 1) await submit(skillSite);
+  await rejected(() => submit(skillSite), "P0001", "Sixth enquiry from the same email in one hour must be rate limited.");
+  await assert.rejects(db.query("select * from public.site_enquiries"), /permission denied/i);
+  checks += 1;
+  await db.exec("RESET ROLE");
+
+  await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub', $1, false)", [owner]);
+  await db.exec("SET ROLE authenticated");
+  const ownRows = await db.query("SELECT id, owner_id, name FROM public.site_enquiries");
+  ok(ownRows.rows.length === 5, "Owner can read only their stored enquiries.");
+  ok(ownRows.rows.every((row) => row.owner_id === owner), "Enquiry rows carry the actual site owner.");
+  await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub', $1, false)", [otherOwner]);
+  const foreignRows = await db.query("SELECT id FROM public.site_enquiries");
+  ok(foreignRows.rows.length === 0, "Another customer cannot read the owner's enquiries.");
+  await db.exec("RESET ROLE");
+
+  const grants = await db.query(`
+    SELECT
+      pg_catalog.has_table_privilege('anon','public.site_enquiries','SELECT') AS anon_select,
+      pg_catalog.has_function_privilege('anon','public.submit_public_site_enquiry(uuid,text,text,text,text,text)','EXECUTE') AS anon_submit
+  `);
+  ok(grants.rows[0].anon_select === false, "Anonymous users cannot query enquiry records directly.");
+  ok(grants.rows[0].anon_submit === true, "Anonymous users can call only the bounded submission function.");
+
+  console.log("PASS " + checks + " SkillBridge enquiry storage, validation, rate-limit and owner-isolation checks");
+} finally {
+  await db.close();
+}
