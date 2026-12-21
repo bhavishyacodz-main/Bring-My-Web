@@ -13,7 +13,13 @@ vi.mock("@/server/auth/app-url", () => ({
   getAppOrigin: () => "http://localhost:3000",
 }));
 
-import { signInAction, signOutAction, signUpAction } from "../src/features/auth/actions";
+import {
+  requestPasswordResetAction,
+  signInAction,
+  signOutAction,
+  signUpAction,
+  updatePasswordAction,
+} from "../src/features/auth/actions";
 import { GET as authCallback } from "../src/app/auth/callback/route";
 import { requireUser } from "../src/server/auth/require-user";
 
@@ -30,10 +36,27 @@ function credentials(overrides: Record<string, string> = {}): FormData {
   return data;
 }
 
+function resetCredentials(overrides: Record<string, string> = {}): FormData {
+  const data = new FormData();
+  data.set("email", "  TEST@EXAMPLE.COM ");
+  for (const [key, value] of Object.entries(overrides)) data.set(key, value);
+  return data;
+}
+
+function newPassword(overrides: Record<string, string> = {}): FormData {
+  const data = new FormData();
+  data.set("password", "a sufficiently long new password");
+  data.set("confirmPassword", "a sufficiently long new password");
+  for (const [key, value] of Object.entries(overrides)) data.set(key, value);
+  return data;
+}
+
 type AuthOverrides = Partial<{
   signInWithPassword: ReturnType<typeof vi.fn>;
   signUp: ReturnType<typeof vi.fn>;
   signOut: ReturnType<typeof vi.fn>;
+  resetPasswordForEmail: ReturnType<typeof vi.fn>;
+  updateUser: ReturnType<typeof vi.fn>;
   exchangeCodeForSession: ReturnType<typeof vi.fn>;
   getUser: ReturnType<typeof vi.fn>;
 }>;
@@ -42,11 +65,10 @@ function authClient(overrides: AuthOverrides = {}) {
   return {
     auth: {
       signInWithPassword: vi.fn().mockResolvedValue({ error: null }),
-      signUp: vi.fn().mockResolvedValue({
-        data: { session: null },
-        error: null,
-      }),
+      signUp: vi.fn().mockResolvedValue({ data: { session: null }, error: null }),
       signOut: vi.fn().mockResolvedValue({ error: null }),
+      resetPasswordForEmail: vi.fn().mockResolvedValue({ error: null }),
+      updateUser: vi.fn().mockResolvedValue({ error: null }),
       exchangeCodeForSession: vi.fn().mockResolvedValue({ error: null }),
       getUser: vi.fn().mockResolvedValue({
         data: { user: { id: "synthetic-user", email: "test@example.com" } },
@@ -75,14 +97,24 @@ describe("email/password Server Actions", () => {
     });
   });
 
-  it("returns a generic error for invalid credentials", async () => {
+  it("returns the clear generic message for Supabase invalid credentials", async () => {
     const client = authClient({
-      signInWithPassword: vi.fn().mockResolvedValue({ error: new Error("invalid login") }),
+      signInWithPassword: vi.fn().mockResolvedValue({
+        error: { code: "invalid_credentials", message: "Invalid login credentials" },
+      }),
     });
     createClientMock.mockResolvedValue(client);
 
     await expect(signInAction({}, credentials())).resolves.toEqual({
-      error: "We couldn't complete that request. Check your details and try again.",
+      error: "Incorrect email or password.",
+    });
+  });
+
+  it("does not expose provider details when sign-in infrastructure throws", async () => {
+    createClientMock.mockRejectedValue(new Error("network details must not reach the user"));
+
+    await expect(signInAction({}, credentials())).resolves.toEqual({
+      error: "We couldn't sign you in right now. Please try again shortly.",
     });
   });
 
@@ -93,7 +125,7 @@ describe("email/password Server Actions", () => {
     expect(createClientMock).not.toHaveBeenCalled();
   });
 
-  it("creates an account with a canonical confirmation callback and generic confirmation message", async () => {
+  it("creates an account with a canonical confirmation callback", async () => {
     const client = authClient();
     createClientMock.mockResolvedValue(client);
 
@@ -149,16 +181,98 @@ describe("email/password Server Actions", () => {
   });
 });
 
+describe("password recovery Server Actions", () => {
+  it("requests a reset with the canonical PKCE callback and generic confirmation", async () => {
+    const client = authClient();
+    createClientMock.mockResolvedValue(client);
+
+    await expect(requestPasswordResetAction({}, resetCredentials())).resolves.toEqual({
+      success: "If an account exists for that email, a password-reset link is on its way. Check your inbox.",
+    });
+    expect(client.auth.resetPasswordForEmail).toHaveBeenCalledWith("test@example.com", {
+      redirectTo: "http://localhost:3000/auth/callback?next=%2Fupdate-password",
+    });
+  });
+
+  it("rejects an invalid email before contacting Supabase", async () => {
+    createClientMock.mockResolvedValue(authClient());
+
+    await expect(
+      requestPasswordResetAction({}, resetCredentials({ email: "invalid" })),
+    ).resolves.toEqual({ error: "Enter a valid email address." });
+    expect(createClientMock).not.toHaveBeenCalled();
+  });
+
+  it("does not reveal account existence when reset email delivery fails", async () => {
+    const client = authClient({
+      resetPasswordForEmail: vi.fn().mockResolvedValue({ error: new Error("provider detail") }),
+    });
+    createClientMock.mockResolvedValue(client);
+
+    await expect(requestPasswordResetAction({}, resetCredentials())).resolves.toEqual({
+      error: "We couldn't send the reset email right now. Please try again shortly.",
+    });
+  });
+
+  it("requires a verified user session before updating a password", async () => {
+    const client = authClient({
+      getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: new Error("no session") }),
+    });
+    createClientMock.mockResolvedValue(client);
+
+    await expect(updatePasswordAction({}, newPassword())).resolves.toEqual({
+      error: "This reset link is invalid or expired. Request a new one.",
+    });
+    expect(client.auth.updateUser).not.toHaveBeenCalled();
+  });
+
+  it("rejects short or mismatched new passwords before contacting Supabase", async () => {
+    createClientMock.mockResolvedValue(authClient());
+
+    await expect(
+      updatePasswordAction({}, newPassword({ password: "short", confirmPassword: "short" })),
+    ).resolves.toHaveProperty("error");
+    await expect(
+      updatePasswordAction({}, newPassword({ confirmPassword: "different password" })),
+    ).resolves.toHaveProperty("error");
+    expect(createClientMock).not.toHaveBeenCalled();
+  });
+
+  it("explains when the requested password is the same as the current password", async () => {
+    const client = authClient({
+      updateUser: vi.fn().mockResolvedValue({
+        error: { code: "same_password", message: "New password should be different from the old password." },
+      }),
+    });
+    createClientMock.mockResolvedValue(client);
+
+    await expect(updatePasswordAction({}, newPassword())).resolves.toEqual({
+      error: "Choose a new password that's different from your current password.",
+    });
+    expect(client.auth.getUser).toHaveBeenCalledOnce();
+    expect(client.auth.updateUser).toHaveBeenCalledOnce();
+  });
+
+  it("updates the password only after server-side user verification", async () => {
+    const client = authClient();
+    createClientMock.mockResolvedValue(client);
+
+    await expect(updatePasswordAction({}, newPassword())).rejects.toThrow(
+      "REDIRECT:/login?message=password-updated",
+    );
+    expect(client.auth.getUser).toHaveBeenCalledOnce();
+    expect(client.auth.updateUser).toHaveBeenCalledWith({
+      password: "a sufficiently long new password",
+    });
+  });
+});
+
 describe("PKCE callback Route Handler", () => {
   it("rejects a missing authorization code", async () => {
-    const response = await authCallback(
-      new NextRequest("http://localhost:3000/auth/callback"),
-    );
+    const response = await authCallback(new NextRequest("http://localhost:3000/auth/callback"));
 
     expect(response.status).toBe(307);
-    expect(response.headers.get("location")).toBe(
-      "http://localhost:3000/login?error=auth_callback_failed",
-    );
+    expect(response.headers.get("location")).toBe("http://localhost:3000/login?error=auth_callback_failed");
     expect(createClientMock).not.toHaveBeenCalled();
   });
 
@@ -173,12 +287,38 @@ describe("PKCE callback Route Handler", () => {
       new NextRequest("http://localhost:3000/auth/callback?code=invalid"),
     );
 
-    expect(response.headers.get("location")).toBe(
-      "http://localhost:3000/login?error=auth_callback_failed",
-    );
+    expect(response.headers.get("location")).toBe("http://localhost:3000/login?error=auth_callback_failed");
   });
 
-  it.each(["//evil.example/path", "/\\evil.example/path"])(
+  it("redirects safely when the PKCE provider throws unexpectedly", async () => {
+    createClientMock.mockResolvedValue(
+      authClient({
+        exchangeCodeForSession: vi.fn().mockRejectedValue(
+          new Error("provider internals must not escape the callback"),
+        ),
+      }),
+    );
+
+    const response = await authCallback(
+      new NextRequest("http://localhost:3000/auth/callback?code=synthetic-code"),
+    );
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe("http://localhost:3000/login?error=auth_callback_failed");
+  });
+
+  it("redirects safely when callback client initialization throws", async () => {
+    createClientMock.mockRejectedValue(new Error("private configuration details"));
+
+    const response = await authCallback(
+      new NextRequest("http://localhost:3000/auth/callback?code=synthetic-code"),
+    );
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe("http://localhost:3000/login?error=auth_callback_failed");
+  });
+
+  it.each(["//evil.example/path", "/\\\\evil.example/path"])(
     "replaces unsafe callback destination %s with dashboard",
     async (unsafeNext) => {
       createClientMock.mockResolvedValue(authClient());
@@ -204,9 +344,21 @@ describe("PKCE callback Route Handler", () => {
     );
 
     expect(client.auth.exchangeCodeForSession).toHaveBeenCalledWith("synthetic-code");
-    expect(response.headers.get("location")).toBe(
-      "http://localhost:3000/dashboard?tab=sites",
+    expect(response.headers.get("location")).toBe("http://localhost:3000/dashboard?tab=sites");
+  });
+
+  it("preserves the password-recovery destination through the callback", async () => {
+    const client = authClient();
+    createClientMock.mockResolvedValue(client);
+
+    const response = await authCallback(
+      new NextRequest(
+        "http://localhost:3000/auth/callback?code=synthetic-code&next=%2Fupdate-password",
+      ),
     );
+
+    expect(client.auth.exchangeCodeForSession).toHaveBeenCalledWith("synthetic-code");
+    expect(response.headers.get("location")).toBe("http://localhost:3000/update-password");
   });
 });
 
