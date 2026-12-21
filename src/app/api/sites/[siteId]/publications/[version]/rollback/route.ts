@@ -32,7 +32,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       expectedPublicationVersion: payload.expectedPublicationVersion as number | null,
     });
     if (result.ok) return NextResponse.json({ ...result, publicUrl: "/s/" + siteId }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
-    const status = result.reason === "not-found" ? 404 : result.reason === "conflict" ? 409 : 422;
+    const status = result.reason === "not-found" ? 404 : result.reason === "conflict" ? 409 : result.reason === "entitlement-required" ? 402 : 422;
     return NextResponse.json(result, { status });
   } catch {
     return NextResponse.json({ error: "The rollback publication could not be created." }, { status: 500 });
