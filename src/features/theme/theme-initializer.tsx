@@ -8,7 +8,12 @@ function readSavedTheme(): string | null {
     const value = window.localStorage.getItem("bmw-theme");
     return value === "dark" || value === "light" ? value : null;
   } catch {
-    return null;
+    try {
+      const fallback = window.sessionStorage.getItem("bmw-theme-fallback");
+      return fallback === "dark" || fallback === "light" ? fallback : null;
+    } catch {
+      return null;
+    }
   }
 }
 
