@@ -85,6 +85,7 @@ describe("site media route contracts", () => {
   it("returns stable authenticated image endpoints without signing every asset", async () => {
     const listClient = {
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId } }, error: null }) },
+      rpc: vi.fn().mockResolvedValue({ data: [], error: null }),
     };
     createClientMock.mockResolvedValue(listClient);
     listAssetsMock.mockResolvedValue({
