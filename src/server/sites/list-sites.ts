@@ -57,9 +57,10 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
       .eq("owner_id", userId);
     if (!entitlementError && Array.isArray(entitlements)) {
       const now = Date.now();
-      entitlementBySite = new Map(records.map((record) => [record.id, entitlements.some((item) =>
-        item.site_id === record.id && Date.parse(item.starts_at) <= now && Date.parse(item.expires_at) > now,
-      )]));
+      const activeSiteIds = new Set(entitlements
+        .filter((item) => Date.parse(item.starts_at) <= now && Date.parse(item.expires_at) > now)
+        .map((item) => item.site_id));
+      entitlementBySite = new Map(records.map((record) => [record.id, activeSiteIds.has(record.id)]));
     } else if (entitlementError?.code !== "42P01" && entitlementError?.code !== "PGRST205") {
       throw new Error("Your publishing status could not be loaded. Please try again.");
     }
