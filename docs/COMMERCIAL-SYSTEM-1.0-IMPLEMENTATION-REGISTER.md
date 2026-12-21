@@ -43,7 +43,7 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 | Product/course/faculty/rental limits | Several database triggers/functions present | Pending edge-case acceptance |
 | Traffic allowance | Metering and enforcement not included in first-launch scope; must not be advertised | **Deferred** |
 | Customer billing | Billing workspace, payment history and refund request UI present | Pending usability and server-data acceptance |
-| Refunds | Request/review/manual provider-reference workflow present | Provider-confirmed refund automation/verification is not established |
+| Refunds | Customer request, owner review, manual provider processing and completion workflow present; review/completion now write owner audit records atomically | Provider API verification remains deferred; manual provider processing and owner reference entry require acceptance |
 | Owner administration | Owner-only Pricing Centre, Customer Offer Centre, complimentary-access approval and refund console are present | Pending acceptance of the minimal owner and refund workflows; CRM, advanced reconciliation and broad resource-grant tools deferred |
 | First-purchase launch offers | Exact ₹99/₹199/₹399 30-day fixed-price snapshots and serialized first-purchase reservation/redemption implemented in migration source; percentage offers remain supported | Pending migration, concurrency and checkout acceptance tests |
 | Immutable plan versions | Initial immutable catalogue snapshots and versioned owner price changes are now implemented in source; billing orders already retain price and feature snapshots | Pending migration reconciliation, version-link acceptance and tests |
@@ -70,13 +70,14 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 - The owner pricing feature, immutable plan-version migration and exact fixed-price offer migration have not been run through consolidated checks or applied to the approved development database.
 - Added `20261222013000_exact_launch_price_offers.sql`: fixed-price offer fields are snapshotted separately from percentage discounts; first qualifying 30-day checkout can receive ₹99 / ₹199 / ₹399; account-level advisory locking prevents concurrent first-purchase eligibility races; reservations are redeemed by the existing signed-webhook fulfilment path. No provider or database activation occurred.\n- Added the owner Customer Offer Centre API and UI: owner-authenticated fixed-price and percentage grants, optional site scoping, validity windows, redemption caps and reasoned owner-audit records. Added route contract tests; tests remain unrun by request.
 - Added owner-approved 24-hour complimentary access API and console section, guarded by owner authentication, site/customer ownership checks, one-per-account database policy and reasoned audit record. Acceptance tests remain pending.
+- Added `20261222014000_first_launch_refund_audit.sql`: owner review and manually confirmed refund completion now record audit entries atomically with their refund state changes. The owner-authenticated routes pass the acting owner ID to the service-only RPCs. Provider API verification remains deferred; tests are not yet run.
 
 ## Required first-launch completion sequence
 
 1. Hide unmetered traffic allowances from customer-facing pricing and plan summaries; keep traffic add-ons disabled. Completed in public pricing and billing summaries.
 2. Complete the minimal owner-approved 24-hour complimentary-access workflow with reason and audit record. Owner API and console section are present; acceptance remains pending.
 3. Confirm customer-visible launch-offer eligibility before checkout; preserve server-side order amount as the source of truth.
-4. Confirm owner refund review can record a provider reference only after manual provider processing; never infer that a refund succeeded.
+4. Confirm owner refund review can record a provider reference only after manual provider processing; never infer that a refund succeeded. Review and completion audit records are now part of the same database transaction.
 5. Verify rental expiry behavior: confirmed bookings remain manageable while new public booking requests stop.
 6. Reconcile migrations only against the explicitly approved development project; do not touch Production.
 7. Add/finish focused acceptance tests for auth, tenant ownership, payment idempotency, expiry, essential limits, offers, refunds and data retention.
