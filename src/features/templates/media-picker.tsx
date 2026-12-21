@@ -91,6 +91,9 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
       if (!response.ok || !Array.isArray(result.assets)) throw new Error(result.error ?? "The media library could not be loaded.");
       setAssets((current) => reset ? result.assets! : [...current, ...result.assets!]);
       setNextOffset(typeof result.nextOffset === "number" ? result.nextOffset : null);
+      if (typeof result.cleanupPending === "number" && result.cleanupPending > 0) {
+        setNotice((current) => [current, result.cleanupPending + " earlier image cleanup task(s) still need attention. The library will retry next time."].filter(Boolean).join(" "));
+      }
     } catch (cause) {
       if (assetRequests.isCurrent(requestId)) setError(cause instanceof Error ? cause.message : "The media library could not be loaded.");
     } finally {
