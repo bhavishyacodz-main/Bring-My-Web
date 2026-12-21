@@ -481,3 +481,9 @@ body:has(.guided-studio){margin:0}
 :root[data-theme="dark"] .easy-editing .easy-editing__validation { border-color: #85434b; background: #3b2028; color: #fecdd3; }
 :root[data-theme="dark"] .easy-editing .easy-editing__backdrop { background: rgb(3 7 18 / 78%); }
 :root[data-theme="dark"] .easy-editing .easy-editing__render { border-color: #536176; }
+
+:root[data-theme="dark"] .easy-editing[data-creative-device] .easy-editing__panel {
+  border-color: #494158;
+  background: #211e2d;
+  color: #f0eafa;
+}
