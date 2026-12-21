@@ -7,6 +7,7 @@ CREATE TABLE public.site_assets (
   mime_type text NOT NULL,
   byte_size bigint NOT NULL,
   alt_text text NOT NULL DEFAULT '',
+  deletion_token uuid,
   created_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
   CONSTRAINT site_assets_bucket_check CHECK (bucket_id = 'site-media'),
   CONSTRAINT site_assets_object_path_check CHECK (
@@ -32,21 +33,13 @@ COMMENT ON TABLE public.site_assets IS
 
 ALTER TABLE public.site_assets ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.site_assets FROM PUBLIC, anon, authenticated;
-GRANT SELECT, INSERT ON public.site_assets TO authenticated;
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.site_assets TO service_role;
+GRANT SELECT ON public.site_assets TO authenticated;
+REVOKE ALL ON public.site_assets FROM service_role;
 
 CREATE POLICY site_assets_select_own ON public.site_assets FOR SELECT TO authenticated
   USING (owner_id = (SELECT auth.uid()) AND EXISTS (
     SELECT 1 FROM public.sites s WHERE s.id = site_assets.site_id AND s.user_id = (SELECT auth.uid())
   ));
-CREATE POLICY site_assets_insert_own ON public.site_assets FOR INSERT TO authenticated
-  WITH CHECK (owner_id = (SELECT auth.uid()) AND EXISTS (
-    SELECT 1 FROM public.sites s WHERE s.id = site_assets.site_id AND s.user_id = (SELECT auth.uid())
-  ) AND NOT EXISTS (
-    SELECT 1 FROM public.site_deletion_requests d
-    WHERE d.site_id = site_assets.site_id AND d.owner_id = (SELECT auth.uid()) AND d.status = 'pending'
-  ));
-
 CREATE POLICY site_media_select_own ON storage.objects FOR SELECT TO authenticated USING (
   bucket_id = 'site-media' AND EXISTS (
     SELECT 1 FROM public.site_assets a
