@@ -59,8 +59,9 @@ describe("original Unified Studio editor", () => {
       expect(html).toContain("Content");
       expect(html).toContain("Design");
       expect(html).toContain("Sections");
-      expect(html).toContain('aria-label="Open Stack Mode"');
-      expect(html).toContain("Stack mode");
+      expect(html).toContain("Settings");
+      expect(html).not.toContain('aria-label="Open Stack Mode"');
+      expect(html).not.toContain("Stack mode");
       expect(html).toContain("Save changes");
       expect(html).toContain("Publish website");
       expect(html).toContain("Website preview");
