@@ -278,6 +278,22 @@ GRANT EXECUTE ON FUNCTION public.prepare_site_asset_deletion(uuid, uuid) TO auth
 GRANT EXECUTE ON FUNCTION public.finalize_site_asset_deletion(uuid, uuid, uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.can_delete_site_media_object(text, text) TO authenticated;
 
+-- A prepared deletion reservation must not be reusable to recreate bytes
+-- after cleanup has started. Otherwise a client could resurrect an object that
+-- finalization is waiting to remove and strand its hidden metadata indefinitely.
+DROP POLICY IF EXISTS site_media_insert_own ON storage.objects;
+CREATE POLICY site_media_insert_own ON storage.objects FOR INSERT TO authenticated WITH CHECK (
+  bucket_id = 'site-media'
+  AND EXISTS (
+    SELECT 1 FROM public.site_assets a
+    JOIN public.sites s ON s.id = a.site_id AND s.user_id = (SELECT auth.uid())
+    WHERE a.owner_id = (SELECT auth.uid())
+      AND a.bucket_id = storage.objects.bucket_id
+      AND a.object_path = storage.objects.name
+      AND a.deletion_token IS NULL
+  )
+);
+
 DROP POLICY IF EXISTS site_media_delete_restrict_clients ON storage.objects;
 DROP POLICY IF EXISTS site_media_delete_own ON storage.objects;
 CREATE POLICY site_media_delete_own ON storage.objects FOR DELETE TO authenticated USING (
