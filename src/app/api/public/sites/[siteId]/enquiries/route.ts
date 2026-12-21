@@ -101,8 +101,8 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       p_honeypot: enquiry.website,
     });
     if (error) {
-      if (error.code === "P0001" && error.message?.includes("SITE_ENQUIRY_LIMIT_EXCEEDED")) {
-        return NextResponse.json({ error: "This website has reached its 30-day enquiry allowance. Please contact the business directly." }, { status: 429 });
+      if (error.code === "P0001" && (error.message?.includes("SITE_ENQUIRY_LIMIT_EXCEEDED") || error.message?.includes("Enquiry rate limit reached"))) {
+        return NextResponse.json({ error: "Too many enquiries have been sent recently. Please wait before trying again." }, { status: 429 });
       }
       if (error.code === "P0001" && error.message?.includes("PUBLISH_ENTITLEMENT_REQUIRED")) {
         return NextResponse.json({ error: "This website is no longer accepting public enquiries." }, { status: 410 });
