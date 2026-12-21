@@ -11,7 +11,7 @@ export async function updateSession(request: NextRequest) {
       getAll() {
         return request.cookies.getAll();
       },
-      setAll(cookiesToSet) {
+      setAll(cookiesToSet, cacheHeaders) {
         cookiesToSet.forEach(({ name, value }) => {
           request.cookies.set(name, value);
         });
@@ -20,6 +20,12 @@ export async function updateSession(request: NextRequest) {
         cookiesToSet.forEach(({ name, value, options }) => {
           response.cookies.set(name, value, options);
         });
+
+        // Supabase marks refreshed-auth responses as private/no-store. Preserve
+        // these headers so intermediaries cannot cache user-specific responses.
+        for (const [name, value] of Object.entries(cacheHeaders ?? {})) {
+          response.headers.set(name, value);
+        }
       },
     },
   });
