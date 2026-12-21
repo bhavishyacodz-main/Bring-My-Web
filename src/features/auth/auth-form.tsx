@@ -6,11 +6,12 @@ import { signInAction, signUpAction, type AuthFormState } from "./actions";
 
 type AuthFormProps = {
   mode: "login" | "signup";
+  nextPath?: string;
 };
 
 const initialState: AuthFormState = {};
 
-export function AuthForm({ mode }: AuthFormProps) {
+export function AuthForm({ mode, nextPath = "/dashboard" }: AuthFormProps) {
   const isSignup = mode === "signup";
   const action = isSignup ? signUpAction : signInAction;
   const [state, formAction, pending] = useActionState(action, initialState);
@@ -26,6 +27,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       </p>
 
       <form action={formAction} className="auth-form">
+        <input type="hidden" name="next" value={nextPath} />
         <label htmlFor="email">Email address</label>
         <input
           autoComplete="email"
@@ -73,6 +75,10 @@ export function AuthForm({ mode }: AuthFormProps) {
           {pending ? "Please wait…" : isSignup ? "Create account" : "Sign in"}
         </button>
       </form>
+
+      {!isSignup ? (
+        <p className="auth-switch"><Link href="/forgot-password">Forgot password?</Link></p>
+      ) : null}
 
       <p className="auth-switch">
         {isSignup ? "Already have an account?" : "New to BringMyWeb?"}{" "}
