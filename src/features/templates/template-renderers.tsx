@@ -14,6 +14,7 @@ export interface TemplatePreviewRendererProps {
   includeSampleContent?: boolean;
   customerTest?: boolean;
   onCustomerTest?: () => void;
+  preview?: boolean;
 }
 
 type JsonRecord = Record<string, JsonValue>;
@@ -92,9 +93,9 @@ function legacyEditorLayoutCss(document: SiteDocument): string {
   return rules.join(" ");
 }
 
-export default function TemplatePreviewRenderer({ templateId, document, assetUrls = {}, cataloguePreview = false, includeSampleContent = true, customerTest = false, onCustomerTest }: TemplatePreviewRendererProps) {
+export default function TemplatePreviewRenderer({ templateId, document, assetUrls = {}, cataloguePreview = false, includeSampleContent = true, customerTest = false, onCustomerTest, preview = false }: TemplatePreviewRendererProps) {
   if (templateId === "tpl_rentanything_auto_v1" || templateId === "rent-anything-auto") {
-    return <RentalPreview document={document} />;
+    return <RentalPreview document={document} preview={preview || cataloguePreview} />;
   }
   const packageId = templateId === "bio-studio" ? "tpl_biostudio_v1" : templateId === "skillbridge-education" ? "tpl_skillbridge_education_v1" : templateId;
   const effectiveDocument = applyLegacyEditorVisibility(document);
