@@ -8,7 +8,14 @@ export const metadata: Metadata = { title: "Billing & Plans" };
 export const dynamic = "force-dynamic";
 
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ site?: string | string[]; duration?: string | string[] }> }) {
-  const user = await requireUser("/dashboard/billing");
+  const { site, duration } = await searchParams;
+  const requestedSiteId = typeof site === "string" ? site : "";
+  const requestedDuration = typeof duration === "string" ? Number(duration) : 30;
+  const safeDuration = [7, 30, 90, 180, 365].includes(requestedDuration) ? requestedDuration : 30;
+  const returnQuery = new URLSearchParams();
+  if (requestedSiteId) returnQuery.set("site", requestedSiteId);
+  returnQuery.set("duration", String(safeDuration));
+  const user = await requireUser("/dashboard/billing?" + returnQuery.toString());
   const [sites, plansResult] = await Promise.all([
     listSitesForUser(user.id),
     listPublicCommercialPlans().then((plans) => ({ plans, error: "" })).catch(() => ({
@@ -16,9 +23,6 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       error: "Publishing plans could not be loaded. Check your connection and retry.",
     })),
   ]);
-  const { site, duration } = await searchParams;
-  const requestedSiteId = typeof site === "string" ? site : "";
-  const requestedDuration = typeof duration === "string" ? Number(duration) : 30;
   const initialDurationDays = [7, 30, 90, 180, 365].includes(requestedDuration) ? requestedDuration : 30;
   const validSite = sites.find((item) => item.id === requestedSiteId);
   return <BillingWorkspace
