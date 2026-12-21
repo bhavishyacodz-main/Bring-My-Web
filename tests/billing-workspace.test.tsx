@@ -48,6 +48,13 @@ describe("Billing Centre", () => {
     expect(html).not.toContain("<select");
   });
 
+  it("restores the duration selected in the billing URL", () => {
+    const html = renderToStaticMarkup(<BillingWorkspace sites={sites} plans={[plan]} initialSiteId="site-bio" initialDurationDays={30} />);
+    expect(html).toContain('aria-label="Publishing duration"');
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain("Back to website editor");
+  });
+
   it("provides a dedicated retry instead of requiring a page reload when plans fail", () => {
     const html = renderToStaticMarkup(<BillingWorkspace sites={sites} plans={[]} plansError="Plans unavailable" />);
     expect(html).toContain("Retry loading plans");
