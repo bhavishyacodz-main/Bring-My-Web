@@ -48,7 +48,6 @@ function SearchPanel({
   pickup: string;
   layout: string;
   onRequest: () => void;
-  sectionId: string;
   preview?: boolean;
 }) {
   const self = search.service === "Self-drive";
@@ -57,7 +56,7 @@ function SearchPanel({
   const change = (p: Partial<Search>) => setSearch({ ...search, ...p });
   return (
     <>
-      <div className="ra-search" id={sectionId} data-av-section-root data-av-section-id={sectionId} data-av-section-type="fleet">
+      <div className="ra-search">
         <div className="ra-row">
           <label>
             Service
@@ -505,7 +504,7 @@ export default function RentalPreview({ document, preview = false }: { document:
                       <Panorama />
                       <Vehicle />
                       <div className="ra-story">
-                        <div className="ra-small" id={document.sections.find((item) => item.type === "identity")?.id} data-av-section-root data-av-section-id={document.sections.find((item) => item.type === "identity")?.id} data-av-section-type="identity"><span data-av-path="props.city">{String(brand?.city)}</span> · Car rentals</div>
+                        <div className="ra-small"><span data-av-path="props.city">{String(brand?.city)}</span> · Car rentals</div>
                         <h2 data-av-path="props.headline">{String(props.headline)}</h2>
                         <p data-av-path="props.subtitle">{String(props.subtitle)}</p>
                       </div>
@@ -521,7 +520,6 @@ export default function RentalPreview({ document, preview = false }: { document:
                       heading={String(props.heading)}
                       layout={String(props.layoutVariant)}
                       onRequest={requested}
-                      sectionId={s.id}
                       preview={preview}
                     />
                   )}
