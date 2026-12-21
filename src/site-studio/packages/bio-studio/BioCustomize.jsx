@@ -9,12 +9,14 @@ const label=s=>s.replace(/-/g," ").replace(/^./,c=>c.toUpperCase());
 function Mini({design,palette}){return <span className="bio-mini" data-header={design.header} data-products={design.products} style={{background:palette.canvas,color:palette.ink}} aria-hidden="true"><span className="bio-mini-profile"><i/><b/><span/></span><span className="bio-mini-grid"><b/><b/><b/></span></span>;}
 export default function BioCustomize({document,setDocument,assetUrls,panel,navigate,back,uploadPhoto,onLoadEnquiries,busy,uploadError,Renderer,canUndo,canRedo,undo,redo,isDirty}){
  const design=resolveBioDesign(document),products=document.sections.find(s=>s.type==="products"),items=products?.props.items||[],contact=document.sections.find(s=>s.type==="contact_info"),id=panel.startsWith("product:")?panel.slice(8):"",item=items.find(x=>x.id===id);
- const [messages,setMessages]=useState(null),[error,setError]=useState("");
+ const [enquiryState,setEnquiryState]=useState({panel:"",messages:null,error:""});
+ const messages=enquiryState.panel===panel?enquiryState.messages:null;
+ const error=enquiryState.panel===panel?enquiryState.error:"";
  const previewRef=useRef(null),[focusRequest,setFocusRequest]=useState(null);
+ const panelFocusType=panel==="products"||panel.startsWith("product:")?"products":panel==="settings"?"contact_info":null;
  const focusSection=(type)=>setFocusRequest({type});
- useLayoutEffect(()=>{const viewport=previewRef.current;if(!viewport||!focusRequest)return;const target=Array.from(viewport.querySelectorAll("[data-section-type]")).find(node=>node.dataset.sectionType===focusRequest.type);if(target){const top=target.getBoundingClientRect().top-viewport.getBoundingClientRect().top+viewport.scrollTop;viewport.scrollTop=Math.max(0,top);}else if(focusRequest.type==="header"){viewport.scrollTop=0;}},[focusRequest]);
- useEffect(()=>{if(panel==="products"||panel.startsWith("product:"))focusSection("products");else if(panel==="settings")focusSection("contact_info");},[panel]);
- useEffect(()=>{if(panel!=="enquiries")return;let active=true;setMessages(null);setError("");Promise.resolve().then(()=>onLoadEnquiries?.()).then(rows=>{if(active)setMessages(rows||[]);}).catch(e=>{if(active)setError(e.message||"Could not load enquiries.");});return()=>{active=false;};},[panel,onLoadEnquiries]);
+ useLayoutEffect(()=>{const viewport=previewRef.current;const requestedType=focusRequest?.type||panelFocusType;if(!viewport||!requestedType)return;const target=Array.from(viewport.querySelectorAll("[data-section-type]")).find(node=>node.dataset.sectionType===requestedType);if(target){const top=target.getBoundingClientRect().top-viewport.getBoundingClientRect().top+viewport.scrollTop;viewport.scrollTop=Math.max(0,top);}else if(requestedType==="header"){viewport.scrollTop=0;}},[focusRequest,panelFocusType]);
+ useEffect(()=>{if(panel!=="enquiries")return;let active=true;Promise.resolve().then(()=>onLoadEnquiries?.()).then(rows=>{if(active)setEnquiryState({panel,messages:rows||[],error:""});}).catch(e=>{if(active)setEnquiryState({panel,messages:null,error:e.message||"Could not load enquiries."});});return()=>{active=false;};},[panel,onLoadEnquiries]);
  const edit=(key,value)=>setDocument(d=>changeBioProducts(d,rows=>rows.map(r=>r.id===id?{...r,[key]:value}:r)));
  const add=()=>{if(!products||items.length>=30)return;const id="product_"+crypto.randomUUID().replace(/-/g,"").slice(0,30);setDocument(d=>changeBioProducts(d,rows=>[...rows,newBioProduct(id)]));navigate("product:"+id);};
  const choose=(key,value)=>{if(busy)return;setDocument(d=>applyBioDesign(d,{[key]:value}));const type={header:"header",products:"products",contact:"contact_info",footer:"footer"}[key];if(type)focusSection(type);};
