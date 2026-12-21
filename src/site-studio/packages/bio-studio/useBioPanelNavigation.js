@@ -16,6 +16,11 @@ export function useBioPanelNavigation(enabled, scope = "", document, busy = fals
   const state = useRef({ panel: "", crop: null });
   const pending = useRef(null);
   const popping = useRef(false);
+  const busyRef = useRef(busy);
+
+  useLayoutEffect(() => {
+    busyRef.current = busy;
+  }, [busy]);
 
   useLayoutEffect(() => {
     documentRef.current = document;
@@ -131,7 +136,7 @@ export function useBioPanelNavigation(enabled, scope = "", document, busy = fals
     if (!enabled) return undefined;
     const pop = () => {
       popping.current = false;
-      if (busy && !pending.current) {
+      if (busyRef.current && !pending.current) {
         // Keep the active panel in history while a crop upload/save is running.
         window.history.pushState({
           ...window.history.state,
@@ -165,7 +170,7 @@ export function useBioPanelNavigation(enabled, scope = "", document, busy = fals
       pending.current?.(null);
       pending.current = null;
     };
-  }, [enabled, scope, readPanel, busy]);
+  }, [enabled, scope, readPanel]);
 
   return { panel, crop, navigate, back, home, exit, finish, requestCrop };
 }
