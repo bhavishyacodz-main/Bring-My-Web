@@ -6,6 +6,7 @@ import { dirname, resolve } from "node:path";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const migration = readFileSync(resolve(root, "supabase/migrations/20261220200000_site_scoped_private_media.sql"), "utf8");
+const limitMigration = readFileSync(resolve(root, "supabase/migrations/20261221235900_site_media_3mb_limit.sql"), "utf8");
 let PGlite;
 try {
   ({ PGlite } = await import("@electric-sql/pglite"));
@@ -74,12 +75,13 @@ try {
     GRANT ALL ON storage.buckets TO service_role;
   `);
   await db.exec(migration);
+  await db.exec(limitMigration);
   await db.query("INSERT INTO auth.users (id) VALUES ($1::uuid), ($2::uuid)", [ownerA, ownerB]);
   await db.query("INSERT INTO public.sites (id, user_id) VALUES ($1::uuid, $2::uuid), ($3::uuid, $4::uuid)", [siteA, ownerA, siteB, ownerB]);
 
   const bucket = await db.query("SELECT public, file_size_limit, allowed_mime_types FROM storage.buckets WHERE id = 'site-media'");
   assert(bucket.rows.length === 1 && bucket.rows[0].public === false, "site-media bucket must exist and remain private");
-  assert(Number(bucket.rows[0].file_size_limit) === 10485760, "bucket must enforce the 10 MB maximum");
+  assert(Number(bucket.rows[0].file_size_limit) === 3145728, "bucket must enforce the 3 MiB maximum");
   assert(bucket.rows[0].allowed_mime_types.join(",") === "image/jpeg,image/png,image/webp,image/avif", "bucket must allow only supported image MIME types");
 
   const assetPrivileges = await db.query(`
@@ -129,8 +131,8 @@ try {
   await rejected("zero-byte asset", () => asUser(ownerA,
     "INSERT INTO public.site_assets (site_id, owner_id, object_path, mime_type, byte_size) VALUES ($1::uuid, $2::uuid, $3, 'image/webp', 0)",
     [siteA, ownerA, siteA + "/ffffffff-ffff-4fff-8fff-ffffffffffff/empty.webp"]));
-  await rejected("asset larger than 10 MB", () => asUser(ownerA,
-    "INSERT INTO public.site_assets (site_id, owner_id, object_path, mime_type, byte_size) VALUES ($1::uuid, $2::uuid, $3, 'image/webp', 10485761)",
+  await rejected("asset larger than 3 MiB", () => asUser(ownerA,
+    "INSERT INTO public.site_assets (site_id, owner_id, object_path, mime_type, byte_size) VALUES ($1::uuid, $2::uuid, $3, 'image/webp', 3145729)",
     [siteA, ownerA, siteA + "/ffffffff-ffff-4fff-8fff-ffffffffffff/large.webp"]));
   await rejected("malformed object path", () => asUser(ownerA,
     "INSERT INTO public.site_assets (site_id, owner_id, object_path, mime_type, byte_size) VALUES ($1::uuid, $2::uuid, $3, 'image/webp', 10)",
