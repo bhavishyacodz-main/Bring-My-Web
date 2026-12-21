@@ -35,7 +35,7 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 | Plan feature snapshots | Present in billing orders and publishing entitlements | Pending |
 | Free account draft cap | Database function enforces 3 drafts | Pending |
 | Free draft storage | Database asset metadata function enforces shared 50 MiB free allowance | Pending |
-| Complimentary publishing | Owner-only grant function; no automatic account trial | Pending |
+| Complimentary publishing | Owner-only grant function and owner-console 24-hour approval workflow with reasoned audit record are present | Pending acceptance |
 | Razorpay Test Mode checkout | Order creation and server-side amount calculation present | Pending provider sandbox acceptance |
 | Payment webhook | HMAC verification, provider order lookup and fulfilment RPC present | Pending duplicate/replay and provider acceptance |
 | Publishing entitlement | Grant/renewal/expiry foundation present | Pending expiry and public-route acceptance |
@@ -69,11 +69,12 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 - Corrected a malformed Razorpay order-ID validation expression in `20261222010000_billing_orders_and_offers.sql`. The previous expression was missing its closing regex delimiter and `THEN`, which would prevent the migration from parsing. The correction has not yet been applied to any database.
 - The owner pricing feature, immutable plan-version migration and exact fixed-price offer migration have not been run through consolidated checks or applied to the approved development database.
 - Added `20261222013000_exact_launch_price_offers.sql`: fixed-price offer fields are snapshotted separately from percentage discounts; first qualifying 30-day checkout can receive ₹99 / ₹199 / ₹399; account-level advisory locking prevents concurrent first-purchase eligibility races; reservations are redeemed by the existing signed-webhook fulfilment path. No provider or database activation occurred.\n- Added the owner Customer Offer Centre API and UI: owner-authenticated fixed-price and percentage grants, optional site scoping, validity windows, redemption caps and reasoned owner-audit records. Added route contract tests; tests remain unrun by request.
+- Added owner-approved 24-hour complimentary access API and console section, guarded by owner authentication, site/customer ownership checks, one-per-account database policy and reasoned audit record. Acceptance tests remain pending.
 
 ## Required first-launch completion sequence
 
-1. Hide unmetered traffic allowances from customer-facing pricing and plan summaries; keep traffic add-ons disabled.
-2. Complete the minimal owner-approved 24-hour complimentary-access workflow with reason and audit record.
+1. Hide unmetered traffic allowances from customer-facing pricing and plan summaries; keep traffic add-ons disabled. Completed in public pricing and billing summaries.
+2. Complete the minimal owner-approved 24-hour complimentary-access workflow with reason and audit record. Owner API and console section are now present; acceptance remains pending.
 3. Confirm customer-visible launch-offer eligibility before checkout; preserve server-side order amount as the source of truth.
 4. Confirm owner refund review can record a provider reference only after manual provider processing; never infer that a refund succeeded.
 5. Verify rental expiry behavior: confirmed bookings remain manageable while new public booking requests stop.
