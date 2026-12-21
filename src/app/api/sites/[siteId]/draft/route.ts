@@ -68,6 +68,11 @@ export async function PUT(
     return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   }
 
+  const contentType = request.headers.get("content-type")?.trim() ?? "";
+  if (!/^application\/json(?:\s*;|$)/i.test(contentType)) {
+    return NextResponse.json({ error: "A JSON request is required." }, { status: 415 });
+  }
+
   const boundedBody = await readBoundedBody(request);
   if (!boundedBody.ok) {
     if (boundedBody.status === 413) {
