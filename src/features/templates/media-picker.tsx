@@ -152,7 +152,7 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
         {siteId ? <>
           <div className="bmw-media-upload-row">
             <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label="Upload an image" disabled={uploading} onChange={(event) => void upload(event.target.files?.[0])} />
-            <span>JPEG, PNG, WebP or AVIF · up to 3 MB</span>
+            <span>JPEG, PNG, WebP or AVIF · up to 3 MiB</span>
           </div>
           {loading ? <p className="bmw-media-state" role="status">Loading your site&apos;s images…</p> : null}
           {error ? <p className="bmw-media-error" role="alert">{error}</p> : null}
