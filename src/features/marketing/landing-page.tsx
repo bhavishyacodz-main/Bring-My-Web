@@ -31,12 +31,32 @@ export function LandingPage() {
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("bmw-theme");
-    const preferred = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    const next = saved === "dark" || saved === "light" ? saved : preferred;
-    startTransition(() => setTheme(next));
-    document.documentElement.dataset.theme = next;
-    window.dispatchEvent(new Event("bmw-theme-change"));
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const sync = () => {
+      const saved = window.localStorage.getItem("bmw-theme");
+      const next = saved === "dark" || saved === "light" ? saved : media.matches ? "dark" : "light";
+      startTransition(() => setTheme(next));
+      document.documentElement.dataset.theme = next;
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === "bmw-theme" || event.key === null) sync();
+    };
+    const onSystemChange = () => {
+      if (!window.localStorage.getItem("bmw-theme")) sync();
+    };
+    const onThemeChange = () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+      startTransition(() => setTheme(next));
+    };
+    sync();
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("bmw-theme-change", onThemeChange);
+    media.addEventListener("change", onSystemChange);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("bmw-theme-change", onThemeChange);
+      media.removeEventListener("change", onSystemChange);
+    };
   }, []);
 
   function changeTheme() {
