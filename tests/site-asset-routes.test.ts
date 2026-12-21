@@ -29,6 +29,7 @@ vi.mock("@/server/sites/public-site", () => ({ getPublicSiteAsset: publicAssetMo
 vi.mock("@/server/sites/public-supabase-client", () => ({ createPublicSupabaseClient: publicClientMock }));
 
 import { GET as mediaListGET } from "@/app/api/sites/[siteId]/assets/route";
+import { POST as mediaCleanupPOST } from "@/app/api/sites/[siteId]/assets/cleanup/route";
 import { DELETE as mediaDelete, GET as mediaAssetGET } from "@/app/api/sites/[siteId]/assets/[assetId]/route";
 import { GET as privateImageGET } from "@/app/api/sites/[siteId]/assets/[assetId]/image/route";
 import { GET as publicAssetGET } from "@/app/api/public/sites/[siteId]/assets/[assetId]/route";
@@ -82,6 +83,30 @@ describe("site media route contracts", () => {
     });
     expect(response.status).toBe(400);
     expect(listAssetsMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps media listing read-only when deletion reservations exist", async () => {
+    const storageRemove = vi.fn();
+    const listClient = {
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId } }, error: null }) },
+      rpc: vi.fn().mockImplementation((name: string) => Promise.resolve(name === "get_site_storage_usage"
+        ? { data: [{ used_bytes: 0, limit_bytes: 52428800, scope: "website", plan_template_id: null, plan_duration_days: null }], error: null }
+        : { data: [{ asset_id: assetId, deletion_token: "token", bucket_id: "site-media", object_path: siteId + "/" + assetId + "/image.png" }], error: null })),
+      storage: { from: vi.fn(() => ({ remove: storageRemove })) },
+    };
+    createClientMock.mockResolvedValue(listClient);
+    listAssetsMock.mockResolvedValue({ assets: [], nextOffset: null });
+    const response = await mediaListGET(request("/api/sites/" + siteId + "/assets"), { params: Promise.resolve({ siteId }) });
+    expect(response.status).toBe(200);
+    expect(storageRemove).not.toHaveBeenCalled();
+    expect(listClient.rpc).toHaveBeenCalledWith("list_site_asset_deletion_reservations", { p_site_id: siteId });
+  });
+
+  it("requires same-origin authenticated mutation to retry pending media cleanup", async () => {
+    sameOriginMock.mockReturnValue(false);
+    const response = await mediaCleanupPOST(request("/api/sites/" + siteId + "/assets/cleanup", "POST"), { params: Promise.resolve({ siteId }) });
+    expect(response.status).toBe(403);
+    expect(createClientMock).not.toHaveBeenCalled();
   });
 
   it("rejects malformed site IDs before querying media ownership", async () => {
