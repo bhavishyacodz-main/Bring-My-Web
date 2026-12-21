@@ -97,14 +97,16 @@ export async function POST(request: Request) {
         return NextResponse.json({error:"Payment was already captured and has been reconciled. Refresh your billing page."},{status:409,headers:{"Cache-Control":"no-store"}});
       }
 
+      const providerOrderMatchesLocalPrice=providerOrder.amount===order.amount_due_inr*100&&providerOrder.currency==="INR";
+      const allRecordedPaymentsFailedAndMatch=orderPayments.every((payment)=>
+        payment.status==="failed"&&payment.amount===order.amount_due_inr*100&&payment.currency==="INR");
       const noPaymentAttempts=providerOrder.status==="created"&&providerOrder.attempts===0&&orderPayments.length===0;
       const allAttemptsFailed=providerOrder.status==="attempted"&&providerOrder.attempts>0&&
-        orderPayments.length===providerOrder.attempts&&orderPayments.every((payment)=>payment.status==="failed");
-      const providerOrderMatchesLocalPrice=providerOrder.amount===order.amount_due_inr*100&&providerOrder.currency==="INR";
+        orderPayments.length===providerOrder.attempts&&allRecordedPaymentsFailedAndMatch;
       let expiredProviderOrderReplaced=false;
       if(localCheckoutExpired&&providerOrder.status==="expired"&&providerOrderMatchesLocalPrice&&
         providerOrder.attempts===orderPayments.length&&
-        orderPayments.every((payment)=>payment.status==="failed")){
+        allRecordedPaymentsFailedAndMatch){
         const {data:released,error:releaseError}=await service.rpc("expire_unpaid_billing_order",{
           p_order_id:order.order_id,
           p_provider_order_status:"expired",
