@@ -124,7 +124,7 @@ export default function Fleet({ site, name }: { site: string; name: string }) {
     [b.name, b.phone, b.model, b.id, b.stage, b.service]
       .join(" ")
       .toLowerCase()
-      .includes(filter.toLowerCase().trim()),
+      .includes(filter.toLowerCase().trim()) && (tab !== "Bookings" || !stageFilter || b.stage === stageFilter),
   );
   const customerPhones = Array.from(new Set(matching.map((b) => b.phone)));
   const ledger = trips.flatMap((t) => (t.ledger ?? []).map((x) => ({ ...x, trip: t })));
@@ -178,6 +178,7 @@ export default function Fleet({ site, name }: { site: string; name: string }) {
                     aria-pressed={t === tab}
                     onClick={() => {
                       setFilter("");
+                      setStageFilter("");
                       setTab(t);
                     }}
                   >
