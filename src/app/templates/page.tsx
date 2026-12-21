@@ -23,12 +23,16 @@ export default async function TemplatesPage({
   const draftName = typeof params.draftName === "string" ? params.draftName.slice(0, 80) : undefined;
   const draftTemplate = typeof params.draftTemplate === "string" ? params.draftTemplate : "";
   const templates = listCustomerTemplates({ query, category });
+  const galleryState = new URLSearchParams();
+  if (query) galleryState.set("q", query);
+  if (category) galleryState.set("category", category);
+  const galleryReturnTo = "/templates" + (galleryState.size ? "?" + galleryState.toString() : "");
 
   return (
     <div className="workspace-shell workspace-shell-light customer-workspace-shell">
       <WorkspaceNavigation active="templates" />
       <div className="workspace-main">
-        <header className="workspace-topbar workspace-topbar-light"><span>Workspace <span aria-hidden="true">/</span> Template Gallery</span><Link href="/dashboard" className="customer-workspace-back">My Sites →</Link></header>
+        <header className="workspace-topbar workspace-topbar-light"><span>Workspace <span aria-hidden="true">/</span> Template Gallery</span></header>
         <main className="customer-catalogue-shell">
       <header className="customer-catalogue-heading">
         <p className="eyebrow">BringMyWeb templates</p>
@@ -65,7 +69,7 @@ export default async function TemplatesPage({
                   <h2>{template.name}</h2>
                   <p>{template.description}</p>
                   <ul className="customer-template-tags">{template.tags.slice(0, 5).map((tag) => <li key={tag}>{tag}</li>)}</ul>
-                  <Link className="secondary-button" href={"/templates/" + template.slug}>Preview template</Link>
+                  <Link className="secondary-button" href={"/templates/" + template.slug + "?returnTo=" + encodeURIComponent(galleryReturnTo)}>Preview template</Link>
                   <CreateSiteForm templateId={template.id} templateName={template.name} nextPath="/templates" initialName={draftTemplate === template.id ? draftName : undefined} />
                 </div>
               </li>
