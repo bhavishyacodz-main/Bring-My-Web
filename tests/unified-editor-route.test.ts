@@ -12,5 +12,11 @@ describe("Unified Studio edit route", () => {
     expect(route).toContain("<OriginalEditorWorkspace");
     expect(route).not.toContain("template-preview-toolbar");
     expect(route).not.toContain("template-preview-shell");
+
+    const editorStyles = readFileSync(
+      new URL("../src/site-studio/editor/easy-editing.css", import.meta.url),
+      "utf8",
+    );
+    expect(editorStyles).toContain(".flow-studio-dock{position:sticky;bottom:0;z-index:21;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));");
   });
 });
