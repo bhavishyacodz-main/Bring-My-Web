@@ -160,7 +160,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   }
 
   async function submitRefund(orderId: string) {
-    if (refundReason.trim().length < 3 || refundMobile.replace(/[^0-9]/g, "").length < 8 || refundMobile.replace(/[^0-9]/g, "").length > 15 || refundSubmitting) return;
+    if (refundReason.trim().length < 10 || refundMobile.replace(/[^0-9]/g, "").length < 8 || refundMobile.replace(/[^0-9]/g, "").length > 15 || refundSubmitting) return;
     setRefundSubmitting(true);
     setRefundMessage("");
     try {
@@ -318,7 +318,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                           <input id={"refund-mobile-" + order.id} type="tel" inputMode="tel" autoComplete="tel" maxLength={32} required value={refundMobile}
                             onChange={(event) => setRefundMobile(event.target.value)} placeholder="Mobile number with country code" />
                           <label className="sr-only" htmlFor={"refund-reason-" + order.id}>Refund reason</label>
-                          <textarea id={"refund-reason-" + order.id} value={refundReason} minLength={3} maxLength={1000} required
+                          <textarea id={"refund-reason-" + order.id} value={refundReason} minLength={10} maxLength={1000} required
                             onChange={(event) => setRefundReason(event.target.value)} placeholder="Explain why you are requesting a refund…" />
                           <small>Full-refund requests must be submitted within three days of successful payment. Requests still require owner review.</small>
                           <button className="billing-refund-button" type="submit" disabled={refundSubmitting || refundReason.trim().length < 3 || refundMobile.replace(/[^0-9]/g, "").length < 8 || refundMobile.replace(/[^0-9]/g, "").length > 15}>
