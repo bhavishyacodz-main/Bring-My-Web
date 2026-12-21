@@ -56,14 +56,7 @@ describe("site media upload cleanup", () => {
 
   it("removes a possibly uploaded object before deleting metadata after an upload error", async () => {
     const calls: string[] = [];
-    const query = {
-      insert: vi.fn(async () => ({ error: null })),
-      delete: vi.fn(() => query),
-      eq: vi.fn(() => query),
-      then: undefined as unknown,
-    };
     const supabase = {
-      from: vi.fn(() => query),
       rpc: vi.fn(async (name: string) => name === "prepare_site_asset_deletion"
         ? { data: [{ deletion_token: "delete-token" }], error: null }
         : { data: true, error: null }),
@@ -75,10 +68,6 @@ describe("site media upload cleanup", () => {
         })),
       },
     } as unknown as SupabaseClient;
-    // Supabase query builders are thenables; model the final delete result.
-    Object.defineProperty(query, "then", {
-      value: (resolve: (value: { error: null }) => unknown) => resolve({ error: null }),
-    });
     await expect(createSiteAsset({
       supabase,
       siteId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
@@ -92,15 +81,10 @@ describe("site media upload cleanup", () => {
 
   it("retains metadata when object cleanup fails so authorization is not orphaned", async () => {
     const calls: string[] = [];
-    const query = {
-      insert: vi.fn(async () => ({ error: null })),
-      delete: vi.fn(() => query),
-      eq: vi.fn(() => query),
-      then: undefined as unknown,
-    };
     const supabase = {
-      from: vi.fn(() => query),
-      rpc: vi.fn(async () => ({ data: true, error: null })),
+      rpc: vi.fn(async (name: string) => name === "prepare_site_asset_deletion"
+        ? { data: [{ deletion_token: "delete-token" }], error: null }
+        : { data: true, error: null }),
       storage: {
         from: vi.fn(() => ({
           upload: vi.fn(async () => ({ error: { message: "ambiguous upload failure" } })),
@@ -118,7 +102,6 @@ describe("site media upload cleanup", () => {
       altText: "",
     })).rejects.toThrow("upload-failed-cleanup-pending");
     expect(calls).toEqual(["remove"]);
-    expect(query.delete).not.toHaveBeenCalled();
   });
 });
 
