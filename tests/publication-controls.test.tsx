@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import PublicationControls, { PublicationHistory, getPublicationOfferLabel, getPublicationPresentation, isPublicationRestoreDisabled } from "@/features/templates/publication-controls";
+import PublicationControls, { PublicationHistory, getPublicationBlockers, getPublicationOfferLabel, getPublicationPresentation, isPublicationRestoreDisabled } from "@/features/templates/publication-controls";
 
 const publications = [
   {
@@ -75,6 +75,17 @@ describe("publication controls UI contracts", () => {
     );
     expect(html).toContain("Current");
     expect(html).not.toContain("Restore this version");
+  });
+
+  it("never shows an expired-period warning alongside permanent complimentary publishing", () => {
+    const blockers = [
+      "Your complimentary publishing period has ended. Renew publishing access to make this website public again.",
+      "One or more draft images are missing, inaccessible or do not belong to this website.",
+    ];
+    expect(getPublicationBlockers(blockers, true)).toEqual([
+      "One or more draft images are missing, inaccessible or do not belong to this website.",
+    ]);
+    expect(getPublicationBlockers(blockers, false)).toEqual(blockers);
   });
 
   it("labels complimentary publishing as 100 percent off and zero rupees", () => {
