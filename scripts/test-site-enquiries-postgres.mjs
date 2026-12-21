@@ -61,6 +61,7 @@ try {
   await rejected(() => submit(skillSite, "student@example.invalid", { name: " " }), "22023", "Blank name must be rejected.");
   await rejected(() => submit(skillSite, "consent@example.invalid", { consent: false }), "22023", "Enquiry without consent must be rejected.");
   for (let i = 0; i < 4; i += 1) await submit(skillSite);
+  ok(await submit(otherSite, "other-student@example.invalid") === true, "A second owner can receive enquiries for their own published SkillBridge site.");
   await rejected(() => submit(skillSite), "P0001", "Sixth enquiry from the same email in one hour must be rate limited.");
   await assert.rejects(db.query("select * from public.site_enquiries"), /permission denied/i);
   checks += 1;
@@ -73,7 +74,7 @@ try {
   ok(ownRows.rows.every((row) => row.owner_id === owner), "Enquiry rows carry the actual site owner.");
   await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub', $1, false)", [otherOwner]);
   const foreignRows = await db.query("SELECT id FROM public.site_enquiries");
-  ok(foreignRows.rows.length === 0, "Another customer cannot read the owner's enquiries.");
+  ok(foreignRows.rows.length === 1 && foreignRows.rows[0].site_id === otherSite, "Another customer can read only their own website enquiries.");
   await db.exec("RESET ROLE");
 
   const grants = await db.query(`
