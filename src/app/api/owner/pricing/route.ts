@@ -36,7 +36,7 @@ async function owner() {
   const { data, error } = await authClient.auth.getUser();
   if (error || !data.user) return { response: NextResponse.json({ error: "Authentication required." }, { status: 401 }) };
   if (!isOwnerUserId(data.user.id)) return { response: NextResponse.json({ error: "Owner access required." }, { status: 403 }) };
-  return { user: data.user, client };
+  return { user: data.user, client: authClient };
 }
 
 export async function GET() {
