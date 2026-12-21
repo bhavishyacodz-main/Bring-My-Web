@@ -364,6 +364,20 @@ export default function EasyEditingTemplateEditor({
     finally { operationRef.current = false; setSaving(false); }
   };
 
+  const exitEditor = async () => {
+    if (saving || uploading || operationRef.current) return;
+    if (isDirty) {
+      const saveBeforeExit = window.confirm("You have unsaved changes. Save your website before leaving the editor?");
+      if (saveBeforeExit) {
+        const saved = await save();
+        if (!saved) return;
+      } else if (!window.confirm("Leave without saving? Your latest changes may be lost.")) {
+        return;
+      }
+    }
+    onExit?.();
+  };
+
   const latestSave=useRef(save);
   useEffect(()=>{latestSave.current=save;},[save]);
   useEffect(()=>{
@@ -458,13 +472,13 @@ export default function EasyEditingTemplateEditor({
   const openFlowSections = () => { if (flowBusy) return; setFlowPreview(false); clearCanvasSelection(); setSelection(null); setPanelMode("sections"); setPanelOpen(true); };
   const customerScrollRef=useRef(0);
   const toggleFlowPreview = () => { if (flowBusy) return; if(!flowPreview){customerScrollRef.current=window.scrollY;setFlowPreview(true);}else{setFlowPreview(false);restoreEditorViewport(window,customerScrollRef.current);} };
-  if(flowEnabled&&flowConflict==="stored")return <main className="easy-editing" data-flow-edition="true"><section className="flow-conflict-panel" role="region" aria-label="Draft conflict"><h1>{recoveryStatus==="invalid"?"A recovery copy needs review.":"A newer saved version exists."}</h1><p>{recoveryStatus==="invalid"?"Your tab recovery copy could not be safely loaded. It has not been replaced. Download it before continuing if you want to keep those edits.":"Your older tab recovery copy has not been applied. Download it before continuing if you want to keep those edits."}</p><button type="button" onClick={exportFlowRecovery}>Download older draft copy</button><button type="button" onClick={resolveStoredConflict}>Continue with newer saved version</button><button type="button" onClick={onExit}>Exit editor</button>{error&&<p role="alert">{error}</p>}</section></main>;
+  if(flowEnabled&&flowConflict==="stored")return <main className="easy-editing" data-flow-edition="true"><section className="flow-conflict-panel" role="region" aria-label="Draft conflict"><h1>{recoveryStatus==="invalid"?"A recovery copy needs review.":"A newer saved version exists."}</h1><p>{recoveryStatus==="invalid"?"Your tab recovery copy could not be safely loaded. It has not been replaced. Download it before continuing if you want to keep those edits.":"Your older tab recovery copy has not been applied. Download it before continuing if you want to keep those edits."}</p><button type="button" onClick={exportFlowRecovery}>Download older draft copy</button><button type="button" onClick={resolveStoredConflict}>Continue with newer saved version</button><button type="button" onClick={exitEditor}>Exit editor</button>{error&&<p role="alert">{error}</p>}</section></main>;
   if(setupEnabled&&guidedOpen&&!flowConflict&&!bioCustomizing&&!flowPreview&&!flowPublishReview)return <GuidedStudio progressKey={recoveryScope} manifest={manifest} document={document} display={buildSamplePreview(manifest.packageId,document,assetUrls,true)} Renderer={Renderer} device={previewDevice} onDevice={setPreviewDevice} busy={flowBusy} status={flowSaveStatus({online:flowOnline,dirty:isDirty,protectedDraft:Boolean(recoveryScope)&&!recoveryWarning,busy:saving,conflict:flowConflict,failed:flowSaveFailed})} error={error} canSave={isDirty&&!issues.length&&flowOnline&&!flowConflict} onSave={save} onAnswer={(id,value)=>{if(!operationRef.current)setDocument(current=>applyGuidedAnswer(manifest.packageId,current,manifest,id,value));}} onPalette={id=>{if(!operationRef.current)setDocument(current=>applyGuidedPalette(manifest.packageId,current,id));}} onDone={()=>{if(operationRef.current)return;setGuidedOpen(false);setSmartStartVisibility(false);}}/>;
   if(flowEnabled&&flowPublishReview)return <FlowPublishReview templateName={templateName} brand={document.sections.find(s=>s.type==="header")?.props?.brandName||document.sections.find(s=>s.type==="identity")?.props?.businessName} review={publishReview({packageId:manifest.packageId,document,definitions:sectionDefinitions,issues,online:flowOnline,conflict:Boolean(flowConflict),busy:flowBusy})} changes={sessionChangeSummary(initialDocument,document)} busy={flowBusy} error={error} onClose={()=>{if(!operationRef.current)setFlowPublishReview(false);}} onFix={type=>{if(operationRef.current)return;setFlowPublishReview(false);openStackEditing(type);}} onContinue={publish}/>;
   if(flowEnabled&&flowPreview&&Renderer)return <FlowCustomerView document={document} assetUrls={assetUrls} Renderer={Renderer} packageId={manifest.packageId} initialDevice={previewDevice} onClose={toggleFlowPreview}/>;
   return <main className="easy-editing" data-flow-edition={flowEnabled ? "true" : undefined} data-flow-preview={flowEnabled && flowPreview ? "true" : undefined} data-easy-editing-root data-theme="light" data-creative-device={isBio?previewDevice:undefined} data-creative-tour={tourStep||undefined}>
     <header className="easy-editing__bar">
-      <button type="button" className="easy-editing__back" onClick={onExit} disabled={saving || Boolean(uploading)}>← Exit editor</button>
+      <button type="button" className="easy-editing__back" onClick={exitEditor} disabled={saving || Boolean(uploading)}>← Exit editor</button>
       <div className="easy-editing__identity"><span>BRING MY WEB</span><strong>{flowEnabled ? "Studio." : "Easy Editing"}</strong><small>{templateName}</small></div>
       <div className="easy-editing__status" data-state={editorStatusState({uploading,saving,conflict:flowEnabled&&flowConflict,error,offline:flowEnabled&&!flowOnline,dirty:isDirty})} role="status" aria-live="polite">{uploading ? "Uploading image…" : saving ? "Saving…" : error&&!isDirty&&!flowConflict ? "Review the editor message" : flowEnabled&&!flowOnline&&!isDirty&&!flowConflict ? "Offline · No unsaved changes" : flowEnabled?flowSaveStatus({online:flowOnline,dirty:isDirty,protectedDraft:Boolean(recoveryScope)&&!recoveryWarning,busy:saving,conflict:flowConflict,failed:flowSaveFailed}):isDirty ? (isBio&&recoveryScope&&!recoveryWarning?"Draft protected on this tab · Save to account":"Unsaved changes") : notice || "All changes saved"}</div>
       <div className="easy-editing__actions">
