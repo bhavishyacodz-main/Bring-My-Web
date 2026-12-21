@@ -488,7 +488,6 @@ export default function RentalPreview({ document }: { document: SiteDocument }) 
         <div className="ra-nav">
           <div
             className="ra-logo"
-            id={document.sections.find((s) => s.type === "identity")?.id}
             data-av-section-root
             data-av-section-id={document.sections.find((s) => s.type === "identity")?.id}
             data-av-section-type="identity"
@@ -519,7 +518,7 @@ export default function RentalPreview({ document }: { document: SiteDocument }) 
                       <Panorama />
                       <Vehicle />
                       <div className="ra-story">
-                        <div className="ra-small" data-av-section-root data-av-section-id={document.sections.find((item) => item.type === "identity")?.id} data-av-section-type="identity"><span data-av-path="props.city">{String(brand?.city)}</span> · Car rentals</div>
+                        <div className="ra-small" id={document.sections.find((item) => item.type === "identity")?.id} data-av-section-root data-av-section-id={document.sections.find((item) => item.type === "identity")?.id} data-av-section-type="identity"><span data-av-path="props.city">{String(brand?.city)}</span> · Car rentals</div>
                         <h2 data-av-path="props.headline">{String(props.headline)}</h2>
                         <p data-av-path="props.subtitle">{String(props.subtitle)}</p>
                       </div>
