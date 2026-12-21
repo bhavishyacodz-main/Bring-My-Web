@@ -12,8 +12,12 @@ export type CreateSiteDraftResult =
 export async function createSiteDraft(input: {
   templateId: string;
   name: string;
+  requestKey: string;
 }): Promise<CreateSiteDraftResult> {
   const name = input.name.trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.requestKey)) {
+    return { ok: false, reason: "invalid", message: "The website creation request is invalid. Please refresh and try again." };
+  }
   if (!name || name.length > 80) {
     return { ok: false, reason: "invalid", message: "Enter a website name between 1 and 80 characters." };
   }
@@ -28,8 +32,8 @@ export async function createSiteDraft(input: {
   }
 
   const supabase = await createClient();
-  const slug = makeSiteSlug(name);
-  const { data, error } = await supabase.rpc("create_site_draft", {
+  const slug = makeSiteSlug(name, input.requestKey);
+  const { data, error } = await supabase.rpc("create_site_draft_idempotent", {
     p_name: name,
     p_slug: slug,
     p_template_id: template.manifest.id,
