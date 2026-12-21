@@ -305,8 +305,8 @@ try {
     "pending deletion must block authenticated media deletion as well as upload/read");
   await rejected("pending deletion blocks new asset metadata", () =>
     asUser(ownerA,
-      "INSERT INTO public.site_assets (id,site_id,owner_id,bucket_id,object_path,mime_type,byte_size) VALUES ($1::uuid,$2::uuid,$3::uuid,'site-media',$4,'image/webp',64)",
-      ["ffffffff-ffff-4fff-8fff-ffffffffffff",siteA,ownerA,pathFor(siteA,"ffffffff-ffff-4fff-8fff-ffffffffffff")]),"55000");
+      "SELECT * FROM public.create_site_asset_metadata($1::uuid,$2::uuid,$3,'image/webp',64,'Blocked image')",
+      ["ffffffff-ffff-4fff-8fff-ffffffffffff",siteA,pathFor(siteA,"ffffffff-ffff-4fff-8fff-ffffffffffff")]),"55000");
   await rejected("pending deletion blocks draft writes", () =>
     asUser(ownerA,"SELECT * FROM public.save_site_draft($1::uuid,8,$2::jsonb,1)",
       [siteA,JSON.stringify({site:{title:"blocked"}})]),"55000");
