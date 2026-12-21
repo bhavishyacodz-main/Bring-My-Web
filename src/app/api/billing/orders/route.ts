@@ -99,7 +99,8 @@ export async function POST(request: Request) {
       const noPaymentAttempts=providerOrder.status==="created"&&providerOrder.attempts===0&&orderPayments.length===0;
       const allAttemptsFailed=providerOrder.status==="attempted"&&providerOrder.attempts>0&&
         orderPayments.length===providerOrder.attempts&&orderPayments.every((payment)=>payment.status==="failed");
-      if(localCheckoutExpired&&(noPaymentAttempts||allAttemptsFailed)){
+      const providerOrderMatchesLocalPrice=providerOrder.amount===order.amount_due_inr*100&&providerOrder.currency==="INR";
+      if(localCheckoutExpired&&providerOrderMatchesLocalPrice&&(noPaymentAttempts||allAttemptsFailed)){
         const {data:replacementExpiry,error:replaceError}=await service.rpc("replace_failed_razorpay_billing_order",{
           p_order_id:order.order_id,
           p_expected_razorpay_order_id:razorpayOrderId,
