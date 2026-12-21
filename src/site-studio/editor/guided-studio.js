@@ -18,7 +18,7 @@ const rentalQuestions=[
  {id:"name",type:"identity",key:"businessName",max:52,title:"Give your rental business a name.",prompt:"What should customers call your rental service?",placeholder:"Your rental business name"},
  {id:"city",type:"identity",key:"city",max:52,title:"Where do you operate?",prompt:"Enter the city or area where customers can pick up vehicles.",placeholder:"City or service area"},
  {id:"pickup",type:"fleet",key:"pickupPoint",max:52,title:"Choose your pickup location.",prompt:"Where should customers meet you to collect a vehicle?",placeholder:"Pickup point or landmark"},
- {id:"policy",type:"guide",key:"instructions",max:350,title:"Set clear pickup expectations.",prompt:"Add the important instructions customers should know before their trip.",placeholder:"Documents, arrival time, fuel and return instructions…"}
+ {id:"policy",type:"guide",key:"instructions",max:350,title:"Set your booking and pickup policy.",prompt:"Explain your deposit, cancellation, document and return expectations for customers.",placeholder:"Deposit, cancellation, licence, pickup and return rules…"}
 ];
 export function guidedQuestions(packageId,doc,manifest){
  const starter=starterFor(packageId);if(!starter||manifest?.packageId!==packageId)return [];
