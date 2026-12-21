@@ -23,7 +23,7 @@
 .easy-editing[data-creative-tour="1"] [data-creative-tour-target="layout"],
 .easy-editing[data-creative-tour="4"] [data-creative-tour-target="save"],
 .easy-editing[data-creative-tour="3"] .bio-ps5-done {outline-color:#4338CA;}
-.guided-studio[data-theme="light"] {background:#EEF2FF;color:#0F172A;font-family:Inter,system-ui,sans-serif;}
+:root[data-theme="light"] .guided-studio {background:#EEF2FF;color:#0F172A;font-family:Inter,system-ui,sans-serif;}
 .guided-studio .guided-header>strong,.guided-studio .guided-question h1,.guided-studio .guided-input-label {color:#0F172A;}
 .guided-studio .guided-header>span,.guided-studio .guided-preview>small,
 .guided-studio .guided-question p,.guided-studio .guided-question>small {color:#475569;}
