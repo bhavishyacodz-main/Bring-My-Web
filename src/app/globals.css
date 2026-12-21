@@ -2535,3 +2535,56 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
 :root[data-theme="dark"] .billing-status--cancelled,
 :root[data-theme="dark"] .billing-status--refunded { border-color: #7f1d1d; background: #3b1d28; color: #fca5a5; }
 :root[data-theme="dark"] .billing-site-state.is-draft { border: 1px solid var(--ui-border); background: var(--ui-surface-raised); color: var(--ui-muted); }
+
+
+/* Legacy editor shell chrome is also platform UI; the canvas document is not. */
+:root[data-theme] .bmw-editor {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+:root[data-theme] .bmw-editor :is(.bmw-editor-topbar,.bmw-editor-canvas-toolbar,.bmw-editor-notice,.bmw-editor-easy-nav,.bmw-editor-mobile-nav) {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+}
+:root[data-theme] .bmw-editor :is(.bmw-editor-sidebar,.bmw-editor-inspector) {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+:root[data-theme] .bmw-editor :is(.bmw-editor-brand span,.bmw-editor-kicker,.bmw-editor-section-list li>button small,.bmw-editor-easy-choice-grid button small,.bmw-easy-design-panel p,.bmw-editor-inspector-note) { color: var(--ui-muted); }
+:root[data-theme] .bmw-editor :is(.bmw-editor-section-list li,.bmw-editor-collection-item,.bmw-editor-collection) {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+}
+:root[data-theme] .bmw-editor :is(.bmw-editor-collection-heading,.bmw-editor-field,.bmw-easy-design-panel h3) { color: var(--ui-text); }
+:root[data-theme] .bmw-editor :is(button,select,input,textarea) {
+  border-color: var(--ui-border);
+  background: var(--ui-input);
+  color: var(--ui-text);
+}
+:root[data-theme] .bmw-editor button:hover:not(:disabled) { border-color: #818cf8; background: var(--ui-surface-raised); }
+:root[data-theme] .bmw-editor button.active,
+:root[data-theme] .bmw-editor button.selected,
+:root[data-theme] .bmw-editor-mobile-nav button.active {
+  border-color: #818cf8;
+  background: color-mix(in srgb, #4338ca 24%, var(--ui-surface));
+  color: var(--ui-text);
+}
+:root[data-theme] .bmw-editor :is(.bmw-editor-canvas-area,.bmw-editor-canvas-scroll) { background: var(--ui-background); }
+/* Draft recovery and section-library controls are platform UI; rendered website canvas stays untouched. */
+:root[data-theme] .bmw-editor .bmw-editor-recovery,
+:root[data-theme] .bmw-editor .bmw-editor-section-library {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+}
+:root[data-theme] .bmw-editor .bmw-editor-recovery--stale {
+  border-color: #a16207;
+  background: color-mix(in srgb, #f59e0b 14%, var(--ui-surface));
+  color: var(--ui-text);
+}
+:root[data-theme] .bmw-editor :is(.bmw-editor-recovery p,.bmw-editor-section-library p) { color: var(--ui-muted); }
+:root[data-theme] .bmw-editor :is(button,input,select,textarea):focus-visible { outline-color: #a5b4fc; }
