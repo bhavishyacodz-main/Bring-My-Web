@@ -266,6 +266,10 @@ try {
     "DELETE FROM storage.objects WHERE bucket_id='site-media' AND name=$1 RETURNING name",
     [pathFor(siteA,assetD)]);
   assert(retryObject.rows.length === 1, "owner can retry the pending Storage removal");
+  await rejected("re-uploading bytes after deletion has been reserved", () =>
+    asUser(ownerA,
+      "INSERT INTO storage.objects (bucket_id,name,owner_id) VALUES ('site-media',$1,$2)",
+      [pathFor(siteA,assetD),ownerA]), "42501");
   const retryFinalized = await asUser(ownerA,
     "SELECT public.finalize_site_asset_deletion($1::uuid,$2::uuid,$3::uuid) AS deleted",
     [siteA,assetD,interrupted.rows[0].deletion_token]);
