@@ -206,6 +206,11 @@ try {
     "SELECT * FROM public.prepare_site_asset_deletion($1::uuid,$2::uuid)",[siteA,assetB]);
   assert(preparedDelete.rows.length === 1 && typeof preparedDelete.rows[0].deletion_token === "string",
     "unused media should receive a deletion reservation token");
+  const pendingReservations = await asUser(ownerA,
+    "SELECT * FROM public.list_site_asset_deletion_reservations($1::uuid)",[siteA]);
+  assert(pendingReservations.rows.length === 1 &&
+    pendingReservations.rows[0].deletion_token === preparedDelete.rows[0].deletion_token,
+    "owner can discover a durable pending media cleanup reservation");
   const removedObject = await asUser(ownerA,
     "DELETE FROM storage.objects WHERE bucket_id='site-media' AND name=$1 RETURNING name",
     [pathFor(siteA,assetB)]);
