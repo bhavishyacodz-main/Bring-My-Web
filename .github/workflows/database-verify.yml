@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   database:
-    if: github.ref == 'refs/heads/rebuild/clean-slate'
+    if: github.ref == 'refs/heads/work/unified-studio-replacement'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
