@@ -109,7 +109,16 @@ BEGIN
     ON CONFLICT (site_id) WHERE source = 'complimentary' DO NOTHING;
   END IF;
 
-  IF NOT public.is_site_publication_entitled(NEW.site_id) THEN
+  -- Query the entitlement table directly here. The helper is STABLE and
+  -- therefore uses the calling statement's snapshot; it cannot reliably see
+  -- the complimentary row inserted earlier in this same BEFORE INSERT trigger.
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.site_publish_entitlements e
+    WHERE e.site_id = NEW.site_id
+      AND e.starts_at <= pg_catalog.now()
+      AND e.expires_at > pg_catalog.now()
+  ) THEN
     RAISE EXCEPTION 'PUBLISH_ENTITLEMENT_REQUIRED'
       USING ERRCODE = 'P0001',
             HINT = 'Renew publishing access to make this website public again.';
