@@ -38,8 +38,8 @@ export function guidedAnswerValid(packageId,q,value){
 }
 export function shouldStartGuided(packageId,doc,manifest){
  const q=guidedQuestions(packageId,doc,manifest);
- const expected=packageId===RENTAL?4:3;
- return q.length===expected&&q.every(x=>x.value===x.starter)&&!getSmartStartSteps(packageId,doc,manifest.sections).some(x=>x.complete);
+ const expected=packageId===RENTAL?3+(unique(doc,"guide")?1:0):3;
+ return q.length===expected&&q.length>0&&q.every(x=>x.value===x.starter)&&!getSmartStartSteps(packageId,doc,manifest.sections).some(x=>x.complete);
 }
 export function applyGuidedAnswer(packageId,doc,manifest,id,value){
  const q=guidedQuestions(packageId,doc,manifest).find(q=>q.id===id);
