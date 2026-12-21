@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import type { SiteSummary } from "@/features/sites/site-types";
 import { SiteDeletionRecovery } from "./site-deletion-recovery";
 import { SiteDeletionStatusSync } from "./site-deletion-status-sync";
+import { WorkspaceNavigation } from "./workspace-navigation";
 
 type Filter = "all" | "published" | "unconfirmed";
 type Sort = "updated" | "name" | "status";
@@ -47,13 +48,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail }: { sites: SiteSumm
     <>
     <SiteDeletionStatusSync />
     <main className="workspace-shell workspace-shell-light">
-      <aside className="workspace-rail">
-        <Link className="brand-lockup" href="/dashboard"><span className="brand-mark">B</span><span>BringMyWeb</span></Link>
-        <p className="rail-label">WORKSPACE</p>
-        <Link className="rail-link rail-link-active" href="/dashboard"><span aria-hidden="true">▦</span> Overview</Link>
-        <Link className="rail-link" href="/templates"><span aria-hidden="true">＋</span> Templates</Link>
-        <div className="rail-bottom"><span className="rail-avatar">{(sites.length ? "W" : "B")}</span><span className="rail-account">Your workspace</span></div>
-      </aside>
+      <WorkspaceNavigation active="sites" />
 
       <section className="workspace-main">
         <header className="workspace-topbar workspace-topbar-light">
