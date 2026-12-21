@@ -13,7 +13,7 @@ export function UpdatePasswordForm() {
     <section className="auth-panel" aria-labelledby="update-password-title">
       <p className="eyebrow">BringMyWeb account</p>
       <h1 id="update-password-title">Choose a new password</h1>
-      <p className="auth-intro">Use at least 12 characters. You'll be able to sign in with it after saving.</p>
+      <p className="auth-intro">Use at least 12 characters. You&apos;ll be able to sign in with it after saving.</p>
 
       <form action={formAction} className="auth-form">
         <label htmlFor="password">New password</label>
