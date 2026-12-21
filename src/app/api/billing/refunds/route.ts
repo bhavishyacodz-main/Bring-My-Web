@@ -61,6 +61,13 @@ export async function POST(request:Request){
   return NextResponse.json({error:"This payment could not be submitted for refund review."},{status});
  }
  const refund=Array.isArray(data)?data[0]:null;
- if(!refund)return NextResponse.json({error:"The refund request could not be confirmed."},{status:503});
+ if(!refund||typeof refund!=="object"||Array.isArray(refund)||
+  typeof refund.id!=="string"||!UUID.test(refund.id)||
+  refund.owner_id!==auth.user.id||
+  typeof refund.billing_order_id!=="string"||!UUID.test(refund.billing_order_id)||
+  !Number.isSafeInteger(refund.amount_inr)||refund.amount_inr<1||
+  refund.status!=="pending"){
+  return NextResponse.json({error:"The refund request could not be confirmed. Refresh your payment history before retrying."},{status:503,headers:{"Cache-Control":"no-store"}});
+ }
  return NextResponse.json({refund},{status:201,headers:{"Cache-Control":"no-store"}});
 }
