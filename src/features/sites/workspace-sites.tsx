@@ -12,6 +12,13 @@ type Filter = "all" | "published" | "unconfirmed";
 type Sort = "updated" | "name" | "status";
 type View = "grid" | "list";
 
+const templateArt = (templateId: string) => ({
+  biostudio: "biostudio",
+  tpl_biostudio_v1: "biostudio",
+  skillbridge: "skillbridge",
+  tpl_skillbridge_education_v1: "skillbridge",
+  tpl_rentanything_auto_v1: "rentanything",
+} as Record<string, string>)[templateId] ?? "default";
 const statusLabel = (status: string) => {
   if (status === "published" || status === "live") return "Published";
   if (status === "payment_pending") return "Payment pending";
@@ -89,7 +96,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail }: { sites: SiteSumm
             {visibleSites.map((site) => {
               const published = site.status === "published" || site.status === "live";
               return <li className="workspace-site-card" key={site.id}>
-                <div className={`workspace-site-art workspace-site-art--${site.templateId.toLowerCase().replace(/[^a-z0-9-]/g, "")}`} aria-hidden="true"><span className="workspace-site-art-mark">B</span><span className="workspace-site-art-lines"><i/><i/><i/></span><span className="workspace-site-art-orb"/></div>
+                <div className={`workspace-site-art workspace-site-art--${templateArt(site.templateId)}`} aria-hidden="true"><span className="workspace-site-art-mark">B</span><span className="workspace-site-art-lines"><i/><i/><i/></span><span className="workspace-site-art-orb"/></div>
                 <div className="workspace-site-card-copy">
                   <div className="workspace-site-title-row"><h2>{site.name}</h2><span className={`workspace-site-status workspace-site-status--${site.deletion ? "pending" : published ? "published" : site.status === "payment_pending" ? "pending" : site.status === "expired" ? "expired" : "draft"}`}>{site.deletion ? "Deletion pending" : statusLabel(site.status)}</span></div>
                   <p className="workspace-site-slug">/{site.slug}</p>
