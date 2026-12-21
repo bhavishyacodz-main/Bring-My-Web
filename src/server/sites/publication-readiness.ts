@@ -68,18 +68,28 @@ export async function getSitePublicationReadiness(
   if (mediaReferencesValid && assetIds.length > 0) {
     const { data, error } = await supabase
       .from("site_assets")
-      .select("id")
+      .select("id, object_path")
       .eq("site_id", siteId)
       .eq("owner_id", userId)
       .in("id", assetIds);
 
     if (error) throw new Error("The website media references could not be verified.");
-    mediaReferencesValid = Array.isArray(data) && data.length === assetIds.length;
+    mediaReferencesValid = Array.isArray(data) && data.length === assetIds.length &&
+      data.every((asset) => typeof asset.object_path === "string" && asset.object_path.length > 0);
+    if (mediaReferencesValid && Array.isArray(data)) {
+      const storageChecks = await Promise.all(data.map(async (asset) => {
+        const { data: signed, error: storageError } = await supabase.storage
+          .from("site-media")
+          .createSignedUrl(asset.object_path, 60);
+        return !storageError && typeof signed?.signedUrl === "string" && signed.signedUrl.length > 0;
+      }));
+      mediaReferencesValid = storageChecks.every(Boolean);
+    }
   }
 
   const blockers: string[] = [];
   if (!mediaReferencesValid) {
-    blockers.push("One or more draft images are missing or do not belong to this website.");
+    blockers.push("One or more draft images are missing, inaccessible or do not belong to this website.");
   }
   if (!publicationSchemaAvailable) {
     blockers.push("Publishing remains disabled until the immutable publication schema is deployed.");
