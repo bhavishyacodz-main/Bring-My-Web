@@ -260,13 +260,16 @@ export default function EasyEditingTemplateEditor({
     if (node?.isConnected) node.setAttribute("data-easy-selected", "true");
     return () => node?.removeAttribute("data-easy-selected");
   }, [selection, panelOpen, panelMode, document]);
-  const openStackEditing = (preferredType) => {
-    rememberPanelOpener();
-    panelReturnModeRef.current = panelOpen ? panelMode : "sections";
-    if (flowEnabled && !isBio && panelOpen && panelHistoryRef.current) {
+  const enterNestedPanel = (parentMode) => {
+    panelReturnModeRef.current = parentMode;
+    if (flowEnabled && panelOpen && panelHistoryRef.current) {
       panelHistoryDepthRef.current += 1;
       window.history.pushState({ ...window.history.state, bmwEditorPanel: true, bmwEditorScope: recoveryScope, bmwEditorPanelDepth: panelHistoryDepthRef.current }, "", window.location.href);
     }
+  };
+  const openStackEditing = (preferredType) => {
+    rememberPanelOpener();
+    enterNestedPanel(panelOpen ? panelMode : "sections");
     clearCanvasSelection();
     const exists = (type) => document.sections.some((section) => section.type === type);
     const nextType = exists(preferredType) ? preferredType
@@ -455,7 +458,7 @@ export default function EasyEditingTemplateEditor({
   };
   const returnFromStack = () => {
     if (saving || uploading || operationRef.current) return;
-    if (!isBio && panelHistoryDepthRef.current > 1) {
+    if (flowEnabled && panelHistoryDepthRef.current > 1) {
       window.history.back();
       return;
     }
@@ -466,7 +469,7 @@ export default function EasyEditingTemplateEditor({
     setPanelOpen(true);
   };
   const closePanel = (restoreFocus = false) => {
-    if (panelHistoryRef.current && !isBio) {
+    if (panelHistoryRef.current) {
       const depth = Math.max(1, panelHistoryDepthRef.current);
       panelHistoryRef.current = false;
       panelHistoryDepthRef.current = 0;
@@ -479,7 +482,7 @@ export default function EasyEditingTemplateEditor({
     if (restoreFocus) restorePanelFocus();
   };
   useEffect(() => {
-    if (!flowEnabled || isBio) return;
+    if (!flowEnabled) return;
     if (panelOpen && !panelHistoryRef.current) {
       panelHistoryDepthRef.current = 1;
       window.history.pushState({ ...window.history.state, bmwEditorPanel: true, bmwEditorScope: recoveryScope, bmwEditorPanelDepth: 1 }, "", window.location.href);
@@ -489,7 +492,7 @@ export default function EasyEditingTemplateEditor({
       panelHistoryRef.current = false;
       panelHistoryDepthRef.current = 0;
     }
-  }, [flowEnabled, isBio, panelOpen, recoveryScope]);
+  }, [flowEnabled, panelOpen, recoveryScope]);
   useEffect(() => {
     if (!flowEnabled || isBio) return;
     const onPopState = () => {
@@ -529,7 +532,7 @@ export default function EasyEditingTemplateEditor({
       window.removeEventListener("popstate", onPopState);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [flowEnabled, isBio, panelOpen, saving, uploading, closePanel, clearCanvasSelection, restorePanelFocus]);
+  }, [flowEnabled, panelOpen, saving, uploading, closePanel, clearCanvasSelection, restorePanelFocus]);
   const elementTitle = activeElementField?.control === "image-asset" ? "Change image" : activeElementField?.control === "color" ? "Change color" : activeElementField?.control === "link" ? "Edit link" : ["text","textarea"].includes(activeElementField?.control || "text") ? "Edit text" : "Edit selected item";
   const startPanelDrag = (event) => {
     if (window.matchMedia("(max-width:760px)").matches || event.button !== 0 || event.target.closest("button,input,textarea,select,label")) return;
@@ -579,8 +582,8 @@ export default function EasyEditingTemplateEditor({
 
   const flowBusy = saving || Boolean(uploading);
   const openFlowDesign = () => { if (flowBusy) return; setFlowPreview(false); if(rentalGuidedEnabled){openStackEditing("identity");return;} closePanel(); bioNav.navigate("hub"); };
-  const openFlowContent = () => { if (flowBusy) return; rememberPanelOpener(); if(!quickContent.length){setFlowPreview(false); openStackEditing();return;} setFlowPreview(false); clearCanvasSelection(); setSelection(null); setPanelMode("content"); setPanelOpen(true); };
-  const openQuickContent = entry => { if (flowBusy) return; const next=resolveSimpleEditorPreviewSelection(editingContract,document,entry.sectionId,entry.path); if(!next)return; rememberPanelOpener(); panelReturnModeRef.current = panelOpen ? panelMode : "content"; if(!isBio&&panelOpen&&panelHistoryRef.current){panelHistoryDepthRef.current+=1;window.history.pushState({...window.history.state,bmwEditorPanel:true,bmwEditorScope:recoveryScope,bmwEditorPanelDepth:panelHistoryDepthRef.current},"",window.location.href);} clearCanvasSelection();setSelection(next);setPanelMode("element");setPanelOpen(true); };
+  const openFlowContent = () => { if (flowBusy) return; rememberPanelOpener(); enterNestedPanel(panelMode); if(!quickContent.length){setFlowPreview(false); openStackEditing();return;} setFlowPreview(false); clearCanvasSelection(); setSelection(null); setPanelMode("content"); setPanelOpen(true); };
+  const openQuickContent = entry => { if (flowBusy) return; const next=resolveSimpleEditorPreviewSelection(editingContract,document,entry.sectionId,entry.path); if(!next)return; rememberPanelOpener(); panelReturnModeRef.current = panelOpen ? panelMode : "content"; if(flowEnabled&&panelOpen&&panelHistoryRef.current){panelHistoryDepthRef.current+=1;window.history.pushState({...window.history.state,bmwEditorPanel:true,bmwEditorScope:recoveryScope,bmwEditorPanelDepth:panelHistoryDepthRef.current},"",window.location.href);} clearCanvasSelection();setSelection(next);setPanelMode("element");setPanelOpen(true); };
   const openFlowItems = () => { if (flowBusy) return; setFlowPreview(false); closePanel(); bioNav.navigate("products"); };
   const flowItemType=manifest.packageId===SKILL_PACKAGE?"services":"products";
   const flowHasItems=flowEnabled&&document.sections.some(section=>section.type===flowItemType);
@@ -588,8 +591,8 @@ export default function EasyEditingTemplateEditor({
   const completed=smartStartSteps.filter(step=>step.complete).length;
   const next=smartStartSteps.find(step=>!step.complete)||smartStartSteps[0];
   const flowHasForm=manifest.packageId===SKILL_PACKAGE&&document.sections.some(section=>section.type==="enquiry_form");
-  const openFlowSections = () => { if (flowBusy) return; rememberPanelOpener(); setFlowPreview(false); clearCanvasSelection(); setSelection(null); setPanelMode("sections"); setPanelOpen(true); };
-  const openFlowSettings = () => { if (flowBusy) return; rememberPanelOpener(); setFlowPreview(false); clearCanvasSelection(); setSelection(null); setPanelMode("settings"); setPanelOpen(true); };
+  const openFlowSections = () => { if (flowBusy) return; rememberPanelOpener(); enterNestedPanel(panelMode); setFlowPreview(false); clearCanvasSelection(); setSelection(null); setPanelMode("sections"); setPanelOpen(true); };
+  const openFlowSettings = () => { if (flowBusy) return; rememberPanelOpener(); enterNestedPanel(panelMode); setFlowPreview(false); clearCanvasSelection(); setSelection(null); setPanelMode("settings"); setPanelOpen(true); };
   const customerScrollRef=useRef(0);
   const toggleFlowPreview = () => { if (flowBusy) return; if(!flowPreview){customerScrollRef.current=window.scrollY;setFlowPreview(true);}else{setFlowPreview(false);restoreEditorViewport(window,customerScrollRef.current);} };
   if(flowEnabled&&flowConflict==="stored")return <main className="easy-editing" data-flow-edition="true"><section className="flow-conflict-panel" role="region" aria-label="Draft conflict"><h1>{recoveryStatus==="invalid"?"A recovery copy needs review.":"A newer saved version exists."}</h1><p>{recoveryStatus==="invalid"?"Your tab recovery copy could not be safely loaded. It has not been replaced. Download it before continuing if you want to keep those edits.":"Your older tab recovery copy has not been applied. Download it before continuing if you want to keep those edits."}</p><button type="button" onClick={exportFlowRecovery}>Download older draft copy</button><button type="button" onClick={resolveStoredConflict}>Continue with newer saved version</button><button type="button" onClick={exitEditor}>Exit editor</button>{error&&<p role="alert">{error}</p>}</section></main>;
