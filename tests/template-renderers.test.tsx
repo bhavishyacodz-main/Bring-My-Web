@@ -18,7 +18,7 @@ describe("migrated launch template renderers", () => {
     expect(html).not.toContain("Fleet Studio");
     expect(html).not.toContain("Reset demo");
     expect(html).toContain("Sample vehicles are shown in this private preview");
-    expect(html).not.toContain("<svg");
+    expect(html).not.toContain('class="ra-demo"');
   });
   it("exposes the RentAnything canvas selection contract and guided section anchors", () => {
     const rentalSource = readFileSync(new URL("../src/features/templates/packages/rent-anything-auto/v1/Template.tsx", import.meta.url), "utf8");
