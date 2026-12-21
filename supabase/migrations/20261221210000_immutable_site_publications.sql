@@ -565,9 +565,9 @@ GRANT EXECUTE ON FUNCTION public.delete_site_asset_metadata(uuid, uuid)
   TO authenticated;
 
 REVOKE DELETE ON public.site_assets FROM authenticated;
-DROP POLICY site_assets_delete_own ON public.site_assets;
+DROP POLICY IF EXISTS site_assets_delete_own ON public.site_assets;
 
-DROP POLICY site_media_delete_own ON storage.objects;
+DROP POLICY IF EXISTS site_media_delete_own ON storage.objects;
 CREATE POLICY site_media_delete_own ON storage.objects FOR DELETE TO authenticated USING (
   bucket_id = 'site-media'
   AND public.can_delete_site_media_object(bucket_id, name)
