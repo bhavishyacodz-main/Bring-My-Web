@@ -489,17 +489,6 @@ export default function EasyEditingTemplateEditor({
       {!(flowEnabled&&flowPreview)&&<SampleReviewNotice packageId={manifest.packageId} document={document} displayDocument={display.document} onEditSection={openStackEditing} disabled={saving||Boolean(uploading)}/>}
       {Renderer ? <div className="easy-editing__render" onClickCapture={selectFromCanvas} onSubmitCapture={(event) => { event.preventDefault(); event.stopPropagation(); }} onDoubleClickCapture={(event) => { event.preventDefault(); event.stopPropagation(); }}><Renderer document={display.document} preview assetUrls={display.assetUrls}/></div> : <p className="easy-editing__note">This template renderer is unavailable.</p>}
     </section>}
-    {flowEnabled&&!bioCustomizing&&!flowPreview&&!flowConflict&&smartStartSteps.length>0&&<section className="flow-smart-start" aria-labelledby="flow-smart-start-title">
-      <div className="flow-smart-start__intro"><span>SMART START</span><h2 id="flow-smart-start-title">Get your website ready for customers</h2><p>Work through these essentials at your own pace. Each task opens the right place in Studio, and your progress follows your website draft.</p></div>
-      <ol>
-        {smartStartSteps.map(step=><li key={step.id} data-complete={step.complete?"true":"false"}>
-          <span className="flow-smart-start__mark" aria-hidden="true">{step.complete?"✓":"•"}</span>
-          <div><strong>{step.label}</strong><small>{step.detail}</small></div>
-          <button type="button" className="easy-editing__secondary" disabled={flowBusy} onClick={()=>openStackEditing(step.target)}>{step.complete?"Review":"Get started"}</button>
-        </li>)}
-      </ol>
-      <p className="flow-smart-start__progress" role="status">{smartStartSteps.filter(step=>step.complete).length} of {smartStartSteps.length} essentials complete. This checklist is guidance, not a publishing requirement.</p>
-    </section>}
     {flowEnabled&&!bioCustomizing&&!flowPreview&&!flowConflict&&smartStartSteps.length>0&&
       <section className="flow-smart-start" aria-label="Smart Start">
         <div className="flow-smart-start-heading"><div><strong>Smart Start</strong><small>{completed} of {smartStartSteps.length} essentials complete</small></div><progress aria-label="Smart Start progress" max={smartStartSteps.length} value={completed}/></div>
