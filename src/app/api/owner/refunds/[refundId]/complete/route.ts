@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isOwnerUserId } from "@/server/auth/require-owner";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
+import { hasOwnerStepUp } from "@/server/auth/owner-step-up";
 import { fetchRazorpayRefund, isRazorpayKeyId } from "@/server/billing/razorpay";
 
 export const dynamic="force-dynamic";
@@ -25,6 +26,7 @@ export async function POST(request:Request,{params}:{params:Promise<{refundId:st
  const {data:auth,error}=await authClient.auth.getUser();
  if(error||!auth.user)return NextResponse.json({error:"Authentication required."},{status:401});
  if(!isOwnerUserId(auth.user.id))return NextResponse.json({error:"Owner access required."},{status:403});
+ if(!(await hasOwnerStepUp(authClient)))return NextResponse.json({error:"Complete MFA verification before processing refunds."},{status:403});
  const {refundId}=await params;
  if(!UUID.test(refundId))return NextResponse.json({error:"Invalid refund request."},{status:400});
  const body=await readBoundedJson(request);
