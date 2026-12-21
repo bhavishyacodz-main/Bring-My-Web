@@ -549,7 +549,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
               if (!isEditablePrimitive(value)) return null;
               if (/AssetId$/i.test(key)) {
                 const altKey = altTextKeyForAsset(key);
-                return <MediaPicker key={key} siteId={siteId} label={labelFor(key)} assetId={String(value)} previewUrl={assetUrls[String(value)]} protectedAssetIds={protectedAssetIds} altText={String(selectedSection.props[altKey] ?? "")>
+                return <MediaPicker key={key} siteId={siteId} label={labelFor(key)} assetId={String(value)} previewUrl={assetUrls[String(value)]} protectedAssetIds={protectedAssetIds} altText={String(selectedSection.props[altKey] ?? "")}>
                   onChange={(assetId, altText, signedUrl) => updateMediaField(path, "props." + altKey, assetId, altText, signedUrl)} />;
               }
               return <label className="bmw-editor-field" key={key} htmlFor={fieldId}>
@@ -596,7 +596,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
                       const id = "bmw-collection-" + collectionKey + "-" + itemId + "-" + fieldKey;
                       if (!isEditablePrimitive(value)) return null;
                       if (/assetId$/i.test(fieldKey)) {
-                        return <MediaPicker key={fieldKey} siteId={siteId} label={labelFor(title) + " image"} assetId={String(value)} previewUrl={assetUrls[String(value)]} protectedAssetIds={protectedAssetIds} altText={String(record.altText ?? "")>
+                        return <MediaPicker key={fieldKey} siteId={siteId} label={labelFor(title) + " image"} assetId={String(value)} previewUrl={assetUrls[String(value)]} protectedAssetIds={protectedAssetIds} altText={String(record.altText ?? "")}>
                           onChange={(assetId, altText, signedUrl) => {
                             if (assetId && signedUrl) setAssetState((current) => ({ siteId: siteId ?? "", urls: { ...(current && current.siteId === siteId ? current.urls : {}), [assetId]: signedUrl } }));
                             const sectionIndex = document.sections.findIndex((section) => section.id === selectedSection.id);
