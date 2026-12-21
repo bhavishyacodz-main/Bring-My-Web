@@ -40,7 +40,6 @@ export function OwnerPricingConsole() {
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
-    setLoading(true);
     try {
       const response = await fetch("/api/owner/pricing", { cache: "no-store" });
       const result = await response.json() as Payload;
