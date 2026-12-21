@@ -125,6 +125,21 @@ export default function Fleet({ site, name }: { site: string; name: string }) {
       active = false;
     };
   }, [site, setMessage]);
+  useEffect(() => {
+    let active = true;
+    const refreshDesk = async () => {
+      if (!active || busy || document.hidden) return;
+      try {
+        const latest = await command<Desk>(site, "desk");
+        if (active) setDesk(latest);
+      } catch (cause) {
+        if (active) setMessage(cause instanceof Error ? cause.message : "Fleet updates could not be checked. Use Refresh to retry.");
+      }
+    };
+    const timer = window.setInterval(() => { void refreshDesk(); }, 30000);
+    window.addEventListener("focus", refreshDesk);
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener("focus", refreshDesk); };
+  }, [site, busy, setMessage]);
   const act: Act = (op, d) =>
     run(async () => {
       if (op !== "desk") await command(site, op, d);
