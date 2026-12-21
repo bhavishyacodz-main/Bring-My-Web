@@ -17,8 +17,8 @@ const packages = [
   },
   {
     id: "tpl_skillbridge_education_v1",
-    version: "1.0.0",
-    schemaVersion: 1,
+    version: "1.1.0",
+    schemaVersion: 2,
     schema: readJson("src/features/templates/packages/skillbridge-education/v1/source-schema.json"),
     document: readJson("src/features/templates/packages/skillbridge-education/v1/default-document.json"),
   },
