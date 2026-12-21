@@ -9,7 +9,10 @@ AS $$
     JOIN public.site_assets a ON a.site_id = s.id AND a.id = p_asset_id
       AND a.owner_id = s.user_id AND a.bucket_id = 'site-media'
     WHERE s.id = p_site_id AND s.published_version IS NOT NULL
+      AND public.is_site_publication_entitled(s.id)
+      AND NOT public.is_site_deletion_pending(s.id)
       AND p.asset_ids @> ARRAY[p_asset_id]::uuid[]
+      AND p.snapshot_checksum = pg_catalog.md5(p.snapshot::text)
   );
 $$;
 
