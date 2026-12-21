@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 type Offer = {
   id: string; owner_id: string; site_id: string | null; template_id: string;
@@ -41,7 +41,7 @@ export function OwnerOfferConsole() {
   }, []);
   useEffect(() => { void load(); }, [load]);
 
-  async function grant(event: React.FormEvent<HTMLFormElement>) {
+  async function grant(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
       const response = await fetch("/api/owner/offers", {
