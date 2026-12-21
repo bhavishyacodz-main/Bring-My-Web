@@ -1,0 +1,74 @@
+import { spawn } from "node:child_process";
+
+const results = [];
+const npm = process.platform === "win32" ? "npm.cmd" : "npm";
+
+async function run(name, command, args) {
+  process.stdout.write("\n=== " + name + " ===\n");
+  const result = await new Promise((resolve) => {
+    const child = spawn(command, args, { stdio: "inherit", env: process.env, shell: false });
+    child.once("error", (error) => resolve({ code: 1, error }));
+    child.once("close", (code, signal) => resolve({ code: code ?? 1, signal }));
+  });
+  const passed = result.code === 0;
+  results.push({ name, status: passed ? "PASS" : "FAIL", ...result });
+  process.stdout.write((passed ? "PASS " : "FAIL ") + name + "\n");
+}
+
+function skip(name, reason) {
+  results.push({ name, status: "SKIP", reason });
+  process.stdout.write("SKIP " + name + " — " + reason + "\n");
+}
+
+const core = [
+  ["TypeScript", npm, ["run", "typecheck"]],
+  ["Unit and component tests", npm, ["test"]],
+  ["ESLint", npm, ["run", "lint"]],
+  ["Local test safety", npm, ["run", "test:local-safety"]],
+  ["Next WASM patch contract", npm, ["run", "test:next-wasm-code-frame-patch"]],
+  ["Next WASM code-frame check", npm, ["run", "test:next-wasm-code-frame"]],
+  ["Integration/browser script syntax", process.execPath, ["--check", "tests/local-auth.integration.mjs"]],
+  ["Local media script syntax", process.execPath, ["--check", "tests/local-media.integration.mjs"]],
+  ["Browser preview script syntax", process.execPath, ["--check", "tests/template-previews.browser.mjs"]],
+  ["Rental browser script syntax", process.execPath, ["--check", "tests/rentals/preview.browser.mjs"]],
+  ["Rental operations browser script syntax", process.execPath, ["--check", "tests/rentals/operations.browser.mjs"]],
+  ["PostgreSQL and PGlite contracts", npm, ["run", "test:postgres"]],
+  ["Production build", npm, ["run", "build"]],
+];
+
+for (const [name, command, args] of core) await run(name, command, args);
+
+if (process.env.BMW_RUN_BROWSER === "1") {
+  await run("Template preview browser acceptance", process.execPath, ["tests/template-previews.browser.mjs"]);
+  const baseUrl = process.env.BMW_BROWSER_BASE_URL;
+  if (!baseUrl) {
+    skip("Rental preview browser acceptance", "Set BMW_BROWSER_BASE_URL to an already-running local Next.js server.");
+    skip("Rental operations browser acceptance", "Set BMW_BROWSER_BASE_URL to an already-running local Next.js server.");
+  } else {
+    let parsed;
+    try { parsed = new URL(baseUrl); } catch { parsed = null; }
+    if (!parsed || !["localhost", "127.0.0.1", "::1"].includes(parsed.hostname) || parsed.protocol !== "http:") {
+      skip("Rental preview browser acceptance", "BMW_BROWSER_BASE_URL must be an http loopback URL.");
+      skip("Rental operations browser acceptance", "BMW_BROWSER_BASE_URL must be an http loopback URL.");
+    } else {
+      const port = String(parsed.port || 80);
+      await run("Rental preview browser acceptance", process.execPath, ["tests/rentals/preview.browser.mjs", port]);
+      await run("Rental operations browser acceptance", process.execPath, ["tests/rentals/operations.browser.mjs", port]);
+    }
+  }
+} else {
+  skip("Browser acceptance suite", "Set BMW_RUN_BROWSER=1; rental browser checks also require BMW_BROWSER_BASE_URL.");
+}
+
+if (process.env.BMW_RUN_INTEGRATION === "1") {
+  await run("Local authentication and media integration", npm, ["run", "test:local-auth"]);
+} else {
+  skip("Local authentication and media integration", "Set BMW_RUN_INTEGRATION=1 with a disposable local Supabase stack.");
+}
+
+process.stdout.write("\n=== Consolidated quality summary ===\n");
+for (const result of results) process.stdout.write(result.status + "  " + result.name + (result.reason ? " — " + result.reason : "") + "\n");
+const failures = results.filter((result) => result.status === "FAIL");
+const skipped = results.filter((result) => result.status === "SKIP");
+process.stdout.write("\n" + results.filter((result) => result.status === "PASS").length + " PASS · " + failures.length + " FAIL · " + skipped.length + " SKIP\n");
+if (failures.length) process.exitCode = 1;
