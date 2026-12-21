@@ -148,7 +148,7 @@ export default function EasyEditingTemplateEditor({
   useEffect(()=>{if(Number.isSafeInteger(recoveryRevision)&&recoveryRevision>=1&&(!Number.isSafeInteger(revisionRef.current)||recoveryRevision>revisionRef.current))revisionRef.current=recoveryRevision;},[recoveryRevision]);
   const { document, setDocument, isDirty, markSaved, canUndo, canRedo, undo, redo } = useSimpleEditorDocument(initialDocument,{recoveredDocument:flowEnabled?recoveredDocument:undefined,onChange:flowEnabled&&recoveryScope?state=>{if(conflictRef.current==="stored")return;const ok=state.isDirty?writeBioRecovery(bioTabStorage(),recoveryScope,revisionRef.current,state.document):clearBioRecovery(bioTabStorage(),recoveryScope);setRecoveryWarning(ok?"":"Local recovery is unavailable. Save changes before refreshing.");}:undefined});
   const [resumeContext,setResumeContext]=useState(()=>flowEnabled?readFlowContext(bioTabStorage(),recoveryScope,recoveredDocument||initialDocument):null);
-  const [guidedOpen,setGuidedOpen]=useState(()=>setupEnabled&&!smartStartDismissed&&!recoveredDocument&&!resumeContext&&recoveryStatus==="none"&&shouldStartGuided(manifest.packageId,initialDocument,manifest));
+  const [guidedOpen,setGuidedOpen]=useState(()=>setupEnabled&&!smartStartDismissed&&!recoveredDocument&&!resumeContext&&!["conflict","invalid"].includes(recoveryStatus)&&shouldStartGuided(manifest.packageId,initialDocument,manifest));
   const editingContract = useMemo(() => createUniversalSimpleEditingManifest(manifest, initialDocument), [manifest, initialDocument]);
   const bioNav = useBioPanelNavigation(isBio,recoveryScope,document);
   const bioCustomizing = isBio && Boolean(bioNav.panel);
