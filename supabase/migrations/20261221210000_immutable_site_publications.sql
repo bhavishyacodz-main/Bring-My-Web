@@ -71,6 +71,16 @@ CREATE POLICY site_publications_select_own
       AND s.user_id = (SELECT auth.uid())
   ));
 
+-- Keep Storage bytes and metadata aligned: account/site deletion must not
+-- cascade metadata away while leaving non-FK Storage objects orphaned.
+ALTER TABLE public.site_assets
+  DROP CONSTRAINT site_assets_site_id_fkey,
+  DROP CONSTRAINT site_assets_owner_id_fkey,
+  ADD CONSTRAINT site_assets_site_id_fkey
+    FOREIGN KEY (site_id) REFERENCES public.sites(id) ON DELETE RESTRICT,
+  ADD CONSTRAINT site_assets_owner_id_fkey
+    FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE RESTRICT;
+
 -- Extract every nested *AssetId field from the snapshot. Reject malformed
 -- references rather than silently publishing content with a broken image.
 CREATE OR REPLACE FUNCTION public.site_snapshot_asset_ids(p_document jsonb)
@@ -159,6 +169,75 @@ $$;
 
 REVOKE ALL ON FUNCTION public.site_snapshot_asset_ids(jsonb) FROM PUBLIC, anon, authenticated;
 
+-- Draft writes and media deletion serialize on the site row. This closes the
+-- check-then-delete race where a draft could acquire a reference after Storage
+-- had removed the object.
+CREATE OR REPLACE FUNCTION public.save_site_draft(
+  p_site_id uuid,
+  p_expected_revision bigint,
+  p_draft_content jsonb,
+  p_content_schema_version integer
+)
+RETURNS TABLE (id uuid, revision bigint, updated_at timestamptz)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_user_id uuid := auth.uid();
+  v_site public.sites%ROWTYPE;
+  v_asset_ids uuid[];
+BEGIN
+  IF v_user_id IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  IF p_expected_revision IS NULL OR p_expected_revision < 0
+     OR p_content_schema_version IS NULL OR p_content_schema_version < 1
+     OR pg_catalog.jsonb_typeof(p_draft_content) IS DISTINCT FROM 'object'
+     OR pg_catalog.octet_length(p_draft_content::text) > 1000000 THEN
+    RAISE EXCEPTION 'Invalid draft save parameters' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT s.* INTO v_site
+  FROM public.sites s
+  WHERE s.id = p_site_id AND s.user_id = v_user_id
+  FOR UPDATE;
+  IF NOT FOUND OR v_site.revision <> p_expected_revision
+     OR v_site.content_schema_version <> p_content_schema_version THEN
+    RETURN;
+  END IF;
+
+  v_asset_ids := public.site_snapshot_asset_ids(p_draft_content);
+  IF EXISTS (
+    SELECT 1
+    FROM pg_catalog.unnest(v_asset_ids) refs(asset_id)
+    WHERE NOT EXISTS (
+      SELECT 1
+      FROM public.site_assets a
+      JOIN storage.objects o
+        ON o.bucket_id = a.bucket_id AND o.name = a.object_path
+      WHERE a.id = refs.asset_id AND a.site_id = p_site_id
+        AND a.owner_id = v_user_id AND a.bucket_id = 'site-media'
+    )
+  ) THEN
+    RAISE EXCEPTION 'Draft references unavailable media' USING ERRCODE = '22023';
+  END IF;
+
+  RETURN QUERY
+    UPDATE public.sites s
+    SET draft_content = p_draft_content, revision = s.revision + 1
+    WHERE s.id = p_site_id AND s.user_id = v_user_id
+      AND s.revision = p_expected_revision
+      AND s.content_schema_version = p_content_schema_version
+    RETURNING s.id, s.revision, s.updated_at;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.save_site_draft(uuid, bigint, jsonb, integer)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.save_site_draft(uuid, bigint, jsonb, integer)
+  TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.publish_site_snapshot(
   p_site_id uuid,
   p_expected_draft_revision bigint,
@@ -213,10 +292,14 @@ BEGIN
     SELECT 1
     FROM pg_catalog.unnest(v_asset_ids) AS refs(asset_id)
     WHERE NOT EXISTS (
-      SELECT 1 FROM public.site_assets a
+      SELECT 1
+      FROM public.site_assets a
+      JOIN storage.objects o
+        ON o.bucket_id = a.bucket_id AND o.name = a.object_path
       WHERE a.id = refs.asset_id
         AND a.site_id = p_site_id
         AND a.owner_id = v_user_id
+        AND a.bucket_id = 'site-media'
     )
   ) THEN
     RAISE EXCEPTION 'Publication snapshot references unavailable media' USING ERRCODE = '22023';
@@ -303,8 +386,12 @@ BEGIN
     SELECT 1
     FROM pg_catalog.unnest(v_source.asset_ids) AS refs(asset_id)
     WHERE NOT EXISTS (
-      SELECT 1 FROM public.site_assets a
-      WHERE a.id = refs.asset_id AND a.site_id = p_site_id AND a.owner_id = v_user_id
+      SELECT 1
+      FROM public.site_assets a
+      JOIN storage.objects o
+        ON o.bucket_id = a.bucket_id AND o.name = a.object_path
+      WHERE a.id = refs.asset_id AND a.site_id = p_site_id
+        AND a.owner_id = v_user_id AND a.bucket_id = 'site-media'
     )
   ) THEN
     RAISE EXCEPTION 'Target publication media is unavailable' USING ERRCODE = '22023';
@@ -350,12 +437,12 @@ CREATE OR REPLACE FUNCTION public.reject_site_publication_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = ''
-AS $
+AS $$
 BEGIN
   RAISE EXCEPTION 'Publication snapshots are immutable'
     USING ERRCODE = '55000';
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.reject_site_publication_mutation() FROM PUBLIC, anon, authenticated;
 CREATE TRIGGER site_publications_immutable_update_delete
@@ -365,39 +452,125 @@ CREATE TRIGGER site_publications_immutable_truncate
   BEFORE TRUNCATE ON public.site_publications
   FOR EACH STATEMENT EXECUTE FUNCTION public.reject_site_publication_mutation();
 
--- Published snapshots retain their referenced private media. Block both
--- metadata deletion and direct Storage-object deletion while any version uses it.
+-- A Storage deletion must serialize with draft writes and publication writes.
+-- It is allowed only when neither the draft nor any historical publication uses
+-- the asset. The site row lock is shared with save/publish/rollback RPCs.
+CREATE OR REPLACE FUNCTION public.can_delete_site_media_object(
+  p_bucket_id text,
+  p_object_path text
+)
+RETURNS boolean
+LANGUAGE plpgsql
+VOLATILE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_user_id uuid := auth.uid();
+  v_asset public.site_assets%ROWTYPE;
+  v_site public.sites%ROWTYPE;
+BEGIN
+  IF v_user_id IS NULL OR p_bucket_id <> 'site-media' THEN
+    RETURN false;
+  END IF;
+
+  SELECT a.* INTO v_asset
+  FROM public.site_assets a
+  WHERE a.bucket_id = p_bucket_id AND a.object_path = p_object_path
+    AND a.owner_id = v_user_id;
+  IF NOT FOUND THEN RETURN false; END IF;
+
+  SELECT s.* INTO v_site
+  FROM public.sites s
+  WHERE s.id = v_asset.site_id AND s.user_id = v_user_id
+  FOR UPDATE;
+  IF NOT FOUND THEN RETURN false; END IF;
+
+  IF public.site_snapshot_asset_ids(v_site.draft_content) @> ARRAY[v_asset.id]::uuid[]
+     OR EXISTS (
+       SELECT 1 FROM public.site_publications p
+       WHERE p.site_id = v_asset.site_id
+         AND p.asset_ids @> ARRAY[v_asset.id]::uuid[]
+     ) THEN
+    RETURN false;
+  END IF;
+  RETURN true;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.can_delete_site_media_object(text, text)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.can_delete_site_media_object(text, text)
+  TO authenticated;
+
+-- Metadata can only be removed after Storage confirms the object is gone.
+-- This prevents direct metadata deletion from orphaning private Storage bytes.
+CREATE OR REPLACE FUNCTION public.delete_site_asset_metadata(
+  p_site_id uuid,
+  p_asset_id uuid
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_user_id uuid := auth.uid();
+  v_site public.sites%ROWTYPE;
+  v_asset public.site_assets%ROWTYPE;
+BEGIN
+  IF v_user_id IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT s.* INTO v_site
+  FROM public.sites s
+  WHERE s.id = p_site_id AND s.user_id = v_user_id
+  FOR UPDATE;
+  IF NOT FOUND THEN RETURN false; END IF;
+
+  SELECT a.* INTO v_asset
+  FROM public.site_assets a
+  WHERE a.id = p_asset_id AND a.site_id = p_site_id
+    AND a.owner_id = v_user_id
+  FOR UPDATE;
+  IF NOT FOUND THEN RETURN false; END IF;
+
+  IF public.site_snapshot_asset_ids(v_site.draft_content) @> ARRAY[p_asset_id]::uuid[]
+     OR EXISTS (
+       SELECT 1 FROM public.site_publications p
+       WHERE p.site_id = p_site_id AND p.asset_ids @> ARRAY[p_asset_id]::uuid[]
+     ) THEN
+    RAISE EXCEPTION 'Media is retained by a draft or publication'
+      USING ERRCODE = '22023';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM storage.objects o
+    WHERE o.bucket_id = v_asset.bucket_id AND o.name = v_asset.object_path
+  ) THEN
+    RAISE EXCEPTION 'Storage object must be removed before metadata'
+      USING ERRCODE = '55000';
+  END IF;
+
+  DELETE FROM public.site_assets a
+  WHERE a.id = p_asset_id AND a.site_id = p_site_id AND a.owner_id = v_user_id;
+  RETURN FOUND;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.delete_site_asset_metadata(uuid, uuid)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.delete_site_asset_metadata(uuid, uuid)
+  TO authenticated;
+
+REVOKE DELETE ON public.site_assets FROM authenticated;
 DROP POLICY site_assets_delete_own ON public.site_assets;
-CREATE POLICY site_assets_delete_own ON public.site_assets FOR DELETE TO authenticated
-  USING (
-    owner_id = (SELECT auth.uid())
-    AND EXISTS (
-      SELECT 1 FROM public.sites s
-      WHERE s.id = site_assets.site_id AND s.user_id = (SELECT auth.uid())
-    )
-    AND NOT EXISTS (
-      SELECT 1 FROM public.site_publications p
-      WHERE p.site_id = site_assets.site_id AND p.asset_ids @> ARRAY[site_assets.id]
-    )
-  );
 
 DROP POLICY site_media_delete_own ON storage.objects;
 CREATE POLICY site_media_delete_own ON storage.objects FOR DELETE TO authenticated USING (
   bucket_id = 'site-media'
-  AND EXISTS (
-    SELECT 1 FROM public.site_assets a
-    JOIN public.sites s ON s.id = a.site_id AND s.user_id = (SELECT auth.uid())
-    WHERE a.owner_id = (SELECT auth.uid()) AND a.bucket_id = storage.objects.bucket_id
-      AND a.object_path = storage.objects.name
-  )
-  AND NOT EXISTS (
-    SELECT 1
-    FROM public.site_assets a
-    JOIN public.site_publications p ON p.site_id = a.site_id
-    WHERE a.bucket_id = storage.objects.bucket_id
-      AND a.object_path = storage.objects.name
-      AND p.asset_ids @> ARRAY[a.id]
-  )
+  AND public.can_delete_site_media_object(bucket_id, name)
 );
 
 -- Public reads are deliberately limited to the current publication pointer.

@@ -1,0 +1,171 @@
+// Disposable PostgreSQL/PGlite media-retention lifecycle contracts.
+// Synthetic users and rows only. Never connects to hosted Supabase.
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const mediaMigration = readFileSync(resolve(root, "supabase/migrations/20261220200000_site_scoped_private_media.sql"), "utf8");
+const publicationMigration = readFileSync(resolve(root, "supabase/migrations/20261221210000_immutable_site_publications.sql"), "utf8");
+let PGlite;
+try {
+  ({ PGlite } = await import("@electric-sql/pglite"));
+} catch (cause) {
+  throw new Error("PGlite is missing. Use the already locked development dependency; this harness does not install packages.", { cause });
+}
+
+const db = await PGlite.create({ dataDir: "memory://" });
+const ownerA = "10000000-0000-4000-8000-000000000001";
+const ownerB = "20000000-0000-4000-8000-000000000002";
+const siteA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const siteB = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const assetA = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const assetB = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+const assetC = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+const pathFor = (site, asset) => site + "/" + asset + "/image.webp";
+let checks = 0;
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+  checks += 1;
+}
+async function rejected(label, action, code) {
+  let failure;
+  try { await action(); } catch (cause) { failure = cause; }
+  assert(Boolean(failure), "Expected rejection: " + label);
+  if (code) assert(failure.code === code || String(failure.message || failure).includes(code), label + " must use SQLSTATE " + code);
+}
+async function asRole(role, userId, sql, params = []) {
+  if (userId) await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub', $1, false)", [userId]);
+  await db.exec("SET ROLE " + role);
+  try { return await db.query(sql, params); }
+  finally { await db.exec("RESET ROLE"); }
+}
+const asUser = (userId, sql, params = []) => asRole("authenticated", userId, sql, params);
+
+try {
+  await db.exec(
+    "CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS; " +
+    "CREATE SCHEMA auth; " +
+    "CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT NULLIF(pg_catalog.current_setting('request.jwt.claim.sub', true), '')::uuid $$; " +
+    "CREATE TABLE auth.users (id uuid PRIMARY KEY); " +
+    "CREATE TABLE public.sites (" +
+      "id uuid PRIMARY KEY, user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE, " +
+      "name text NOT NULL, slug text NOT NULL, status text NOT NULL DEFAULT 'draft', " +
+      "template_id text NOT NULL, template_version text NOT NULL, content_schema_version integer NOT NULL, " +
+      "revision bigint NOT NULL, draft_content jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), " +
+      "updated_at timestamptz NOT NULL DEFAULT now()); " +
+    "ALTER TABLE public.sites ENABLE ROW LEVEL SECURITY; " +
+    "CREATE POLICY sites_select_own ON public.sites FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid())); " +
+    "GRANT SELECT ON public.sites TO authenticated; " +
+    "CREATE SCHEMA storage; " +
+    "CREATE TABLE storage.buckets (id text PRIMARY KEY, name text NOT NULL, public boolean NOT NULL, file_size_limit bigint, allowed_mime_types text[]); " +
+    "CREATE TABLE storage.objects (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), bucket_id text NOT NULL REFERENCES storage.buckets(id), name text NOT NULL, owner_id text, UNIQUE(bucket_id,name)); " +
+    "ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY; " +
+    "GRANT USAGE ON SCHEMA public, auth, storage TO anon, authenticated, service_role; " +
+    "GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated, service_role; " +
+    "GRANT SELECT, INSERT, DELETE ON storage.objects TO authenticated; " +
+    "GRANT SELECT ON storage.objects TO anon; " +
+    "GRANT ALL ON storage.buckets TO service_role;"
+  );
+
+  await db.exec(mediaMigration);
+  await db.exec(publicationMigration);
+
+  await db.query("INSERT INTO auth.users (id) VALUES ($1::uuid),($2::uuid)", [ownerA, ownerB]);
+  await db.query(
+    "INSERT INTO public.sites (id,user_id,name,slug,template_id,template_version,content_schema_version,revision,draft_content) " +
+    "VALUES ($1::uuid,$2::uuid,'Owner A','owner-a','tpl_biostudio_v1','1.0.0',1,7,$3::jsonb), " +
+    "($4::uuid,$5::uuid,'Owner B','owner-b','tpl_biostudio_v1','1.0.0',1,3,'{}'::jsonb)",
+    [siteA, ownerA, JSON.stringify({ site: { title: "A" }, heroAssetId: assetA }), siteB, ownerB]
+  );
+
+  for (const [asset, site, owner] of [[assetA,siteA,ownerA],[assetB,siteA,ownerA],[assetC,siteB,ownerB]]) {
+    const path = pathFor(site, asset);
+    await db.query(
+      "INSERT INTO public.site_assets (id,site_id,owner_id,bucket_id,object_path,mime_type,byte_size) " +
+      "VALUES ($1::uuid,$2::uuid,$3::uuid,'site-media',$4,'image/webp',64)",
+      [asset,site,owner,path]
+    );
+    await db.query("INSERT INTO storage.objects (bucket_id,name,owner_id) VALUES ('site-media',$1,$2)",[path,owner]);
+  }
+
+  const bucket = await db.query("SELECT public FROM storage.buckets WHERE id='site-media'");
+  assert(bucket.rows.length === 1 && bucket.rows[0].public === false, "site-media bucket must remain private");
+  const previewAcl = await db.query(
+    "SELECT pg_catalog.has_table_privilege('authenticated','public.site_assets','DELETE') AS can_delete_metadata"
+  );
+  assert(previewAcl.rows[0].can_delete_metadata === false, "authenticated users must delete metadata only through the guarded RPC");
+
+  const first = await asUser(ownerA,
+    "SELECT * FROM public.publish_site_snapshot($1::uuid,7,NULL)",[siteA]);
+  assert(Number(first.rows[0].publication_version) === 1, "publish should create first immutable version");
+
+  // A published asset remains protected even after the current draft stops using it.
+  const saved = await asUser(ownerA,
+    "SELECT * FROM public.save_site_draft($1::uuid,7,$2::jsonb,1)",
+    [siteA,JSON.stringify({site:{title:"A without hero"}})]);
+  assert(Number(saved.rows[0].revision) === 8, "draft without the old media should save");
+  const blockedHistoricalDelete = await asUser(ownerA,
+    "DELETE FROM storage.objects WHERE bucket_id='site-media' AND name=$1 RETURNING name",
+    [pathFor(siteA,assetA)]);
+  assert(blockedHistoricalDelete.rows.length === 0, "Storage RLS must retain media referenced by any historical publication");
+  const stillPresent = await db.query("SELECT id FROM public.site_assets WHERE id=$1::uuid",[assetA]);
+  assert(stillPresent.rows.length === 1, "historically referenced asset metadata must remain");
+
+  // A genuinely unused asset can be removed in Storage first, then metadata.
+  const removedObject = await asUser(ownerA,
+    "DELETE FROM storage.objects WHERE bucket_id='site-media' AND name=$1 RETURNING name",
+    [pathFor(siteA,assetB)]);
+  assert(removedObject.rows.length === 1, "unused private object should be deletable");
+  const removedMetadata = await asUser(ownerA,
+    "SELECT public.delete_site_asset_metadata($1::uuid,$2::uuid) AS deleted",[siteA,assetB]);
+  assert(removedMetadata.rows[0].deleted === true, "metadata RPC should remove only after Storage object removal");
+  const missingAsset = await db.query("SELECT id FROM public.site_assets WHERE id=$1::uuid",[assetB]);
+  assert(missingAsset.rows.length === 0, "successful cleanup should remove metadata");
+
+  await rejected("metadata cannot be removed before Storage bytes", () =>
+    asUser(ownerB,"SELECT public.delete_site_asset_metadata($1::uuid,$2::uuid)",[siteB,assetC]),"55000");
+  await rejected("direct authenticated metadata delete is revoked", () =>
+    asUser(ownerB,"DELETE FROM public.site_assets WHERE id=$1::uuid",[assetC]));
+
+  // Owner B cannot remove owner A's object through Storage RLS.
+  const foreignDelete = await asUser(ownerB,
+    "DELETE FROM storage.objects WHERE bucket_id='site-media' AND name=$1 RETURNING name",
+    [pathFor(siteA,assetA)]);
+  assert(foreignDelete.rows.length === 0, "foreign owner cannot delete another site's object");
+
+  // The draft RPC verifies both metadata and object existence while holding the site row.
+  await rejected("draft cannot acquire a reference to a deleted object", () =>
+    asUser(ownerA,"SELECT * FROM public.save_site_draft($1::uuid,8,$2::jsonb,1)",
+      [siteA,JSON.stringify({site:{},heroAssetId:assetB})]),"22023");
+
+  // A new publication and rollback retain the original asset across every version.
+  const second = await asUser(ownerA,
+    "SELECT * FROM public.publish_site_snapshot($1::uuid,8,1)",[siteA]);
+  assert(Number(second.rows[0].publication_version) === 2, "second publication should append version 2");
+  const rollback = await asUser(ownerA,
+    "SELECT * FROM public.rollback_site_publication($1::uuid,1,2)",[siteA]);
+  assert(Number(rollback.rows[0].publication_version) === 3, "rollback should append version 3");
+  const retained = await db.query("SELECT public.is_public_site_asset($1::uuid,$2::uuid) AS allowed",[siteA,assetA]);
+  assert(retained.rows[0].allowed === true, "rollback target media must still be available to the public renderer");
+
+  await rejected("site deletion cannot cascade through retained assets or history", () =>
+    db.query("DELETE FROM public.sites WHERE id=$1::uuid",[siteA]));
+  await rejected("account deletion cannot cascade through retained assets or history", () =>
+    db.query("DELETE FROM auth.users WHERE id=$1::uuid",[ownerA]));
+  await rejected("site deletion cannot orphan an unpublished asset", () =>
+    db.query("DELETE FROM public.sites WHERE id=$1::uuid",[siteB]));
+  await rejected("account deletion cannot orphan an unpublished asset", () =>
+    db.query("DELETE FROM auth.users WHERE id=$1::uuid",[ownerB]));
+
+  // Even a privileged stale draft cannot publish a reference after its object is gone.
+  await db.query("UPDATE public.sites SET draft_content=$2::jsonb WHERE id=$1::uuid",
+    [siteA,JSON.stringify({site:{},heroAssetId:assetB})]);
+  await rejected("publish rejects metadata whose Storage object is missing", () =>
+    asUser(ownerA,"SELECT * FROM public.publish_site_snapshot($1::uuid,8,3)",[siteA]),"22023");
+
+  process.stdout.write("Media lifecycle PostgreSQL/PGlite contracts: " + checks + " assertions. Disposable database only; not hosted Supabase verification.\n");
+} finally {
+  await db.close();
+}

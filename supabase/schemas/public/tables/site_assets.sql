@@ -1,7 +1,7 @@
 CREATE TABLE public.site_assets (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  site_id uuid NOT NULL REFERENCES public.sites(id) ON DELETE CASCADE,
-  owner_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  site_id uuid NOT NULL REFERENCES public.sites(id) ON DELETE RESTRICT,
+  owner_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
   bucket_id text NOT NULL DEFAULT 'site-media',
   object_path text NOT NULL,
   mime_type text NOT NULL,
@@ -32,7 +32,7 @@ COMMENT ON TABLE public.site_assets IS
 
 ALTER TABLE public.site_assets ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.site_assets FROM PUBLIC, anon, authenticated;
-GRANT SELECT, INSERT, DELETE ON public.site_assets TO authenticated;
+GRANT SELECT, INSERT ON public.site_assets TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.site_assets TO service_role;
 
 CREATE POLICY site_assets_select_own ON public.site_assets FOR SELECT TO authenticated
@@ -41,10 +41,6 @@ CREATE POLICY site_assets_select_own ON public.site_assets FOR SELECT TO authent
   ));
 CREATE POLICY site_assets_insert_own ON public.site_assets FOR INSERT TO authenticated
   WITH CHECK (owner_id = (SELECT auth.uid()) AND EXISTS (
-    SELECT 1 FROM public.sites s WHERE s.id = site_assets.site_id AND s.user_id = (SELECT auth.uid())
-  ));
-CREATE POLICY site_assets_delete_own ON public.site_assets FOR DELETE TO authenticated
-  USING (owner_id = (SELECT auth.uid()) AND EXISTS (
     SELECT 1 FROM public.sites s WHERE s.id = site_assets.site_id AND s.user_id = (SELECT auth.uid())
   ));
 
@@ -65,10 +61,5 @@ CREATE POLICY site_media_insert_own ON storage.objects FOR INSERT TO authenticat
   )
 );
 CREATE POLICY site_media_delete_own ON storage.objects FOR DELETE TO authenticated USING (
-  bucket_id = 'site-media' AND EXISTS (
-    SELECT 1 FROM public.site_assets a
-    JOIN public.sites s ON s.id = a.site_id AND s.user_id = (SELECT auth.uid())
-    WHERE a.owner_id = (SELECT auth.uid()) AND a.bucket_id = storage.objects.bucket_id
-      AND a.object_path = storage.objects.name
-  )
+  bucket_id = 'site-media' AND public.can_delete_site_media_object(bucket_id, name)
 );
