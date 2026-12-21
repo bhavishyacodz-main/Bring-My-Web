@@ -181,7 +181,7 @@ try {
   assert(new Date(afterRepublish.rows[0].expires_at).getTime() === firstExpiry,
     "republishing must not extend the complimentary period");
 
-  await db.query("UPDATE public.site_publish_entitlements SET expires_at=pg_catalog.now()-interval '1 second' WHERE site_id=$1::uuid",[siteA]);
+  await db.query("UPDATE public.site_publish_entitlements SET starts_at=pg_catalog.now()-interval '2 seconds', expires_at=pg_catalog.now()-interval '1 second' WHERE site_id=$1::uuid",[siteA]);
   const expiredPublic = await asRole("anon", null,
     "SELECT * FROM public.get_public_site_snapshot($1::uuid)",[siteA]);
   assert(expiredPublic.rows.length === 0, "expired entitlement must stop public website access");
@@ -252,9 +252,9 @@ try {
       [siteA,JSON.stringify({site:{},heroAssetId:assetB})]),"22023");
 
   // A new publication and rollback retain the original asset across every version.
-  const second = await asUser(ownerA,
+  const secondPublication = await asUser(ownerA,
     "SELECT * FROM public.publish_site_snapshot($1::uuid,8,1)",[siteA]);
-  assert(Number(second.rows[0].publication_version) === 2, "second publication should append version 2");
+  assert(Number(secondPublication.rows[0].publication_version) === 2, "second publication should append version 2");
   const rollback = await asUser(ownerA,
     "SELECT * FROM public.rollback_site_publication($1::uuid,1,2)",[siteA]);
   assert(Number(rollback.rows[0].publication_version) === 3, "rollback should append version 3");
