@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import PublicationControls, { PublicationHistory, getPublicationPresentation, isPublicationRestoreDisabled } from "@/features/templates/publication-controls";
+import PublicationControls, { PublicationHistory, getPublicationOfferLabel, getPublicationPresentation, isPublicationRestoreDisabled } from "@/features/templates/publication-controls";
 
 const publications = [
   {
@@ -76,8 +76,10 @@ describe("publication controls UI contracts", () => {
     expect(html).not.toContain("Restore this version");
   });
 
-  it("shows the explicit 100 percent off and zero fee message for complimentary publishing", () => {
-    expect(getPublicationPresentation(null, true)).toEqual({ status: "Not published", publicUrlAvailable: false });
+  it("labels complimentary publishing as 100 percent off and zero rupees", () => {
+    expect(getPublicationOfferLabel(true)).toBe("Publish — 100% OFF (₹0)");
+    expect(getPublicationOfferLabel(false)).toBe("Publish saved draft");
+    expect(getPublicationOfferLabel(undefined)).toBe("Publish saved draft");
   });
 
   it("keeps validity separate from unsaved state", () => {
