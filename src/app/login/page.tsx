@@ -36,7 +36,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           <section className="auth-panel" aria-labelledby="resend-confirmation-heading">
             <h2 id="resend-confirmation-heading">Didn't receive the email?</h2>
             <p className="dashboard-note">You can request another confirmation email below.</p>
-            <ResendConfirmationForm />
+            <ResendConfirmationForm nextPath={nextPath} />
           </section>
         ) : null}
         <Link className="back-link" href="/">Back to home</Link>
