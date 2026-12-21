@@ -313,6 +313,32 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     }
   }
 
+  async function checkPaymentStatus() {
+    if (!pendingCheckout) return;
+    setMessage("Checking the payment status recorded by the server…");
+    try {
+      const response = await fetch("/api/billing/history", { cache: "no-store" });
+      const result = await response.json() as { orders?: BillingOrder[] };
+      if (!response.ok || !Array.isArray(result.orders)) throw new Error("Payment status could not be checked yet.");
+      setOrders(result.orders);
+      const order = result.orders.find((item) => item.id === pendingCheckout.response.orderId);
+      if (order?.status === "paid") {
+        setPendingCheckout(null);
+        setPaymentVerifying(false);
+        setMessage("Payment verified. Publishing access has been updated. Your website is not live until you publish it.");
+      } else if (order && ["failed", "cancelled"].includes(order.status)) {
+        setPendingCheckout(null);
+        setPaymentVerifying(false);
+        setMessage("This payment was not completed. You can safely start a new checkout.");
+      } else {
+        setPaymentVerifying(true);
+        setMessage("The payment is not confirmed yet. Do not pay again. Check again shortly.");
+      }
+    } catch (cause) {
+      setMessage(cause instanceof Error ? cause.message : "Payment status could not be checked yet.");
+    }
+  }
+
   return (
     <>
       <Script id={"razorpay-checkout-" + checkoutScriptAttempt} src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload"
@@ -379,7 +405,13 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 </button>
                 <p className="billing-smallprint">Your website and saved content remain yours after publishing access expires. Payment is verified securely before access changes.</p>
                 {!checkoutReady ? <button className="billing-refund-button" type="button" onClick={() => { setCheckoutReady(false); setCheckoutScriptAttempt((attempt) => attempt + 1); setMessage("Retrying secure checkout…"); }}>Retry secure checkout</button> : null}
-                {pendingCheckout ? <section className="billing-confirmation" aria-labelledby="billing-confirmation-title">
+                {paymentVerifying && pendingCheckout ? <section className="billing-payment-processing" role="status" aria-live="polite">
+                  <span className="billing-payment-processing__mark" aria-hidden="true">…</span>
+                  <p className="sites-eyebrow">PAYMENT PROCESSING</p>
+                  <h3>We are verifying your payment</h3>
+                  <p>Your order for {pendingCheckout.siteName} is waiting for server confirmation. Do not start another payment. Your website is not considered live until publication is confirmed separately.</p>
+                  <button className="sites-secondary-button" type="button" onClick={() => void checkPaymentStatus()}>Check payment status</button>
+                </section> : pendingCheckout ? <section className="billing-confirmation" aria-labelledby="billing-confirmation-title">
                   <p className="sites-eyebrow">ORDER REVIEW · BEFORE PAYMENT</p>
                   <h3 id="billing-confirmation-title">Review your publishing order</h3>
                   <div><span>Website</span><strong>{pendingCheckout.siteName}</strong></div>
