@@ -271,9 +271,9 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.prepare_site_asset_deletion(uuid, uuid) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.finalize_site_asset_deletion(uuid, uuid, uuid) FROM PUBLIC, anon;
-REVOKE ALL ON FUNCTION public.can_delete_site_media_object(text, text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.prepare_site_asset_deletion(uuid, uuid) FROM PUBLIC, anon, service_role;
+REVOKE ALL ON FUNCTION public.finalize_site_asset_deletion(uuid, uuid, uuid) FROM PUBLIC, anon, service_role;
+REVOKE ALL ON FUNCTION public.can_delete_site_media_object(text, text) FROM PUBLIC, anon, service_role;
 GRANT EXECUTE ON FUNCTION public.prepare_site_asset_deletion(uuid, uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.finalize_site_asset_deletion(uuid, uuid, uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.can_delete_site_media_object(text, text) TO authenticated;
