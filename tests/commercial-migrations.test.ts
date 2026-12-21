@@ -137,3 +137,16 @@ describe("RentAnything refund and entitlement expiry synchronization", () => {
     expect(rentalRefundSync).toContain("DROP TRIGGER IF EXISTS site_publish_entitlements_sync_rental_access");
   });
 });
+
+const atomicOffer = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222018000_atomic_owner_offer_audit.sql"), "utf8");
+
+describe("atomic owner offer audit migration", () => {
+  it("creates fixed-price or percentage offers and their audit record in one transaction", () => {
+    expect(atomicOffer).toContain("owner_grant_customer_plan_offer");
+    expect(atomicOffer).toContain("public.grant_customer_fixed_price_offer");
+    expect(atomicOffer).toContain("public.grant_customer_plan_offer");
+    expect(atomicOffer).toContain("INSERT INTO public.owner_audit_logs");
+    expect(atomicOffer).toContain("'customer_offer.granted'");
+    expect(atomicOffer).toContain("TO service_role");
+  });
+});
