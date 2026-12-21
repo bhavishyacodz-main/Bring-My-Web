@@ -2,10 +2,11 @@ import { useCallback, useState } from "react";
 import { createSimpleEditorHistory } from "./simple-editor-history.js";
 
 export function useSimpleEditorDocument(initialDocument, options = {}) {
+  const { onChange, recoveredDocument } = options;
   const [controller] = useState(() => {
     const history = createSimpleEditorHistory(initialDocument, options);
-    if (options.recoveredDocument) {
-      history.setDocument(options.recoveredDocument);
+    if (recoveredDocument) {
+      history.setDocument(recoveredDocument);
     }
     return history;
   });
@@ -14,11 +15,11 @@ export function useSimpleEditorDocument(initialDocument, options = {}) {
   const run = useCallback((operation) => {
     const changed = operation();
     if (changed) {
-      options.onChange?.(controller.getState());
+      onChange?.(controller.getState());
       refresh((version) => version + 1);
     }
     return changed;
-  }, [controller, options.onChange]);
+  }, [controller, onChange]);
 
   const setDocument = useCallback(
     (nextValue) => run(() => controller.setDocument(nextValue)),
