@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import type { SiteSummary } from "@/features/sites/site-types";
 import { SiteDeletionRecovery } from "./site-deletion-recovery";
+import { SitePublicId } from "./site-public-id";
 import { SiteDeletionStatusSync } from "./site-deletion-status-sync";
 import { WorkspaceNavigation } from "./workspace-navigation";
 
@@ -111,6 +112,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail }: { sites: SiteSumm
                 <div className="workspace-site-card-copy">
                   <div className="workspace-site-title-row"><h2>{site.name}</h2><span className={`workspace-site-status workspace-site-status--${site.deletion ? "pending" : published ? "published" : site.status === "payment_pending" ? "pending" : site.status === "expired" ? "expired" : "draft"}`}>{site.deletion ? "Deletion pending" : statusLabel(site.status)}</span></div>
                   <p className="workspace-site-slug">/{site.slug}</p>
+                  <SitePublicId publicId={site.publicId} compact />
                   <p className="workspace-site-updated">Updated {dateLabel(site.updatedAt)}</p>
                   {site.deletion ? <SiteDeletionRecovery compact siteId={site.id} ownerId={ownerId} ownerEmail={ownerEmail} requestedAt={site.deletion.requestedAt} graceUntil={site.deletion.graceUntil} /> : <div className="workspace-site-actions"><Link className="sites-primary-button sites-primary-button--small" href={`/dashboard/sites/${site.id}/edit`}>Edit website <span aria-hidden="true">→</span></Link>{published ? <Link className="sites-secondary-button" href={`/s/${site.id}`} target="_blank" rel="noopener noreferrer">View live</Link> : null}{site.templateId === "tpl_rentanything_auto_v1" ? <Link className="sites-secondary-button" href={`/dashboard/sites/${site.id}/fleet`}>Fleet Studio</Link> : null}</div>}
                 </div>
