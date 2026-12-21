@@ -83,7 +83,7 @@ export default async function PricingPage() {
         <li>When publishing access expires, your saved website data is retained; public publishing is suspended until access is renewed.</li>
         <li>Traffic allowances and traffic add-ons are not included in these Version 1.0 plan promises.</li>
       </ul>
-      <p>Review the applicable terms and refund policy before purchasing. Contact <a href="mailto:hello@bringmyweb.in">hello@bringmyweb.in</a> if you need help choosing a plan.</p>
+      <p>Review the applicable terms and refund policy before purchasing. Verified support contact details will be published here before paid checkout is enabled.</p>
     </section>
   </main>;
 }
