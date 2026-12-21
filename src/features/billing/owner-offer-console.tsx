@@ -24,13 +24,12 @@ export function OwnerOfferConsole() {
   const [templateId, setTemplateId] = useState("tpl_biostudio_v1");
   const [kind, setKind] = useState<"fixed" | "percent">("fixed");
   const [value, setValue] = useState("99");
-  const [startsAt, setStartsAt] = useState(new Date().toISOString().slice(0, 16));
-  const [expiresAt, setExpiresAt] = useState(new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 16));
+  const [startsAt, setStartsAt] = useState("");
+  const [expiresAt, setExpiresAt] = useState("");
   const [maxRedemptions, setMaxRedemptions] = useState("1");
   const [reason, setReason] = useState("");
 
   const load = useCallback(async () => {
-    setLoading(true);
     try {
       const response = await fetch("/api/owner/offers", { cache: "no-store" });
       const result = await response.json() as { offers?: Offer[]; error?: string };
