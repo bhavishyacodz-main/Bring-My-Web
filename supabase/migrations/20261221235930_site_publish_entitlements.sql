@@ -97,9 +97,8 @@ BEGIN
     RAISE EXCEPTION 'Website is unavailable' USING ERRCODE = 'P0002';
   END IF;
 
-  -- Query the entitlement table directly here. The helper is STABLE and
-  -- therefore uses the calling statement's snapshot; it cannot reliably see
-  -- the complimentary row inserted earlier in this same BEFORE INSERT trigger.
+  -- Enforce the entitlement in the database trigger so direct RPC callers
+  -- cannot bypass the same access check used by public reads.
   IF NOT EXISTS (
     SELECT 1
     FROM public.site_publish_entitlements e
