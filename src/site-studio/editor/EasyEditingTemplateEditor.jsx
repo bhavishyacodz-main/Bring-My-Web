@@ -1,3 +1,4 @@
+/* eslint @next/next/no-img-element: "off" -- dynamic user-upload and preview URLs require native img rendering. */
 import { buildSamplePreview, supportsSampleContent } from "../packages/sample-preview.js";
 import {CREATIVE_PACKAGES,creativeCropRatio} from "../packages/business-creative-presets.js";
 import {SKILL_PACKAGE} from "../packages/skillbridge-education/design-presets.js";
