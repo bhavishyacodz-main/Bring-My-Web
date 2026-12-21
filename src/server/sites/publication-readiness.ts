@@ -14,6 +14,7 @@ export type SitePublicationReadiness = {
   canPublish: boolean;
   publicationEnabled: boolean;
   publishingEntitled: boolean;
+  complimentaryPublishing: boolean;
   entitlementExpiresAt: string | null;
   currentPublicationVersion: number | null;
   checks: {
@@ -48,6 +49,7 @@ export async function getSitePublicationReadiness(
   const supabase = await createClient();
   let publicationSchemaAvailable = false;
   let publishingEntitled = false;
+  let complimentaryPublishing = false;
   let entitlementExpiresAt: string | null = null;
   const { data: site, error: siteError } = await supabase
     .from("sites")
@@ -75,6 +77,9 @@ export async function getSitePublicationReadiness(
     if (!entitlementError && entitlement && typeof entitlement === "object") {
       const value = entitlement as { entitled?: unknown; expires_at?: unknown };
       publishingEntitled = value.entitled === true;
+      // Permanent account overrides are represented by an active entitlement
+      // with no expiry. Paid and trial entitlements have explicit expiry dates.
+      complimentaryPublishing = publishingEntitled && value.expires_at === null;
       entitlementExpiresAt = typeof value.expires_at === "string" ? value.expires_at : null;
     }
   }
@@ -108,6 +113,7 @@ export async function getSitePublicationReadiness(
     canPublish: publicationSchemaAvailable && mediaReferencesValid && publishingEntitled,
     publicationEnabled: publicationSchemaAvailable,
     publishingEntitled,
+    complimentaryPublishing,
     entitlementExpiresAt,
     currentPublicationVersion: publicationSchemaAvailable && publishedVersion !== null && Number.isSafeInteger(publishedVersion) && publishedVersion > 0 ? publishedVersion : null,
     checks: {
