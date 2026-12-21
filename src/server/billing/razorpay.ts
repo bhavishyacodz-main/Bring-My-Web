@@ -60,6 +60,7 @@ export async function createRazorpayOrder(input: {
       notes: { billing_order_id: input.billingOrderId, site_id: input.siteId },
     }),
     cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
   });
   const payload = await response.json().catch(() => null) as Partial<RazorpayOrder> | null;
   if (!response.ok || !payload || typeof payload.id !== "string" ||
@@ -84,6 +85,7 @@ export async function fetchRazorpayOrder(input: {
     method: "GET",
     headers: { Authorization: basicAuthorization(input.credentials) },
     cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
   });
   const payload = await response.json().catch(() => null) as Partial<RazorpayOrder> | null;
   if (!response.ok || !payload || payload.id !== input.orderId ||
