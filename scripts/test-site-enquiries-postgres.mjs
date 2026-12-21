@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 
-const migration = readFileSync(new URL("../supabase/migrations/20261221240000_public_skillbridge_enquiries.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20261221235000_public_skillbridge_enquiries.sql", import.meta.url), "utf8");
 const db = await PGlite.create({ dataDir: "memory://" });
 const owner = "10000000-0000-4000-8000-000000000001";
 const otherOwner = "20000000-0000-4000-8000-000000000002";
