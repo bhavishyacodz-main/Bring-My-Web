@@ -1,0 +1,470 @@
+.ra {
+  --pine: #0a5047;
+  --mint: #d8f0e9;
+  --sand: #f7f8f4;
+  --edge: #d6e1db;
+  --type: #112f30;
+  --muted: #536a67;
+  container-type: inline-size;
+  font:
+    15px/1.45 Arial,
+    Helvetica,
+    sans-serif;
+  color-scheme: light;
+  color: var(--type);
+  background: var(--sand);
+  text-align: left;
+  min-height: 100%;
+  overflow-wrap: anywhere;
+}
+.ra[data-palette="Sunset"] {
+  --pine: #923d27;
+  --mint: #fbe4d6;
+  --sand: #fff9f4;
+  --edge: #e7dace;
+}
+.ra[data-palette="Orchid"] {
+  --pine: #503493;
+  --mint: #eae3ff;
+  --sand: #f9f8ff;
+  --edge: #dedbea;
+}
+.ra * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.ra .ra-shell {
+  max-width: 1120px;
+  margin: auto;
+  padding: 0 4cqw;
+}
+.ra :is(button, input, select) {
+  font: inherit;
+  cursor: pointer;
+  letter-spacing: normal;
+  text-transform: none;
+  margin: 0;
+}
+.ra button {
+  border: 0;
+  border-radius: 9px;
+  padding: 10px 13px;
+  font-weight: 600;
+  color: inherit;
+  background: none;
+  line-height: 1.2;
+  min-height: 40px;
+}
+.ra button:disabled {
+  opacity: 0.54;
+  cursor: default;
+}
+.ra button:hover:not(:disabled) {
+  filter: brightness(0.92);
+  text-decoration: underline;
+}
+.ra :is(button, input, select, summary):focus-visible {
+  outline: 3px solid #bd5c28;
+  outline-offset: 3px;
+}
+.ra h2,
+.ra h3,
+.ra p {
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  letter-spacing: normal;
+}
+.ra p,
+.ra small,
+.ra-muted,
+.ra footer,
+.ra-heading span {
+  font-size: 14px;
+  color: var(--muted);
+}
+.ra h2,
+.ra h3 {
+  font-size: clamp(20px, 3cqw, 27px);
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.04em;
+}
+.ra h3 {
+  font-size: 22px;
+}
+.ra :is(.ra-row, .ra-demo, .ra-logo, .ra-nav, .ra-switch, nav) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.ra .ra-demo {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  background: var(--mint);
+  color: var(--pine);
+  margin: 0 -4cqw;
+  padding: 0 4cqw;
+}
+.ra .ra-demo button {
+  font-size: 12px;
+  text-decoration: underline;
+  padding: 6px 0;
+  min-height: 34px;
+}
+.ra .ra-nav {
+  padding: 18px 0;
+}
+.ra .ra-logo {
+  font-size: 21px;
+  letter-spacing: -0.045em;
+  justify-content: start;
+  flex-wrap: nowrap;
+}
+.ra-logo svg {
+  color: var(--pine);
+  width: 33px;
+  flex: none;
+}
+.ra nav button,
+.ra-switch button,
+.ra .ra-link {
+  font-size: 14px;
+}
+.ra nav button[aria-pressed="true"] {
+  background: var(--mint);
+  color: var(--pine);
+}
+.ra .ra-hero {
+  isolation: isolate;
+  position: relative;
+  background: linear-gradient(125deg, #143630 5%, #548d81 70%, #98c3ac);
+  overflow: hidden;
+  border-radius: 23px;
+  color: #fff;
+  padding: clamp(24px, 4.3cqw, 48px) 4cqw;
+  display: flex;
+  align-items: center;
+  min-height: clamp(246px, 31cqw, 345px);
+}
+.ra-hills,
+.ra-hero::after,
+.ra-hero .ra-car {
+  position: absolute;
+  pointer-events: none;
+}
+.ra-hills {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+}
+.ra-hero::after {
+  content: "";
+  inset: 0;
+  background: linear-gradient(90deg, #052f2efa, #10343299 45%, transparent 70%);
+  z-index: -1;
+}
+.ra .ra-hero .ra-car {
+  width: 45%;
+  right: 3%;
+  bottom: 5%;
+}
+.ra-story {
+  width: 53%;
+}
+.ra .ra-small {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  font-weight: bold;
+  text-transform: uppercase;
+}
+.ra .ra-hero h2 {
+  font-family: Georgia, serif;
+  font-size: clamp(38px, 6.8cqw, 78px);
+  line-height: 0.98;
+  letter-spacing: -0.055em;
+  font-weight: 400;
+  margin: 12px 0;
+}
+.ra .ra-hero p {
+  color: #e9f7f2;
+  max-width: 33ch;
+  font-size: clamp(14px, 1.7cqw, 17px);
+}
+.ra .ra-compact {
+  min-height: 0;
+  padding: 24px;
+}
+.ra .ra-compact h2 {
+  font-size: 32px;
+}
+.ra .ra-compact .ra-car {
+  max-width: 240px;
+  max-height: 90%;
+}
+.ra :is(.ra-panel, .ra-card, .ra-search) {
+  background: white;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  margin: 15px 0;
+  padding: clamp(15px, 2.7cqw, 26px);
+}
+.ra .ra-search,
+.ra .ra-info,
+.ra .ra-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.ra .ra-switch {
+  background: var(--sand);
+  padding: 4px;
+  border-radius: 12px;
+  gap: 2px;
+  justify-content: flex-start;
+}
+.ra .ra-switch [aria-pressed="true"],
+.ra .ra-action {
+  background: var(--pine);
+  color: #fff;
+}
+.ra .ra-pair,
+.ra .ra-cars,
+.ra .ra-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.ra label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.ra input,
+.ra select {
+  display: block;
+  font-size: 16px;
+  font-weight: 400;
+  min-height: 46px;
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid #b6c8bf;
+  padding: 10px;
+  background: white;
+  color: var(--type);
+}
+.ra .ra-heading {
+  margin: 26px 0 14px;
+}
+.ra .ra-card {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.ra .ra-picture {
+  position: relative;
+  background: linear-gradient(135deg, #eaf1ee, #d3e5dd);
+  display: grid;
+  place-items: center;
+  padding: 31px 14px 5px;
+}
+.ra-card:nth-child(2) .ra-picture {
+  background: linear-gradient(135deg, #fcf1df, #f6e3d4);
+}
+.ra .ra-tag {
+  background: var(--mint);
+  color: var(--pine);
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 20px;
+}
+.ra .ra-picture .ra-tag {
+  position: absolute;
+  top: 13px;
+  left: 13px;
+  background: #ffffffcf;
+  color: var(--type);
+}
+.ra-picture svg {
+  width: 90%;
+  max-width: 320px;
+}
+.ra .ra-info {
+  padding: clamp(17px, 2.5cqw, 26px);
+  gap: 9px;
+}
+.ra .ra-info .ra-row {
+  font-size: 14px;
+}
+.ra-info h3 + p {
+  margin-bottom: 7px;
+}
+.ra .ra-total {
+  padding-top: 12px;
+  border-top: 1px solid var(--edge);
+}
+.ra .ra-total strong {
+  font-size: 22px;
+  letter-spacing: -0.04em;
+}
+.ra .ra-action {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 17px;
+  margin-top: 6px;
+  width: 100%;
+}
+.ra .ra-action span {
+  font-size: 19px;
+}
+.ra .ra-link {
+  color: var(--pine);
+  text-decoration: underline;
+  padding: 8px 0;
+}
+.ra .ra-list {
+  grid-template-columns: 1fr;
+}
+.ra .ra-list .ra-card {
+  display: grid;
+  grid-template-columns: 40% 60%;
+}
+.ra .ra-footnote {
+  margin: 18px 0;
+}
+.ra summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+.ra .ra-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.ra-stats > div {
+  border-radius: 13px;
+  background: var(--mint);
+  color: var(--pine);
+  padding: 15px;
+  font-size: 14px;
+}
+.ra .ra-stats strong {
+  display: block;
+  font-size: clamp(18px, 3cqw, 28px);
+  letter-spacing: -0.04em;
+}
+.ra .ra-resource {
+  padding: 10px 0;
+  display: grid;
+  grid-template-columns: 29% 1fr;
+  border-bottom: 1px solid var(--edge);
+  font-size: 14px;
+}
+.ra .ra-resource small {
+  display: block;
+  font-size: 13px;
+}
+.ra .ra-message:not(:empty) {
+  padding: 14px;
+  color: var(--pine);
+  background: var(--mint);
+  border-radius: 10px;
+}
+.ra .ra-warn {
+  color: #93421f;
+}
+.ra .ra-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ra .ra-check input {
+  width: 20px;
+  min-height: 20px;
+}
+.ra footer {
+  text-align: center;
+  padding: 15px 0 30px;
+  font-size: 12px;
+}
+@container (max-width:680px) {
+  .ra .ra-nav {
+    padding: 14px 0 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ra nav {
+    gap: 0;
+    justify-content: start;
+  }
+  .ra nav button {
+    flex: 1;
+    font-size: 13px;
+    padding: 10px 3px;
+  }
+  .ra .ra-hero {
+    padding: 24px 22px 27cqw;
+    align-items: start;
+    min-height: 0;
+  }
+  .ra .ra-story {
+    width: 100%;
+  }
+  .ra .ra-hero .ra-car {
+    width: 55%;
+    bottom: 1%;
+  }
+  .ra .ra-hills {
+    height: 48cqw;
+    inset: auto 0 0;
+  }
+  .ra .ra-hero::after {
+    background: linear-gradient(#0b3434 15%, #0b3434bf 54%, transparent 80%);
+  }
+  .ra .ra-hero h2 {
+    font-size: clamp(32px, 7.8cqw, 44px);
+    margin: 8px 0;
+  }
+  .ra .ra-compact {
+    padding: 19px;
+  }
+  .ra .ra-compact :is(.ra-car, .ra-hills) {
+    display: none;
+  }
+  .ra .ra-cars,
+  .ra .ra-list .ra-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ra .ra-list .ra-picture {
+    display: none;
+  }
+  .ra .ra-stats > div {
+    padding: 10px;
+    font-size: 12px;
+  }
+  .ra .ra-demo {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+}
+@container (max-width:555px) {
+  .ra .ra-pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .ra .ra-switch {
+    width: 100%;
+  }
+  .ra .ra-switch button {
+    flex: 1;
+    padding: 7px;
+  }
+}

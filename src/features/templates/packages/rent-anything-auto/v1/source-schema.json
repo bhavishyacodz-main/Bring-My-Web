@@ -1,0 +1,133 @@
+{
+  "registration": { "maxFields": 0 },
+  "packageId": "tpl_rentanything_auto_v1",
+  "packageVersion": "1.0.0",
+  "documentSchemaVersion": 1,
+  "sections": [
+    {
+      "type": "identity",
+      "required": true,
+      "singleton": true,
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "businessName",
+          "city",
+          "palette"
+        ],
+        "properties": {
+          "businessName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 52
+          },
+          "city": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 52
+          },
+          "palette": {
+            "type": "string",
+            "enum": [
+              "River",
+              "Sunset",
+              "Orchid"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "hero",
+      "required": false,
+      "singleton": true,
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "headline",
+          "subtitle",
+          "layoutVariant"
+        ],
+        "properties": {
+          "headline": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 72
+          },
+          "subtitle": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "layoutVariant": {
+            "type": "string",
+            "enum": [
+              "panorama",
+              "compact"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "fleet",
+      "required": true,
+      "singleton": true,
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "heading",
+          "pickupPoint",
+          "layoutVariant"
+        ],
+        "properties": {
+          "heading": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 52
+          },
+          "pickupPoint": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 52
+          },
+          "layoutVariant": {
+            "type": "string",
+            "enum": [
+              "cards",
+              "list"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "guide",
+      "required": false,
+      "singleton": true,
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "heading",
+          "instructions"
+        ],
+        "properties": {
+          "heading": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 52
+          },
+          "instructions": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 350
+          }
+        }
+      }
+    }
+  ]
+}

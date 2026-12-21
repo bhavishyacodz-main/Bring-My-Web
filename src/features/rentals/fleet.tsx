@@ -1,0 +1,354 @@
+"use client";
+import Link from "next/link";
+import { useState, useEffect } from "react";
+import {
+  Dates,
+  Num,
+  fields,
+  command,
+  TripCard,
+  money,
+  stamp,
+  useTask,
+  type RecordTrip,
+  type Resource,
+  type Fields,
+} from "./operations";
+type Desk = {
+  resources: Resource[];
+  trips: RecordTrip[];
+  calendar: { id: string; trip?: string; reason?: string; resource: string; start: string; end: string }[];
+  self: boolean;
+  driver: boolean;
+  accepting: boolean;
+  live: boolean;
+  merchant: string | null;
+  until: string;
+};
+type Act = (op: string, data: Fields) => void;
+function ResourceForm({ item, kind, act }: { item?: Resource; kind: string; act: Act }) {
+  return (
+    <form
+      className="ra-panel"
+      onSubmit={(e) => {
+        const d = fields(e);
+        act("save", { ...d, kind, ...(item ? { id: item.id } : {}), self: !!d.self, driver: !!d.driver });
+      }}
+    >
+      <div className="ra-pair">
+        <label>
+          {kind === "Car" ? "Model and specification" : "Driver name"}
+          <input required minLength={2} maxLength={80} name="label" defaultValue={item?.label} />
+        </label>
+        <label>
+          {kind === "Car" ? "Registration / fleet ID" : "Driver ID"}
+          <input required maxLength={40} readOnly={!!item} name="unit" defaultValue={item?.unit} />
+        </label>
+      </div>
+      {kind === "Car" && (
+        <>
+          <div className="ra-pair">
+            <label className="ra-check">
+              <input type="checkbox" name="self" defaultChecked={item?.self_drive ?? true} />
+              Self-drive
+            </label>
+            <label className="ra-check">
+              <input type="checkbox" name="driver" defaultChecked={item?.chauffeur ?? true} />
+              With driver
+            </label>
+          </div>
+          <p>Self-drive prices · per started 24 hours</p>
+          <div className="ra-pair">
+            <Num name="daily" title="Daily rent (₹)" initial={item ? item.daily / 100 : 2499} />
+            <Num name="deposit" title="Refundable deposit (₹)" initial={item ? item.deposit / 100 : 5000} />
+            <Num name="km" title="Included km/day" initial={item?.km ?? 250} />
+            <Num name="perKm" title="Extra ₹/km" initial={item ? item.per_km / 100 : 8} />
+          </div>
+        </>
+      )}
+      <button className="ra-action">
+        {item ? "Update" : "Add"} {kind.toLowerCase()}
+      </button>
+    </form>
+  );
+}
+const tabs = ["Bookings", "Fleet", "Calendar", "Customers", "Payments", "Settings"];
+export default function Fleet({ site, name }: { site: string; name: string }) {
+  const [desk, setDesk] = useState<Desk | null>(null),
+    [tab, setTab] = useState(tabs[0]),
+    [filter, setFilter] = useState("");
+  const { run, busy, message, setMessage } = useTask();
+  useEffect(() => {
+    let active = true;
+    command<Desk>(site, "desk")
+      .then((x) => {
+        if (active) setDesk(x);
+      })
+      .catch((e) => {
+        if (active) setMessage(e.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [site, setMessage]);
+  const act: Act = (op, d) =>
+    run(async () => {
+      if (op !== "desk") await command(site, op, d);
+      setDesk(await command<Desk>(site, "desk"));
+      setMessage(op === "desk" ? "Up to date" : "Saved");
+    });
+  const resources = desk?.resources ?? [];
+  const trips = desk?.trips ?? [];
+  const matching = trips.filter((b) =>
+    [b.name, b.phone, b.model, b.id, b.stage, b.service]
+      .join(" ")
+      .toLowerCase()
+      .includes(filter.toLowerCase().trim()),
+  );
+  const customerPhones = Array.from(new Set(matching.map((b) => b.phone)));
+  const ledger = trips.flatMap((t) => (t.ledger ?? []).map((x) => ({ ...x, trip: t })));
+  const resourceLabel = (id: string) => {
+    const r = resources.find((x) => x.id === id);
+    return r ? r.label + " · " + r.unit : "";
+  };
+  return (
+    <main className="ra">
+      <div className="ra-shell">
+        <div role="status" className="ro-note">
+          {busy ? "Updating…" : message}
+        </div>
+        <fieldset className="ro-body" disabled={busy}>
+          <div className="ra-nav">
+            <Link href="/dashboard">← Workspace</Link>
+            <Link href={"/dashboard/sites/" + site + "/edit"}>Edit website</Link>
+            <button onClick={() => act("desk", {})}>Refresh</button>
+          </div>
+          <div className="ra-row">
+            <div>
+              <div className="ra-small">{name}</div>
+              <h2>Fleet Studio</h2>
+            </div>
+            <b className="ra-tag">{desk?.live && desk.accepting ? "Taking requests" : "Intake paused"}</b>
+          </div>
+          {!desk && !message && <p>Loading fleet…</p>}
+          {desk && (
+            <>
+              <div className="ro-metrics">
+                <div>
+                  Active cars<strong>{resources.filter((x) => x.active && x.kind === "Car").length}</strong>
+                </div>
+                <div>
+                  New requests<strong>{trips.filter((x) => x.stage === "Requested").length}</strong>
+                </div>
+                <div>
+                  On the road<strong>{trips.filter((x) => x.stage === "Driving").length}</strong>
+                </div>
+                <div>
+                  Refunds due
+                  <strong>
+                    {money(trips.reduce((n, x) => n + (x.stage === "Returned" ? x.refund : 0), 0))}
+                  </strong>
+                </div>
+              </div>
+              <nav aria-label="Fleet Studio">
+                {tabs.map((t) => (
+                  <button
+                    key={t}
+                    aria-pressed={t === tab}
+                    onClick={() => {
+                      setFilter("");
+                      setTab(t);
+                    }}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </nav>
+              <h2 className="ra-heading">{tab}</h2>
+              {(tab === "Bookings" || tab === "Customers") && (
+                <label>
+                  Search
+                  <input
+                    type="search"
+                    value={filter}
+                    onChange={(e) => setFilter(e.target.value)}
+                    placeholder="Name, phone, trip ID, model or status"
+                  />
+                </label>
+              )}
+              {tab === "Bookings" && (
+                <>
+                  {!matching.length && (
+                    <p className="ra-panel">
+                      No matching requests. Add cars under Fleet, then check Settings.
+                    </p>
+                  )}
+                  {matching.map((b) => (
+                    <TripCard
+                      key={b.id + b.stage}
+                      trip={b}
+                      resources={resources}
+                      act={(op, d) => act(op, { ...d, id: b.id })}
+                    />
+                  ))}
+                </>
+              )}
+              {tab === "Fleet" && (
+                <>
+                  <div className="ra-pair">
+                    {["Car", "Driver"].map((kind) => (
+                      <details className="ra-panel" key={kind + resources.length}>
+                        <summary>+ Add {kind.toLowerCase()}</summary>
+                        <ResourceForm kind={kind} act={act} />
+                      </details>
+                    ))}
+                  </div>
+                  {resources.map((r) => (
+                    <section className="ra-panel" key={r.id}>
+                      <div className="ra-row">
+                        <h3>{resourceLabel(r.id)}</h3>
+                        <span>
+                          {r.kind} · {r.active ? "Active" : "Paused"}
+                        </span>
+                      </div>
+                      {r.self_drive && (
+                        <p>
+                          {money(r.daily)}/day · {money(r.deposit)} deposit
+                        </p>
+                      )}
+                      <div className="ra-row">
+                        <button onClick={() => act("toggle", { id: r.id, enabled: !r.active })}>
+                          {r.active ? "Pause" : "Resume"}
+                        </button>
+                      </div>
+                      <details>
+                        <summary>Edit details</summary>
+                        <ResourceForm item={r} kind={r.kind} act={act} />
+                      </details>
+                    </section>
+                  ))}
+                </>
+              )}
+              {tab === "Calendar" && (
+                <>
+                  <form className="ra-panel" onSubmit={(e) => act("block", fields(e))}>
+                    <h3>Reserve offline or block time</h3>
+                    <label>
+                      Car or driver
+                      <select name="resource" required>
+                        {resources.map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {resourceLabel(r.id)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <Dates />
+                    <label>
+                      Reason
+                      <input
+                        required
+                        name="reason"
+                        maxLength={100}
+                        minLength={2}
+                        placeholder="Phone booking, maintenance or time off"
+                      />
+                    </label>
+                    <button className="ra-action">Block time</button>
+                  </form>
+                  <p>
+                    Website bookings include one hour for turnaround. Include buffer time in manual blocks.
+                  </p>
+                  {desk.calendar.map((c) => (
+                    <div className="ra-panel" key={c.id}>
+                      <b>
+                        {resourceLabel(c.resource)} · {c.reason || "Trip #" + c.trip?.slice(0, 8)}
+                      </b>
+                      {stamp(c.start)} – {stamp(c.end)} IST
+                      {!c.trip && (
+                        <button onClick={() => act("unblock", { id: c.id })}>Release block</button>
+                      )}
+                    </div>
+                  ))}
+                </>
+              )}
+              {tab === "Customers" && (
+                <div className="ra-panel ro-list">
+                  {customerPhones.map((phone) => (
+                    <div key={phone} className="ra-row">
+                      <b>{matching.find((t) => t.phone === phone)?.name}</b>
+                      <a href={"tel:+91" + phone}>{phone}</a>
+                      <button
+                        onClick={() => {
+                          setTab("Bookings");
+                          setFilter(phone);
+                        }}
+                      >
+                        View trips
+                      </button>
+                    </div>
+                  ))}
+                  {!customerPhones.length && "No matching customers"}
+                </div>
+              )}
+              {tab === "Payments" && (
+                <>
+                  <div className="ra-panel">
+                    <h3>Verified cash flow · {money(ledger.reduce((a, x) => a + x.amount, 0))}</h3>
+                    <p>
+                      Includes deposits, less completed refunds. Only open trips and recent records are
+                      shown. Each transaction must be verified in your own account.
+                    </p>
+                  </div>
+                  {trips
+                    .filter((t) => t.claimed || t.stage === "Returned")
+                    .map((t) => (
+                      <button
+                        key={t.id}
+                        onClick={() => {
+                          setFilter(t.id);
+                          setTab("Bookings");
+                        }}
+                      >
+                        Review #{t.id.slice(0, 8)} · {t.stage}
+                      </button>
+                    ))}
+                  <div className="ra-panel ro-list">
+                    {ledger.map((l) => (
+                      <div key={l.reference} className="ra-row">
+                        <span>
+                          {stamp(l.recorded)} · {l.reference} · {l.trip.name}
+                        </span>
+                        <b>{money(l.amount)}</b>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+              {tab === "Settings" && (
+                <section className="ra-panel">
+                  <h3>Booking access</h3>
+                  <p>
+                    {desk.live
+                      ? "Published · eligible until " + stamp(desk.until)
+                      : "Publish this website and obtain service approval to accept requests."}
+                  </p>
+                  <p>
+                    Self-drive · {desk.self ? "Approved" : "Off"} / Chauffeur ·{" "}
+                    {desk.driver ? "Approved" : "Off"}
+                  </p>
+                  <p>Merchant · {desk.merchant ?? "Unconfigured"} · No automatic payments or refunds</p>
+                  <button className="ra-action" onClick={() => act("intake", { enabled: !desk.accepting })}>
+                    {desk.accepting ? "Pause requests" : "Allow requests when eligible"}
+                  </button>
+                  {desk.live && <Link href={"/s/" + site}>View rental website →</Link>}
+                </section>
+              )}
+            </>
+          )}
+        </fieldset>
+        <footer>Fleet Studio · Times in IST · Completed trips shown for 90 days from request</footer>
+      </div>
+    </main>
+  );
+}

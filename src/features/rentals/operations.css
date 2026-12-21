@@ -1,0 +1,92 @@
+.ra .ro-body {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+.ra .ro-body:disabled {
+  opacity: 0.72;
+}
+.ra .ro-body form,
+.ra .ro-pay {
+  display: grid;
+  gap: 14px;
+}
+.ra .ro-body details[open] > summary {
+  margin-bottom: 12px;
+}
+.ra .ro-body summary {
+  cursor: pointer;
+  color: var(--pine);
+  font-weight: 700;
+}
+.ra .ro-body a {
+  color: var(--pine);
+  font-weight: 700;
+}
+.ra .ro-body .ra-panel h3,
+.ra .ro-body .ra-panel p {
+  margin: 0;
+}
+.ra .ro-body .ro-trip {
+  border-top: 4px solid var(--pine);
+}
+.ra .ro-body .ro-trip .ra-tag {
+  padding: 6px 12px;
+}
+.ra .ro-body .ra-check input {
+  width: 20px;
+  min-height: 20px;
+  flex: none;
+}
+.ra .ro-body .ro-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+.ra .ro-metrics div {
+  background: var(--mint);
+  border-radius: 14px;
+  padding: 16px;
+}
+.ra .ro-metrics strong {
+  display: block;
+  font-size: 24px;
+}
+.ra .ro-note {
+  position: sticky;
+  top: 8px;
+  z-index: 3;
+  background: #fff5cf;
+  color: #623706;
+  padding: 16px;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px #182e2912;
+}
+.ra .ro-note:empty {
+  display: none;
+}
+.ra .ro-body button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.ra .ro-body nav {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.ra .ro-body .ro-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.ra .ro-body .ro-list > div {
+  border-bottom: 1px solid var(--edge);
+  padding: 12px 0;
+}
+.ra .ro-body .ro-pay {
+  justify-items: center;
+  background: var(--sand);
+  border-radius: 12px;
+  padding: 12px;
+}

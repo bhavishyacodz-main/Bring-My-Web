@@ -1,3 +1,5 @@
+import rentalSchema from "./packages/rent-anything-auto/v1/source-schema.json";
+import rentalDocument from "./packages/rent-anything-auto/v1/default-document.json";
 import bioSchemaJson from "./packages/bio-studio/v1/source-schema.json";
 import bioDefaultJson from "./packages/bio-studio/v1/default-document.json";
 import skillSchemaJson from "./packages/skillbridge-education/v1/source-schema.json";
@@ -74,9 +76,26 @@ function makePackage(manifest: TemplatePackageManifest, schema: unknown, documen
   return deepFreeze(template);
 }
 
+const rentalManifest: TemplatePackageManifest = {
+  id: "tpl_rentanything_auto_v1",
+  slug: "rent-anything-auto",
+  version: "1.0.0",
+  documentSchemaVersion: 1,
+  name: "RentAnything — Auto Edition",
+  description: "Offer self-drive and chauffeured rentals with availability, trip requests and Fleet Studio.",
+  category: "business",
+  tags: ["cars", "rental", "chauffeur"],
+  useCases: ["Self-drive rentals", "Local travel operators"],
+  sourceStatus: "active",
+  publicationStatus: (process.env.NEXT_PUBLIC_RENTAL_PILOT === undefined || process.env.NEXT_PUBLIC_RENTAL_PILOT === "true") ? "published" : "unpublished",
+  editorMode: "easy",
+  source: { kind: "native", directory: "packages/rent-anything-auto/v1" }
+};
+
 const packages = [
   makePackage(bioManifest, bioSchemaJson, bioDefaultJson),
-  makePackage(skillManifest, skillSchemaJson, skillDefaultJson)
+  makePackage(skillManifest, skillSchemaJson, skillDefaultJson),
+  makePackage(rentalManifest, rentalSchema, rentalDocument)
 ] as const;
 
 const byId = new Map(packages.map((template) => [template.manifest.id, template]));

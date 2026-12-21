@@ -26,6 +26,7 @@ try {
 
 const database = await PGlite.create({ dataDir: "memory://" });
 try {
+  await database.exec("create role anon; create role authenticated;");
   await database.exec(migration);
   await database.exec(generated.stdout);
   process.stdout.write("PostgreSQL customer URL contract v1: all shared vectors passed in PGlite.\n");

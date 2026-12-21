@@ -1,0 +1,63 @@
+// Synthetic, disposable database only. No network calls or hosted credentials.
+import { readFileSync, readdirSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
+export const owner = "10000000-0000-4000-8000-000000000001";
+export const other = "10000000-0000-4000-8000-000000000002";
+export async function setup(db = awaitDefault()) {
+  db = await db;
+  await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create role supabase_auth_admin;
+ create schema auth; create table auth.users(id uuid primary key);
+ create function auth.jwt() returns jsonb language sql stable as $$ select '{}'::jsonb $$;
+ create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+ create schema storage;
+ create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+ create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,owner_id text, unique(bucket_id,name));
+ grant usage on schema public,auth,storage to anon,authenticated,service_role;
+ grant select,insert,delete on storage.objects to authenticated;`);
+  const dir = new URL("../../supabase/migrations/", import.meta.url);
+  for (const file of readdirSync(dir)
+    .filter((f) => f.endsWith(".sql"))
+    .sort()) {
+    try {
+      await db.exec("begin;" + readFileSync(new URL(file, dir), "utf8") + ";commit;");
+    } catch (e) {
+      throw Error(file + " " + e.message + " " + e.where);
+    }
+  }
+  await db.exec(`insert into auth.users values ('${owner}'),('${other}');`);
+  return db;
+}
+function awaitDefault() {
+  return PGlite.create({ dataDir: "memory://", extensions: { btree_gist } });
+}
+export async function provision(db) {
+  await db.exec(`update public.site_template_registry set publication_status='published' where template_id='tpl_rentanything_auto_v1';
+ set request.jwt.claim.sub='${owner}';set role authenticated;`);
+  const site = (
+    await db.query(
+      "select id from public.create_site_draft('Narmada','narmada','tpl_rentanything_auto_v1','1.0.0',1)",
+    )
+  ).rows[0].id;
+  await db.query("select * from public.publish_site_snapshot($1,0,null)", [site]);
+  await db.exec(
+    `reset role; insert into rental.access(site,valid_until,self_drive,chauffeur,accepting) values('${site}',now()+interval '10 days',true,true,true)`,
+  );
+  return site;
+}
+export async function rpc(db, site, op, data = {}, token = null, subject = token ? null : owner) {
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [subject || ""]);
+  await db.exec(subject ? "set role authenticated" : "set role anon");
+  try {
+    return (
+      await db.query("select public.rental_command($1,$2,$3,$4) as result", [
+        site,
+        op,
+        JSON.stringify(data),
+        token,
+      ])
+    ).rows[0].result;
+  } finally {
+    await db.exec("reset role");
+  }
+}

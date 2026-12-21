@@ -55,7 +55,12 @@ const skillGroups: readonly ReadyMadeSectionGroup[] = [...skillLayoutIds.entries
   variants: choices([...variants].sort())
 }));
 
-const groups = Object.freeze([...bioGroups, ...skillGroups].map((group) => Object.freeze({
+const rentalGroups: readonly ReadyMadeSectionGroup[] = [
+  { templateId: "tpl_rentanything_auto_v1", sectionType: "hero", label: "Trip introduction", variants: choices(["panorama", "compact"]) },
+  { templateId: "tpl_rentanything_auto_v1", sectionType: "fleet", label: "Car selection", variants: choices(["cards", "list"]) }
+];
+
+const groups = Object.freeze([...bioGroups, ...skillGroups, ...rentalGroups].map((group) => Object.freeze({
   ...group,
   variants: Object.freeze([...group.variants])
 })));

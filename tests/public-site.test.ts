@@ -15,7 +15,7 @@ import { getPublicSiteAsset, getPublicSitePublication } from "@/server/sites/pub
 const siteId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const assetId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const templateId = "tpl_biostudio_v1";
-const template = getTemplatePackage(templateId);
+const template = getTemplatePackage(templateId)!;
 if (!template) throw new Error("Public site test template is missing.");
 const templateManifest = template.manifest;
 const templateDefaultDocument = template.defaultDocument;
