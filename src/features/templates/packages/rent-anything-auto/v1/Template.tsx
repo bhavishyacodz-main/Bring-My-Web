@@ -473,6 +473,7 @@ export default function RentalPreview({ document, preview = false }: { document:
         <div className="ra-nav">
           <div
             className="ra-logo"
+            id={document.sections.find((s) => s.type === "identity")?.id}
             data-av-section-root
             data-av-section-id={document.sections.find((s) => s.type === "identity")?.id}
             data-av-section-type="identity"
