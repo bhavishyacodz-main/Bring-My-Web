@@ -99,6 +99,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [checkoutScriptAttempt, setCheckoutScriptAttempt] = useState(0);
   const [loading, setLoading] = useState(false);
   const [checkoutActive, setCheckoutActive] = useState(false);
+  const [paymentVerifying, setPaymentVerifying] = useState(false);
   const [pendingCheckout, setPendingCheckout] = useState<{ response: CheckoutResponse; amountInr: number; basePriceInr: number; siteName: string; templateId: string; siteId: string; durationDays: number } | null>(null);
   const [message, setMessage] = useState("");
   const [orders, setOrders] = useState<BillingOrder[]>([]);
@@ -199,7 +200,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   }
 
   async function startCheckout() {
-    if (!selectedSite || !selectedPlan || !checkoutReady || loading || checkoutActive) return;
+    if (!selectedSite || !selectedPlan || !checkoutReady || loading || checkoutActive || paymentVerifying) return;
     setLoading(true);
     setMessage("");
     setPendingCheckout(null);
@@ -234,7 +235,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   }
 
   function confirmCheckout() {
-    if (!pendingCheckout || checkoutActive) return;
+    if (!pendingCheckout || checkoutActive || paymentVerifying) return;
     const Checkout = (window as RazorpayWindow).Razorpay;
     if (!Checkout) {
       setCheckoutReady(false);
@@ -257,6 +258,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         theme: { color: "#4F46E5" },
         handler: () => {
           setCheckoutActive(false);
+          setPaymentVerifying(true);
           setMessage("Payment submitted. We are waiting for secure server verification before activating publishing.");
           void (async () => {
             for (let attempt = 0; attempt < 8; attempt += 1) {
@@ -267,12 +269,14 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
               const latestOrder = latestOrders?.find((order) => order.id === pending.response.orderId);
               if (latestOrder?.status === "paid") {
                 setPendingCheckout(null);
+                setPaymentVerifying(false);
                 setMessage("Payment verified. Publishing access has been updated. Your website is not live until you publish it.");
                 return;
               }
               if (attempt < 7) await new Promise((resolve) => setTimeout(resolve, 2000));
             }
-            setMessage("Payment is still being verified. Do not pay again yet. Check payment history for the confirmed status.");
+            setPaymentVerifying(false);
+            setMessage("Payment is still being verified. Do not start another payment. Check payment history for the confirmed status.");
           })();
         },
         modal: {
@@ -350,8 +354,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <p>Any eligible personal offer is checked by the server when you continue. The confirmed discount and final amount are shown before Razorpay opens.</p>
                 </div> : <p className="billing-notice">This plan is not currently available.</p>}
                 <button className="sites-primary-button billing-checkout-button" type="button"
-                  disabled={!selectedPlan || !checkoutReady || loading || checkoutActive} onClick={() => void startCheckout()}>
-                  {loading ? "Preparing secure checkout…" : checkoutActive ? "Checkout is open…" : checkoutReady && selectedPlan ? "Continue · " + money(selectedPlan.priceInr) : "Loading secure checkout…"}
+                  disabled={!selectedPlan || !checkoutReady || loading || checkoutActive || paymentVerifying} onClick={() => void startCheckout()}>
+                  {loading ? "Preparing secure checkout…" : checkoutActive ? "Checkout is open…" : paymentVerifying ? "Verifying payment…" : checkoutReady && selectedPlan ? "Continue · " + money(selectedPlan.priceInr) : "Loading secure checkout…"}
                 </button>
                 <p className="billing-smallprint">Your website and saved content remain yours after publishing access expires. Payment is verified securely before access changes.</p>
                 {!checkoutReady ? <button className="billing-refund-button" type="button" onClick={() => { setCheckoutReady(false); setCheckoutScriptAttempt((attempt) => attempt + 1); setMessage("Retrying secure checkout…"); }}>Retry secure checkout</button> : null}
@@ -364,8 +368,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   {pendingCheckout.response.discountPercent > 0 ? <div><span>Confirmed personal offer</span><strong>{pendingCheckout.response.discountPercent}% off</strong></div> : null}
                   <div className="billing-confirmation-total"><span>Payable now</span><strong>{money(pendingCheckout.amountInr)}</strong></div>
                   <p>One-time payment. No automatic renewal. Payment success and website publication are separate steps.</p>
-                  <button className="sites-primary-button billing-checkout-button" type="button" disabled={checkoutActive} onClick={confirmCheckout}>
-                    {checkoutActive ? "Secure checkout is open…" : "Continue to secure payment · " + money(pendingCheckout.amountInr)}
+                  <button className="sites-primary-button billing-checkout-button" type="button" disabled={checkoutActive || paymentVerifying} onClick={confirmCheckout}>
+                    {checkoutActive ? "Secure checkout is open…" : paymentVerifying ? "Payment verification in progress…" : "Continue to secure payment · " + money(pendingCheckout.amountInr)}
                   </button>
                   <button className="billing-refund-cancel" type="button" disabled={checkoutActive} onClick={() => { setPendingCheckout(null); setMessage("Order review closed. No payment was started."); }}>Cancel order review</button>
                 </section> : null}
