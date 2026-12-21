@@ -1,6 +1,7 @@
 // Explicit, session-scoped brand synchronization. No new stored metadata,
 // global preferences, or renderer overrides. Independent fields remain independent.
 const supported = new Set(["tpl_biostudio_v1","tpl_skillbridge_education_v1"]);
+const brandSupported = new Set([...supported,"tpl_rentanything_auto_v1"]);
 const unique = (doc,type) => {const rows=Array.isArray(doc?.sections)?doc.sections.filter(s=>s?.type===type):[];return rows.length===1?rows[0]:null;};
 export function brandFooterMatch(packageId,doc) {
   if(!supported.has(packageId))return null;
@@ -16,13 +17,15 @@ export function brandFooterMatch(packageId,doc) {
   return null;
 }
 export function updateFlowBrand(packageId,doc,value,sync=false) {
-  const header=unique(doc,"header");
-  if(!supported.has(packageId)||!header||typeof value!=="string"||value.length>100||typeof header.props?.brandName!=="string")return doc;
-  if(header.props.brandName===value)return doc;
+  const rental=packageId==="tpl_rentanything_auto_v1";
+  const section=unique(doc,rental?"identity":"header");
+  const field=rental?"businessName":"brandName";
+  if(!brandSupported.has(packageId)||!section||typeof value!=="string"||value.length>100||typeof section.props?.[field]!=="string")return doc;
+  if(section.props[field]===value)return doc;
   const match=sync?brandFooterMatch(packageId,doc):null;
   const footer=match?unique(doc,"footer"):null;
   const nextCopy=match?match.prefix+value+match.suffix:null;
-  return {...doc,sections:doc.sections.map(s=>s===header?{...s,props:{...s.props,brandName:value}}:s===footer&&nextCopy.length<=180?{...s,props:{...s.props,copyrightText:nextCopy}}:s)};
+  return {...doc,site:{...doc.site,title:value},sections:doc.sections.map(s=>s===section?{...s,props:{...s.props,[field]:value}}:s===footer&&nextCopy.length<=180?{...s,props:{...s.props,copyrightText:nextCopy}}:s)};
 }
 export function contentShortcuts(packageId,doc,definitions){
   if(!supported.has(packageId)||!Array.isArray(definitions))return [];
