@@ -61,6 +61,12 @@ describe("RentAnything fleet vehicle photos", () => {
     expect(operationsCss).toContain("background: #1e293b");
   });
 
+  it("refreshes saved trip statuses in bounded parallel batches", () => {
+    expect(storefront).toContain("for (let offset = 0; offset < savedKeys.length; offset += 4)");
+    expect(storefront).toContain("await Promise.all(batch.map(async (key): Promise<Saved> =>");
+    expect(storefront).toContain("saved.push(...results)");
+  });
+
   it("keeps Fleet Studio status and booking navigation honest on mobile", () => {
     expect(fleet).toContain("Status unavailable");
     expect(fleet).toContain("Checking status");
