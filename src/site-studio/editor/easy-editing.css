@@ -487,3 +487,47 @@ body:has(.guided-studio){margin:0}
   background: #211e2d;
   color: #f0eafa;
 }
+
+
+/* Unified Studio chrome follows the account theme; customer preview remains isolated. */
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] {
+  --easy-surface:#211e2d;
+  --easy-ink:#f0eafa;
+  --easy-muted:#c3b9d4;
+  --easy-line:#494158;
+  --easy-soft:#39304c;
+  --easy-accent:#a78bfa;
+  background:#171522;
+}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .easy-editing__bar,
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .easy-editing__panel,
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .easy-editing__panel-footer,
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .flow-studio-dock {
+  background:#211e2d;
+  color:#f0eafa;
+  border-color:#494158;
+}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .easy-editing__canvas,
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"][data-creative-device] .easy-editing__canvas {
+  background:#171522;
+}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .easy-editing__bar .easy-editing__actions>.easy-editing__save,
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .flow-studio-dock>button {
+  background:#39304c;
+  color:#e9ddff;
+  border-color:#494158;
+}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .easy-editing__bar .easy-editing__actions>.is-primary {
+  background:#7654b8;
+  color:#fff;
+  border-color:#7654b8;
+}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .flow-studio-dock>button svg,
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .flow-studio-dock>button small {
+  color:#d5c5f5;
+}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .flow-studio-dock>button[aria-pressed="true"] {
+  background:#4a3a66;
+  color:#fff;
+  border-color:#a78bfa;
+}
