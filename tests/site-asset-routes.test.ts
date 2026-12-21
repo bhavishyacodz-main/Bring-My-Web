@@ -28,7 +28,7 @@ vi.mock("@/server/sites/public-site", () => ({ getPublicSiteAsset: publicAssetMo
 vi.mock("@/server/sites/public-supabase-client", () => ({ createPublicSupabaseClient: publicClientMock }));
 
 import { GET as mediaListGET } from "@/app/api/sites/[siteId]/assets/route";
-import { DELETE as mediaDelete } from "@/app/api/sites/[siteId]/assets/[assetId]/route";
+import { DELETE as mediaDelete, GET as mediaAssetGET } from "@/app/api/sites/[siteId]/assets/[assetId]/route";
 import { GET as publicAssetGET } from "@/app/api/public/sites/[siteId]/assets/[assetId]/route";
 
 const siteId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -74,6 +74,13 @@ beforeEach(() => {
 });
 
 describe("site media route contracts", () => {
+  it("scopes individual asset URL lookup to the authenticated owner", async () => {
+    getAssetUrlMock.mockResolvedValue({ id: assetId, signedUrl: "https://storage.test/private" });
+    const response = await mediaAssetGET(request("/api/sites/" + siteId + "/assets/" + assetId), context);
+    expect(response.status).toBe(200);
+    expect(getAssetUrlMock).toHaveBeenCalledWith(expect.anything(), siteId, userId, assetId);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
   it("issues private media-list signed URLs with a ten-minute expiry", async () => {
     const createSignedUrl = vi.fn().mockResolvedValue({ data: { signedUrl: "https://storage.test/signed" }, error: null });
     createClientMock.mockResolvedValue({
