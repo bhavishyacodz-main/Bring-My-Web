@@ -44,6 +44,7 @@ describe("Guided Studio customer setup", () => {
     const updated = applyGuidedAnswer(packageId, document, manifest, "name", name);
     expect(updated).not.toBe(document);
     expect(guidedQuestions(packageId, updated, manifest)[0]!.value).toBe(name);
+    expect(updated.site.title).toBe(name);
   });
 
   it.each(cases)("applies a supported visual palette for $id", ({ id, packageId }) => {
