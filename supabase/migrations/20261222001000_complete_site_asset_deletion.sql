@@ -315,6 +315,45 @@ CREATE POLICY site_assets_select_own ON public.site_assets FOR SELECT TO authent
     )
   );
 
+-- Defense in depth: even privileged metadata deletes must preserve every
+-- immutable publication's media references, not only the current draft.
+CREATE OR REPLACE FUNCTION public.guard_site_asset_metadata_delete()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM public.sites AS s,
+         public.jsonb_referenced_asset_ids(s.draft_content) AS ref(asset_id)
+    WHERE s.id = OLD.site_id
+      AND pg_catalog.lower(pg_catalog.btrim(ref.asset_id)) = OLD.id::text
+  ) OR EXISTS (
+    SELECT 1
+    FROM public.site_publications AS publication
+    WHERE publication.site_id = OLD.site_id
+      AND publication.asset_ids @> ARRAY[OLD.id]::uuid[]
+  ) THEN
+    RAISE EXCEPTION 'Cannot delete metadata for an asset retained by a draft or publication'
+      USING ERRCODE = '23514';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM storage.objects AS object
+    WHERE object.bucket_id = OLD.bucket_id
+      AND object.name = OLD.object_path
+  ) THEN
+    RAISE EXCEPTION 'Remove the Storage object before deleting its metadata'
+      USING ERRCODE = '23514';
+  END IF;
+  RETURN OLD;
+END;
+$;
+REVOKE ALL ON FUNCTION public.guard_site_asset_metadata_delete()
+  FROM PUBLIC, anon, authenticated, service_role;
+
 CREATE OR REPLACE FUNCTION public.reject_publication_with_deleting_media()
 RETURNS trigger
 LANGUAGE plpgsql
