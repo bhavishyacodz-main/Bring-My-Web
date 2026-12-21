@@ -38,7 +38,7 @@ beforeEach(() => {
   vi.stubEnv("RAZORPAY_KEY_SECRET", "test-secret");
   fetchRefundMock.mockResolvedValue({ id: "rfnd_123456789", payment_id: "pay_123456789", amount: 19900, status: "processed" });
   createClientMock.mockResolvedValue({
-    auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: ownerId } }, error: null }) },
+    auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: ownerId } }, error: null }), mfa: { getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({ data: { currentLevel: "aal2" }, error: null }) } },
   });
   const query = {
     select: vi.fn().mockReturnThis(),
