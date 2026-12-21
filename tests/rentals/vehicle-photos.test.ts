@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+
+const migration = readFileSync(
+  new URL("../../supabase/migrations/20261222034000_rental_fleet_vehicle_photos.sql", import.meta.url),
+  "utf8",
+);
+const fleet = readFileSync(new URL("../../src/features/rentals/fleet.tsx", import.meta.url), "utf8");
+const storefront = readFileSync(new URL("../../src/features/rentals/storefront.tsx", import.meta.url), "utf8");
+const operations = readFileSync(new URL("../../src/features/rentals/operations.tsx", import.meta.url), "utf8");
+
+describe("RentAnything fleet vehicle photos", () => {
+  it("keeps existing fleet records compatible and constrains photos to the same website", () => {
+    expect(migration).toContain("ADD COLUMN photo_asset_id uuid");
+    expect(migration).toContain("FOREIGN KEY (site, photo_asset_id)");
+    expect(migration).toContain("REFERENCES public.site_assets(site_id, id)");
+    expect(migration).toContain("ON DELETE RESTRICT");
+  });
+
+  it("requires the authenticated website owner and a live site-owned image to assign a vehicle photo", () => {
+    expect(migration).toContain("CREATE OR REPLACE FUNCTION public.set_rental_resource_photo");
+    expect(migration).toContain("v_owner_id IS DISTINCT FROM v_user_id");
+    expect(migration).toContain("a.owner_id = v_user_id");
+    expect(migration).toContain("a.deletion_token IS NULL");
+    expect(migration).toContain("JOIN storage.objects o");
+  });
+
+  it("exposes only active vehicle photos on a currently published and entitled rental site", () => {
+    expect(migration).toContain("CREATE OR REPLACE FUNCTION public.get_rental_resource_photos");
+    expect(migration).toContain("access.valid_until > pg_catalog.clock_timestamp()");
+    expect(migration).toContain("r.kind = 'Car'");
+    expect(migration).toContain("r.active");
+    expect(migration).toContain("public.get_public_site_snapshot(p_site_id)");
+    expect(migration).toContain("r.photo_asset_id = p_asset_id");
+  });
+
+  it("prevents deleting media still used by a fleet vehicle", () => {
+    expect(migration).toContain("CREATE TRIGGER site_assets_retain_rental_vehicle_photos");
+    expect(migration).toContain("r.photo_asset_id = OLD.id");
+    expect(migration).toContain("USING ERRCODE = '23514'");
+  });
+
+  it("reuses the private media library and renders real photos with a neutral fallback", () => {
+    expect(fleet).toContain('label="Vehicle photograph"');
+    expect(fleet).toContain("setRentalResourcePhoto");
+    expect(operations).toContain('rpc("set_rental_resource_photo"');
+    expect(storefront).toContain('"/api/public/sites/"');
+    expect(storefront).toContain("ra-photo-placeholder");
+    expect(storefront).toContain("car.photo_alt || car.label");
+  });
+});
