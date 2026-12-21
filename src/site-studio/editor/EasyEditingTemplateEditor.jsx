@@ -498,6 +498,16 @@ export default function EasyEditingTemplateEditor({
       </ol>
       <p className="flow-smart-start__progress" role="status">{smartStartSteps.filter(step=>step.complete).length} of {smartStartSteps.length} essentials complete. This checklist is guidance, not a publishing requirement.</p>
     </section>}
+    {flowEnabled&&!bioCustomizing&&!flowPreview&&!flowConflict&&smartStartSteps.length>0&&(()=>{
+      const completed=smartStartSteps.filter(step=>step.complete).length;
+      const next=smartStartSteps.find(step=>!step.complete)||smartStartSteps[0];
+      return <section className="flow-smart-start" aria-label="Smart Start">
+        <div className="flow-smart-start-heading"><div><strong>Smart Start</strong><small>{completed} of {smartStartSteps.length} essentials complete</small></div><progress aria-label="Smart Start progress" max={smartStartSteps.length} value={completed}/></div>
+        <div className="flow-smart-start-next"><div><strong>{next.complete?"Review "+next.label:next.action}</strong><small>{next.detail}</small></div><button type="button" className="flow-start-primary" disabled={flowBusy} onClick={()=>openStackEditing(next.target)}>{next.complete?"Review in Studio":"Open in Studio"}</button></div>
+        <details><summary>View all setup steps</summary><ul>{smartStartSteps.map(step=><li key={step.id}><span>{step.complete?"✓ ":""}{step.label}</span><button type="button" className="flow-start-resume" disabled={flowBusy} onClick={()=>openStackEditing(step.target)}>{step.complete?"Review":"Complete"}</button></li>)}</ul></details>
+        <p>Your progress is based on this website draft. These suggestions do not publish your website.</p>
+      </section>;
+    })()}
     {flowEnabled && !bioCustomizing && !flowPreview && <nav className="flow-studio-dock" aria-label="Creative Studio tools">
       <button type="button" className="ss-editor-content-action" aria-pressed={panelOpen&&panelMode==="content"} onClick={openFlowContent} disabled={flowBusy}><PenLine size={22} aria-hidden="true"/><strong>Content</strong><small>Words &amp; photos</small></button>
       <button type="button" className="ss-editor-layout-action" data-creative-tour-target="layout" onClick={openFlowDesign} disabled={flowBusy}><LayoutTemplate size={22} aria-hidden="true"/><strong>Design</strong><small>Layouts &amp; colours</small></button>
