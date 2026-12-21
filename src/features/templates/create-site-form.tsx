@@ -47,7 +47,7 @@ export default function CreateSiteForm({ templateId, templateName, nextPath = "/
         setError(result.error ?? "The website draft could not be created. Please try again.");
         return;
       }
-      router.push("/dashboard/sites/" + encodeURIComponent(result.siteId) + "/edit");
+      router.push("/dashboard/sites/" + encodeURIComponent(result.siteId) + "/edit?returnTo=" + encodeURIComponent(nextPath));
     } catch {
       setError("The website draft could not be created. Check your connection and try again.");
     } finally {
