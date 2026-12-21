@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 describe("Unified Studio edit route", () => {
@@ -12,6 +12,22 @@ describe("Unified Studio edit route", () => {
     expect(route).toContain("<OriginalEditorWorkspace");
     expect(route).not.toContain("template-preview-toolbar");
     expect(route).not.toContain("template-preview-shell");
+
+    const workspace = readFileSync(
+      new URL("../src/features/templates/original-editor-workspace.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(workspace).toContain("EasyEditingTemplateEditor");
+    expect(workspace).not.toContain("UniversalSimpleTemplateEditor");
+
+    for (const legacyPath of [
+      "../src/site-studio/editor/SchemaDrivenTemplateEditor.jsx",
+      "../src/site-studio/editor/UniversalSimpleTemplateEditor.jsx",
+      "../src/site-studio/editor/SimpleEditorInspector.jsx",
+      "../src/site-studio/editor/StackModePanel.jsx",
+    ]) {
+      expect(existsSync(new URL(legacyPath, import.meta.url))).toBe(false);
+    }
 
     const editorStyles = readFileSync(
       new URL("../src/site-studio/editor/easy-editing.css", import.meta.url),
