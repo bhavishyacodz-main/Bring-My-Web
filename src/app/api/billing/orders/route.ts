@@ -65,12 +65,16 @@ export async function POST(request: Request) {
     const keyId=process.env.RAZORPAY_KEY_ID;
     const keySecret=process.env.RAZORPAY_KEY_SECRET;
     if(!isRazorpayTestKeyId(keyId)||!keySecret){
-      await supabase.rpc("fail_billing_order",{p_order_id:order.order_id,p_failure_code:"TEST_CREDENTIALS_NOT_CONFIGURED"});
       return NextResponse.json({error:"Razorpay Test Mode is not configured yet."},{status:503});
     }
 
     let razorpayOrderId=typeof order.razorpay_order_id==="string"?order.razorpay_order_id:null;
     if(!razorpayOrderId){
+      const service=createServiceClient();
+      const {data:claimed,error:claimError}=await service.rpc("claim_billing_order_checkout",{p_order_id:order.order_id});
+      if(claimError||claimed!==true){
+        return NextResponse.json({error:"Another checkout request is preparing this payment. Please retry shortly."},{status:409});
+      }
       try{
         const providerOrder=await createRazorpayOrder({
           credentials:{keyId,keySecret},
@@ -80,13 +84,12 @@ export async function POST(request: Request) {
           siteId:order.site_id,
         });
         razorpayOrderId=providerOrder.id;
-        const service=createServiceClient();
         const {error:attachError}=await service.rpc("attach_razorpay_order",{
           p_order_id:order.order_id,p_razorpay_order_id:razorpayOrderId,
         });
         if(attachError) throw new Error("The payment order could not be attached.");
       }catch{
-        await supabase.rpc("fail_billing_order",{p_order_id:order.order_id,p_failure_code:"RAZORPAY_ORDER_CREATE_FAILED"});
+        await service.rpc("fail_billing_order",{p_order_id:order.order_id,p_failure_code:"RAZORPAY_ORDER_CREATE_FAILED"});
         return NextResponse.json({error:"Secure checkout could not be started. No payment was taken."},{status:502});
       }
     }
