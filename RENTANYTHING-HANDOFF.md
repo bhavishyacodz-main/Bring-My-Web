@@ -10,6 +10,7 @@ Migration: supabase/migrations/20261221230000_rental_operations.sql. It creates 
 
 Local verification in this implementation session:
 - 270 application tests across 34 files; TypeScript passed; ESLint had zero errors and four existing warnings.
+- Production build (Next.js webpack) completed with exit code 0, including TypeScript, all static pages and the new Fleet Studio route. Local safety suite passed all 6 tests. The existing PostgreSQL harnesses passed 216 schema, 17 media and 34 publication assertions (the publication TRUNCATE fixture uses CASCADE to reach the immutability trigger).
 - Disposable PGlite loaded all branch migrations, exercised publication, tenant authorization, availability, request replay, pricing, receipts, disputes, expiration and return settlement. Self-drive refund INR 3,800 and chauffeur total INR 2,780 matched examples.
 - Two independent PostgreSQL 17 sessions competed on the actual car and driver reservation function; only one succeeded and the other left no partial reservation.
 - Chromium mobile renter to desktop operator test passed against actual Next.js routes with a loopback Supabase HTTP test double and disposable PostgreSQL; booking survived reload and completed offer, acceptance and manual verification.
