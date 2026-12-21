@@ -39,7 +39,6 @@ function SearchPanel({
   pickup,
   layout,
   onRequest,
-  sectionId,
   preview = false,
 }: Props & {
   search: Search;
