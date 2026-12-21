@@ -82,3 +82,38 @@ it("opens the rental-specific Guided Studio before ordinary editing", () => {
   expect(html).toContain("Vehicle pickup location");
   expect(html).toContain("Website colour palettes");
 });
+
+it("keeps RentAnything inside the Unified Studio after guided setup", () => {
+  const template = getTemplatePackage("rent-anything-auto")!;
+  const manifest = {
+    ...template.schema,
+    packageId: template.manifest.id,
+    name: template.manifest.name,
+  };
+  const document = structuredClone(template.defaultDocument);
+  document.sections.find((section) => section.type === "identity")!.props.businessName = "North Star Rentals";
+  const html = renderToStaticMarkup(
+    <EasyEditingTemplateEditor
+      manifest={manifest}
+      templateName={template.manifest.name}
+      initialDocument={document}
+      Renderer={() => <div>Rental website preview</div>}
+      onUploadImage={async () => ({ assetId: "ast_rental_test", publicUrl: "/test-image" })}
+      onSave={async () => ({ revision: 1 })}
+      onPublish={async () => undefined}
+      onExit={() => undefined}
+      onDirtyChange={() => undefined}
+      recoveredDocument={undefined}
+      recoveryScope="rental-unified-workspace-regression"
+      recoveryRevision={1}
+      recoveryStatus="none"
+    />,
+  );
+  expect(html).toContain('data-flow-edition="true"');
+  expect(html).toContain('aria-label="Creative Studio tools"');
+  expect(html).toContain("Smart Start");
+  expect(html).toContain("Rental business name");
+  expect(html).toContain("Vehicle pickup point");
+  expect(html).toContain("Save changes");
+  expect(html).toContain("Publish website");
+});
