@@ -5,7 +5,7 @@ import {bioTabStorage,writeBioRecovery,clearBioRecovery} from "../packages/bio-s
 import BioPhotoEditor from "../packages/bio-studio/BioPhotoEditor.jsx";
 import {useBioPanelNavigation} from "../packages/bio-studio/useBioPanelNavigation.js";
 import {bioFrameRatio} from "../packages/bio-studio/crop-geometry.js";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { validateSiteDocument } from "../schema/validate-site-document.js";
 import { useSimpleEditorDocument } from "./useSimpleEditorDocument.js";
 import { createUniversalSimpleEditingManifest } from "./simple-editor-manifest-adapter.js";
@@ -342,7 +342,7 @@ export default function EasyEditingTemplateEditor({
     catch(reason){setError((reason.message||"Could not upload photo.")+" Your previous photo is unchanged. Choose the photo again to retry.");}
     finally{operationRef.current=false;setUploading("");}
   };
-  const save = async () => {
+  const save = useCallback(async () => {
     if (saving || uploading || operationRef.current || (flowEnabled&&(!flowOnline||conflictRef.current))) return false;
     if (issues.length) { setError("Review the invalid fields before saving your changes."); return false; }
     operationRef.current = true;
@@ -358,7 +358,7 @@ export default function EasyEditingTemplateEditor({
     try { const saved = await onSave(document); if(flowEnabled&&Number.isSafeInteger(saved?.revision))revisionRef.current=saved.revision; markSaved(document); setFlowSaveFailed(false); await onPublish(saved); }
     catch (reason) { if(flowEnabled&&isDraftRevisionConflict(reason)){conflictRef.current="current";setFlowConflict("current");setFlowSaveFailed(true);} setError(reason.message || "Could not publish this website."); }
     finally { operationRef.current = false; setSaving(false); }
-  };
+  }, [saving, uploading, flowEnabled, flowOnline, issues.length, isBio, document, onSave, markSaved]);
 
   const latestSave=useRef(save);
   useEffect(()=>{latestSave.current=save;},[save]);
