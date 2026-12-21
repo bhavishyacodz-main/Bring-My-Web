@@ -44,6 +44,8 @@ describe("customer navigation context", () => {
     expect(billing).toContain("setVerifiedSiteId(pending.siteId)");
     expect(billing).toContain("setVerifiedSiteId(pendingCheckout.siteId)");
     expect(billing).toContain("Continue publishing this website");
+    expect(billing).toContain("url.searchParams.set(\"duration\", String(days))");
+    expect(billing).toContain("url.searchParams.set(\"site\", site.id)");
     expect(billing).toContain("Back to website editor");
   });
 
