@@ -1,3 +1,4 @@
+/* eslint @next/next/no-img-element: "off" -- dynamic user-upload and preview URLs require native img rendering. */
 import React,{useEffect,useLayoutEffect,useRef,useState} from "react";
 import {LayoutTemplate,Palette,ShoppingBag,MessageSquare,Settings,Plus,ArrowLeft,Image as ImageIcon} from "lucide-react";
 import {BIO_STYLES,BIO_PALETTES,BIO_HEADERS,BIO_PRODUCTS,BIO_FONTS,BIO_BUTTONS,BIO_CONTACTS,BIO_FOOTERS,BIO_SECTION_LAYOUTS,resolveBioDesign,applyBioDesign,applyBioStyle,applyBioSectionLayout} from "./design-presets.js";
