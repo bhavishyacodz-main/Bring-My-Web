@@ -44,6 +44,8 @@ describe("platform theme coverage", () => {
     expect(css).toContain("color-scheme: dark");
     expect(css).toContain("--muted: var(--ui-muted)");
     expect(css).toContain("--background: var(--ui-background)");
+    expect(css).toContain("--success: var(--ui-success)");
+    expect(css).toContain("--error: var(--ui-danger)");
   });
 
   it("keeps primary and secondary text tokens above WCAG AA contrast on both surfaces", () => {
