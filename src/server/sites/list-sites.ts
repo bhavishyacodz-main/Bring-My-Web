@@ -49,8 +49,26 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
   const deletionBySite = new Map((requests ?? []).map((request) => [request.site_id, {
     requestedAt: request.requested_at, graceUntil: request.grace_until,
   }]));
-  return records.map((record) => ({
-    ...toSiteSummary(hasPublishedVersionColumn ? record : { ...record, published_version: null }),
-    deletion: deletionBySite.get(record.id),
-  }));
+  let entitlementBySite: Map<string, boolean> | null = null;
+  if (hasPublishedVersionColumn) {
+    const { data: entitlements, error: entitlementError } = await supabase
+      .from("site_publish_entitlements")
+      .select("site_id, starts_at, expires_at")
+      .in("site_id", records.map((site) => site.id));
+    if (!entitlementError && Array.isArray(entitlements)) {
+      const now = Date.now();
+      entitlementBySite = new Map(records.map((record) => [record.id, entitlements.some((item) =>
+        item.site_id === record.id && Date.parse(item.starts_at) <= now && Date.parse(item.expires_at) > now,
+      )]));
+    } else if (entitlementError?.code !== "42P01" && entitlementError?.code !== "PGRST205") {
+      throw new Error("Your publishing status could not be loaded. Please try again.");
+    }
+  }
+  return records.map((record) => {
+    const summary = toSiteSummary(hasPublishedVersionColumn ? record : { ...record, published_version: null });
+    if (summary.status === "published" && entitlementBySite && !entitlementBySite.get(record.id)) {
+      summary.status = "expired";
+    }
+    return { ...summary, deletion: deletionBySite.get(record.id) };
+  });
 }
