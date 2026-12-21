@@ -4,6 +4,7 @@ import OriginalEditorWorkspace from "@/features/templates/original-editor-worksp
 import "@/site-studio/editor/unified-editor-route.css";
 import "@/site-studio/editor/easy-editing.css";
 import "@/site-studio/editor/flow-experience.css";
+import "@/site-studio/editor/stack-mode-theme.css";
 import "@/site-studio/editor/guided-editing-renovation.css";
 import "@/site-studio/packages/bio-studio/biostudio-brand-proposal.css";
 import "@/site-studio/editor/onboarding-renovation.css";
