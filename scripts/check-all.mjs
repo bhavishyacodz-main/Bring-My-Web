@@ -35,6 +35,7 @@ const core = [
   ["Consolidated runner syntax", process.execPath, ["--check", "scripts/check-all.mjs"]],
   ["Pre-paint theme bootstrap syntax", process.execPath, ["--check", "public/theme-bootstrap.js"]],
   ["Enquiry contract script syntax", process.execPath, ["--check", "scripts/test-site-enquiries-postgres.mjs"]],
+  ["Site creation idempotency script syntax", process.execPath, ["--check", "scripts/test-site-creation-idempotency-postgres.mjs"]],
   ["Template schema PostgreSQL contract", process.execPath, ["scripts/test-template-schema-postgres.mjs"]],
   ["Customer URL PostgreSQL contract", process.execPath, ["scripts/test-customer-url-postgres.mjs"]],
   ["Site asset PostgreSQL contract", process.execPath, ["scripts/test-site-assets-postgres.mjs"]],
@@ -63,7 +64,7 @@ if (process.env.BMW_RUN_BROWSER === "1") {
     } else {
       const port = String(parsed.port || 80);
       await run("Rental preview browser acceptance", process.execPath, ["tests/rentals/preview.browser.mjs", port]);
-      await run("Rental operations browser acceptance", process.execPath, ["tests/rentals/operations.browser.mjs", port]);
+      await run("Rental operations browser acceptance", process.execPath, ["tests/rentals/operations.browser.mjs"]);
     }
   }
 } else {
