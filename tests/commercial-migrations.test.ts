@@ -85,3 +85,15 @@ describe("first-launch refund audit contracts", () => {
     expect(refundAudit).toContain("SET status='refunded'");
   });
 });
+
+const atomicTrial = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222015000_atomic_complimentary_trial_audit.sql"), "utf8");
+
+describe("atomic complimentary trial audit migration", () => {
+  it("writes the owner audit in the same transaction as the one-per-account grant", () => {
+    expect(atomicTrial).toContain("owner_grant_customer_complimentary_trial");
+    expect(atomicTrial).toContain("public.grant_customer_complimentary_trial(p_owner_id,p_site_id)");
+    expect(atomicTrial).toContain("INSERT INTO public.owner_audit_logs");
+    expect(atomicTrial).toContain("'customer_trial.granted'");
+    expect(atomicTrial).toContain("TO service_role");
+  });
+});
