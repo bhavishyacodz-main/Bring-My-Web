@@ -379,6 +379,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     <span className={"billing-site-state " + (site.status === "published" ? "is-published" : "is-draft")}>{site.status === "published" ? "Published" : "Draft"}</span>
                   </button>)}
                 </div>
+                <p className="billing-smallprint">“Published” means a saved publication exists; current public access is checked separately before publishing or renewal.</p>
                 <div className="billing-duration-heading"><div><p className="sites-eyebrow">PUBLISHING DURATION</p><h3>Choose how long to publish</h3></div><span>One-time payment · No auto-renewal</span></div>
                 <div className="billing-duration-grid" role="group" aria-label="Publishing duration">
                   {[7, 30, 90, 180, 365].map((days) => {
