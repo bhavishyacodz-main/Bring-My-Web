@@ -196,7 +196,7 @@ function Enquiry({section,preview,onSubmitEnquiry,customerTest,onCustomerTest}) 
   try{payload=skillFormPayload({name:data.get("name"),email:data.get("email"),phone:data.get("phone"),message:data.get("message")},p);}
   catch(reason){setError(reason.message||"Please check your enquiry details.");return;}
   submitLock.current=true;setBusy(true);setError("");setSuccess("");
-  try{await onSubmitEnquiry({...payload,website:String(data.get("website")||"")});form.reset();setSuccess(p.successMessage||"Thank you. Your enquiry has been received.");}
+  try{await onSubmitEnquiry({...payload,consent:data.get("consent")==="on",website:String(data.get("website")||"")});form.reset();setSuccess(p.successMessage||"Thank you. Your enquiry has been received.");}
   catch{setError("We couldn't send your enquiry just now. Please try again.");}
   finally{submitLock.current=false;setBusy(false);}
  };
@@ -214,6 +214,7 @@ function Enquiry({section,preview,onSubmitEnquiry,customerTest,onCustomerTest}) 
     {email.visible ? <label><span {...bind("props.emailLabel")}>{p.emailLabel}</span><input name="email" type="email" autoComplete={localTest?"off":"email"} placeholder={p.emailPlaceholder} required={email.required} maxLength={254} disabled={unavailable||busy} {...bind("props.emailPlaceholder")}/></label> : null}
     {phone.visible ? <label><span {...bind("props.phoneLabel")}>{p.phoneLabel}</span><input name="phone" type="tel" autoComplete={localTest?"off":"tel"} placeholder={p.phonePlaceholder} required={phone.required} maxLength={30} disabled={unavailable||busy} {...bind("props.phonePlaceholder")}/></label> : null}
     <label className="dimw-form-message"><span {...bind("props.messageLabel")}>{p.messageLabel}</span><textarea name="message" rows={4} placeholder={p.messagePlaceholder} required={message.required} maxLength={4000} disabled={unavailable||busy} {...bind("props.messagePlaceholder")}/></label>
+    <label className="dimw-form-consent"><input name="consent" type="checkbox" required disabled={unavailable||busy}/><span>By submitting, you agree that this website owner may use these details to respond to your enquiry. Do not include sensitive personal information.</span></label>
     <button className="dimw-button" type={localTest?"button":"submit"} onClick={localTest?testSubmission:undefined} disabled={unavailable||busy} {...bind("props.submitButtonLabel")}>{localTest?"Test submission":busy?"Sending…":p.submitButtonLabel}</button>
     {preview ? <p className="dimw-form-note">{localTest?"Use fictional details. This test never submits an enquiry.":"Enquiries are sent securely from the published website."}</p> : null}
     {unavailable&&!preview ? <p className="dimw-form-note">Enquiry delivery is not configured for this page yet.</p> : null}
