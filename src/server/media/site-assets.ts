@@ -52,6 +52,7 @@ export async function createSiteAsset(input: {
     mime_type: mimeType, byte_size: input.bytes.byteLength, alt_text: input.altText.trim(),
   };
   const { error: insertError } = await input.supabase.from("site_assets").insert(metadata);
+  if (insertError?.code === "55000") throw new Error("site-deletion-pending");
   if (insertError) throw new Error("metadata-create-failed");
 
   const { error: uploadError } = await input.supabase.storage.from(SITE_MEDIA_BUCKET)

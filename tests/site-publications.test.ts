@@ -99,6 +99,20 @@ describe("immutable site publication application contract", () => {
     })).resolves.toMatchObject({ ok: false, reason: "conflict" });
   });
 
+  it("maps the database deletion-pending barrier to a publication conflict", async () => {
+    makeClient({ rpcError: { code: "55000" } });
+    await expect(publishSiteSnapshot({
+      userId, siteId, expectedDraftRevision: 7, expectedPublicationVersion: 1,
+    })).resolves.toMatchObject({ ok: false, reason: "conflict", message: expect.stringContaining("pending deletion request") });
+  });
+
+  it("maps the database deletion-pending barrier to a rollback conflict", async () => {
+    makeClient({ rpcError: { code: "55000" } });
+    await expect(rollbackSitePublication({
+      userId, siteId, targetPublicationVersion: 1, expectedPublicationVersion: 2,
+    })).resolves.toMatchObject({ ok: false, reason: "conflict", message: expect.stringContaining("pending deletion request") });
+  });
+
   it("lists metadata only, never snapshot contents, and scopes the site to its owner", async () => {
     const { siteQuery, historyQuery } = makeClient();
     await expect(listSitePublications(userId, siteId, 20)).resolves.toEqual([]);

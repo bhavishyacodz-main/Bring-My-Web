@@ -7,6 +7,7 @@ import { dirname, resolve } from "node:path";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const mediaMigration = readFileSync(resolve(root, "supabase/migrations/20261220200000_site_scoped_private_media.sql"), "utf8");
 const publicationMigration = readFileSync(resolve(root, "supabase/migrations/20261221210000_immutable_site_publications.sql"), "utf8");
+const deletionMigration = readFileSync(resolve(root, "supabase/migrations/20261221220000_site_deletion_requests.sql"), "utf8");
 let PGlite;
 try {
   ({ PGlite } = await import("@electric-sql/pglite"));
@@ -73,6 +74,7 @@ try {
 
   await db.exec(mediaMigration);
   await db.exec(publicationMigration);
+  await db.exec(deletionMigration);
 
   await db.query("INSERT INTO auth.users (id) VALUES ($1::uuid),($2::uuid),($3::uuid)", [ownerA, ownerB, ownerC]);
   await db.query("INSERT INTO public.profiles (id,display_name) VALUES ($1::uuid,$2)", [ownerC,"Disposable account"]);
@@ -172,6 +174,105 @@ try {
     [siteA,JSON.stringify({site:{},heroAssetId:assetB})]);
   await rejected("publish rejects metadata whose Storage object is missing", () =>
     asUser(ownerA,"SELECT * FROM public.publish_site_snapshot($1::uuid,8,3)",[siteA]),"22023");
+
+
+  const unusedAsset = "11111111-1111-4111-8111-111111111111";
+  await db.query(
+    "INSERT INTO public.site_assets (id,site_id,owner_id,bucket_id,object_path,mime_type,byte_size) VALUES ($1::uuid,$2::uuid,$3::uuid,'site-media',$4,'image/webp',64)",
+    [unusedAsset,siteA,ownerA,pathFor(siteA,unusedAsset)]
+  );
+  await db.query("INSERT INTO storage.objects (bucket_id,name,owner_id) VALUES ('site-media',$1,$2)",
+    [pathFor(siteA,unusedAsset),ownerA]);
+
+  // Deletion requests are owner-scoped, idempotent, reversible during grace,
+  // and immediately gate public snapshot, asset, and site writes.
+  await rejected("foreign owner cannot request site deletion", () =>
+    asUser(ownerB,"SELECT * FROM public.request_site_deletion($1::uuid)",[siteA]),"P0002");
+  const requested = await asUser(ownerA,
+    "SELECT * FROM public.request_site_deletion($1::uuid)",[siteA]);
+  assert(requested.rows.length === 1 && requested.rows[0].status === "pending",
+    "owner request should enter pending state");
+  assert(requested.rows[0].already_pending === false,
+    "first request must be reported as newly created");
+  const firstGraceUntil = requested.rows[0].grace_until;
+  const duplicate = await asUser(ownerA,
+    "SELECT * FROM public.request_site_deletion($1::uuid)",[siteA]);
+  assert(duplicate.rows[0].already_pending === true,
+    "duplicate request must be idempotent");
+  assert(duplicate.rows[0].grace_until === firstGraceUntil,
+    "duplicate request must not reset the recovery deadline");
+
+  const hiddenSnapshot = await asRole("anon", null,
+    "SELECT * FROM public.get_public_site_snapshot($1::uuid)",[siteA]);
+  assert(hiddenSnapshot.rows.length === 0,
+    "pending deletion must immediately hide the public snapshot");
+  const foreignRequestRows = await asUser(ownerB,
+    "SELECT site_id FROM public.site_deletion_requests WHERE site_id=$1::uuid",[siteA]);
+  assert(foreignRequestRows.rows.length === 0,
+    "another owner cannot inspect a site's deletion request");
+  const hiddenStorageObject = await asRole("anon", null,
+    "SELECT name FROM storage.objects WHERE bucket_id='site-media' AND name=$1",
+    [pathFor(siteA,assetA)]);
+  assert(hiddenStorageObject.rows.length === 0,
+    "anonymous Storage policy must stop serving pending-site media");
+  const hiddenAssetMetadata = await asRole("anon", null,
+    "SELECT * FROM public.get_public_site_asset($1::uuid,$2::uuid)",[siteA,assetA]);
+  assert(hiddenAssetMetadata.rows.length === 0,
+    "public asset metadata resolver must fail closed while deletion is pending");
+  const hiddenAsset = await asRole("anon", null,
+    "SELECT public.is_public_site_asset($1::uuid,$2::uuid) AS allowed",[siteA,assetA]);
+  assert(hiddenAsset.rows[0].allowed === false,
+    "pending deletion must immediately deny public asset lookup");
+  const hiddenPrivateObject = await asUser(ownerA,
+    "SELECT name FROM storage.objects WHERE bucket_id='site-media' AND name=$1",
+    [pathFor(siteA,assetA)]);
+  assert(hiddenPrivateObject.rows.length === 0,
+    "pending deletion must stop new authenticated signed-URL source reads");
+  const blockedMediaDelete = await asUser(ownerA,
+    "DELETE FROM storage.objects WHERE bucket_id='site-media' AND name=$1 RETURNING name",
+    [pathFor(siteA,unusedAsset)]);
+  assert(blockedMediaDelete.rows.length === 0,
+    "pending deletion must block authenticated media deletion as well as upload/read");
+  await rejected("pending deletion blocks new asset metadata", () =>
+    asUser(ownerA,
+      "INSERT INTO public.site_assets (id,site_id,owner_id,bucket_id,object_path,mime_type,byte_size) VALUES ($1::uuid,$2::uuid,$3::uuid,'site-media',$4,'image/webp',64)",
+      ["ffffffff-ffff-4fff-8fff-ffffffffffff",siteA,ownerA,pathFor(siteA,"ffffffff-ffff-4fff-8fff-ffffffffffff")]),"55000");
+  await rejected("pending deletion blocks draft writes", () =>
+    asUser(ownerA,"SELECT * FROM public.save_site_draft($1::uuid,8,$2::jsonb,1)",
+      [siteA,JSON.stringify({site:{title:"blocked"}})]),"55000");
+  await rejected("pending deletion blocks publication writes", () =>
+    asUser(ownerA,"SELECT * FROM public.publish_site_snapshot($1::uuid,8,3)",[siteA]),"55000");
+  await rejected("pending deletion blocks rollback writes", () =>
+    asUser(ownerA,"SELECT * FROM public.rollback_site_publication($1::uuid,1,3)",[siteA]),"55000");
+
+  await rejected("foreign owner cannot cancel another site's deletion", () =>
+    asUser(ownerB,"SELECT public.cancel_site_deletion($1::uuid)",[siteA]),"P0002");
+  const cancelled = await asUser(ownerA,
+    "SELECT public.cancel_site_deletion($1::uuid) AS cancelled",[siteA]);
+  assert(cancelled.rows[0].cancelled === true,
+    "owner can cancel during the recovery window");
+  const restoredSnapshot = await asRole("anon", null,
+    "SELECT * FROM public.get_public_site_snapshot($1::uuid)",[siteA]);
+  assert(restoredSnapshot.rows.length === 1,
+    "cancellation restores public snapshot serving");
+  const restoredAsset = await asRole("anon", null,
+    "SELECT public.is_public_site_asset($1::uuid,$2::uuid) AS allowed",[siteA,assetA]);
+  assert(restoredAsset.rows[0].allowed === true,
+    "cancellation restores public asset serving");
+  const noPendingRequest = await asUser(ownerA,
+    "SELECT public.cancel_site_deletion($1::uuid) AS cancelled",[siteA]);
+  assert(noPendingRequest.rows[0].cancelled === false,
+    "cancelling an already cancelled request is a safe no-op");
+
+  const requestedAgain = await asUser(ownerA,
+    "SELECT * FROM public.request_site_deletion($1::uuid)",[siteA]);
+  assert(requestedAgain.rows[0].already_pending === false,
+    "a new request after cancellation starts a fresh recovery window");
+  await db.query(
+    "UPDATE public.site_deletion_requests SET requested_at=pg_catalog.now()-interval '31 days', grace_until=pg_catalog.now()-interval '1 day' WHERE site_id=$1::uuid",
+    [siteA]);
+  await rejected("expired recovery window cannot be cancelled", () =>
+    asUser(ownerA,"SELECT public.cancel_site_deletion($1::uuid)",[siteA]),"55000");
 
   process.stdout.write("Media lifecycle PostgreSQL/PGlite contracts: " + checks + " assertions. Disposable database only; not hosted Supabase verification.\n");
 } finally {

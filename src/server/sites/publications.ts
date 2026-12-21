@@ -101,6 +101,9 @@ export async function publishSiteSnapshot(input: {
     p_expected_publication_version: input.expectedPublicationVersion,
   });
   if (error) {
+    if (error.code === "55000") {
+      return { ok: false, reason: "conflict", message: "This website has a pending deletion request. Cancel it before publishing." };
+    }
     if (error.code === "40001") {
       return { ok: false, reason: "conflict", message: "The draft or publication changed. Reload the latest version." };
     }
@@ -157,6 +160,7 @@ export async function rollbackSitePublication(input: {
     p_expected_publication_version: input.expectedPublicationVersion,
   });
   if (error) {
+    if (error.code === "55000") return { ok: false, reason: "conflict", message: "This website has a pending deletion request. Cancel it before rolling back." };
     if (error.code === "40001") return { ok: false, reason: "conflict", message: "The current publication changed. Reload history before rolling back." };
     if (error.code === "P0002") return { ok: false, reason: "not-found", message: "The website or target publication is unavailable." };
     if (error.code === "22023") return { ok: false, reason: "invalid", message: "The selected publication cannot be restored." };

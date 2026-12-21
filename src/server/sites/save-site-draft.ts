@@ -86,6 +86,12 @@ export async function saveSiteDraft(input: {
     p_content_schema_version: template.manifest.documentSchemaVersion,
   });
 
+  if (saveError?.code === "55000") {
+    return {
+      ok: false, reason: "conflict",
+      message: "This website has a pending deletion request. Cancel it before editing.",
+    };
+  }
   if (saveError) throw new Error("The draft could not be saved. Please try again.");
   const saved = Array.isArray(data) ? data[0] : null;
   if (!saved) {

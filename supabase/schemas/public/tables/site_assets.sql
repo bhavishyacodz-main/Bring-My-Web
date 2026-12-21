@@ -42,6 +42,9 @@ CREATE POLICY site_assets_select_own ON public.site_assets FOR SELECT TO authent
 CREATE POLICY site_assets_insert_own ON public.site_assets FOR INSERT TO authenticated
   WITH CHECK (owner_id = (SELECT auth.uid()) AND EXISTS (
     SELECT 1 FROM public.sites s WHERE s.id = site_assets.site_id AND s.user_id = (SELECT auth.uid())
+  ) AND NOT EXISTS (
+    SELECT 1 FROM public.site_deletion_requests d
+    WHERE d.site_id = site_assets.site_id AND d.owner_id = (SELECT auth.uid()) AND d.status = 'pending'
   ));
 
 CREATE POLICY site_media_select_own ON storage.objects FOR SELECT TO authenticated USING (
@@ -50,6 +53,10 @@ CREATE POLICY site_media_select_own ON storage.objects FOR SELECT TO authenticat
     JOIN public.sites s ON s.id = a.site_id AND s.user_id = (SELECT auth.uid())
     WHERE a.owner_id = (SELECT auth.uid()) AND a.bucket_id = storage.objects.bucket_id
       AND a.object_path = storage.objects.name
+      AND NOT EXISTS (
+        SELECT 1 FROM public.site_deletion_requests d
+        WHERE d.site_id = s.id AND d.owner_id = (SELECT auth.uid()) AND d.status = 'pending'
+      )
   )
 );
 CREATE POLICY site_media_insert_own ON storage.objects FOR INSERT TO authenticated WITH CHECK (
@@ -58,8 +65,18 @@ CREATE POLICY site_media_insert_own ON storage.objects FOR INSERT TO authenticat
     JOIN public.sites s ON s.id = a.site_id AND s.user_id = (SELECT auth.uid())
     WHERE a.owner_id = (SELECT auth.uid()) AND a.bucket_id = storage.objects.bucket_id
       AND a.object_path = storage.objects.name
+      AND NOT EXISTS (
+        SELECT 1 FROM public.site_deletion_requests d
+        WHERE d.site_id = s.id AND d.owner_id = (SELECT auth.uid()) AND d.status = 'pending'
+      )
   )
 );
 CREATE POLICY site_media_delete_own ON storage.objects FOR DELETE TO authenticated USING (
   bucket_id = 'site-media' AND public.can_delete_site_media_object(bucket_id, name)
+  AND NOT EXISTS (
+    SELECT 1 FROM public.site_assets a
+    JOIN public.site_deletion_requests d ON d.site_id = a.site_id
+    WHERE a.bucket_id = storage.objects.bucket_id AND a.object_path = storage.objects.name
+      AND d.owner_id = (SELECT auth.uid()) AND d.status = 'pending'
+  )
 );

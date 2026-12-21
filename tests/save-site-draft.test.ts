@@ -113,6 +113,19 @@ describe("saveSiteDraft version and revision contract", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  it("maps the database deletion-pending write barrier to a retryable conflict", async () => {
+    const { rpc } = configureClient(siteRecord());
+    rpc.mockResolvedValueOnce({ data: null, error: { code: "55000" } });
+    const result = await saveSiteDraft({
+      userId: "synthetic-user",
+      siteId,
+      expectedRevision: 3,
+      document: cloneTemplateDefaultDocument(template),
+    });
+    expect(result).toMatchObject({ ok: false, reason: "conflict" });
+    expect(result).toHaveProperty("message", expect.stringContaining("pending deletion request"));
+  });
+
   it("rejects a persistence response that skips revisions or identifies another site", async () => {
     configureClient(siteRecord(), [{
       id: "20000000-0000-4000-8000-000000000002",

@@ -1,6 +1,6 @@
 # ADR 0004: Customer site and account deletion lifecycle
 
-- **Status:** Proposed; implementation is intentionally deferred
+- **Status:** Site deletion-request gate implemented; destructive purge and account deletion remain deferred
 - **Date:** 2026-12-21
 - **Decision owners:** BringMyWeb project
 
@@ -8,7 +8,7 @@
 
 BringMyWeb stores editable site drafts, private Storage objects, asset metadata, immutable publication snapshots, publication lineage, and a minimal profile linked to Supabase Auth. A customer deletion request must not leave a public website or orphaned Storage bytes, and it must not silently rewrite immutable history.
 
-There is currently no customer-facing site deletion or account deletion UI, Server Action, Route Handler, Auth Admin workflow, deletion-request table, or scheduled purge worker. This is deliberate: `20261220150000_restrict_direct_site_deletes.sql` revokes direct site deletion until an explicit owner-checked workflow and confirmation UX exist.
+At the baseline audit there was no deletion workflow. The site-only reversible request API and fail-closed gate are now implemented as described below; there is still no customer-facing deletion UI, account-deletion workflow, Auth Admin workflow, or scheduled purge worker. Direct destructive site deletion remains revoked.
 
 ## Existing database behavior and constraints
 
@@ -48,17 +48,37 @@ These constraints are safety barriers, not a complete deletion workflow. They in
 - The 30-day window is a product proposal, not a statement of legal requirements. Configure it and review it against applicable privacy, tax, payment, fraud, and consumer-protection obligations before launch.
 - Legal holds or legally required financial records must be isolated from website content and media. They must have a documented purpose, minimum fields, access restrictions, and expiry. Do not keep an entire website snapshot merely because one transaction record must be retained.
 - Backups may expire on their documented backup-retention schedule; customer-facing copy must distinguish live-system deletion from backup expiry.
-- Do not promise immediate invalidation of already-issued signed URLs. Unpublishing must prevent new URLs immediately; the residual exposure window is bounded by the five-minute URL lifetime unless a verified revocation mechanism is introduced.
+- Do not promise immediate invalidation of already-issued signed URLs. Unpublishing prevents new public and private signed URL issuance immediately; previously issued public image URLs may remain usable for up to five minutes and authenticated preview URLs for up to ten minutes, unless a verified revocation mechanism is introduced.
+
+## Implemented reversible request phase
+
+Migration `20261221220000_site_deletion_requests.sql` adds a site-scoped request record with only `pending` and `cancelled` states and a 30-day recovery deadline. The 30-day interval is currently fixed in the RPC and must become an approved configuration before launch if product policy needs to vary it. The owner-checked `request_site_deletion` RPC is idempotent: repeating a pending request returns its original deadline rather than extending it. `cancel_site_deletion` is owner-checked and rejects cancellation at or after the deadline.
+
+A pending request immediately fails closed across the immutable public snapshot resolver, public asset resolver, and anonymous Storage media policy. It also blocks new authenticated Storage reads, so no new private preview signed URLs are issued. A database trigger rejects all updates to the site row while pending, covering the existing draft-save, publish, and rollback RPCs. Asset metadata insertion also locks the site row and checks pending state; Storage select/insert/delete policies reject new access or mutation while pending. The owner may cancel within the recovery window, which restores the existing publication without rewriting immutable history.
+
+The API is limited to `POST /api/sites/[siteId]/deletion` (request) and `DELETE` on the same resource (cancel). It uses same-origin checks, server-verified authentication, a verified JWT `auth_time` no older than 15 minutes, owner-scoped RPCs, and private no-store responses. No account-deletion endpoint or customer-facing destructive UI is added.
+
+This phase does **not** delete snapshots, metadata, Storage objects, sites, profiles, or Auth users. After the recovery deadline the request remains pending and public serving remains disabled; cancellation is no longer permitted. A separately reviewed purge worker is still required before the product may promise completion of deletion.
+
+## Implemented reversible request phase
+
+Migration `20261221220000_site_deletion_requests.sql` adds a site-scoped request record with only `pending` and `cancelled` states and a 30-day recovery deadline. The owner-checked `request_site_deletion` RPC is idempotent: repeating a pending request returns its original deadline rather than extending it. `cancel_site_deletion` is owner-checked and rejects cancellation at or after the deadline.
+
+A pending request immediately fails closed across the immutable public snapshot resolver, public asset resolver, and anonymous Storage media policy. A database trigger rejects all updates to the site row while pending, covering the existing draft-save, publish, and rollback RPCs. Asset metadata insertion also locks the site row and checks pending state; Storage select/insert/delete policies reject new access or mutation while pending. The owner may cancel within the recovery window, which restores the existing publication without rewriting immutable history.
+
+The API is limited to `POST /api/sites/[siteId]/deletion` (request) and `DELETE` on the same resource (cancel). It uses same-origin checks, server-verified authentication, owner-scoped RPCs, and private no-store responses. No account-deletion endpoint or customer-facing destructive UI is added.
+
+This phase does **not** delete snapshots, metadata, Storage objects, sites, profiles, or Auth users. After the recovery deadline the request remains pending and public serving remains disabled; cancellation is no longer permitted. A separately reviewed purge worker is still required before the product may promise completion of deletion.
 
 ## Required implementation architecture
 
-1. Add a private deletion-request model with explicit states (requested, pending, purging, completed, cancelled, failed/retryable), owner identity, request timestamps, recovery deadline, and safe failure metadata. Never store passwords, access tokens, or unnecessary identity data in it.
-2. Add a site/account lifecycle gate consumed by every write API/RPC and every public snapshot/asset resolver. A UI-only disabled state is insufficient.
+1. Extend the implemented site-only `pending`/`cancelled` request model only when designing the separate privileged purge lifecycle; future states must include purging, completed, and failed/retryable, with safe failure metadata. Never store passwords, access tokens, or unnecessary identity data in it.
+2. The site-level write and public-serving gate is implemented. Extend it to account-level creation and all owned sites only as part of a separately reviewed account-deletion workflow. A UI-only disabled state is insufficient.
 3. Keep deletion orchestration out of browser code. A server-side worker using narrowly scoped administrative credentials must own Storage cleanup and Auth Admin operations. Never expose a service-role or secret key to the client.
 4. Preserve normal publication immutability. Introduce a private, transaction-scoped purge authorization that permits deletion only for the exact site/account being purged and only to the privileged purge routine. Ordinary authenticated users, anon, and normal application RPCs must never be able to set or invoke that capability.
 5. Ensure the purge routine removes Storage objects before metadata and removes publication rows before site/Auth foreign-key parents. It must verify ownership, pending state, and elapsed recovery deadline in the same transaction as the database phase.
 6. Record a minimal append-only operational audit event for request, cancellation, purge start, retry, and completion. Do not log snapshot content, object signed URLs, credentials, or unnecessary PII.
-7. Add local PGlite contracts for owner isolation, public fail-closed behavior, request/cancel transitions, retry after partial Storage cleanup, immutable-history purge authorization, and complete account/site FK cleanup. Add route contracts for reauthentication, CSRF/origin checks, duplicate requests, and no-store responses.
+7. Existing local PGlite and route contracts cover owner isolation, public fail-closed behavior, request/cancel transitions, duplicate requests, recent reauthentication, origin checks, and no-store responses. Extend them for retry after partial Storage cleanup, immutable-history purge authorization, and complete account/site FK cleanup when the separate purge worker is designed.
 
 ## Explicit non-goals until the workflow is implemented
 

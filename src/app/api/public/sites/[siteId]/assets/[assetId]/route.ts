@@ -12,12 +12,12 @@ export async function GET(
   const { siteId, assetId } = await context.params;
   try {
     const asset = await getPublicSiteAsset(siteId, assetId);
-    if (!asset) return NextResponse.json({ error: "This published image is unavailable." }, { status: 404 });
+    if (!asset) return NextResponse.json({ error: "This published image is unavailable." }, { status: 404, headers: { "Cache-Control": "private, no-store" } });
 
     const supabase = createPublicSupabaseClient();
     const { data, error } = await supabase.storage.from("site-media").createSignedUrl(asset.objectPath, 5 * 60);
     if (error || !data?.signedUrl) {
-      return NextResponse.json({ error: "This published image is unavailable." }, { status: 404 });
+      return NextResponse.json({ error: "This published image is unavailable." }, { status: 404, headers: { "Cache-Control": "private, no-store" } });
     }
     return NextResponse.redirect(data.signedUrl, {
       status: 307,

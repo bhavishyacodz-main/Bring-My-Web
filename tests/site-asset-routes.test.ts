@@ -111,6 +111,19 @@ describe("site media route contracts", () => {
     expect(response.headers.get("location")).toBe("https://storage.test/public-signed");
   });
 
+  it("does not mint a signed URL when the public asset resolver denies access", async () => {
+    publicAssetMock.mockResolvedValue(null);
+    const createSignedUrl = vi.fn();
+    publicClientMock.mockReturnValue({ storage: { from: vi.fn(() => ({ createSignedUrl })) } });
+    const response = await publicAssetGET(
+      request("/api/public/sites/" + siteId + "/assets/" + assetId),
+      { params: Promise.resolve({ siteId, assetId }) },
+    );
+    expect(response.status).toBe(404);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(createSignedUrl).not.toHaveBeenCalled();
+  });
+
   it("returns conflict when a historical publication retains an image", async () => {
     const { historyQuery } = deleteClient({ historical: [{ publication_version: 1 }] });
     const response = await mediaDelete(request("/api/sites/" + siteId + "/assets/" + assetId, "DELETE"), context);

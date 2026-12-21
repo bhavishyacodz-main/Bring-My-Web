@@ -36,6 +36,24 @@ describe("site-scoped media primitives", () => {
 });
 
 describe("site media upload cleanup", () => {
+  it("surfaces the database deletion-pending barrier before attempting Storage upload", async () => {
+    const insert = vi.fn(async () => ({ error: { code: "55000", message: "deletion pending" } }));
+    const storageFrom = vi.fn();
+    const supabase = {
+      from: vi.fn(() => ({ insert })),
+      storage: { from: storageFrom },
+    } as unknown as SupabaseClient;
+    await expect(createSiteAsset({
+      supabase,
+      siteId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      userId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      bytes: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      declaredType: "image/png",
+      altText: "",
+    })).rejects.toThrow("site-deletion-pending");
+    expect(storageFrom).not.toHaveBeenCalled();
+  });
+
   it("removes a possibly uploaded object before deleting metadata after an upload error", async () => {
     const calls: string[] = [];
     const query = {
