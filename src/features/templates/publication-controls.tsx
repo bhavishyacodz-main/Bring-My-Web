@@ -23,6 +23,14 @@ type Publication = {
   created_at: string;
 };
 
+export function getPublicationPresentation(currentVersion: number | null, publishingEntitled: boolean | undefined) {
+  if (currentVersion === null) return { status: "Not published", publicUrlAvailable: false };
+  return {
+    status: publishingEntitled ? "Live · v" + currentVersion : "Offline · v" + currentVersion,
+    publicUrlAvailable: publishingEntitled === true,
+  };
+}
+
 type Props = {
   siteId: string;
   draftRevision: number;
@@ -171,10 +179,8 @@ export default function PublicationControls({
     }
   };
 
-  const publicUrl = currentVersion !== null && readiness?.publishingEntitled ? "/s/" + siteId : null;
-  const publicationStatus = currentVersion === null
-    ? "Not published"
-    : readiness?.publishingEntitled ? "Live · v" + currentVersion : "Offline · v" + currentVersion;
+  const presentation = getPublicationPresentation(currentVersion, readiness?.publishingEntitled);
+  const publicUrl = presentation.publicUrlAvailable ? "/s/" + siteId : null;
 
   return (
     <section className="bmw-publication-panel" aria-label="Publishing and version history">
@@ -184,7 +190,7 @@ export default function PublicationControls({
           <h2>Publication</h2>
           <p>Published versions are immutable. Restoring an older version creates a new version.</p>
         </div>
-        <span className="bmw-publication-version">{publicationStatus}</span>
+        <span className="bmw-publication-version">{presentation.status}</span>
       </div>
       {disabled ? <p className="bmw-publication-blocker">Publishing and version restoration are paused until the deletion request is cancelled.</p> : null}
       {loading ? <p role="status">Checking publication readiness…</p> : null}
