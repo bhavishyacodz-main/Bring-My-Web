@@ -2122,7 +2122,7 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
   color-scheme: dark;
 }
 :root[data-theme] body { background: var(--ui-background); color: var(--ui-text); }
-:root[data-theme] :is(h1,h2,h3,h4,h5,h6) { color: var(--ui-text); }
+:root[data-theme] :is(h1,h2,h3,h4,h5,h6):not(.easy-editing__render *) { color: var(--ui-text); }
 :root[data-theme] :is(.intro,.auth-intro,.field-hint,.dashboard-note,.auth-switch) { color: var(--ui-muted); }
 :root[data-theme] .auth-panel {
   border-color: var(--ui-border);
@@ -2330,7 +2330,6 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
 :root[data-theme] .easy-editing .easy-editing__panel-footer>button { background: var(--ui-primary); color: #fff; border-color: var(--ui-primary); }
 :root[data-theme] .easy-editing .easy-editing__canvas { background: var(--ui-background); }
 :root[data-theme] .easy-editing .easy-editing__render { background: #fff; color: #0f172a; }
-:root[data-theme] .easy-editing .easy-editing__render :is(h1,h2,h3,p,span,a,button) { color: revert; }
 :root[data-theme] .ss-exit-dialog { border-color: var(--ui-border); background: var(--ui-surface); color: var(--ui-text); }
 :root[data-theme] .ss-exit-dialog h2 { color: var(--ui-text); }
 :root[data-theme] .ss-exit-dialog>p:not(.ss-exit-dialog-kicker) { color: var(--ui-muted); }
@@ -2339,3 +2338,87 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
 :root[data-theme="light"] .bmw-deletion-panel p,
 :root[data-theme="light"] .bmw-deletion-recovery small { color: #92400e; }
 :root[data-theme="light"] .bmw-deletion-panel .bmw-deletion-warning-kicker { color: #92400e; }
+
+
+/* Public pricing and template catalogue use the platform theme, not a template palette. */
+:root[data-theme] .public-pricing-page,
+:root[data-theme] .customer-catalogue-shell,
+:root[data-theme] .customer-template-detail-shell,
+:root[data-theme] .template-dev-shell,
+:root[data-theme] .template-preview-shell {
+  background: var(--ui-background);
+  color: var(--ui-text);
+}
+:root[data-theme] .public-pricing-header { border-color: var(--ui-border); }
+:root[data-theme] .public-pricing-brand,
+:root[data-theme] .public-pricing-intro h1,
+:root[data-theme] .public-pricing-card h2,
+:root[data-theme] .public-pricing-terms h2 { color: var(--ui-text); }
+:root[data-theme] .public-pricing-header nav a,
+:root[data-theme] .public-pricing-intro>p:not(.sites-eyebrow),
+:root[data-theme] .public-pricing-card>p:not(.sites-eyebrow),
+:root[data-theme] .public-pricing-card th,
+:root[data-theme] .public-pricing-limits,
+:root[data-theme] .public-pricing-plan-features ul,
+:root[data-theme] .public-pricing-terms ul,
+:root[data-theme] .public-pricing-terms p { color: var(--ui-muted); }
+:root[data-theme] .public-pricing-card,
+:root[data-theme] .public-pricing-terms,
+:root[data-theme] .customer-template-card,
+:root[data-theme] .customer-catalogue-filters,
+:root[data-theme] .customer-template-preview,
+:root[data-theme] .template-dev-card {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+:root[data-theme] .customer-catalogue-filters :is(input,select) {
+  border-color: var(--ui-border);
+  background: var(--ui-input);
+  color: var(--ui-text);
+}
+:root[data-theme] .customer-template-card-copy h2,
+:root[data-theme] .template-dev-card h2 { color: var(--ui-text); }
+:root[data-theme] .customer-template-card-copy>p:not(.template-dev-meta),
+:root[data-theme] .customer-template-detail-heading>p,
+:root[data-theme] .template-dev-card p { color: var(--ui-muted); }
+:root[data-theme] .customer-template-preview-toolbar {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-muted);
+}
+:root[data-theme] .customer-template-preview-toolbar button {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+}
+:root[data-theme] .customer-template-preview-viewport { background: var(--ui-background); }
+/* The website document inside the preview remains white and retains its own template styling. */
+:root[data-theme] .customer-template-preview-document { background: #fff; color: #0f172a; }
+
+/* Recovered-draft and publication review surfaces. */
+:root[data-theme] .flow-publish-review { background: var(--ui-background); color: var(--ui-text); }
+:root[data-theme] .flow-publish-review>section {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+:root[data-theme] .flow-publish-review :is(h1,h2,h3,strong) { color: var(--ui-text); }
+:root[data-theme] .flow-publish-review p,
+:root[data-theme] .flow-publish-review small { color: var(--ui-muted); }
+:root[data-theme] .flow-publish-review button {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+}
+:root[data-theme] .flow-publish-review button:focus-visible { outline: 3px solid #a5b4fc; outline-offset: 2px; }
+:root[data-theme] .bmw-deletion-panel { border-color: var(--ui-border); background: var(--ui-surface); color: var(--ui-text); }
+:root[data-theme] .bmw-deletion-panel h2 { color: var(--ui-text); }
+:root[data-theme] .bmw-deletion-panel p { color: var(--ui-muted); }
+:root[data-theme="dark"] .bmw-deletion-recovery small { color: #fde68a; }
+:root[data-theme="dark"] .bmw-deletion-panel .bmw-deletion-warning-kicker { color: #fde68a; }
+
+/* Native controls follow the platform scheme; preview documents are explicitly isolated. */
+:root[data-theme] :is(input,textarea,select,button) { color-scheme: inherit; }
+:root[data-theme] .easy-editing__render,
+:root[data-theme] .customer-template-preview-document { color-scheme: light; }
