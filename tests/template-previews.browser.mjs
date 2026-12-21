@@ -790,6 +790,12 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     await page.setViewportSize({ width: 390, height: 844 });
     const catalogueColumns = await page.locator(".customer-template-grid").evaluate((node) => getComputedStyle(node).gridTemplateColumns);
     assert.ok(catalogueColumns.split(" ").length <= 1, "Mobile catalogue must remain a single-column layout");
+    const galleryHeading = await page.locator(".customer-catalogue-heading h1").evaluate((node) => ({
+      color: getComputedStyle(node).color,
+      background: getComputedStyle(node.closest(".customer-catalogue-shell")).backgroundColor,
+    }));
+    assert.ok(contrastRatio(galleryHeading.color, galleryHeading.background) >= 4.5,
+      "Template gallery heading must meet WCAG AA contrast in the selected theme");
     const loginResponse = await page.goto(appUrl + "/login", { waitUntil: "networkidle" });
     assert.equal(loginResponse?.status(), 200, "Login page must remain available");
     assert.equal(await page.locator(".auth-panel").count(), 1, "Login must retain the shared authentication panel");
@@ -828,6 +834,16 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       "Authentication labels must meet WCAG AA normal-text contrast");
     assert.notEqual(authTheme.radius, "0px", "Authentication panel must retain rounded styling");
     assert.equal(authTheme.input, authTheme.mode === "light" ? "rgb(255, 255, 255)" : "rgb(17, 28, 48)", "Authentication inputs must match the active theme");
+    const pricingResponse = await page.goto(appUrl + "/pricing", { waitUntil: "networkidle" });
+    assert.equal(pricingResponse?.status(), 200, "Pricing page must remain available");
+    assert.equal(await page.locator(".bmw-global-theme-toggle").count(), 1,
+      "Pricing page must expose the platform theme control");
+    const pricingHeading = await page.locator(".public-pricing-intro h1").evaluate((node) => ({
+      color: getComputedStyle(node).color,
+      background: getComputedStyle(node.closest(".public-pricing-page")).backgroundColor,
+    }));
+    assert.ok(contrastRatio(pricingHeading.color, pricingHeading.background) >= 4.5,
+      "Pricing heading must meet WCAG AA contrast in the selected theme");
     const signupResponse = await page.goto(appUrl + "/signup", { waitUntil: "networkidle" });
     assert.equal(signupResponse?.status(), 200, "Signup page must remain available");
     assert.equal(await page.locator("#confirmPassword").count(), 1, "Signup must retain password confirmation");
