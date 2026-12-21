@@ -1,0 +1,133 @@
+/* Private media and preview chrome only. No shared token declarations or customer canvas rules. */
+.ss-preview-mode.ss-preview-mode {
+  background: #F8FAFC;
+  color: #0F172A;
+  border: 1px solid #CBD5E1;
+  border-radius: 16px;
+  padding: 12px;
+  gap: 12px;
+  font-family: Inter, system-ui, sans-serif;
+}
+.ss-preview-mode .ss-preview-mode__label { gap: 8px; }
+.ss-preview-mode .ss-preview-mode__label small { color: #475569; font-size: 12px; }
+.ss-preview-mode .ss-preview-mode__switch { background: #EEF2FF; padding: 4px; border-radius: 12px; }
+.ss-preview-mode .ss-preview-mode__switch button {
+  min-height: 44px; min-width: 0; padding: 8px 12px;
+  color: #0F172A; font: 650 12px/1.4 Inter, system-ui, sans-serif;
+  border-radius: 12px; white-space: normal;
+}
+.ss-preview-mode .ss-preview-mode__switch button[aria-pressed=true] {
+  background: #4338CA; color: #fff; border-color: #4338CA; box-shadow: none;
+}
+/* Sample mode is visibly distinct from a saved draft; retain the semantic caution. */
+.ss-preview-mode .ss-preview-mode__switch .ss-preview-mode__sample[aria-pressed=true] {
+  background: #FFFBEB; color: #92400E; border-color: #B45309; box-shadow: none;
+}
+.ss-preview-mode .ss-preview-mode__switch button:focus-visible,
+.bio-crop-overlay .bio-crop-sheet :is(button,input):focus-visible {
+  outline: 3px solid #2563EB; outline-offset: 2px;
+}
+.ss-preview-mode .ss-preview-mode__switch button:disabled,
+.bio-crop-overlay .bio-crop-sheet button:disabled { opacity: .55; cursor: not-allowed; }
+.bio-crop-overlay.bio-crop-overlay {
+  background: rgb(15 23 42 / 64%); padding: 12px; box-sizing: border-box;
+}
+.bio-crop-overlay .bio-crop-sheet {
+  background: #F8FAFC; color: #0F172A; border: 1px solid #CBD5E1;
+  border-radius: 20px; padding: clamp(16px, 4vw, 24px);
+  width: min(100%, 480px); max-height: min(95dvh, calc(100dvh - 24px));
+  font: 400 14px/1.5 Inter, system-ui, sans-serif;
+  box-shadow: 0 20px 48px rgb(15 23 42 / 20%);
+}
+.bio-crop-overlay .bio-crop-sheet h2 { color: #0F172A; font-size: 21px; line-height: 1.3; }
+.bio-crop-overlay .bio-crop-sheet button {
+  background: #fff; color: #0F172A; border-color: #CBD5E1;
+  border-radius: 12px; min-height: 44px; font-weight: 650;
+}
+.bio-crop-overlay .bio-crop-sheet .bio-primary { background: #4338CA; border-color: #4338CA; color: #fff; }
+.bio-crop-overlay .flow-photo-modes button[aria-pressed=true] {
+  background: #EEF2FF; border-color: #4338CA; color: #4338CA;
+}
+.bio-crop-overlay .bio-crop-frame {
+  box-sizing: border-box; border-radius: 12px; border-color: #CBD5E1;
+  background: repeating-conic-gradient(#E2E8F0 0% 25%, #F8FAFC 0% 50%) 50% / 16px 16px;
+}
+.bio-crop-overlay .bio-crop-sheet label { gap: 8px; margin: 14px 0; }
+.bio-crop-overlay .bio-crop-sheet { overscroll-behavior: contain; }
+.bio-crop-overlay .bio-crop-sheet button { overflow-wrap: anywhere; }
+.bio-crop-overlay .bio-crop-sheet input[type=range] { accent-color: #4338CA; min-height: 28px; }
+.bio-crop-overlay .flow-photo-note { color: #475569; font-size: 12px; line-height: 1.5; }
+.bio-crop-overlay .bio-crop-sheet [role=alert] {
+  background: #FEF2F2; color: #991B1B; border: 1px solid #FCA5A5;
+  border-radius: 12px; padding: 12px; overflow-wrap: anywhere;
+}
+@media (hover: hover) {
+  .ss-preview-mode .ss-preview-mode__switch button:not(:disabled):not([aria-pressed=true]):hover,
+  .bio-crop-overlay .bio-crop-sheet button:not(:disabled):not(.bio-primary):not([aria-pressed=true]):hover {
+    border-color: #4338CA; background: #EEF2FF;
+  }
+  .bio-crop-overlay .bio-crop-sheet .bio-primary:not(:disabled):hover { background: #3730A3; }
+}
+@media (max-width: 540px) {
+  .ss-preview-mode.ss-preview-mode { flex-wrap: wrap; margin: 6px 8px; }
+  .ss-preview-mode .ss-preview-mode__switch { flex: 1 1 100%; }
+  .ss-preview-mode .ss-preview-mode__switch button { flex: 1 1 0; }
+  .bio-crop-overlay .bio-crop-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .bio-crop-overlay .bio-crop-actions .bio-primary { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ss-preview-mode .ss-preview-mode__switch button,
+  .bio-crop-overlay .bio-crop-sheet button { transition: none; }
+}
+
+/* Native photo dialog and its controls only; preserve the customer renderer. */
+dialog.bio-crop-overlay:not([open]) { display: none; }
+dialog.bio-crop-overlay[open] {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+dialog.bio-crop-overlay::backdrop { background: transparent; }
+dialog.bio-crop-overlay .bio-crop-sheet {
+  min-width: 0;
+  max-height: 100%;
+  scrollbar-gutter: stable;
+  scroll-padding-block: 12px;
+}
+dialog.bio-crop-overlay .bio-crop-sheet header { gap: 8px; }
+dialog.bio-crop-overlay .bio-crop-sheet header > h2 { min-width: 0; overflow-wrap: anywhere; }
+dialog.bio-crop-overlay .bio-crop-sheet button { min-width: 0; border-color: #64748B; line-height: 1.4; }
+dialog.bio-crop-overlay .bio-crop-sheet .bio-primary { border-color: #4338CA; }
+dialog.bio-crop-overlay .flow-photo-modes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+dialog.bio-crop-overlay .flow-photo-modes button[aria-pressed="true"] { border-color: #4338CA; }
+dialog.bio-crop-overlay .bio-crop-frame { margin-block: 12px; }
+dialog.bio-crop-overlay .bio-crop-frame[data-adjustable="false"] canvas { touch-action: pan-y; cursor: default; }
+dialog.bio-crop-overlay .bio-crop-frame[data-adjustable="false"] .bio-crop-guides { display: none; }
+dialog.bio-crop-overlay .bio-crop-field-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+dialog.bio-crop-overlay .bio-crop-field-value { color: #4338CA; font-variant-numeric: tabular-nums; font-size: 12px; }
+dialog.bio-crop-overlay .bio-crop-sheet input[type="range"] { min-height: 44px; min-width: 0; margin: 0; }
+dialog.bio-crop-overlay .bio-crop-status { color: #475569; font-size: 12px; line-height: 1.5; min-height: 1.5em; margin: 8px 0; overflow-wrap: anywhere; }
+dialog.bio-crop-overlay .bio-crop-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+dialog.bio-crop-overlay .bio-crop-actions > .bio-primary { grid-column: 1 / -1; }
+dialog.bio-crop-overlay .bio-crop-sheet :is(button,input):focus-visible { outline: 3px solid #2563EB; outline-offset: 2px; scroll-margin-block: 8px; }
+@media (max-width: 360px) {
+  dialog.bio-crop-overlay .bio-crop-sheet { padding: 12px; }
+  dialog.bio-crop-overlay .flow-photo-modes { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-height: 440px) {
+  dialog.bio-crop-overlay .bio-crop-sheet { padding: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.bio-crop-overlay .bio-crop-sheet :is(button,input) { transition: none; animation: none; }
+}
+@media (forced-colors: active) {
+  dialog.bio-crop-overlay .flow-photo-modes button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
+}

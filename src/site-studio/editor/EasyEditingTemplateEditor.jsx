@@ -1,0 +1,589 @@
+import { buildSamplePreview, supportsSampleContent } from "../packages/sample-preview.js";
+import {CREATIVE_PACKAGES,creativeCropRatio} from "../packages/business-creative-presets.js";
+import {skillCropRatio,SKILL_PACKAGE} from "../packages/skillbridge-education/design-presets.js";
+import {bioTabStorage,writeBioRecovery,clearBioRecovery} from "../packages/bio-studio/draft-recovery.js";
+import BioPhotoEditor from "../packages/bio-studio/BioPhotoEditor.jsx";
+import {useBioPanelNavigation} from "../packages/bio-studio/useBioPanelNavigation.js";
+import {bioFrameRatio} from "../packages/bio-studio/crop-geometry.js";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { validateSiteDocument } from "../schema/validate-site-document.js";
+import { useSimpleEditorDocument } from "./useSimpleEditorDocument.js";
+import { createUniversalSimpleEditingManifest } from "./simple-editor-manifest-adapter.js";
+import { resolveSimpleEditorPreviewSelection } from "./simple-editor-preview-selection.js";
+import {
+  addSimpleEditorCollectionItem,
+  moveSimpleEditorCollectionItem,
+  removeSimpleEditorCollectionItem,
+  updateSimpleEditorCollectionItem
+} from "./simple-editor-collections.js";
+
+
+
+
+
+
+import { editorStatusState } from "./editor-status.mjs";
+import {getSmartStartSteps} from "./smart-start.js";
+import {isDraftRevisionConflict} from "../drafts/draft-service.js";
+import {canAutoSave,flowSaveStatus,readFlowContext,writeFlowContext,readConflictCopy,restoreEditorViewport} from "./flow-reliability.js";
+import FlowFormEditor from "./FlowFormEditor.jsx";
+import GuidedStudio from "./GuidedStudio.jsx";
+import {shouldStartGuided,applyGuidedAnswer,applyGuidedPalette} from "./guided-studio.js";
+import FlowCustomerView from "./FlowCustomerView.jsx";
+import FlowPublishReview from "./FlowPublishReview.jsx";
+import {publishReview,sessionChangeSummary} from "./flow-publishing.js";
+import {updateSkillForm} from "../packages/skillbridge-education/flow-form.js";
+import {flowSectionState,flowSectionRowState,moveFlowSection,changeFlowSectionVisibility} from "./flow-sections.js";
+import {brandFooterMatch,updateFlowBrand,contentShortcuts} from "./flow-content.js";
+import StackModeDirectWorkspace from "./StackModeDirectWorkspace.jsx";
+import SampleReviewNotice from "./SampleReviewNotice.jsx";
+import EditorPreviewMode from "./EditorPreviewMode.jsx";
+import {LayoutTemplate,Save,Globe,PenLine,Layers,Eye,EyeOff} from "lucide-react";
+import { readEasyEditingPath } from "./easy-editing-paths.js";
+
+class StackModeErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  render() {
+    if (this.state.error) {
+      return <main className="ss-direct-workspace ss-direct-error" role="alert">
+        <section className="ss-direct-error-card">
+          <span>STACK MODE</span>
+          <h1>Stack Mode couldn't open</h1>
+          <p>The editor caught a loading error instead of leaving you on a blank page. Your website draft has not been changed.</p>
+          <details>
+            <summary>Technical details</summary>
+            <pre>{String(this.state.error?.message || this.state.error)}</pre>
+          </details>
+          <div>
+            <button type="button" onClick={() => this.setState({ error: null })}>Try again</button>
+            <button type="button" onClick={this.props.onClose}>Return to Easy Editing</button>
+          </div>
+        </section>
+      </main>;
+    }
+    return this.props.children;
+  }
+}
+
+const FORBIDDEN = new Set(["__proto__", "prototype", "constructor"]);
+
+function writePath(value, path, nextValue) {
+  const parts = String(path || "").replace(/^props\./, "").split(".");
+  if (!parts.length || parts.some((part) => !part || FORBIDDEN.has(part))) throw new Error("This field path is not safe to edit.");
+  const update = (current, index) => {
+    const key = parts[index];
+    if (index === parts.length - 1) return { ...current, [key]: nextValue };
+    return { ...current, [key]: update(current?.[key] && typeof current[key] === "object" ? current[key] : {}, index + 1) };
+  };
+  return update(value || {}, 0);
+}
+const humanize = (value = "") => String(value).replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim().replace(/\b\w/g, (letter) => letter.toUpperCase());
+
+function EasyField({ field, value, id, assetUrls, uploading, uploadDisabled = false, editingDisabled = false, onChange, onUpload, onUploadCollection }) {
+  const control = field.control || "text";
+  if (control === "toggle") return <label className="easy-editing__toggle"><input id={id} type="checkbox" checked={Boolean(value)} onChange={(event) => onChange(event.target.checked)} disabled={editingDisabled}/><span>Enabled</span></label>;
+  if (control === "color") return <input id={id} type="color" value={/^#[0-9a-f]{6}$/i.test(value || "") ? value : "#ffffff"} onChange={(event) => onChange(event.target.value)} disabled={editingDisabled}/>;
+  if (control === "image-asset") return <div className="easy-editing__image-control"><input id={id} type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={onUpload} disabled={uploading || uploadDisabled || editingDisabled}/><small className="easy-editing__note">Only upload images you intend to share publicly and have permission to use. If public-bucket storage is used: Uploaded images are publicly accessible by URL, even before your website is published.</small>{uploading && <small role="status">Uploading…</small>}{value && assetUrls[value] && <img src={assetUrls[value]} alt={(field.label || "Selected image") + " preview"}/>}</div>;
+  if (control === "select") return <select id={id} value={value ?? ""} onChange={(event) => onChange(event.target.value)} disabled={editingDisabled}><option value="">Choose an option</option>{(field.options || field.enum || []).map((option) => <option key={typeof option === "string" ? option : option.value} value={typeof option === "string" ? option : option.value}>{typeof option === "string" ? option : option.label}</option>)}</select>;
+  if (control === "collection") {
+    const definition = field.collection;
+    if (!definition?.itemFields?.length || !Array.isArray(value)) return <p className="easy-editing__note">This list is preserved. Its editing structure needs a valid template definition.</p>;
+    return <div className="easy-editing__collection">
+      {value.map((item, index) => <fieldset key={item?.[definition.idKey || "id"] || index}>
+        <legend>{item?.[definition.titleField] || (definition.itemLabel || "Item") + " " + (index + 1)}</legend>
+        {definition.itemFields.map((itemField) => <div className="easy-editing__field" key={itemField.id}><span>{itemField.label || humanize(itemField.id)}</span><EasyField field={itemField} value={readEasyEditingPath(item, itemField.path || itemField.id) ?? itemField.defaultValue ?? ""} id={id + "-" + item[definition.idKey || "id"] + "-" + itemField.id} assetUrls={assetUrls} uploading={uploading} uploadDisabled={uploadDisabled} editingDisabled={editingDisabled} onChange={(nextValue) => onChange(updateSimpleEditorCollectionItem(value, definition, item[definition.idKey || "id"], itemField.id, nextValue))} onUpload={(event) => onUploadCollection?.(event, item[definition.idKey || "id"], itemField.id)}/></div>)}
+        <div className="easy-editing__collection-item-actions">
+          <button type="button" className="easy-editing__text-button" aria-label={"Move " + (definition.itemLabel || "item") + " " + (index + 1) + " up"} onClick={() => onChange(moveSimpleEditorCollectionItem(value, definition, item[definition.idKey || "id"], -1))} disabled={editingDisabled || index === 0}>Move up</button>
+          <button type="button" className="easy-editing__text-button" aria-label={"Move " + (definition.itemLabel || "item") + " " + (index + 1) + " down"} onClick={() => onChange(moveSimpleEditorCollectionItem(value, definition, item[definition.idKey || "id"], 1))} disabled={editingDisabled || index === value.length - 1}>Move down</button>
+          <button type="button" className="easy-editing__text-button" onClick={() => onChange(removeSimpleEditorCollectionItem(value, definition, item[definition.idKey || "id"]))} disabled={editingDisabled || value.length <= (definition.minItems || 0)}>Remove item</button>
+        </div>
+      </fieldset>)}
+      <button type="button" className="easy-editing__secondary" onClick={() => onChange(addSimpleEditorCollectionItem(value, definition))} disabled={editingDisabled || value.length >= (definition.maxItems || 20)}>＋ Add {definition.itemLabel || "item"}</button>
+    </div>;
+  }
+  if (typeof value !== "string" && typeof value !== "number" && value != null) return <p className="easy-editing__note">This content is preserved. A matching safe control is not configured yet.</p>;
+  const common = { id, value: value ?? "", maxLength: field.maxLength || 500, disabled: editingDisabled, onChange: (event) => onChange(control === "number" ? (event.target.value === "" ? "" : Number(event.target.value)) : event.target.value) };
+  if (control === "textarea") return <textarea {...common} rows={3}/>;
+  if (control === "number") return <input {...common} type="number" min={field.min} max={field.max}/>;
+  if (control === "link") return <input {...common} type="url" placeholder="https://example.com"/>;
+  if (["email", "tel"].includes(control)) return <input {...common} type={control}/>;
+  if (control === "text" || !control) return <input {...common} type="text"/>;
+  return <p className="easy-editing__note">This control is not available yet. Your content is unchanged.</p>;
+}
+
+export default function EasyEditingTemplateEditor({
+  manifest, Renderer, templateName = "Website", initialDocument, initialAssetUrls = {},
+  onUploadImage, onSave, onPublish, onExit, onDirtyChange, onLoadBioEnquiries, recoveryScope="", recoveryRevision, recoveredDocument, recoveryStatus="none"
+}) {
+  const isBio=CREATIVE_PACKAGES.includes(manifest.packageId);
+  const isSkill=isBio&&manifest.packageId!=="tpl_biostudio_v1";
+  const flowEnabled = manifest.packageId === "tpl_biostudio_v1" || manifest.packageId === SKILL_PACKAGE;
+  const [flowPreview, setFlowPreview] = useState(false);
+  const [flowPublishReview,setFlowPublishReview]=useState(false);
+  const publishSessionStart=useRef(initialDocument);
+  const [flowSectionFilter,setFlowSectionFilter]=useState("visible");
+  const [expandedFlowSection,setExpandedFlowSection]=useState("");
+  const [flowSavedLook,setFlowSavedLook]=useState(null);
+  useEffect(()=>setFlowSavedLook(null),[recoveryScope,manifest.packageId]);
+  const [syncBrandFooter,setSyncBrandFooter]=useState(false);
+  useEffect(()=>setSyncBrandFooter(false),[recoveryScope,manifest.packageId]);
+  const [smartStartDismissed,setSmartStartDismissed]=useState(()=>{try{return Boolean(recoveryScope&&bioTabStorage()?.getItem("bmw-smart-start-v1:"+recoveryScope)==="1");}catch{return false;}});
+  useEffect(()=>{try{setSmartStartDismissed(Boolean(recoveryScope&&bioTabStorage()?.getItem("bmw-smart-start-v1:"+recoveryScope)==="1"));}catch{setSmartStartDismissed(false);}},[recoveryScope]);
+  const setSmartStartVisibility=visible=>{setSmartStartDismissed(!visible);try{if(recoveryScope){const storage=bioTabStorage();if(visible)storage?.removeItem("bmw-smart-start-v1:"+recoveryScope);else storage?.setItem("bmw-smart-start-v1:"+recoveryScope,"1");}}catch{}};
+  const [recoveryWarning,setRecoveryWarning]=useState(recoveryStatus==="conflict"?"A newer saved draft exists. Older local edits were not automatically restored.":recoveryStatus==="invalid"||recoveryStatus==="unavailable"?"Local draft recovery is unavailable. Save changes before refreshing.":"");
+  const [flowConflict,setFlowConflict]=useState(flowEnabled&&["conflict","invalid"].includes(recoveryStatus)?"stored":"");
+  const conflictRef=useRef(flowConflict);conflictRef.current=flowConflict;
+  const [flowSaveFailed,setFlowSaveFailed]=useState(false);
+  const [flowOnline,setFlowOnline]=useState(()=>typeof navigator==="undefined"||navigator.onLine!==false);
+  useEffect(()=>{const update=()=>setFlowOnline(navigator.onLine!==false);window.addEventListener("online",update);window.addEventListener("offline",update);return()=>{window.removeEventListener("online",update);window.removeEventListener("offline",update);};},[]);
+  const revisionRef=useRef(recoveryRevision);
+  if(Number.isSafeInteger(recoveryRevision)&&recoveryRevision>=1&&(!Number.isSafeInteger(revisionRef.current)||recoveryRevision>revisionRef.current))revisionRef.current=recoveryRevision;
+  const { document, setDocument, isDirty, markSaved, canUndo, canRedo, undo, redo } = useSimpleEditorDocument(initialDocument,{recoveredDocument:isBio?recoveredDocument:undefined,onChange:isBio&&recoveryScope?state=>{if(flowEnabled&&conflictRef.current==="stored")return;const ok=state.isDirty?writeBioRecovery(bioTabStorage(),recoveryScope,flowEnabled?revisionRef.current:recoveryRevision,state.document):clearBioRecovery(bioTabStorage(),recoveryScope);setRecoveryWarning(ok?"":"Local recovery is unavailable. Save changes before refreshing.");}:undefined});
+  const [resumeContext,setResumeContext]=useState(()=>flowEnabled?readFlowContext(bioTabStorage(),recoveryScope,recoveredDocument||initialDocument):null);
+  const [guidedOpen,setGuidedOpen]=useState(()=>flowEnabled&&!smartStartDismissed&&!recoveredDocument&&!resumeContext&&recoveryStatus==="none"&&shouldStartGuided(manifest.packageId,initialDocument,manifest));
+  const editingContract = useMemo(() => createUniversalSimpleEditingManifest(manifest, initialDocument), [manifest, initialDocument]);
+  const bioNav = useBioPanelNavigation(isBio,recoveryScope,document);
+  const bioCustomizing = isBio && Boolean(bioNav.panel);
+  const [previewDevice,setPreviewDevice]=useState(resumeContext?.device||"auto");
+  const [introOpen,setIntroOpen]=useState(false);
+  const [tourStep,setTourStep]=useState(0);
+  const finishTour=()=>{setTourStep(0);setIntroOpen(false);try{window.localStorage.setItem("bmw-creative-intro-v1","1");}catch{}};
+  const finishIntro=(device)=>{if(device)setPreviewDevice(device);setIntroOpen(false);if(device)setTourStep(1);else finishTour();};
+  useEffect(()=>{if(tourStep===1&&bioCustomizing)setTourStep(2);if(tourStep===3&&!bioCustomizing)setTourStep(4);},[tourStep,bioCustomizing]);
+
+  const [assetUrls, setAssetUrls] = useState(() => ({ ...initialAssetUrls }));
+  const [showSampleImages, setShowSampleImages] = useState(false);
+  const display = useMemo(() => buildSamplePreview(manifest.packageId, document, assetUrls, showSampleImages), [manifest.packageId, document, assetUrls, showSampleImages]);
+  const [selection, setSelection] = useState(null);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [stackModeOpen, setStackModeOpen] = useState(false);
+  const [panelMode, setPanelMode] = useState("element");
+  const [stackSectionType, setStackSectionType] = useState("");
+  const [panelOffset, setPanelOffset] = useState({ x: 0, y: 0 });
+  const dragRef = useRef(null);
+  const selectedNodeRef = useRef(null);
+  // React state updates are deferred; reserve the shared operation synchronously.
+  const operationRef = useRef(false);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState("");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const issues = useMemo(() => validateSiteDocument(document, manifest), [document, manifest]);
+  const sectionDefinitions = editingContract.sections || [];
+  const smartSteps = useMemo(()=>flowEnabled?getSmartStartSteps(manifest.packageId,document,editingContract.sections):[],[flowEnabled,manifest.packageId,document,editingContract]);
+  const quickContent=useMemo(()=>flowEnabled?contentShortcuts(manifest.packageId,document,editingContract.sections):[],[flowEnabled,manifest.packageId,document,editingContract]);
+  const footerCanSync=flowEnabled&&Boolean(brandFooterMatch(manifest.packageId,document));
+  const sectionLabels = useMemo(() => new Map((manifest.showcase?.slides || []).map((item) => [item.sectionType, item.label])), [manifest]);
+  const labelForSection = (definition) => sectionLabels.get(definition.type) || humanize(definition.type);
+  const selectedSection = document.sections.find((section) => section.type === selection?.sectionType);
+  const selectedDefinition = sectionDefinitions.find((section) => section.type === selection?.sectionType);
+  const selectedField = selectedDefinition?.editor?.find((field) => field.id === selection?.fieldId);
+  const selectedCollection = selectedField?.control === "collection" && selectedSection
+    ? (readEasyEditingPath(selectedSection, selectedField.path) ?? selectedField.defaultValue ?? [])
+    : null;
+  const collectionIdKey = selectedField?.collection?.idKey || "id";
+  const selectedItem = Array.isArray(selectedCollection)
+    ? selectedCollection.find((item) => item?.[collectionIdKey] === selection?.itemId)
+    : null;
+  const selectedItemField = selectedField?.collection?.itemFields?.find((field) => field.id === selection?.itemFieldId);
+  const activeElementField = selectedItemField || selectedField;
+  const selectedValue = selectedItem && selectedItemField
+    ? (readEasyEditingPath(selectedItem, selectedItemField.path || selectedItemField.id) ?? selectedItemField.defaultValue ?? "")
+    : selectedField && selectedSection
+      ? (readEasyEditingPath(selectedSection, selectedField.path) ?? selectedField.defaultValue ?? (selectedField.control === "collection" ? [] : ""))
+      : undefined;
+  const activeStackDefinition = sectionDefinitions.find((section) =>
+    section.type === stackSectionType && document.sections.some((item) => item.type === section.type)
+  ) || sectionDefinitions.find((section) => document.sections.some((item) => item.type === section.type));
+  const activeStackSection = activeStackDefinition && document.sections.find((section) => section.type === activeStackDefinition.type);
+
+  useEffect(() => { onDirtyChange?.(isDirty); }, [isDirty, onDirtyChange]);
+  useEffect(()=>{if(!isBio||(!uploading&&!saving&&!(isDirty&&(!recoveryScope||recoveryWarning))))return;const warn=event=>{event.preventDefault();event.returnValue="";};window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn);},[isBio,isDirty,recoveryScope,recoveryWarning,uploading,saving]);
+
+  const updateBrand = value => { if (saving || operationRef.current) return; setDocument(current=>updateFlowBrand(manifest.packageId,current,value,syncBrandFooter)); };
+  const updateField = (sectionType, path, value) => { if (saving) return; if(manifest.packageId===SKILL_PACKAGE&&sectionType==="enquiry_form"){if(operationRef.current)return;setDocument(current=>updateSkillForm(current,manifest,path.replace(/^props\./,""),value));return;} if(flowEnabled&&sectionType==="header"&&path==="props.brandName"){updateBrand(value);return;} if(flowEnabled&&sectionType==="footer"&&path==="props.copyrightText")setSyncBrandFooter(false); setDocument((current) => ({
+    ...current,
+    sections: current.sections.map((section) => section.type === sectionType
+      ? { ...section, props: writePath(section.props, path, value) }
+      : section)
+  })); };
+
+  // Always derive collection edits from the latest document snapshot. Image
+  // uploads can finish after the user has made other collection edits.
+  const updateCollectionField = (sectionType, path, definition, itemId, fieldId, value) => { if (saving) return; setDocument((current) => {
+    const section = current.sections.find((item) => item.type === sectionType);
+    if (!section || !definition?.collection) return current;
+    const collection = readEasyEditingPath(section, path);
+    const nextCollection = updateSimpleEditorCollectionItem(collection, definition.collection, itemId, fieldId, value);
+    return {
+      ...current,
+      sections: current.sections.map((item) => item.type === sectionType
+        ? { ...item, props: writePath(item.props, path, nextCollection) }
+        : item)
+    };
+  }); };
+
+  const clearCanvasSelection = () => {
+    selectedNodeRef.current?.removeAttribute("data-easy-selected");
+    selectedNodeRef.current = null;
+  };
+  useEffect(() => {
+    if (!selection || !panelOpen || panelMode !== "element") return;
+    const node = selectedNodeRef.current;
+    if (node?.isConnected) node.setAttribute("data-easy-selected", "true");
+    return () => node?.removeAttribute("data-easy-selected");
+  }, [selection, panelOpen, panelMode, document]);
+  const openStackEditing = (preferredType) => {
+    clearCanvasSelection();
+    const exists = (type) => document.sections.some((section) => section.type === type);
+    const nextType = exists(preferredType) ? preferredType
+      : exists(stackSectionType) ? stackSectionType
+      : sectionDefinitions.find((section) => exists(section.type))?.type || "";
+    setPanelMode("stack");
+    setStackSectionType(nextType);
+    setSelection(null);
+    setPanelOpen(true);
+  };
+
+  const selectStackSection = (sectionType) => {
+    setStackSectionType(sectionType);
+    // Keep the preview viewport stable. Stack selection changes the editor context only;
+    // it must not pan or zoom the customer website while they edit its content.
+  };
+
+  const selectFromCanvas = (event) => {
+    // The canvas is always an inert editing surface. Stop the event at the
+    // capture boundary BEFORE it reaches template-owned React handlers, links,
+    // buttons, form controls or browser navigation. This applies even when a
+    // clicked control has no editable field marker.
+    event.preventDefault();
+    event.stopPropagation();
+    if (flowEnabled && flowPreview) return;
+    const target = event.target.closest?.("[data-av-path]");
+    if (!target) return;
+    const sectionNode = target.closest?.("[data-av-section-root]") || target.closest?.('[id^="sec_"]');
+    const sectionId = sectionNode?.getAttribute?.("data-av-section-id")
+      || sectionNode?.id
+      || sectionNode?.getAttribute?.("data-av-section-type")
+      || "";
+    const next = resolveSimpleEditorPreviewSelection(
+      editingContract, document, sectionId, target.getAttribute("data-av-path") || ""
+    );
+    if (!next) return;
+    if(manifest.packageId===SKILL_PACKAGE&&next.sectionType==="enquiry_form"){openStackEditing("enquiry_form");return;}
+    clearCanvasSelection();
+    selectedNodeRef.current = target;
+    setSelection(next);
+    setPanelMode("element");
+    setPanelOpen(true);
+  };
+
+  const upload = async (sectionType, path, event) => { if (saving) return;
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (typeof onUploadImage !== "function") { setError("Image upload is unavailable."); input.value = ""; return; }
+    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > (isBio ? 20 : 5) * 1024 * 1024) {
+      setError("Choose a JPG, PNG, WebP or AVIF image within the upload limit."); input.value = ""; return;
+    }
+    const key = sectionType + ":" + path;
+    if (operationRef.current) { input.value = ""; return; }
+    operationRef.current = true;
+    setUploading(key); setError("");
+    try {
+      const prepared = isSkill ? await bioNav.requestCrop(file,creativeCropRatio(document,sectionType,path)) : isBio ? await bioNav.requestCrop(file, bioFrameRatio(document,sectionType,path)) : file;
+      if (!prepared) return;
+      const result = await onUploadImage(prepared);
+      if (!result?.assetId || !result?.publicUrl) throw new Error("The image service returned an invalid asset.");
+      updateField(sectionType, path, result.assetId);
+      setAssetUrls((current) => ({ ...current, [result.assetId]: result.publicUrl }));
+    } catch (reason) { setError((reason.message || "Could not upload this image.")+" Your previous photo is unchanged. Choose the photo again to retry."); }
+    finally { operationRef.current = false; setUploading(""); input.value = ""; }
+  };
+
+  const collectionUploadTarget = (sectionType,path,itemId,itemFieldId) => {
+    const field=editingContract.sections.find(item=>item.type===sectionType)?.editor?.find(item=>item.path===path);
+    const itemField=field?.collection?.itemFields?.find(item=>item.id===itemFieldId);
+    const items=readEasyEditingPath(document.sections.find(item=>item.type===sectionType),path);
+    return field?.collection&&itemField?.control==="image-asset"&&Array.isArray(items)&&items.some(item=>item?.[field.collection.idKey||"id"]===itemId)?{field,imagePath:path+".@"+itemId+"."+(itemField.path||itemField.id)}:null;
+  };
+  const uploadCollection = async (sectionType, path, event, itemId, itemFieldId) => { if (saving) return;
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (typeof onUploadImage !== "function") { setError("Image upload is unavailable."); input.value = ""; return; }
+    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > (isBio ? 20 : 5) * 1024 * 1024) { setError("Choose a JPG, PNG, WebP or AVIF image within the upload limit."); input.value = ""; return; }
+    const target=collectionUploadTarget(sectionType,path,itemId,itemFieldId);
+    if(!target){setError("This image field is no longer available.");input.value="";return;}
+    const {field,imagePath}=target;
+    const key = sectionType + ":" + path + ":" + itemId;
+    if (operationRef.current) { input.value = ""; return; }
+    operationRef.current = true;
+    setUploading(key); setError("");
+    try {
+      const prepared = isSkill ? await bioNav.requestCrop(file,creativeCropRatio(document,sectionType,imagePath)) : isBio ? await bioNav.requestCrop(file, bioFrameRatio(document,sectionType,imagePath)) : file;
+      if (!prepared) return;
+      const result = await onUploadImage(prepared);
+      if (!result?.assetId || !result?.publicUrl) throw new Error("The image service returned an invalid asset.");
+      updateCollectionField(sectionType, path, field, itemId, itemFieldId, result.assetId);
+      setAssetUrls((current) => ({ ...current, [result.assetId]: result.publicUrl }));
+    } catch (reason) { setError((reason.message || "Could not upload this image.")+" Your previous photo is unchanged. Choose the photo again to retry."); }
+    finally { operationRef.current = false; setUploading(""); input.value = ""; }
+  };
+
+  const uploadBioPhoto = async (file,ratio,apply) => {
+    if (operationRef.current || saving) return;
+    if (typeof onUploadImage !== "function") { setError("Image upload is unavailable."); return; }
+    operationRef.current=true;setUploading("bio-product");setError("");
+    try { const prepared=await bioNav.requestCrop(file,ratio);if(!prepared)return;const result=await onUploadImage(prepared);if(!result?.assetId||!result?.publicUrl)throw Error("Image upload failed.");setAssetUrls(current=>({...current,[result.assetId]:result.publicUrl}));apply(result); }
+    catch(reason){setError((reason.message||"Could not upload photo.")+" Your previous photo is unchanged. Choose the photo again to retry.");}
+    finally{operationRef.current=false;setUploading("");}
+  };
+  const save = async () => {
+    if (saving || uploading || operationRef.current || (flowEnabled&&(!flowOnline||conflictRef.current))) return false;
+    if (issues.length) { setError("Review the invalid fields before saving your changes."); return false; }
+    operationRef.current = true;
+    setSaving(true); setError(""); setNotice("");
+    try { const receipt=await onSave(document); if(flowEnabled&&Number.isSafeInteger(receipt?.revision))revisionRef.current=receipt.revision; markSaved(document); setFlowSaveFailed(false); setNotice("Saved"); return true; }
+    catch (reason) { if(flowEnabled){setFlowSaveFailed(true);if(isDraftRevisionConflict(reason)){conflictRef.current="current";setFlowConflict("current");setError("A newer draft exists. Your edits have not been uploaded. Review or export your recovery copy before reopening.");return false;}} setError(isBio?(reason.message||"Could not save your changes.")+" Your edits are still in this editor. Try saving again.":reason.message||"Could not save your changes."); return false; }
+    finally { operationRef.current = false; setSaving(false); }
+  };
+  const publish = async () => {
+    if (saving || uploading || issues.length || operationRef.current || (flowEnabled&&(!flowOnline||conflictRef.current))) return;
+    operationRef.current = true;
+    setSaving(true); setError(""); setNotice("");
+    try { const saved = await onSave(document); if(flowEnabled&&Number.isSafeInteger(saved?.revision))revisionRef.current=saved.revision; markSaved(document); setFlowSaveFailed(false); await onPublish(saved); }
+    catch (reason) { if(flowEnabled&&isDraftRevisionConflict(reason)){conflictRef.current="current";setFlowConflict("current");setFlowSaveFailed(true);} setError(reason.message || "Could not publish this website."); }
+    finally { operationRef.current = false; setSaving(false); }
+  };
+
+  const latestSave=useRef(save);latestSave.current=save;
+  useEffect(()=>{
+    if(!canAutoSave({enabled:flowEnabled,scope:Number.isSafeInteger(recoveryRevision)&&recoveryRevision>=1?recoveryScope:"",dirty:isDirty,online:flowOnline,busy:saving||Boolean(uploading),invalid:issues.length>0,blocked:Boolean(flowConflict)||flowSaveFailed,panelOpen,customizing:bioCustomizing,preview:flowPreview||flowPublishReview||guidedOpen}))return;
+    const timeout=window.setTimeout(()=>{if(!operationRef.current&&navigator.onLine!==false&&!conflictRef.current)void latestSave.current();},4000);
+    return()=>window.clearTimeout(timeout);
+  },[flowEnabled,recoveryScope,recoveryRevision,document,isDirty,flowOnline,saving,uploading,issues.length,flowConflict,flowSaveFailed,panelOpen,bioCustomizing,flowPreview,flowPublishReview,guidedOpen]);
+  useEffect(()=>{
+    if(!flowEnabled||!recoveryScope||resumeContext||flowConflict||flowPreview||flowPublishReview||guidedOpen)return;
+    const record=()=>writeFlowContext(bioTabStorage(),recoveryScope,{device:previewDevice,section:panelOpen?(selection?.sectionType||stackSectionType):"",panel:bioNav.panel,scroll:bioCustomizing?0:window.scrollY},document);
+    record();
+    let timer;const scroll=()=>{window.clearTimeout(timer);timer=window.setTimeout(record,200);};
+    if(!bioCustomizing)window.addEventListener("scroll",scroll,{passive:true});
+    return()=>{window.clearTimeout(timer);window.removeEventListener("scroll",scroll);};
+  },[flowEnabled,recoveryScope,resumeContext,flowConflict,flowPreview,flowPublishReview,guidedOpen,previewDevice,panelOpen,selection,stackSectionType,bioNav.panel,bioCustomizing,document]);
+  const restoreFlowContext=()=>{
+    if(!resumeContext||saving||uploading)return;
+    const c=resumeContext;setResumeContext(null);setPreviewDevice(c.device);
+    if(c.panel){if(!bioNav.panel){bioNav.navigate("hub");if(c.panel!=="hub")bioNav.navigate(c.panel);}return;}
+    if(c.section)openStackEditing(c.section);
+    restoreEditorViewport(window,c.scroll);
+  };
+  const exportFlowRecovery=()=>{
+    const copy=flowConflict==="stored"?readConflictCopy(bioTabStorage(),recoveryScope,d=>Boolean(d&&typeof d==="object"&&!Array.isArray(d))):document;
+    if(!copy){setError("Recovery copy could not be read.");return;}
+    const url=URL.createObjectURL(new Blob([JSON.stringify(copy,null,2)],{type:"application/json"}));const link=window.document.createElement("a");link.href=url;link.download="bringmyweb-draft-recovery.json";link.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+  const resolveStoredConflict=()=>{
+    if(flowConflict!=="stored"||!window.confirm("Continue with the newer saved version? This removes the older recovery copy from this tab. Download it first if needed."))return;
+    if(!clearBioRecovery(bioTabStorage(),recoveryScope)){setError("Could not clear the older recovery copy. Keep this tab open.");return;}
+    conflictRef.current="";setFlowConflict("");setRecoveryWarning("");setError("");
+  };
+  const closePanel = () => { clearCanvasSelection(); setPanelOpen(false); setSelection(null); setPanelOffset({x:0,y:0}); };
+  const elementTitle = activeElementField?.control === "image-asset" ? "Change image" : activeElementField?.control === "color" ? "Change color" : activeElementField?.control === "link" ? "Edit link" : ["text","textarea"].includes(activeElementField?.control || "text") ? "Edit text" : "Edit selected item";
+  const startPanelDrag = (event) => {
+    if (window.matchMedia("(max-width:760px)").matches || event.button !== 0 || event.target.closest("button,input,textarea,select,label")) return;
+    const panel = event.currentTarget.closest(".easy-editing__panel");
+    if (!panel) return;
+    const rect = panel.getBoundingClientRect();
+    dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, startOffset: panelOffset, rect };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    event.preventDefault();
+  };
+  const movePanelDrag = (event) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const width = drag.rect.width;
+    const height = drag.rect.height;
+    const nextX = drag.startOffset.x + event.clientX - drag.startX;
+    const nextY = drag.startOffset.y + event.clientY - drag.startY;
+    const minX = drag.startOffset.x + 8 - drag.rect.left;
+    const maxX = drag.startOffset.x + window.innerWidth - width - 8 - drag.rect.left;
+    const minY = drag.startOffset.y + 8 - drag.rect.top;
+    const maxY = drag.startOffset.y + window.innerHeight - height - 8 - drag.rect.top;
+    setPanelOffset({ x: Math.min(maxX, Math.max(minX, nextX)), y: Math.min(maxY, Math.max(minY, nextY)) });
+  };
+  const stopPanelDrag = (event) => {
+    if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null;
+  };
+
+  const renderBrandSync = () => flowEnabled && <div className="flow-content-sync"><label><input type="checkbox" checked={syncBrandFooter&&footerCanSync} disabled={saving||Boolean(uploading)||!footerCanSync} onChange={event=>setSyncBrandFooter(event.target.checked)}/> Update matching footer text with my name</label><small>{footerCanSync?"Optional for this editing session. Turn off to keep the footer independent.":"Custom or unavailable footer text stays independent. Edit it separately."}</small></div>;
+  const renderField = (definition, field, prefix = "stack") => (
+    <div className="easy-editing__field" key={prefix + "-" + definition.type + "-" + field.id}>
+      <label htmlFor={"easy-" + prefix + "-" + definition.type + "-" + field.id}>{field.label || humanize(field.id)}</label>
+      <EasyField
+        field={field}
+        value={readEasyEditingPath(document.sections.find((item) => item.type === definition.type), field.path) ?? field.defaultValue ?? (field.control === "collection" ? [] : "")}
+        id={"easy-" + prefix + "-" + definition.type + "-" + field.id}
+        assetUrls={assetUrls}
+        uploading={uploading.startsWith(definition.type + ":" + field.path)}
+         uploadDisabled={Boolean(uploading)}
+        editingDisabled={saving}
+        onChange={(value) => updateField(definition.type, field.path, value)}
+        onUpload={(event) => upload(definition.type, field.path, event)}
+        onUploadCollection={(event, itemId, itemFieldId) => uploadCollection(definition.type, field.path, event, itemId, itemFieldId)}
+      />
+      {definition.type==="header"&&field.path==="props.brandName"&&renderBrandSync()}
+    </div>
+  );
+
+  const flowBusy = saving || Boolean(uploading);
+  const openFlowDesign = () => { if (flowBusy) return; setFlowPreview(false); closePanel(); bioNav.navigate("hub"); };
+  const openFlowContent = () => { if (flowBusy) return; if(!quickContent.length){setFlowPreview(false); openStackEditing();return;} setFlowPreview(false); clearCanvasSelection(); setSelection(null); setPanelMode("content"); setPanelOpen(true); };
+  const openQuickContent = entry => { if (flowBusy) return; const next=resolveSimpleEditorPreviewSelection(editingContract,document,entry.sectionId,entry.path); if(!next)return; clearCanvasSelection();setSelection(next);setPanelMode("element");setPanelOpen(true); };
+  const openFlowItems = () => { if (flowBusy) return; setFlowPreview(false); closePanel(); bioNav.navigate("products"); };
+  const flowItemType=manifest.packageId===SKILL_PACKAGE?"services":"products";
+  const flowHasItems=flowEnabled&&document.sections.some(section=>section.type===flowItemType);
+  const flowHasForm=manifest.packageId===SKILL_PACKAGE&&document.sections.some(section=>section.type==="enquiry_form");
+  const openFlowSections = () => { if (flowBusy) return; setFlowPreview(false); clearCanvasSelection(); setSelection(null); setPanelMode("sections"); setPanelOpen(true); };
+  const customerScrollRef=useRef(0);
+  const toggleFlowPreview = () => { if (flowBusy) return; if(!flowPreview){customerScrollRef.current=window.scrollY;setFlowPreview(true);}else{setFlowPreview(false);restoreEditorViewport(window,customerScrollRef.current);} };
+  if(flowEnabled&&flowConflict==="stored")return <main className="easy-editing" data-flow-edition="true"><section className="flow-conflict-panel" role="region" aria-label="Draft conflict"><h1>{recoveryStatus==="invalid"?"A recovery copy needs review.":"A newer saved version exists."}</h1><p>{recoveryStatus==="invalid"?"Your tab recovery copy could not be safely loaded. It has not been replaced. Download it before continuing if you want to keep those edits.":"Your older tab recovery copy has not been applied. Download it before continuing if you want to keep those edits."}</p><button type="button" onClick={exportFlowRecovery}>Download older draft copy</button><button type="button" onClick={resolveStoredConflict}>Continue with newer saved version</button><button type="button" onClick={onExit}>Exit editor</button>{error&&<p role="alert">{error}</p>}</section></main>;
+  if(flowEnabled&&guidedOpen&&!flowConflict&&!bioCustomizing&&!flowPreview&&!flowPublishReview)return <GuidedStudio manifest={manifest} document={document} display={buildSamplePreview(manifest.packageId,document,assetUrls,true)} Renderer={Renderer} device={previewDevice} onDevice={setPreviewDevice} busy={flowBusy} status={flowSaveStatus({online:flowOnline,dirty:isDirty,protectedDraft:Boolean(recoveryScope)&&!recoveryWarning,busy:saving,conflict:flowConflict,failed:flowSaveFailed})} error={error} canSave={isDirty&&!issues.length&&flowOnline&&!flowConflict} onSave={save} onAnswer={(id,value)=>{if(!operationRef.current)setDocument(current=>applyGuidedAnswer(manifest.packageId,current,manifest,id,value));}} onPalette={id=>{if(!operationRef.current)setDocument(current=>applyGuidedPalette(manifest.packageId,current,id));}} onDone={()=>{if(operationRef.current)return;setGuidedOpen(false);setSmartStartVisibility(false);}}/>;
+  if(flowEnabled&&flowPublishReview)return <FlowPublishReview templateName={templateName} brand={document.sections.find(s=>s.type==="header")?.props?.brandName} review={publishReview({packageId:manifest.packageId,document,definitions:sectionDefinitions,issues,online:flowOnline,conflict:Boolean(flowConflict),busy:flowBusy})} changes={sessionChangeSummary(publishSessionStart.current,document)} busy={flowBusy} error={error} onClose={()=>{if(!operationRef.current)setFlowPublishReview(false);}} onFix={type=>{if(operationRef.current)return;setFlowPublishReview(false);openStackEditing(type);}} onContinue={publish}/>;
+  if(flowEnabled&&flowPreview&&Renderer)return <FlowCustomerView document={document} assetUrls={assetUrls} Renderer={Renderer} packageId={manifest.packageId} initialDevice={previewDevice} onClose={toggleFlowPreview}/>;
+  return <main className="easy-editing" data-flow-edition={flowEnabled ? "true" : undefined} data-flow-preview={flowEnabled && flowPreview ? "true" : undefined} data-easy-editing-root data-theme="light" data-creative-device={isBio?previewDevice:undefined} data-creative-tour={tourStep||undefined}>
+    <header className="easy-editing__bar">
+      <button type="button" className="easy-editing__back" onClick={onExit} disabled={saving || Boolean(uploading)}>← Exit editor</button>
+      <div className="easy-editing__identity"><span>BRING MY WEB</span><strong>{flowEnabled ? "Studio." : "Easy Editing"}</strong><small>{templateName}</small></div>
+      <div className="easy-editing__status" data-state={editorStatusState({uploading,saving,conflict:flowEnabled&&flowConflict,error,offline:flowEnabled&&!flowOnline,dirty:isDirty})} role="status" aria-live="polite">{uploading ? "Uploading image…" : saving ? "Saving…" : error&&!isDirty&&!flowConflict ? "Review the editor message" : flowEnabled&&!flowOnline&&!isDirty&&!flowConflict ? "Offline · No unsaved changes" : flowEnabled?flowSaveStatus({online:flowOnline,dirty:isDirty,protectedDraft:Boolean(recoveryScope)&&!recoveryWarning,busy:saving,conflict:flowConflict,failed:flowSaveFailed}):isDirty ? (isBio&&recoveryScope&&!recoveryWarning?"Draft protected on this tab · Save to account":"Unsaved changes") : notice || "All changes saved"}</div>
+      <div className="easy-editing__actions">
+        <button type="button" data-editor-action="history" aria-label="Undo last change" onClick={undo} disabled={!canUndo || saving || Boolean(uploading)}>Undo</button>
+        <button type="button" data-editor-action="history" aria-label="Redo last change" onClick={redo} disabled={!canRedo || saving || Boolean(uploading)}>Redo</button>
+        {!flowEnabled&&<button type="button" className="ss-editor-content-action" disabled={saving||Boolean(uploading)} onClick={() => openStackEditing()}><PenLine size={15} aria-hidden="true"/>Edit content</button>}
+        {isBio&&<button type="button" aria-label="Switch preview device" onClick={()=>setPreviewDevice(d=>d==="desktop"?"mobile":"desktop")}>{previewDevice==="desktop"?"Mobile preview":"Desktop preview"}</button>}
+        {!flowEnabled&&<button type="button" className="ss-editor-layout-action" data-creative-tour-target="layout" onClick={() => { if(isBio){closePanel();bioNav.navigate("hub");}else setStackModeOpen(true); }} disabled={saving || Boolean(uploading)}><LayoutTemplate size={16} aria-hidden="true"/>Change layout</button>}
+        {flowEnabled&&<button type="button" aria-pressed={flowPreview} disabled={flowBusy} onClick={toggleFlowPreview}>{flowPreview?<EyeOff size={16} aria-hidden="true"/>:<Eye size={16} aria-hidden="true"/>}{flowPreview?"Edit website":"Preview"}</button>}
+        <button type="button" className="easy-editing__save" data-dirty={isDirty} data-creative-tour-target="save" onClick={save} disabled={saving || Boolean(uploading) || issues.length > 0 || (flowEnabled&&(!flowOnline||Boolean(flowConflict)))}><Save size={16} aria-hidden="true"/>Save changes</button>
+        <button type="button" className="is-primary" onClick={flowEnabled?()=>{if(operationRef.current)return;setError("");closePanel();setFlowPublishReview(true);}:publish} disabled={saving || Boolean(uploading) || (!flowEnabled&&issues.length > 0)}><Globe size={16} aria-hidden="true"/>Publish website</button>
+      </div>
+      {issues.length>0&&<p className="easy-editing__action-hint" role="status">Fix the highlighted content issues before saving or publishing.</p>}
+    </header>
+    {isBio&&!flowEnabled&&!bioCustomizing&&!flowPreview&&!introOpen&&tourStep===0&&<button type="button" className="creative-help-link" onClick={()=>setIntroOpen(true)}>Need help editing?</button>}
+    {introOpen&&!bioCustomizing&&!flowPreview&&<div className="creative-intro" role="region" aria-label="Getting started with editing"><strong>Make your website yours</strong><p>For your first edit, we recommend a computer or laptop. Start with Change layout or Design, then make the content your own and save. You can also edit on mobile.</p><div><button type="button" onClick={()=>finishIntro("desktop")}>Use desktop preview</button><button type="button" onClick={()=>finishIntro("mobile")}>Continue on mobile</button><button type="button" onClick={()=>finishIntro()}>Skip</button></div></div>}
+    {error && !bioCustomizing && <p className="easy-editing__error" role="alert">{error}</p>}
+    {flowEnabled&&!bioCustomizing&&flowConflict==="current"&&<section className="flow-conflict-panel" role="region" aria-label="Draft conflict"><strong>Review newer changes</strong><p>Saving and publishing are paused. Download your current draft copy, then reload to review the newer saved version.</p><button type="button" onClick={exportFlowRecovery}>Download my draft copy</button><button type="button" disabled={flowBusy||Boolean(recoveryWarning)} onClick={()=>window.location.reload()}>Reload and review</button></section>}
+    {flowEnabled&&!bioCustomizing&&!flowConflict&&resumeContext&&<div className="flow-resume-panel"><span>Welcome back. Continue where you left off.</span><button type="button" disabled={flowBusy} onClick={restoreFlowContext}>Continue editing</button><button type="button" onClick={()=>setResumeContext(null)}>Dismiss</button></div>}
+    {flowEnabled&&!bioCustomizing&&!flowPreview&&!panelOpen&&!introOpen&&!tourStep&&!flowConflict&&smartSteps.length>0&&<button type="button" className="flow-start-resume guided-reopen" disabled={flowBusy} onClick={()=>{setSmartStartVisibility(true);setGuidedOpen(true);}}>Website setup <span aria-hidden="true">→</span></button>}
+    {!bioCustomizing && <section className="easy-editing__canvas" aria-label="Website preview">
+      <div className="easy-editing__canvas-hint">{flowEnabled&&flowPreview?"WEBSITE PREVIEW":"YOUR WEBSITE PREVIEW"} <span>{flowEnabled&&flowPreview?"Read-only preview · Return to editing to make changes":"Tap content to edit · Save your draft before leaving"}</span></div>
+      {supportsSampleContent(manifest.packageId) && <EditorPreviewMode sample={showSampleImages} onChange={setShowSampleImages} disabled={saving||Boolean(uploading)}/>}
+      {!(flowEnabled&&flowPreview)&&<SampleReviewNotice packageId={manifest.packageId} document={document} displayDocument={display.document} onEditSection={openStackEditing} disabled={saving||Boolean(uploading)}/>}
+      {Renderer ? <div className="easy-editing__render" onClickCapture={selectFromCanvas} onSubmitCapture={(event) => { event.preventDefault(); event.stopPropagation(); }} onDoubleClickCapture={(event) => { event.preventDefault(); event.stopPropagation(); }}><Renderer document={display.document} preview assetUrls={display.assetUrls}/></div> : <p className="easy-editing__note">This template renderer is unavailable.</p>}
+    </section>}
+    {flowEnabled && !bioCustomizing && !flowPreview && <nav className="flow-studio-dock" aria-label="Creative Studio tools">
+      <button type="button" className="ss-editor-content-action" aria-pressed={panelOpen&&panelMode==="content"} onClick={openFlowContent} disabled={flowBusy}><PenLine size={22} aria-hidden="true"/><strong>Content</strong><small>Words &amp; photos</small></button>
+      <button type="button" className="ss-editor-layout-action" data-creative-tour-target="layout" onClick={openFlowDesign} disabled={flowBusy}><LayoutTemplate size={22} aria-hidden="true"/><strong>Design</strong><small>Layouts &amp; colours</small></button>
+      <button type="button" aria-pressed={panelOpen&&panelMode==="sections"} onClick={openFlowSections} disabled={flowBusy}><Layers size={22} aria-hidden="true"/><strong>Sections</strong><small>Manage your site</small></button>
+    </nav>}
+    {panelOpen && !bioCustomizing && <aside
+      className={"easy-editing__panel" + (panelMode === "stack" ? " is-stack-mode" : "")}
+      role="dialog"
+      aria-label={panelMode === "content" ? "Edit website content" : panelMode === "sections" ? "Manage website sections" : panelMode === "stack" ? "Stack editing panel" : "Edit selected website content"}
+      style={{ "--easy-panel-x": panelOffset.x + "px", "--easy-panel-y": panelOffset.y + "px" }}
+    >
+      <div className="easy-editing__panel-head" onPointerDown={startPanelDrag} onPointerMove={movePanelDrag} onPointerUp={stopPanelDrag} onPointerCancel={stopPanelDrag}>
+        <div className="easy-editing__panel-title"><span>{panelMode === "content" ? "YOUR WEBSITE" : panelMode === "sections" ? "YOUR WEBSITE" : panelMode === "stack" ? "EDIT PAGE SECTION" : "EDIT SELECTED ITEM"}</span><h2>{panelMode === "content" ? "Edit content" : panelMode === "sections" ? "Website sections" : panelMode === "stack" ? (activeStackDefinition ? labelForSection(activeStackDefinition) : "Website sections") : (selectedField ? elementTitle : "Select an item")}</h2><p>{panelMode === "content" ? "Choose a detail to change." : panelMode === "sections" ? "Choose a section to edit, hide or restore." : panelMode === "stack" ? "Choose a part of your page to edit." : (selectedDefinition ? labelForSection(selectedDefinition) : "Tap an editable item on the website")}</p></div>
+        <button type="button" aria-label="Close editing panel" onClick={closePanel}>×</button>
+      </div>
+      {panelMode !== "sections" && panelMode !== "content" && <div className="easy-editing__mode-switch" role="group" aria-label="Easy Editing method">
+        <button type="button" aria-pressed={panelMode === "element"} className={panelMode === "element" ? "is-active" : ""} onClick={() => setPanelMode("element")}>Selected item</button>
+        <button type="button" aria-pressed={panelMode === "stack"} className={panelMode === "stack" ? "is-active" : ""} onClick={() => openStackEditing()}>Page sections</button>
+      </div>}
+      {panelMode==="content"&&<div className="easy-editing__panel-body flow-content-list">{flowHasItems&&<button type="button" className="easy-editing__secondary" disabled={flowBusy} onClick={openFlowItems}>{manifest.packageId===SKILL_PACKAGE?"Your courses":"Your products"}<span aria-hidden="true">›</span></button>}{flowHasForm&&<button type="button" className="easy-editing__secondary" disabled={flowBusy} onClick={()=>openStackEditing("enquiry_form")}>Edit form<span aria-hidden="true">›</span></button>}{quickContent.map(entry=><button type="button" className="easy-editing__secondary" key={entry.type+entry.path} disabled={flowBusy} onClick={()=>openQuickContent(entry)}>{entry.label}<span aria-hidden="true">›</span></button>)}<button type="button" className="easy-editing__secondary" disabled={flowBusy} onClick={()=>openStackEditing()}>All content and photos<span aria-hidden="true">›</span></button></div>}
+      {flowEnabled && panelMode === "element" && <button type="button" className="easy-editing__text-button" onClick={openFlowContent} disabled={flowBusy}>← All content</button>}
+      {flowEnabled && panelMode === "stack" && <button type="button" className="easy-editing__text-button" onClick={openFlowSections} disabled={flowBusy}>← All sections</button>}
+      {panelMode === "sections" && <div className="easy-editing__panel-body flow-section-list">
+        <div className="flow-section-filter" role="group" aria-label="Section visibility">{["visible","hidden"].map(value=><button type="button" key={value} aria-pressed={flowSectionFilter===value} onClick={()=>{setFlowSectionFilter(value);setExpandedFlowSection("");}}>{value==="visible"?"Visible":"Hidden"} ({document.sections.filter(item=>sectionDefinitions.some(d=>d.type===item.type)&&(item.enabled===false)===(value==="hidden")).length})</button>)}</div>
+        {document.sections.filter(section=>(section.enabled===false)===(flowSectionFilter==="hidden")).map(section=>{
+          const definition=sectionDefinitions.find(d=>d.type===section.type);
+          if(!definition)return null;
+          const expanded=expandedFlowSection===section.id,state=expanded?flowSectionState(document,manifest,section.id):flowSectionRowState(document,manifest,section.id,false);
+          const mutate=fn=>{if (operationRef.current) return;setDocument(current=>fn(current,manifest,section.id));};
+          return <div className="flow-section-row" key={section.id}>
+            <button type="button" className="flow-section-title" aria-expanded={expanded} onClick={()=>setExpandedFlowSection(expanded?"":section.id)}><span><strong>{labelForSection(definition)}</strong><small>{state.required?"Essential section":section.enabled===false?"Hidden · Content preserved":"Visible"}</small></span><span aria-hidden="true">{expanded?"−":"+"}</span></button>
+            {expanded&&<div className="flow-section-controls">
+              <button type="button" className="easy-editing__secondary" disabled={flowBusy} onClick={()=>openStackEditing(definition.type)}>Edit content</button>{flowHasItems&&section.type===flowItemType&&<button type="button" className="easy-editing__secondary" disabled={flowBusy} onClick={openFlowItems}>{manifest.packageId===SKILL_PACKAGE?"Manage courses":"Manage products"}</button>}
+              {section.enabled!==false&&<><button type="button" className="easy-editing__secondary" disabled={flowBusy||!state.canMoveUp} onClick={()=>mutate((d,m,id)=>moveFlowSection(d,m,id,"up"))}>↑ Move up</button><button type="button" className="easy-editing__secondary" disabled={flowBusy||!state.canMoveDown} onClick={()=>mutate((d,m,id)=>moveFlowSection(d,m,id,"down"))}>↓ Move down</button></>}
+              {!state.required&&<button type="button" className="easy-editing__secondary" disabled={flowBusy||(section.enabled===false?!state.canRestore:!state.canHide)} onClick={()=>{mutate((d,m,id)=>changeFlowSectionVisibility(d,m,id,section.enabled===false));setExpandedFlowSection("");}}>{section.enabled===false?"Restore section":"Hide section"}</button>}
+              {state.links.length>0&&section.enabled!==false&&!state.required&&<p className="easy-editing__note">Other visible sections link here. Change those links before hiding this section. {Array.from(new Set(state.links.map(link=>link.type))).map(humanize).join(", ")}</p>}
+              {state.required&&<p className="easy-editing__note">This template requires this section. Its content can still be edited.</p>}
+            </div>}
+          </div>;
+        })}
+        {!document.sections.some(item=>sectionDefinitions.some(d=>d.type===item.type)&&(item.enabled===false)===(flowSectionFilter==="hidden"))&&<p className="easy-editing__note">{flowSectionFilter==="hidden"?"No hidden sections.":"No visible sections."}</p>}
+      </div>}
+      {panelMode === "element" && selectedField && selectedSection && <div className="easy-editing__panel-body">
+        <div className="easy-editing__field"><label htmlFor={"easy-element-" + activeElementField?.id}>{activeElementField?.label || humanize(activeElementField?.id || selectedField.id)}</label>
+          <EasyField
+            field={activeElementField}
+            value={selectedValue}
+            id={"easy-element-" + activeElementField?.id}
+            assetUrls={assetUrls}
+            uploading={uploading.startsWith(selection.sectionType + ":" + selectedField.path)}
+            uploadDisabled={Boolean(uploading)}
+            editingDisabled={saving}
+            onChange={(value) => {
+              if (selectedItemField && selectedItem) {
+                updateCollectionField(selection.sectionType, selectedField.path, selectedField, selection.itemId, selectedItemField.id, value);
+              } else updateField(selection.sectionType, selectedField.path, value);
+            }}
+            onUpload={(event) => selectedItemField
+              ? uploadCollection(selection.sectionType, selectedField.path, event, selection.itemId, selectedItemField.id)
+              : upload(selection.sectionType, selectedField.path, event)}
+            onUploadCollection={(event, itemId, itemFieldId) => uploadCollection(selection.sectionType, selectedField.path, event, itemId, itemFieldId)}
+          />
+          {!selectedItemField&&selection.sectionType==="header"&&selectedField.path==="props.brandName"&&renderBrandSync()}
+          {!selectedItemField&&flowEnabled&&manifest.packageId==="tpl_biostudio_v1"&&selection.sectionType==="contact_info"&&selectedField.path==="props.whatsapp"&&<small className="easy-editing__note">Product and contact WhatsApp buttons use this number automatically.</small>}
+        </div>
+        {flowHasItems&&selection.sectionType===flowItemType&&<button type="button" className="easy-editing__secondary" disabled={flowBusy} onClick={openFlowItems}>{manifest.packageId===SKILL_PACKAGE?"Manage courses":"Manage products"}</button>}
+        <button type="button" className="easy-editing__text-button" onClick={() => openStackEditing(selection.sectionType)}>Edit full {labelForSection(selectedDefinition).toLowerCase()} section</button>
+      </div>}
+      {panelMode === "element" && (!selectedField || !selectedSection) && <p className="easy-editing__note">Tap a text, image or other supported element in the website preview. Its matching control will appear here.</p>}
+      {panelMode === "stack" && <>
+        <nav className="easy-editing__section-tabs" aria-label="Website sections">
+          {sectionDefinitions.map((definition) => {
+            const section = document.sections.find((item) => item.type === definition.type);
+            if (!section) return null;
+            const active = activeStackDefinition?.type === definition.type;
+            return <button type="button" key={definition.type} className={active ? "is-active" : ""} aria-current={active ? "true" : undefined} onClick={() => selectStackSection(definition.type)}>
+              <span>{labelForSection(definition)}</span>
+              {section.enabled === false && <small>Hidden</small>}
+            </button>;
+          })}
+        </nav>
+        {activeStackDefinition && activeStackSection ? <div className="easy-editing__panel-body">
+          <div className="easy-editing__stack-heading"><div><h3>{labelForSection(activeStackDefinition)}</h3><p>{activeStackDefinition.editor.length} editable settings</p></div>
+            {activeStackDefinition.required === false && <label className="easy-editing__visibility"><input type="checkbox" checked={activeStackSection.enabled !== false} disabled={saving||Boolean(uploading)||(flowEnabled&&!(activeStackSection.enabled===false?flowSectionState(document,manifest,activeStackSection.id).canRestore:flowSectionState(document,manifest,activeStackSection.id).canHide))} onChange={(event) => { if (saving||operationRef.current) return; const visible=event.target.checked;setDocument((current) => flowEnabled?changeFlowSectionVisibility(current,manifest,activeStackSection.id,visible):({ ...current, sections: current.sections.map((item) => item.type === activeStackDefinition.type ? { ...item, enabled: visible }  : item) })); }}/><span>{activeStackSection.enabled === false ? "Show section" : "Visible"}</span></label>}
+          </div>
+          {flowHasForm&&activeStackDefinition.type==="enquiry_form"?<FlowFormEditor key={activeStackSection.id} document={document} manifest={manifest} setDocument={setDocument} busy={flowBusy}/>:activeStackDefinition.editor.map((field) => renderField(activeStackDefinition, field))}
+          {activeStackDefinition.editor.length === 0 && <p className="easy-editing__note">This section has no editable settings declared yet. Its design is preserved.</p>}
+        </div> : <p className="easy-editing__note">This section is not present in the current website document.</p>}
+      </>}
+      <footer className="easy-editing__panel-footer"><span>Done closes this panel. Save changes stores your draft.</span><button type="button" disabled={saving||Boolean(uploading)} onClick={closePanel}>Done</button></footer>
+    </aside>}
+    {bioCustomizing && <StackModeErrorBoundary onClose={bioNav.exit}><StackModeDirectWorkspace manifest={manifest} document={document} setDocument={setDocument} assetUrls={assetUrls} Renderer={Renderer} onClose={bioNav.exit} previewDevice={previewDevice} onPreviewDeviceChange={setPreviewDevice} showSampleImages={showSampleImages} onShowSampleImagesChange={setShowSampleImages} bioNav={bioNav} bioTools={{savedLook:flowEnabled?flowSavedLook:null,onSaveLook:flowEnabled?setFlowSavedLook:undefined,onEditBrand:flowEnabled?updateBrand:undefined,onDoneItem:async()=>{if(await save())bioNav.back();},onEditContent:type=>{bioNav.exit();openStackEditing(type);},uploadPhoto:uploadBioPhoto,saving,busy:saving||Boolean(uploading),uploadError:error,canUndo,canRedo,undo,redo,isDirty,recoveryWarning:flowConflict?"A newer saved draft exists. Return to Creative Studio to review.":recoveryWarning,flowStatus:flowEnabled?flowSaveStatus({online:flowOnline,dirty:isDirty,protectedDraft:Boolean(recoveryScope)&&!recoveryWarning,busy:saving,conflict:flowConflict,failed:flowSaveFailed}):undefined,recoveryProtected:Boolean(recoveryScope)&&!recoveryWarning}}/></StackModeErrorBoundary>}
+    {tourStep>0&&!flowPreview&&!introOpen&&!(isBio&&bioNav.crop)&&<aside className="creative-tour" role="region" aria-label="Editing tutorial"><div className="creative-tour-copy" role="status" aria-live="polite" aria-atomic="true"><small>GETTING STARTED · {tourStep} OF 4</small><strong>{["","Start with Design","Explore your website","Return to Creative Studio","Save your changes"][tourStep]}</strong><p>{["","Open Design to explore section layouts before changing your content.","Tap a website section to explore layouts, or use the design tools. Changes are yours to keep or undo.","Choose Done when ready. Your selected preview device will remain the same.","Use Save changes to store your draft. Publishing is a separate action."][tourStep]}</p></div><div className="creative-tour-actions">{tourStep===1?<button type="button" disabled={saving||Boolean(uploading)} onClick={()=>{closePanel();bioNav.navigate("hub");}}>Open Design</button>:tourStep===2?<button type="button" onClick={()=>setTourStep(3)}>Next</button>:tourStep===3?<button type="button" disabled={saving||Boolean(uploading)} onClick={()=>bioNav.exit()}>Return to editor</button>:<button type="button" onClick={finishTour}>Finish tutorial</button>}<button type="button" onClick={finishTour}>Skip tutorial</button></div></aside>}
+    {isBio && bioNav.crop && <BioPhotoEditor file={bioNav.crop.file} ratio={bioNav.crop.ratio} onCancel={()=>bioNav.finish(null)} onApply={file=>bioNav.finish(file)}/>}
+    {stackModeOpen && <StackModeErrorBoundary onClose={() => setStackModeOpen(false)}><StackModeDirectWorkspace manifest={manifest} document={document} setDocument={setDocument} assetUrls={assetUrls} Renderer={Renderer} onUploadImage={onUploadImage} onAssetUploaded={(result) => setAssetUrls((current) => ({ ...current, [result.assetId]: result.publicUrl }))} onClose={() => setStackModeOpen(false)} /></StackModeErrorBoundary>}
+    {isBio&&recoveryWarning&&!bioCustomizing&&<div className="easy-editing__validation" role="status">{recoveryWarning}</div>}
+    {issues.length > 0 && <div className="easy-editing__validation" role="status"><strong>Some content needs attention</strong>{issues.slice(0, 4).map((issue, index) => <p key={issue.path + index}>{issue.path}: {issue.message}</p>)}</div>}
+  </main>;
+}

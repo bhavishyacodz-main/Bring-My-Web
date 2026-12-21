@@ -1,0 +1,57 @@
+/* Chat 09 review-only proposal. Only BioStudio Stack Mode editor chrome.
+ * Do not apply until Chat 00 reconciles Chat 01's canonical token names.
+ * No public renderer, customer theme variables, or preview-cover contents targeted. */
+.easy-editing[data-flow-edition="true"] .ss-direct-workspace.bio-ps5:not(.skillbridge-ps5) {
+  background: #EEF2FF;
+}
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) > .ss-direct-topbar,
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) > .bio-ps5-dock,
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) > .ss-editor-preview-tools {
+  background: #F8FAFC; border-color: #C7D2FE; color: #0F172A;
+  font-family: Inter, system-ui, sans-serif;
+}
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) .ss-direct-canvas { background: #EEF2FF; }
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) > .ss-direct-context-menu {
+  background: #fff; border-color: #C7D2FE; color: #0F172A;
+  box-shadow: 0 12px 32px rgb(15 23 42 / 10%);
+  scrollbar-gutter: stable;
+}
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) :is(.ss-direct-brand,.ss-direct-step,.ss-direct-context-kicker,.ss-direct-context-title small,.bio-tool-heading small,.flow-items small,.bio-whatsapp-note,.ss-field-guide,.ss-section-manage-hint,.flow-design-actions small,.ss-tool-finish small) { color: #475569; }
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) :is(.ss-direct-context-title strong,.bio-tool-heading strong,.flow-items-heading strong,.bio-tool-card label,.bio-tool-card summary) { color: #0F172A; font-family: Inter, system-ui, sans-serif; }
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) .ss-direct-context-menu .ss-direct-context-title strong { font-family: Inter, system-ui, sans-serif; letter-spacing: -.025em; }
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) .ss-direct-context-menu :is(.ss-direct-design,.bio-tool-card,.flow-item-grid > button,.flow-item-add-form,.flow-item-live,.ss-direct-coming-soon) { background: #F8FAFC; border-color: #C7D2FE; }
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) .ss-direct-context-menu .ss-direct-design.is-active { background: #fff; border-color: #4338CA; box-shadow: 0 0 0 2px #4338CA; }
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) .ss-direct-context-menu .ss-direct-design-meta :is(strong,small,em) { color: #0F172A; font-family: Inter, system-ui, sans-serif; }
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) .ss-direct-context-menu .ss-direct-design-action { color: #4338CA; }
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) .ss-direct-context-menu .ss-direct-design.is-current .ss-direct-design-action { color: #166534; }
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) :is(.ss-direct-section-tabs,.ss-direct-layout-confirm,.ss-preview-mode__switch) { background: #EEF2FF; border-color: #C7D2FE; }
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) .ss-direct-section-tabs button { color: #475569; }
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) :is(.ss-direct-section-tabs button[aria-pressed=true],.bio-tool-rail > button[aria-pressed=true],.flow-design-actions button[aria-pressed=true],.bio-ps5-dock > button[aria-pressed=true],.ss-preview-mode__switch button[aria-pressed=true]:not(.ss-preview-mode__sample)) { background: #EEF2FF; color: #4338CA; border-color: #4338CA; outline-color: #4338CA; }
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) :is(.ss-direct-top-actions .bio-ps5-done,.bio-section-action,.ss-direct-layout-confirm button:last-child,.flow-design-confirm button:last-child,.flow-items .flow-item-primary,.flow-items-heading > button.flow-item-primary,.bio-product-complete button,.ss-tool-finish button,.ss-direct-context-menu .ss-section-manage-done) { background: #4338CA; color: #fff; border-color: #4338CA; }
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) :is(.ss-direct-top-actions .bio-ps5-back-secondary,.ss-direct-top-actions .bio-ps5-home,.ss-direct-context-close,.ss-direct-rail-nav,.bio-ps5-history button,.bio-tool-rail > button,.bio-tool-card button,.flow-items-heading > button:not(.flow-item-primary),.flow-design-actions button:not([aria-pressed=true]):not(.flow-design-confirm button:last-child)) { background: #fff; color: #0F172A; border-color: #94A3B8; }
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) :is(.bio-tool-card input:not([type=checkbox]),.bio-tool-card textarea,.flow-items input:not([type=file]),.flow-items textarea) { background: #fff; color: #0F172A; border-color: #64748B; min-width: 0; font-size: 16px; }
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) .bio-tool-card input::file-selector-button { background: #EEF2FF; color: #4338CA; }
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) :is(.flow-items,.bio-stack-tools,.flow-design-actions,.ss-tool-finish,.ss-preview-mode,.bio-recovery-status) { color: #0F172A; font-family: Inter, system-ui, sans-serif; }
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) :is(.flow-design-actions,.ss-tool-finish,.bio-product-complete) { background: #fff; border-color: #C7D2FE; }
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) .flow-items .bio-product-placeholder { background: #EEF2FF; color: #475569; }
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) .flow-item-live .flow-item-cta { background: #4338CA; color: #fff; }
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) .flow-items .flow-item-remove { color: #991B1B; border-color: #FCA5A5; background: #FEF2F2; }
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) .ss-direct-context-menu [role=alert] { background: #FEF2F2; color: #991B1B; }
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) .bio-recovery-status { background: #EEF2FF; color: #0F172A; }
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) .bio-publishing-guide progress { accent-color: #4338CA; }
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) .ss-preview-mode { background: #fff; border-color: #C7D2FE; }
+/* Restrict keyboard and hover presentation to control surfaces, not live website or covers. */
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) :is(.ss-direct-topbar,.bio-ps5-dock,.ss-editor-preview-tools,.ss-direct-context-menu) :is(button,input,textarea,summary):focus-visible { outline: 2px solid #4338CA; outline-offset: 2px; }
+.easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) :is(.ss-direct-topbar,.bio-ps5-dock,.ss-editor-preview-tools,.ss-direct-context-menu) button:disabled { opacity: .55; cursor: not-allowed; }
+@media (hover:hover) {
+  .easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) :is(.ss-direct-topbar,.bio-ps5-dock,.ss-editor-preview-tools,.ss-direct-context-menu) button:not(:disabled):hover { box-shadow: 0 0 0 2px #4338CA; }
+}
+@media (max-width:760px) {
+  .easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) .bio-ps5-history button { min-height: 44px; }
+  .easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) .ss-preview-mode__switch button { min-height: 44px; }
+  .easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) .bio-tool-heading { flex-wrap: wrap; }
+  .easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) .flow-item-add-form > div > button { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .easy-editing[data-flow-edition="true"] .bio-ps5:not(.skillbridge-ps5) :is(.bio-ps5-dock > button,.ss-direct-context-menu,.ss-direct-design) { animation: none; transition: none; transform: none; }
+}

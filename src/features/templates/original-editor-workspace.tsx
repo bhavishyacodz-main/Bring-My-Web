@@ -1,0 +1,145 @@
+"use client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import EasyEditingTemplateEditor from "@/site-studio/editor/EasyEditingTemplateEditor.jsx";
+import { createUniversalSimpleEditingManifest } from "@/site-studio/editor/simple-editor-manifest-adapter.js";
+import { bioTabStorage, readBioRecovery } from "@/site-studio/packages/bio-studio/draft-recovery.js";
+import { validateSiteDocument } from "@/site-studio/schema/validate-site-document.js";
+import PublicationControls from "./publication-controls";
+import TemplatePreviewRenderer from "./template-renderers";
+import { getTemplatePackage } from "./template-registry";
+import type { SiteDocument } from "./template-types";
+import { mapSiteAssetReferences, toEditorAssetReference } from "./original-editor-asset-refs";
+type RecoveryStatus = "none" | "conflict" | "invalid" | "unavailable";
+type AssetRecord = { id: string; signedUrl: string | null };
+type AssetListResponse = { assets?: AssetRecord[]; error?: string };
+type SaveResponse = { revision?: number; updatedAt?: string; currentRevision?: number; message?: string };
+type PublishReadiness = { canPublish: boolean; publicationEnabled: boolean; currentPublicationVersion: number | null; blockers: string[] };
+export interface OriginalEditorWorkspaceProps {
+  templateId: string; initialDocument: SiteDocument; siteId: string; initialRevision: number; deletionPending?: boolean;
+}
+export default function OriginalEditorWorkspace({ templateId, initialDocument, siteId, initialRevision, deletionPending = false }: OriginalEditorWorkspaceProps) {
+  const router = useRouter();
+  const template = getTemplatePackage(templateId);
+  const editorInitialDocument = useMemo(() => mapSiteAssetReferences(initialDocument, "editor"), [initialDocument]);
+  const manifest = useMemo(() => template ? createUniversalSimpleEditingManifest({
+    ...template.schema, packageId: template.manifest.id, name: template.manifest.name,
+  }, editorInitialDocument) : null, [template, editorInitialDocument]);
+  const [assetUrls, setAssetUrls] = useState<Record<string, string>>({});
+  const [assetsReady, setAssetsReady] = useState(false);
+  const [assetError, setAssetError] = useState("");
+  const [assetReload, setAssetReload] = useState(0);
+  const [recoveryReady, setRecoveryReady] = useState(false);
+  const [recoveredDocument, setRecoveredDocument] = useState<SiteDocument>();
+  const [recoveryStatus, setRecoveryStatus] = useState<RecoveryStatus>("none");
+  const [revision, setRevision] = useState(initialRevision);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [publicationRefreshKey, setPublicationRefreshKey] = useState(0);
+  const revisionRef = useRef(initialRevision);
+  const lastSavedEditorDocument = useRef(JSON.stringify(editorInitialDocument));
+  const recoveryScope = "bringmyweb:site-studio:v1:" + siteId;
+  useEffect(() => {
+    revisionRef.current = initialRevision;
+    setRevision(initialRevision);
+    lastSavedEditorDocument.current = JSON.stringify(editorInitialDocument);
+  }, [initialRevision, editorInitialDocument]);
+  useEffect(() => {
+    let active = true;
+    setAssetsReady(false); setAssetError("");
+    fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets", { cache: "no-store" })
+      .then(async (response) => {
+        const result = await response.json() as AssetListResponse;
+        if (!response.ok || !Array.isArray(result.assets)) throw new Error(result.error ?? "The website's images could not be loaded.");
+        const urls = Object.fromEntries(result.assets.filter((asset) => typeof asset.id === "string" && typeof asset.signedUrl === "string" && asset.signedUrl.length > 0)
+          .map((asset): [string, string] => [toEditorAssetReference(asset.id), asset.signedUrl as string]));
+        if (active) setAssetUrls(urls);
+      })
+      .catch((cause: unknown) => { if (active) setAssetError(cause instanceof Error ? cause.message : "The website's images could not be loaded."); })
+      .finally(() => { if (active) setAssetsReady(true); });
+    return () => { active = false; };
+  }, [siteId, assetReload]);
+  useEffect(() => {
+    if (!manifest || !template) { setRecoveryReady(true); return; }
+    const assessment = readBioRecovery(bioTabStorage(), recoveryScope, initialRevision, editorInitialDocument,
+      (candidate: unknown) => validateSiteDocument(candidate, manifest).length === 0);
+    if (assessment.status === "recovered") {
+      setRecoveredDocument(assessment.document as SiteDocument); setRecoveryStatus("none");
+    } else {
+      setRecoveredDocument(undefined);
+      setRecoveryStatus(assessment.status === "conflict" || assessment.status === "invalid" || assessment.status === "unavailable" ? assessment.status : "none");
+    }
+    setRecoveryReady(true);
+  }, [manifest, template, recoveryScope, initialRevision, editorInitialDocument]);
+  const Renderer = useMemo(() => template ? function OriginalTemplateRenderer({ document, assetUrls: rendererAssetUrls }: { document: SiteDocument; assetUrls?: Record<string, string> }) {
+    return <TemplatePreviewRenderer templateId={template.manifest.id} document={document} assetUrls={rendererAssetUrls} />;
+  } : null, [template]);
+  const onSave = useCallback(async (editorDocument: SiteDocument) => {
+    const serialized = JSON.stringify(editorDocument);
+    if (serialized === lastSavedEditorDocument.current) return { revision: revisionRef.current };
+    setSaving(true);
+    try {
+      const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/draft", {
+        method: "PUT", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ expectedRevision: revisionRef.current, document: mapSiteAssetReferences(editorDocument, "storage") }),
+      });
+      const result = await response.json() as SaveResponse;
+      if (response.status === 409) {
+        const conflict = new Error(result.message ?? "This draft changed elsewhere. Reload the latest version before saving.");
+        Object.assign(conflict, { status: 409, currentRevision: result.currentRevision }); throw conflict;
+      }
+      if (!response.ok || typeof result.revision !== "number") throw new Error(result.message ?? "The draft could not be saved. Your changes are still in this editor.");
+      revisionRef.current = result.revision; lastSavedEditorDocument.current = serialized; setRevision(result.revision);
+      return result;
+    } finally { setSaving(false); }
+  }, [siteId]);
+  const onUploadImage = useCallback(async (file: Blob) => {
+    const form = new FormData(); form.append("file", file, "website-image"); form.append("altText", "");
+    const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets", { method: "POST", body: form });
+    const result = await response.json() as { asset?: { id: string; signedUrl: string | null }; error?: string };
+    if (!response.ok || !result.asset?.id) throw new Error(result.error ?? "The image could not be uploaded.");
+    let signedUrl = result.asset.signedUrl;
+    if (!signedUrl) {
+      const refresh = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets", { cache: "no-store" });
+      const refreshed = await refresh.json() as AssetListResponse;
+      signedUrl = refreshed.assets?.find((asset) => asset.id === result.asset?.id)?.signedUrl ?? null;
+    }
+    if (!signedUrl) throw new Error("The image uploaded, but its preview URL is not available yet. Please retry.");
+    return { assetId: toEditorAssetReference(result.asset.id), publicUrl: signedUrl };
+  }, [siteId]);
+  const onPublish = useCallback(async (saved?: { revision?: number }) => {
+    setSaving(true);
+    try {
+      const readinessResponse = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publication-readiness", { cache: "no-store" });
+      const readiness = await readinessResponse.json() as PublishReadiness & { error?: string };
+      if (!readinessResponse.ok) throw new Error(readiness.error ?? "Publication readiness could not be checked.");
+      if (!readiness.publicationEnabled) throw new Error("Publishing is not enabled for this website yet.");
+      if (!readiness.canPublish) throw new Error(readiness.blockers?.join(" ") || "Resolve the publication checks before publishing.");
+      const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publications", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ expectedDraftRevision: saved?.revision ?? revisionRef.current, expectedPublicationVersion: readiness.currentPublicationVersion }),
+      });
+      const result = await response.json() as { ok?: boolean; publication?: { publication_version?: number }; message?: string; error?: string };
+      if (!response.ok || !result.ok || !result.publication?.publication_version) throw new Error(result.message ?? result.error ?? "The publication could not be created.");
+      setPublicationRefreshKey((value) => value + 1); router.refresh();
+    } finally { setSaving(false); }
+  }, [siteId, router]);
+  if (!template || !manifest) return <p role="alert">This website's original editor template is unavailable.</p>;
+  if (!assetsReady || !recoveryReady || !Renderer) return <p role="status">Loading your original Studio editor…</p>;
+  return <div className="original-editor-workspace">
+    {assetError ? <p className="bmw-editor-notice" role="status">{assetError} <button type="button" onClick={() => setAssetReload((value) => value + 1)}>Retry image loading</button></p> : null}
+    {deletionPending ? <p className="bmw-publication-blocker" role="status">Editing is paused while this website has a pending deletion request.</p> : null}
+    <fieldset disabled={deletionPending} style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}>
+      <EasyEditingTemplateEditor
+        manifest={manifest} Renderer={Renderer} templateName={template.manifest.name}
+        initialDocument={editorInitialDocument} initialAssetUrls={assetUrls}
+        onUploadImage={onUploadImage} onSave={onSave} onPublish={onPublish}
+        onExit={() => router.push("/dashboard")} onDirtyChange={setHasUnsavedChanges}
+        recoveryScope={recoveryScope} recoveryRevision={initialRevision}
+        recoveredDocument={recoveredDocument} recoveryStatus={recoveryStatus}
+      />
+    </fieldset>
+    <PublicationControls key={publicationRefreshKey} siteId={siteId} draftRevision={revision}
+      hasUnsavedChanges={hasUnsavedChanges} saving={saving} documentValid={!hasUnsavedChanges} disabled={deletionPending} />
+  </div>;
+}

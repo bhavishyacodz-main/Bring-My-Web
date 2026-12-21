@@ -1,0 +1,346 @@
+{
+  "contractVersion": "1.0.0",
+  "formId": "product-inquiry",
+  "formVersion": "1.0.0",
+  "title": "Ask About a Product",
+  "description": "Need details on specifications, availability, or bulk orders? Send us your product question.",
+  "category": "sales",
+  "disclosureNotice": null,
+  "visualTheme": {
+    "surface": "#FAF8F5",
+    "cardSurface": "#FFFFFF",
+    "accentPrimary": "#6366F1",
+    "accentSoft": "#EDE9FE",
+    "borderRadius": "16px"
+  },
+  "fields": [
+    {
+      "fieldId": "full_name",
+      "type": "text",
+      "label": "Full Name",
+      "placeholder": "e.g. Ananya Verma",
+      "helperText": null,
+      "required": true,
+      "validation": {
+        "minLength": 2,
+        "maxLength": 100
+      },
+      "display": {
+        "width": "full",
+        "order": 1,
+        "autocomplete": "name"
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": false,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "email",
+      "type": "email",
+      "label": "Email Address",
+      "placeholder": "you@example.com",
+      "helperText": null,
+      "required": true,
+      "validation": {
+        "format": "email",
+        "maxLength": 254
+      },
+      "display": {
+        "width": "half",
+        "order": 2,
+        "autocomplete": "email"
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": false,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "phone",
+      "type": "phone",
+      "label": "Phone Number (Optional)",
+      "placeholder": "+91 98765 43210",
+      "helperText": null,
+      "required": false,
+      "validation": {
+        "format": "e164_or_local_phone",
+        "minLength": 7,
+        "maxLength": 22
+      },
+      "display": {
+        "width": "half",
+        "order": 3,
+        "autocomplete": "tel"
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": true,
+        "canRemove": true,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "product_name",
+      "type": "text",
+      "label": "Product Name or Interest",
+      "placeholder": "e.g. Handcrafted Oak Desk — Medium",
+      "helperText": "Enter the item name, SKU, or product category.",
+      "required": true,
+      "validation": {
+        "minLength": 2,
+        "maxLength": 140
+      },
+      "display": {
+        "width": "half",
+        "order": 4,
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": false,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "quantity",
+      "type": "number",
+      "label": "Estimated Quantity (Optional)",
+      "placeholder": "e.g. 1",
+      "helperText": null,
+      "required": false,
+      "validation": {
+        "format": "integer",
+        "min": 1,
+        "max": 100000
+      },
+      "display": {
+        "width": "half",
+        "order": 5,
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": true,
+        "canRemove": true,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "question_message",
+      "type": "textarea",
+      "label": "Your Question",
+      "placeholder": "Ask about dimensions, materials, customization, shipping, or stock...",
+      "helperText": null,
+      "required": true,
+      "validation": {
+        "minLength": 5,
+        "maxLength": 2000
+      },
+      "display": {
+        "width": "full",
+        "order": 6,
+        "rows": 4,
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": false,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    }
+  ],
+  "approvedFieldPool": [
+    {
+      "fieldId": "full_name",
+      "type": "text",
+      "label": "Full Name",
+      "placeholder": "e.g. Ananya Verma",
+      "helperText": null,
+      "required": true,
+      "validation": {
+        "minLength": 2,
+        "maxLength": 100
+      },
+      "display": {
+        "width": "full",
+        "order": 1,
+        "autocomplete": "name"
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": false,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "email",
+      "type": "email",
+      "label": "Email Address",
+      "placeholder": "you@example.com",
+      "helperText": null,
+      "required": true,
+      "validation": {
+        "format": "email",
+        "maxLength": 254
+      },
+      "display": {
+        "width": "half",
+        "order": 2,
+        "autocomplete": "email"
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": false,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "phone",
+      "type": "phone",
+      "label": "Phone Number (Optional)",
+      "placeholder": "+91 98765 43210",
+      "helperText": null,
+      "required": false,
+      "validation": {
+        "format": "e164_or_local_phone",
+        "minLength": 7,
+        "maxLength": 22
+      },
+      "display": {
+        "width": "half",
+        "order": 3,
+        "autocomplete": "tel"
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": true,
+        "canRemove": true,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "product_name",
+      "type": "text",
+      "label": "Product Name or Interest",
+      "placeholder": "e.g. Handcrafted Oak Desk — Medium",
+      "helperText": "Enter the item name, SKU, or product category.",
+      "required": true,
+      "validation": {
+        "minLength": 2,
+        "maxLength": 140
+      },
+      "display": {
+        "width": "half",
+        "order": 4,
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": false,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "quantity",
+      "type": "number",
+      "label": "Estimated Quantity (Optional)",
+      "placeholder": "e.g. 1",
+      "helperText": null,
+      "required": false,
+      "validation": {
+        "format": "integer",
+        "min": 1,
+        "max": 100000
+      },
+      "display": {
+        "width": "half",
+        "order": 5,
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": true,
+        "canRemove": true,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "question_message",
+      "type": "textarea",
+      "label": "Your Question",
+      "placeholder": "Ask about dimensions, materials, customization, shipping, or stock...",
+      "helperText": null,
+      "required": true,
+      "validation": {
+        "minLength": 5,
+        "maxLength": 2000
+      },
+      "display": {
+        "width": "full",
+        "order": 6,
+        "rows": 4,
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": false,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    }
+  ],
+  "editingPolicy": {
+    "allowTitleEdit": true,
+    "allowDescriptionEdit": true,
+    "allowSubmitLabelEdit": true,
+    "allowFieldReorder": true,
+    "allowAddFromPool": true,
+    "allowRemoveFields": true,
+    "minimumActiveFields": 4,
+    "lockedFieldIds": [
+      "full_name",
+      "email",
+      "product_name",
+      "question_message"
+    ],
+    "conditionalContactRequirement": null
+  },
+  "submitButtonLabel": "Send Product Inquiry",
+  "submissionAdapter": {
+    "adapterId": "dimw.unified.submission",
+    "adapterVersion": "1.0.0",
+    "inboxRouting": {
+      "primarySubjectFieldId": "product_name",
+      "senderNameFieldId": "full_name",
+      "senderEmailFieldId": "email",
+      "senderPhoneFieldId": "phone"
+    },
+    "legacyFallbackMode": "dual_write_compatible"
+  },
+  "successMessage": {
+    "headline": "Product inquiry sent",
+    "body": "Thank you for asking! We will review your product question and get back to you shortly."
+  }
+}

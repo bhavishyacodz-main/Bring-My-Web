@@ -1,0 +1,133 @@
+/* Chat 10 local proposal: editor chrome only. Owner-approved brand literals;
+   replace with Chat 01 canonical tokens only after foundation adoption.
+   Never target a customer renderer, sample document, or global element. */
+.skillbridge-stack-tools.bio-stack-tools,
+.flow-form-editor.skillbridge-form-editor {
+  color: #0F172A;
+  font-family: Inter, system-ui, sans-serif;
+  min-width: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.skillbridge-stack-tools .bio-tool-heading {
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 8px 0 12px;
+}
+.skillbridge-stack-tools .bio-tool-heading strong { font-size: 15px; font-weight: 700; }
+.skillbridge-stack-tools .bio-tool-heading small,
+.bio-ps5 .skillbridge-stack-tools .bio-product-card small,
+.skillbridge-stack-tools .bio-product-complete small,
+.skillbridge-form-editor small { color: #475569; font-size: 12px; }
+.skillbridge-stack-tools .bio-tool-rail { gap: 12px; padding: 4px 4px 12px; }
+.bio-ps5 .skillbridge-stack-tools :is(.bio-tool-card,.bio-tool-rail>button),
+.easy-editing[data-flow-edition="true"] .skillbridge-form-editor .flow-form-field,
+.flow-form-editor.skillbridge-form-editor .flow-form-field {
+  background: #fff;
+  border: 1px solid #CBD5E1;
+  border-radius: 12px;
+  color: #0F172A;
+  padding: 12px;
+  min-width: 0;
+}
+.bio-ps5 .skillbridge-stack-tools .bio-tool-card label,
+.skillbridge-form-editor .flow-form-field-detail>label {
+  font-size: 13px;
+  font-weight: 600;
+  gap: 8px;
+  color: #0F172A;
+}
+/* Explicit selectors for the root's direct labels (no global input rules). */
+.skillbridge-form-editor > label { display:grid; gap:8px; font-size:13px; font-weight:600; }
+.bio-ps5 .skillbridge-stack-tools .bio-tool-card :is(input,textarea),
+.easy-editing[data-flow-edition="true"] .skillbridge-form-editor :is(input:not([type=checkbox]),textarea,select),
+.flow-form-editor.skillbridge-form-editor :is(input:not([type=checkbox]),textarea,select) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid #64748B;
+  border-radius: 8px;
+  background: #fff;
+  color: #0F172A;
+  padding: 10px 12px;
+  font: 400 14px/1.5 Inter, system-ui, sans-serif;
+}
+.skillbridge-stack-tools textarea,.skillbridge-form-editor textarea { min-height: 88px; resize: vertical; }
+.bio-ps5 .skillbridge-stack-tools .bio-tool-card input::file-selector-button {
+  background: #EEF2FF; color: #4338CA; border: 0; border-radius: 8px;
+  padding: 8px; font: 600 12px/1.5 Inter,system-ui,sans-serif;
+}
+.bio-ps5 .skillbridge-stack-tools :is(.bio-tool-rail>button,.bio-tool-card button,.ss-direct-design,.bio-product-complete button),
+.easy-editing[data-flow-edition="true"] .skillbridge-form-editor :is(.flow-form-tabs>button,.flow-form-field-head>button,.flow-form-styles>button),
+.flow-form-editor.skillbridge-form-editor :is(.flow-form-tabs>button,.flow-form-field-head>button,.flow-form-styles>button) {
+  min-height: 44px;
+  border: 1px solid #64748B;
+  border-radius: 10px;
+  color: #0F172A;
+  background: #F8FAFC;
+  font: 600 13px/1.4 Inter,system-ui,sans-serif;
+  cursor: pointer;
+}
+.bio-ps5 .skillbridge-stack-tools :is(.bio-tool-rail>button,.ss-direct-design)[aria-pressed=true],
+.easy-editing[data-flow-edition="true"] .skillbridge-form-editor :is(.flow-form-tabs>button,.flow-form-styles>button)[aria-pressed=true],
+.flow-form-editor.skillbridge-form-editor :is(.flow-form-tabs>button,.flow-form-styles>button)[aria-pressed=true] {
+  background: #EEF2FF;
+  border-color: #4338CA;
+  color: #4338CA;
+  outline: 2px solid #4338CA;
+  outline-offset: -2px;
+}
+.bio-ps5 .skillbridge-stack-tools .bio-product-complete button {
+  background: #4338CA; color: #fff; border-color: #4338CA; padding: 10px 16px;
+}
+.bio-ps5 .skillbridge-stack-tools .bio-product-placeholder { background: #EEF2FF; color: #4338CA; }
+.bio-ps5 .skillbridge-stack-tools .bio-tool-card summary {
+  display: list-item; min-height: 44px; box-sizing: border-box;
+  padding: 10px 4px; color: #4338CA; font-weight: 600;
+}
+.skillbridge-stack-tools [role=alert] {
+  color: #991B1B; background: #FEF2F2; border: 1px solid #FECACA;
+  border-radius: 10px; padding: 12px;
+}
+.flow-form-editor.skillbridge-form-editor { gap: 16px; }
+.easy-editing[data-flow-edition="true"] .skillbridge-form-editor .flow-form-tabs,
+.skillbridge-form-editor .flow-form-tabs { background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 12px; padding: 4px; gap: 4px; }
+.skillbridge-form-editor .flow-form-tabs>button { flex: 1 1 72px; min-width: 0; }
+.skillbridge-form-editor .flow-form-field-head { gap: 12px; flex-wrap: wrap; }
+.skillbridge-form-editor .flow-form-field-head>label { min-height: 44px; min-width: 0; flex: 1 1 125px; cursor: pointer; }
+.skillbridge-form-editor .flow-form-field-head>label>span { min-width: 0; overflow-wrap: anywhere; }
+.skillbridge-form-editor .flow-form-field-head input { width: 20px; height: 20px; flex: 0 0 20px; accent-color: #4338CA; }
+.skillbridge-form-editor .flow-form-field-head input:disabled { cursor: not-allowed; }
+.skillbridge-form-editor .flow-form-field-detail { gap: 12px; }
+.skillbridge-form-editor .flow-form-styles { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,100px),1fr)); gap: 8px; }
+.skillbridge-form-editor .flow-form-styles>button { min-width: 0; }
+.skillbridge-form-editor .flow-form-editor-note,
+.skillbridge-form-editor .easy-editing__note { color: #334155; background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 10px; padding: 12px; }
+/* Swatch colours themselves intentionally remain examples of customer styles. */
+@media (hover:hover) {
+  .bio-ps5 .skillbridge-stack-tools :is(.bio-tool-rail>button,.bio-tool-card button,.ss-direct-design):not(:disabled):hover,
+  .easy-editing[data-flow-edition="true"] .skillbridge-form-editor button:not(:disabled):hover,
+  .flow-form-editor.skillbridge-form-editor button:not(:disabled):hover { border-color: #4338CA; color: #4338CA; background: #EEF2FF; }
+  .bio-ps5 .skillbridge-stack-tools .bio-product-complete button:not(:disabled):hover { background: #3730A3; color: #fff; }
+}
+.bio-ps5 .skillbridge-stack-tools :is(button,input,textarea,summary):focus-visible,
+.easy-editing[data-flow-edition="true"] .skillbridge-form-editor :is(button,input,textarea,select):focus-visible,
+.flow-form-editor.skillbridge-form-editor :is(button,input,textarea,select):focus-visible {
+  outline: 2px solid #4338CA; outline-offset: 2px;
+}
+.bio-ps5 .skillbridge-stack-tools :is(button,input,textarea):disabled,
+.easy-editing[data-flow-edition="true"] .skillbridge-form-editor :is(button,input,textarea,select):disabled,
+.flow-form-editor.skillbridge-form-editor :is(button,input,textarea,select):disabled {
+  opacity: .68; cursor: not-allowed;
+}
+@media (max-width:760px) {
+  .bio-ps5 .skillbridge-stack-tools .bio-tool-card :is(input:not([type=file]),textarea),
+  .easy-editing[data-flow-edition="true"] .skillbridge-form-editor :is(input:not([type=checkbox]),textarea,select),
+  .flow-form-editor.skillbridge-form-editor :is(input:not([type=checkbox]),textarea,select) { font-size:16px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .bio-ps5 .skillbridge-stack-tools :is(button,input,textarea),
+  .flow-form-editor.skillbridge-form-editor :is(button,input,textarea,select) { transition:none; animation:none; }
+}

@@ -1,0 +1,350 @@
+{
+  "contractVersion": "1.0.0",
+  "formId": "customer-feedback",
+  "formVersion": "1.0.0",
+  "title": "Share Your Feedback",
+  "description": "Your experience helps us improve. Tell us how we did in less than a minute.",
+  "category": "feedback",
+  "disclosureNotice": null,
+  "visualTheme": {
+    "surface": "#FAF8F5",
+    "cardSurface": "#FFFFFF",
+    "accentPrimary": "#6366F1",
+    "accentSoft": "#EDE9FE",
+    "borderRadius": "16px"
+  },
+  "fields": [
+    {
+      "fieldId": "overall_rating",
+      "type": "rating",
+      "label": "Overall Rating",
+      "placeholder": null,
+      "helperText": "Select from 1 (Poor) to 5 (Excellent)",
+      "required": true,
+      "validation": {
+        "format": "integer",
+        "min": 1,
+        "max": 5
+      },
+      "display": {
+        "width": "full",
+        "order": 1,
+        "ratingScale": 5,
+        "ratingLabels": {
+          "low": "Needs improvement",
+          "high": "Loved it"
+        },
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": false,
+        "canToggleRequired": false,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "feedback_category",
+      "type": "select",
+      "label": "What is your feedback about?",
+      "placeholder": "Choose a category",
+      "helperText": null,
+      "required": true,
+      "options": [
+        {
+          "value": "product_quality",
+          "label": "Product Quality"
+        },
+        {
+          "value": "customer_service",
+          "label": "Customer Service"
+        },
+        {
+          "value": "website_experience",
+          "label": "Website Experience"
+        },
+        {
+          "value": "pricing_value",
+          "label": "Pricing & Value"
+        },
+        {
+          "value": "suggestion",
+          "label": "Feature or Improvement Suggestion"
+        },
+        {
+          "value": "other",
+          "label": "Other"
+        }
+      ],
+      "validation": {},
+      "display": {
+        "width": "full",
+        "order": 2,
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": true,
+        "canRemove": true,
+        "canEditOptions": true
+      }
+    },
+    {
+      "fieldId": "comments",
+      "type": "textarea",
+      "label": "Your Comments",
+      "placeholder": "What worked well, or what could we do better?",
+      "helperText": null,
+      "required": true,
+      "validation": {
+        "minLength": 5,
+        "maxLength": 2000
+      },
+      "display": {
+        "width": "full",
+        "order": 3,
+        "rows": 4,
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": false,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "customer_name",
+      "type": "text",
+      "label": "Your Name (Optional)",
+      "placeholder": "Leave blank to submit anonymously",
+      "helperText": null,
+      "required": false,
+      "validation": {
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "display": {
+        "width": "half",
+        "order": 4,
+        "autocomplete": "name"
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": true,
+        "canRemove": true,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "email",
+      "type": "email",
+      "label": "Email Address (Optional)",
+      "placeholder": "you@example.com",
+      "helperText": "Only needed if you would like us to follow up.",
+      "required": false,
+      "validation": {
+        "format": "email",
+        "maxLength": 254
+      },
+      "display": {
+        "width": "half",
+        "order": 5,
+        "autocomplete": "email"
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": true,
+        "canRemove": true,
+        "canEditOptions": false
+      }
+    }
+  ],
+  "approvedFieldPool": [
+    {
+      "fieldId": "overall_rating",
+      "type": "rating",
+      "label": "Overall Rating",
+      "placeholder": null,
+      "helperText": "Select from 1 (Poor) to 5 (Excellent)",
+      "required": true,
+      "validation": {
+        "format": "integer",
+        "min": 1,
+        "max": 5
+      },
+      "display": {
+        "width": "full",
+        "order": 1,
+        "ratingScale": 5,
+        "ratingLabels": {
+          "low": "Needs improvement",
+          "high": "Loved it"
+        },
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": false,
+        "canToggleRequired": false,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "feedback_category",
+      "type": "select",
+      "label": "What is your feedback about?",
+      "placeholder": "Choose a category",
+      "helperText": null,
+      "required": true,
+      "options": [
+        {
+          "value": "product_quality",
+          "label": "Product Quality"
+        },
+        {
+          "value": "customer_service",
+          "label": "Customer Service"
+        },
+        {
+          "value": "website_experience",
+          "label": "Website Experience"
+        },
+        {
+          "value": "pricing_value",
+          "label": "Pricing & Value"
+        },
+        {
+          "value": "suggestion",
+          "label": "Feature or Improvement Suggestion"
+        },
+        {
+          "value": "other",
+          "label": "Other"
+        }
+      ],
+      "validation": {},
+      "display": {
+        "width": "full",
+        "order": 2,
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": true,
+        "canRemove": true,
+        "canEditOptions": true
+      }
+    },
+    {
+      "fieldId": "comments",
+      "type": "textarea",
+      "label": "Your Comments",
+      "placeholder": "What worked well, or what could we do better?",
+      "helperText": null,
+      "required": true,
+      "validation": {
+        "minLength": 5,
+        "maxLength": 2000
+      },
+      "display": {
+        "width": "full",
+        "order": 3,
+        "rows": 4,
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": false,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "customer_name",
+      "type": "text",
+      "label": "Your Name (Optional)",
+      "placeholder": "Leave blank to submit anonymously",
+      "helperText": null,
+      "required": false,
+      "validation": {
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "display": {
+        "width": "half",
+        "order": 4,
+        "autocomplete": "name"
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": true,
+        "canRemove": true,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "email",
+      "type": "email",
+      "label": "Email Address (Optional)",
+      "placeholder": "you@example.com",
+      "helperText": "Only needed if you would like us to follow up.",
+      "required": false,
+      "validation": {
+        "format": "email",
+        "maxLength": 254
+      },
+      "display": {
+        "width": "half",
+        "order": 5,
+        "autocomplete": "email"
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": true,
+        "canRemove": true,
+        "canEditOptions": false
+      }
+    }
+  ],
+  "editingPolicy": {
+    "allowTitleEdit": true,
+    "allowDescriptionEdit": true,
+    "allowSubmitLabelEdit": true,
+    "allowFieldReorder": true,
+    "allowAddFromPool": true,
+    "allowRemoveFields": true,
+    "minimumActiveFields": 2,
+    "lockedFieldIds": [
+      "overall_rating",
+      "comments"
+    ],
+    "conditionalContactRequirement": null
+  },
+  "submitButtonLabel": "Submit Feedback",
+  "submissionAdapter": {
+    "adapterId": "dimw.unified.submission",
+    "adapterVersion": "1.0.0",
+    "inboxRouting": {
+      "primarySubjectFieldId": "feedback_category",
+      "senderNameFieldId": "customer_name",
+      "senderEmailFieldId": "email",
+      "senderPhoneFieldId": null
+    },
+    "legacyFallbackMode": "structured_only"
+  },
+  "successMessage": {
+    "headline": "Thank you for your feedback",
+    "body": "We appreciate you taking the time to share your thoughts with us."
+  }
+}

@@ -1,0 +1,14 @@
+/* Platform tool chrome only. No renderer, crop geometry, or customer design rules. */
+.ss-direct-workspace .ss-direct-rail-wrap > .qc-layout-instruction {margin:4px 0 8px;color:#475569;font:400 13px/1.5 Inter,system-ui,sans-serif;overflow-wrap:anywhere}
+.ss-direct-workspace .flow-items > .qc-item-discovery {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:12px;border:1px solid #E2E8F0;background:#fff;border-radius:12px}
+.ss-direct-workspace .qc-item-discovery > label {display:grid;gap:5px;min-width:0;color:#0F172A;font:600 13px/1.4 Inter,system-ui,sans-serif}
+.ss-direct-workspace .qc-item-discovery > label > :is(input,select) {box-sizing:border-box;width:100%;min-width:0;min-height:44px;border:1px solid #CBD5E1;border-radius:10px;background:#F8FAFC;color:#0F172A;padding:8px;font:400 16px/1.4 Inter,system-ui,sans-serif}
+.ss-direct-workspace .qc-item-discovery > .qc-item-results {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;color:#475569;font-size:13px}
+.ss-direct-workspace .qc-item-results > button {min-height:44px;border:1px solid #CBD5E1;border-radius:10px;background:#fff;color:#4338CA;padding:8px 12px;font:600 13px/1.4 Inter,system-ui,sans-serif}
+.ss-direct-workspace .flow-item-grid > button > .qc-item-photo-note {display:block;color:#92400E;background:#FFFBEB;padding:5px 7px;border-radius:6px;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+.ss-direct-workspace .flow-items .bio-tool-card > .qc-photo-guidance {display:grid;gap:4px;color:#334155;text-align:left;padding:10px 12px;border:1px solid #E2E8F0;border-radius:10px;background:#F8FAFC}
+.ss-direct-workspace .qc-photo-guidance small {color:#475569;line-height:1.5}
+.ss-direct-workspace .qc-item-discovery :is(input,select,button):focus-visible {outline:2px solid #2563EB;outline-offset:2px}
+@media(max-width:480px){
+  .ss-direct-workspace .flow-items > .qc-item-discovery {grid-template-columns:minmax(0,1fr);padding:10px}
+}

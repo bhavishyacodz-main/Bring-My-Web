@@ -1,7 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import TemplateEditorWorkspace from "@/features/templates/editor-workspace";
+import OriginalEditorWorkspace from "@/features/templates/original-editor-workspace";
+import "@/site-studio/editor/easy-editing.css";
+import "@/site-studio/editor/guided-editing-renovation.css";
+import "@/site-studio/packages/bio-studio/biostudio-brand-proposal.css";
+import "@/site-studio/editor/onboarding-renovation.css";
+import "@/site-studio/editor/quiet-confidence-editor.css";
+import "@/site-studio/editor/quiet-confidence-composition.css";
+import "@/site-studio/editor/editor-content-review.css";
+import "@/site-studio/editor/media-preview-renovation.css";
+import "@/site-studio/packages/skillbridge-education/skillbridge-studio-renovation.css";
+import "@/site-studio/editor/stack-mode-carousel-manager.css";
+import "@/site-studio/packages/bio-studio/bio-ps5.css";
+import "@/site-studio/editor/stack-mode-direct.css";
+import "@/site-studio/editor/quiet-confidence-tools.css";
+import "@/site-studio/forms/universal-form-library.css";
+import "@/site-studio/forms/universal-form.css";
+import "@/site-studio/packages/bio-studio/bio-visual-editor.css";
 import { getSiteDraftForUser } from "@/server/sites/get-site-draft";
 import { requireUser } from "@/server/auth/require-user";
 import { getSiteDeletionRequestForUser } from "@/server/sites/site-deletion";
@@ -37,7 +53,7 @@ export default async function EditWebsitePage({
         <span className="template-preview-status">Draft</span>
       </header>
       {deletion ? <SiteDeletionRecovery siteId={draft.id} ownerId={user.id} ownerEmail={user.email ?? ""} requestedAt={deletion.requestedAt} graceUntil={deletion.graceUntil} /> : null}
-      <TemplateEditorWorkspace
+      <OriginalEditorWorkspace
         deletionPending={Boolean(deletion)}
         templateId={draft.templateId}
         initialDocument={draft.document}
