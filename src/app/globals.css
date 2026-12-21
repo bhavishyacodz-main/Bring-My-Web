@@ -2039,3 +2039,18 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
 .bmw-publication-history>summary::after{content:"＋";font-size:15px}
 .bmw-publication-history[open]>summary::after{content:"−"}
 .bmw-publication-history>summary:focus-visible{outline:2px solid #a5b4fc;outline-offset:4px;border-radius:4px}
+
+
+.billing-refund-backdrop{position:fixed;z-index:1200;inset:0;display:grid;place-items:center;padding:18px;background:rgba(15,23,42,.62)}
+.billing-refund-dialog{width:min(100%,520px);max-height:min(90vh,760px);overflow:auto;padding:23px;border:1px solid #dbe3ef;border-radius:18px;background:#fff;color:#0f172a;box-shadow:0 24px 70px rgba(15,23,42,.28)}
+.billing-refund-dialog h3{margin:5px 0;font-size:22px}
+.billing-refund-dialog>p:not(.sites-eyebrow){margin:7px 0 15px;color:#64748b;font-size:13px}
+.billing-refund-dialog .billing-refund-form{gap:8px}
+.billing-refund-dialog .billing-refund-form label{margin-top:7px;color:#334155;font-size:13px;font-weight:700}
+.billing-refund-dialog .billing-refund-form input,.billing-refund-dialog .billing-refund-form textarea{min-height:44px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#0f172a;font:inherit}
+.billing-refund-dialog .billing-refund-form textarea{min-height:110px;resize:vertical}
+.billing-refund-dialog .billing-refund-form small{color:#64748b;font-size:11px}
+.billing-refund-dialog .billing-refund-form>p{margin:5px 0;color:#64748b;font-size:12px;line-height:1.5}
+.billing-refund-dialog-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:9px;margin-top:10px}
+.billing-refund-dialog button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:520px){.billing-refund-dialog{padding:18px}.billing-refund-dialog-actions{display:grid;grid-template-columns:1fr}.billing-refund-dialog-actions button{min-height:42px}}
