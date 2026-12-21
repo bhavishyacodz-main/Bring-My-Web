@@ -5,11 +5,12 @@ import { resendSignupConfirmationAction, type AuthFormState } from "./actions";
 
 const initialState: AuthFormState = {};
 
-export function ResendConfirmationForm() {
+export function ResendConfirmationForm({ nextPath = "/dashboard" }: { nextPath?: string }) {
   const [state, formAction, pending] = useActionState(resendSignupConfirmationAction, initialState);
 
   return (
     <form action={formAction} className="auth-form" aria-label="Resend confirmation email">
+      <input type="hidden" name="next" value={nextPath} />
       <label htmlFor="resend-confirmation-email">Email address</label>
       <input
         id="resend-confirmation-email"
