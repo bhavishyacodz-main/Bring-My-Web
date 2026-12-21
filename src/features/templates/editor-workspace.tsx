@@ -453,8 +453,21 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
         }}>Discard recovery</button></div>
       </section> : null}
       {siteId && recoveryState === "stale" && recoveryRecord ? <section className="bmw-editor-recovery bmw-editor-recovery--stale" aria-label="Outdated local recovery">
-        <div><strong>Older local recovery snapshot</strong><p>This browser snapshot is based on revision {recoveryRecord.baseRevision}, but the server draft is now revision {revision}. It has not been restored, so newer saved work cannot be overwritten accidentally.</p></div>
-        <div><button type="button" className="secondary" onClick={() => {
+        <div><strong>Older local recovery snapshot</strong><p>This browser snapshot is based on revision {recoveryRecord.baseRevision}, but the server draft is now revision {revision}. Restoring it will replace the current editor contents locally; nothing is sent to the server until you review and choose Save draft. Compare the content carefully before saving because newer server edits may be overwritten.</p></div>
+        <div><button type="button" onClick={() => {
+          if (!validateTemplateDocument(recoveryRecord.document, template).valid) {
+            setNotice("This recovery snapshot is no longer valid for the current template and cannot be restored.");
+            return;
+          }
+          setHistory((items) => [...items.slice(-49), clone(document)]);
+          setFuture([]);
+          setDocument(clone(recoveryRecord.document));
+          setSelectedSectionId(recoveryRecord.document.sections[0]?.id ?? "");
+          setRecoveryState("none");
+          setRecoveryRecord(null);
+          try { clearDraftRecovery(window.sessionStorage, siteId); } catch { /* The recovery effect will retry with the restored document. */ }
+          setNotice("Older local work restored as unsaved changes. Review it against the latest server draft before choosing Save draft.");
+        }}>Restore older local work</button><button type="button" className="secondary" onClick={() => {
           try { clearDraftRecovery(window.sessionStorage, siteId); } catch { /* Best-effort cleanup. */ }
           setRecoveryState("none");
           setRecoveryRecord(null);
