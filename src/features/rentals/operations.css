@@ -115,3 +115,41 @@
   flex: 0 0 auto;
   white-space: nowrap;
 }
+
+/* Fleet Studio is an operator workspace; its appearance follows the platform theme. */
+.ra.fleet-studio-shell {
+  color-scheme: light;
+}
+:root[data-theme="dark"] .ra.fleet-studio-shell {
+  --pine: #a5b4fc;
+  --mint: #26364d;
+  --sand: #0f172a;
+  --edge: #475569;
+  --type: #f8fafc;
+  --muted: #cbd5e1;
+  color-scheme: dark;
+  color: var(--type);
+  background: var(--sand);
+}
+:root[data-theme="dark"] .ra.fleet-studio-shell :is(.ra-panel, .ra-card, .ra-search, .ro-pay) {
+  background: #1e293b;
+  border-color: var(--edge);
+  color: var(--type);
+}
+:root[data-theme="dark"] .ra.fleet-studio-shell .ro-note {
+  background: #26364d;
+  color: #fef3c7;
+}
+:root[data-theme="dark"] .ra.fleet-studio-shell :is(input, select) {
+  background: #0f172a;
+  color: #f8fafc;
+  border-color: #64748b;
+}
+:root[data-theme="dark"] .ra.fleet-studio-shell .ra-action {
+  background: #4338ca;
+  color: #ffffff;
+}
+:root[data-theme="dark"] .ra.fleet-studio-shell nav button[aria-pressed="true"] {
+  background: #334155;
+  color: #f8fafc;
+}
