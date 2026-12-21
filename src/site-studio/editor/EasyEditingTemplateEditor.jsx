@@ -28,7 +28,7 @@ import {isDraftRevisionConflict} from "../drafts/draft-service.js";
 import {canAutoSave,flowSaveStatus,readFlowContext,writeFlowContext,readConflictCopy,restoreEditorViewport} from "./flow-reliability.js";
 import FlowFormEditor from "./FlowFormEditor.jsx";
 import GuidedStudio from "./GuidedStudio.jsx";
-import {shouldStartGuided,applyGuidedAnswer,applyGuidedPalette} from "./guided-studio.js";
+import {shouldStartGuided,applyGuidedAnswer,applyGuidedPalette,canReopenGuidedStudio} from "./guided-studio.js";
 import FlowCustomerView from "./FlowCustomerView.jsx";
 import FlowPublishReview from "./FlowPublishReview.jsx";
 import {publishReview,sessionChangeSummary} from "./flow-publishing.js";
@@ -471,7 +471,7 @@ export default function EasyEditingTemplateEditor({
         {isBio&&<button type="button" aria-label="Switch preview device" onClick={()=>setPreviewDevice(d=>d==="desktop"?"mobile":"desktop")}>{previewDevice==="desktop"?"Mobile preview":"Desktop preview"}</button>}
         {!flowEnabled&&<button type="button" className="ss-editor-layout-action" data-creative-tour-target="layout" onClick={() => { if(isBio){closePanel();bioNav.navigate("hub");}else setStackModeOpen(true); }} disabled={saving || Boolean(uploading)}><LayoutTemplate size={16} aria-hidden="true"/>Change layout</button>}
         {flowEnabled&&<button type="button" aria-pressed={flowPreview} disabled={flowBusy} onClick={toggleFlowPreview}>{flowPreview?<EyeOff size={16} aria-hidden="true"/>:<Eye size={16} aria-hidden="true"/>}{flowPreview?"Edit website":"Preview"}</button>}
-        {flowEnabled&&!bioCustomizing&&!flowPreview&&!introOpen&&!tourStep&&!flowConflict&&<button type="button" className="guided-reopen" disabled={flowBusy} onClick={()=>{if(operationRef.current)return;setFlowPreview(false);closePanel();setSmartStartVisibility(true);setGuidedOpen(true);}}>Website setup</button>}
+        {canReopenGuidedStudio({flowEnabled,bioCustomizing,flowPreview,introOpen,tourStep,flowConflict})&&<button type="button" className="guided-reopen" disabled={flowBusy} onClick={()=>{if(operationRef.current)return;setFlowPreview(false);closePanel();setSmartStartVisibility(true);setGuidedOpen(true);}}>Website setup</button>}
         <button type="button" className="easy-editing__save" data-dirty={isDirty} data-creative-tour-target="save" onClick={save} disabled={saving || Boolean(uploading) || issues.length > 0 || (flowEnabled&&(!flowOnline||Boolean(flowConflict)))}><Save size={16} aria-hidden="true"/>Save changes</button>
         <button type="button" className="is-primary" onClick={flowEnabled?()=>{if(operationRef.current)return;setError("");closePanel();setFlowPublishReview(true);}:publish} disabled={saving || Boolean(uploading) || (!flowEnabled&&issues.length > 0)}><Globe size={16} aria-hidden="true"/>Publish website</button>
       </div>
