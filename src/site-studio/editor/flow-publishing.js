@@ -20,7 +20,7 @@ export function sessionChangeSummary(initial,current){
  const changes=[];
  const a=initial.sections||[],b=current.sections||[];
  if(!same(a.map(s=>[s.id,s.type,s.enabled]),b.map(s=>[s.id,s.type,s.enabled])))changes.push("Section order or visibility");
- const stripLayout=s=>{const {layoutVariant,...props}=s.props||{};return props;};
+ const stripLayout=s=>{const props={...(s.props||{})};delete props.layoutVariant;return props;};
  if(!same(initial.metadata,current.metadata)||!same(a.map(s=>[s.id,s.props?.layoutVariant]),b.map(s=>[s.id,s.props?.layoutVariant])))changes.push("Design or website settings");
  if(!same(a.map(s=>[s.id,stripLayout(s)]),b.map(s=>[s.id,stripLayout(s)])))changes.push("Section content, images or item details");
  if(!same(initial.site,current.site)||!same(initial.registration,current.registration))changes.push("Website information");
