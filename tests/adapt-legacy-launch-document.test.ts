@@ -14,15 +14,16 @@ describe("adaptLegacyLaunchDocument", () => {
     const services = legacy.sections.find((section) => section.type === "services");
     if (!services) throw new Error("BioStudio services starter is missing");
     services.props.title = "My actual services";
-    delete services.props.layoutVariant;
+    const items = services.props.items as Array<Record<string, unknown>>;
+    delete items[0].label;
 
     const adapted = adaptLegacyLaunchDocument(legacy, "1.0.0", 1, template);
     expect(adapted).not.toBeNull();
     expect(adapted?.site.title).toBe("My saved shop");
     const adaptedServices = adapted?.sections.find((section) => section.type === "services");
     expect(adaptedServices?.props.title).toBe("My actual services");
-    expect(adaptedServices?.props.layoutVariant).toBe("cards");
-    expect(services.props.layoutVariant).toBeUndefined();
+    expect((adaptedServices?.props.items as Array<Record<string, unknown>>)[0].label).toBe("Popular");
+    expect(items[0].label).toBeUndefined();
   });
 
   it("does not adapt unknown or future document versions", () => {
