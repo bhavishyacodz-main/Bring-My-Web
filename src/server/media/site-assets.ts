@@ -75,15 +75,25 @@ export async function createSiteAsset(input: {
   const { error: uploadError } = await input.supabase.storage.from(SITE_MEDIA_BUCKET)
     .upload(objectPath, input.bytes, { contentType: mimeType, upsert: false });
   if (uploadError) {
-    // A transport failure can be ambiguous: remove any object that may have
-    // reached Storage before deleting its authorization metadata.
-    const { error: objectCleanupError } = await input.supabase.storage.from(SITE_MEDIA_BUCKET).remove([objectPath]);
-    if (objectCleanupError) throw new Error("upload-failed-cleanup-pending");
-    const { error: metadataCleanupError } = await input.supabase.rpc("delete_site_asset_metadata", {
+    // A transport failure is ambiguous. Reserve deletion first so Storage RLS
+    // permits only this exact, currently unreferenced object to be removed.
+    const { data: prepared, error: prepareError } = await input.supabase.rpc("prepare_site_asset_deletion", {
       p_site_id: input.siteId,
       p_asset_id: assetId,
     });
-    if (metadataCleanupError) throw new Error("upload-failed-cleanup-pending");
+    const reservation = Array.isArray(prepared) ? prepared[0] : null;
+    const deletionToken = reservation && typeof reservation === "object"
+      ? (reservation as { deletion_token?: unknown }).deletion_token
+      : null;
+    if (prepareError || typeof deletionToken !== "string") throw new Error("upload-failed-cleanup-pending");
+    const { error: objectCleanupError } = await input.supabase.storage.from(SITE_MEDIA_BUCKET).remove([objectPath]);
+    if (objectCleanupError) throw new Error("upload-failed-cleanup-pending");
+    const { data: finalized, error: finalizeError } = await input.supabase.rpc("finalize_site_asset_deletion", {
+      p_site_id: input.siteId,
+      p_asset_id: assetId,
+      p_deletion_token: deletionToken,
+    });
+    if (finalizeError || finalized !== true) throw new Error("upload-failed-cleanup-pending");
     throw new Error("upload-failed");
   }
   // The route returns a stable same-origin authenticated image endpoint. It mints
