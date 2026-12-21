@@ -65,7 +65,7 @@ beforeEach(() => {
 
 describe("saveSiteDraft version and revision contract", () => {
   it("rejects a stored document schema version that differs from the bundled package before RPC", async () => {
-    const { query, rpc } = configureClient(siteRecord({ content_schema_version: 2 }));
+    const { query, rpc } = configureClient(siteRecord({ content_schema_version: 1 }));
     const result = await saveSiteDraft({
       userId: "synthetic-user",
       siteId,
