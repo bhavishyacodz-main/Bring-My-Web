@@ -1,46 +1,69 @@
-# BringMyWeb Version 1.0 — Razorpay Test Mode setup
+# BringMyWeb Version 1.0 — Razorpay payment setup
 
-The billing integration is intentionally restricted to Razorpay Test Mode. Server routes reject live key IDs, and payment fulfilment is performed only by the signed webhook after a server-to-server provider order check.
+The payment integration supports an explicit Test or Live mode. It defaults to Test Mode. A live payment environment is not enabled by repository changes: the deployment owner must separately approve and configure it.
 
 ## Server environment
 
 Configure these values only in the server-side deployment environment or local `.env.local`:
 
+- `RAZORPAY_MODE` — `test` (default) or explicitly `live`.
+- `RAZORPAY_KEY_ID` — must match the selected mode: `rzp_test_` for test or `rzp_live_` for live.
+- `RAZORPAY_KEY_SECRET` — matching secret for that exact key pair.
+- `RAZORPAY_WEBHOOK_SECRET` — signing secret for the webhook configured in the same Razorpay mode.
 - `SUPABASE_SERVICE_ROLE_KEY` — server-only Supabase service-role key.
-- `RAZORPAY_KEY_ID` — must start with `rzp_test_`.
-- `RAZORPAY_KEY_SECRET` — matching Test Mode key secret.
-- `RAZORPAY_WEBHOOK_SECRET` — webhook signing secret configured in the Razorpay dashboard.
 - `BRINGMYWEB_OWNER_USER_IDS` — comma-separated Auth user UUIDs permitted to use owner tools.
 
-Never prefix server secrets with `NEXT_PUBLIC_`. Never commit real credentials. The owner allowlist must be explicitly configured; an empty value denies owner-console access.
+Never prefix server secrets with `NEXT_PUBLIC_`. Never commit real credentials. An unknown mode or a key prefix that does not match the selected mode causes checkout and webhook requests to fail closed. Changing `RAZORPAY_MODE` is an operational payment-environment change and must be reviewed as a coordinated key, secret, webhook and deployment change. Do not mix test and live credentials.
 
-## Test webhook
+## Webhook
 
-Configure the Razorpay Test Mode webhook URL:
+Configure the webhook URL for the same Razorpay mode:
 
-`https://<test-host>/api/billing/razorpay/webhook`
+`https://<host>/api/billing/razorpay/webhook`
 
-Subscribe to `payment.captured` and use the matching webhook signing secret.
+Subscribe to `payment.captured` and configure the corresponding mode's webhook signing secret.
 
 The webhook:
 1. Enforces a bounded request body.
-2. Verifies the HMAC against the exact raw request body.
+2. Verifies HMAC against the exact raw request body.
 3. Accepts only a structurally valid captured INR payment.
-4. Fetches the corresponding Razorpay order from the provider and checks its paid status, amount and currency.
-5. Calls the service-role-only database fulfilment function, which matches the local billing order, verifies the expected amount/currency and grants the saved entitlement snapshot transactionally.
+4. Fetches the corresponding provider order and checks paid status, amount and currency.
+5. Calls the service-role-only database fulfilment function, which checks the local order and grants the saved entitlement snapshot transactionally.
 
-Repeated delivery for the same captured payment is handled idempotently by the database fulfilment function. A conflicting payment for an already-paid order is rejected rather than silently attached.
+Repeated delivery is idempotent. A provider-verified captured payment remains recoverable after local checkout expiry or an older failed/cancelled state, provided the provider order reference was attached to the local order.
 
-## Customer checkout and refunds
+## Checkout concurrency and reconciliation
 
-The customer Billing & Plans workspace is implemented. It creates a server-priced local billing order, creates or reuses its Razorpay Test Mode order, and opens the Razorpay checkout script. The browser callback is informational only: it does not grant publishing access. The signed webhook is the authority for fulfilment.
+A short database lease serializes provider-order creation for a local billing order. A retry cannot replace an attached Razorpay order, and provider creation failure cannot mark an already attached order failed. Only server-role code may mark a provider-order-less pending attempt failed.
 
-Customers can view their own payment/refund history and submit a refund request against a paid order. The owner reviews requests and, after manually processing a refund in Razorpay Test Mode, records the provider refund reference in the owner console. The database completion function validates the approved full-refund amount and updates the billing order and publishing entitlement. Automated provider refund initiation is deliberately deferred.
+Provider-attached orders are not cancelled solely because the local 20-minute checkout timer elapsed. This preserves delayed captured-payment webhook reconciliation. The customer may need to wait for provider reconciliation before starting another checkout for the same site; do not manually alter billing order state to bypass this safety.
 
-## Release boundary
+Publishing entitlement extension is serialized per website inside the payment fulfilment transaction, so concurrent paid renewals calculate their start from the latest committed entitlement expiry.
 
-- No live keys or live payment acceptance during development.
-- Do not claim checkout acceptance until the complete Razorpay Test Mode sandbox journey has been performed.
-- Do not apply migrations to an unapproved or production Supabase project.
-- Do not mark a refund completed until the provider confirms the refund and the owner records the real provider reference.
-- Do not deploy or enable production payments as part of this setup guide.
+## Refunds
+
+Customers can view their own payment/refund history and submit refund requests. The owner reviews requests and manually initiates the refund in the matching Razorpay mode. Before the application records completion, it fetches the provider's refund list for the original payment and verifies:
+- the exact Razorpay refund ID,
+- the original payment ID,
+- the approved full-refund amount, and
+- provider status `processed`.
+
+A manually typed reference alone is never accepted as proof of settlement. Automated refund initiation remains deferred.
+
+## Owner financial security
+
+Refund review/completion, personalized offer grants, pricing changes and complimentary access grants require an authenticated Supabase MFA session at assurance level `aal2`. Owner allowlisting alone is insufficient. The deployment owner must enroll and test the authorized owner account's MFA before using these operations.
+
+## Controlled Live Mode activation checklist
+
+Do not set `RAZORPAY_MODE=live` until all of the following have been separately approved and verified in the intended production environment:
+
+1. Confirm the Razorpay live merchant account and settlement configuration.
+2. Configure the matching `rzp_live_` key ID and secret only in server-side secret storage.
+3. Create the live webhook endpoint and configure its distinct signing secret.
+4. Verify the deployment uses `RAZORPAY_MODE=live` and that checkout and webhook both use the same live credentials.
+5. Confirm the production `APP_URL`, approved Supabase project, owner MFA and monitoring.
+6. Complete a small, authorized live payment and its captured webhook reconciliation under the merchant's approved launch procedure.
+7. Verify provider refund lookup and a real refund reconciliation before enabling customer-scale payments.
+
+Never use a live key in Test Mode or a test key in Live Mode. Never enable live payments merely by removing a key-prefix guard. No live activation, credential entry, real charge or deployment is performed by this repository change.
