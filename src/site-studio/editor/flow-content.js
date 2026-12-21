@@ -20,7 +20,7 @@ export function updateFlowBrand(packageId,doc,value,sync=false) {
   const rental=packageId==="tpl_rentanything_auto_v1";
   const section=unique(doc,rental?"identity":"header");
   const field=rental?"businessName":"brandName";
-  if(!brandSupported.has(packageId)||!section||typeof value!=="string"||value.length>100||typeof section.props?.[field]!=="string")return doc;
+  if(!brandSupported.has(packageId)||!section||typeof value!=="string"||!value.trim()||value.length>100||typeof section.props?.[field]!=="string")return doc;
   if(section.props[field]===value)return doc;
   const match=sync?brandFooterMatch(packageId,doc):null;
   const footer=match?unique(doc,"footer"):null;
