@@ -21,6 +21,23 @@ export type PublicCommercialPlan = {
   support: "standard" | "priority";
 };
 
+type CommercialPlanRow = {
+  template_id: string;
+  duration_days: number;
+  price_inr: number;
+  storage_mb: number;
+  traffic_gb_per_30_days: number;
+  products_or_services_limit: number | null;
+  courses_limit: number | null;
+  faculty_limit: number | null;
+  vehicles_limit: number | null;
+  drivers_limit: number | null;
+  enquiries_per_30_days: number | null;
+  enquiries_mode: "limited" | "whatsapp-based";
+  booking_requests_per_30_days: number | null;
+  support_tier: "standard" | "priority";
+};
+
 export async function listPublicCommercialPlans(): Promise<PublicCommercialPlan[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -39,7 +56,8 @@ export async function listPublicCommercialPlans(): Promise<PublicCommercialPlan[
     throw new Error("The current publishing plans could not be loaded.");
   }
 
-  return data.map((row) => ({
+  const rows = data as unknown as CommercialPlanRow[];
+  return rows.map((row) => ({
     templateId: row.template_id,
     durationDays: row.duration_days,
     priceInr: row.price_inr,
