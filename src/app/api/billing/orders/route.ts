@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
-import { createRazorpayOrder, isRazorpayKeyId } from "@/server/billing/razorpay";
+import { createRazorpayOrder, fetchRazorpayOrder, fetchRazorpayOrderPayments, isRazorpayKeyId } from "@/server/billing/razorpay";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -74,6 +74,27 @@ export async function POST(request: Request) {
     }
 
     let razorpayOrderId=typeof order.razorpay_order_id==="string"?order.razorpay_order_id:null;
+    if(razorpayOrderId && typeof order.expires_at==="string" && Number.isFinite(Date.parse(order.expires_at)) && Date.parse(order.expires_at)<=Date.now()){
+      const service=createServiceClient();
+      const providerOrder=await fetchRazorpayOrder({credentials:{keyId,keySecret,mode},orderId:razorpayOrderId});
+      const payments=await fetchRazorpayOrderPayments({credentials:{keyId,keySecret,mode},orderId:razorpayOrderId});
+      const captured=payments.find((payment)=>payment.order_id===razorpayOrderId&&payment.status==="captured"&&payment.currency==="INR"&&payment.amount===order.amount_due_inr*100);
+      if(captured&&providerOrder.status==="paid"&&providerOrder.amount===order.amount_due_inr*100&&providerOrder.currency==="INR"){
+        const {error:fulfilError}=await service.rpc("complete_billing_order",{
+          p_razorpay_order_id:razorpayOrderId,p_razorpay_payment_id:captured.id,
+          p_amount_paise:captured.amount,p_currency:captured.currency,
+        });
+        if(fulfilError)return NextResponse.json({error:"The captured payment is being reconciled. Refresh your billing page shortly."},{status:503});
+        return NextResponse.json({error:"Payment was already captured and has been reconciled. Refresh your billing page."},{status:409,headers:{"Cache-Control":"no-store"}});
+      }
+      if(providerOrder.status==="expired"&&!payments.some((payment)=>payment.order_id===razorpayOrderId&&payment.status==="captured")){
+        await service.rpc("expire_unpaid_billing_order",{
+          p_order_id:order.order_id,p_provider_order_status:"expired",p_no_captured_payment:true,
+        });
+        return NextResponse.json({error:"This checkout expired without a captured payment. Start a new checkout."},{status:409});
+      }
+      return NextResponse.json({error:"The previous payment is still being reconciled. Please refresh shortly."},{status:409});
+    }
     if(!razorpayOrderId){
       const service=createServiceClient();
       const {data:claimed,error:claimError}=await service.rpc("claim_billing_order_checkout",{p_order_id:order.order_id});
