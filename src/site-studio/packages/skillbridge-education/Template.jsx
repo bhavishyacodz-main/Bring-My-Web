@@ -1,3 +1,4 @@
+/* eslint @next/next/no-img-element: "off" -- dynamic user-upload and preview URLs require native img rendering. */
 import {CustomerPreviewLink} from "../../editor/CustomerPreviewLink.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { recoverSampleImage, sampleImageFallback } from "../sample-preview.js";
