@@ -3,13 +3,16 @@ import {createPortal} from "react-dom";
 import {ArrowRight,Check,Monitor,Smartphone} from "lucide-react";
 import {CustomerPreviewContext} from "./CustomerPreviewLink.jsx";
 import {guidedQuestions,guidedAnswerValid,guidedPalettes} from "./guided-studio.js";
+import {bioTabStorage} from "../packages/bio-studio/draft-recovery.js";
 import {focusGuidedStep} from "./guided-step-focus.mjs";
 import {guidedAnswerFeedback} from "./guided-answer-feedback.mjs";
 const FRAME_HTML='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Guided website preview</title></head><body><div id="guided-site-root"></div></body></html>';
-export default function GuidedStudio({manifest,document,display,Renderer,device,onDevice,onAnswer,onPalette,onDone,onSave,canSave,status,busy,error}){
+export default function GuidedStudio({manifest,document,display,Renderer,device,onDevice,onAnswer,onPalette,onDone,onSave,canSave,status,busy,error,progressKey=""}){
  const packageId=manifest.packageId;
  const questions=guidedQuestions(packageId,document,manifest),palettes=guidedPalettes(packageId);
- const [step,setStep]=useState(0),[touched,setTouched]=useState({}),[mount,setMount]=useState(null),[frameError,setFrameError]=useState(false),[availableSize,setAvailableSize]=useState({width:0,height:0});
+ const progressStorageKey=progressKey?"bmw-guided-progress-v1:"+progressKey:"";
+ const [step,setStep]=useState(()=>{try{const value=Number(bioTabStorage()?.getItem(progressStorageKey));return progressStorageKey&&Number.isInteger(value)&&value>=0?Math.min(value,questions.length+1):0;}catch{return 0;}}),[touched,setTouched]=useState({}),[mount,setMount]=useState(null),[frameError,setFrameError]=useState(false),[availableSize,setAvailableSize]=useState({width:0,height:0});
+ useEffect(()=>{if(!progressStorageKey)return;try{bioTabStorage()?.setItem(progressStorageKey,String(step));}catch{}},[progressStorageKey,step]);
  const headingRef=useRef(null),previousStep=useRef(step);
  useEffect(()=>{focusGuidedStep(headingRef.current,previousStep.current,step);previousStep.current=step;},[step]);
  const frame=useRef(null),holder=useRef(null),[autoMobile,setAutoMobile]=useState(()=>typeof window!=="undefined"&&window.matchMedia("(max-width:760px)").matches);
