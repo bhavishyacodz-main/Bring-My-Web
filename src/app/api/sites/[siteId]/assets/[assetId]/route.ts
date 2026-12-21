@@ -29,6 +29,9 @@ export async function DELETE(request: Request, context: Context) {
   const { data: auth, error } = await supabase.auth.getUser();
   if (error || !auth.user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   const { siteId, assetId } = await context.params;
+  if (!UUID_PATTERN.test(siteId) || !UUID_PATTERN.test(assetId)) {
+    return NextResponse.json({ error: "The website or image identifier is invalid." }, { status: 400 });
+  }
   try {
     if (!await ownsSite(supabase, siteId, auth.user.id)) return NextResponse.json({ error: "This website is unavailable." }, { status: 404 });
     const { data: site, error: siteError } = await supabase.from("sites")
