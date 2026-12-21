@@ -4,7 +4,7 @@ import GuidedStudio from "../src/site-studio/editor/GuidedStudio.jsx";
 import { getTemplatePackage } from "../src/features/templates/template-registry";
 
 describe("Guided Studio accessible setup controls", () => {
-  it.each(["bio-studio", "skillbridge-education"])("renders labelled, touch-sized setup controls for %s", (templateId) => {
+  it.each(["bio-studio", "skillbridge-education", "rent-anything-auto"])("renders labelled, touch-sized setup controls for %s", (templateId) => {
     const template = getTemplatePackage(templateId)!;
     const manifest = {
       ...template.schema,
