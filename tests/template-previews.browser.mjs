@@ -36,7 +36,7 @@ function delay(ms) {
 }
 
 function rgbLuminance(rgb) {
-  const channels = rgb.match(/[\\d.]+/g)?.slice(0, 3).map(Number) ?? [];
+  const channels = rgb.match(/[\d.]+/g)?.slice(0, 3).map(Number) ?? [];
   if (channels.length !== 3) throw new Error("Cannot calculate contrast for computed colour: " + rgb);
   const linear = channels.map((value) => {
     const channel = value / 255;
