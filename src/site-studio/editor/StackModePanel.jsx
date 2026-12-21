@@ -1,3 +1,4 @@
+/* eslint @next/next/no-img-element: "off" -- dynamic user-upload and preview URLs require native img rendering. */
 import React, { useMemo, useState } from "react";
 import { CAROUSEL_PARTS, createCarouselSection } from "../parts-library/carousel-parts.js";
 import { createNativeSection } from "../parts-library/native-section-library.js";
