@@ -99,6 +99,7 @@ describe("read-only site publication readiness", () => {
     expect(from).toHaveBeenCalledWith("site_publications");
     expect(result).toMatchObject({
       status: "draft",
+      complimentaryPublishing: false,
       canPublish: true,
       publicationEnabled: true,
       checks: {
