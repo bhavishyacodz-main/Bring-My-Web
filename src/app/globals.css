@@ -2060,3 +2060,17 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
 .billing-payment-processing__mark{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#e0e7ff;color:#4338ca;font-size:24px;font-weight:800}
 .billing-payment-processing h3{margin:0;color:#1e1b4b;font-size:19px}
 .billing-payment-processing p:not(.sites-eyebrow){max-width:650px;margin:0;color:#475569;font-size:13px;line-height:1.6}
+
+
+/* Consistent bottom workspace navigation on small screens; the full-screen editor remains distraction-free. */
+@media(max-width:760px){
+ .workspace-shell-light .workspace-rail{position:relative;z-index:30;display:flex;flex-direction:row;align-items:center;min-height:54px;padding:8px 14px;border-bottom:1px solid #e2e8f0}
+ .workspace-shell-light .workspace-rail-links,
+ .customer-workspace-shell .workspace-rail-links{position:fixed;z-index:1000;right:0;bottom:0;left:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;width:100%;padding:7px max(5px,env(safe-area-inset-left)) calc(7px + env(safe-area-inset-bottom));border-top:1px solid #dbe3ef;background:rgba(255,255,255,.98);box-shadow:0 -8px 24px rgba(15,23,42,.08);overflow:visible}
+ .workspace-shell-light .workspace-rail-links .rail-link,
+ .customer-workspace-shell .workspace-rail-links .rail-link{display:flex;min-width:0;min-height:50px;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:5px 2px;border-radius:9px;font-size:10px;line-height:1.15;text-align:center;white-space:normal}
+ .workspace-shell-light .workspace-rail-links .rail-link svg,
+ .customer-workspace-shell .workspace-rail-links .rail-link svg{width:17px;height:17px;flex:0 0 auto}
+ .workspace-shell-light .workspace-main{min-width:0;padding-bottom:76px}
+ .customer-workspace-shell .workspace-main{padding-bottom:76px}
+}
