@@ -32,7 +32,7 @@ export default async function EnquiriesPage({ searchParams }: {
   const supabase = await createClient();
 
   const { data: ownedSites, error: sitesError } = await supabase
-    .from("sites").select("id, name").eq("user_id", user.id).order("name");
+     .from("sites").select("id, name, template_id").eq("user_id", user.id).order("name");
   const sites = ownedSites ?? [];
   const siteNames = new Map(sites.map((site) => [site.id, site.name]));
   const requestedSite = typeof params.site === "string" && sites.some((site) => site.id === params.site) ? params.site : "";
@@ -109,7 +109,7 @@ export default async function EnquiriesPage({ searchParams }: {
             <label>Website
               <select name="site" defaultValue={requestedSite}>
                 <option value="">All SkillBridge websites</option>
-                {sites.map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}
+                {sites.filter((site) => site.template_id === "tpl_skillbridge_education_v1").map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}
               </select>
             </label>
             <button className="sites-secondary-button" type="submit">Apply filters</button>
