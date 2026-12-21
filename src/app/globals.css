@@ -2630,3 +2630,19 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
   background: color-mix(in srgb, var(--ui-success) 12%, var(--ui-surface));
   color: var(--ui-success);
 }
+
+
+/* Small labels and catalogue metadata retain readable accent contrast in either mode. */
+:root[data-theme] :is(.eyebrow,.sites-eyebrow,.template-dev-meta) { color: #a5b4fc; }
+:root[data-theme="light"] :is(.eyebrow,.sites-eyebrow,.template-dev-meta) { color: #3730a3; }
+:root[data-theme] .customer-template-tags li {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-raised);
+  color: var(--ui-muted);
+}
+:root[data-theme] .template-dev-warning {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-raised);
+  color: var(--ui-muted);
+}
+:root[data-theme] .customer-catalogue-note { color: var(--ui-muted); }
