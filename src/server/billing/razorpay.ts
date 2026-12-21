@@ -1,9 +1,12 @@
 import { Buffer } from "node:buffer";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+export type RazorpayMode = "test" | "live";
+
 export type RazorpayCredentials = {
   keyId: string;
   keySecret: string;
+  mode?: RazorpayMode;
 };
 
 export type RazorpayOrder = {
@@ -17,9 +20,18 @@ export function isRazorpayTestKeyId(keyId: string | undefined): keyId is string 
   return typeof keyId === "string" && /^rzp_test_[A-Za-z0-9]+$/.test(keyId);
 }
 
+export function isRazorpayLiveKeyId(keyId: string | undefined): keyId is string {
+  return typeof keyId === "string" && /^rzp_live_[A-Za-z0-9]+$/.test(keyId);
+}
+
+export function isRazorpayKeyId(keyId: string | undefined, mode: RazorpayMode): keyId is string {
+  return mode === "live" ? isRazorpayLiveKeyId(keyId) : isRazorpayTestKeyId(keyId);
+}
+
 function basicAuthorization(credentials: RazorpayCredentials) {
-  if (!isRazorpayTestKeyId(credentials.keyId) || !credentials.keySecret) {
-    throw new Error("Razorpay Test Mode credentials are required.");
+  const mode = credentials.mode ?? "test";
+  if (!isRazorpayKeyId(credentials.keyId, mode) || !credentials.keySecret) {
+    throw new Error(`Razorpay ${mode === "live" ? "Live" : "Test"} Mode credentials are required.`);
   }
   return "Basic " + Buffer.from(credentials.keyId + ":" + credentials.keySecret).toString("base64");
 }
@@ -67,7 +79,7 @@ export async function createRazorpayOrder(input: {
       !/^order_[A-Za-z0-9]{8,40}$/.test(payload.id) ||
       payload.amount !== input.amountInr * 100 || payload.currency !== "INR" ||
       payload.status !== "created") {
-    throw new Error("Razorpay did not create a valid Test Mode order.");
+    throw new Error("Razorpay did not create a valid provider order.");
   }
   return payload as RazorpayOrder;
 }
