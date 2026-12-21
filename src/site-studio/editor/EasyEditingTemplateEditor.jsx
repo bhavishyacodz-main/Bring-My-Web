@@ -29,6 +29,7 @@ import {canAutoSave,flowSaveStatus,readFlowContext,writeFlowContext,readConflict
 import FlowFormEditor from "./FlowFormEditor.jsx";
 import GuidedStudio from "./GuidedStudio.jsx";
 import {shouldStartGuided,applyGuidedAnswer,applyGuidedPalette,canReopenGuidedStudio} from "./guided-studio.js";
+import {getSmartStartSteps} from "./smart-start.js";
 import FlowCustomerView from "./FlowCustomerView.jsx";
 import FlowPublishReview from "./FlowPublishReview.jsx";
 import {publishReview,sessionChangeSummary} from "./flow-publishing.js";
@@ -448,6 +449,7 @@ export default function EasyEditingTemplateEditor({
   const openFlowItems = () => { if (flowBusy) return; setFlowPreview(false); closePanel(); bioNav.navigate("products"); };
   const flowItemType=manifest.packageId===SKILL_PACKAGE?"services":"products";
   const flowHasItems=flowEnabled&&document.sections.some(section=>section.type===flowItemType);
+  const smartStartSteps=flowEnabled?getSmartStartSteps(manifest.packageId,document,manifest.sections):[];
   const flowHasForm=manifest.packageId===SKILL_PACKAGE&&document.sections.some(section=>section.type==="enquiry_form");
   const openFlowSections = () => { if (flowBusy) return; setFlowPreview(false); clearCanvasSelection(); setSelection(null); setPanelMode("sections"); setPanelOpen(true); };
   const customerScrollRef=useRef(0);
@@ -484,6 +486,17 @@ export default function EasyEditingTemplateEditor({
       {supportsSampleContent(manifest.packageId) && <EditorPreviewMode sample={showSampleImages} onChange={setShowSampleImages} disabled={saving||Boolean(uploading)}/>}
       {!(flowEnabled&&flowPreview)&&<SampleReviewNotice packageId={manifest.packageId} document={document} displayDocument={display.document} onEditSection={openStackEditing} disabled={saving||Boolean(uploading)}/>}
       {Renderer ? <div className="easy-editing__render" onClickCapture={selectFromCanvas} onSubmitCapture={(event) => { event.preventDefault(); event.stopPropagation(); }} onDoubleClickCapture={(event) => { event.preventDefault(); event.stopPropagation(); }}><Renderer document={display.document} preview assetUrls={display.assetUrls}/></div> : <p className="easy-editing__note">This template renderer is unavailable.</p>}
+    </section>}
+    {flowEnabled&&!bioCustomizing&&!flowPreview&&!flowConflict&&smartStartSteps.length>0&&<section className="flow-smart-start" aria-labelledby="flow-smart-start-title">
+      <div className="flow-smart-start__intro"><span>SMART START</span><h2 id="flow-smart-start-title">Get your website ready for customers</h2><p>Work through these essentials at your own pace. Each task opens the right place in Studio, and your progress follows your website draft.</p></div>
+      <ol>
+        {smartStartSteps.map(step=><li key={step.id} data-complete={step.complete?"true":"false"}>
+          <span className="flow-smart-start__mark" aria-hidden="true">{step.complete?"✓":"•"}</span>
+          <div><strong>{step.label}</strong><small>{step.detail}</small></div>
+          <button type="button" className="easy-editing__secondary" disabled={flowBusy} onClick={()=>openStackEditing(step.target)}>{step.complete?"Review":"Get started"}</button>
+        </li>)}
+      </ol>
+      <p className="flow-smart-start__progress" role="status">{smartStartSteps.filter(step=>step.complete).length} of {smartStartSteps.length} essentials complete. This checklist is guidance, not a publishing requirement.</p>
     </section>}
     {flowEnabled && !bioCustomizing && !flowPreview && <nav className="flow-studio-dock" aria-label="Creative Studio tools">
       <button type="button" className="ss-editor-content-action" aria-pressed={panelOpen&&panelMode==="content"} onClick={openFlowContent} disabled={flowBusy}><PenLine size={22} aria-hidden="true"/><strong>Content</strong><small>Words &amp; photos</small></button>
