@@ -32,11 +32,9 @@ BEGIN
   INSERT INTO public.owner_audit_logs(actor_id,action,target_type,target_id,reason,metadata)
   VALUES(
     p_actor_id,'billing_refund.'||p_decision,'billing_refund_request',p_refund_request_id::text,
-    CASE WHEN pg_catalog.btrim(COALESCE(p_review_note,''))=''
-      THEN 'Owner reviewed customer refund request'
-      ELSE pg_catalog.btrim(p_review_note) END,
+    'Owner reviewed customer refund request',
     pg_catalog.jsonb_build_object('owner_id',v_request.owner_id,'billing_order_id',v_request.billing_order_id,
-      'amount_inr',v_request.amount_inr,'decision',p_decision)
+      'amount_inr',v_request.amount_inr,'decision',p_decision,'review_note',NULLIF(pg_catalog.btrim(p_review_note),''))
   );
   RETURN true;
 END;
