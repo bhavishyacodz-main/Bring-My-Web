@@ -153,6 +153,26 @@ describe("email/password Server Actions", () => {
     await expect(signUpAction({}, credentials())).rejects.toThrow("REDIRECT:/dashboard");
   });
 
+  it("preserves a safe requested destination when resending signup confirmation", async () => {
+    const client = authClient();
+    createClientMock.mockResolvedValue(client);
+    await expect(resendSignupConfirmationAction({}, resetCredentials({ next: "/dashboard/sites?tab=drafts" }))).resolves.toHaveProperty("success");
+    expect(client.auth.resend).toHaveBeenCalledWith({
+      type: "signup",
+      email: "test@example.com",
+      options: { emailRedirectTo: "http://localhost:3000/auth/callback?next=%2Fdashboard%2Fsites%3Ftab%3Ddrafts" },
+    });
+  });
+
+  it("replaces an unsafe resend destination with dashboard", async () => {
+    const client = authClient();
+    createClientMock.mockResolvedValue(client);
+    await resendSignupConfirmationAction({}, resetCredentials({ next: "//evil.example/path" }));
+    expect(client.auth.resend).toHaveBeenCalledWith(expect.objectContaining({
+      options: { emailRedirectTo: "http://localhost:3000/auth/callback?next=%2Fdashboard" },
+    }));
+  });
+
   it("resends signup confirmation using the canonical callback without disclosing account state", async () => {
     const client = authClient();
     createClientMock.mockResolvedValue(client);
