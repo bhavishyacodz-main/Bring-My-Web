@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { listPublicCommercialPlans, type PublicCommercialPlan } from "@/server/billing/list-commercial-plans";
 import { createClient } from "@/lib/supabase/server";
+import { ThemeControl } from "@/features/theme/theme-control";
 
 export const metadata: Metadata = {
   title: "Pricing | BringMyWeb",
@@ -49,7 +50,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
     createClient().then((supabase) => supabase.auth.getUser()).catch(() => ({ data: { user: null }, error: null })),
   ]);
   const signedIn = Boolean(auth.data.user);
-  return <main className="public-pricing-page">
+  return <><main className="public-pricing-page">
     <header className="public-pricing-header">
       <Link href="/" className="public-pricing-brand">BringMyWeb</Link>
       <nav aria-label="Main navigation">{signedIn ? <Link href="/dashboard">My workspace</Link> : <><Link href="/login">Log in</Link><Link href="/signup">Create account</Link></>}</nav>
@@ -97,5 +98,5 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
       </ul>
       <p>Review the applicable terms and refund policy before purchasing. Verified support contact details will be published here before paid checkout is enabled. Payments are one-time; no automatic renewal is enabled.</p>
     </section>
-  </main>;
+  </main><ThemeControl /></>;
 }
