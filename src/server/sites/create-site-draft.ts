@@ -39,6 +39,7 @@ export async function createSiteDraft(input: {
     p_template_id: template.manifest.id,
     p_expected_template_version: template.manifest.version,
     p_expected_content_schema_version: template.manifest.documentSchemaVersion,
+    p_request_key: input.requestKey,
   });
 
   if (error) {
