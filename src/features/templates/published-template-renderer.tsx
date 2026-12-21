@@ -29,7 +29,7 @@ export default function PublishedTemplateRenderer({
 }) {
   switch (templateId) {
     case "tpl_rentanything_auto_v1":
-      return siteId ? <Storefront key={siteId} site={siteId} document={document} assetUrls={assetUrls} /> : null;
+      return siteId ? <Storefront key={siteId} site={siteId} document={document} /> : null;
     case "tpl_biostudio_v1":
       return <BioStudioTemplate document={document} assetUrls={assetUrls} preview={false} previewContextDocument={document} />;
     case "tpl_skillbridge_education_v1":
