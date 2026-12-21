@@ -33,6 +33,7 @@ const core = [
   ["Rental browser script syntax", process.execPath, ["--check", "tests/rentals/preview.browser.mjs"]],
   ["Rental operations browser script syntax", process.execPath, ["--check", "tests/rentals/operations.browser.mjs"]],
   ["Consolidated runner syntax", process.execPath, ["--check", "scripts/check-all.mjs"]],
+  ["Pre-paint theme bootstrap syntax", process.execPath, ["--check", "public/theme-bootstrap.js"]],
   ["Enquiry contract script syntax", process.execPath, ["--check", "scripts/test-site-enquiries-postgres.mjs"]],
   ["Template schema PostgreSQL contract", process.execPath, ["scripts/test-template-schema-postgres.mjs"]],
   ["Customer URL PostgreSQL contract", process.execPath, ["scripts/test-customer-url-postgres.mjs"]],
