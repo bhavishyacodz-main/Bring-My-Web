@@ -53,7 +53,7 @@ beforeEach(() => {
   });
   createRazorpayOrderMock.mockResolvedValue({ id: "order_1234567890abcdef" });
   createServiceClientMock.mockReturnValue({
-    rpc: vi.fn().mockResolvedValue({ error: null }),
+    rpc: vi.fn().mockResolvedValue({ data: true, error: null }),
   });
 });
 
@@ -87,6 +87,15 @@ describe("customer billing order API", () => {
     const response = await POST(request({ siteId, durationDays: 30, requestKey }));
     expect(response.status).toBe(503);
     expect(createRazorpayOrderMock).not.toHaveBeenCalled();
+  });
+
+  it("serializes provider-order creation with a database checkout lease", async () => {
+    const serviceRpc = vi.fn().mockResolvedValue({ data: false, error: null });
+    createServiceClientMock.mockReturnValue({ rpc: serviceRpc });
+    const response = await POST(request({ siteId, durationDays: 30, requestKey }));
+    expect(response.status).toBe(409);
+    expect(createRazorpayOrderMock).not.toHaveBeenCalled();
+    expect(serviceRpc).toHaveBeenCalledWith("claim_billing_order_checkout", { p_order_id: orderId });
   });
 
   it("creates a provider order from the server-priced local billing order", async () => {
