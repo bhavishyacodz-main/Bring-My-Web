@@ -3,35 +3,17 @@ import { spawn } from "node:child_process";
 const results = [];
 const npm = process.platform === "win32" ? "npm.cmd" : "npm";
 
-async function run(name, command, args, { skipPattern } = {}) {
+async function run(name, command, args, { skipCode } = {}) {
   process.stdout.write("\n=== " + name + " ===\n");
   const result = await new Promise((resolve) => {
-    const captureOutput = Boolean(skipPattern);
-    let output = "";
-    const child = spawn(command, args, {
-      stdio: captureOutput ? ["inherit", "pipe", "pipe"] : "inherit",
-      env: process.env,
-      shell: false,
-    });
-    if (captureOutput) {
-      child.stdout?.on("data", (chunk) => {
-        const text = chunk.toString();
-        output += text;
-        process.stdout.write(text);
-      });
-      child.stderr?.on("data", (chunk) => {
-        const text = chunk.toString();
-        output += text;
-        process.stderr.write(text);
-      });
-    }
-    child.once("error", (error) => resolve({ code: 1, error, output }));
-    child.once("close", (code, signal) => resolve({ code: code ?? 1, signal, output }));
+    const child = spawn(command, args, { stdio: "inherit", env: process.env, shell: false });
+    child.once("error", (error) => resolve({ code: 1, error }));
+    child.once("close", (code, signal) => resolve({ code: code ?? 1, signal }));
   });
-  const skipped = result.code === 0 && skipPattern?.test(result.output ?? "");
+  const skipped = Number.isInteger(skipCode) && result.code === skipCode;
   const status = skipped ? "SKIP" : result.code === 0 ? "PASS" : "FAIL";
-  results.push({ name, status, ...(skipped ? { reason: "The integration script explicitly reported that this environment is unsupported." } : {}), code: result.code, ...(result.signal ? { signal: result.signal } : {}), ...(result.error ? { error: result.error } : {}) });
-  process.stdout.write(status + " " + name + (skipped ? " — unsupported environment reported by the test" : "") + "\n");
+  results.push({ name, status, ...(skipped ? { reason: "The integration script exited with its documented unsupported-environment code." } : {}), code: result.code, ...(result.signal ? { signal: result.signal } : {}), ...(result.error ? { error: result.error } : {}) });
+  process.stdout.write(status + " " + name + (skipped ? " — unsupported environment" : "") + "\n");
 }
 
 function skip(name, reason) {
@@ -98,7 +80,7 @@ if (process.env.BMW_RUN_BROWSER === "1") {
 
 if (process.env.BMW_RUN_INTEGRATION === "1") {
   await run("Local authentication and media integration", npm, ["run", "test:local-auth"], {
-    skipPattern: /^SKIP: the authenticated local Supabase integration requires a supported Linux, macOS, or Windows environment\./m,
+    skipCode: 78,
   });
 } else {
   skip("Local authentication and media integration", "Set BMW_RUN_INTEGRATION=1 with a disposable local Supabase stack.");
