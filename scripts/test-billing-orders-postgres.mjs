@@ -8,6 +8,7 @@ const migrations=[
  "20261222007000_enforce_storage_quotas.sql",
  "20261222009000_enforce_template_resource_limits.sql",
  "20261222010000_billing_orders_and_offers.sql",
+ "20261222011000_billing_refunds.sql",
 ].map((name)=>readFileSync(new URL(name,migrationRoot),"utf8"));
 const db=await PGlite.create({dataDir:"memory://"});
 const owner="10000000-0000-4000-8000-000000000001";
@@ -100,5 +101,26 @@ try{
  assert.equal(offerState.rows[0].reserved_count,0);
  assert.equal(offerState.rows[0].redeemed_count,1);
 
- console.log("PASS billing idempotency, discount reservation, Test Mode order binding and payment fulfilment");
+ const refund=await asRole("authenticated",owner,
+  "SELECT * FROM public.request_billing_refund($1::uuid,$2)",
+  [completed.rows[0].order_id,"The website did not meet the agreed publishing requirements."]);
+ assert.equal(refund.rows[0].status,"pending");
+ await asRole("service_role",null,
+  "SELECT public.review_billing_refund($1::uuid,'approved',$2)",
+  [refund.rows[0].refund_request_id,"Approved for manual Test Mode refund processing."]);
+ await asRole("service_role",null,
+  "SELECT public.complete_billing_refund($1::uuid,$2,$3)",
+  [refund.rows[0].refund_request_id,"rfnd_1234567890abcdef",2000]);
+ const refunded=await db.query(
+  "SELECT status FROM public.billing_orders WHERE id=$1::uuid",[completed.rows[0].order_id]);
+ assert.equal(refunded.rows[0].status,"refunded");
+ const expired=await db.query(
+  "SELECT expires_at<=now() AS expired FROM public.site_publish_entitlements WHERE payment_reference='pay_1234567890abcdef'");
+ assert.equal(expired.rows[0].expired,true,"completed full refund must end the refunded publishing entitlement");
+ const refundReplay=await asRole("service_role",null,
+  "SELECT public.complete_billing_refund($1::uuid,$2,$3)",
+  [refund.rows[0].refund_request_id,"rfnd_1234567890abcdef",2000]);
+ assert.equal(refundReplay.rows[0].complete_billing_refund,true,"refund fulfilment must be idempotent");
+
+ console.log("PASS billing orders, personalized discounts, payment fulfilment and full refund workflow");
 }finally{await db.close();}

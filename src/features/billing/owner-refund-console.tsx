@@ -1,0 +1,105 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+
+type Refund = {
+  id: string;
+  billing_order_id: string;
+  owner_id: string;
+  amount_inr: number;
+  reason: string;
+  status: "pending" | "approved" | "rejected" | "completed";
+  review_note: string | null;
+  refund_reference: string | null;
+  created_at: string;
+};
+
+const money=(amount:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(amount);
+const date=(value:string)=>new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(value));
+
+export function OwnerRefundConsole(){
+ const [refunds,setRefunds]=useState<Refund[]>([]);
+ const [loading,setLoading]=useState(true);
+ const [busyId,setBusyId]=useState("");
+ const [note,setNote]=useState("");
+ const [references,setReferences]=useState<Record<string,string>>({});
+ const [message,setMessage]=useState("");
+ const [error,setError]=useState("");
+
+ const load=useCallback(async()=>{
+  setLoading(true);
+  try{
+   const response=await fetch("/api/owner/refunds",{cache:"no-store"});
+   const result=await response.json() as {refunds?:Refund[];error?:string};
+   if(!response.ok||!Array.isArray(result.refunds))throw new Error(result.error??"Refund queue could not be loaded.");
+   setRefunds(result.refunds);setError("");
+  }catch(cause){setError(cause instanceof Error?cause.message:"Refund queue could not be loaded.");}
+  finally{setLoading(false);}
+ },[]);
+ useEffect(()=>{void load();},[load]);
+
+ async function review(refundId:string,decision:"approved"|"rejected"){
+  setBusyId(refundId);setMessage("");setError("");
+  try{
+   const response=await fetch("/api/owner/refunds/"+refundId+"/review",{
+    method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({decision,note}),
+   });
+   const result=await response.json() as {error?:string};
+   if(!response.ok)throw new Error(result.error??"Refund review failed.");
+   setMessage(decision==="approved"?"Refund approved. Process it manually in Razorpay Test Mode before recording completion.":"Refund request rejected.");
+   setNote("");await load();
+  }catch(cause){setError(cause instanceof Error?cause.message:"Refund review failed.");}
+  finally{setBusyId("");}
+ }
+
+ async function complete(refundId:string){
+  const reference=references[refundId]?.trim()??"";
+  if(reference.length<4)return;
+  setBusyId(refundId);setMessage("");setError("");
+  try{
+   const response=await fetch("/api/owner/refunds/"+refundId+"/complete",{
+    method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refundReference:reference}),
+   });
+   const result=await response.json() as {error?:string};
+   if(!response.ok)throw new Error(result.error??"Refund completion failed.");
+   setMessage("Refund completion recorded and the refunded publishing entitlement has been ended.");
+   await load();
+  }catch(cause){setError(cause instanceof Error?cause.message:"Refund completion failed.");}
+  finally{setBusyId("");}
+ }
+
+ return <main className="owner-console">
+  <header className="owner-console-header">
+   <div><p className="sites-eyebrow">PRIVATE MANAGEMENT</p><h1>Owner console</h1><p>Review customer refund requests and record manual refund outcomes.</p></div>
+   <Link className="sites-secondary-button" href="/dashboard">Back to workspace</Link>
+  </header>
+  <section className="owner-console-section">
+   <div className="owner-console-section-heading"><div><h2>Refund requests</h2><p>Approved refunds must be processed in the payment provider before completion is recorded here.</p></div><button className="sites-secondary-button" type="button" onClick={()=>void load()} disabled={loading}>Refresh</button></div>
+   {message?<p className="billing-notice" role="status">{message}</p>:null}
+   {error?<p className="billing-notice" role="alert">{error}</p>:null}
+   {loading?<p>Loading refund requests…</p>:refunds.length? <div className="owner-refund-list">
+    {refunds.map((refund)=><article className="owner-refund-card" key={refund.id}>
+     <div className="owner-refund-card-head"><div><strong>{money(refund.amount_inr)}</strong><span>Requested {date(refund.created_at)}</span></div><span className={"billing-status billing-status--"+refund.status}>{refund.status}</span></div>
+     <p><b>Customer:</b> {refund.owner_id}</p>
+     <p><b>Order:</b> {refund.billing_order_id}</p>
+     <p><b>Reason:</b> {refund.reason}</p>
+     {refund.review_note?<p><b>Review note:</b> {refund.review_note}</p>:null}
+     {refund.status==="pending"? <div className="owner-refund-actions">
+      <label>Review note<textarea value={note} maxLength={1000} onChange={(event)=>setNote(event.target.value)} placeholder="Optional note for the customer"/></label>
+      <button type="button" className="sites-primary-button" disabled={busyId===refund.id} onClick={()=>void review(refund.id,"approved")}>Approve</button>
+      <button type="button" className="sites-secondary-button" disabled={busyId===refund.id} onClick={()=>void review(refund.id,"rejected")}>Reject</button>
+     </div>:null}
+     {refund.status==="approved"? <div className="owner-refund-actions">
+      <label>Provider refund reference<input value={references[refund.id]??""} maxLength={200}
+       onChange={(event)=>setReferences((current)=>({...current,[refund.id]:event.target.value}))}
+       placeholder="Enter Razorpay refund ID after manual processing"/></label>
+      <button type="button" className="sites-primary-button" disabled={busyId===refund.id||(references[refund.id]?.trim().length??0)<4}
+       onClick={()=>void complete(refund.id)}>Record completed refund</button>
+     </div>:null}
+     {refund.status==="completed"&&refund.refund_reference?<p><b>Refund reference:</b> {refund.refund_reference}</p>:null}
+    </article>)}
+   </div>:<p>No refund requests have been submitted.</p>}
+  </section>
+ </main>;
+}

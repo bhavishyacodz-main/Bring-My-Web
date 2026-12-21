@@ -1,0 +1,57 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { isSameOriginRequest } from "@/lib/security/request-origin";
+
+export const dynamic="force-dynamic";
+
+async function readBoundedJson(request:Request):Promise<unknown|null>{
+ const length=request.headers.get("content-length");
+ if(length&&(!/^\d+$/.test(length)||Number(length)>4096))return null;
+ if(!request.body)return null;
+ const reader=request.body.getReader();const chunks:Uint8Array[]=[];let total=0;
+ try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>4096){await reader.cancel();return null;}chunks.push(value);}}
+ catch{return null;}finally{reader.releaseLock();}
+ const bytes=new Uint8Array(total);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+ try{return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes)) as unknown;}catch{return null;}
+}
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export async function GET(){
+ const supabase=await createClient();
+ const {data:auth,error:authError}=await supabase.auth.getUser();
+ if(authError||!auth.user)return NextResponse.json({error:"Authentication required."},{status:401});
+ const {data,error}=await supabase.from("billing_refund_requests")
+  .select("id,billing_order_id,amount_inr,reason,status,review_note,refund_reference,created_at,reviewed_at,completed_at")
+  .eq("owner_id",auth.user.id).order("created_at",{ascending:false}).limit(100);
+ if(error)return NextResponse.json({error:"Refund requests are temporarily unavailable."},{status:503});
+ return NextResponse.json({refunds:data??[]},{headers:{"Cache-Control":"private,no-store"}});
+}
+
+export async function POST(request:Request){
+ if(!isSameOriginRequest(request))return NextResponse.json({error:"This request origin is not allowed."},{status:403});
+ const supabase=await createClient();
+ const {data:auth,error:authError}=await supabase.auth.getUser();
+ if(authError||!auth.user)return NextResponse.json({error:"Authentication required."},{status:401});
+ const length=request.headers.get("content-length");
+ if(length&&(!/^\d+$/.test(length)||Number(length)>4096))return NextResponse.json({error:"The request is too large."},{status:413});
+ if(!request.headers.get("content-type")?.toLowerCase().includes("application/json"))return NextResponse.json({error:"A JSON request is required."},{status:415});
+ const body=await readBoundedJson(request);
+ if(body===null)return NextResponse.json({error:"A valid JSON request under 4 KB is required."},{status:400});
+ if(!body||typeof body!=="object"||Array.isArray(body))return NextResponse.json({error:"The refund request is invalid."},{status:400});
+ const payload=body as Record<string,unknown>;
+ if(Object.keys(payload).some((key)=>!["orderId","reason"].includes(key))||
+  typeof payload.orderId!=="string"||!UUID.test(payload.orderId)||
+  typeof payload.reason!=="string"||payload.reason.trim().length<10||payload.reason.trim().length>1000){
+  return NextResponse.json({error:"Choose a paid order and provide a reason between 10 and 1,000 characters."},{status:400});
+ }
+ const {data,error}=await supabase.rpc("request_billing_refund",{
+  p_billing_order_id:payload.orderId,p_reason:payload.reason.trim(),
+ });
+ if(error){
+  const status=error.code==="P0002"?404:error.code==="22023"?400:error.code==="P0001"?409:503;
+  return NextResponse.json({error:"This payment could not be submitted for refund review."},{status});
+ }
+ const refund=Array.isArray(data)?data[0]:null;
+ if(!refund)return NextResponse.json({error:"The refund request could not be confirmed."},{status:503});
+ return NextResponse.json({refund},{status:201,headers:{"Cache-Control":"no-store"}});
+}

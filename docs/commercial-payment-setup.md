@@ -28,3 +28,6 @@ Subscribe to payment.captured. The endpoint verifies the webhook HMAC, checks th
 - A browser cannot attach an arbitrary Razorpay order ID to a billing order.
 - The customer-facing checkout UI, refund workflow, and owner dashboard are separate implementation work.
 - Do not configure live keys or advertise checkout as launch-ready until the full end-to-end acceptance suite has been run.
+## Owner refund console
+
+Set BRINGMYWEB_OWNER_USER_IDS to a comma-separated allowlist of Supabase Auth user UUIDs. The owner console is denied by default when this value is empty. Approved refunds are processed manually in Razorpay Test Mode; record the provider refund reference in the owner console only after the provider confirms the refund.

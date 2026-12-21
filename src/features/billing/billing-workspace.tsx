@@ -24,6 +24,16 @@ type Plan = {
   };
   support: "standard" | "priority";
 };
+type RefundRequest = {
+  id: string;
+  billing_order_id: string;
+  amount_inr: number;
+  reason: string;
+  status: "pending" | "approved" | "rejected" | "completed";
+  review_note: string | null;
+  refund_reference: string | null;
+  created_at: string;
+};
 type BillingOrder = {
   id: string;
   site_id: string;
@@ -80,6 +90,11 @@ export function BillingWorkspace({ sites, plans }: { sites: SiteSummary[]; plans
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [orders, setOrders] = useState<BillingOrder[]>([]);
+  const [refunds, setRefunds] = useState<RefundRequest[]>([]);
+  const [refundOrderId, setRefundOrderId] = useState("");
+  const [refundReason, setRefundReason] = useState("");
+  const [refundSubmitting, setRefundSubmitting] = useState(false);
+  const [refundMessage, setRefundMessage] = useState("");
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyError, setHistoryError] = useState("");
   const selectedSite = sites.find((site) => site.id === siteId);
@@ -91,13 +106,21 @@ export function BillingWorkspace({ sites, plans }: { sites: SiteSummary[]; plans
   const loadHistory = useCallback(async () => {
     setHistoryLoading(true);
     try {
-      const response = await fetch("/api/billing/history", { cache: "no-store" });
-      const result = await response.json() as { orders?: BillingOrder[] };
-      if (response.ok && Array.isArray(result.orders)) {
-        setOrders(result.orders);
+      const [ordersResponse, refundsResponse] = await Promise.all([
+        fetch("/api/billing/history", { cache: "no-store" }),
+        fetch("/api/billing/refunds", { cache: "no-store" }),
+      ]);
+      const [ordersResult, refundsResult] = await Promise.all([
+        ordersResponse.json() as Promise<{ orders?: BillingOrder[] }>,
+        refundsResponse.json() as Promise<{ refunds?: RefundRequest[] }>,
+      ]);
+      if (ordersResponse.ok && refundsResponse.ok &&
+          Array.isArray(ordersResult.orders) && Array.isArray(refundsResult.refunds)) {
+        setOrders(ordersResult.orders);
+        setRefunds(refundsResult.refunds);
         setHistoryError("");
       } else {
-        setHistoryError("Payment history is temporarily unavailable.");
+        setHistoryError("Payment and refund history is temporarily unavailable.");
       }
     } catch {
       setHistoryError("Payment history is temporarily unavailable.");
@@ -107,6 +130,32 @@ export function BillingWorkspace({ sites, plans }: { sites: SiteSummary[]; plans
   }, []);
 
   useEffect(() => { void loadHistory(); }, [loadHistory]);
+
+  async function submitRefund(orderId: string) {
+    if (refundReason.trim().length < 10 || refundSubmitting) return;
+    setRefundSubmitting(true);
+    setRefundMessage("");
+    try {
+      const response = await fetch("/api/billing/refunds", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId, reason: refundReason.trim() }),
+      });
+      const result = await response.json() as { error?: string; refund?: RefundRequest };
+      if (!response.ok || !result.refund) {
+        setRefundMessage(result.error ?? "The refund request could not be submitted.");
+        return;
+      }
+      setRefundMessage("Your refund request has been sent for owner review.");
+      setRefundOrderId("");
+      setRefundReason("");
+      await loadHistory();
+    } catch {
+      setRefundMessage("Refund requests are temporarily unavailable.");
+    } finally {
+      setRefundSubmitting(false);
+    }
+  }
 
   async function startCheckout() {
     if (!selectedSite || !selectedPlan || !checkoutReady || loading) return;
@@ -223,7 +272,7 @@ export function BillingWorkspace({ sites, plans }: { sites: SiteSummary[]; plans
               <h2 id="billing-history-title">Payment history</h2>
               {historyLoading ? <p>Loading payment history…</p> : historyError ? <p className="billing-notice" role="status">{historyError}</p> : orders.length ? <div className="billing-history-table-wrap">
                 <table className="billing-history-table">
-                  <thead><tr><th>Website</th><th>Plan</th><th>Amount</th><th>Status</th><th>Payment date</th><th>Reference</th></tr></thead>
+                  <thead><tr><th>Website</th><th>Plan</th><th>Amount</th><th>Status</th><th>Payment date</th><th>Reference</th><th>Refund</th></tr></thead>
                   <tbody>{orders.map((order) => <tr key={order.id}>
                     <td>{sites.find((site) => site.id === order.site_id)?.name ?? "Website"}</td>
                     <td>{templateNames[order.template_id] ?? "Website"} · {order.duration_days} days</td>
@@ -231,9 +280,28 @@ export function BillingWorkspace({ sites, plans }: { sites: SiteSummary[]; plans
                     <td><span className={"billing-status billing-status--" + order.status}>{order.status}</span></td>
                     <td>{date(order.paid_at ?? order.created_at)}</td>
                     <td>{order.razorpay_payment_id ?? "—"}</td>
+                    <td>
+                      {(() => {
+                        const refund = refunds.find((item) => item.billing_order_id === order.id);
+                        if (refund) return <span className={"billing-status billing-status--" + refund.status}>{refund.status}</span>;
+                        if (order.status !== "paid") return "—";
+                        if (refundOrderId !== order.id) return <button className="billing-refund-button" type="button" onClick={() => { setRefundOrderId(order.id); setRefundMessage(""); }}>Request refund</button>;
+                        return <form className="billing-refund-form" onSubmit={(event) => { event.preventDefault(); void submitRefund(order.id); }}>
+                          <label className="sr-only" htmlFor={"refund-reason-" + order.id}>Refund reason</label>
+                          <textarea id={"refund-reason-" + order.id} value={refundReason} minLength={10} maxLength={1000} required
+                            onChange={(event) => setRefundReason(event.target.value)} placeholder="Explain why you are requesting a refund…" />
+                          <button className="billing-refund-button" type="submit" disabled={refundSubmitting || refundReason.trim().length < 10}>
+                            {refundSubmitting ? "Submitting…" : "Submit request"}
+                          </button>
+                          <button className="billing-refund-cancel" type="button" onClick={() => { setRefundOrderId(""); setRefundReason(""); }}>Cancel</button>
+                        </form>;
+                      })()}
+                    </td>
                   </tr>)}</tbody>
                 </table>
               </div> : <p>No payment records yet.</p>}
+              {refundMessage ? <p className="billing-notice" role="status">{refundMessage}</p> : null}
+              <p className="billing-smallprint">Refund requests are reviewed by the BringMyWeb owner. Approved refunds are processed manually; publishing access ends after the refund is recorded as completed.</p>
             </section>
           </div>
         </section>
