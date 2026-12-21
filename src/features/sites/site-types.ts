@@ -5,6 +5,7 @@ export type SiteRecord = {
   template_id: string;
   status: string;
   updated_at: string;
+  published_version?: number | null;
 };
 
 export type SiteSummary = {
@@ -23,7 +24,7 @@ export function toSiteSummary(record: SiteRecord): SiteSummary {
     name: record.name,
     slug: record.slug,
     templateId: record.template_id,
-    status: record.status,
+    status: record.published_version !== null && record.published_version !== undefined ? "published" : record.status,
     updatedAt: record.updated_at,
   };
 }
