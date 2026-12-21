@@ -54,7 +54,7 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
     const { data: entitlements, error: entitlementError } = await supabase
       .from("site_publish_entitlements")
       .select("site_id, starts_at, expires_at")
-      .in("site_id", records.map((site) => site.id));
+      .eq("owner_id", userId);
     if (!entitlementError && Array.isArray(entitlements)) {
       const now = Date.now();
       entitlementBySite = new Map(records.map((record) => [record.id, entitlements.some((item) =>
