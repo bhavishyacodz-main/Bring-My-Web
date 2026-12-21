@@ -9,7 +9,7 @@
 
 Do not add purge logic to a customer-facing Next.js route, the existing authenticated media service, or a browser action.
 
-The recommended target is a separately deployed Node.js background worker on the existing hosting platform, with a dedicated database login restricted to a small set of SECURITY DEFINER job functions. The worker must not receive the Supabase service-role key. A narrowly scoped private Supabase Edge Function should be the only component holding the service-role key needed for Storage Admin removal. That Storage gateway must validate every request against the active database lease and an exact site-media object prefix before removing anything.
+The recommended target is a separately deployed Node.js worker plus an isolated Storage gateway. The worker receives only a dedicated database login for job orchestration and never receives the Supabase service-role/secret key. The gateway is the only component holding the elevated Storage credential. This is isolation by architecture, not a true least-privilege Storage credential: Supabase secret/service-role keys bypass RLS and have broad project access. The gateway is therefore a high-trust, high-blast-radius component. It must derive its site scope from a short-lived database-issued job capability, list and delete only that site's objects, and never accept arbitrary bucket names or paths.
 
 This split is intentionally stricter than placing a service-role key in a background worker. The database worker role can claim and advance deletion jobs but cannot read or mutate application tables directly. The Storage gateway can remove only explicitly authorized objects from the `site-media` bucket and cannot accept arbitrary bucket names or arbitrary paths.
 
@@ -79,7 +79,7 @@ These are targeted source/configuration checks, not a claim that every external 
    - Owns the authoritative deletion state machine, leases, authorization decisions, audit events, and final database transaction.
    - The worker's database role receives EXECUTE on narrowly scoped functions only. It receives no direct SELECT/INSERT/UPDATE/DELETE/TRUNCATE on customer tables, publication history, Storage metadata, or Auth tables.
    - SECURITY DEFINER functions use an empty or explicitly fixed `search_path`, schema-qualified references, strict argument validation, and explicit EXECUTE grants.
-   - The database owner/migration role owns the privileged functions and private capability tables. The worker login does not own them.
+   - Dedicated NOLOGIN function-owner roles own narrowly scoped functions; the migration/admin role is used only to provision them and is not the runtime function owner. Runtime logins are not members of owner roles. Function owners are not superusers, do not have BYPASSRLS, and do not own the application tables.
 
 ### Security invariants
 
@@ -87,7 +87,7 @@ These are targeted source/configuration checks, not a claim that every external 
 - A worker database credential cannot directly delete a site, publication, asset row, Auth user, or Storage object.
 - A Storage gateway request without a valid active lease is rejected.
 - A valid lease is bound to one site, one deletion request, one worker claim, and the exact `site-media/<site-uuid>/` prefix.
-- A stale worker cannot continue after its lease is replaced.
+- After lease replacement, a stale worker cannot obtain authorization for a new batch. A Storage request already authorized and in flight may still complete; the system must tolerate that bounded same-site operation as idempotent. Never promise instantaneous revocation of an external request.
 - No caller can select an arbitrary bucket or pass an arbitrary Storage path.
 - Publication immutability remains the default. Purge is an explicit, private, transaction-scoped exception for one authorized site only.
 - A deletion request cannot become completed while any Storage object, asset metadata, publication row, or site row remains.
@@ -157,7 +157,7 @@ Do not store raw exception strings, credentials, signed URLs, snapshots, email a
 - The claim transaction is short. Never hold a database transaction or row lock while calling Storage over the network.
 - Heartbeat, phase update, retry scheduling, and finalization RPCs all require the current lease token and verify that the lease has not expired.
 - A lease expiry permits another worker to reclaim the job. The old worker's token becomes invalid immediately after replacement.
-- The worker renews before a bounded operation and stops work when renewal fails.
+- The worker renews before a bounded operation and stops requesting new work when renewal fails. The gateway checks the current lease generation immediately before each Storage batch. A batch already accepted by Storage cannot be cancelled retroactively; its fixed site prefix and idempotent delete semantics make that in-flight completion safe.
 - Use exponential backoff with a capped delay and jitter. Classify transient network/5xx/rate-limit failures separately from permanent authorization/schema/invariant failures.
 - A manual-review state remains fail-closed and must page/alert operators; it must never auto-unpublish the site or reopen it.
 
@@ -166,10 +166,9 @@ Do not store raw exception strings, credentials, signed URLs, snapshots, email a
 Storage is not protected by relational foreign keys. The worker must remove bytes before deleting metadata.
 
 1. Claim one site job and verify the active lease.
-2. List objects using the Storage API in bucket `site-media`, constrained to the exact `<site-uuid>/` prefix.
-3. Process a small bounded batch (for example, 50–100 paths; final value determined by provider limits and observed latency).
-4. Ask the private gateway to authorize the exact paths against the active lease and then remove them.
-5. Verify the batch by listing again and, in the final verification step, checking the Storage metadata table for any remaining object under that exact prefix.
+2. The private Storage gateway lists objects using the Storage API in the fixed `site-media` bucket, constrained to the exact `<site-uuid>/` prefix. The worker does not list Storage because it has no Storage credential.
+3. The gateway selects a bounded batch from the Storage listing (never from caller-supplied paths), verifies each path remains under the token-bound site prefix, and removes it through the Storage API.
+4. The gateway re-lists the same prefix and reconciles partial/ambiguous results. The final empty check uses Storage API inventory and may additionally read `storage.objects` metadata as a consistency check; it must never mutate Storage tables with SQL.
 6. Repeat until the prefix is empty.
 7. Only then allow the database cleanup RPC to delete asset metadata.
 
@@ -208,7 +207,7 @@ After Storage prefix verification:
 
 Do not use a custom PostgreSQL GUC such as `set_config('app.purge_site_id', ...)` as the sole authorization signal. A caller able to execute SQL can often set custom GUCs itself; a forgeable setting is not a privilege boundary.
 
-Instead, use a private capability table inaccessible to PUBLIC, anon, authenticated, and the worker login. The privileged SECURITY DEFINER purge function inserts a short-lived capability row bound to `txid_current()`, backend identity, and exact site ID; the publication/site guard triggers consult that table. The capability row is created and consumed inside the same transaction and cannot be inserted directly by the worker role. The function removes the capability before commit, with transaction rollback cleaning it up on error.
+Instead, use a private capability table inaccessible to PUBLIC, anon, authenticated, and the worker login. The finalizer inserts a short-lived capability row bound to `pg_catalog.pg_current_xact_id()`, `pg_catalog.pg_backend_pid()`, exact site ID, request ID, and an operation allowlist. The capability is created and consumed in the same transaction. Only the finalizer's NOLOGIN function-owner role can invoke the private capability issuer; neither worker nor gateway login can write the capability table. RLS policies for the finalizer role and mutation triggers both require the exact active capability. The capability table is owned by a separate NOLOGIN role and is not exposed through the Data API. The publication trigger must be changed so DELETE is permitted only with the matching capability; UPDATE and TRUNCATE remain unconditionally rejected. The sites update guard must permit only the exact `published_version: value -> NULL` transition under its matching capability. No generic bypass flag is allowed.
 
 The function must reject cross-site rows, stale leases, non-expired requests, and any attempt to use the capability for unrelated tables or operations. It must not expose a generic "disable immutability" switch.
 
@@ -275,3 +274,106 @@ Audit events should be append-only and include request, cancellation, purge star
 ## 12. Explicitly not done
 
 This proposal adds no code, migration, dependency, secret, schedule, worker service, Edge Function, database role, queue, or destructive capability. It does not change the current pending/cancelled state machine. It does not delete customer data or contact hosted Supabase, Render, Production, or GitHub Actions.
+
+
+## 13. Security review findings and mandatory design corrections
+
+This section is the authoritative security review. It supersedes any conflicting or less-specific wording in Sections 1–12. The proposal remains unapproved for destructive implementation.
+
+### 13.1 Critical: the current deletion gate is not ready for a `purging` state
+
+The staged migration's `public.is_site_deletion_pending(site_id)` returns true only when the request status is exactly `pending`. The current site-update trigger, public snapshot resolver, public asset resolver, and Storage RLS policies also test only `status = 'pending'`.
+
+If a worker changes the request to `purging` as currently proposed, those existing checks stop matching. That can reopen public serving, site updates, Storage reads, and Storage inserts while deletion is in progress. This is a release-blocking flaw.
+
+Before adding the state transition, replace the narrow predicate with one authoritative deletion-blocked predicate and update every consumer. At minimum, `pending`, `purging`, and `manual_review` must remain blocked. Only a successful owner cancellation before claim may restore access. A completed site no longer has a site row. Do not use a generic `failed` state that accidentally falls outside the blocked predicate.
+
+The audit also found that the current Storage insert policy uses an ordinary `EXISTS` check and does not serialize the Storage upload transaction with the request transition. An upload that passed its policy check immediately before the request committed could finish after an initial object inventory.
+
+Add a write-quiescence barrier before any purge is claimable. Preferred design: a deletion-blocked marker on the site row, updated in the same transaction as request creation, plus a Storage insert authorization helper that takes a conflicting row lock on that same gate row and checks the marker. The request's update lock must wait for any Storage insert transaction already holding the shared lock; later uploads must wait and then observe the committed blocked marker. Cancellation clears the marker only after the request is cancelled. The existing site-update trigger must explicitly permit only the controlled marker transitions and the final capability-authorized publication-pointer clear. This lock-based policy helper must be proven to execute within the Storage API's transaction as expected before launch. If that cannot be established, route all uploads through a controlled server-side gateway or use another verifiable write-quiescence mechanism. A grace period alone is not a concurrency proof.
+
+### 13.2 Privilege and role matrix
+
+Do not let the migration role, `postgres`, `service_role`, or any table owner become the owner of runtime purge functions.
+
+Use distinct roles, provisioned in a reviewed migration:
+
+| Role | Login | Allowed authority |
+|---|---:|---|
+| `site_purge_worker` | Yes | Claim eligible jobs, heartbeat, release/reschedule and report safe operational errors. No customer-table DML; no Storage key; no finalization EXECUTE. |
+| `site_purge_gateway` | Yes | Execute only lease/capability validation and finalization entry points. No direct customer-table DML. Holds the Storage gateway's database credential. |
+| `site_purge_job_owner` | No | Owns job-orchestration SECURITY DEFINER functions and has narrowly scoped rights on private job/lease tables only. |
+| `site_purge_executor` | No | Owns the final relational purge function. Has explicit DML grants on only the required application tables and no table ownership or BYPASSRLS. |
+| `site_purge_capability_owner` | No | Owns the private capability table and narrowly scoped issue/check functions. No application-table DML. |
+
+Every runtime login must be `NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS`, have no membership in owner roles, and have no `CREATE` privilege in trusted schemas. `NOINHERIT` is useful defense in depth but is not a substitute for removing role memberships and preventing `SET ROLE`. Do not grant `TRUNCATE`.
+
+The executor role must not own `sites`, `site_assets`, or `site_publications`; otherwise it would normally bypass RLS. Give it only the exact table privileges required and add role-specific RLS policies that require the private transaction capability for the exact site and operation. The capability-check helper must itself be tightly owned, non-exposed, schema-qualified, and executable only where needed.
+
+All new SECURITY DEFINER functions belong in a non-exposed private schema. Set a safe fixed `search_path` (prefer `''` and fully qualified names), schema-qualify every relation/function/operator that is not in `pg_catalog`, revoke default `PUBLIC` EXECUTE and all unneeded role grants in the same transaction that creates each function, and set safe default privileges for future functions. Explicitly grant EXECUTE only to the worker or gateway login that needs that exact entry point. The current Supabase config exposes `public` and `graphql_public`, not a new private schema; keep the purge schema out of the Data API. Runtime access should use the dedicated database connections, not expose private RPCs by adding the schema to PostgREST.
+
+### 13.3 Storage gateway: scope, authentication, and blast radius
+
+The worker cannot list Storage objects under the proposed credential model. Therefore the gateway, not the worker, must own inventory, pagination, deletion, and verification. It derives the site ID from the database-issued job capability and uses the fixed bucket constant `site-media`. The gateway returns only bounded progress counts to the worker, not arbitrary path authority.
+
+The Storage API's current `remove` operation has a maximum batch size of 1,000 objects. Use smaller bounded batches selected by the gateway. Prefer the current cursor-based listing API where supported by the pinned SDK; otherwise verify the exact pagination semantics and restart inventory safely after a delete batch. Do not advance a mutable offset through a shrinking collection.
+
+A Supabase Edge Function defaults to platform JWT verification. If the worker calls it with a custom job capability rather than an end-user JWT, the function configuration must explicitly disable `verify_jwt` and the handler must authenticate the capability itself before any privileged work. Do not mistake an `apikey` header or publishable/secret API key for caller identity. Use a short-lived, opaque, database-issued token bound to request ID, site ID, lease generation, audience, and expiry; store only a verifier/hash in the database. The gateway validates it through its dedicated database login and consumes a one-use batch authorization before calling Storage. Apply request-size limits, strict method/content-type checks, replay protection, rate limits, secret rotation, and redacted logs.
+
+Important limitation: Supabase secret/service-role keys bypass RLS and are project-wide elevated credentials. Keeping one only inside the gateway reduces exposure but does not make it a bucket-scoped or site-scoped credential. The gateway code's fixed bucket and prefix checks are application controls, not a permission boundary enforced by the key. Treat compromise of the gateway or its key as a project-level incident. If that blast radius is unacceptable, do not launch this design as written: isolate customer media in a separate project/provider with independently scoped credentials or adopt a separately verified Storage authorization model. Never describe the service-role key as least privilege.
+
+### 13.4 Lease fencing and in-flight requests
+
+A database lease cannot atomically revoke an HTTP request already accepted by the Storage service. A lease check immediately before `remove()` is not a distributed transaction.
+
+Use a monotonically increasing claim generation in addition to a random lease token. Every gateway batch authorization is bound to that generation, request ID, site ID, exact prefix, and a unique one-use batch ID. The gateway checks the current generation immediately before each batch. A replacement generation prevents the old worker from starting additional batches.
+
+An already-authorized in-flight batch may complete after lease replacement. The system must explicitly allow for this: batch paths are fixed to the same site, the operation is idempotent, and no batch can address another site or bucket. Do not claim strict instantaneous fencing. Keep network timeouts and batch sizes bounded, and let the next lease holder reconcile the same site's prefix from the beginning.
+
+The claim routine must lock the site/gate row first and the request row second, matching the existing request/cancel order. It must claim a `pending` row only when `grace_until <= now()`; it must not start purge at request creation. It must atomically transition to `purging`, increment the generation, and set the lease. Heartbeat, retry, release, and gateway authorization all compare the generation and expiry. The worker cannot call finalization.
+
+### 13.5 Corrected Storage-to-database phase order
+
+The Storage gateway lists and deletes through the Storage API only. Supabase documents the Storage schema as queryable metadata but read-only for mutation; deleting `storage.objects` rows with SQL can orphan provider objects. Never use SQL to remove Storage objects or metadata.
+
+The final empty check must account for Storage object versioning. Supabase Storage versioning is currently a public-alpha feature; deleting a path may create a delete marker while older versions remain. Before launch, explicitly verify whether versioning is enabled for `site-media`. Either enforce versioning off for this bucket or enumerate and remove every current/archived version and delete marker using the supported Storage API, then verify no versions remain. A normal path-only removal is not sufficient if retained versions exist.
+
+The gateway owns the complete sequence: list the exact prefix; remove bounded batches; reconcile ambiguous responses; repeat until the Storage API reports no objects or versions. The final database function may additionally query `storage.objects` as read-only metadata verification, but must never mutate that schema.
+
+Do not hold a PostgreSQL transaction open while calling Storage. Once the write-quiescence barrier is proven, the gateway can drain the prefix. If the barrier cannot be proven, split metadata cleanup and final site-row removal into separate phases and perform a final Storage sweep after metadata removal; do not commit a site deletion based on a single pre-cleanup empty listing.
+
+### 13.6 Transaction-scoped capability and existing triggers
+
+The current publication mutation trigger raises unconditionally for both UPDATE and DELETE, and the TRUNCATE trigger raises unconditionally. Merely adding a capability table does not override that trigger. The publication trigger must be revised so only a DELETE with an exact active capability is allowed; UPDATE remains rejected, and TRUNCATE remains rejected for every role. The sites update trigger must similarly allow only the precise publication-pointer clear under a matching capability. All other site updates remain blocked while deletion is blocked.
+
+Bind the capability to `pg_current_xact_id()`, backend PID, site ID, request ID, claim generation, and a narrow operation enum. Create and remove it within the finalizer transaction. The private helper checks all fields and returns false by default. Add matching RLS policies for the executor role; do not rely on triggers alone. No worker/gateway login may insert, update, delete, or select capability rows directly. The executor must not have TRUNCATE.
+
+The finalizer is the only entry point that can create this capability. It rechecks grace expiry, request state, site ownership relation, active claim generation, lease validity, and Storage-empty attestation. Its function owner is the dedicated NOLOGIN executor role, not `postgres` or the migration role.
+
+### 13.7 Known foreign-key closure and cleanup order
+
+The current staged schemas explicitly show these relationships:
+
+- `sites.user_id -> auth.users.id ON DELETE CASCADE`.
+- `site_assets.site_id -> sites.id ON DELETE RESTRICT` and `site_assets.owner_id -> auth.users.id ON DELETE RESTRICT`.
+- `site_publications.site_id -> sites.id ON DELETE RESTRICT` and `site_publications.created_by -> auth.users.id ON DELETE RESTRICT`.
+- `sites(id, published_version) -> site_publications(site_id, publication_version)`, DEFERRABLE INITIALLY DEFERRED.
+- `site_deletion_requests.site_id -> sites.id ON DELETE RESTRICT` and `site_deletion_requests.owner_id -> auth.users.id ON DELETE RESTRICT`.
+
+For the known rows, after Storage is empty: clear `sites.published_version` under the exact update capability; delete publication history under the exact DELETE capability; delete asset metadata; write the completion receipt; delete the live deletion request row; then delete the site. The request row must be removed before the site because of its RESTRICT FK. Do not delete the Auth user as part of site purge.
+
+This is not yet a complete FK inventory. The branch file retrieval available in this review confirms the listed schema relationships but does not prove that no other staged migration or future domain/billing table references `sites`. Before implementation, scan every migration/schema blob on the target branch and query `pg_constraint` on a disposable local schema to enumerate all inbound FKs. Any unrecognized FK blocks destructive implementation until its retention/deletion policy is designed. Never rely on `ON DELETE CASCADE` to remove Storage-backed or immutable records.
+
+### 13.8 Audit receipts and retention
+
+Use a separate append-only operational receipt keyed by an opaque `request_id`, with no FK to the deleted site or Auth user. Keep only event type, timestamp, safe phase/error code, attempt count, and the minimum approved pseudonymous correlation field. Do not store object paths, snapshots, signed URLs, raw errors, credentials, email, or website content.
+
+Append-only means protected from ordinary application/runtime roles, not cryptographically tamper-proof against a database owner or project administrator. Revoke UPDATE, DELETE, and TRUNCATE from all runtime roles; keep the receipt table owned by a separate NOLOGIN role; expose a narrow append function; and define a retention/expiry policy with access controls before implementation. Do not invent an indefinite retention period. Expiry/deletion of receipts must itself be a documented, separately authorized retention process. Record the completion receipt in the same transaction that removes the live request/site rows.
+
+### 13.9 Versioning, verification, and approval gates
+
+The current Supabase changelog/docs reviewed for this proposal show no new breaking change that invalidates the general worker pattern. They do document: Edge Functions default to JWT verification; secret API keys are elevated and bypass RLS; Storage `remove` is limited to 1,000 objects per call; Storage metadata may be queried but must not be mutated with SQL; and Storage object versioning can retain archived versions.
+
+Before destructive implementation is authorized, the design must pass: (1) a full inbound-FK inventory, (2) a proof/test of the Storage upload write barrier, (3) RLS and role-grant tests showing each runtime role can do only its listed operations, (4) cancellation-vs-claim and lease-replacement race tests, (5) gateway replay/path/bucket/versioning tests, (6) immutable-publication capability tests, and (7) retry/resume tests for partial and ambiguous Storage outcomes. No such tests or migrations were run during this review.
+
+**Review outcome:** conditional design approval only after these corrections are accepted; no approval to implement or enable destructive deletion. The site purge remains a separate, explicitly authorized future task.
