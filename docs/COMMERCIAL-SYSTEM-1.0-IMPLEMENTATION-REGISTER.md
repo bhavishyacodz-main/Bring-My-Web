@@ -14,7 +14,7 @@ Only the following is required to open the first controlled launch:
 - Central catalogue with the approved 7/30/90/180/365-day prices.
 - Owner-approved 24-hour complimentary access only; no automatic trial.
 - First qualifying 30-day launch offer (₹99 / ₹199 / ₹399), calculated and reserved server-side.
-- Razorpay Test Mode checkout, server-side payment verification, signed/idempotent webhook fulfilment.
+- Razorpay checkout with explicit Test Mode default and separately gated Live Mode configuration; server-side payment verification, signed/idempotent webhook fulfilment and delayed-capture reconciliation.
 - Per-site publishing entitlement, renewal and expiry; expiry suspends public publishing without deleting customer data.
 - Essential template resource limits that are actually enforced.
 - Customer payment history and refund request; owner reviews and processes refunds manually, recording the provider reference only after processing.
@@ -52,6 +52,17 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 | Resource packs | Not found; must remain unavailable until measured enforcement exists | Post-launch |
 | Custom domain service | Not found | Post-launch |
 | Administrative audit log | Reasoned audit records exist for price changes, offers, complimentary access, refund review and refund completion; refund state changes and audit writes are atomic | Pending acceptance |
+
+## Commercial reliability and security follow-up
+
+- Added `20261222019000_billing_reconciliation_and_checkout_leases.sql`: checkout provider-order creation is serialized by a 30-second database lease; attached provider orders cannot be marked failed by a retry; only service-role code can mark provider-order-less attempts failed.
+- Added `20261222020000_preserve_provider_attached_orders.sql`: local checkout expiry no longer cancels an order already attached to Razorpay. Attached pending orders remain recoverable and are reused until provider reconciliation; provider-verified captured payments can fulfil even after an older failed/cancelled transition.
+- Payment fulfilment now takes a per-site advisory transaction lock before calculating the latest entitlement expiry, preventing concurrent renewal windows from overlapping.
+- Checkout and webhook now share an explicit `RAZORPAY_MODE` setting. It defaults to `test`; `live` requires matching `rzp_live_` credentials and the matching webhook secret. No live credentials or environment activation were performed.
+- Owner refund completion now looks up the refund through Razorpay for the original payment and checks exact refund ID, payment ID, full approved amount and `processed` status before the database records completion.
+- Refund review/completion, pricing changes, personalized offers and complimentary access grants require Supabase MFA assurance level `aal2`. Owner allowlisting alone is no longer sufficient for these financial mutations.
+- Manual application and database verification workflows now target `work/unified-studio-replacement`. They remain manual and were not dispatched.
+- Added route and migration source-contract coverage for checkout lease contention, explicit provider modes, refund settlement verification and MFA step-up. These tests have not been executed.
 
 ## Commercial pricing targets
 
