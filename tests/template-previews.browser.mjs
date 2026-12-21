@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "node:net";
@@ -169,6 +170,8 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     }
 
     for (const template of packages) {
+      // The preview uses container queries: make room for a real desktop canvas alongside both tool panels.
+      await page.setViewportSize({ width: 1800, height: 900 });
       const response = await page.goto(appUrl + "/dev/template-previews/" + template.slug, { waitUntil: "networkidle" });
       assert.equal(response?.status(), 200, template.slug + " preview did not return HTTP 200");
       assert.match(await page.locator("h1").first().textContent() ?? "", new RegExp(template.heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
@@ -419,9 +422,9 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
         assert.equal(await canvas.locator('[data-section-type="portfolio"]').count(), 0,
           "Hiding the optional portfolio section must remove it from the live preview");
         const addOptionalSection = page.getByLabel("Add optional section");
-        await addOptionalSection.selectOption({ label: "Universal Form" });
+        await addOptionalSection.selectOption({ value: "universal_form" });
         await portfolioSection.getByRole("button", { name: "Remove" }).click();
-        await addOptionalSection.selectOption({ label: "Universal Form" });
+        await addOptionalSection.selectOption({ value: "universal_form" });
         const numericField = page.getByLabel("Form Version", { exact: true });
         assert.equal(await numericField.getAttribute("type"), "number",
           "Schema integer fields must render as numeric inputs");
@@ -449,8 +452,10 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
           nodes.map((node) => node.getAttribute("data-section-id")).filter(Boolean));
         assert.equal(sectionIds.length, new Set(sectionIds).size,
           "Adding a repeatable section after removing another section must not create duplicate section identities");
-        assert.equal(await page.locator(".bmw-editor-section-list li").filter({ hasText: "Universal Form" }).count(), 2,
+        assert.equal(await page.locator(".bmw-editor-section-list li").filter({ hasText: /Universal form/i }).count(), 2,
           "SkillBridge must allow multiple independently identified universal form sections");
+        await easyNav.getByRole("button", { name: /Courses & fees/ }).click();
+        assert.equal(await page.locator(".bmw-editor-inspector h2").textContent(), "Services");
       }
       // Collection editing must stay discoverable, keyboard-accessible and identity-safe.
       const collection = page.locator(".bmw-editor-collection").first();
@@ -537,13 +542,16 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       const addedTitle = addedItem.getByLabel("Title", { exact: true });
       assert.equal(await addedTitle.count(), 1,
         template.slug + " collection title must have a programmatic label");
-      assert.equal(await addedTitle.getAttribute("maxlength"), "120",
-        template.slug + " collection text controls must enforce the schema maximum length in the UI");
+      const sourceSchema = JSON.parse(readFileSync(new URL("../src/features/templates/packages/" + template.slug + "/v1/source-schema.json", import.meta.url), "utf8"));
+      const titleSchema = sourceSchema.sections.find(section => section.type === "services").propsSchema.properties.items.items.properties.title;
+      assert.ok(Number.isInteger(titleSchema.maxLength) && titleSchema.maxLength > 0);
+      assert.equal(await addedTitle.getAttribute("maxlength"), String(titleSchema.maxLength),
+        template.slug + " collection text controls must enforce the authoritative schema maximum length in the UI");
       await addedTitle.fill("Editor regression item");
       await addedItem.getByRole("button", { name: "Move Editor regression item up" }).click();
-      assert.match(await collectionItems.first().locator("summary").textContent() ?? "",
+      assert.match(await collectionItems.nth(initialCollectionCount - 1).locator("summary").textContent() ?? "",
         /Editor regression item/,
-        template.slug + " collection Move up must reorder the selected item");
+        template.slug + " collection Move up must reorder the selected item by exactly one position");
       await collection.getByRole("button", { name: "Remove Editor regression item" }).click();
       assert.equal(await collectionItems.count(), initialCollectionCount,
         template.slug + " collection Remove must delete only the selected item");
@@ -775,13 +783,17 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     assert.equal(await page.locator("#email").getAttribute("type"), "email", "Login email input semantics must remain intact");
     assert.equal(await page.locator("#password").getAttribute("type"), "password", "Login password input semantics must remain intact");
     const authTheme = await page.locator(".auth-panel").evaluate((node) => ({
-      background: getComputedStyle(node).backgroundImage,
+      mode: document.documentElement.dataset.theme,
+      background: getComputedStyle(node).backgroundColor,
+      foreground: getComputedStyle(node).color,
       radius: getComputedStyle(node).borderRadius,
       input: getComputedStyle(node.querySelector("input")).backgroundColor,
     }));
-    assert.notEqual(authTheme.background, "none", "Authentication panel must use the refreshed layered dark surface");
+    assert.ok(["light", "dark"].includes(authTheme.mode));
+    assert.equal(authTheme.background, authTheme.mode === "light" ? "rgb(255, 255, 255)" : "rgba(24, 34, 48, 0.92)", "Authentication panel must use the active theme surface");
+    assert.equal(authTheme.foreground, authTheme.mode === "light" ? "rgb(15, 23, 42)" : "rgb(249, 250, 251)", "Authentication panel must use readable theme text");
     assert.notEqual(authTheme.radius, "0px", "Authentication panel must retain rounded styling");
-    assert.ok(authTheme.input !== "rgba(0, 0, 0, 0)", "Authentication inputs must have a defined dark surface");
+    assert.equal(authTheme.input, authTheme.mode === "light" ? "rgb(255, 255, 255)" : "rgb(16, 24, 40)", "Authentication inputs must match the active theme");
     const signupResponse = await page.goto(appUrl + "/signup", { waitUntil: "networkidle" });
     assert.equal(signupResponse?.status(), 200, "Signup page must remain available");
     assert.equal(await page.locator("#confirmPassword").count(), 1, "Signup must retain password confirmation");

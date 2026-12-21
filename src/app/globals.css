@@ -326,6 +326,8 @@ h1 {
   margin: 0 auto;
   padding: clamp(24px, 5vw, 56px) 20px;
 }
+/* The development editor needs enough room for its two tool panels and a desktop canvas. */
+.template-preview-shell { width: min(100%, 1800px); }
 .template-dev-heading {
   max-width: 720px;
   margin-bottom: 28px;
