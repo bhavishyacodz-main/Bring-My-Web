@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import EasyEditingTemplateEditor from "@/site-studio/editor/EasyEditingTemplateEditor.jsx";
+import { getTemplatePackage } from "@/features/templates/template-registry";
+
+describe("original Unified Studio editor", () => {
+  it.each(["bio-studio", "skillbridge-education"])(
+    "renders the unified Studio workspace for %s when reopening an existing draft",
+    (templateId) => {
+      const template = getTemplatePackage(templateId)!;
+      const manifest = {
+        ...template.schema,
+        packageId: template.manifest.id,
+        name: template.manifest.name,
+      };
+      const html = renderToStaticMarkup(
+        <EasyEditingTemplateEditor
+          manifest={manifest}
+          templateName={template.manifest.name}
+          initialDocument={structuredClone(template.defaultDocument)}
+          Renderer={() => <div>Website preview</div>}
+          onUploadImage={async () => ({ assetId: "ast_test", publicUrl: "/test-image" })}
+          onSave={async () => ({ revision: 1 })}
+          onPublish={async () => undefined}
+          onExit={() => undefined}
+          recoveryScope="unified-studio-regression"
+          recoveryRevision={1}
+          recoveryStatus="unavailable"
+        />,
+      );
+
+      expect(html).toContain('data-flow-edition="true"');
+      expect(html).toContain('aria-label="Creative Studio tools"');
+      expect(html).toContain("Content");
+      expect(html).toContain("Design");
+      expect(html).toContain("Sections");
+      expect(html).toContain("Save changes");
+      expect(html).toContain("Publish website");
+      expect(html).toContain("Website preview");
+      expect(html).not.toContain("Simple editing");
+      expect(html).not.toContain("Advanced visual editing");
+      expect(html).not.toContain("Professional operations");
+    },
+  );
+});
