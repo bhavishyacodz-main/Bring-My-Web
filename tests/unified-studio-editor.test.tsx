@@ -229,3 +229,39 @@ it("keeps RentAnything inside the Unified Studio after guided setup", () => {
   expect(html).toContain("Save changes");
   expect(html).toContain("Publish website");
 });
+
+it.each(["bio-studio", "skillbridge-education", "rent-anything-auto"])(
+  "shows exactly four primary editing tools for %s",
+  (templateId) => {
+    const template = getTemplatePackage(templateId)!;
+    const manifest = {
+      ...template.schema,
+      packageId: template.manifest.id,
+      name: template.manifest.name,
+    };
+    const html = renderToStaticMarkup(
+      <EasyEditingTemplateEditor
+        manifest={manifest}
+        templateName={template.manifest.name}
+        initialDocument={structuredClone(template.defaultDocument)}
+        Renderer={() => <div>Website preview</div>}
+        onUploadImage={async () => ({ assetId: "ast_four_tools", publicUrl: "/test-image" })}
+        onSave={async () => ({ revision: 1 })}
+        onPublish={async () => undefined}
+        onExit={() => undefined}
+        onDirtyChange={() => undefined}
+        onValidationChange={() => undefined}
+        recoveredDocument={structuredClone(template.defaultDocument)}
+        recoveryScope={"four-tools-" + templateId}
+        recoveryRevision={1}
+        recoveryStatus="none"
+      />,
+    );
+
+    for (const tool of ["Content", "Design", "Sections", "Settings"]) {
+      expect(html).toContain("<strong>" + tool + "</strong>");
+    }
+    expect(html).not.toContain("Stack mode");
+    expect(html).not.toContain('aria-label="Open Stack Mode"');
+  },
+);
