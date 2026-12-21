@@ -25,7 +25,7 @@ import {
 
 import { editorStatusState } from "./editor-status.mjs";
 import {isDraftRevisionConflict} from "../drafts/draft-service.js";
-import {canAutoSave,flowSaveStatus,readFlowContext,writeFlowContext,readConflictCopy,restoreEditorViewport} from "./flow-reliability.js";
+import {canAutoSave,flowSaveStatus,readFlowContext,writeFlowContext,readConflictCopy,restoreEditorViewport,clearFlowContext} from "./flow-reliability.js";
 import FlowFormEditor from "./FlowFormEditor.jsx";
 import GuidedStudio from "./GuidedStudio.jsx";
 import {shouldStartGuided,applyGuidedAnswer,applyGuidedPalette,canReopenGuidedStudio} from "./guided-studio.js";
@@ -381,6 +381,10 @@ export default function EasyEditingTemplateEditor({
   };
   const discardAndExit = () => {
     if (saving || uploading || operationRef.current) return;
+    if (recoveryScope && (!clearBioRecovery(bioTabStorage(), recoveryScope) || !clearFlowContext(bioTabStorage(), recoveryScope))) {
+      setError("The local recovery copy could not be cleared. Keep this editor open and try again.");
+      return;
+    }
     setExitDialogOpen(false);
     onExit?.();
   };
