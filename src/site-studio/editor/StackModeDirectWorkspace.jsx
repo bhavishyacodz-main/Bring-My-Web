@@ -238,7 +238,7 @@ export default function StackModeDirectWorkspace({
   const flowCandidate=activeFlowPreview?.candidate||document;
   const flowChanged=Boolean(activeFlowPreview&&!flowLookEqual(captureFlowLook(manifest.packageId,document),captureFlowLook(manifest.packageId,flowCandidate)));
   const cancelFlowDesign=()=>{setFlowPreview(null);setFlowCompare(false);};
-  useEffect(()=>{if(!flowDesignOpen||flowPreview?.base!==document){setFlowPreview(null);setFlowCompare(false);}},[flowDesignOpen,document,flowPreview?.base]);
+  useEffect(()=>{let active=true;Promise.resolve().then(()=>{if(active&&(!flowDesignOpen||flowPreview?.base!==document)){setFlowPreview(null);setFlowCompare(false);}});return()=>{active=false;};},[flowDesignOpen,document,flowPreview?.base]);
   const stageFlowDesign=update=>{if(bioBusy||!flowDesignOpen)return;setFlowCompare(false);setFlowPreview(previous=>{const current=previous?.base===document?previous.candidate:document;const next=typeof update==="function"?update(current):update;return {base:document,candidate:restoreFlowLook(manifest.packageId,current,captureFlowLook(manifest.packageId,next))};});};
   const applyFlowDesign=()=>{if(bioBusy||!flowChanged)return;setDocument(current=>commitFlowPreview(current,activeFlowPreview));cancelFlowDesign();};
   const saveFlowLook=()=>{if(bioBusy||!flowDesignOpen)return;bioTools?.onSaveLook?.(captureFlowLook(manifest.packageId,flowCandidate));};
@@ -256,7 +256,7 @@ export default function StackModeDirectWorkspace({
   const [formCustomizerOpen, setFormCustomizerOpen] = useState(false);
   const browseBackStateRef = useRef({});
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
   useEffect(() => {
     if (!formLibraryOpen) return undefined;
     const onKeyDown = (event) => {
@@ -317,14 +317,18 @@ export default function StackModeDirectWorkspace({
   // Keep the committed baseline in sync with undo/redo or external draft updates.
   // An external applied-design change invalidates any transient preview for that section.
   useEffect(() => {
-    if (!selectedSection) return;
-    setCommittedDesign((current) =>
-      current?.sectionId === selectedSection.id && current.designId === currentDesignId
-        ? current
-        : { sectionId: selectedSection.id, designId: currentDesignId }
-    );
-    setPreviewDesign(null);
-  }, [selectedSection?.id, currentDesignId]);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active || !selectedSection) return;
+      setCommittedDesign((current) =>
+        current?.sectionId === selectedSection.id && current.designId === currentDesignId
+          ? current
+          : { sectionId: selectedSection.id, designId: currentDesignId }
+      );
+      setPreviewDesign(null);
+    });
+    return () => { active = false; };
+  }, [selectedSection, currentDesignId]);
 
   useEffect(() => {
     if (selectedId || !canvasRef.current) return undefined;
@@ -542,7 +546,9 @@ export default function StackModeDirectWorkspace({
   };
 
   // Keep Android/browser Back inside Stack Mode; close nested UI before leaving the editor.
-  browseBackStateRef.current = { selectedFormPreview, formLibraryOpen, formCustomizerOpen, carouselManagerOpen, addSectionOpen, selectedId };
+  useEffect(() => {
+    browseBackStateRef.current = { selectedFormPreview, formLibraryOpen, formCustomizerOpen, carouselManagerOpen, addSectionOpen, selectedId };
+  }, [selectedFormPreview, formLibraryOpen, formCustomizerOpen, carouselManagerOpen, addSectionOpen, selectedId]);
   useEffect(() => {
     if(isBio)return undefined;
     window.history.pushState({ ...(window.history.state || {}), __dimwStackMode: true }, "", window.location.href);
