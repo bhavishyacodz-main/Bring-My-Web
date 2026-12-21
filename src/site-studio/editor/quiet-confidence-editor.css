@@ -31,3 +31,53 @@
  .easy-editing[data-easy-editing-root] > .easy-editing__bar .easy-editing__status {border-color:CanvasText}
  .ss-direct-workspace:is(.bio-ps5,.skillbridge-ps5) .bio-ps5-dock > button[aria-pressed="true"] {outline:2px solid Highlight;outline-offset:-2px}
 }
+
+
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__bar .easy-editing__status {
+  border-color:#494158;
+  background:#39304c;
+  color:#e9ddff;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__bar .easy-editing__status[data-state="saved"] {
+  border-color:#276749;
+  background:#173b32;
+  color:#9ae6b4;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__bar .easy-editing__status:is([data-state="saving"],[data-state="uploading"]) {
+  border-color:#59458b;
+  background:#302448;
+  color:#d5c5f5;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__bar .easy-editing__status:is([data-state="attention"],[data-state="offline"],[data-state="unsaved"]) {
+  border-color:#805b24;
+  background:#3b2d19;
+  color:#fcd38d;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__bar .easy-editing__actions > button[data-editor-action="history"] {
+  background:#292536;
+  border-color:#494158;
+  color:#e9ddff;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__canvas > .easy-editing__canvas-hint {
+  border-color:#494158;
+  background:#211e2d;
+  color:#e9ddff;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__panel {
+  border-color:#494158;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__panel > .easy-editing__panel-head,
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__panel > .easy-editing__panel-footer {
+  border-color:#494158;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__panel > .easy-editing__panel-footer {
+  background:#211e2d;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .flow-studio-dock > button[aria-pressed="true"] {
+  background:#39304c;
+  border-color:#a78bfa;
+  color:#e9ddff;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .flow-studio-dock > button[aria-pressed="true"] svg {
+  color:#e9ddff;
+}
