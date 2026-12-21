@@ -42,7 +42,7 @@ export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "This request origin is not allowed." }, { status: 403 });
   const auth = await authenticate(); if ("response" in auth) return auth.response;
   const length = request.headers.get("content-length");
-  if (length && (!/^\\d+$/.test(length) || Number(length) > 4096)) return NextResponse.json({ error: "Request too large." }, { status: 413 });
+  if (length && (!/^\d+$/.test(length) || Number(length) > 4096)) return NextResponse.json({ error: "Request too large." }, { status: 413 });
   if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) return NextResponse.json({ error: "A JSON request is required." }, { status: 415 });
   const body = await readBody(request);
   if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid offer request." }, { status: 400 });
