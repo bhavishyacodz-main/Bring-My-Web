@@ -39,6 +39,29 @@ describe("customer navigation context", () => {
     expect(navigation).toContain("bioDepth: 2");
   });
 
+  it("returns nested section editing to the panel that opened it", () => {
+    const editor = source("src/site-studio/editor/EasyEditingTemplateEditor.jsx");
+    expect(editor).toContain('panelReturnModeRef.current = panelOpen ? panelMode : "sections"');
+    expect(editor).toContain("onClick={returnFromStack}");
+    expect(editor).toContain('panelReturnModeRef.current === "settings"');
+  });
+
+  it("uses consistent Back actions in customer preview and guided setup", () => {
+    const preview = source("src/site-studio/editor/FlowCustomerView.jsx");
+    const guided = source("src/site-studio/editor/GuidedStudio.jsx");
+    expect(preview).toContain("← Back to editor");
+    expect(guided).toContain("guided-header-back");
+    expect(guided).toContain("Back to editor");
+    expect(guided).not.toContain('{finished?"Done":"Skip setup"}');
+  });
+
+  it("preserves the editor panel when a customer closes publishing review", () => {
+    const editor = source("src/site-studio/editor/EasyEditingTemplateEditor.jsx");
+    expect(editor).toContain("publishReturnStateRef.current=panelOpen?");
+    expect(editor).toContain("setPanelMode(previous.panelMode)");
+    expect(editor).toContain("setPanelOpen(true)");
+  });
+
   it("clears local recovery only after the explicit discard action", () => {
     const editor = source("src/site-studio/editor/EasyEditingTemplateEditor.jsx");
     expect(editor).toContain("const discardAndExit = () =>");
