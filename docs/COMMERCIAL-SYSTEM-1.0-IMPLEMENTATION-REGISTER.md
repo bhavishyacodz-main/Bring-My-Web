@@ -147,3 +147,6 @@ This file is a register, not a claim that any listed item is complete. Update st
 - Added `docs/COMMERCIAL-SYSTEM-1.0-RELEASE-RUNBOOK.md` with the ordered repository, approved-database, Razorpay Test Mode, template journey and hosting acceptance gates. It explicitly prohibits inferring approval, deploying, or enabling live payments.
 - Expanded `tests/razorpay.test.ts` to cover provider-order lookup and bounded provider request signals.
 - The release runbook is an acceptance procedure, not evidence that external steps have been completed. Consolidated test execution remains intentionally deferred until the implementation audit is frozen.
+
+- Added customer refund API route contract tests for authenticated history, owner scoping, same-origin writes, input validation, request-size enforcement and RPC submission.
+- Added owner refund route contract tests for non-owner and cross-origin rejection, decision/reference validation, and authenticated actor propagation into atomic review/completion RPCs.
