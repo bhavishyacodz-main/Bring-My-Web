@@ -26,6 +26,24 @@ describe("cookie-authenticated mutation origin guard", () => {
     expect(isSameOriginRequest(request, "https://bringmyweb.example")).toBe(true);
   });
 
+  it("accepts equivalent localhost and IPv4 loopback hosts on the same local port", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const request = new Request("http://localhost:3001/api/sites", {
+      method: "PUT",
+      headers: { origin: "http://127.0.0.1:3001" },
+    });
+    expect(isSameOriginRequest(request, "https://bringmyweb.example")).toBe(true);
+  });
+
+  it("rejects a different local port even when both hosts are loopback", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const request = new Request("http://localhost:3001/api/sites", {
+      method: "PUT",
+      headers: { origin: "http://127.0.0.1:3002" },
+    });
+    expect(isSameOriginRequest(request, "https://bringmyweb.example")).toBe(false);
+  });
+
   it("does not allow a loopback origin to bypass the configured production origin", () => {
     const request = new Request("http://localhost:3001/api/sites", {
       method: "PUT",
