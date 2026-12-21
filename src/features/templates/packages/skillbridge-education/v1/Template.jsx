@@ -197,7 +197,7 @@ function Enquiry({section,preview,onSubmitEnquiry,customerTest,onCustomerTest}) 
   catch(reason){setError(reason.message||"Please check your enquiry details.");return;}
   submitLock.current=true;setBusy(true);setError("");setSuccess("");
   try{await onSubmitEnquiry({...payload,consent:data.get("consent")==="on",website:String(data.get("website")||"")});form.reset();setSuccess(p.successMessage||"Thank you. Your enquiry has been received.");}
-  catch{setError("We couldn't send your enquiry just now. Please try again.");}
+  catch(reason){setError(reason instanceof Error?reason.message:"We couldn't send your enquiry just now. Please try again.");}
   finally{submitLock.current=false;setBusy(false);}
  };
  const style=["minimal","modern","elegant","creative","corporate"].includes(p.formStyle)?p.formStyle:"modern";
