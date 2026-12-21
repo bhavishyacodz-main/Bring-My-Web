@@ -104,7 +104,6 @@ export function BillingWorkspace({ sites, plans }: { sites: SiteSummary[]; plans
   );
 
   const loadHistory = useCallback(async () => {
-    setHistoryLoading(true);
     try {
       const [ordersResponse, refundsResponse] = await Promise.all([
         fetch("/api/billing/history", { cache: "no-store" }),
