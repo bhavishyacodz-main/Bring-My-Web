@@ -157,6 +157,70 @@ BEGIN
 END;
 $$;
 
+CREATE INDEX IF NOT EXISTS site_assets_pending_deletion_idx
+  ON public.site_assets (site_id, created_at) WHERE deletion_token IS NOT NULL;
+
+CREATE OR REPLACE FUNCTION public.list_site_asset_deletion_reservations(p_site_id uuid)
+RETURNS TABLE (asset_id uuid, deletion_token uuid, bucket_id text, object_path text)
+LANGUAGE plpgsql
+VOLATILE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_user_id uuid := auth.uid();
+  v_site public.sites%ROWTYPE;
+BEGIN
+  IF v_user_id IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  SELECT s.* INTO v_site
+  FROM public.sites s
+  WHERE s.id = p_site_id AND s.user_id = v_user_id
+  FOR UPDATE;
+  IF NOT FOUND OR public.is_site_deletion_pending(p_site_id) THEN
+    RETURN;
+  END IF;
+
+  WITH candidates AS (
+    SELECT a.id
+    FROM public.site_assets a
+    WHERE a.site_id = p_site_id AND a.owner_id = v_user_id
+      AND NOT EXISTS (
+        SELECT 1 FROM storage.objects o
+        WHERE o.bucket_id = a.bucket_id AND o.name = a.object_path
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM public.jsonb_referenced_asset_ids(v_site.draft_content) ref
+        WHERE pg_catalog.lower(pg_catalog.btrim(ref.asset_id)) = a.id::text
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM public.site_publications p
+        WHERE p.site_id = p_site_id AND p.asset_ids @> ARRAY[a.id]::uuid[]
+      )
+    ORDER BY a.created_at ASC
+    LIMIT 20
+    FOR UPDATE
+  )
+  UPDATE public.site_assets a
+  SET deletion_token = COALESCE(a.deletion_token, pg_catalog.gen_random_uuid())
+  FROM candidates c
+  WHERE a.id = c.id;
+
+  RETURN QUERY
+  SELECT a.id, a.deletion_token, a.bucket_id, a.object_path
+  FROM public.site_assets a
+  WHERE a.site_id = p_site_id AND a.owner_id = v_user_id
+    AND a.deletion_token IS NOT NULL
+  ORDER BY a.created_at ASC
+  LIMIT 20;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.list_site_asset_deletion_reservations(uuid)
+  FROM PUBLIC, anon, service_role;
+GRANT EXECUTE ON FUNCTION public.list_site_asset_deletion_reservations(uuid)
+  TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.can_delete_site_media_object(
   p_bucket_id text,
   p_object_path text
