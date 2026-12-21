@@ -135,6 +135,12 @@ export default function Fleet({ site, name }: { site: string; name: string }) {
         )?.id;
         if (!resourceId) throw new Error("Vehicle saved, but its photo could not be linked. Refresh Fleet Studio and edit the vehicle again.");
         await setRentalResourcePhoto(site, resourceId, typeof d.photoAssetId === "string" && d.photoAssetId ? d.photoAssetId : null, typeof d.photoAlt === "string" ? d.photoAlt : "");
+        await setRentalResourceSpecs(site, resourceId, {
+          category: typeof d.category === "string" ? d.category : "Other",
+          seats: Number(d.seats ?? 5),
+          transmission: typeof d.transmission === "string" ? d.transmission : "Not specified",
+          fuelType: typeof d.fuelType === "string" ? d.fuelType : "Not specified",
+        });
       }
       setDesk(await command<Desk>(site, "desk"));
       setMessage(op === "desk" ? "Up to date" : "Saved");
