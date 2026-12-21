@@ -32,7 +32,7 @@ export async function ownsSite(supabase: SupabaseClient, siteId: string, userId:
 export const SITE_MEDIA_PAGE_SIZE = 100;
 
 export async function listSiteAssets(supabase: SupabaseClient, siteId: string, offset = 0, limit = SITE_MEDIA_PAGE_SIZE) {
-  if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(limit) || limit < 1 || limit > SITE_MEDIA_PAGE_SIZE) {
+  if (!Number.isSafeInteger(offset) || offset < 0 || offset > 1_000_000 || !Number.isSafeInteger(limit) || limit < 1 || limit > SITE_MEDIA_PAGE_SIZE) {
     throw new Error("The media library page is invalid.");
   }
   const { data, error } = await supabase.from("site_assets")
