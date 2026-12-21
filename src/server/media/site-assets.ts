@@ -87,7 +87,7 @@ export async function createSiteAsset(input: {
       : null;
     if (prepareError || typeof deletionToken !== "string") throw new Error("upload-failed-cleanup-pending");
     const { error: objectCleanupError } = await input.supabase.storage.from(SITE_MEDIA_BUCKET).remove([objectPath]);
-    if (objectCleanupError) throw new Error("upload-failed-cleanup-pending");
+    if (objectCleanupError && (objectCleanupError as { statusCode?: string }).statusCode !== "404") throw new Error("upload-failed-cleanup-pending");
     const { data: finalized, error: finalizeError } = await input.supabase.rpc("finalize_site_asset_deletion", {
       p_site_id: input.siteId,
       p_asset_id: assetId,
@@ -133,8 +133,10 @@ export async function deleteSiteAsset(supabase: SupabaseClient, siteId: string, 
   const { error: storageError } = await supabase.storage.from(SITE_MEDIA_BUCKET).remove([value.object_path]);
   if (storageError) {
     const statusCode = (storageError as { statusCode?: string }).statusCode;
-    if (statusCode === "403") throw new Error("asset-in-use");
-    throw new Error("storage-delete-failed");
+    if (statusCode === "404") {
+      // An earlier interrupted delete may already have removed the object.
+    } else if (statusCode === "403") throw new Error("asset-in-use");
+    else throw new Error("storage-delete-failed");
   }
 
   const { data: deleted, error: finalizeError } = await supabase.rpc("finalize_site_asset_deletion", {
