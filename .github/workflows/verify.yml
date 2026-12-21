@@ -1,6 +1,5 @@
 name: Verify application
 
-# Manual-only until the user explicitly authorizes CI execution for this branch.
 on:
   workflow_dispatch:
 
@@ -8,8 +7,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: bringmyweb-verify-${{ github.ref }}-${{ github.sha }}
-  cancel-in-progress: false
+  group: bringmyweb-verify-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
@@ -17,10 +16,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - name: Check out development branch
+      - name: Check out exact event commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: rebuild/clean-slate
+          repository: ${{ github.repository }}
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
 
       - name: Set up Node.js and npm
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -60,10 +62,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - name: Check out development branch
+      - name: Check out exact event commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: rebuild/clean-slate
+          repository: ${{ github.repository }}
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
 
       - name: Set up Node.js and npm
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -89,9 +94,9 @@ jobs:
         shell: bash
         run: |
           status="$(npx supabase status -o env)"
-          api_url="$(printf '%s\\n' "$status" | sed -n 's/^API_URL=//p' | tr -d '"')"
-          publishable_key="$(printf '%s\\n' "$status" | sed -n 's/^PUBLISHABLE_KEY=//p' | tr -d '"')"
-          service_role_key="$(printf '%s\\n' "$status" | sed -n 's/^SERVICE_ROLE_KEY=//p' | tr -d '"')"
+          api_url="$(printf '%s\n' "$status" | sed -n 's/^API_URL=//p' | tr -d '"')"
+          publishable_key="$(printf '%s\n' "$status" | sed -n 's/^PUBLISHABLE_KEY=//p' | tr -d '"')"
+          service_role_key="$(printf '%s\n' "$status" | sed -n 's/^SERVICE_ROLE_KEY=//p' | tr -d '"')"
           test "$api_url" = "http://127.0.0.1:54321"
           case "$publishable_key" in sb_publishable_*) ;; *) echo "Local Supabase did not return a publishable key"; exit 1;; esac
           test -n "$service_role_key"
@@ -123,8 +128,11 @@ jobs:
       - name: Run real local GoTrue, PKCE, draft, and browser-mounted editor tests
         run: npm run test:local-auth
 
-      - name: Stop disposable local Supabase stack
+      - name: Stop disposable local services
         if: always()
+        shell: bash
         run: |
-          if [ -f /tmp/bringmyweb-next.pid ]; then kill "$(cat /tmp/bringmyweb-next.pid)" || true; fi
+          if [ -f /tmp/bringmyweb-next.pid ]; then
+            kill "$(cat /tmp/bringmyweb-next.pid)" 2>/dev/null || true
+          fi
           npx supabase stop --no-backup
