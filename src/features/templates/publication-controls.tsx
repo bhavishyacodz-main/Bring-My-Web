@@ -29,6 +29,16 @@ export function getPublicationOfferLabel(complimentaryPublishing: boolean | unde
   return complimentaryPublishing ? "Publish now · 100% OFF (₹0)" : "Publish now";
 }
 
+export function getPublicationBlockers(blockers: string[], complimentaryPublishing: boolean | undefined) {
+  if (!complimentaryPublishing) return blockers;
+  // A permanent complimentary override and an expired-period warning cannot
+  // both be true. Suppress stale entitlement copy while preserving real
+  // blockers such as missing media or unavailable publication contracts.
+  return blockers.filter((blocker) =>
+    !/complimentary.{0,40}(?:ended|expired)|publishing access.{0,40}(?:expired|renew)|renew publishing access/i.test(blocker),
+  );
+}
+
 export function isPublicationRestoreDisabled(working: boolean, publishingEntitled: boolean | undefined) {
   return working || publishingEntitled !== true;
 }
@@ -222,7 +232,7 @@ export default function PublicationControls({
         <p className="bmw-publication-blocker">Publishing is temporarily unavailable. Your saved website and draft have not been changed.</p>
       ) : null}
       {readiness?.complimentaryPublishing ? <div className="bmw-publication-success" role="status"><strong>100% OFF — Publishing is completely free.</strong><span>Publishing fee: ₹0 · No payment required for this access.</span></div> : null}
-      {readiness?.blockers.map((blocker) => <p className="bmw-publication-blocker" key={blocker}>{blocker}</p>)}
+      {readiness ? getPublicationBlockers(readiness.blockers, readiness.complimentaryPublishing).map((blocker) => <p className="bmw-publication-blocker" key={blocker}>{blocker}</p>) : null}
       {readiness?.status === "published" && !readiness.publishingEntitled ? <p className="bmw-publication-blocker">This website has a saved publication, but visitors cannot open it until publishing access is renewed.</p> : null}
       {hasUnsavedChanges ? <p className="bmw-publication-blocker">Save your draft before publishing. Unsaved editor changes are never published.</p> : null}
       {!documentValid ? <p className="bmw-publication-blocker">Fix document validation issues before publishing.</p> : null}
