@@ -307,6 +307,7 @@ export default function EasyEditingTemplateEditor({
     );
     if (!next) return;
     if(manifest.packageId===SKILL_PACKAGE&&next.sectionType==="enquiry_form"){openStackEditing("enquiry_form");return;}
+    enterNestedPanel(panelOpen ? panelMode : "content");
     clearCanvasSelection();
     selectedNodeRef.current = target;
     setSelection(next);
