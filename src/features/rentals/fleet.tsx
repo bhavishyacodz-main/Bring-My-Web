@@ -388,7 +388,7 @@ export default function Fleet({ site, name }: { site: string; name: string }) {
                   </button>
                   {desk.live && <Link href={"/s/" + site}>View rental website →</Link>}
                 </section>
-              )}}
+              )}
             </>
           )}
         </fieldset>
