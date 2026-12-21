@@ -256,12 +256,11 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
               <Link className="sites-secondary-button" href="/pricing">View all pricing</Link>
             </div>
 
+            {siteSelectionNotice ? <p className="billing-notice" role="status">{siteSelectionNotice}</p> : null}
             {plansError ? <section className="billing-notice" role="alert">
               <p>{plansError}</p>
               <button className="sites-secondary-button" type="button" onClick={() => window.location.reload()}>Retry loading plans</button>
-            </section> : null}
-            {siteSelectionNotice ? <p className="billing-notice" role="status">{siteSelectionNotice}</p> : null}
-            {!sites.length ? <section className="sites-empty-filter">
+            </section> : !sites.length ? <section className="sites-empty-filter">
               <h2>Create a website first</h2><p>Choose one of the launch templates, then return here to purchase its publishing plan.</p>
               <Link className="sites-primary-button" href="/templates">Browse templates</Link>
             </section> : !plans.length ? <p className="billing-notice" role="status">No publishing plans are currently available for this website. Please check again later.</p> : (
