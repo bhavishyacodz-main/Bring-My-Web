@@ -19,3 +19,27 @@ describe("commercial migration source contracts", () => {
     expect(versions).toContain("REVOKE ALL ON FUNCTION public.owner_update_commercial_plan_price");
   });
 });
+
+const launchOffers = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222013000_exact_launch_price_offers.sql"), "utf8");
+
+describe("exact launch-price offer contracts", () => {
+  it("snapshots fixed offer prices separately from percentage discounts", () => {
+    expect(launchOffers).toContain("ADD COLUMN fixed_price_inr integer");
+    expect(launchOffers).toContain("ADD COLUMN offer_price_inr");
+    expect(launchOffers).toContain("amount_due_inr = offer_price_inr");
+  });
+
+  it("uses the exact first-purchase launch prices for 30-day plans", () => {
+    expect(launchOffers).toContain("WHEN 'tpl_biostudio_v1' THEN 99");
+    expect(launchOffers).toContain("WHEN 'tpl_skillbridge_education_v1' THEN 199");
+    expect(launchOffers).toContain("WHEN 'tpl_rentanything_auto_v1' THEN 399");
+    expect(launchOffers).toContain("p_duration_days=30");
+  });
+
+  it("serializes account eligibility and reserves offers transactionally", () => {
+    expect(launchOffers).toContain("billing-first-offer:");
+    expect(launchOffers).toContain("reserved_count=reserved_count+1");
+    expect(launchOffers).toContain("redeemed_count+o.reserved_count<o.max_redemptions");
+    expect(launchOffers).toContain("grant_customer_fixed_price_offer");
+  });
+});
