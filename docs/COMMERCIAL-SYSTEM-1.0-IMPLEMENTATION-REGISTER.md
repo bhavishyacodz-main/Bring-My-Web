@@ -72,6 +72,10 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 - Added owner-approved 24-hour complimentary access API and console section, guarded by owner authentication, site/customer ownership checks and one-per-account database policy. Added `20261222015000_atomic_complimentary_trial_audit.sql` so the grant and reasoned owner audit commit or roll back together. Acceptance tests remain pending.
 - Added `20261222014000_first_launch_refund_audit.sql`: owner review and manually confirmed refund completion now record audit entries atomically with their refund state changes. The owner-authenticated routes pass the acting owner ID to the service-only RPCs. Provider API verification remains deferred; tests are not yet run.
 
+## Editor flow source verification
+
+- The live website edit route mounts the Guided Studio/Easy Editor flow (not the separate schema editor workspace). The guided setup questions cover business/academy name, introduction and contact for BioStudio/SkillBridge, and business name, operating city, pickup point and policy for RentAnything; Smart Start then guides the remaining template-specific essentials. This is source inspection only, not an acceptance claim.
+
 ## Required first-launch completion sequence
 
 1. Hide unmetered traffic allowances from customer-facing pricing and plan summaries; keep traffic add-ons disabled. Completed in public pricing and billing summaries.
