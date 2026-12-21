@@ -9,6 +9,22 @@ import ReadyMadeSectionPicker from "@/features/templates/ready-made-section-pick
 import { getTemplatePackage } from "@/features/templates/template-registry";
 
 describe("migrated launch template renderers", () => {
+  it("exposes the RentAnything canvas selection contract and guided section anchors", () => {
+    const rentalSource = readFileSync(new URL("../src/features/templates/packages/rent-anything-auto/v1/Template.tsx", import.meta.url), "utf8");
+    for (const binding of [
+      'data-av-path="props.businessName"',
+      'data-av-path="props.city"',
+      'data-av-path="props.headline"',
+      'data-av-path="props.subtitle"',
+      'data-av-path="props.heading"',
+      'data-av-path="props.pickupPoint"',
+      'data-av-path="props.instructions"',
+    ]) expect(rentalSource).toContain(binding);
+    expect(rentalSource).toContain("data-av-section-root");
+    expect(rentalSource).toContain("data-av-section-id={s.id}");
+    expect(rentalSource).toContain("sectionId={s.id}");
+  });
+
   it("renders accessible, editable empty image slots in BioStudio", () => {
     const template = getTemplatePackage("bio-studio")!;
     const html = renderToStaticMarkup(
