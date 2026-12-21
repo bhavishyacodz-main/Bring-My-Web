@@ -65,6 +65,17 @@ describe("customer refund API", () => {
     expect(createClientMock).not.toHaveBeenCalled();
   });
 
+  it("rejects JSONP media types before creating a refund request", async () => {
+    const response = await POST(new Request("https://example.test/api/billing/refunds", {
+      method: "POST",
+      headers: { "content-type": "application/jsonp" },
+      body: JSON.stringify({ orderId, reason: "A sufficiently detailed refund reason.", mobileNumber: "+919876543210" }),
+    }));
+    expect(response.status).toBe(415);
+    const client = await createClientMock.mock.results[0].value;
+    expect(client.rpc).not.toHaveBeenCalled();
+  });
+
   it("validates order ID, reason and unknown fields", async () => {
     const invalid = await POST(request({ orderId, reason: "short" }));
     expect(invalid.status).toBe(400);
