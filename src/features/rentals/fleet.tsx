@@ -121,7 +121,7 @@ export default function Fleet({ site, name }: { site: string; name: string }) {
         <fieldset className="ro-body" disabled={busy}>
           <div className="ra-nav">
             <Link href="/dashboard">← Workspace</Link>
-            <Link href={"/dashboard/sites/" + site + "/edit"}>Edit website</Link>
+            <Link href={"/dashboard/sites/" + site + "/edit?returnTo=" + encodeURIComponent("/dashboard/sites/" + site + "/fleet")}>Edit website</Link>
             <button onClick={() => act("desk", {})}>Refresh</button>
           </div>
           <div className="ra-row">
