@@ -1,8 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import MediaPicker from "@/features/templates/media-picker";
+import MediaPicker, { isMediaAssetProtected } from "@/features/templates/media-picker";
 
 describe("site media picker", () => {
+  it("protects any asset still referenced by the current unsaved editor document", () => {
+    expect(isMediaAssetProtected("asset-a", ["asset-a", "asset-b"])).toBe(true);
+    expect(isMediaAssetProtected("asset-c", ["asset-a", "asset-b"])).toBe(false);
+    expect(isMediaAssetProtected("", ["asset-a"])).toBe(false);
+  });
+
   it("renders a labelled image selector and editable alt text", () => {
     const html = renderToStaticMarkup(<MediaPicker label="Hero image" assetId="" altText="Describe the hero" onChange={vi.fn()} />);
     expect(html).toContain("Choose image");
