@@ -90,3 +90,13 @@
   border-radius: 12px;
   padding: 12px;
 }
+
+.ra .ra-fleet-thumbnail {
+  display: block;
+  width: min(100%, 260px);
+  max-height: 150px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
