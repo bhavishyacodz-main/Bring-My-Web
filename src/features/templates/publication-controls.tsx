@@ -82,6 +82,14 @@ export default function PublicationControls({
     return () => controller.abort();
   }, [siteId, draftRevision, refresh]);
 
+  const refreshStatus = async () => {
+    setLoading(true);
+    setError("");
+    try { await refresh(); } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Publication status could not be refreshed.");
+    } finally { setLoading(false); }
+  };
+
   const publish = async () => {
     if (disabled || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid || working) return;
     setWorking(true);
@@ -109,7 +117,7 @@ export default function PublicationControls({
       setCurrentVersion(result.publication.publication_version);
       setMessage("Published version " + result.publication.publication_version + ".");
       try { await refresh(); } catch {
-        setError("The website was published, but its version history could not be refreshed. Use Refresh to check the latest status.");
+        setError("The website was published, but its version history could not be refreshed. Use Refresh status to check the latest status.");
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The publication could not be created.");
@@ -176,6 +184,7 @@ export default function PublicationControls({
       {hasUnsavedChanges ? <p className="bmw-publication-blocker">Save your draft before publishing. Unsaved editor changes are never published.</p> : null}
       {!documentValid ? <p className="bmw-publication-blocker">Fix document validation issues before publishing.</p> : null}
       <div className="bmw-publication-actions">
+        <button type="button" onClick={() => void refreshStatus()} disabled={loading || working}>Refresh status</button>
         <button type="button" onClick={publish} disabled={disabled || loading || working || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid}>
           {working ? "Working…" : "Publish saved draft"}
         </button>
