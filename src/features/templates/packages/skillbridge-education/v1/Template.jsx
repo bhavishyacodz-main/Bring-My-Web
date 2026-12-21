@@ -196,7 +196,7 @@ function Enquiry({section,preview,onSubmitEnquiry,customerTest,onCustomerTest}) 
   try{payload=skillFormPayload({name:data.get("name"),email:data.get("email"),phone:data.get("phone"),message:data.get("message")},p);}
   catch(reason){setError(reason.message||"Please check your enquiry details.");return;}
   submitLock.current=true;setBusy(true);setError("");setSuccess("");
-  try{await onSubmitEnquiry(payload);form.reset();setSuccess(p.successMessage||"Thank you. Your enquiry has been received.");}
+  try{await onSubmitEnquiry({...payload,website:String(data.get("website")||"")});form.reset();setSuccess(p.successMessage||"Thank you. Your enquiry has been received.");}
   catch{setError("We couldn't send your enquiry just now. Please try again.");}
   finally{submitLock.current=false;setBusy(false);}
  };
@@ -208,6 +208,7 @@ function Enquiry({section,preview,onSubmitEnquiry,customerTest,onCustomerTest}) 
   <div className={"dimw-form-card dimw-form-card--"+style}>
    <div className="dimw-form-intro"><span className="dimw-eyebrow">ADMISSION ENQUIRY</span><h2 {...bind("props.title")}>{p.title}</h2><p {...bind("props.description")}>{p.description}</p></div>
    <form onSubmit={submit}>
+    <input name="website" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1 }} />
     <span hidden {...bind("props.formStyle")} /><span hidden {...bind("props.showEmail")} /><span hidden {...bind("props.showPhone")} /><span hidden {...bind("props.nameRequired")} /><span hidden {...bind("props.messageRequired")} />
     <label><span {...bind("props.nameLabel")}>{p.nameLabel}</span><input name="name" type="text" autoComplete={localTest?"off":"name"} placeholder={p.namePlaceholder} required={name.required} maxLength={100} disabled={unavailable||busy} {...bind("props.namePlaceholder")}/></label>
     {email.visible ? <label><span {...bind("props.emailLabel")}>{p.emailLabel}</span><input name="email" type="email" autoComplete={localTest?"off":"email"} placeholder={p.emailPlaceholder} required={email.required} maxLength={254} disabled={unavailable||busy} {...bind("props.emailPlaceholder")}/></label> : null}
