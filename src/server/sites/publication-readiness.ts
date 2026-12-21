@@ -14,6 +14,7 @@ export type SitePublicationReadiness = {
   canPublish: boolean;
   publicationEnabled: boolean;
   publishingEntitled: boolean;
+  firstPublicationComplimentaryAvailable: boolean;
   entitlementExpiresAt: string | null;
   currentPublicationVersion: number | null;
   checks: {
@@ -48,6 +49,7 @@ export async function getSitePublicationReadiness(
   const supabase = await createClient();
   let publicationSchemaAvailable = false;
   let publishingEntitled = false;
+  let firstPublicationComplimentaryAvailable = false;
   let entitlementExpiresAt: string | null = null;
   const { data: site, error: siteError } = await supabase
     .from("sites")
@@ -75,7 +77,11 @@ export async function getSitePublicationReadiness(
     if (!entitlementError && Array.isArray(entitlements)) {
       const now = Date.now();
       const active = entitlements.find((item) => Date.parse(item.starts_at) <= now && Date.parse(item.expires_at) > now);
-      publishingEntitled = Boolean(active);
+      // The publication trigger creates the one-time 24-hour complimentary
+      // entitlement atomically on a site's first actual publication. Preflight
+      // must not require that row to exist before allowing that first publish.
+      firstPublicationComplimentaryAvailable = publishedVersion === null && entitlements.length === 0;
+      publishingEntitled = Boolean(active) || firstPublicationComplimentaryAvailable;
       entitlementExpiresAt = active?.expires_at ?? null;
     }
   }
@@ -109,6 +115,7 @@ export async function getSitePublicationReadiness(
     canPublish: publicationSchemaAvailable && mediaReferencesValid && publishingEntitled,
     publicationEnabled: publicationSchemaAvailable,
     publishingEntitled,
+    firstPublicationComplimentaryAvailable,
     entitlementExpiresAt,
     currentPublicationVersion: publicationSchemaAvailable && publishedVersion !== null && Number.isSafeInteger(publishedVersion) && publishedVersion > 0 ? publishedVersion : null,
     checks: {
