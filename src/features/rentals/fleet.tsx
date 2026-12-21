@@ -226,6 +226,7 @@ export default function Fleet({ site, name }: { site: string; name: string }) {
                   </div>
                   {resources.map((r) => (
                     <section className="ra-panel" key={r.id}>
+                      {r.kind === "Car" && r.photo_asset_id ? <img className="ra-fleet-thumbnail" src={"/api/sites/" + encodeURIComponent(site) + "/assets/" + encodeURIComponent(r.photo_asset_id) + "/image"} alt={r.photo_alt || r.label + " vehicle"} loading="lazy" /> : null}
                       <div className="ra-row">
                         <h3>{resourceLabel(r.id)}</h3>
                         <span>
