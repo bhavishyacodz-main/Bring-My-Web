@@ -2278,6 +2278,16 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
 }
 :root[data-theme] .billing-site-choice__icon { background: var(--ui-surface); color: #a5b4fc; }
 :root[data-theme] .billing-site-state.is-draft { background: var(--ui-surface); color: var(--ui-muted); }
+
+:root[data-theme] .billing-duration-choice small { color: var(--ui-muted); }
+:root[data-theme] .billing-refund-button,
+:root[data-theme] .billing-refund-cancel {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+}
+:root[data-theme="dark"] .billing-refund-button { border-color: #718bd4; color: #c7d2fe; }
+
 :root[data-theme] .billing-order-review>div,
 :root[data-theme] .billing-confirmation>div { color: var(--ui-muted); }
 :root[data-theme] .billing-order-review .billing-order-total,
@@ -2426,6 +2436,14 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
   background: var(--ui-input);
   color: var(--ui-text);
 }
+
+:root[data-theme] .customer-catalogue-empty {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+}
+:root[data-theme] .customer-catalogue-empty p,
+:root[data-theme] .customer-catalogue-note { color: var(--ui-muted); }
 :root[data-theme] .customer-template-card-copy h2,
 :root[data-theme] .template-dev-card h2 { color: var(--ui-text); }
 :root[data-theme] .customer-template-card-copy>p:not(.template-dev-meta),
