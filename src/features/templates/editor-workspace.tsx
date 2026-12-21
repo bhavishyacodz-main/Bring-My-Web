@@ -10,6 +10,7 @@ import { getEasyEditingGroups } from "./easy-editing-config";
 import EasyDesignControls from "./easy-design-controls";
 import ReadyMadeSectionPicker from "./ready-made-section-picker";
 import MediaPicker from "./media-picker";
+import { collectSiteAssetIds } from "@/server/media/asset-references";
 import { getCollectionFieldDefault, getEnumOptionIndex, getNumericInputConstraints, parseNumericInput, resolveEnumOptionAtIndex } from "./collection-field-controls";
 import { clearDraftRecovery, createDraftRecoveryRecord, readDraftRecovery, writeDraftRecovery, type DraftRecoveryRecord } from "./draft-recovery";
 
@@ -80,6 +81,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const [recoveryRecord, setRecoveryRecord] = useState<DraftRecoveryRecord | null>(null);
   const [assetState, setAssetState] = useState<{ siteId: string; urls: Record<string, string> } | null>(null);
   const assetUrls = assetState && assetState.siteId === siteId ? assetState.urls : {};
+  const protectedAssetIds = collectSiteAssetIds(document);
 
   useEffect(() => {
     if (!siteId) return;
@@ -547,7 +549,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
               if (!isEditablePrimitive(value)) return null;
               if (/AssetId$/i.test(key)) {
                 const altKey = altTextKeyForAsset(key);
-                return <MediaPicker key={key} siteId={siteId} label={labelFor(key)} assetId={String(value)} previewUrl={assetUrls[String(value)]} altText={String(selectedSection.props[altKey] ?? "")}
+                return <MediaPicker key={key} siteId={siteId} label={labelFor(key)} assetId={String(value)} previewUrl={assetUrls[String(value)]} protectedAssetIds={protectedAssetIds} altText={String(selectedSection.props[altKey] ?? "")>
                   onChange={(assetId, altText, signedUrl) => updateMediaField(path, "props." + altKey, assetId, altText, signedUrl)} />;
               }
               return <label className="bmw-editor-field" key={key} htmlFor={fieldId}>
@@ -594,7 +596,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
                       const id = "bmw-collection-" + collectionKey + "-" + itemId + "-" + fieldKey;
                       if (!isEditablePrimitive(value)) return null;
                       if (/assetId$/i.test(fieldKey)) {
-                        return <MediaPicker key={fieldKey} siteId={siteId} label={labelFor(title) + " image"} assetId={String(value)} previewUrl={assetUrls[String(value)]} altText={String(record.altText ?? "")}
+                        return <MediaPicker key={fieldKey} siteId={siteId} label={labelFor(title) + " image"} assetId={String(value)} previewUrl={assetUrls[String(value)]} protectedAssetIds={protectedAssetIds} altText={String(record.altText ?? "")>
                           onChange={(assetId, altText, signedUrl) => {
                             if (assetId && signedUrl) setAssetState((current) => ({ siteId: siteId ?? "", urls: { ...(current && current.siteId === siteId ? current.urls : {}), [assetId]: signedUrl } }));
                             const sectionIndex = document.sections.findIndex((section) => section.id === selectedSection.id);
