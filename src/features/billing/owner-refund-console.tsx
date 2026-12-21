@@ -8,6 +8,9 @@ type Refund = {
   owner_id: string;
   amount_inr: number;
   reason: string;
+  mobile_number: string | null;
+  refund_window_eligible: boolean;
+  refund_window_reason: string | null;
   status: "pending" | "approved" | "rejected" | "completed";
   review_note: string | null;
   refund_reference: string | null;
@@ -75,6 +78,8 @@ export function OwnerRefundConsole(){
     {refunds.map((refund)=><article className="owner-refund-card" key={refund.id}>
      <div className="owner-refund-card-head"><div><strong>{money(refund.amount_inr)}</strong><span>Requested {date(refund.created_at)}</span></div><span className={"billing-status billing-status--"+refund.status}>{refund.status}</span></div>
      <p><b>Customer:</b> {refund.owner_id}</p>
+     <p><b>Refund contact:</b> {refund.mobile_number ?? "Not supplied on legacy request"}</p>
+     <p><b>Three-day eligibility:</b> {refund.refund_window_eligible ? "Eligible when requested" : "Not recorded / outside policy window"}{refund.refund_window_reason ? " · " + refund.refund_window_reason : ""}</p>
      <p><b>Order:</b> {refund.billing_order_id}</p>
      <p><b>Reason:</b> {refund.reason}</p>
      {refund.review_note?<p><b>Review note:</b> {refund.review_note}</p>:null}
