@@ -9,6 +9,17 @@ import ReadyMadeSectionPicker from "@/features/templates/ready-made-section-pick
 import { getTemplatePackage } from "@/features/templates/template-registry";
 
 describe("migrated launch template renderers", () => {
+
+  it("keeps operator demo controls out of the customer-facing RentAnything preview", () => {
+    const template = getTemplatePackage("rent-anything-auto")!;
+    const html = renderToStaticMarkup(
+      <TemplatePreviewRenderer templateId={template.manifest.id} document={template.defaultDocument} preview />
+    );
+    expect(html).not.toContain("Fleet Studio");
+    expect(html).not.toContain("Reset demo");
+    expect(html).toContain("Sample vehicles are shown in this private preview");
+    expect(html).not.toContain("<svg");
+  });
   it("exposes the RentAnything canvas selection contract and guided section anchors", () => {
     const rentalSource = readFileSync(new URL("../src/features/templates/packages/rent-anything-auto/v1/Template.tsx", import.meta.url), "utf8");
     for (const binding of [
