@@ -19,7 +19,9 @@ export default async function TemplatesPage({
 }) {
   const params = await searchParams;
   const category = params.category === "business" || params.category === "education" ? params.category : undefined;
-  const query = typeof params.q === "string" ? params.q.slice(0, 80) : "";\n  const draftName = typeof params.draftName === "string" ? params.draftName.slice(0, 80) : undefined;\n  const draftTemplate = typeof params.draftTemplate === "string" ? params.draftTemplate : "";
+  const query = typeof params.q === "string" ? params.q.slice(0, 80) : "";
+  const draftName = typeof params.draftName === "string" ? params.draftName.slice(0, 80) : undefined;
+  const draftTemplate = typeof params.draftTemplate === "string" ? params.draftTemplate : "";
   const templates = listCustomerTemplates({ query, category });
 
   return (
