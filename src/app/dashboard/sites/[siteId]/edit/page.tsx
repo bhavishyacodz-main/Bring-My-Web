@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import OriginalEditorWorkspace from "@/features/templates/original-editor-workspace";
+import { SitePublicId } from "@/features/sites/site-public-id";
 import "@/site-studio/editor/editor-styles";
 import { getSiteDraftForUser } from "@/server/sites/get-site-draft";
 import { requireUser } from "@/server/auth/require-user";
@@ -27,6 +28,7 @@ export default async function EditWebsitePage({
     <>
     <SiteDeletionStatusSync />
     <main className="studio-unified-editor-shell">
+      <SitePublicId publicId={draft.publicId} />
       {deletion ? <SiteDeletionRecovery siteId={draft.id} ownerId={user.id} ownerEmail={user.email ?? ""} requestedAt={deletion.requestedAt} graceUntil={deletion.graceUntil} /> : null}
       <OriginalEditorWorkspace
         deletionPending={Boolean(deletion)}
