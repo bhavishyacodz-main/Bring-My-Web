@@ -37,6 +37,7 @@ const expectedTemplateCreationMigration = readFileSync(resolve(root, "supabase/m
 const publishLaunchTemplatesMigration = readFileSync(resolve(root, "supabase/migrations/20261220210000_publish_initial_customer_templates.sql"), "utf8");
 const refreshLaunchTemplateRegistryMigration = readFileSync(resolve(root, "supabase/migrations/20261222023000_refresh_launch_template_registry.sql"), "utf8");
 const alignLaunchTemplateSchemasMigration = readFileSync(resolve(root, "supabase/migrations/20261222024000_align_launch_template_validation_schemas.sql"), "utf8");
+const validateDraftRpcSchemaMigration = readFileSync(resolve(root, "supabase/migrations/20261222033000_validate_site_draft_rpc_schema.sql"), "utf8");
 
 let PGlite;
 try {
@@ -222,6 +223,7 @@ try {
   await database.exec(readFileSync(resolve(root, "supabase/migrations/20261222008000_template_collection_limits.sql"), "utf8"));
   await database.exec(refreshLaunchTemplateRegistryMigration);
   await database.exec(alignLaunchTemplateSchemasMigration);
+  await database.exec(validateDraftRpcSchemaMigration);
 
   const foreignUserId = "99999999-9999-4999-8999-999999999999";
   await database.query(
