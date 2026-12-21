@@ -343,7 +343,7 @@ export default function Fleet({ site, name }: { site: string; name: string }) {
                           p_site_id: site,
                           p_self_drive: values.selfDrive === "yes",
                           p_chauffeur: values.chauffeur === "yes",
-                          p_payee: values.payee,
+                          p_payee: String(values.payee ?? ""),
                         });
                         if (error) throw new Error("Rental settings could not be saved. Check the UPI ID and try again.");
                         setDesk(await command<Desk>(site, "desk"));
