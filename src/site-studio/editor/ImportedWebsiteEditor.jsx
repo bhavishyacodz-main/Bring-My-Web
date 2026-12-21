@@ -1,3 +1,4 @@
+/* eslint @next/next/no-img-element: "off" -- dynamic user-upload and preview URLs require native img rendering. */
 import React, { useEffect, useMemo, useState } from "react";
 import { useSimpleEditorDocument } from "./useSimpleEditorDocument.js";
 import SimpleEditorToolbar from "./SimpleEditorToolbar.jsx";
