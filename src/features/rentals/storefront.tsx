@@ -133,7 +133,7 @@ export default function Storefront({ site, document }: { site: string; document:
                 the trip after use.
               </p>
               {!saved.length && !busy && <div className="ra-panel">No saved trips on this device.</div>}
-              {saved.map(({ key, trip }) => (
+              {saved.map(({ key, trip, refreshFailed }) => (
                 <section key={key}>
                   {trip ? (
                     <TripCard
@@ -147,7 +147,7 @@ export default function Storefront({ site, document }: { site: string; document:
                       }
                     />
                   ) : (
-                    <p role={item.refreshFailed ? "alert" : "status"}>{item.refreshFailed ? "This trip's latest status could not be checked. Use Refresh to try again." : "Trip unavailable or expired. Refresh before requesting again."}</p>
+                    <p role={refreshFailed ? "alert" : "status"}>{refreshFailed ? "This trip's latest status could not be checked. Use Refresh to try again." : "Trip unavailable or expired. Refresh before requesting again."}</p>
                   )}
                   <details>
                     <summary>Remove from device</summary>
