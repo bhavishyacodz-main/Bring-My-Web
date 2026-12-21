@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 type Readiness = {
   canPublish: boolean;
+  status?: "draft" | "published";
   publicationEnabled: boolean;
   publishingEntitled: boolean;
   complimentaryPublishing: boolean;
@@ -25,7 +26,7 @@ type Publication = {
 };
 
 export function getPublicationOfferLabel(complimentaryPublishing: boolean | undefined) {
-  return complimentaryPublishing ? "Publish — 100% OFF (₹0)" : "Publish saved draft";
+  return complimentaryPublishing ? "Review & publish · 100% OFF (₹0)" : "Review & publish";
 }
 
 export function isPublicationRestoreDisabled(working: boolean, publishingEntitled: boolean | undefined) {
@@ -209,8 +210,8 @@ export default function PublicationControls({
       <div className="bmw-publication-heading">
         <div>
           <p className="bmw-editor-kicker">PUBLISHING</p>
-          <h2>Publication</h2>
-          <p>Published versions are immutable. Restoring an older version creates a new version.</p>
+          <h2>Website publishing</h2>
+          <p>Make your saved website available to visitors. Earlier versions can be restored without deleting history.</p>
         </div>
         <span className="bmw-publication-version">{presentation.status}</span>
       </div>
@@ -218,15 +219,15 @@ export default function PublicationControls({
       {loading ? <p role="status">Checking publication readiness…</p> : null}
       {error ? <p className="bmw-publication-error" role="alert">{error}</p> : null}
       {readiness && !readiness.publicationEnabled ? (
-        <p className="bmw-publication-blocker">Publishing and history are unavailable until the publication database migration is deployed. No publication changes have been made.</p>
+        <p className="bmw-publication-blocker">Publishing is temporarily unavailable. Your saved website and draft have not been changed.</p>
       ) : null}
-      {readiness?.complimentaryPublishing ? <div className="bmw-publication-success" role="status"><strong>100% OFF — Publishing is completely free.</strong><span>Publishing fee: ₹0 · No expiry · No payment required.</span></div> : null}
+      {readiness?.complimentaryPublishing ? <div className="bmw-publication-success" role="status"><strong>100% OFF — Publishing is completely free.</strong><span>Publishing fee: ₹0 · No payment required for this access.</span></div> : null}
       {readiness?.blockers.map((blocker) => <p className="bmw-publication-blocker" key={blocker}>{blocker}</p>)}
-      {readiness?.status === "published" && !readiness.publishingEntitled ? <p className="bmw-publication-blocker">This website has a saved publication, but its public URL is offline until publishing access is renewed. Version restoration is also unavailable until access is renewed.</p> : null}
+      {readiness?.status === "published" && !readiness.publishingEntitled ? <p className="bmw-publication-blocker">This website has a saved publication, but visitors cannot open it until publishing access is renewed.</p> : null}
       {hasUnsavedChanges ? <p className="bmw-publication-blocker">Save your draft before publishing. Unsaved editor changes are never published.</p> : null}
       {!documentValid ? <p className="bmw-publication-blocker">Fix document validation issues before publishing.</p> : null}
       <div className="bmw-publication-actions">
-        <button type="button" onClick={() => void refreshStatus()} disabled={loading || working}>Refresh status</button>
+        <button type="button" onClick={() => void refreshStatus()} disabled={loading || working}>Check status</button>
         <button type="button" onClick={publish} disabled={disabled || loading || working || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid}>
           {working ? "Working…" : getPublicationOfferLabel(readiness?.complimentaryPublishing)}
         </button>
@@ -246,15 +247,15 @@ export default function PublicationControls({
         </section>
       </div> : null}
       {readiness?.publicationEnabled ? (
-        <div className="bmw-publication-history">
-          <h3>Version history</h3>
+        <details className="bmw-publication-history">
+          <summary>Manage publication versions</summary>
           <PublicationHistory
             publications={publications}
             currentVersion={currentVersion}
             working={isPublicationRestoreDisabled(working || disabled, readiness?.publishingEntitled)}
             onRollback={(version) => void rollback(version)}
           />
-        </div>
+        </details>
       ) : null}
     </section>
   );
