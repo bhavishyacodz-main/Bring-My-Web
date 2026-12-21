@@ -237,9 +237,9 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       assert.ok(theme.mode === "light" || theme.mode === "dark", "The app must initialize a supported appearance mode");
       assert.equal(theme.colorScheme, theme.mode, "Browser controls must follow the selected app appearance");
       if (theme.mode === "dark") {
-        assert.equal(theme.background, "#101828", "Dark theme background token must use the midnight palette");
-        assert.equal(theme.surface, "#182230", "Dark theme surface token must use the navy palette");
-        assert.equal(theme.accent, "#84adff", "Dark theme accent token must use the indigo palette");
+        assert.equal(theme.background, "#0f172a", "Dark theme background token must use the semantic slate palette");
+        assert.equal(theme.surface, "#1e293b", "Dark theme surface token must use the semantic raised surface");
+        assert.equal(theme.accent, "#818cf8", "Dark theme accent token must use the accessible indigo palette");
       } else {
         assert.equal(theme.background, "#f8fafc", "Light theme background token must use the slate palette");
         assert.equal(theme.surface, "#ffffff", "Light theme surface token must use white");
@@ -768,12 +768,14 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     assert.match(await page.locator("h1").first().textContent() ?? "", /Choose a starting point/);
     const catalogueTheme = await page.locator(".customer-catalogue-filters").evaluate((node) => {
       const style = getComputedStyle(node);
-      return { background: style.backgroundImage, borderRadius: style.borderRadius,
-        inputBackground: getComputedStyle(node.querySelector("input")).backgroundColor };
+      return { mode: document.documentElement.dataset.theme, background: style.backgroundColor,
+        borderRadius: style.borderRadius, inputBackground: getComputedStyle(node.querySelector("input")).backgroundColor };
     });
-    assert.notEqual(catalogueTheme.background, "none", "Catalogue filters must use the refreshed layered dark surface");
-    assert.notEqual(catalogueTheme.borderRadius, "0px", "Catalogue filter panel must retain rounded dark-theme styling");
-    assert.ok(catalogueTheme.inputBackground !== "rgba(0, 0, 0, 0)", "Catalogue search field must have an opaque dark input surface");
+    assert.equal(catalogueTheme.background, catalogueTheme.mode === "dark" ? "rgb(30, 41, 59)" : "rgb(255, 255, 255)",
+      "Catalogue filters must use the active semantic surface");
+    assert.notEqual(catalogueTheme.borderRadius, "0px", "Catalogue filter panel must retain rounded styling");
+    assert.equal(catalogueTheme.inputBackground, catalogueTheme.mode === "dark" ? "rgb(17, 28, 48)" : "rgb(255, 255, 255)",
+      "Catalogue search field must use the active theme input surface");
     await page.setViewportSize({ width: 390, height: 844 });
     const catalogueColumns = await page.locator(".customer-template-grid").evaluate((node) => getComputedStyle(node).gridTemplateColumns);
     assert.ok(catalogueColumns.split(" ").length <= 1, "Mobile catalogue must remain a single-column layout");
@@ -790,10 +792,10 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       input: getComputedStyle(node.querySelector("input")).backgroundColor,
     }));
     assert.ok(["light", "dark"].includes(authTheme.mode));
-    assert.equal(authTheme.background, authTheme.mode === "light" ? "rgb(255, 255, 255)" : "rgba(24, 34, 48, 0.92)", "Authentication panel must use the active theme surface");
-    assert.equal(authTheme.foreground, authTheme.mode === "light" ? "rgb(15, 23, 42)" : "rgb(249, 250, 251)", "Authentication panel must use readable theme text");
+    assert.equal(authTheme.background, authTheme.mode === "light" ? "rgb(255, 255, 255)" : "rgb(30, 41, 59)", "Authentication panel must use the active theme surface");
+    assert.equal(authTheme.foreground, authTheme.mode === "light" ? "rgb(15, 23, 42)" : "rgb(248, 250, 252)", "Authentication panel must use readable theme text");
     assert.notEqual(authTheme.radius, "0px", "Authentication panel must retain rounded styling");
-    assert.equal(authTheme.input, authTheme.mode === "light" ? "rgb(255, 255, 255)" : "rgb(16, 24, 40)", "Authentication inputs must match the active theme");
+    assert.equal(authTheme.input, authTheme.mode === "light" ? "rgb(255, 255, 255)" : "rgb(17, 28, 48)", "Authentication inputs must match the active theme");
     const signupResponse = await page.goto(appUrl + "/signup", { waitUntil: "networkidle" });
     assert.equal(signupResponse?.status(), 200, "Signup page must remain available");
     assert.equal(await page.locator("#confirmPassword").count(), 1, "Signup must retain password confirmation");
