@@ -86,6 +86,7 @@ describe("customer navigation context", () => {
     expect(editor).toContain("panelHistoryDepthRef.current > 1");
     expect(editor).toContain("const enterNestedPanel = (parentMode) =>");
     expect(editor).toContain("enterNestedPanel(panelMode)");
+    expect(editor).toContain("enterNestedPanel(panelOpen ? panelMode : \"content\")");
     expect(editor).toContain("window.history.go(-depth)");
     expect(editor).toContain("if (saving || uploading || operationRef.current)");
     expect(editor).toContain("restorePanelFocus()");
