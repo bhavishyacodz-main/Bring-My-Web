@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState, useEffect } from "react";
+import MediaPicker from "@/features/templates/media-picker";
 import { createClient } from "@/lib/supabase/client";
 import {
   Dates,
@@ -11,6 +12,7 @@ import {
   money,
   stamp,
   useTask,
+  setRentalResourcePhoto,
   type RecordTrip,
   type Resource,
   type Fields,
@@ -27,13 +29,15 @@ type Desk = {
   until: string;
 };
 type Act = (op: string, data: Fields) => void;
-function ResourceForm({ item, kind, act }: { item?: Resource; kind: string; act: Act }) {
+function ResourceForm({ siteId, item, kind, act }: { siteId: string; item?: Resource; kind: string; act: Act }) {
+  const [photoAssetId, setPhotoAssetId] = useState(item?.photo_asset_id ?? "");
+  const [photoAlt, setPhotoAlt] = useState(item?.photo_alt ?? "");
   return (
     <form
       className="ra-panel"
       onSubmit={(e) => {
         const d = fields(e);
-        act("save", { ...d, kind, ...(item ? { id: item.id } : {}), self: !!d.self, driver: !!d.driver });
+        act("save", { ...d, kind, ...(item ? { id: item.id } : {}), self: !!d.self, driver: !!d.driver, photoAssetId, photoAlt });
       }}
     >
       <div className="ra-pair">
@@ -65,6 +69,14 @@ function ResourceForm({ item, kind, act }: { item?: Resource; kind: string; act:
             <Num name="km" title="Included km/day" initial={item?.km ?? 250} />
             <Num name="perKm" title="Extra ₹/km" initial={item ? item.per_km / 100 : 8} />
           </div>
+          <MediaPicker
+            siteId={siteId}
+            label="Vehicle photograph"
+            assetId={photoAssetId}
+            previewUrl={photoAssetId ? "/api/sites/" + encodeURIComponent(siteId) + "/assets/" + encodeURIComponent(photoAssetId) + "/image" : undefined}
+            altText={photoAlt}
+            onChange={(nextAssetId, nextAltText) => { setPhotoAssetId(nextAssetId); setPhotoAlt(nextAltText); }}
+          />
         </>
       )}
       <button className="ra-action">
@@ -95,6 +107,14 @@ export default function Fleet({ site, name }: { site: string; name: string }) {
   const act: Act = (op, d) =>
     run(async () => {
       if (op !== "desk") await command(site, op, d);
+      if (op === "save" && d.kind === "Car") {
+        const updatedDesk = await command<Desk>(site, "desk");
+        const resourceId = typeof d.id === "string" ? d.id : updatedDesk.resources.find((resource) =>
+          resource.kind === "Car" && resource.unit === String(d.unit).trim().toUpperCase()
+        )?.id;
+        if (!resourceId) throw new Error("Vehicle saved, but its photo could not be linked. Refresh Fleet Studio and edit the vehicle again.");
+        await setRentalResourcePhoto(site, resourceId, typeof d.photoAssetId === "string" && d.photoAssetId ? d.photoAssetId : null, typeof d.photoAlt === "string" ? d.photoAlt : "");
+      }
       setDesk(await command<Desk>(site, "desk"));
       setMessage(op === "desk" ? "Up to date" : "Saved");
     });
@@ -200,7 +220,7 @@ export default function Fleet({ site, name }: { site: string; name: string }) {
                     {["Car", "Driver"].map((kind) => (
                       <details className="ra-panel" key={kind + resources.length}>
                         <summary>+ Add {kind.toLowerCase()}</summary>
-                        <ResourceForm kind={kind} act={act} />
+                        <ResourceForm siteId={site} kind={kind} act={act} />
                       </details>
                     ))}
                   </div>
@@ -224,7 +244,7 @@ export default function Fleet({ site, name }: { site: string; name: string }) {
                       </div>
                       <details>
                         <summary>Edit details</summary>
-                        <ResourceForm item={r} kind={r.kind} act={act} />
+                        <ResourceForm siteId={site} item={r} kind={r.kind} act={act} />
                       </details>
                     </section>
                   ))}
