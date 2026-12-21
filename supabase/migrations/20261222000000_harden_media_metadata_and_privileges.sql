@@ -9,6 +9,11 @@ REVOKE ALL ON TABLE public.site_deletion_requests FROM service_role;
 REVOKE ALL ON TABLE public.site_template_registry FROM service_role;
 REVOKE ALL ON TABLE public.site_template_schema_registry FROM service_role;
 REVOKE ALL ON TABLE public.profiles FROM service_role;
+REVOKE ALL ON TABLE public.site_enquiries FROM service_role;
+REVOKE ALL ON ALL TABLES IN SCHEMA rental FROM service_role;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA rental FROM service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA rental REVOKE ALL ON TABLES FROM service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA rental REVOKE ALL ON SEQUENCES FROM service_role;
 
 -- Browser sessions may read their own asset metadata but cannot manufacture
 -- arbitrary metadata rows. The reservation RPC below validates ownership,
