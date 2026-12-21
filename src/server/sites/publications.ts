@@ -23,7 +23,7 @@ export type SitePublicationSummary = {
 
 export type SitePublicationWriteResult =
   | { ok: true; publication: Pick<SitePublicationSummary, "site_id" | "publication_version" | "source_draft_revision" | "snapshot_checksum" | "created_at"> }
-  | { ok: false; reason: "not-found" | "conflict" | "invalid"; message: string; currentRevision?: number; currentPublicationVersion?: number | null };
+  | { ok: false; reason: "not-found" | "conflict" | "invalid" | "entitlement-required"; message: string; currentRevision?: number; currentPublicationVersion?: number | null };
 
 function safeVersion(value: unknown, allowNull = false): value is number | null {
   return (allowNull && value === null) || (typeof value === "number" && Number.isSafeInteger(value) && value >= 0);
@@ -101,6 +101,9 @@ export async function publishSiteSnapshot(input: {
     p_expected_publication_version: input.expectedPublicationVersion,
   });
   if (error) {
+    if (error.code === "P0001" && error.message === "PUBLISH_ENTITLEMENT_REQUIRED") {
+      return { ok: false, reason: "entitlement-required", message: "Your complimentary publishing period has ended. Renew publishing access to make this website public again." };
+    }
     if (error.code === "55000") {
       return { ok: false, reason: "conflict", message: "This website has a pending deletion request. Cancel it before publishing." };
     }
@@ -160,6 +163,9 @@ export async function rollbackSitePublication(input: {
     p_expected_publication_version: input.expectedPublicationVersion,
   });
   if (error) {
+    if (error.code === "P0001" && error.message === "PUBLISH_ENTITLEMENT_REQUIRED") {
+      return { ok: false, reason: "entitlement-required", message: "Your publishing access has expired. Renew it before restoring a publication." };
+    }
     if (error.code === "55000") return { ok: false, reason: "conflict", message: "This website has a pending deletion request. Cancel it before rolling back." };
     if (error.code === "40001") return { ok: false, reason: "conflict", message: "The current publication changed. Reload history before rolling back." };
     if (error.code === "P0002") return { ok: false, reason: "not-found", message: "The website or target publication is unavailable." };
