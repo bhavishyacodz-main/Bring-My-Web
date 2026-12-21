@@ -189,12 +189,13 @@ export async function resendSignupConfirmationAction(
   formData: FormData,
 ): Promise<AuthFormState> {
   const email = readEmail(formData);
+  const nextPath = safeNextPath(formData.get("next"));
   if (!email) return { error: "Enter a valid email address." };
 
   try {
     const supabase = await createClient();
     const emailRedirectTo = new URL(
-      "/auth/callback?next=%2Fdashboard",
+      "/auth/callback?next=" + encodeURIComponent(nextPath),
       getAppOrigin(),
     ).toString();
     const { error } = await supabase.auth.resend({
