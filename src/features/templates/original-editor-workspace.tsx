@@ -141,7 +141,6 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
         initialDocument={editorInitialDocument} initialAssetUrls={assetUrls}
         onUploadImage={onUploadImage} onSave={onSave} onPublish={onPublish}
         onExit={() => router.push("/dashboard")} onDirtyChange={setHasUnsavedChanges}
-        onLoadBioEnquiries={async () => []}
         recoveryScope={recoveryScope} recoveryRevision={initialRevision}
         recoveredDocument={recoveredDocument} recoveryStatus={recoveryStatus}
       />
