@@ -45,6 +45,7 @@ export default function PublicationControls({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [currentVersion, setCurrentVersion] = useState<number | null>(null);
+  const [rollbackTarget, setRollbackTarget] = useState<number | null>(null);
 
   const refresh = useCallback(async (signal?: AbortSignal) => {
     const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publication-readiness", {
@@ -128,7 +129,12 @@ export default function PublicationControls({
 
   const rollback = async (targetVersion: number) => {
     if (disabled || currentVersion === null || targetVersion === currentVersion || working) return;
-    if (!window.confirm("Restore version " + targetVersion + "? This creates a new publication version and keeps all existing history.")) return;
+    setRollbackTarget(targetVersion);
+  };
+
+  const confirmRollback = async () => {
+    const targetVersion = rollbackTarget;
+    if (targetVersion === null || disabled || currentVersion === null || targetVersion === currentVersion || working) return;
     setWorking(true);
     setError("");
     setMessage("");
@@ -159,6 +165,7 @@ export default function PublicationControls({
       setError(cause instanceof Error ? cause.message : "The rollback could not be created.");
     } finally {
       setWorking(false);
+      setRollbackTarget(null);
     }
   };
 
@@ -191,6 +198,17 @@ export default function PublicationControls({
         {publicUrl ? <a href={publicUrl} target="_blank" rel="noreferrer">Open public website ↗</a> : null}
       </div>
       {message ? <p className="bmw-publication-success" role="status">{message}</p> : null}
+      {rollbackTarget !== null ? <div className="ss-exit-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !working) setRollbackTarget(null); }}>
+        <section className="ss-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="bmw-rollback-title" aria-describedby="bmw-rollback-description">
+          <p className="ss-exit-dialog-kicker">PUBLICATION HISTORY</p>
+          <h2 id="bmw-rollback-title">Restore version {rollbackTarget}?</h2>
+          <p id="bmw-rollback-description">This creates a new publication version from the selected snapshot. Existing publication history is preserved.</p>
+          <div className="ss-exit-dialog-actions">
+            <button type="button" disabled={working} onClick={() => setRollbackTarget(null)}>Cancel</button>
+            <button type="button" className="ss-exit-dialog-primary" disabled={working} onClick={() => void confirmRollback()}>{working ? "Restoring…" : "Restore version"}</button>
+          </div>
+        </section>
+      </div> : null}
       {readiness?.publicationEnabled ? (
         <div className="bmw-publication-history">
           <h3>Version history</h3>
