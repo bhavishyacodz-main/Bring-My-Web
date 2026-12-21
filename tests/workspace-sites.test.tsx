@@ -5,6 +5,7 @@ vi.mock("next/navigation", () => ({
 }));
 import { renderToStaticMarkup } from "react-dom/server";
 import { WorkspaceSites } from "@/features/sites/workspace-sites";
+import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
 import type { SiteSummary } from "@/features/sites/site-types";
 
 const sites: SiteSummary[] = [
@@ -28,5 +29,19 @@ describe("workspace sites dashboard", () => {
     const html = renderToStaticMarkup(<WorkspaceSites sites={[]} ownerId="test-owner" ownerEmail="owner@example.test" />);
     expect(html).toContain("Your first website starts here");
     expect(html).not.toContain("BioStudio — Olive Collection");
+  });
+});
+
+describe("shared workspace navigation", () => {
+  it("links My Sites and Template Gallery from the same left navigation", () => {
+    const sitesHtml = renderToStaticMarkup(<WorkspaceNavigation active="sites" />);
+    const templatesHtml = renderToStaticMarkup(<WorkspaceNavigation active="templates" />);
+    expect(sitesHtml).toContain('href="/dashboard"');
+    expect(sitesHtml).toContain('aria-current="page"');
+    expect(sitesHtml).toContain('href="/templates"');
+    expect(templatesHtml).toContain('href="/dashboard"');
+    expect(templatesHtml).toContain('href="/templates"');
+    expect(templatesHtml).toContain('aria-current="page"');
+    expect(templatesHtml).toContain("Template Gallery");
   });
 });
