@@ -123,8 +123,7 @@ BEGIN
     )
     AND NOT EXISTS (
       SELECT 1 FROM public.customer_plan_offers o
-      WHERE o.owner_id=v_owner_id AND o.template_id=v_template_id
-        AND o.fixed_price_inr IS NOT NULL
+      WHERE o.owner_id=v_owner_id AND o.fixed_price_inr IS NOT NULL
     ) THEN
     v_launch_price := CASE v_template_id
       WHEN 'tpl_biostudio_v1' THEN 99
