@@ -37,10 +37,10 @@ describe("site-scoped media primitives", () => {
 
 describe("site media upload cleanup", () => {
   it("surfaces the database deletion-pending barrier before attempting Storage upload", async () => {
-    const insert = vi.fn(async () => ({ error: { code: "55000", message: "deletion pending" } }));
+    const rpc = vi.fn(async () => ({ error: { code: "55000", message: "deletion pending" } }));
     const storageFrom = vi.fn();
     const supabase = {
-      from: vi.fn(() => ({ insert })),
+      rpc,
       storage: { from: storageFrom },
     } as unknown as SupabaseClient;
     await expect(createSiteAsset({
