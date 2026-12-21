@@ -47,6 +47,9 @@ export async function DELETE(request: Request, context: Context) {
     if (reason === "asset-in-use") {
       return NextResponse.json({ error: "This image is retained by a draft or publication and cannot be deleted." }, { status: 409 });
     }
+    if (reason === "site-deletion-pending") {
+      return NextResponse.json({ error: "This website has a pending deletion request. Cancel it before deleting media." }, { status: 409 });
+    }
     const message = reason === "metadata-delete-failed"
       ? "The image bytes were removed, but its metadata needs cleanup."
       : "The image could not be deleted.";
