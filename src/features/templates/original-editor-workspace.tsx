@@ -50,7 +50,6 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
     let active = true;
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 12000);
-    setAssetLoading(true);
     (async () => {
       const allAssets: AssetRecord[] = [];
       let offset = 0;
