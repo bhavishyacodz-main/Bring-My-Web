@@ -473,3 +473,6 @@ body:has(.guided-studio){margin:0}
   color: #fde68a;
 }
 :root[data-theme="dark"] .easy-editing[data-easy-editing-root] .flow-conflict-panel p { color: #fde68a; }
+
+.easy-editing[data-creative-device="tablet"] .easy-editing__render{width:min(100%,768px);min-width:768px;max-width:none;margin-inline:auto}
+@media(max-width:800px){.easy-editing[data-creative-device="tablet"] .easy-editing__render{width:768px;min-width:768px}}
