@@ -49,7 +49,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError || !auth.user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
-  if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
+  if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
     return NextResponse.json({ error: "A JSON rollback payload is required." }, { status: 415 });
   }
   const boundedBody = await readBoundedJson(request);
