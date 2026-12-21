@@ -140,3 +140,10 @@ This file is a register, not a claim that any listed item is complete. Update st
 - Added captured-payment webhook route contract tests for Test Mode configuration, raw-body signature rejection, provider amount mismatch, successful server-side fulfilment ordering and oversized payload rejection.
 - Razorpay order creation and provider-order lookup now have a 10-second request timeout so a stalled provider request cannot hold the checkout or webhook request indefinitely.
 - These tests have been authored but intentionally not executed yet. They do not substitute for real Razorpay Test Mode sandbox acceptance.
+
+
+## Final implementation preparation additions
+
+- Added `docs/COMMERCIAL-SYSTEM-1.0-RELEASE-RUNBOOK.md` with the ordered repository, approved-database, Razorpay Test Mode, template journey and hosting acceptance gates. It explicitly prohibits inferring approval, deploying, or enabling live payments.
+- Expanded `tests/razorpay.test.ts` to cover provider-order lookup and bounded provider request signals.
+- The release runbook is an acceptance procedure, not evidence that external steps have been completed. Consolidated test execution remains intentionally deferred until the implementation audit is frozen.
