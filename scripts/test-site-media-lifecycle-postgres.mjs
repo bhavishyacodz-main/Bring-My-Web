@@ -218,6 +218,13 @@ try {
   const stillPresent = await db.query("SELECT id FROM public.site_assets WHERE id=$1::uuid",[assetA]);
   assert(stillPresent.rows.length === 1, "historically referenced asset metadata must remain");
 
+  // Even privileged metadata deletion must not break an immutable historical snapshot.
+  await db.query("DELETE FROM storage.objects WHERE bucket_id='site-media' AND name=$1",[pathFor(siteA,assetA)]);
+  await rejected("privileged metadata delete cannot remove publication-retained media", () =>
+    db.query("DELETE FROM public.site_assets WHERE id=$1::uuid",[assetA]), "23514");
+  await db.query("INSERT INTO storage.objects (bucket_id,name,owner_id) VALUES ('site-media',$1,$2)",
+    [pathFor(siteA,assetA),ownerA]);
+
   await rejected("publication-retained asset cannot be prepared for deletion", () =>
     asUser(ownerA,"SELECT * FROM public.prepare_site_asset_deletion($1::uuid,$2::uuid)",[siteA,assetA]),"23514");
 
