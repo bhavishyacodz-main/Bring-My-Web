@@ -174,6 +174,7 @@ export default function EasyEditingTemplateEditor({
   const selectedNodeRef = useRef(null);
   // React state updates are deferred; reserve the shared operation synchronously.
   const operationRef = useRef(false);
+  const panelHistoryRef = useRef(false);
   const [saving, setSaving] = useState(false);
   const [exitDialogOpen, setExitDialogOpen] = useState(false);
   const [storedConflictDialogOpen, setStoredConflictDialogOpen] = useState(false);
@@ -432,7 +433,47 @@ export default function EasyEditingTemplateEditor({
     if(!clearBioRecovery(bioTabStorage(),recoveryScope)){setError("Could not clear the older recovery copy. Keep this tab open.");return;}
     conflictRef.current="";setFlowConflict("");setRecoveryWarning("");setError("");setStoredConflictDialogOpen(false);
   };
-  const closePanel = () => { clearCanvasSelection(); setPanelOpen(false); setSelection(null); setPanelOffset({x:0,y:0}); };
+  const closePanel = () => {
+    if (panelHistoryRef.current && !isBio) {
+      panelHistoryRef.current = false;
+      window.history.back();
+    }
+    clearCanvasSelection();
+    setPanelOpen(false);
+    setSelection(null);
+    setPanelOffset({x:0,y:0});
+  };
+  useEffect(() => {
+    if (!flowEnabled || isBio) return;
+    if (panelOpen && !panelHistoryRef.current) {
+      window.history.pushState({ ...window.history.state, bmwEditorPanel: true, bmwEditorScope: recoveryScope }, "", window.location.href);
+      panelHistoryRef.current = true;
+    }
+    if (!panelOpen) panelHistoryRef.current = false;
+  }, [flowEnabled, isBio, panelOpen, recoveryScope]);
+  useEffect(() => {
+    if (!flowEnabled || isBio) return;
+    const onPopState = () => {
+      if (!panelHistoryRef.current) return;
+      panelHistoryRef.current = false;
+      clearCanvasSelection();
+      setPanelOpen(false);
+      setSelection(null);
+      setPanelOffset({x:0,y:0});
+    };
+    const onKeyDown = (event) => {
+      if (event.key === "Escape" && panelOpen && !saving && !uploading && !operationRef.current) {
+        event.preventDefault();
+        closePanel();
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [flowEnabled, isBio, panelOpen, saving, uploading]);
   const elementTitle = activeElementField?.control === "image-asset" ? "Change image" : activeElementField?.control === "color" ? "Change color" : activeElementField?.control === "link" ? "Edit link" : ["text","textarea"].includes(activeElementField?.control || "text") ? "Edit text" : "Edit selected item";
   const startPanelDrag = (event) => {
     if (window.matchMedia("(max-width:760px)").matches || event.button !== 0 || event.target.closest("button,input,textarea,select,label")) return;
