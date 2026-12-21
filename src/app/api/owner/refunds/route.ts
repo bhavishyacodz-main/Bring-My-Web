@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isOwnerUserId } from "@/server/auth/require-owner";
+import { hasOwnerStepUp } from "@/server/auth/owner-step-up";
 
 export const dynamic="force-dynamic";
 
@@ -10,6 +11,7 @@ export async function GET(){
  const {data:auth,error}=await authClient.auth.getUser();
  if(error||!auth.user)return NextResponse.json({error:"Authentication required."},{status:401});
  if(!isOwnerUserId(auth.user.id))return NextResponse.json({error:"Owner access required."},{status:403});
+ if(!(await hasOwnerStepUp(authClient)))return NextResponse.json({error:"Complete MFA verification before viewing customer refund details."},{status:403});
  try{
   const service=createServiceClient();
   const {data,error:queryError}=await service.from("billing_refund_requests")
