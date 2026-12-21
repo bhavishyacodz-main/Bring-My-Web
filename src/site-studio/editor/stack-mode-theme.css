@@ -116,3 +116,57 @@
   .ss-direct-workspace *,
   .bio-customize * { animation: none !important; transition: none !important; }
 }
+
+
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] .ss-preview-mode,
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] .ss-editor-preview-tools {
+  border-color: #344054;
+  background: #182230;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] .ss-preview-mode__label small,
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] .ss-tool-finish small { color: #b5c0d0; }
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] .ss-preview-mode__switch { background: #26364d; }
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] .ss-preview-mode__switch button {
+  border-color: #536176;
+  background: transparent;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] .ss-preview-mode__switch button[aria-pressed="true"] {
+  border-color: #718bd4;
+  background: #536fc0;
+  color: #fff;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] .ss-preview-mode__switch .ss-preview-mode__sample[aria-pressed="true"] {
+  border-color: #a16207;
+  background: #332713;
+  color: #fde68a;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] .ss-sample-review {
+  border-color: #a16207;
+  background: #332713;
+  color: #fde68a;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] .ss-sample-review__items button {
+  border-color: #a16207;
+  background: #422f16;
+  color: #fde68a;
+}
+:root[data-theme="dark"] .bmw-media-field-preview,
+:root[data-theme="dark"] .bmw-media-dialog,
+:root[data-theme="dark"] .bmw-media-upload-row,
+:root[data-theme="dark"] .bmw-media-card {
+  border-color: #344054;
+  background: #182230;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .bmw-media-dialog :is(input,button,select),
+:root[data-theme="dark"] .bmw-media-upload-row input {
+  border-color: #536176;
+  background: #101828;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .bmw-media-dialog :is(.bmw-media-dialog-title,.bmw-media-card-copy strong) { color: #f8fafc; }
+:root[data-theme="dark"] .bmw-media-dialog :is(.bmw-editor-kicker,.bmw-media-upload-row span,.bmw-media-card-copy small,.bmw-media-state,.bmw-media-field-id,.bmw-media-field-empty) { color: #b5c0d0; }
+:root[data-theme="dark"] .bmw-media-dialog .bmw-media-open { border-color: #536fc0; background: #536fc0; color: #fff; }
+:root[data-theme="dark"] .bmw-media-dialog .bmw-media-remove { border-color: #85434b; background: #3b2028; color: #fecdd3; }
