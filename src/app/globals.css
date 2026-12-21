@@ -2505,3 +2505,33 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
     bottom: calc(78px + env(safe-area-inset-bottom));
   }
 }
+
+
+/* Remaining catalogue/detail and pricing text surfaces. */
+:root[data-theme] .customer-template-detail-heading h1,
+:root[data-theme] .customer-template-create h2 { color: var(--ui-text); }
+:root[data-theme] .customer-template-detail-heading>p:not(.template-dev-meta),
+:root[data-theme] .customer-template-create>p { color: var(--ui-muted); }
+:root[data-theme] .template-preview-back { color: var(--ui-text); }
+:root[data-theme] .customer-template-use-cases>span {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+}
+:root[data-theme] .customer-template-create {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+:root[data-theme] .public-pricing-plan-features { border-color: var(--ui-border); }
+:root[data-theme] .public-pricing-plan-features h4 { color: var(--ui-text); }
+:root[data-theme] .public-pricing-card table th,
+:root[data-theme] .public-pricing-card table td { border-color: var(--ui-border); color: var(--ui-text); }
+:root[data-theme] .public-pricing-card table th { color: var(--ui-muted); }
+:root[data-theme="dark"] .billing-status { border: 1px solid var(--ui-border); background: var(--ui-surface-raised); color: var(--ui-text); }
+:root[data-theme="dark"] .billing-status--paid,
+:root[data-theme="dark"] .billing-site-state.is-published { border-color: #166534; background: #143323; color: #86efac; }
+:root[data-theme="dark"] .billing-status--failed,
+:root[data-theme="dark"] .billing-status--cancelled,
+:root[data-theme="dark"] .billing-status--refunded { border-color: #7f1d1d; background: #3b1d28; color: #fca5a5; }
+:root[data-theme="dark"] .billing-site-state.is-draft { border: 1px solid var(--ui-border); background: var(--ui-surface-raised); color: var(--ui-muted); }
