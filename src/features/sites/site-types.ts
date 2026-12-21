@@ -1,5 +1,6 @@
 export type SiteRecord = {
   id: string;
+  public_id: string;
   name: string;
   slug: string;
   template_id: string;
@@ -10,6 +11,7 @@ export type SiteRecord = {
 
 export type SiteSummary = {
   id: string;
+  publicId: string;
   name: string;
   slug: string;
   templateId: string;
@@ -21,6 +23,7 @@ export type SiteSummary = {
 export function toSiteSummary(record: SiteRecord): SiteSummary {
   return {
     id: record.id,
+    publicId: record.public_id,
     name: record.name,
     slug: record.slug,
     templateId: record.template_id,
