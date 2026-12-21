@@ -89,7 +89,7 @@ const tabs = ["Bookings", "Fleet", "Calendar", "Customers", "Payments", "Setting
 export default function Fleet({ site, name }: { site: string; name: string }) {
   const [desk, setDesk] = useState<Desk | null>(null),
     [tab, setTab] = useState(tabs[0]),
-    [filter, setFilter] = useState("");
+    [filter, setFilter] = useState(""), [stageFilter, setStageFilter] = useState("");
   const { run, busy, message, setMessage } = useTask();
   useEffect(() => {
     let active = true;
