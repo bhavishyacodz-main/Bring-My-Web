@@ -40,6 +40,7 @@ function SearchPanel({
   layout,
   onRequest,
   sectionId,
+  preview = false,
 }: Props & {
   search: Search;
   setSearch: (s: Search) => void;
@@ -48,6 +49,7 @@ function SearchPanel({
   layout: string;
   onRequest: () => void;
   sectionId: string;
+  preview?: boolean;
 }) {
   const self = search.service === "Self-drive";
   const ready = valid(search, desk.clock);
@@ -121,6 +123,7 @@ function SearchPanel({
           <p>Enter your destination for a custom operator quote. Driver and car are reserved together.</p>
         )}
       </div>
+      {preview && <p className="ra-footnote">Sample vehicles are shown in this private preview. Your published website uses your own fleet records.</p>}
       {ready && (
         <>
           <div className="ra-row ra-heading">
@@ -457,7 +460,7 @@ function Fleet({ desk, dispatch, search }: Props & { search: Search }) {
   );
 }
 
-export default function RentalPreview({ document }: { document: SiteDocument }) {
+export default function RentalPreview({ document, preview = false }: { document: SiteDocument; preview?: boolean }) {
   const [desk, dispatch] = useReducer(reduce, undefined, fresh);
   const [search, setSearch] = useState(sample);
   const [tab, setTab] = useState<Tab>("Find a car");
@@ -469,11 +472,11 @@ export default function RentalPreview({ document }: { document: SiteDocument }) 
     );
   }
   const brand = document.sections.find((s) => s.type === "identity")?.props;
-  const operator = tab === "Fleet Studio";
+  const operator = !preview && tab === "Fleet Studio";
   return (
     <div className="ra" data-palette={String(brand?.palette)}>
       <div className="ra-shell">
-        <div className="ra-demo">
+        {!preview && <div className="ra-demo">
           <span>SIMULATION · {stamp(desk.clock)} IST</span>
           <button
             onClick={() => {
@@ -484,7 +487,7 @@ export default function RentalPreview({ document }: { document: SiteDocument }) 
           >
             Reset demo
           </button>
-        </div>
+        </div>}
         <div className="ra-nav">
           <div
             className="ra-logo"
@@ -492,14 +495,14 @@ export default function RentalPreview({ document }: { document: SiteDocument }) 
             data-av-section-id={document.sections.find((s) => s.type === "identity")?.id}
             data-av-section-type="identity"
           >
-            <svg aria-hidden="true" viewBox="0 0 32 32">
+            {!preview && <svg aria-hidden="true" viewBox="0 0 32 32">
               <rect width="32" height="32" rx="10" fill="currentColor" />
               <path d="M6 23 14 9h5l-8 14zm9 0 6-11 6 11h-4l-2-4-2 4z" fill="white" />
-            </svg>
+            </svg>}
             <b data-av-path="props.businessName">{String(brand?.businessName)}</b>
           </div>
           <nav ref={navigation} aria-label="Rental demo">
-            {tabs.map((t) => (
+            {tabs.filter((t) => !preview || t !== "Fleet Studio").map((t) => (
               <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
                 {t}
               </button>
@@ -535,6 +538,7 @@ export default function RentalPreview({ document }: { document: SiteDocument }) 
                       layout={String(props.layoutVariant)}
                       onRequest={requested}
                       sectionId={s.id}
+                      preview={preview}
                     />
                   )}
                   {s.type === "guide" && (
