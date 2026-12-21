@@ -39,7 +39,7 @@ export default function SchemaDrivenTemplateEditor({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [uploading, setUploading] = useState("");
-  const [jsonErrors, setJsonErrors] = useState({});
+  const [jsonErrors] = useState({});
   const [previewSelection, setPreviewSelection] = useState(null);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [sectionsOpen, setSectionsOpen] = useState(false);
