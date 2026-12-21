@@ -72,7 +72,7 @@ describe("customer refund API", () => {
   });
 
   it("creates a refund request through the authenticated database RPC", async () => {
-    const response = await POST(request({ orderId, reason: "The service did not meet the agreed requirements." }));
+    const response = await POST(request({ orderId, reason: "The service did not meet the agreed requirements.", mobileNumber: "+919876543210" }));
     const client = await createClientMock.mock.results[0].value;
     expect(response.status).toBe(201);
     expect(client.rpc).toHaveBeenCalledWith("request_billing_refund", {
