@@ -40,13 +40,15 @@ export async function POST(request:Request){
  if(body===null)return NextResponse.json({error:"A valid JSON request under 4 KB is required."},{status:400});
  if(!body||typeof body!=="object"||Array.isArray(body))return NextResponse.json({error:"The refund request is invalid."},{status:400});
  const payload=body as Record<string,unknown>;
- if(Object.keys(payload).some((key)=>!["orderId","reason"].includes(key))||
+ if(Object.keys(payload).some((key)=>!["orderId","reason","mobileNumber"].includes(key))||
   typeof payload.orderId!=="string"||!UUID.test(payload.orderId)||
-  typeof payload.reason!=="string"||payload.reason.trim().length<10||payload.reason.trim().length>1000){
-  return NextResponse.json({error:"Choose a paid order and provide a reason between 10 and 1,000 characters."},{status:400});
+  typeof payload.reason!=="string"||payload.reason.trim().length<10||payload.reason.trim().length>1000||
+  typeof payload.mobileNumber!=="string"||payload.mobileNumber.length>32||
+  !/^[+]?([0-9\s().-]){8,24}$/.test(payload.mobileNumber)||payload.mobileNumber.replace(/[^0-9]/g,"").length<8||payload.mobileNumber.replace(/[^0-9]/g,"").length>15){
+  return NextResponse.json({error:"Choose a paid order, provide a valid mobile number, and enter a reason between 10 and 1,000 characters."},{status:400});
  }
  const {data,error}=await supabase.rpc("request_billing_refund",{
-  p_billing_order_id:payload.orderId,p_reason:payload.reason.trim(),
+  p_billing_order_id:payload.orderId,p_reason:payload.reason.trim(),p_mobile_number:payload.mobileNumber.trim(),
  });
  if(error){
   const status=error.code==="P0002"?404:error.code==="22023"?400:error.code==="P0001"?409:503;
