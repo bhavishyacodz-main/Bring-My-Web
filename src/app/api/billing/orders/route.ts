@@ -55,7 +55,7 @@ export async function POST(request: Request) {
   const mode=configuredMode;
   const keyId=process.env.RAZORPAY_KEY_ID;
   const keySecret=process.env.RAZORPAY_KEY_SECRET;
-  if(!isRazorpayKeyId(keyId,mode)||!keySecret){
+  if(!isRazorpayKeyId(keyId,mode)||typeof keySecret!=="string"||keySecret.length===0||keySecret.trim()!==keySecret){
     return NextResponse.json({error:`Razorpay ${mode==="live"?"Live":"Test"} Mode credentials are not configured correctly.`},{status:503});
   }
 
