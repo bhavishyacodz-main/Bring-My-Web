@@ -111,3 +111,10 @@ This file is a register, not a claim that any listed item is complete. Update st
 - Added `20261222016000_rentanything_launch_activation.sql` after identifying that the RentAnything app manifest could appear published while the database template registry still marked it unpublished. The migration publishes the exact registered 1.0.0 / schema-v1 package and adds an entitlement trigger that keeps `rental.access.valid_until` aligned with paid or complimentary site publishing access. It preserves owner control of `accepting`, self-drive and chauffeur settings.
 - Added migration contract coverage for the RentAnything registry activation, expiry synchronization and preservation of owner intake controls. These tests have not been run.
 - The application-side `NEXT_PUBLIC_RENTAL_PILOT` flag can still hide RentAnything when explicitly set to `false`; release configuration must be checked before launch. This source change does not configure hosting environment variables or apply migrations.
+
+
+## Refund expiry synchronization hardening
+
+- Added `20261222017000_rentanything_refund_expiry_sync.sql` after tracing the full-refund path: refund completion shortens or removes rows in `site_publish_entitlements`, so RentAnything's separate `rental.access` record must be recalculated rather than only extended on entitlement insert.
+- The replacement trigger recalculates the maximum remaining site entitlement expiry after INSERT, expiry UPDATE, or DELETE. This covers initial access, renewal, current-entitlement shortening after refund, and removal of a future entitlement. It also reconciles stale rental access rows.
+- Added migration source-contract tests for these trigger events and the non-extension behavior. Not run yet; database trigger syntax and transaction behavior remain part of the consolidated PostgreSQL acceptance gate.
