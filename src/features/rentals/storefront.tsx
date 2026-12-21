@@ -28,14 +28,22 @@ function keys(storage: string) {
   return parsed.filter((key): key is string => typeof key === "string" && /^[0-9a-f]{64}$/.test(key));
 }
 async function load(site: string, storage: string) {
+  const savedKeys = keys(storage);
   const saved: Saved[] = [];
-  for (const key of keys(storage)) {
-    try {
-      saved.push({ key, trip: await command<Trip>(site, "status", {}, key) });
-    } catch (e) {
-      if (e instanceof Error && e.message === "Trip unavailable.") saved.push({ key, trip: null });
-      else saved.push({ key, trip: null, refreshFailed: true });
-    }
+  // Status checks are independent. Run them together in small batches so a
+  // device with several saved trips does not wait for one network round-trip
+  // per trip or flood the RPC endpoint with an unbounded burst.
+  for (let offset = 0; offset < savedKeys.length; offset += 4) {
+    const batch = savedKeys.slice(offset, offset + 4);
+    const results = await Promise.all(batch.map(async (key): Promise<Saved> => {
+      try {
+        return { key, trip: await command<Trip>(site, "status", {}, key) };
+      } catch (e) {
+        if (e instanceof Error && e.message === "Trip unavailable.") return { key, trip: null };
+        return { key, trip: null, refreshFailed: true };
+      }
+    }));
+    saved.push(...results);
   }
   return saved;
 }
