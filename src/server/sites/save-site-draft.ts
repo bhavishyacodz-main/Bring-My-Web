@@ -10,6 +10,7 @@ export type SaveSiteDraftResult =
   | { ok: false; reason: "not-found" | "conflict" | "invalid" | "too-large"; currentRevision?: number; message: string };
 
 const MAX_DRAFT_BYTES = 1_000_000;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function saveSiteDraft(input: {
   userId: string;
@@ -17,6 +18,9 @@ export async function saveSiteDraft(input: {
   expectedRevision: number;
   document: unknown;
 }): Promise<SaveSiteDraftResult> {
+  if (!UUID_PATTERN.test(input.siteId)) {
+    return { ok: false, reason: "invalid", message: "The website identifier is invalid." };
+  }
   if (!Number.isSafeInteger(input.expectedRevision) || input.expectedRevision < 0) {
     return { ok: false, reason: "invalid", message: "The draft revision is invalid." };
   }
