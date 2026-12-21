@@ -117,7 +117,7 @@ describe("immutable site publication application contract", () => {
     const { siteQuery, historyQuery } = makeClient();
     await expect(listSitePublications(userId, siteId, 20)).resolves.toEqual([]);
     expect(siteQuery.eq).toHaveBeenNthCalledWith(2, "user_id", userId);
-    expect(historyQuery.select).toHaveBeenCalledWith(expect.not.stringMatching(/(?:^|,\\s*)snapshot(?:,|$)/));
+    expect(historyQuery.select).toHaveBeenCalledWith(expect.not.stringMatching(/(?:^|,\s*)snapshot(?:,|$)/));
     expect(historyQuery.order).toHaveBeenCalledWith("publication_version", { ascending: false });
     await expect(listSitePublications(userId, siteId, 101)).resolves.toBeNull();
   });
