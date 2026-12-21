@@ -295,7 +295,6 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
               }
               if (attempt < 7) await new Promise((resolve) => setTimeout(resolve, 2000));
             }
-            setPaymentVerifying(false);
             setMessage("Payment is still being verified. Do not start another payment. Check payment history for the confirmed status.");
           })();
         },
