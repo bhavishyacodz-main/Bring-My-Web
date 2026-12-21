@@ -60,14 +60,13 @@ export async function POST(request:Request){
   const status=error.code==="P0002"?404:error.code==="22023"?400:error.code==="P0001"?409:503;
   return NextResponse.json({error:"This payment could not be submitted for refund review."},{status});
  }
- const refund=Array.isArray(data)?data[0]:null;
- if(!refund||typeof refund!=="object"||Array.isArray(refund)||
-  typeof refund.id!=="string"||!UUID.test(refund.id)||
-  refund.owner_id!==auth.user.id||
-  typeof refund.billing_order_id!=="string"||!UUID.test(refund.billing_order_id)||
-  !Number.isSafeInteger(refund.amount_inr)||refund.amount_inr<1||
-  refund.status!=="pending"){
+ const result=Array.isArray(data)?data[0]:null;
+ if(!result||typeof result!=="object"||Array.isArray(result)||
+  typeof result.refund_request_id!=="string"||!UUID.test(result.refund_request_id)||
+  !Number.isSafeInteger(result.amount_inr)||result.amount_inr<1||
+  typeof result.status!=="string"||!["pending","approved","rejected","completed"].includes(result.status)){
   return NextResponse.json({error:"The refund request could not be confirmed. Refresh your payment history before retrying."},{status:503,headers:{"Cache-Control":"no-store"}});
  }
+ const refund={id:result.refund_request_id,status:result.status,amount_inr:result.amount_inr};
  return NextResponse.json({refund},{status:201,headers:{"Cache-Control":"no-store"}});
 }
