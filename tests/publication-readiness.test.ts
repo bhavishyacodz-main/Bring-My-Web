@@ -22,6 +22,7 @@ function configureDatabase(options: {
   assets?: unknown[];
   assetError?: unknown;
   storageError?: unknown;
+  rpcError?: unknown;
 } = {}) {
   const makeQuery = (result: { data?: unknown; error?: unknown }) => {
     const query: Record<string, ReturnType<typeof vi.fn>> = {};
@@ -44,7 +45,8 @@ function configureDatabase(options: {
     throw new Error("Unexpected table query: " + table);
   });
   const createSignedUrl = vi.fn().mockResolvedValue({ data: { signedUrl: "https://storage.example.test/signed" }, error: options.storageError ?? null });
-  createClientMock.mockResolvedValue({ from, storage: { from: vi.fn(() => ({ createSignedUrl })) } });
+  const rpc = vi.fn().mockResolvedValue({ data: [], error: options.rpcError ?? null });
+  createClientMock.mockResolvedValue({ from, storage: { from: vi.fn(() => ({ createSignedUrl })) }, rpc });
   return { from, siteQuery, publicationQuery, assetQuery };
 }
 
@@ -111,7 +113,7 @@ describe("read-only site publication readiness", () => {
     expect(result?.publicationEnabled).toBe(false);
     expect(result?.canPublish).toBe(false);
     expect(result?.checks.publicationSchemaAvailable).toBe(false);
-    expect(result?.blockers).toContain("Publishing remains disabled until the immutable publication schema is deployed.");
+    expect(result?.blockers).toContain("Publishing remains disabled until the immutable publication schema and public snapshot contract are deployed.");
     expect(from).not.toHaveBeenCalledWith("site_publications");
   });
 
@@ -156,5 +158,12 @@ describe("read-only site publication readiness", () => {
     const result = await getSitePublicationReadiness(userId, siteId);
     expect(result?.status).toBe("published");
     expect(result?.currentPublicationVersion).toBe(2);
+  });
+
+  it("keeps publishing disabled when the public snapshot RPC is unavailable", async () => {
+    configureDatabase({ rpcError: { code: "PGRST202", message: "function not found" } });
+    const result = await getSitePublicationReadiness(userId, siteId);
+    expect(result?.publicationEnabled).toBe(false);
+    expect(result?.canPublish).toBe(false);
   });
 });
