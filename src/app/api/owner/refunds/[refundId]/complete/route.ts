@@ -42,7 +42,7 @@ export async function POST(request:Request,{params}:{params:Promise<{refundId:st
   if(refund.status!=="approved")return NextResponse.json({error:"Approve the refund request before recording completion."},{status:409});
   const {data,error:completeError}=await service.rpc("complete_billing_refund",{
    p_refund_request_id:refundId,p_refund_reference:payload.refundReference.trim(),
-   p_amount_paise:refund.amount_inr*100,
+   p_amount_paise:refund.amount_inr*100,p_actor_id:auth.user.id,
   });
   if(completeError||!data)return NextResponse.json({error:"The refund completion could not be recorded."},{status:409});
   return NextResponse.json({completed:true},{headers:{"Cache-Control":"no-store"}});
