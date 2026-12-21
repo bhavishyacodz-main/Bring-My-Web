@@ -283,7 +283,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
     if (!selectedSection) return;
     const sectionIndex = document.sections.findIndex((section) => section.id === selectedSection.id);
     const base = "sections." + sectionIndex + ".";
-    if (assetId && signedUrl) setAssetState((current) => ({ siteId: siteId ?? "", urls: { ...(current?.siteId === siteId ? current.urls : {}), [assetId]: signedUrl } }));
+    if (assetId && signedUrl) setAssetState((current) => ({ siteId: siteId ?? "", urls: { ...(current && current.siteId === siteId ? current.urls : {}), [assetId]: signedUrl } }));
     commit(writePath(writePath(document, base + assetPath, assetId), base + altPath, altText), assetId ? "Image selected for this site" : "Image removed from this field");
   };
 
