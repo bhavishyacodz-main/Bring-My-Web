@@ -261,3 +261,5 @@
 :root[data-theme="dark"] .guided-studio .guided-error { color: #fda4af !important; }
 :root[data-theme="dark"] .guided-studio .guided-complete-icon { color: #86efac; }
 :root[data-theme="dark"] .guided-studio .guided-frame-status { background: #182230; color: #cbd5e1; }
+
+:root[data-theme="dark"] .guided-studio .guided-preview-scroll { background: #101828; }
