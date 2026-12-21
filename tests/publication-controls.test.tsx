@@ -76,6 +76,10 @@ describe("publication controls UI contracts", () => {
     expect(html).not.toContain("Restore this version");
   });
 
+  it("shows the explicit 100 percent off and zero fee message for complimentary publishing", () => {
+    expect(getPublicationPresentation(null, true)).toEqual({ status: "Not published", publicUrlAvailable: false });
+  });
+
   it("keeps validity separate from unsaved state", () => {
     const html = renderToStaticMarkup(
       <PublicationControls
