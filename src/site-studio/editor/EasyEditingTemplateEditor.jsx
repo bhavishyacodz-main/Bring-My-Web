@@ -151,6 +151,10 @@ export default function EasyEditingTemplateEditor({
   const [guidedOpen,setGuidedOpen]=useState(()=>setupEnabled&&!smartStartDismissed&&!recoveredDocument&&!resumeContext&&recoveryStatus==="none"&&shouldStartGuided(manifest.packageId,initialDocument,manifest));
   const editingContract = useMemo(() => createUniversalSimpleEditingManifest(manifest, initialDocument), [manifest, initialDocument]);
   const [previewDevice,setPreviewDevice]=useState(()=>["desktop","tablet","mobile"].includes(resumeContext?.device)?resumeContext.device:"desktop");
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState("");
+  const bioNav = useBioPanelNavigation(isBio,recoveryScope,document,saving||Boolean(uploading));
+  const bioCustomizing = isBio && Boolean(bioNav.panel);
   useEffect(()=>{if(!resumeContext && window.matchMedia("(max-width:760px)").matches)setPreviewDevice("mobile");},[]);
   const [introOpen,setIntroOpen]=useState(false);
   const [tourStep,setTourStep]=useState(0);
@@ -186,12 +190,8 @@ export default function EasyEditingTemplateEditor({
     panelOpenerRef.current = null;
     if (opener?.isConnected && typeof opener.focus === "function") window.requestAnimationFrame(() => opener.focus());
   };
-  const [saving, setSaving] = useState(false);
   const [exitDialogOpen, setExitDialogOpen] = useState(false);
   const [storedConflictDialogOpen, setStoredConflictDialogOpen] = useState(false);
-  const [uploading, setUploading] = useState("");
-  const bioNav = useBioPanelNavigation(isBio,recoveryScope,document,saving||Boolean(uploading));
-  const bioCustomizing = isBio && Boolean(bioNav.panel);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const issues = useMemo(() => validateSiteDocument(document, manifest), [document, manifest]);
