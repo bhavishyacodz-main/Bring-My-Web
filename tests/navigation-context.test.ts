@@ -55,6 +55,16 @@ describe("customer navigation context", () => {
     expect(guided).not.toContain('{finished?"Done":"Skip setup"}');
   });
 
+  it("protects nested panels during active work and restores focus after closing", () => {
+    const editor = source("src/site-studio/editor/EasyEditingTemplateEditor.jsx");
+    const bioNavigation = source("src/site-studio/packages/bio-studio/useBioPanelNavigation.js");
+    expect(editor).toContain("window.history.pushState({ ...window.history.state, bmwEditorPanel: true");
+    expect(editor).toContain("if (saving || uploading || operationRef.current)");
+    expect(editor).toContain("restorePanelFocus()");
+    expect(editor).toContain('aria-label="Close editing panel" disabled={flowBusy}');
+    expect(bioNavigation).toContain("if (busy && !pending.current)");
+  });
+
   it("preserves the editor panel when a customer closes publishing review", () => {
     const editor = source("src/site-studio/editor/EasyEditingTemplateEditor.jsx");
     expect(editor).toContain("publishReturnStateRef.current=panelOpen?");
