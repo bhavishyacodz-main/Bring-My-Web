@@ -90,6 +90,7 @@ AS $$
   SELECT r.id, r.photo_asset_id, coalesce(nullif(r.photo_alt, ''), a.alt_text, '')
   FROM rental.resources r
   JOIN public.site_assets a ON a.site_id = r.site AND a.id = r.photo_asset_id
+  JOIN rental.access access ON access.site = r.site AND access.valid_until > pg_catalog.clock_timestamp()
   WHERE r.site = p_site_id
     AND r.kind = 'Car'
     AND r.active
@@ -129,6 +130,8 @@ AS $$
     FROM public.sites s
     JOIN public.site_publications p
       ON p.site_id = s.id AND p.publication_version = s.published_version
+    JOIN rental.access access
+      ON access.site = s.id AND access.valid_until > pg_catalog.clock_timestamp()
     JOIN rental.resources r
       ON r.site = s.id AND r.photo_asset_id = p_asset_id
       AND r.kind = 'Car' AND r.active
