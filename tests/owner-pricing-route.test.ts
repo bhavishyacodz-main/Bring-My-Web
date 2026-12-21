@@ -29,7 +29,7 @@ beforeEach(() => {
   sameOriginMock.mockReturnValue(true);
   ownerMock.mockReturnValue(true);
   createClientMock.mockResolvedValue({
-    auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: ownerId } }, error: null }) },
+    auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: ownerId } }, error: null }), mfa: { getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({ data: { currentLevel: "aal2" }, error: null }) } },
   });
 });
 
