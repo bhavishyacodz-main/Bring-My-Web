@@ -114,6 +114,14 @@ describe("Razorpay captured-payment webhook", () => {
     });
   });
 
+  it("does not acknowledge a captured payment when the fulfilment RPC returns no billing row", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: [], error: null });
+    createServiceClientMock.mockReturnValue({ rpc });
+    const response = await POST(request());
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: "Payment fulfilment is temporarily unavailable." });
+  });
+
   it("rejects an oversized webhook before provider or database work", async () => {
     const response = await POST(request(JSON.stringify({ event: "payment.captured", extra: "x".repeat(130 * 1024) })));
     expect(response.status).toBe(413);
