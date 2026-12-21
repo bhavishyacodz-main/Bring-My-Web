@@ -23,20 +23,22 @@ export default async function CustomerTemplatePreviewPage({
   searchParams,
 }: {
   params: Promise<{ templateSlug: string }>;
-  searchParams: Promise<{ draftName?: string; draftTemplate?: string }>;
+  searchParams: Promise<{ draftName?: string; draftTemplate?: string; returnTo?: string }>;
 }) {
   const { templateSlug } = await params;
   const query = await searchParams;
   const template = getCustomerTemplate(templateSlug);
   if (!template) notFound();
+  const candidateReturnTo = typeof query.returnTo === "string" ? query.returnTo : "";
+  const returnTo = candidateReturnTo.startsWith("/templates") && !candidateReturnTo.startsWith("//") && !candidateReturnTo.includes("\\") && !/[\r\n]/.test(candidateReturnTo) ? candidateReturnTo : "/templates";
 
   return (
     <div className="workspace-shell workspace-shell-light customer-workspace-shell">
       <WorkspaceNavigation active="templates" />
       <div className="workspace-main">
-        <header className="workspace-topbar workspace-topbar-light"><span>Workspace <span aria-hidden="true">/</span> Template Gallery <span aria-hidden="true">/</span> Preview</span><Link href="/dashboard" className="customer-workspace-back">My Sites →</Link></header>
+        <header className="workspace-topbar workspace-topbar-light"><span>Workspace <span aria-hidden="true">/</span> Template Gallery <span aria-hidden="true">/</span> Preview</span></header>
         <main className="customer-template-detail-shell">
-      <Link className="template-preview-back" href="/templates">← All templates</Link>
+      <Link className="template-preview-back" href={returnTo}>← All templates</Link>
       <header className="customer-template-detail-heading">
         <p className="template-dev-meta">{template.manifest.category} · version {template.manifest.version}</p>
         <h1>{template.manifest.name}</h1>
