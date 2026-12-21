@@ -30,6 +30,7 @@ vi.mock("@/server/sites/public-supabase-client", () => ({ createPublicSupabaseCl
 
 import { GET as mediaListGET } from "@/app/api/sites/[siteId]/assets/route";
 import { DELETE as mediaDelete, GET as mediaAssetGET } from "@/app/api/sites/[siteId]/assets/[assetId]/route";
+import { GET as privateImageGET } from "@/app/api/sites/[siteId]/assets/[assetId]/image/route";
 import { GET as publicAssetGET } from "@/app/api/public/sites/[siteId]/assets/[assetId]/route";
 
 const siteId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -75,6 +76,31 @@ beforeEach(() => {
 });
 
 describe("site media route contracts", () => {
+  it("rejects malformed site IDs before querying media ownership", async () => {
+    const response = await mediaListGET(request("/api/sites/not-a-uuid/assets"), {
+      params: Promise.resolve({ siteId: "not-a-uuid" }),
+    });
+    expect(response.status).toBe(400);
+    expect(ownsSiteMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed site or asset IDs before private media lookups", async () => {
+    const invalidContext = { params: Promise.resolve({ siteId, assetId: "not-a-uuid" }) };
+    const assetResponse = await mediaAssetGET(request("/api/sites/" + siteId + "/assets/not-a-uuid"), invalidContext);
+    const imageResponse = await privateImageGET(request("/api/sites/" + siteId + "/assets/not-a-uuid/image"), invalidContext);
+    expect(assetResponse.status).toBe(400);
+    expect(imageResponse.status).toBe(400);
+    expect(getAssetUrlMock).not.toHaveBeenCalled();
+    expect(ownsSiteMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed identifiers before attempting media deletion", async () => {
+    const invalidContext = { params: Promise.resolve({ siteId, assetId: "not-a-uuid" }) };
+    const response = await mediaDelete(request("/api/sites/" + siteId + "/assets/not-a-uuid", "DELETE"), invalidContext);
+    expect(response.status).toBe(400);
+    expect(deleteAssetMock).not.toHaveBeenCalled();
+  });
+
   it("scopes individual asset URL lookup to the authenticated owner", async () => {
     getAssetUrlMock.mockResolvedValue({ id: assetId, signedUrl: "https://storage.test/private" });
     const response = await mediaAssetGET(request("/api/sites/" + siteId + "/assets/" + assetId), context);
