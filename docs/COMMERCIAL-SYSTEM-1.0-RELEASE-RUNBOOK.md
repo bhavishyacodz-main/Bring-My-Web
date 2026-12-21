@@ -1,0 +1,75 @@
+# BringMyWeb Version 1.0 — Commercial release runbook
+
+This runbook separates repository implementation from external acceptance. Completing code changes does not authorize production payment activation, deployment, or changes to a hosted database.
+
+## Repository-side release preparation
+
+- [ ] Confirm the release branch and review its complete diff.
+- [ ] Confirm the migration directory contains the full ordered migration sequence and that the target database has the expected preceding schema.
+- [ ] Apply the complete migration set to a disposable PostgreSQL/PGlite environment and run all commercial and template database assertions.
+- [ ] Run `npm run check:all` once after implementation is frozen.
+- [ ] Review the resulting test, typecheck, lint, PostgreSQL and production-build output. Record failures without weakening tests or suppressing errors.
+- [ ] Confirm the customer catalogue shows BioStudio, My SkillBridge and RentAnything.
+- [ ] Confirm the owner console is inaccessible to non-owner accounts.
+- [ ] Confirm no secret, service-role key, Razorpay secret or customer data is present in the repository diff.
+
+## Approved Supabase environment
+
+Before applying migrations to any hosted project, the owner must identify and approve the exact project reference and confirm it is the intended Version 1.0 database. Do not infer approval from an existing connection or a historical project reference.
+
+Apply migrations in timestamp order. Verify the resulting migration history and inspect:
+- Published template registry entries and exact schema versions.
+- RLS and grants for billing, offer, refund, entitlement and owner audit tables.
+- Service-role-only payment fulfilment and owner administrative RPCs.
+- Active publishing entitlement checks for public snapshots, assets and enquiries.
+- RentAnything operational expiry synchronization after entitlement insert, expiry update and deletion.
+- Customer data and rental operational tables remain isolated by site and owner.
+
+No production data migration or destructive reset is part of this release runbook.
+
+## Razorpay Test Mode acceptance
+
+Use only a dedicated Razorpay Test Mode account and a non-production deployment. Configure server-only environment variables from `.env.example`; never commit actual values. Set the webhook URL to `/api/billing/razorpay/webhook` and configure the `payment.captured` event with the matching webhook secret.
+
+Complete these journeys with synthetic test customers and websites:
+1. Start checkout for each of the three templates and verify the provider order amount equals the server-calculated INR price.
+2. Verify the first qualifying 30-day offer is issued/reserved once per customer account and cannot be redeemed twice.
+3. Complete a successful Test Mode payment and verify publishing is activated only after the signed webhook.
+4. Replay the same webhook and verify there is no duplicate entitlement or offer redemption.
+5. Submit an invalid signature and mismatched amount/order and verify no entitlement is granted.
+6. Verify customer A cannot view customer B's payment or refund history.
+7. Submit a refund request, review it as owner, process it manually in the Test Mode provider dashboard, then record the actual provider refund reference.
+8. Verify completed refund state ends or shortens publishing access and synchronizes RentAnything's operational access expiry.
+
+Do not use live keys. Do not activate production payments as part of Test Mode acceptance.
+
+## Template and customer journey acceptance
+
+For each template, verify:
+- Sign-in and site creation from the published catalogue.
+- Template-specific Guided Studio onboarding and initial content.
+- Draft save, reload/recovery and private preview.
+- Desktop and mobile editor layout and published rendering.
+- Site-owner isolation for drafts, media, publications and enquiries.
+- Publishing is blocked without an active entitlement and resumes after a valid renewal.
+- Expiry suspends public content without deleting the saved draft or publication history.
+
+For RentAnything, additionally verify owner fleet setup, public availability search, request creation, private trip capability and owner operations remain unavailable to anonymous users except the intended public storefront/request surface. Confirm owner-controlled accepting state remains respected.
+
+## Hosting and launch configuration
+
+The hosting owner must verify:
+- The production domain and canonical `APP_URL`.
+- Supabase URL and publishable key point to the approved production project.
+- Service-role key is configured only as a server secret.
+- Owner user UUID allowlist is explicit and limited to authorized owners.
+- Razorpay production credentials are not configured or enabled until separate commercial approval.
+- The RentAnything catalogue flag is not unintentionally set to `false`.
+- Authentication redirect URLs, email templates, cookie/security settings and storage CORS/origin policy match the production domain.
+- Logs and monitoring do not expose secrets, payment credentials, customer content or private booking capabilities.
+
+## Sign-off
+
+Record the branch commit SHA, migration versions, test output, sandbox payment evidence, template journey evidence, owner approval and hosting configuration review. Any unresolved security, tenant-isolation, payment or data-integrity failure blocks launch.
+
+**Current boundary:** this runbook is documentation only. It does not apply migrations, contact Razorpay, alter hosting, deploy the application or authorize live payments.
