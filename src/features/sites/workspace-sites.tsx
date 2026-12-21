@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import type { SiteSummary } from "@/features/sites/site-types";
 import { SiteDeletionRecovery } from "./site-deletion-recovery";
@@ -24,6 +25,7 @@ const dateLabel = (value: string) => {
 };
 
 export function WorkspaceSites({ sites, ownerId, ownerEmail }: { sites: SiteSummary[]; ownerId: string; ownerEmail: string }) {
+  const router = useRouter();
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<Sort>("updated");
@@ -60,7 +62,10 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail }: { sites: SiteSumm
             <div><p className="sites-eyebrow">YOUR WORKSPACE</p><h1>My Sites</h1>
               <p className="sites-subtitle"><strong>{sites.length} {sites.length === 1 ? "website" : "websites"}</strong><span aria-hidden="true">•</span> Manage your website projects</p>
             </div>
-            <Link className="sites-primary-button" href="/templates"><span aria-hidden="true">＋</span> Create website</Link>
+            <div className="sites-heading-actions">
+              <button className="sites-secondary-button" type="button" onClick={() => router.refresh()}>Refresh</button>
+              <Link className="sites-primary-button" href="/templates"><span aria-hidden="true">＋</span> Create website</Link>
+            </div>
           </div>
 
           <div className="sites-toolbar">
@@ -74,10 +79,10 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail }: { sites: SiteSumm
             </div>
           </div>
 
-          <div className="sites-filter-row" role="tablist" aria-label="Filter websites">
-            <button type="button" role="tab" aria-selected={filter === "all"} className={filter === "all" ? "active" : ""} onClick={() => setFilter("all")}>All <span>{sites.length}</span></button>
-            <button type="button" role="tab" aria-selected={filter === "published"} className={filter === "published" ? "active" : ""} onClick={() => setFilter("published")}>Published <span>{publishedCount}</span></button>
-            <button type="button" role="tab" aria-selected={filter === "unconfirmed"} className={filter === "unconfirmed" ? "active" : ""} onClick={() => setFilter("unconfirmed")}>Not confirmed live <span>{unconfirmedCount}</span></button>
+          <div className="sites-filter-row" role="group" aria-label="Filter websites">
+            <button type="button" aria-pressed={filter === "all"} className={filter === "all" ? "active" : ""} onClick={() => setFilter("all")}>All <span>{sites.length}</span></button>
+            <button type="button" aria-pressed={filter === "published"} className={filter === "published" ? "active" : ""} onClick={() => setFilter("published")}>Published <span>{publishedCount}</span></button>
+            <button type="button" aria-pressed={filter === "unconfirmed"} className={filter === "unconfirmed" ? "active" : ""} onClick={() => setFilter("unconfirmed")}>Not confirmed live <span>{unconfirmedCount}</span></button>
           </div>
 
           {visibleSites.length ? <ul className={`workspace-site-cards workspace-site-cards--${view}`}>
@@ -89,7 +94,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail }: { sites: SiteSumm
                   <div className="workspace-site-title-row"><h2>{site.name}</h2><span className={`workspace-site-status workspace-site-status--${site.deletion ? "pending" : published ? "published" : site.status === "payment_pending" ? "pending" : site.status === "expired" ? "expired" : "draft"}`}>{site.deletion ? "Deletion pending" : statusLabel(site.status)}</span></div>
                   <p className="workspace-site-slug">/{site.slug}</p>
                   <p className="workspace-site-updated">Updated {dateLabel(site.updatedAt)}</p>
-                  {site.deletion ? <SiteDeletionRecovery compact siteId={site.id} ownerId={ownerId} ownerEmail={ownerEmail} requestedAt={site.deletion.requestedAt} graceUntil={site.deletion.graceUntil} /> : <div className="workspace-site-actions"><Link className="sites-primary-button sites-primary-button--small" href={`/dashboard/sites/${site.id}/edit`}>Edit website <span aria-hidden="true">→</span></Link><Link className="sites-secondary-button" href={`/dashboard/sites/${site.id}/${site.templateId === "tpl_rentanything_auto_v1" ? "fleet" : "edit"}`}>{site.templateId === "tpl_rentanything_auto_v1" ? "Fleet Studio" : "Open editor"}</Link></div>}
+                  {site.deletion ? <SiteDeletionRecovery compact siteId={site.id} ownerId={ownerId} ownerEmail={ownerEmail} requestedAt={site.deletion.requestedAt} graceUntil={site.deletion.graceUntil} /> : <div className="workspace-site-actions"><Link className="sites-primary-button sites-primary-button--small" href={`/dashboard/sites/${site.id}/edit`}>Edit website <span aria-hidden="true">→</span></Link>{site.templateId === "tpl_rentanything_auto_v1" ? <Link className="sites-secondary-button" href={`/dashboard/sites/${site.id}/fleet`}>Fleet Studio</Link> : null}</div>}
                 </div>
               </li>;
             })}
