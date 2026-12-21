@@ -62,7 +62,7 @@ export default function PublicationControls({
   const [rollbackTarget, setRollbackTarget] = useState<number | null>(null);
   const refreshSequence = useRef(0);
 
-  const refresh = useCallback(async (signal?: AbortSignal) => {
+  const refresh = useCallback(async (signal?: AbortSignal): Promise<boolean> => {
     const sequence = ++refreshSequence.current;
     const isCurrent = () => !signal?.aborted && sequence === refreshSequence.current;
     const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publication-readiness", {
@@ -70,13 +70,13 @@ export default function PublicationControls({
       signal,
     });
     const result = await response.json() as Readiness & { error?: string };
-    if (!isCurrent()) return;
+    if (!isCurrent()) return false;
     if (!response.ok) throw new Error(result.error ?? "Publication readiness could not be checked.");
     setReadiness(result);
     setCurrentVersion(result.currentPublicationVersion);
     if (!result.publicationEnabled) {
       setPublications([]);
-      return;
+      return true;
     }
     const historyResponse = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publications?limit=25", {
       cache: "no-store",
@@ -88,16 +88,18 @@ export default function PublicationControls({
       throw new Error(historyResult.error ?? "Publication history could not be loaded.");
     }
     setPublications(historyResult.publications);
+    return true;
   }, [siteId]);
 
   useEffect(() => {
     const controller = new AbortController();
     Promise.resolve().then(() => refresh(controller.signal))
+      .then((refreshed) => {
+        if (refreshed && !controller.signal.aborted) setLoading(false);
+      })
       .catch((cause: unknown) => {
         if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Publication status is unavailable.");
       })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
   }, [siteId, draftRevision, refresh]);
@@ -105,9 +107,13 @@ export default function PublicationControls({
   const refreshStatus = async () => {
     setLoading(true);
     setError("");
-    try { await refresh(); } catch (cause) {
+    try {
+      const refreshed = await refresh();
+      if (refreshed) setLoading(false);
+    } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Publication status could not be refreshed.");
-    } finally { setLoading(false); }
+      setLoading(false);
+    }
   };
 
   const publish = async () => {
