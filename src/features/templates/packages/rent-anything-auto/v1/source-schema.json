@@ -39,9 +39,7 @@
     }
   },
   "assetPurposes": [],
-  "registration": {
-    "maxFields": 0
-  },
+
   "registration": { "maxFields": 0 },
   "packageId": "tpl_rentanything_auto_v1",
   "packageVersion": "1.0.0",
