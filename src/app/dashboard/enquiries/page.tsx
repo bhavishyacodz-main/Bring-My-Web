@@ -49,7 +49,7 @@ export default async function EnquiriesPage() {
             <div>
               <p className="sites-eyebrow">CUSTOMER MESSAGES</p>
               <h1>Enquiries</h1>
-              <p className="sites-subtitle">Messages submitted through enquiry forms on your published websites.</p>
+              <p className="sites-subtitle">Admission enquiries submitted through your published SkillBridge website.</p>
             </div>
             <Link className="sites-secondary-button" href="/dashboard">Back to My Sites</Link>
           </div>
@@ -79,7 +79,7 @@ export default async function EnquiriesPage() {
           ) : (
             <section className="bmw-enquiries-empty">
               <h2>No enquiries yet</h2>
-              <p>When a visitor submits an enquiry form on a published website that supports inbox delivery, their message will appear here.</p>
+              <p>When someone submits an admission enquiry on your published SkillBridge website, their message will appear here.</p>
               <Link className="sites-primary-button" href="/templates">Explore templates</Link>
             </section>
           )}
