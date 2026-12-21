@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
-import { createRazorpayOrder, isRazorpayTestKeyId } from "@/server/billing/razorpay";
+import { createRazorpayOrder, isRazorpayKeyId } from "@/server/billing/razorpay";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -62,10 +62,15 @@ export async function POST(request: Request) {
     }
     if(order.status!=="pending") return NextResponse.json({error:"This payment attempt has expired or is no longer payable. Start a new checkout."},{status:409});
 
+    const configuredMode=process.env.RAZORPAY_MODE??"test";
+    if(configuredMode!=="test"&&configuredMode!=="live"){
+      return NextResponse.json({error:"Razorpay payment mode is invalid."},{status:503});
+    }
+    const mode=configuredMode;
     const keyId=process.env.RAZORPAY_KEY_ID;
     const keySecret=process.env.RAZORPAY_KEY_SECRET;
-    if(!isRazorpayTestKeyId(keyId)||!keySecret){
-      return NextResponse.json({error:"Razorpay Test Mode is not configured yet."},{status:503});
+    if(!isRazorpayKeyId(keyId,mode)||!keySecret){
+      return NextResponse.json({error:`Razorpay ${mode==="live"?"Live":"Test"} Mode credentials are not configured correctly.`},{status:503});
     }
 
     let razorpayOrderId=typeof order.razorpay_order_id==="string"?order.razorpay_order_id:null;
@@ -77,7 +82,7 @@ export async function POST(request: Request) {
       }
       try{
         const providerOrder=await createRazorpayOrder({
-          credentials:{keyId,keySecret},
+          credentials:{keyId,keySecret,mode},
           amountInr:order.amount_due_inr,
           receipt:order.order_id,
           billingOrderId:order.order_id,
