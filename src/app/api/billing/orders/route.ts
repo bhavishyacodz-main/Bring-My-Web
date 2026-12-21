@@ -60,7 +60,8 @@ export async function POST(request: Request) {
     if(!order||typeof order.order_id!=="string"||typeof order.amount_due_inr!=="number") {
       return NextResponse.json({error:"The billing order could not be confirmed."},{status:503});
     }
-    if(order.status!=="pending") return NextResponse.json({error:"This payment attempt has expired or is no longer payable. Start a new checkout."},{status:409});
+    const attachedProviderOrder=typeof order.razorpay_order_id==="string";
+    if(order.status!=="pending"&&!attachedProviderOrder) return NextResponse.json({error:"This payment attempt has expired or is no longer payable. Start a new checkout."},{status:409});
 
     const configuredMode=process.env.RAZORPAY_MODE??"test";
     if(configuredMode!=="test"&&configuredMode!=="live"){
@@ -74,7 +75,7 @@ export async function POST(request: Request) {
     }
 
     let razorpayOrderId=typeof order.razorpay_order_id==="string"?order.razorpay_order_id:null;
-    if(razorpayOrderId && typeof order.expires_at==="string" && Number.isFinite(Date.parse(order.expires_at)) && Date.parse(order.expires_at)<=Date.now()){
+    if(razorpayOrderId && (order.status!=="pending" || (typeof order.expires_at==="string" && Number.isFinite(Date.parse(order.expires_at)) && Date.parse(order.expires_at)<=Date.now())){
       const service=createServiceClient();
       const providerOrder=await fetchRazorpayOrder({credentials:{keyId,keySecret,mode},orderId:razorpayOrderId});
       const payments=await fetchRazorpayOrderPayments({credentials:{keyId,keySecret,mode},orderId:razorpayOrderId});
