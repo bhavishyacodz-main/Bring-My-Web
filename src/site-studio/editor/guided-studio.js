@@ -48,3 +48,7 @@ export function applyGuidedPalette(packageId,doc,id){
  if(!guidedPalettes(packageId).some(p=>p.id===id)||doc?.metadata?.theme?.preset===id)return doc;
  return packageId===BIO?applyBioDesign(doc,{palette:id}):applySkillPalette(doc,id);
 }
+
+export function canReopenGuidedStudio({flowEnabled,bioCustomizing,flowPreview,introOpen,tourStep,flowConflict}){
+ return Boolean(flowEnabled&&!bioCustomizing&&!flowPreview&&!introOpen&&!tourStep&&!flowConflict);
+}
