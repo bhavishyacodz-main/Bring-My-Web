@@ -83,12 +83,27 @@ export async function GET(_request: Request, context: { params: Promise<{ siteId
       return NextResponse.json({ error: "The media library page is invalid." }, { status: 400 });
     }
     const page = await listSiteAssets(supabase, siteId, offset, SITE_MEDIA_PAGE_SIZE);
+    const { data: usageRows, error: usageError } = await supabase.rpc("get_site_storage_usage", {
+      p_site_id: siteId,
+    });
+    const usage = Array.isArray(usageRows) ? usageRows[0] : null;
+    if (usageError || !usage || typeof usage.used_bytes !== "number" ||
+        typeof usage.limit_bytes !== "number" || (usage.scope !== "account" && usage.scope !== "website")) {
+      throw new Error("Storage usage could not be loaded.");
+    }
+    const storageUsage = {
+      scope: usage.scope,
+      usedBytes: usage.used_bytes,
+      limitBytes: usage.limit_bytes,
+      planTemplateId: typeof usage.plan_template_id === "string" ? usage.plan_template_id : null,
+      planDurationDays: typeof usage.plan_duration_days === "number" ? usage.plan_duration_days : null,
+    };
     const assets = page.assets.map(({ object_path: _objectPath, ...asset }) => ({
       ...asset,
       // A same-origin route refreshes the private Storage URL on demand.
       signedUrl: "/api/sites/" + encodeURIComponent(siteId) + "/assets/" + encodeURIComponent(asset.id) + "/image",
     }));
-    return NextResponse.json({ assets, nextOffset: page.nextOffset, cleanupPending }, { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({ assets, nextOffset: page.nextOffset, cleanupPending, storageUsage }, { headers: { "Cache-Control": "private, no-store" } });
   } catch { return NextResponse.json({ error: "The media library could not be loaded." }, { status: 500 }); }
 }
 

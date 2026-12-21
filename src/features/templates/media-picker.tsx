@@ -9,6 +9,20 @@ type MediaAsset = {
   created_at: string; signedUrl: string | null;
 };
 
+type AssetListResponse = {
+  assets?: MediaAsset[];
+  nextOffset?: number | null;
+  cleanupPending?: number;
+  storageUsage?: {
+    scope: "account" | "website";
+    usedBytes: number;
+    limitBytes: number;
+    planTemplateId: string | null;
+    planDurationDays: number | null;
+  };
+  error?: string;
+};
+
 type Props = {
   siteId?: string;
   label: string;
@@ -22,6 +36,7 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
   const [open, setOpen] = useState(false);
   const [assets, setAssets] = useState<MediaAsset[]>([]);
   const [nextOffset, setNextOffset] = useState<number | null>(null);
+  const [storageUsage, setStorageUsage] = useState<AssetListResponse["storageUsage"]>();
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
@@ -91,6 +106,7 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
       if (!response.ok || !Array.isArray(result.assets)) throw new Error(result.error ?? "The media library could not be loaded.");
       setAssets((current) => reset ? result.assets! : [...current, ...result.assets!]);
       setNextOffset(typeof result.nextOffset === "number" ? result.nextOffset : null);
+      if (result.storageUsage) setStorageUsage(result.storageUsage);
       if (typeof result.cleanupPending === "number" && result.cleanupPending > 0) {
         setNotice((current) => [current, result.cleanupPending + " earlier image cleanup task(s) still need attention. The library will retry next time."].filter(Boolean).join(" "));
       }
@@ -155,8 +171,12 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
         {siteId ? <>
           <div className="bmw-media-upload-row">
             <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label="Upload an image" disabled={uploading} onChange={(event) => void upload(event.target.files?.[0])} />
-            <span>JPEG, PNG, WebP or AVIF · up to 3 MiB</span>
+            <span>JPEG, PNG, WebP or AVIF · up to 3 MiB per image</span>
           </div>
+          {storageUsage ? <p className="bmw-media-storage-usage" role="status">
+            {storageUsage.scope === "account" ? "Free account draft storage" : "Website storage"}:{" "}
+            {(storageUsage.usedBytes / (1024 * 1024)).toFixed(1)} MB of {(storageUsage.limitBytes / (1024 * 1024)).toFixed(0)} MB used.
+          </p> : null}
           {loading ? <p className="bmw-media-state" role="status">Loading your site&apos;s images…</p> : null}
           {error ? <p className="bmw-media-error" role="alert">{error}</p> : null}
           {notice ? <p className="bmw-media-state" role="status">{notice}</p> : null}
