@@ -91,8 +91,8 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
     });
     return () => { active = false; };
   }, [manifest, template, recoveryScope, initialRevision, editorInitialDocument]);
-  const Renderer = useMemo(() => template ? function OriginalTemplateRenderer({ document, assetUrls: rendererAssetUrls }: { document: SiteDocument; assetUrls?: Record<string, string> }) {
-    return <TemplatePreviewRenderer templateId={template.manifest.id} document={document} assetUrls={rendererAssetUrls} />;
+  const Renderer = useMemo(() => template ? function OriginalTemplateRenderer({ document, assetUrls: rendererAssetUrls, customerTest, onCustomerTest }: { document: SiteDocument; assetUrls?: Record<string, string>; customerTest?: boolean; onCustomerTest?: () => void }) {
+    return <TemplatePreviewRenderer templateId={template.manifest.id} document={document} assetUrls={rendererAssetUrls} includeSampleContent={false} customerTest={customerTest} onCustomerTest={onCustomerTest} />;
   } : null, [template]);
   const onSave = useCallback(async (editorDocument: SiteDocument) => {
     const serialized = JSON.stringify(editorDocument);

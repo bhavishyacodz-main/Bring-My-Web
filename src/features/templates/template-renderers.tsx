@@ -11,6 +11,9 @@ export interface TemplatePreviewRendererProps {
   document: SiteDocument;
   assetUrls?: Record<string, string>;
   cataloguePreview?: boolean;
+  includeSampleContent?: boolean;
+  customerTest?: boolean;
+  onCustomerTest?: () => void;
 }
 
 type JsonRecord = Record<string, JsonValue>;
@@ -89,7 +92,7 @@ function legacyEditorLayoutCss(document: SiteDocument): string {
   return rules.join(" ");
 }
 
-export default function TemplatePreviewRenderer({ templateId, document, assetUrls = {}, cataloguePreview = false }: TemplatePreviewRendererProps) {
+export default function TemplatePreviewRenderer({ templateId, document, assetUrls = {}, cataloguePreview = false, includeSampleContent = true, customerTest = false, onCustomerTest }: TemplatePreviewRendererProps) {
   if (templateId === "tpl_rentanything_auto_v1" || templateId === "rent-anything-auto") {
     return <RentalPreview document={document} />;
   }
@@ -97,7 +100,7 @@ export default function TemplatePreviewRenderer({ templateId, document, assetUrl
   const effectiveDocument = applyLegacyEditorVisibility(document);
   const sample = cataloguePreview
     ? buildCatalogueSamplePreview(packageId, effectiveDocument, assetUrls, true)
-    : buildSamplePreview(packageId, effectiveDocument, assetUrls, true);
+    : buildSamplePreview(packageId, effectiveDocument, assetUrls, includeSampleContent);
   const legacyLayoutCss = legacyEditorLayoutCss(document);
   const styles = legacyLayoutCss ? <style>{legacyLayoutCss}</style> : null;
   switch (templateId) {
@@ -106,7 +109,7 @@ export default function TemplatePreviewRenderer({ templateId, document, assetUrl
       return <>{styles}<BioStudioTemplate document={sample.document} assetUrls={sample.assetUrls} preview previewContextDocument={undefined} /></>;
     case "tpl_skillbridge_education_v1":
     case "skillbridge-education":
-      return <>{styles}<SkillBridgeEducationTemplate document={sample.document} assetUrls={sample.assetUrls} preview onSubmitEnquiry={undefined} onSubmitUnifiedForm={undefined} onCustomerTest={undefined} /></>;
+      return <>{styles}<SkillBridgeEducationTemplate document={sample.document} assetUrls={sample.assetUrls} preview onSubmitEnquiry={undefined} onSubmitUnifiedForm={undefined} customerTest={customerTest} onCustomerTest={onCustomerTest} /></>;
     default:
       return null;
   }
