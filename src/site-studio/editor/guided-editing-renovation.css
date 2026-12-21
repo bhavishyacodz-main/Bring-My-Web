@@ -155,3 +155,96 @@
 :root[data-theme="dark"] .guided-studio :is(button,input,textarea):focus-visible {
   outline-color: #a5b4fc;
 }
+
+
+/* High-specificity dark variants override the light renovation layer above. */
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__bar {
+  border-color: #344054;
+  background: #182230;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__bar .easy-editing__identity strong,
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__bar .easy-editing__identity small {
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__bar .easy-editing__identity span { color: #b9c8ff; }
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__bar .easy-editing__status {
+  border-color: #344054;
+  background: #26364d;
+  color: #dbeafe;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__bar button {
+  border-color: #536176;
+  background: #182230;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__bar button:hover:not(:disabled) {
+  border-color: #8ea7e8;
+  background: #26364d;
+  color: #dbeafe;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__bar .easy-editing__actions > .easy-editing__save {
+  border-color: #536176;
+  background: #26364d;
+  color: #dbeafe;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__bar button.is-primary,
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__panel .easy-editing__panel-footer > button {
+  border-color: #536fc0;
+  background: #536fc0;
+  color: #fff;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__canvas {
+  background: #182230;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__canvas > .easy-editing__canvas-hint {
+  border-color: #344054;
+  background: #182230;
+  color: #b5c0d0;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__panel {
+  border-color: #344054;
+  background: #182230;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__panel .easy-editing__panel-title h2,
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__panel .easy-editing__field {
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__panel :is(.easy-editing__panel-title p,.easy-editing__note,.easy-editing__panel-footer > span) {
+  color: #b5c0d0;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__panel .easy-editing__field :is(input:not([type=checkbox]):not([type=file]),textarea,select) {
+  border-color: #536176;
+  background: #101828;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__panel :is(.easy-editing__secondary,.easy-editing__panel-head > button,.flow-section-filter button) {
+  border-color: #536176;
+  background: #182230;
+  color: #dbeafe;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .easy-editing__panel :is(.easy-editing__mode-switch,.easy-editing__section-tabs button.is-active,.flow-section-filter button[aria-pressed="true"]) {
+  border-color: #536fc0;
+  background: #26364d;
+  color: #dbeafe;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .flow-studio-dock {
+  border-color: #344054;
+  background: #182230;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > .flow-studio-dock > button {
+  border-color: #536176;
+  background: #101828;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] > :is(.creative-intro,.creative-tour,.flow-resume-panel) {
+  border-color: #344054;
+  background: #182230;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] > .flow-conflict-panel {
+  border-color: #a16207;
+  background: #332713;
+  color: #fde68a;
+}
