@@ -43,3 +43,27 @@ describe("exact launch-price offer contracts", () => {
     expect(launchOffers).toContain("grant_customer_fixed_price_offer");
   });
 });
+
+const rental = readFileSync(resolve(process.cwd(), "supabase/migrations/20261221230000_rental_operations.sql"), "utf8");
+const trial = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222004000_account_trial_and_commercial_policy.sql"), "utf8");
+
+describe("first-launch rental expiry and complimentary access contracts", () => {
+  it("blocks new public rental requests when publishing entitlement or acceptance is inactive", () => {
+    expect(rental).toContain("ready:=live and a.accepting");
+    expect(rental).toContain("if not ready or not (case when self then a.self_drive else a.chauffeur end) then raise exception 'This service is currently paused.'");
+  });
+
+  it("keeps owner desk visibility and confirmed-trip return actions independent of public intake", () => {
+    expect(rental).toContain("if op='desk' and staff then");
+    expect(rental).toContain("elsif op='pickup' and staff and b.stage='Confirmed'");
+    expect(rental).toContain("elsif op='return' and staff and b.stage='Driving'");
+    expect(rental).not.toContain("elsif op='return' and staff and ready");
+  });
+
+  it("allows only one owner-approved 24-hour complimentary trial per account", () => {
+    expect(trial).toContain("grant_customer_complimentary_trial");
+    expect(trial).toContain("pg_catalog.now() + interval '24 hours'");
+    expect(trial).toContain("site_publish_entitlements_one_complimentary_per_account");
+    expect(trial).toContain("TO service_role");
+  });
+});
