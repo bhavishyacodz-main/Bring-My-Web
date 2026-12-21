@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import type { ReactNode } from "react";
 import { ThemeInitializer } from "@/features/theme/theme-initializer";
 import { ThemeControl } from "@/features/theme/theme-control";
@@ -20,8 +21,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en">
-      <body><ThemeInitializer />{children}<ThemeControl /></body>
+    <html lang="en" suppressHydrationWarning>
+      <body>
+        <Script id="bmw-theme-bootstrap" strategy="beforeInteractive">{`(() => { try { const saved = window.localStorage.getItem("bmw-theme"); const system = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; document.documentElement.dataset.theme = saved === "dark" || saved === "light" ? saved : system; } catch { document.documentElement.dataset.theme = "dark"; } })();`}</Script>
+        <ThemeInitializer />{children}<ThemeControl />
+      </body>
     </html>
   );
 }
