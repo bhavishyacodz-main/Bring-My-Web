@@ -37,9 +37,10 @@ function includedFeatures(templateId: string, plan: PublicCommercialPlan): strin
   return features;
 }
 
-export default async function PricingPage({ searchParams }: { searchParams: Promise<{ site?: string; template?: string; duration?: string }> }) {
+export default async function PricingPage({ searchParams }: { searchParams: Promise<{ site?: string | string[]; template?: string | string[]; duration?: string | string[] }> }) {
   const params = await searchParams;
-  const siteId = typeof params.site === "string" && /^[0-9a-f-]{36}$/i.test(params.site) ? params.site : "";
+  const siteParam = typeof params.site === "string" ? params.site : "";
+  const siteId = /^[0-9a-f-]{36}$/i.test(siteParam) ? siteParam : "";
   const selectedTemplate = typeof params.template === "string" ? params.template : "";
   const requestedDuration = typeof params.duration === "string" ? Number(params.duration) : 30;
   const durationDays = [7, 30, 90, 180, 365].includes(requestedDuration) ? requestedDuration : 30;
