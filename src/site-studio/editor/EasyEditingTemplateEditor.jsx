@@ -351,7 +351,7 @@ export default function EasyEditingTemplateEditor({
     if (issues.length) { setError("Review the invalid fields before saving your changes."); return false; }
     operationRef.current = true;
     setSaving(true); setError(""); setNotice("");
-    try { const receipt=await onSave(document); if(flowEnabled&&Number.isSafeInteger(receipt?.revision))revisionRef.current=receipt.revision; markSaved(document); setFlowSaveFailed(false); setNotice("Saved"); return true; }
+    try { const receipt=await onSave(document); if(flowEnabled&&Number.isSafeInteger(receipt?.revision))revisionRef.current=receipt.revision; markSaved(document); setFlowSaveFailed(false); setNotice("Draft saved just now"); return true; }
     catch (reason) { if(flowEnabled){setFlowSaveFailed(true);if(isDraftRevisionConflict(reason)){conflictRef.current="current";setFlowConflict("current");setError("A newer draft exists. Your edits have not been uploaded. Review or export your recovery copy before reopening.");return false;}} setError(isBio?(reason.message||"Could not save your changes.")+" Your edits are still in this editor. Try saving again.":reason.message||"Could not save your changes."); return false; }
     finally { operationRef.current = false; setSaving(false); }
   }, [saving, uploading, flowEnabled, flowOnline, issues.length, isBio, document, onSave, markSaved]);
@@ -359,7 +359,7 @@ export default function EasyEditingTemplateEditor({
     if (saving || uploading || issues.length || operationRef.current || (flowEnabled&&(!flowOnline||conflictRef.current))) return;
     operationRef.current = true;
     setSaving(true); setError(""); setNotice("");
-    try { const saved = await onSave(document); if(flowEnabled&&Number.isSafeInteger(saved?.revision))revisionRef.current=saved.revision; markSaved(document); setFlowSaveFailed(false); await onPublish(saved); }
+    try { const saved = await onSave(document); if(flowEnabled&&Number.isSafeInteger(saved?.revision))revisionRef.current=saved.revision; markSaved(document); setFlowSaveFailed(false); await onPublish(saved); setFlowPublishReview(false); setNotice("Website published successfully"); }
     catch (reason) { if(flowEnabled&&isDraftRevisionConflict(reason)){conflictRef.current="current";setFlowConflict("current");setFlowSaveFailed(true);} setError(reason.message || "Could not publish this website."); }
     finally { operationRef.current = false; setSaving(false); }
   };
@@ -480,7 +480,7 @@ export default function EasyEditingTemplateEditor({
     <header className="easy-editing__bar">
       <button type="button" className="easy-editing__back" onClick={exitEditor} disabled={saving || Boolean(uploading)}>← Exit editor</button>
       <div className="easy-editing__identity"><span>BRING MY WEB</span><strong>{flowEnabled ? "Studio." : "Easy Editing"}</strong><small>{templateName}</small></div>
-      <div className="easy-editing__status" data-state={editorStatusState({uploading,saving,conflict:flowEnabled&&flowConflict,error,offline:flowEnabled&&!flowOnline,dirty:isDirty})} role="status" aria-live="polite">{uploading ? "Uploading image…" : saving ? "Saving…" : error&&!isDirty&&!flowConflict ? "Review the editor message" : flowEnabled&&!flowOnline&&!isDirty&&!flowConflict ? "Offline · No unsaved changes" : flowEnabled?flowSaveStatus({online:flowOnline,dirty:isDirty,protectedDraft:Boolean(recoveryScope)&&!recoveryWarning,busy:saving,conflict:flowConflict,failed:flowSaveFailed}):isDirty ? (isBio&&recoveryScope&&!recoveryWarning?"Draft protected on this tab · Save to account":"Unsaved changes") : notice || "All changes saved"}</div>
+      <div className="easy-editing__status" data-state={editorStatusState({uploading,saving,conflict:flowEnabled&&flowConflict,error,offline:flowEnabled&&!flowOnline,dirty:isDirty})} role="status" aria-live="polite">{uploading ? "Uploading image…" : saving ? "Saving…" : error&&!isDirty&&!flowConflict ? "Review the editor message" : flowEnabled&&!flowOnline&&!isDirty&&!flowConflict ? "Offline · No unsaved changes" : flowEnabled?(!isDirty&&notice?notice:flowSaveStatus({online:flowOnline,dirty:isDirty,protectedDraft:Boolean(recoveryScope)&&!recoveryWarning,busy:saving,conflict:flowConflict,failed:flowSaveFailed})):isDirty ? (isBio&&recoveryScope&&!recoveryWarning?"Draft protected on this tab · Save to account":"Unsaved changes") : notice || "All changes saved"}</div>
       <div className="easy-editing__actions">
         <button type="button" data-editor-action="history" aria-label="Undo last change" onClick={undo} disabled={!canUndo || saving || Boolean(uploading)}>Undo</button>
         <button type="button" data-editor-action="history" aria-label="Redo last change" onClick={redo} disabled={!canRedo || saving || Boolean(uploading)}>Redo</button>
