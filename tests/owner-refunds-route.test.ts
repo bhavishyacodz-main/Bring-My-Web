@@ -1,16 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { createClientMock, createServiceClientMock, sameOriginMock, ownerMock } = vi.hoisted(() => ({
+const { createClientMock, createServiceClientMock, sameOriginMock, ownerMock, fetchRefundMock } = vi.hoisted(() => ({
   createClientMock: vi.fn(),
   createServiceClientMock: vi.fn(),
   sameOriginMock: vi.fn(),
   ownerMock: vi.fn(),
+  fetchRefundMock: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
 vi.mock("@/lib/supabase/service", () => ({ createServiceClient: createServiceClientMock }));
 vi.mock("@/lib/security/request-origin", () => ({ isSameOriginRequest: sameOriginMock }));
 vi.mock("@/server/auth/require-owner", () => ({ isOwnerUserId: ownerMock }));
+vi.mock("@/server/billing/razorpay", () => ({ fetchRazorpayRefund: fetchRefundMock, isRazorpayKeyId: (key: string | undefined, mode: string) => key === `rzp_${mode}_example123` }));
 
 import { POST as reviewPOST } from "@/app/api/owner/refunds/[refundId]/review/route";
 import { POST as completePOST } from "@/app/api/owner/refunds/[refundId]/complete/route";
@@ -31,16 +33,23 @@ beforeEach(() => {
   vi.clearAllMocks();
   sameOriginMock.mockReturnValue(true);
   ownerMock.mockReturnValue(true);
+  vi.stubEnv("RAZORPAY_MODE", "test");
+  vi.stubEnv("RAZORPAY_KEY_ID", "rzp_test_example123");
+  vi.stubEnv("RAZORPAY_KEY_SECRET", "test-secret");
+  fetchRefundMock.mockResolvedValue({ id: "rfnd_123456789", payment_id: "pay_123456789", amount: 19900, status: "processed" });
   createClientMock.mockResolvedValue({
     auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: ownerId } }, error: null }) },
   });
+  const query = {
+    select: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+    maybeSingle: vi.fn()
+      .mockResolvedValueOnce({ data: { amount_inr: 199, status: "approved", billing_order_id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" }, error: null })
+      .mockResolvedValueOnce({ data: { razorpay_payment_id: "pay_123456789" }, error: null }),
+  };
   createServiceClientMock.mockReturnValue({
     rpc: vi.fn().mockResolvedValue({ data: true, error: null }),
-    from: vi.fn().mockReturnValue({
-      select: vi.fn().mockReturnThis(),
-      eq: vi.fn().mockReturnThis(),
-      maybeSingle: vi.fn().mockResolvedValue({ data: { amount_inr: 199, status: "approved" }, error: null }),
-    }),
+    from: vi.fn().mockReturnValue(query),
   });
 });
 
@@ -78,6 +87,7 @@ describe("owner refund review and completion routes", () => {
       refundReference: "rfnd_123456789",
     }), context);
     expect(response.status).toBe(200);
+    expect(fetchRefundMock).toHaveBeenCalledWith({ credentials: { keyId: "rzp_test_example123", keySecret: "test-secret", mode: "test" }, paymentId: "pay_123456789", refundId: "rfnd_123456789" });
     expect(createServiceClientMock().rpc).toHaveBeenCalledWith("complete_billing_refund", {
       p_refund_request_id: refundId,
       p_refund_reference: "rfnd_123456789",
