@@ -172,7 +172,7 @@ try {
   const complimentary = await db.query(
     "SELECT source, starts_at, expires_at FROM public.site_publish_entitlements WHERE site_id=$1::uuid",[siteA]);
   assert(complimentary.rows.length === 1 && complimentary.rows[0].source === "complimentary",
-    "first publication should grant exactly one complimentary entitlement");
+    "owner-approved trial should create exactly one complimentary entitlement");
   const firstExpiry = new Date(complimentary.rows[0].expires_at).getTime();
   const firstStart = new Date(complimentary.rows[0].starts_at).getTime();
   assert(firstExpiry - firstStart === 24 * 60 * 60 * 1000,
