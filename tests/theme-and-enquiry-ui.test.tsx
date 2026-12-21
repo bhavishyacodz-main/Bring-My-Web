@@ -46,6 +46,9 @@ describe("platform theme coverage", () => {
     expect(css).toContain("--background: var(--ui-background)");
     expect(css).toContain("--success: var(--ui-success)");
     expect(css).toContain("--error: var(--ui-danger)");
+    expect(css).toContain(".auth-panel .auth-form :is(input,textarea,select):disabled");
+    expect(css).toContain(".auth-panel .auth-form :is(input,textarea,select):focus-visible");
+    expect(css).toContain(".auth-panel .auth-switch a");
   });
 
   it("keeps primary and secondary text tokens above WCAG AA contrast on both surfaces", () => {
