@@ -83,7 +83,7 @@ export default function PublicationControls({
       signal,
     });
     const historyResult = await historyResponse.json() as { publications?: Publication[]; error?: string };
-    if (!isCurrent()) return;
+    if (!isCurrent()) return false;
     if (!historyResponse.ok || !Array.isArray(historyResult.publications)) {
       throw new Error(historyResult.error ?? "Publication history could not be loaded.");
     }
