@@ -1919,7 +1919,7 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
   font-size: 13px;
   font-weight: 650;
 }
-.bmw-enquiries-toolbar input,
+ .bmw-enquiries-toolbar input,
 .bmw-enquiries-toolbar select {
   width: 100%;
   min-height: 44px;
