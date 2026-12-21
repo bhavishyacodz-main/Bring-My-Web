@@ -386,9 +386,19 @@ export default function EasyEditingTemplateEditor({
 
   const latestSave=useRef(save);
   useEffect(()=>{latestSave.current=save;},[save]);
+  const pendingAutoSaveRef=useRef(false);
   useEffect(()=>{
     if(!canAutoSave({enabled:flowEnabled,scope:Number.isSafeInteger(recoveryRevision)&&recoveryRevision>=1?recoveryScope:"",dirty:isDirty,online:flowOnline,busy:saving||Boolean(uploading),invalid:issues.length>0,blocked:Boolean(flowConflict)||flowSaveFailed,panelOpen,customizing:bioCustomizing,preview:flowPreview||flowPublishReview||guidedOpen}))return;
-    const timeout=window.setTimeout(()=>{if(!operationRef.current&&navigator.onLine!==false&&!conflictRef.current)void latestSave.current();},4000);
+    if(pendingAutoSaveRef.current&&!saving&&!uploading){
+      pendingAutoSaveRef.current=false;
+      void latestSave.current();
+      return;
+    }
+    const timeout=window.setTimeout(()=>{
+      if(navigator.onLine===false||conflictRef.current)return;
+      if(operationRef.current){pendingAutoSaveRef.current=true;return;}
+      void latestSave.current();
+    },4000);
     return()=>window.clearTimeout(timeout);
   },[flowEnabled,recoveryScope,recoveryRevision,document,isDirty,flowOnline,saving,uploading,issues.length,flowConflict,flowSaveFailed,panelOpen,bioCustomizing,flowPreview,flowPublishReview,guidedOpen]);
   useEffect(()=>{
