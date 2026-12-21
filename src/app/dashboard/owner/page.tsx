@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { requireOwnerUser } from "@/server/auth/require-owner";
 import { OwnerRefundConsole } from "@/features/billing/owner-refund-console";
 import { OwnerPricingConsole } from "@/features/billing/owner-pricing-console";
@@ -11,7 +12,7 @@ export default async function OwnerPage() {
   return <main className="owner-console">
     <header className="owner-console-header">
       <div><p className="sites-eyebrow">PRIVATE MANAGEMENT</p><h1>Owner Console</h1><p>Manage launch pricing and review customer refund requests.</p></div>
-      <a className="sites-secondary-button" href="/dashboard">Back to workspace</a>
+      <Link className="sites-secondary-button" href="/dashboard">Back to workspace</Link>
     </header>
     <OwnerPricingConsole />
     <OwnerRefundConsole />
