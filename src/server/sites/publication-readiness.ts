@@ -66,17 +66,16 @@ export async function getSitePublicationReadiness(
       .eq("site_id", siteId)
       .limit(1);
     const { error: snapshotRpcError } = await supabase.rpc("get_public_site_snapshot", { p_site_id: siteId });
-    const { data: entitlements, error: entitlementError } = await supabase
-      .from("site_publish_entitlements")
-      .select("starts_at, expires_at")
-      .eq("site_id", siteId)
-      .order("expires_at", { ascending: false });
+    const { data: entitlementRows, error: entitlementError } = await supabase.rpc(
+      "get_my_site_publication_entitlement",
+      { p_site_id: siteId },
+    );
     publicationSchemaAvailable = !publicationError && !snapshotRpcError && !entitlementError;
-    if (!entitlementError && Array.isArray(entitlements)) {
-      const now = Date.now();
-      const active = entitlements.find((item) => Date.parse(item.starts_at) <= now && Date.parse(item.expires_at) > now);
-      publishingEntitled = Boolean(active);
-      entitlementExpiresAt = active?.expires_at ?? null;
+    const entitlement = Array.isArray(entitlementRows) ? entitlementRows[0] : null;
+    if (!entitlementError && entitlement && typeof entitlement === "object") {
+      const value = entitlement as { entitled?: unknown; expires_at?: unknown };
+      publishingEntitled = value.entitled === true;
+      entitlementExpiresAt = typeof value.expires_at === "string" ? value.expires_at : null;
     }
   }
 
