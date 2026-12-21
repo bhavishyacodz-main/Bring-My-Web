@@ -42,6 +42,30 @@ try {
   await db.exec("set role authenticated");
   await assert.rejects(db.query("select * from rental.trips"), /permission denied/);
   await db.exec("reset role");
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [owner]);
+  await db.exec("set role authenticated");
+  const configured = await db.query(
+    "select * from public.rental_configure_access($1,true,false,$2)",
+    [id, "fleet@upi"],
+  );
+  assert.deepEqual(configured.rows[0], {
+    self_drive: true,
+    chauffeur: false,
+    payee: "fleet@upi",
+    accepting: true,
+  });
+  await assert.rejects(
+    db.query("select * from public.rental_configure_access($1,true,false,$2)", [id, "invalid-upi"]),
+    { code: "22023" },
+  );
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [other]);
+  await assert.rejects(
+    db.query("select * from public.rental_configure_access($1,true,false,$2)", [id, "fleet@upi"]),
+    { code: "P0002" },
+  );
+  await db.exec("reset role");
+  await db.query("update rental.access set self_drive=true,chauffeur=true,payee=null where site=$1", [id]);
+
   const car = {
     kind: "Car",
     label: "Creta",
