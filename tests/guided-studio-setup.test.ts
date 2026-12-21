@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import {
+  applyGuidedAnswer,
+  applyGuidedPalette,
+  guidedAnswerValid,
+  guidedPalettes,
+  guidedQuestions,
+} from "../src/site-studio/editor/guided-studio.js";
+import { getTemplatePackage } from "../src/features/templates/template-registry";
+
+const cases = [
+  { id: "bio-studio", packageId: "tpl_biostudio_v1", contact: "+919876543210", name: "North Star Studio" },
+  { id: "skillbridge-education", packageId: "tpl_skillbridge_education_v1", contact: "+919876543210", name: "North Star Academy" },
+] as const;
+
+describe("Guided Studio customer setup", () => {
+  it.each(cases)("provides the correct setup questions and palettes for $id", ({ id, packageId }) => {
+    const template = getTemplatePackage(id)!;
+    const manifest = { ...template.schema, packageId: template.manifest.id, name: template.manifest.name };
+    const questions = guidedQuestions(packageId, structuredClone(template.defaultDocument), manifest);
+
+    expect(questions.map((question) => question.id)).toEqual(["name", "story", "contact"]);
+    expect(questions[0].title).toContain(id === "bio-studio" ? "business" : "academy");
+    expect(questions[2].key).toBe(id === "bio-studio" ? "whatsapp" : "phone");
+    expect(guidedPalettes(packageId)).toHaveLength(3);
+  });
+
+  it.each(cases)("validates and applies customer answers for $id", ({ id, packageId, contact, name }) => {
+    const template = getTemplatePackage(id)!;
+    const manifest = { ...template.schema, packageId: template.manifest.id, name: template.manifest.name };
+    const document = structuredClone(template.defaultDocument);
+    const questions = guidedQuestions(packageId, document, manifest);
+    const contactQuestion = questions.find((question) => question.id === "contact")!;
+
+    expect(guidedAnswerValid(packageId, contactQuestion, "")).toBe(false);
+    expect(guidedAnswerValid(packageId, contactQuestion, contact)).toBe(true);
+
+    const updated = applyGuidedAnswer(packageId, document, manifest, "name", name);
+    expect(updated).not.toBe(document);
+    expect(guidedQuestions(packageId, updated, manifest)[0].value).toBe(name);
+  });
+
+  it.each(cases)("applies a supported visual palette for $id", ({ id, packageId }) => {
+    const template = getTemplatePackage(id)!;
+    const document = structuredClone(template.defaultDocument);
+    const palette = guidedPalettes(packageId)[0];
+
+    const updated = applyGuidedPalette(packageId, document, palette.id);
+
+    expect(updated).not.toBe(document);
+    expect(updated.metadata?.theme?.preset).toBe(palette.id);
+  });
+});
