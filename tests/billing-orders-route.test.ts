@@ -97,6 +97,14 @@ describe("customer billing order API", () => {
     expect(client.rpc).not.toHaveBeenCalled();
   });
 
+  it("rejects whitespace-padded Razorpay secrets before creating a local billing order", async () => {
+    vi.stubEnv("RAZORPAY_KEY_SECRET", " test-secret ");
+    const response = await POST(request({ siteId, durationDays: 30, requestKey }));
+    expect(response.status).toBe(503);
+    const client = await createClientMock.mock.results[0].value;
+    expect(client.rpc).not.toHaveBeenCalled();
+  });
+
   it("serializes provider-order creation with a database checkout lease", async () => {
     const serviceRpc = vi.fn().mockResolvedValue({ data: false, error: null });
     createServiceClientMock.mockReturnValue({ rpc: serviceRpc });
