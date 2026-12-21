@@ -11,6 +11,7 @@ import { getTemplatePackage } from "../src/features/templates/template-registry"
 const cases = [
   { id: "bio-studio", packageId: "tpl_biostudio_v1", contact: "+919876543210", name: "North Star Studio" },
   { id: "skillbridge-education", packageId: "tpl_skillbridge_education_v1", contact: "+919876543210", name: "North Star Academy" },
+  { id: "rent-anything-auto", packageId: "tpl_rentanything_auto_v1", contact: "", name: "North Star Rentals" },
 ] as const;
 
 describe("Guided Studio customer setup", () => {
@@ -19,9 +20,10 @@ describe("Guided Studio customer setup", () => {
     const manifest = { ...template.schema, packageId: template.manifest.id, name: template.manifest.name };
     const questions = guidedQuestions(packageId, structuredClone(template.defaultDocument), manifest);
 
-    expect(questions.map((question) => question.id)).toEqual(["name", "story", "contact"]);
-    expect(questions[0]!.title).toContain(id === "bio-studio" ? "business" : "academy");
-    expect(questions[2]!.key).toBe(id === "bio-studio" ? "whatsapp" : "phone");
+    expect(questions.map((question) => question.id)).toEqual(id === "rent-anything-auto" ? ["name", "city", "pickup", "policy"] : ["name", "story", "contact"]);
+    expect(questions[0]!.title).toContain(id === "bio-studio" ? "business" : id === "rent-anything-auto" ? "rental business" : "academy");
+    if (id !== "rent-anything-auto") expect(questions[2]!.key).toBe(id === "bio-studio" ? "whatsapp" : "phone");
+    else expect(questions[2]!.key).toBe("pickupPoint");
     expect(guidedPalettes(packageId)).toHaveLength(3);
   });
 
@@ -30,10 +32,10 @@ describe("Guided Studio customer setup", () => {
     const manifest = { ...template.schema, packageId: template.manifest.id, name: template.manifest.name };
     const document = structuredClone(template.defaultDocument);
     const questions = guidedQuestions(packageId, document, manifest);
-    const contactQuestion = questions.find((question) => question.id === "contact")!;
+    const contactQuestion = questions.find((question) => question.id === (id === "rent-anything-auto" ? "pickup" : "contact"))!;
 
     expect(guidedAnswerValid(packageId, contactQuestion, "")).toBe(false);
-    expect(guidedAnswerValid(packageId, contactQuestion, contact)).toBe(true);
+    expect(guidedAnswerValid(packageId, contactQuestion, id === "rent-anything-auto" ? "Railway Station" : contact)).toBe(true);
 
     const updated = applyGuidedAnswer(packageId, document, manifest, "name", name);
     expect(updated).not.toBe(document);
@@ -49,5 +51,6 @@ describe("Guided Studio customer setup", () => {
 
     expect(updated).not.toBe(document);
     expect(JSON.stringify(updated.metadata)).toContain(palette.id);
+    if (id === "rent-anything-auto") expect(updated.sections.find((section) => section.type === "identity")?.props.palette).toBe(palette.id);
   });
 });
