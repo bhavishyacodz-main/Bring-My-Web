@@ -116,6 +116,8 @@ it.each(cases)("keeps website metadata in sync when the business name changes fo
     };
     expect(getSmartStartSteps(template.manifest.id, hidden, template.schema.sections).map((step) => step.id))
       .toEqual(["brand", "city", "pickup"]);
+    const manifest = { ...template.schema, packageId: template.manifest.id, name: template.manifest.name };
+    expect(shouldStartGuided(template.manifest.id, hidden, manifest)).toBe(true);
   });
 
 describe("RentAnything Smart Start", () => {
