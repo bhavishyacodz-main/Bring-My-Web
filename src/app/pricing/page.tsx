@@ -38,7 +38,7 @@ export default async function PricingPage() {
             {templatePlans.map((plan) => <tr key={plan.durationDays}><td>{plan.durationDays} days</td><td>₹{plan.priceInr.toLocaleString("en-IN")}</td></tr>)}
           </tbody></table>
           <p className="public-pricing-limits">
-            {templatePlans[0]?.limits.storageMb} MB storage · {templatePlans[0]?.limits.trafficGbPer30Days} GB traffic per 30 days
+            {templatePlans[0]?.limits.storageMb} MB website storage
           </p>
           <Link className="sites-primary-button" href="/signup">Create a website</Link>
         </article>;
