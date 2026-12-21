@@ -40,7 +40,7 @@ export async function DELETE(request: Request, context: Context) {
     if (historicalUse?.length) {
       return NextResponse.json({ error: "This image is retained by publication history and cannot be deleted." }, { status: 409 });
     }
-    const deleted = await deleteSiteAsset(supabase, siteId, auth.user.id, assetId);
+    const deleted = await deleteSiteAsset(supabase, siteId, assetId);
     return deleted ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "This image is unavailable." }, { status: 404 });
   } catch (cause) {
     const reason = cause instanceof Error ? cause.message : "";
