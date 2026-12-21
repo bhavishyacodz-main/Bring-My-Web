@@ -1953,3 +1953,5 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
   .bmw-enquiries-toolbar a { justify-content: center; }
   .bmw-enquiries-pagination { flex-wrap: wrap; }
 }
+
+.site-public-id{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:10px 14px;margin:0 0 14px;border:1px solid #dbe3f0;border-radius:12px;background:#f8fafc;color:#334155;font-size:12px}.site-public-id__label{font-weight:700;color:#64748b}.site-public-id__value{font:600 12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.045em;color:#1e293b;overflow-wrap:anywhere}.site-public-id__actions{display:flex;gap:6px;margin-left:auto}.site-public-id__actions button{border:1px solid #cbd5e1;border-radius:7px;background:#fff;padding:5px 9px;color:#334155;font:600 11px/1.2 inherit;cursor:pointer}.site-public-id__actions button:hover{border-color:#6366f1;color:#4338ca}.site-public-id__feedback{min-width:1px;color:#15803d;font-size:11px}.site-public-id--compact{margin:8px 0 0;padding:7px 9px;gap:5px 8px}.site-public-id--compact .site-public-id__actions{margin-left:0}.site-public-id--compact .site-public-id__actions button{padding:4px 7px}
