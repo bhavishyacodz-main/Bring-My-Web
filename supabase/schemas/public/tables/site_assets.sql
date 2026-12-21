@@ -19,7 +19,7 @@ CREATE TABLE public.site_assets (
     AND pg_catalog.split_part(object_path, '/', 4) = ''
   ),
   CONSTRAINT site_assets_mime_type_check CHECK (mime_type IN ('image/jpeg', 'image/png', 'image/webp', 'image/avif')),
-  CONSTRAINT site_assets_byte_size_check CHECK (byte_size BETWEEN 1 AND 10485760),
+  CONSTRAINT site_assets_byte_size_check CHECK (byte_size BETWEEN 1 AND 3145728),
   CONSTRAINT site_assets_alt_text_length_check CHECK (pg_catalog.char_length(alt_text) <= 500),
   CONSTRAINT site_assets_site_id_id_unique UNIQUE (site_id, id),
   CONSTRAINT site_assets_bucket_path_unique UNIQUE (bucket_id, object_path)
