@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type Readiness = {
   canPublish: boolean;
@@ -56,13 +56,17 @@ export default function PublicationControls({
   const [error, setError] = useState("");
   const [currentVersion, setCurrentVersion] = useState<number | null>(null);
   const [rollbackTarget, setRollbackTarget] = useState<number | null>(null);
+  const refreshSequence = useRef(0);
 
   const refresh = useCallback(async (signal?: AbortSignal) => {
+    const sequence = ++refreshSequence.current;
+    const isCurrent = () => !signal?.aborted && sequence === refreshSequence.current;
     const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publication-readiness", {
       cache: "no-store",
       signal,
     });
     const result = await response.json() as Readiness & { error?: string };
+    if (!isCurrent()) return;
     if (!response.ok) throw new Error(result.error ?? "Publication readiness could not be checked.");
     setReadiness(result);
     setCurrentVersion(result.currentPublicationVersion);
@@ -75,6 +79,7 @@ export default function PublicationControls({
       signal,
     });
     const historyResult = await historyResponse.json() as { publications?: Publication[]; error?: string };
+    if (!isCurrent()) return;
     if (!historyResponse.ok || !Array.isArray(historyResult.publications)) {
       throw new Error(historyResult.error ?? "Publication history could not be loaded.");
     }
@@ -199,7 +204,7 @@ export default function PublicationControls({
         <p className="bmw-publication-blocker">Publishing and history are unavailable until the publication database migration is deployed. No publication changes have been made.</p>
       ) : null}
       {readiness?.blockers.map((blocker) => <p className="bmw-publication-blocker" key={blocker}>{blocker}</p>)}
-      {readiness?.status === "published" && !readiness.publishingEntitled ? <p className="bmw-publication-blocker">This website has a saved publication, but its public URL is offline until publishing access is renewed.</p> : null}
+      {readiness?.status === "published" && !readiness.publishingEntitled ? <p className="bmw-publication-blocker">This website has a saved publication, but its public URL is offline until publishing access is renewed. Version restoration is also unavailable until access is renewed.</p> : null}
       {hasUnsavedChanges ? <p className="bmw-publication-blocker">Save your draft before publishing. Unsaved editor changes are never published.</p> : null}
       {!documentValid ? <p className="bmw-publication-blocker">Fix document validation issues before publishing.</p> : null}
       <div className="bmw-publication-actions">
@@ -228,7 +233,7 @@ export default function PublicationControls({
           <PublicationHistory
             publications={publications}
             currentVersion={currentVersion}
-            working={working || disabled}
+            working={working || disabled || !readiness?.publishingEntitled}
             onRollback={(version) => void rollback(version)}
           />
         </div>
