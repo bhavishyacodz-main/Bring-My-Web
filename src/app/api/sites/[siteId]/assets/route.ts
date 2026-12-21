@@ -67,7 +67,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
   if (error || !auth.user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   const length = request.headers.get("content-length");
   if (length !== null && !/^\d+$/.test(length)) return NextResponse.json({ error: "The upload size header is invalid." }, { status: 400 });
-  if (length !== null && Number(length) > MAX_MULTIPART_BYTES) return NextResponse.json({ error: "The image exceeds the 3 MB upload limit." }, { status: 413 });
+  if (length !== null && Number(length) > MAX_MULTIPART_BYTES) return NextResponse.json({ error: "The image exceeds the 3 MiB upload limit." }, { status: 413 });
   if (!request.headers.get("content-type")?.toLowerCase().startsWith("multipart/form-data;")) {
     return NextResponse.json({ error: "A multipart image upload is required." }, { status: 415 });
   }
