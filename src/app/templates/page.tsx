@@ -4,6 +4,7 @@ import CreateSiteForm from "@/features/templates/create-site-form";
 import { listCustomerTemplates } from "@/server/templates/customer-catalogue";
 import { getTemplatePackage } from "@/features/templates/template-registry";
 import TemplatePreviewFrame from "@/features/templates/template-preview-frame";
+import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -22,7 +23,11 @@ export default async function TemplatesPage({
   const templates = listCustomerTemplates({ query, category });
 
   return (
-    <main className="customer-catalogue-shell">
+    <div className="workspace-shell workspace-shell-light customer-workspace-shell">
+      <WorkspaceNavigation active="templates" />
+      <div className="workspace-main">
+        <header className="workspace-topbar workspace-topbar-light"><span>Workspace <span aria-hidden="true">/</span> Template Gallery</span><Link href="/dashboard" className="customer-workspace-back">My Sites →</Link></header>
+        <main className="customer-catalogue-shell">
       <header className="customer-catalogue-heading">
         <p className="eyebrow">BringMyWeb templates</p>
         <h1>Choose a starting point for your website</h1>
@@ -75,6 +80,8 @@ export default async function TemplatesPage({
         </section>
       )}
       <p className="customer-catalogue-note">Only released templates appear in this catalogue. Previewing a template never creates a website or saves a draft.</p>
-    </main>
+        </main>
+      </div>
+    </div>
   );
 }
