@@ -50,7 +50,7 @@ export default async function AccountSettingsPage() {
             </div>
             <ProfileSettingsForm displayName={profile?.display_name ?? ""} />
             {!user.email_confirmed_at ? (
-              <p className="field-hint">Use the sign-in page to request another confirmation email if needed.</p>
+              <p className="field-hint">Your email is not verified yet. <Link href="/login?message=check-email">Request another confirmation email</Link>.</p>
             ) : null}
           </section>
           <p className="dashboard-note">Password changes are available through the secure password-reset flow. Account deletion is not offered here because financial-record retention and customer-data handling still need a published policy.</p>
