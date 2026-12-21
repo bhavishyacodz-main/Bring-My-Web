@@ -24,6 +24,10 @@ type Publication = {
   created_at: string;
 };
 
+export function getPublicationOfferLabel(complimentaryPublishing: boolean | undefined) {
+  return complimentaryPublishing ? "Publish — 100% OFF (₹0)" : "Publish saved draft";
+}
+
 export function isPublicationRestoreDisabled(working: boolean, publishingEntitled: boolean | undefined) {
   return working || publishingEntitled !== true;
 }
@@ -224,7 +228,7 @@ export default function PublicationControls({
       <div className="bmw-publication-actions">
         <button type="button" onClick={() => void refreshStatus()} disabled={loading || working}>Refresh status</button>
         <button type="button" onClick={publish} disabled={disabled || loading || working || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid}>
-          {working ? "Working…" : readiness?.complimentaryPublishing ? "Publish — 100% OFF (₹0)" : "Publish saved draft"}
+          {working ? "Working…" : getPublicationOfferLabel(readiness?.complimentaryPublishing)}
         </button>
         {readiness?.publicationEnabled && !readiness.publishingEntitled && !disabled ? <Link href={"/dashboard/billing?site=" + encodeURIComponent(siteId)}>Choose publishing plan</Link> : null}
         {publicUrl ? <a href={publicUrl} target="_blank" rel="noreferrer">Open public website ↗</a> : null}
