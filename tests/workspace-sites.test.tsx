@@ -9,10 +9,10 @@ import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
 import type { SiteSummary } from "@/features/sites/site-types";
 
 const sites: SiteSummary[] = [
-  { id:"one", publicId:"BMW-WEB-00000000000000000000000000000001", name:"Olive Studio", slug:"olive-studio", templateId:"biostudio", status:"draft", updatedAt:"2026-12-15T00:00:00.000Z" },
-  { id:"two", publicId:"BMW-WEB-00000000000000000000000000000002", name:"Published Portfolio", slug:"published-portfolio", templateId:"skillbridge", status:"published", updatedAt:"2026-12-14T00:00:00.000Z" },
-  { id:"three", publicId:"BMW-WEB-00000000000000000000000000000003", name:"North Star Rentals", slug:"north-star-rentals", templateId:"tpl_rentanything_auto_v1", status:"draft", updatedAt:"2026-12-13T00:00:00.000Z" },
-  { id:"four", publicId:"BMW-WEB-00000000000000000000000000000004", name:"Expired Landing", slug:"expired-landing", templateId:"biostudio", status:"expired", updatedAt:"2026-12-12T00:00:00.000Z" },
+  { id:"one", publicId:"BMW-WEB-00000000-0000-4000-8000-000000000001", name:"Olive Studio", slug:"olive-studio", templateId:"biostudio", status:"draft", updatedAt:"2026-12-15T00:00:00.000Z" },
+  { id:"two", publicId:"BMW-WEB-00000000-0000-4000-8000-000000000002", name:"Published Portfolio", slug:"published-portfolio", templateId:"skillbridge", status:"published", updatedAt:"2026-12-14T00:00:00.000Z" },
+  { id:"three", publicId:"BMW-WEB-00000000-0000-4000-8000-000000000003", name:"North Star Rentals", slug:"north-star-rentals", templateId:"tpl_rentanything_auto_v1", status:"draft", updatedAt:"2026-12-13T00:00:00.000Z" },
+  { id:"four", publicId:"BMW-WEB-00000000-0000-4000-8000-000000000004", name:"Expired Landing", slug:"expired-landing", templateId:"biostudio", status:"expired", updatedAt:"2026-12-12T00:00:00.000Z" },
 ];
 
 describe("workspace sites dashboard", () => {
@@ -25,7 +25,7 @@ describe("workspace sites dashboard", () => {
     expect(html).toContain('href="/s/two"');
     expect(html).not.toContain('href="/s/one"');
     expect(html).toContain("North Star Rentals");
-    expect(html).toContain("BMW-WEB-00000000000000000000000000000003");
+    expect(html).toContain("BMW-WEB-00000000-0000-4000-8000-000000000003");
     expect(html).toContain("Copy ID");
     expect(html).toContain("Share ID");
     expect(html).toContain("Expired Landing");
