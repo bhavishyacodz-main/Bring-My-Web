@@ -98,11 +98,12 @@ export async function GET(_request: Request, context: { params: Promise<{ siteId
       planTemplateId: typeof usage.plan_template_id === "string" ? usage.plan_template_id : null,
       planDurationDays: typeof usage.plan_duration_days === "number" ? usage.plan_duration_days : null,
     };
-    const assets = page.assets.map(({ object_path: _objectPath, ...asset }) => ({
-      ...asset,
+    const assets = page.assets.map((entry) => {
+      const { object_path, ...asset } = entry;
+      void object_path;
       // A same-origin route refreshes the private Storage URL on demand.
-      signedUrl: "/api/sites/" + encodeURIComponent(siteId) + "/assets/" + encodeURIComponent(asset.id) + "/image",
-    }));
+      return { ...asset, signedUrl: "/api/sites/" + encodeURIComponent(siteId) + "/assets/" + encodeURIComponent(asset.id) + "/image" };
+    });
     return NextResponse.json({ assets, nextOffset: page.nextOffset, cleanupPending, storageUsage }, { headers: { "Cache-Control": "private, no-store" } });
   } catch { return NextResponse.json({ error: "The media library could not be loaded." }, { status: 500 }); }
 }
