@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireOwnerUser } from "@/server/auth/require-owner";
 import { OwnerRefundConsole } from "@/features/billing/owner-refund-console";
 import { OwnerPricingConsole } from "@/features/billing/owner-pricing-console";
+import { OwnerOfferConsole } from "@/features/billing/owner-offer-console";
 
 export const metadata: Metadata = { title: "Owner Console" };
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ export default async function OwnerPage() {
       <Link className="sites-secondary-button" href="/dashboard">Back to workspace</Link>
     </header>
     <OwnerPricingConsole />
+    <OwnerOfferConsole />
     <OwnerRefundConsole />
   </main>;
 }
