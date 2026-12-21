@@ -75,7 +75,7 @@ describe("getSiteDraftForUser persisted revision contract", () => {
   });
 
   it("does not return a draft whose stored template schema version differs", async () => {
-    configureClient({ content_schema_version: 2 });
+    configureClient({ content_schema_version: 1 });
 
     await expect(getSiteDraftForUser("synthetic-user", siteId)).resolves.toBeNull();
   });
