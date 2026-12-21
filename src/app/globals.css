@@ -2593,3 +2593,40 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
 }
 :root[data-theme] .bmw-editor :is(.bmw-editor-recovery p,.bmw-editor-section-library p) { color: var(--ui-muted); }
 :root[data-theme] .bmw-editor :is(button,input,select,textarea):focus-visible { outline-color: #a5b4fc; }
+
+
+/* Shared authentication and account-settings form states. */
+:root[data-theme] .auth-panel .auth-form :is(input,textarea,select):focus-visible {
+  border-color: #818cf8;
+  outline: 3px solid color-mix(in srgb, #818cf8 48%, transparent);
+  outline-offset: 2px;
+}
+:root[data-theme="light"] .auth-panel .auth-form :is(input,textarea,select):focus-visible {
+  border-color: #4338ca;
+  outline-color: color-mix(in srgb, #4338ca 30%, transparent);
+}
+:root[data-theme] .auth-panel .auth-form :is(input,textarea,select):disabled {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-raised);
+  color: var(--ui-muted);
+  opacity: 1;
+  cursor: not-allowed;
+}
+:root[data-theme] .auth-panel .auth-form .field-hint,
+:root[data-theme] .auth-panel .auth-form small { color: var(--ui-muted); }
+:root[data-theme] .auth-panel .auth-switch a,
+:root[data-theme] .auth-panel .auth-form a,
+:root[data-theme] .back-link { color: var(--ui-text); text-decoration-color: #818cf8; }
+:root[data-theme="light"] .auth-panel .auth-switch a,
+:root[data-theme="light"] .auth-panel .auth-form a,
+:root[data-theme="light"] .back-link { color: #3730a3; text-decoration-color: #4338ca; }
+:root[data-theme] .auth-panel .form-error {
+  border-color: color-mix(in srgb, var(--ui-danger) 55%, var(--ui-border));
+  background: color-mix(in srgb, var(--ui-danger) 12%, var(--ui-surface));
+  color: var(--ui-danger);
+}
+:root[data-theme] .auth-panel .form-success {
+  border-color: color-mix(in srgb, var(--ui-success) 55%, var(--ui-border));
+  background: color-mix(in srgb, var(--ui-success) 12%, var(--ui-surface));
+  color: var(--ui-success);
+}
