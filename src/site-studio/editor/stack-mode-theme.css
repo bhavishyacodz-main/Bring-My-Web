@@ -209,3 +209,15 @@
   .ss-exit-dialog-actions { display: grid; grid-template-columns: 1fr; }
   .ss-exit-dialog-actions button { width: 100%; }
 }
+
+.ss-preview-device-switch { display: inline-flex; align-items: center; gap: 3px; padding: 3px; border: 1px solid #cbd5e1; border-radius: 10px; background: #f1f5f9; }
+.ss-preview-device-switch button { min-height: 34px; padding: 6px 10px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: #334155; font: 650 12px/1.2 Inter, system-ui, sans-serif; cursor: pointer; }
+.ss-preview-device-switch button[aria-pressed="true"] { border-color: #c7d2fe; background: #fff; color: #3730a3; box-shadow: 0 1px 2px rgb(15 23 42 / 8%); }
+.ss-preview-device-switch button:focus-visible { outline: 3px solid #6366f1; outline-offset: 2px; }
+:root[data-theme="dark"] .ss-preview-device-switch { border-color: #536176; background: #101828; }
+:root[data-theme="dark"] .ss-preview-device-switch button { color: #cbd5e1; }
+:root[data-theme="dark"] .ss-preview-device-switch button[aria-pressed="true"] { border-color: #718bd4; background: #26364d; color: #f8fafc; }
+@media (max-width: 520px) {
+  .ss-preview-device-switch { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); width: 100%; }
+  .ss-preview-device-switch button { padding-inline: 6px; }
+}
