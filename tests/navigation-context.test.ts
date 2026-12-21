@@ -83,6 +83,8 @@ describe("customer navigation context", () => {
     const editor = source("src/site-studio/editor/EasyEditingTemplateEditor.jsx");
     const bioNavigation = source("src/site-studio/packages/bio-studio/useBioPanelNavigation.js");
     expect(editor).toContain("window.history.pushState({ ...window.history.state, bmwEditorPanel: true");
+    expect(editor).toContain("panelHistoryDepthRef.current > 1");
+    expect(editor).toContain("window.history.go(-depth)");
     expect(editor).toContain("if (saving || uploading || operationRef.current)");
     expect(editor).toContain("restorePanelFocus()");
     expect(editor).toContain('aria-label="Close editing panel" disabled={flowBusy}');
