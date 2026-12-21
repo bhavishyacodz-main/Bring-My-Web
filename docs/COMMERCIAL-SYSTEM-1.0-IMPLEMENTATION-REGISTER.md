@@ -132,3 +132,11 @@ This file is a register, not a claim that any listed item is complete. Update st
 - Reconciled `docs/commercial-payment-setup.md` with the implemented customer checkout and refund workflow; the earlier note that customer UI was still separate work was stale.
 - Source inspection confirms the customer browser callback is informational only and cannot grant publishing access. Fulfilment remains signed-webhook-only and the database function checks the local pending order, amount and currency before inserting an entitlement.
 - Razorpay Test Mode provider sandbox execution, duplicate-delivery acceptance, real provider refund processing and environment configuration remain external acceptance tasks. No credentials were added, no provider calls were made, and no tests were run.
+
+
+## Billing route coverage and provider resilience
+
+- Added customer billing-order route contract tests for same-origin enforcement, authentication, JSON/content validation, Test Mode credential rejection, server-priced provider order creation and oversized streamed requests.
+- Added captured-payment webhook route contract tests for Test Mode configuration, raw-body signature rejection, provider amount mismatch, successful server-side fulfilment ordering and oversized payload rejection.
+- Razorpay order creation and provider-order lookup now have a 10-second request timeout so a stalled provider request cannot hold the checkout or webhook request indefinitely.
+- These tests have been authored but intentionally not executed yet. They do not substitute for real Razorpay Test Mode sandbox acceptance.
