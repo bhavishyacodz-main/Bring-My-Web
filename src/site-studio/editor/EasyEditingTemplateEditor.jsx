@@ -350,7 +350,7 @@ export default function EasyEditingTemplateEditor({
     try { const receipt=await onSave(document); if(flowEnabled&&Number.isSafeInteger(receipt?.revision))revisionRef.current=receipt.revision; markSaved(document); setFlowSaveFailed(false); setNotice("Saved"); return true; }
     catch (reason) { if(flowEnabled){setFlowSaveFailed(true);if(isDraftRevisionConflict(reason)){conflictRef.current="current";setFlowConflict("current");setError("A newer draft exists. Your edits have not been uploaded. Review or export your recovery copy before reopening.");return false;}} setError(isBio?(reason.message||"Could not save your changes.")+" Your edits are still in this editor. Try saving again.":reason.message||"Could not save your changes."); return false; }
     finally { operationRef.current = false; setSaving(false); }
-  };
+  }, [saving, uploading, flowEnabled, flowOnline, issues.length, isBio, document, onSave, markSaved]);
   const publish = async () => {
     if (saving || uploading || issues.length || operationRef.current || (flowEnabled&&(!flowOnline||conflictRef.current))) return;
     operationRef.current = true;
@@ -358,7 +358,7 @@ export default function EasyEditingTemplateEditor({
     try { const saved = await onSave(document); if(flowEnabled&&Number.isSafeInteger(saved?.revision))revisionRef.current=saved.revision; markSaved(document); setFlowSaveFailed(false); await onPublish(saved); }
     catch (reason) { if(flowEnabled&&isDraftRevisionConflict(reason)){conflictRef.current="current";setFlowConflict("current");setFlowSaveFailed(true);} setError(reason.message || "Could not publish this website."); }
     finally { operationRef.current = false; setSaving(false); }
-  }, [saving, uploading, flowEnabled, flowOnline, issues.length, isBio, document, onSave, markSaved]);
+  };
 
   const latestSave=useRef(save);
   useEffect(()=>{latestSave.current=save;},[save]);
