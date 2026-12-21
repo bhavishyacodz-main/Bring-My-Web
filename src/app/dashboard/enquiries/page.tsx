@@ -28,7 +28,7 @@ export default async function EnquiriesPage({ searchParams }: {
   const requestedPage = Number(params.page ?? "1");
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
   const query = (params.q ?? "").trim().slice(0, 100);
-  const safeQuery = query.replace(/[^\\p{L}\\p{N}\\s@+-]/gu, " ").replace(/\\s+/g, " ").trim();
+  const safeQuery = query.replace(/[^\p{L}\p{N}\s@+-]/gu, " ").replace(/\s+/g, " ").trim();
   const supabase = await createClient();
 
   const { data: ownedSites, error: sitesError } = await supabase
