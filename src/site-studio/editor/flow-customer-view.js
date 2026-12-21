@@ -17,5 +17,6 @@ export function checkBioCustomerContact(doc){const c=doc?.sections?.find(s=>s.ty
 
 // Match Guided Studio automatic sizing while retaining explicit device choices.
 export function resolveCustomerPreviewDevice(initialDevice, narrowViewport = false) {
-  return initialDevice === "mobile" || (initialDevice === "auto" && narrowViewport) ? "mobile" : "desktop";
+  if (initialDevice === "mobile" || initialDevice === "tablet" || initialDevice === "desktop") return initialDevice;
+  return narrowViewport ? "mobile" : "desktop";
 }
