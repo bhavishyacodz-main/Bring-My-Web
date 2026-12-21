@@ -160,7 +160,7 @@ export default function Fleet({ site, name }: { site: string; name: string }) {
     return r ? r.label + " · " + r.unit : "";
   };
   return (
-    <main className="ra">
+    <main className="ra fleet-studio-shell">
       <div className="ra-shell">
         <div role="status" className="ro-note">
           {busy ? "Updating…" : message}
