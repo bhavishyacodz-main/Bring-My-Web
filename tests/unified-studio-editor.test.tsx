@@ -10,7 +10,7 @@ describe("original Unified Studio editor", () => {
     "passes the complete publication manifest contract for %s",
     (templateId) => {
       const template = getTemplatePackage(templateId)!;
-      const manifest = {
+      const manifest: typeof template.schema = {
         ...template.schema,
         packageId: template.manifest.id,
         name: template.manifest.name,
