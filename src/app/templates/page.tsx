@@ -26,6 +26,8 @@ export default async function TemplatesPage({
   const galleryState = new URLSearchParams();
   if (query) galleryState.set("q", query);
   if (category) galleryState.set("category", category);
+  if (draftName) galleryState.set("draftName", draftName);
+  if (draftTemplate) galleryState.set("draftTemplate", draftTemplate);
   const galleryQuery = galleryState.toString();
   const galleryReturnTo = "/templates" + (galleryQuery ? "?" + galleryQuery : "");
 
