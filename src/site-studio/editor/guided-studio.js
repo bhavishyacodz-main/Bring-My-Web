@@ -1,8 +1,8 @@
 import bio from "../packages/bio-studio/default-data.json" with {type:"json"};
 import skill from "../packages/skillbridge-education/default-data.json" with {type:"json"};
 import rental from "../../features/templates/packages/rent-anything-auto/v1/default-document.json" with {type:"json"};
-import {BIO_PALETTES,applyBioDesign} from "../packages/bio-studio/design-presets.js";
-import {SKILL_PALETTES,applySkillPalette} from "../packages/skillbridge-education/design-presets.js";
+import {BIO_PALETTES,applyBioDesign,resolveBioDesign} from "../packages/bio-studio/design-presets.js";
+import {SKILL_PALETTES,applySkillPalette,skillPalette} from "../packages/skillbridge-education/design-presets.js";
 import {whatsappLink} from "../packages/bio-studio/whatsapp.js";
 import {updateFlowBrand} from "./flow-content.js";
 import {getSmartStartSteps} from "./smart-start.js";
@@ -54,6 +54,12 @@ export function guidedPalettes(packageId){
  const ids=packageId===BIO?["warm","sage","cobalt"]:packageId===SKILL?["sand","sage","academy"]:[];
  const palette=packageId===BIO?BIO_PALETTES:SKILL_PALETTES;
  return ids.map((id,i)=>({id,label:["Editorial","Botanical","Contemporary"][i],background:palette[id].canvas,foreground:palette[id].ink}));
+}
+export function guidedCurrentPalette(packageId,doc){
+ if(packageId===RENTAL)return unique(doc,"identity")?.props?.palette||"River";
+ if(packageId===BIO)return resolveBioDesign(doc).palette;
+ if(packageId===SKILL)return skillPalette(doc);
+ return "";
 }
 export function applyGuidedPalette(packageId,doc,id){
  if(!guidedPalettes(packageId).some(p=>p.id===id)||doc?.metadata?.theme?.preset===id)return doc;
