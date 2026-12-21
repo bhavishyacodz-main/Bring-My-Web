@@ -111,7 +111,8 @@ BEGIN
   IF v_user_id IS NULL THEN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
   END IF;
-  IF p_category NOT IN ('Hatchback', 'Sedan', 'SUV', 'MPV', 'Luxury', 'Other')
+  IF p_category IS NULL OR p_seats IS NULL OR p_transmission IS NULL OR p_fuel_type IS NULL
+     OR p_category NOT IN ('Hatchback', 'Sedan', 'SUV', 'MPV', 'Luxury', 'Other')
      OR p_seats NOT BETWEEN 1 AND 20
      OR p_transmission NOT IN ('Manual', 'Automatic', 'Not specified')
      OR p_fuel_type NOT IN ('Petrol', 'Diesel', 'CNG', 'Electric', 'Hybrid', 'Not specified') THEN
@@ -153,7 +154,7 @@ AS $$
   SELECT r.id, r.photo_asset_id, coalesce(nullif(r.photo_alt, ''), a.alt_text, ''), r.category, r.seats, r.transmission, r.fuel_type
   FROM rental.resources r
   LEFT JOIN public.site_assets a ON a.site_id = r.site AND a.id = r.photo_asset_id AND a.bucket_id = 'site-media' AND a.deletion_token IS NULL
-  JOIN public.sites owner_site ON owner_site.id = r.site AND (a.id IS NULL OR owner_site.user_id = a.owner_id)
+  JOIN public.sites owner_site ON owner_site.id = r.site
   JOIN rental.access access ON access.site = r.site AND access.valid_until > pg_catalog.now()
   WHERE r.site = p_site_id
     AND r.kind = 'Car'
