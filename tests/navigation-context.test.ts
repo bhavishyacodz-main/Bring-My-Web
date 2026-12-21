@@ -25,11 +25,22 @@ describe("customer navigation context", () => {
   it("keeps the selected website and duration through pricing and authentication", () => {
     const pricing = source("src/app/pricing/page.tsx");
     const billing = source("src/app/dashboard/billing/page.tsx");
+    const login = source("src/app/login/page.tsx");
+    const signup = source("src/app/signup/page.tsx");
     expect(pricing).toContain("createClient().then");
     expect(pricing).toContain('"/dashboard/billing?site="');
     expect(pricing).toContain('"/signup?next="');
     expect(billing).toContain('requireUser("/dashboard/billing?" + returnQuery.toString())');
     expect(billing).toContain("initialDurationDays={initialDurationDays}");
+    expect(login).toContain("Back to template selection");
+    expect(signup).toContain("Back to template selection");
+  });
+
+  it("uses one shared mobile workspace navigation bar", () => {
+    const css = source("src/app/globals.css");
+    expect(css).toContain(".workspace-shell-light .workspace-rail-links,");
+    expect(css).toContain("position:fixed;z-index:1000;right:0;bottom:0;left:0");
+    expect(css).toContain("grid-template-columns:repeat(5,minmax(0,1fr))");
   });
 
   it("gives direct product navigation a separate customization-home history entry", () => {
