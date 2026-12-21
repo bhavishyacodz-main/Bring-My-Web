@@ -28,7 +28,7 @@ export default async function EnquiriesPage({ searchParams }: {
   const requestedPage = Number(params.page ?? "1");
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
   const query = (params.q ?? "").trim().slice(0, 100);
-  const safeQuery = query.replace(/[%,()]/g, " ").replace(/\s+/g, " ").trim();
+  const safeQuery = query.replace(/[^\\p{L}\\p{N}\\s@+-]/gu, " ").replace(/\\s+/g, " ").trim();
   const supabase = await createClient();
 
   const { data: ownedSites, error: sitesError } = await supabase
@@ -46,10 +46,29 @@ export default async function EnquiriesPage({ searchParams }: {
   if (safeQuery) enquiryQuery = enquiryQuery.or(
     `name.ilike.%${safeQuery}%,email.ilike.%${safeQuery}%,phone.ilike.%${safeQuery}%,message.ilike.%${safeQuery}%`
   );
-  const { data, error, count } = await enquiryQuery;
-  const enquiries = (data ?? []) as Enquiry[];
+  let { data, error, count } = await enquiryQuery;
   const total = count ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const effectivePage = Math.min(page, totalPages);
+  if (!error && effectivePage !== page) {
+    const correctedQuery = supabase.from("site_enquiries")
+      .select("id, site_id, name, email, phone, message, created_at, consent_at", { count: "exact" })
+      .eq("owner_id", user.id)
+      .order("created_at", { ascending: false })
+      .range((effectivePage - 1) * PAGE_SIZE, effectivePage * PAGE_SIZE - 1);
+    let corrected = correctedQuery;
+    if (requestedSite) corrected = corrected.eq("site_id", requestedSite);
+    if (safeQuery) corrected = corrected.or(
+      `name.ilike.%${safeQuery}%,email.ilike.%${safeQuery}%,phone.ilike.%${safeQuery}%,message.ilike.%${safeQuery}%`
+    );
+    const result = await corrected;
+    data = result.data;
+    error = result.error;
+    count = result.count;
+  }
+  const enquiries = (data ?? []) as Enquiry[];
+  const displayPage = effectivePage;
+  const displayTotal = count ?? total;
   const base = new URLSearchParams();
   if (requestedSite) base.set("site", requestedSite);
   if (query) base.set("q", query);
@@ -104,7 +123,7 @@ export default async function EnquiriesPage({ searchParams }: {
             </section>
           ) : enquiries.length ? (
             <>
-              <p className="sites-subtitle" aria-live="polite">Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total} enquiries</p>
+              <p className="sites-subtitle" aria-live="polite">Showing {(displayPage - 1) * PAGE_SIZE + 1}–{Math.min(displayPage * PAGE_SIZE, displayTotal)} of {displayTotal} enquiries</p>
               <div className="bmw-enquiries-list">
                 {enquiries.map((item) => (
                   <article className="bmw-enquiry-card" key={item.id}>
@@ -123,9 +142,9 @@ export default async function EnquiriesPage({ searchParams }: {
                 ))}
               </div>
               <nav className="bmw-enquiries-pagination" aria-label="Enquiry pages">
-                {page > 1 ? <Link className="sites-secondary-button" href={pageHref(page - 1)}>Previous</Link> : <span />}
-                <span>Page {page} of {totalPages}</span>
-                {page < totalPages ? <Link className="sites-secondary-button" href={pageHref(page + 1)}>Next</Link> : <span />}
+                {displayPage > 1 ? <Link className="sites-secondary-button" href={pageHref(displayPage - 1)}>Previous</Link> : <span />}
+                <span>Page {displayPage} of {totalPages}</span>
+                {displayPage < totalPages ? <Link className="sites-secondary-button" href={pageHref(displayPage + 1)}>Next</Link> : <span />}
               </nav>
             </>
           ) : (
