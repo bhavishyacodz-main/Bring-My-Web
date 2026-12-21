@@ -272,7 +272,7 @@ describe("PKCE callback Route Handler", () => {
     const response = await authCallback(new NextRequest("http://localhost:3000/auth/callback"));
 
     expect(response.status).toBe(307);
-    expect(response.headers.get("location")).toBe("http://localhost:3000/login?error=auth_callback_failed");
+    expect(response.headers.get("location")).toBe("http://localhost:3000/login?error=auth_callback_failed&next=%2Fdashboard");
     expect(createClientMock).not.toHaveBeenCalled();
   });
 
