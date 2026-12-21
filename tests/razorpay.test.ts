@@ -29,6 +29,21 @@ describe("Razorpay Test Mode boundary",()=>{
     expect(order.id).toBe("order_1234567890abcdef");
     const request=fetcher.mock.calls[0][1] as RequestInit;
     expect(JSON.parse(String(request.body))).toMatchObject({amount:19900,currency:"INR"});
+    expect(request.signal).toBeInstanceOf(AbortSignal);
+    expect(request.signal?.aborted).toBe(false);
+  });
+  it("fetches and validates the provider order before webhook fulfilment",async()=>{
+    const fetcher=vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      id:"order_1234567890abcdef",amount:19900,currency:"INR",status:"paid",
+    }),{status:200,headers:{"content-type":"application/json"}}));
+    const {fetchRazorpayOrder}=await import("@/server/billing/razorpay");
+    const order=await fetchRazorpayOrder({
+      credentials:{keyId:"rzp_test_123abc",keySecret:"test-secret"},
+      orderId:"order_1234567890abcdef",fetcher,
+    });
+    expect(order.status).toBe("paid");
+    expect(fetcher.mock.calls[0][0]).toBe("https://api.razorpay.com/v1/orders/order_1234567890abcdef");
+    expect((fetcher.mock.calls[0][1] as RequestInit).signal).toBeInstanceOf(AbortSignal);
   });
   it("refuses to create an order with a live key",async()=>{
     await expect(createRazorpayOrder({
