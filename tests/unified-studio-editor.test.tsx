@@ -73,7 +73,7 @@ it("opens the rental-specific Guided Studio before ordinary editing", () => {
       recoveredDocument={undefined}
       recoveryScope="rental-guided-studio-regression"
       recoveryRevision={1}
-      recoveryStatus="unavailable"
+      recoveryStatus="none"
     />,
   );
   expect(html).toContain('aria-label="Website setup"');
