@@ -117,6 +117,15 @@ describe("owner refund review and completion routes", () => {
     });
   });
 
+  it("does not report success when the database refuses a stale refund review", async () => {
+    createServiceClientMock.mockReturnValue({
+      rpc: vi.fn().mockResolvedValue({ data: false, error: null }),
+    });
+    const response = await reviewPOST(request("/review", { decision: "approved" }), context);
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toMatchObject({ reviewed: undefined, error: expect.any(String) });
+  });
+
   it("requires an approved request and records the provider reference with owner actor", async () => {
     const response = await completePOST(request("/complete", {
       refundReference: "rfnd_123456789",
