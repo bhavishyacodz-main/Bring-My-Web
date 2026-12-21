@@ -30,7 +30,7 @@ beforeEach(() => {
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       order: vi.fn().mockReturnThis(),
-      limit: vi.fn().mockResolvedValue({ data: [], error: null }),
+      range: vi.fn().mockResolvedValue({ data: [], error: null }),
     }),
     rpc: vi.fn().mockResolvedValue({
       data: [{ refund_request_id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", status: "pending" }],
@@ -54,6 +54,7 @@ describe("customer refund API", () => {
     expect(response.status).toBe(200);
     expect(client.from).toHaveBeenCalledWith("billing_refund_requests");
     expect(client.from().eq).toHaveBeenCalledWith("owner_id", userId);
+    expect(client.from().range).toHaveBeenCalledWith(0, 25);
     expect(response.headers.get("cache-control")).toContain("no-store");
   });
 
