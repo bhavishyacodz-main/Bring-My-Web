@@ -120,3 +120,20 @@ describe("RentAnything Version 1.0 activation contracts", () => {
     expect(rentalLaunch).not.toContain("chauffeur=true");
   });
 });
+
+const rentalRefundSync = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222017000_rentanything_refund_expiry_sync.sql"), "utf8");
+
+describe("RentAnything refund and entitlement expiry synchronization", () => {
+  it("recalculates operational access after entitlement insertion, expiry update, or deletion", () => {
+    expect(rentalRefundSync).toContain("AFTER INSERT OR UPDATE OF expires_at OR DELETE");
+    expect(rentalRefundSync).toContain("pg_catalog.max(e.expires_at)");
+    expect(rentalRefundSync).toContain("COALESCE(v_expires_at,pg_catalog.now())");
+    expect(rentalRefundSync).toContain("SET valid_until=EXCLUDED.valid_until");
+  });
+
+  it("does not leave a longer stale rental access expiry after a refund", () => {
+    expect(rentalRefundSync).not.toContain("GREATEST(current_access.valid_until,EXCLUDED.valid_until)");
+    expect(rentalRefundSync).toContain("UPDATE rental.access AS current_access");
+    expect(rentalRefundSync).toContain("DROP TRIGGER IF EXISTS site_publish_entitlements_sync_rental_access");
+  });
+});
