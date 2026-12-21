@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
@@ -69,7 +70,7 @@ export async function POST(request: Request) {
       const status=error.code==="P0002"?404:error.code==="22023"?400:error.code==="42501"?401:409;
       return NextResponse.json({error:"We could not prepare this publishing order. Please refresh and try again."},{status});
     }
-    const order=Array.isArray(data)?data[0]:null;
+    let order=Array.isArray(data)?data[0]:null;
     if(!order||typeof order.order_id!=="string"||typeof order.amount_due_inr!=="number") {
       return NextResponse.json({error:"The billing order could not be confirmed."},{status:503});
     }
@@ -100,7 +101,33 @@ export async function POST(request: Request) {
       const allAttemptsFailed=providerOrder.status==="attempted"&&providerOrder.attempts>0&&
         orderPayments.length===providerOrder.attempts&&orderPayments.every((payment)=>payment.status==="failed");
       const providerOrderMatchesLocalPrice=providerOrder.amount===order.amount_due_inr*100&&providerOrder.currency==="INR";
-      if(localCheckoutExpired&&providerOrderMatchesLocalPrice&&(noPaymentAttempts||allAttemptsFailed)){
+      let expiredProviderOrderReplaced=false;
+      if(localCheckoutExpired&&providerOrder.status==="expired"&&
+        orderPayments.every((payment)=>payment.status==="failed")){
+        const {data:released,error:releaseError}=await service.rpc("expire_unpaid_billing_order",{
+          p_order_id:order.order_id,
+          p_provider_order_status:"expired",
+          p_no_captured_payment:true,
+        });
+        if(releaseError||released!==true){
+          return NextResponse.json({error:"The expired checkout could not be safely released. Its payment status is being reconciled."},{status:503});
+        }
+        const {data:replacement,error:replacementError}=await supabase.rpc("create_billing_order",{
+          p_site_id:payload.siteId,
+          p_duration_days:payload.durationDays,
+          p_request_key:randomUUID(),
+        });
+        const replacementOrder=Array.isArray(replacement)?replacement[0]:null;
+        if(replacementError||!replacementOrder||typeof replacementOrder.order_id!=="string"||
+          typeof replacementOrder.amount_due_inr!=="number"||replacementOrder.status!=="pending"){
+          return NextResponse.json({error:"The expired checkout was released, but a replacement order could not be prepared. Refresh your billing page and retry."},{status:503});
+        }
+        order=replacementOrder;
+        expiresAt=typeof replacementOrder.expires_at==="string"?replacementOrder.expires_at:null;
+        razorpayOrderId=null;
+        expiredProviderOrderReplaced=true;
+      }
+      if(!expiredProviderOrderReplaced&&localCheckoutExpired&&providerOrderMatchesLocalPrice&&(noPaymentAttempts||allAttemptsFailed)){
         const {data:replacementExpiry,error:replaceError}=await service.rpc("replace_failed_razorpay_billing_order",{
           p_order_id:order.order_id,
           p_expected_razorpay_order_id:razorpayOrderId,
