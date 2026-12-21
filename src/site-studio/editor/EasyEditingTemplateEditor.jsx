@@ -152,7 +152,7 @@ export default function EasyEditingTemplateEditor({
   const editingContract = useMemo(() => createUniversalSimpleEditingManifest(manifest, initialDocument), [manifest, initialDocument]);
   const bioNav = useBioPanelNavigation(isBio,recoveryScope,document);
   const bioCustomizing = isBio && Boolean(bioNav.panel);
-  const [previewDevice,setPreviewDevice]=useState(resumeContext?.device||"auto");
+  const [previewDevice,setPreviewDevice]=useState(()=>["desktop","tablet","mobile"].includes(resumeContext?.device)?resumeContext.device:"desktop");
   const [introOpen,setIntroOpen]=useState(false);
   const [tourStep,setTourStep]=useState(0);
   const finishTour=()=>{setTourStep(0);setIntroOpen(false);try{window.localStorage.setItem("bmw-creative-intro-v1","1");}catch{}};
