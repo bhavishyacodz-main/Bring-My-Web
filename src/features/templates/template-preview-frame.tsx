@@ -23,7 +23,7 @@ export default function TemplatePreviewFrame({
       aria-label={compact ? "Template preview image" : "Interactive responsive template preview"}>
       {!compact ? (
         <div className="customer-template-preview-toolbar" aria-label="Preview viewport">
-          <span>Live template preview</span>
+          <span>Template preview</span>
           <div role="group" aria-label="Preview size">
             {(["desktop", "tablet", "mobile"] as const).map((item) => (
               <button key={item} type="button" aria-pressed={viewport === item}
