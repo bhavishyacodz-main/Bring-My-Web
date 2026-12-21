@@ -16,7 +16,7 @@ BEGIN
   IF p_order_id IS NULL
     OR p_expected_razorpay_order_id IS NULL
     OR p_expected_razorpay_order_id !~ '^order_[A-Za-z0-9]{8,40}$'
-    OR p_provider_order_status NOT IN ('created','attempted')
+    OR p_provider_order_status IS NULL OR p_provider_order_status NOT IN ('created','attempted')
     OR p_provider_attempts IS NULL OR p_provider_attempts < 0
     OR p_all_attempts_failed IS DISTINCT FROM true
     OR (p_provider_order_status='created' AND p_provider_attempts<>0)
