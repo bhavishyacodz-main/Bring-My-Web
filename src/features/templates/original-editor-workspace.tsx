@@ -63,13 +63,13 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
   }, [siteId, assetReload]);
   useEffect(() => {
     if (!manifest || !template) { setRecoveryReady(true); return; }
-    const assessment = readBioRecovery(bioTabStorage(), recoveryScope, initialRevision, editorInitialDocument,
-      (candidate: unknown) => validateSiteDocument(candidate, manifest).length === 0);
-    if (assessment.status === "recovered") {
+    const assessment = readBioRecovery(bioTabStorage(), recoveryScope, initialRevision, editorInitialDocument);
+    if (assessment.status === "recovered" && validateSiteDocument(assessment.document, manifest).length === 0) {
       setRecoveredDocument(assessment.document as SiteDocument); setRecoveryStatus("none");
     } else {
       setRecoveredDocument(undefined);
-      setRecoveryStatus(assessment.status === "conflict" || assessment.status === "invalid" || assessment.status === "unavailable" ? assessment.status : "none");
+      setRecoveryStatus(assessment.status === "recovered" ? "invalid" :
+        assessment.status === "conflict" || assessment.status === "invalid" || assessment.status === "unavailable" ? assessment.status : "none");
     }
     setRecoveryReady(true);
   }, [manifest, template, recoveryScope, initialRevision, editorInitialDocument]);
@@ -137,6 +137,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
         initialDocument={editorInitialDocument} initialAssetUrls={assetUrls}
         onUploadImage={onUploadImage} onSave={onSave} onPublish={onPublish}
         onExit={() => router.push("/dashboard")} onDirtyChange={setHasUnsavedChanges}
+        onLoadBioEnquiries={async () => []}
         recoveryScope={recoveryScope} recoveryRevision={initialRevision}
         recoveredDocument={recoveredDocument} recoveryStatus={recoveryStatus}
       />
