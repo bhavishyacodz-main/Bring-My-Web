@@ -85,7 +85,7 @@ describe("site media route contracts", () => {
   it("returns stable authenticated image endpoints without signing every asset", async () => {
     const listClient = {
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId } }, error: null }) },
-      rpc: vi.fn().mockResolvedValue({ data: [], error: null }),
+      rpc: vi.fn().mockImplementation((name: string) => Promise.resolve(name === "get_site_storage_usage" ? { data: [{ used_bytes: 0, limit_bytes: 52428800, scope: "website", plan_template_id: null, plan_duration_days: null }], error: null } : { data: [], error: null })),
     };
     createClientMock.mockResolvedValue(listClient);
     listAssetsMock.mockResolvedValue({
