@@ -94,6 +94,9 @@ const date = (value: string | null) => {
 
 export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId, siteSelectionNotice = "" }: { sites: SiteSummary[]; plans: Plan[]; plansError?: string; initialSiteId?: string; siteSelectionNotice?: string }) {
   const [siteId, setSiteId] = useState(initialSiteId ?? sites[0]?.id ?? "");
+  const [availablePlans, setAvailablePlans] = useState(plans);
+  const [planLoadError, setPlanLoadError] = useState(plansError);
+  const [plansLoading, setPlansLoading] = useState(false);
   const [durationDays, setDurationDays] = useState(30);
   const [checkoutReady, setCheckoutReady] = useState(false);
   const [checkoutScriptAttempt, setCheckoutScriptAttempt] = useState(0);
@@ -115,8 +118,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [historyError, setHistoryError] = useState("");
   const selectedSite = sites.find((site) => site.id === siteId);
   const selectedPlan = useMemo(
-    () => plans.find((plan) => plan.templateId === selectedSite?.templateId && plan.durationDays === durationDays),
-    [plans, selectedSite?.templateId, durationDays],
+    () => availablePlans.find((plan) => plan.templateId === selectedSite?.templateId && plan.durationDays === durationDays),
+    [availablePlans, selectedSite?.templateId, durationDays],
   );
 
   const loadHistory = useCallback(async (): Promise<BillingOrder[] | null> => {
@@ -157,6 +160,22 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     const timer = setTimeout(() => { void loadHistory(); }, 0);
     return () => clearTimeout(timer);
   }, [loadHistory]);
+
+  async function retryPlans() {
+    if (plansLoading) return;
+    setPlansLoading(true);
+    setPlanLoadError("");
+    try {
+      const response = await fetch("/api/billing/plans", { cache: "no-store" });
+      const result = await response.json() as { plans?: Plan[]; error?: string };
+      if (!response.ok || !Array.isArray(result.plans)) throw new Error(result.error ?? "Publishing plans are temporarily unavailable.");
+      setAvailablePlans(result.plans);
+    } catch (cause) {
+      setPlanLoadError(cause instanceof Error ? cause.message : "Publishing plans are temporarily unavailable.");
+    } finally {
+      setPlansLoading(false);
+    }
+  }
 
   async function loadMoreRefunds() {
     if (refundsNextOffset === null || refundsLoadingMore) return;
@@ -312,13 +331,13 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
             </div>
 
             {siteSelectionNotice ? <p className="billing-notice" role="status">{siteSelectionNotice}</p> : null}
-            {plansError ? <section className="billing-notice" role="alert">
-              <p>{plansError}</p>
-              <button className="sites-secondary-button" type="button" onClick={() => window.location.reload()}>Retry loading plans</button>
+            {planLoadError ? <section className="billing-notice" role="alert">
+              <p>{planLoadError}</p>
+              <button className="sites-secondary-button" type="button" disabled={plansLoading} onClick={() => void retryPlans()}>{plansLoading ? "Retrying…" : "Retry loading plans"}</button>
             </section> : !sites.length ? <section className="sites-empty-filter">
               <h2>Create a website first</h2><p>Choose one of the launch templates, then return here to purchase its publishing plan.</p>
               <Link className="sites-primary-button" href="/templates">Browse templates</Link>
-            </section> : !plans.length ? <p className="billing-notice" role="status">No publishing plans are currently available for this website. Please check again later.</p> : (
+            </section> : !availablePlans.length ? <p className="billing-notice" role="status">No publishing plans are currently available for this website. Please check again later.</p> : (
               <section className="billing-purchase-card" aria-labelledby="billing-purchase-title">
                 <div className="billing-purchase-heading">
                   <div><p className="sites-eyebrow">PUBLISHING ACCESS</p><h2 id="billing-purchase-title">Choose your website</h2>
@@ -337,7 +356,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 <div className="billing-duration-heading"><div><p className="sites-eyebrow">PUBLISHING DURATION</p><h3>Choose how long to publish</h3></div><span>One-time payment · No auto-renewal</span></div>
                 <div className="billing-duration-grid" role="group" aria-label="Publishing duration">
                   {[7, 30, 90, 180, 365].map((days) => {
-                    const plan = plans.find((item) => item.templateId === selectedSite?.templateId && item.durationDays === days);
+                    const plan = availablePlans.find((item) => item.templateId === selectedSite?.templateId && item.durationDays === days);
                     return <button key={days} type="button" disabled={!plan}
                       className={"billing-duration-choice" + (durationDays === days ? " is-selected" : "")}
                       disabled={!plan || Boolean(pendingCheckout)} aria-pressed={durationDays === days} onClick={() => { setDurationDays(days); setMessage(""); }}>
