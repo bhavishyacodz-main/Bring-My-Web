@@ -150,7 +150,7 @@ export default function EasyEditingTemplateEditor({
   const [resumeContext,setResumeContext]=useState(()=>flowEnabled?readFlowContext(bioTabStorage(),recoveryScope,recoveredDocument||initialDocument):null);
   const [guidedOpen,setGuidedOpen]=useState(()=>setupEnabled&&!smartStartDismissed&&!recoveredDocument&&!resumeContext&&recoveryStatus==="none"&&shouldStartGuided(manifest.packageId,initialDocument,manifest));
   const editingContract = useMemo(() => createUniversalSimpleEditingManifest(manifest, initialDocument), [manifest, initialDocument]);
-  const bioNav = useBioPanelNavigation(isBio,recoveryScope,document);
+  const bioNav = useBioPanelNavigation(isBio,recoveryScope,document,saving||Boolean(uploading));
   const bioCustomizing = isBio && Boolean(bioNav.panel);
   const [previewDevice,setPreviewDevice]=useState(()=>["desktop","tablet","mobile"].includes(resumeContext?.device)?resumeContext.device:"desktop");
   useEffect(()=>{if(!resumeContext && window.matchMedia("(max-width:760px)").matches)setPreviewDevice("mobile");},[]);
