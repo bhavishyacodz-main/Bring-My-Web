@@ -43,7 +43,11 @@ export function ThemeInitializer() {
       applyPlatformTheme(readSavedTheme(), media.matches);
     };
     const onStorage = (event: StorageEvent) => {
-      if (event.key === "bmw-theme" || event.key === null) sync();
+      if (event.key !== "bmw-theme" && event.key !== null) return;
+      if (event.key === null || event.newValue === null) {
+        try { window.sessionStorage.removeItem("bmw-theme-fallback"); } catch { /* Optional fallback only. */ }
+      }
+      sync();
     };
     const onSystemChange = () => {
       if (!readSavedTheme()) sync();
