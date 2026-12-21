@@ -29,6 +29,9 @@ type RefundRequest = {
   billing_order_id: string;
   amount_inr: number;
   reason: string;
+  mobile_number: string | null;
+  refund_window_eligible: boolean;
+  refund_window_reason: string | null;
   status: "pending" | "approved" | "rejected" | "completed";
   review_note: string | null;
   refund_reference: string | null;
@@ -58,6 +61,7 @@ type CheckoutResponse = {
   discountPercent: number;
   expiresAt: string;
   customerEmail: string | null;
+  mode: "test" | "live";
 };
 type RazorpayOptions = {
   key: string;
@@ -93,6 +97,7 @@ export function BillingWorkspace({ sites, plans }: { sites: SiteSummary[]; plans
   const [refunds, setRefunds] = useState<RefundRequest[]>([]);
   const [refundOrderId, setRefundOrderId] = useState("");
   const [refundReason, setRefundReason] = useState("");
+  const [refundMobile, setRefundMobile] = useState("");
   const [refundSubmitting, setRefundSubmitting] = useState(false);
   const [refundMessage, setRefundMessage] = useState("");
   const [historyLoading, setHistoryLoading] = useState(true);
@@ -138,7 +143,7 @@ export function BillingWorkspace({ sites, plans }: { sites: SiteSummary[]; plans
       const response = await fetch("/api/billing/refunds", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId, reason: refundReason.trim() }),
+        body: JSON.stringify({ orderId, reason: refundReason.trim(), mobileNumber: refundMobile.trim() }),
       });
       const result = await response.json() as { error?: string; refund?: RefundRequest };
       if (!response.ok || !result.refund) {
@@ -148,6 +153,7 @@ export function BillingWorkspace({ sites, plans }: { sites: SiteSummary[]; plans
       setRefundMessage("Your refund request has been sent for owner review.");
       setRefundOrderId("");
       setRefundReason("");
+      setRefundMobile("");
       await loadHistory();
     } catch {
       setRefundMessage("Refund requests are temporarily unavailable.");
@@ -266,7 +272,7 @@ export function BillingWorkspace({ sites, plans }: { sites: SiteSummary[]; plans
                   disabled={!selectedPlan || !checkoutReady || loading} onClick={() => void startCheckout()}>
                   {loading ? "Preparing secure checkout…" : checkoutReady ? "Continue to secure checkout" : "Loading secure checkout…"}
                 </button>
-                <p className="billing-smallprint">Payments are currently configured for Razorpay Test Mode. Publishing activates only after server-side payment verification.</p>
+                <p className="billing-smallprint">Payments use Razorpay {process.env.NODE_ENV === "production" ? "configured payment mode" : "configured payment mode"}; publishing activates only after server-side payment verification.</p>
                 {message ? <p className="billing-notice" role="status">{message}</p> : null}
               </section>
             )}
@@ -291,12 +297,17 @@ export function BillingWorkspace({ sites, plans }: { sites: SiteSummary[]; plans
                         if (refundOrderId !== order.id) return <button className="billing-refund-button" type="button" onClick={() => { setRefundOrderId(order.id); setRefundMessage(""); }}>Request refund</button>;
                         return <form className="billing-refund-form" onSubmit={(event) => { event.preventDefault(); void submitRefund(order.id); }}>
                           <label className="sr-only" htmlFor={"refund-reason-" + order.id}>Refund reason</label>
+                          <label className="sr-only" htmlFor={"refund-mobile-" + order.id}>Mobile number</label>
+                          <input id={"refund-mobile-" + order.id} type="tel" inputMode="tel" autoComplete="tel" maxLength={32} required value={refundMobile}
+                            onChange={(event) => setRefundMobile(event.target.value)} placeholder="Mobile number with country code" />
+                          <label className="sr-only" htmlFor={"refund-reason-" + order.id}>Refund reason</label>
                           <textarea id={"refund-reason-" + order.id} value={refundReason} minLength={10} maxLength={1000} required
                             onChange={(event) => setRefundReason(event.target.value)} placeholder="Explain why you are requesting a refund…" />
-                          <button className="billing-refund-button" type="submit" disabled={refundSubmitting || refundReason.trim().length < 10}>
+                          <small>Full-refund requests must be submitted within three days of successful payment. Requests still require owner review.</small>
+                          <button className="billing-refund-button" type="submit" disabled={refundSubmitting || refundReason.trim().length < 10 || refundMobile.replace(/[^0-9]/g, "").length < 8 || refundMobile.replace(/[^0-9]/g, "").length > 15}>
                             {refundSubmitting ? "Submitting…" : "Submit request"}
                           </button>
-                          <button className="billing-refund-cancel" type="button" onClick={() => { setRefundOrderId(""); setRefundReason(""); }}>Cancel</button>
+                          <button className="billing-refund-cancel" type="button" onClick={() => { setRefundOrderId(""); setRefundReason(""); setRefundMobile(""); }}>Cancel</button>
                         </form>;
                       })()}
                     </td>
