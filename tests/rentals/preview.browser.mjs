@@ -41,7 +41,7 @@ try {
   await click("Record sample settlement");
   await see("₹3,800 · settled");
   await click("Reset demo");
-  await click("With driver");
+  await demo.getByLabel("Service").selectOption("Local");
   await see("Driver unavailable");
   await demo.getByRole("button", { name: /^Try / }).first().click();
   await demo.getByLabel("Destination").fill("Airport");
