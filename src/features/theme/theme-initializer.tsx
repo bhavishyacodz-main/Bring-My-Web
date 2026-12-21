@@ -4,9 +4,25 @@ import { useEffect } from "react";
 
 export function ThemeInitializer() {
   useEffect(() => {
-    const saved = window.localStorage.getItem("bmw-theme");
-    const preferred = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    document.documentElement.dataset.theme = saved === "dark" || saved === "light" ? saved : preferred;
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const applyTheme = (saved: string | null) => {
+      const theme = saved === "dark" || saved === "light" ? saved : media.matches ? "dark" : "light";
+      document.documentElement.dataset.theme = theme;
+      window.dispatchEvent(new Event("bmw-theme-change"));
+    };
+    applyTheme(window.localStorage.getItem("bmw-theme"));
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === "bmw-theme" || event.key === null) applyTheme(event.newValue);
+    };
+    const onSystemChange = () => {
+      if (!window.localStorage.getItem("bmw-theme")) applyTheme(null);
+    };
+    window.addEventListener("storage", onStorage);
+    media.addEventListener("change", onSystemChange);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      media.removeEventListener("change", onSystemChange);
+    };
   }, []);
 
   return null;
