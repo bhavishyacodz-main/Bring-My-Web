@@ -41,6 +41,7 @@ export function LandingPage() {
     const next = theme === "light" ? "dark" : "light";
     setTheme(next);
     document.documentElement.dataset.theme = next;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#0b1020" : "#f8fafc");
     try { window.localStorage.setItem("bmw-theme", next); } catch { /* The current tab still changes theme. */ }
     window.dispatchEvent(new Event("bmw-theme-change"));
   }
