@@ -75,7 +75,7 @@ export async function getSitePublicationReadiness(
     if (!entitlementError && Array.isArray(entitlements)) {
       const now = Date.now();
       const active = entitlements.find((item) => Date.parse(item.starts_at) <= now && Date.parse(item.expires_at) > now);
-      publishingEntitled = Boolean(active) || (entitlements.length === 0 && publishedVersion === null);
+      publishingEntitled = Boolean(active);
       entitlementExpiresAt = active?.expires_at ?? null;
     }
   }
@@ -96,7 +96,9 @@ export async function getSitePublicationReadiness(
   if (!publicationSchemaAvailable) {
     blockers.push("Publishing remains disabled until the publication and entitlement database contracts are deployed.");
   } else if (!publishingEntitled) {
-    blockers.push("Publishing access has expired. Renew publishing access before publishing or restoring this website.");
+    blockers.push(publishedVersion === null
+      ? "Choose a publishing plan or request owner-approved complimentary access before publishing this website."
+      : "Publishing access has expired. Renew publishing access before publishing or restoring this website.");
   }
 
   return {

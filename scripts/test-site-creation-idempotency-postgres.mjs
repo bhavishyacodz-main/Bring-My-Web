@@ -31,6 +31,9 @@ try {
       revision bigint NOT NULL DEFAULT 1,
       updated_at timestamptz NOT NULL DEFAULT now()
     );
+    ALTER TABLE public.sites ENABLE ROW LEVEL SECURITY;
+    GRANT SELECT ON public.sites TO authenticated;
+    CREATE POLICY sites_select_own ON public.sites FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()));
     CREATE FUNCTION public.create_site_draft(
       p_name text, p_slug text, p_template_id text,
       p_expected_template_version text, p_expected_content_schema_version integer

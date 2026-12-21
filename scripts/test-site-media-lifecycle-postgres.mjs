@@ -181,7 +181,7 @@ try {
   assert(new Date(afterRepublish.rows[0].expires_at).getTime() === firstExpiry,
     "republishing must not extend the complimentary period");
 
-  await db.query("UPDATE public.site_publish_entitlements SET starts_at=pg_catalog.now()-interval '2 seconds', expires_at=pg_catalog.now()-interval '1 second' WHERE site_id=$1::uuid",[siteA]);
+  await db.query("UPDATE public.site_publish_entitlements SET starts_at=pg_catalog.now()-interval '1 day 1 second', expires_at=pg_catalog.now()-interval '1 second' WHERE site_id=$1::uuid",[siteA]);
   const expiredPublic = await asRole("anon", null,
     "SELECT * FROM public.get_public_site_snapshot($1::uuid)",[siteA]);
   assert(expiredPublic.rows.length === 0, "expired entitlement must stop public website access");
@@ -252,12 +252,12 @@ try {
       [siteA,JSON.stringify({site:{},heroAssetId:assetB})]),"22023");
 
   // A new publication and rollback retain the original asset across every version.
-  const secondPublication = await asUser(ownerA,
-    "SELECT * FROM public.publish_site_snapshot($1::uuid,8,1)",[siteA]);
-  assert(Number(secondPublication.rows[0].publication_version) === 2, "second publication should append version 2");
+  const fourth = await asUser(ownerA,
+    "SELECT * FROM public.publish_site_snapshot($1::uuid,8,3)",[siteA]);
+  assert(Number(fourth.rows[0].publication_version) === 4, "fourth publication should append version 4");
   const rollback = await asUser(ownerA,
-    "SELECT * FROM public.rollback_site_publication($1::uuid,1,2)",[siteA]);
-  assert(Number(rollback.rows[0].publication_version) === 3, "rollback should append version 3");
+    "SELECT * FROM public.rollback_site_publication($1::uuid,1,4)",[siteA]);
+  assert(Number(rollback.rows[0].publication_version) === 5, "rollback should append version 5");
   const retained = await db.query("SELECT public.is_public_site_asset($1::uuid,$2::uuid) AS allowed",[siteA,assetA]);
   assert(retained.rows[0].allowed === true, "rollback target media must still be available to the public renderer");
 
@@ -279,7 +279,7 @@ try {
   await db.query("UPDATE public.sites SET draft_content=$2::jsonb WHERE id=$1::uuid",
     [siteA,JSON.stringify({site:{},heroAssetId:assetB})]);
   await rejected("publish rejects metadata whose Storage object is missing", () =>
-    asUser(ownerA,"SELECT * FROM public.publish_site_snapshot($1::uuid,8,3)",[siteA]),"22023");
+    asUser(ownerA,"SELECT * FROM public.publish_site_snapshot($1::uuid,8,5)",[siteA]),"22023");
 
 
   const unusedAsset = "11111111-1111-4111-8111-111111111111";
@@ -289,6 +289,9 @@ try {
   );
   await db.query("INSERT INTO storage.objects (bucket_id,name,owner_id) VALUES ('site-media',$1,$2)",
     [pathFor(siteA,unusedAsset),ownerA]);
+
+  // Restore a valid draft so the next assertions exercise the deletion gate, not the earlier missing-media gate.
+  await db.query("UPDATE public.sites SET draft_content=$2::jsonb WHERE id=$1::uuid", [siteA, JSON.stringify({site:{title:"A without hero"}})]);
 
   // Deletion requests are owner-scoped, idempotent, reversible during grace,
   // and immediately gate public snapshot, asset, and site writes.
@@ -307,7 +310,7 @@ try {
     "SELECT * FROM public.request_site_deletion($1::uuid)",[siteA]);
   assert(duplicate.rows[0].already_pending === true,
     "duplicate request must be idempotent");
-  assert(duplicate.rows[0].grace_until === firstGraceUntil,
+  assert(new Date(duplicate.rows[0].grace_until).getTime() === new Date(firstGraceUntil).getTime(),
     "duplicate request must not reset the recovery deadline");
 
   const hiddenSnapshot = await asRole("anon", null,
@@ -349,9 +352,9 @@ try {
     asUser(ownerA,"SELECT * FROM public.save_site_draft($1::uuid,8,$2::jsonb,1)",
       [siteA,JSON.stringify({site:{title:"blocked"}})]),"55000");
   await rejected("pending deletion blocks publication writes", () =>
-    asUser(ownerA,"SELECT * FROM public.publish_site_snapshot($1::uuid,8,3)",[siteA]),"55000");
+    asUser(ownerA,"SELECT * FROM public.publish_site_snapshot($1::uuid,8,5)",[siteA]),"55000");
   await rejected("pending deletion blocks rollback writes", () =>
-    asUser(ownerA,"SELECT * FROM public.rollback_site_publication($1::uuid,1,3)",[siteA]),"55000");
+    asUser(ownerA,"SELECT * FROM public.rollback_site_publication($1::uuid,1,5)",[siteA]),"55000");
 
   await rejected("foreign owner cannot cancel another site's deletion", () =>
     asUser(ownerB,"SELECT public.cancel_site_deletion($1::uuid)",[siteA]),"P0002");

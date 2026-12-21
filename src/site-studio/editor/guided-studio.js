@@ -1,5 +1,5 @@
-import bio from "../packages/bio-studio/default-data.json" with {type:"json"};
-import skill from "../packages/skillbridge-education/default-data.json" with {type:"json"};
+import bio from "../../features/templates/packages/bio-studio/v1/default-document.json" with {type:"json"};
+import skill from "../../features/templates/packages/skillbridge-education/v1/default-document.json" with {type:"json"};
 import rental from "../../features/templates/packages/rent-anything-auto/v1/default-document.json" with {type:"json"};
 import {BIO_PALETTES,applyBioDesign,resolveBioDesign} from "../packages/bio-studio/design-presets.js";
 import {SKILL_PALETTES,applySkillPalette,skillPalette} from "../packages/skillbridge-education/design-presets.js";

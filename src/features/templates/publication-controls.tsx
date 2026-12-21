@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 type Readiness = {
   canPublish: boolean;
   publicationEnabled: boolean;
+  publishingEntitled: boolean;
   currentPublicationVersion: number | null;
   blockers: string[];
 };
@@ -195,6 +197,7 @@ export default function PublicationControls({
         <button type="button" onClick={publish} disabled={disabled || loading || working || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid}>
           {working ? "Working…" : "Publish saved draft"}
         </button>
+        {readiness?.publicationEnabled && !readiness.publishingEntitled && !disabled ? <Link href={"/dashboard/billing?site=" + encodeURIComponent(siteId)}>Choose publishing plan</Link> : null}
         {publicUrl ? <a href={publicUrl} target="_blank" rel="noreferrer">Open public website ↗</a> : null}
       </div>
       {message ? <p className="bmw-publication-success" role="status">{message}</p> : null}

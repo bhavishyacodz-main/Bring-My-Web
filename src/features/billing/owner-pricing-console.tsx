@@ -55,7 +55,10 @@ export function OwnerPricingConsole() {
     } finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const timer = setTimeout(() => { void load(); }, 0);
+    return () => clearTimeout(timer);
+  }, [load]);
 
   async function save(plan: Plan) {
     const key = plan.template_id + ":" + plan.duration_days;

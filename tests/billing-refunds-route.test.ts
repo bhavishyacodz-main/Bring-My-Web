@@ -79,6 +79,7 @@ describe("customer refund API", () => {
     expect(client.rpc).toHaveBeenCalledWith("request_billing_refund", {
       p_billing_order_id: orderId,
       p_reason: "The service did not meet the agreed requirements.",
+      p_mobile_number: "+919876543210",
     });
     await expect(response.json()).resolves.toMatchObject({ refund: { status: "pending" } });
   });

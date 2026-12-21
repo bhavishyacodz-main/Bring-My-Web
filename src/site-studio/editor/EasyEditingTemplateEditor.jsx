@@ -122,7 +122,7 @@ function EasyField({ field, value, id, assetUrls, uploading, uploadDisabled = fa
 
 export default function EasyEditingTemplateEditor({
   manifest, Renderer, templateName = "Website", initialDocument, initialAssetUrls = {}, assetUrlUpdates = {},
-  onUploadImage, onSave, onPublish, onExit, onDirtyChange, onValidationChange, recoveryScope="", recoveryRevision, recoveredDocument, recoveryStatus="none"
+  onUploadImage, onSave, onPublish, onExit, onDirtyChange, onValidationChange=/** @type {((valid: boolean) => void) | undefined} */ (undefined), recoveryScope="", recoveryRevision, recoveredDocument=/** @type {import("../../features/templates/template-types").SiteDocument | undefined} */ (undefined), recoveryStatus="none"
 }) {
   const isBio=CREATIVE_PACKAGES.includes(manifest.packageId);
   const isSkill=isBio&&manifest.packageId!=="tpl_biostudio_v1";
@@ -148,7 +148,7 @@ export default function EasyEditingTemplateEditor({
   useEffect(()=>{if(Number.isSafeInteger(recoveryRevision)&&recoveryRevision>=1&&(!Number.isSafeInteger(revisionRef.current)||recoveryRevision>revisionRef.current))revisionRef.current=recoveryRevision;},[recoveryRevision]);
   const { document, setDocument, isDirty, markSaved, canUndo, canRedo, undo, redo } = useSimpleEditorDocument(initialDocument,{recoveredDocument:flowEnabled?recoveredDocument:undefined,onChange:flowEnabled&&recoveryScope?state=>{if(conflictRef.current==="stored")return;const ok=state.isDirty?writeBioRecovery(bioTabStorage(),recoveryScope,revisionRef.current,state.document):clearBioRecovery(bioTabStorage(),recoveryScope);setRecoveryWarning(ok?"":"Local recovery is unavailable. Save changes before refreshing.");}:undefined});
   const [resumeContext,setResumeContext]=useState(()=>flowEnabled?readFlowContext(bioTabStorage(),recoveryScope,recoveredDocument||initialDocument):null);
-  const [guidedOpen,setGuidedOpen]=useState(()=>setupEnabled&&!smartStartDismissed&&!recoveredDocument&&!resumeContext&&!["conflict","invalid"].includes(recoveryStatus)&&shouldStartGuided(manifest.packageId,initialDocument,manifest));
+  const [guidedOpen,setGuidedOpen]=useState(()=>setupEnabled&&!smartStartDismissed&&!recoveredDocument&&!resumeContext&&recoveryStatus==="none"&&shouldStartGuided(manifest.packageId,initialDocument,manifest));
   const editingContract = useMemo(() => createUniversalSimpleEditingManifest(manifest, initialDocument), [manifest, initialDocument]);
   const bioNav = useBioPanelNavigation(isBio,recoveryScope,document);
   const bioCustomizing = isBio && Boolean(bioNav.panel);

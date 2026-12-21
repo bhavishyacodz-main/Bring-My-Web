@@ -285,6 +285,25 @@ CREATE POLICY site_media_delete_own ON storage.objects FOR DELETE TO authenticat
   AND public.can_delete_site_media_object(bucket_id, name)
 );
 
+-- PostgreSQL also checks SELECT visibility for DELETE ... RETURNING, which
+-- Supabase Storage needs. Keep deleting assets hidden from the media library,
+-- but permit their owner to see the Storage row until physical removal.
+CREATE OR REPLACE FUNCTION public.can_select_prepared_site_media(p_bucket_id text, p_object_path text)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$
+  SELECT p_bucket_id = 'site-media' AND EXISTS (
+    SELECT 1 FROM public.site_assets a
+    JOIN public.sites s ON s.id = a.site_id AND s.user_id = (SELECT auth.uid())
+    WHERE a.owner_id = (SELECT auth.uid()) AND a.bucket_id = p_bucket_id
+      AND a.object_path = p_object_path AND a.deletion_token IS NOT NULL
+      AND NOT public.is_site_deletion_pending(s.id)
+  );
+$$;
+REVOKE ALL ON FUNCTION public.can_select_prepared_site_media(text, text) FROM PUBLIC, anon, service_role;
+GRANT EXECUTE ON FUNCTION public.can_select_prepared_site_media(text, text) TO authenticated;
+CREATE POLICY site_media_select_prepared_own ON storage.objects FOR SELECT TO authenticated
+  USING (public.can_select_prepared_site_media(bucket_id, name));
+
 DROP POLICY IF EXISTS site_assets_select_own ON public.site_assets;
 CREATE POLICY site_assets_select_own ON public.site_assets FOR SELECT TO authenticated
   USING (

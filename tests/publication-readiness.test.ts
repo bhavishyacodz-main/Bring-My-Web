@@ -77,6 +77,7 @@ describe("read-only site publication readiness", () => {
   it("enables publishing only when the schema and owner-scoped media checks pass", async () => {
     const { from, siteQuery, publicationQuery, entitlementQuery, rpc } = configureDatabase({
       site: { published_version: null },
+      entitlements: [{ starts_at: new Date(Date.now() - 1000).toISOString(), expires_at: new Date(Date.now() + 86400000).toISOString() }],
     });
     const result = await getSitePublicationReadiness(userId, siteId);
 
@@ -98,6 +99,14 @@ describe("read-only site publication readiness", () => {
       },
       blockers: [],
     });
+  });
+
+  it("does not treat a new draft as an automatically approved trial", async () => {
+    configureDatabase({ entitlements: [] });
+    const result = await getSitePublicationReadiness(userId, siteId);
+    expect(result?.publicationEnabled).toBe(true);
+    expect(result?.publishingEntitled).toBe(false);
+    expect(result?.canPublish).toBe(false);
   });
 
   it("blocks publishing when a referenced asset is missing", async () => {

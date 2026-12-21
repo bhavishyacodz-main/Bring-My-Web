@@ -38,7 +38,10 @@ export function OwnerOfferConsole() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Offers could not be loaded."); }
     finally { setLoading(false); }
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const timer = setTimeout(() => { void load(); }, 0);
+    return () => clearTimeout(timer);
+  }, [load]);
 
   async function grant(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");

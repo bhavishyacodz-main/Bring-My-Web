@@ -277,96 +277,9 @@ DECLARE
   v_starts_at timestamptz;
   v_expires_at timestamptz;
 BEGIN
-  IF p_razorpay_order_id IS NULL OR p_razorpay_order_id !~ '^order_[A-Za-z0-9]{8,40} 'Invalid captured payment details' USING ERRCODE='22023';
-  END IF;
-  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('razorpay-order:'||p_razorpay_order_id,0));
-  SELECT b.* INTO v_order FROM public.billing_orders b
-  WHERE b.razorpay_order_id=p_razorpay_order_id FOR UPDATE;
-  IF NOT FOUND THEN RAISE EXCEPTION 'Billing order is unavailable' USING ERRCODE='P0002'; END IF;
-
-  IF v_order.status='paid' THEN
-    IF v_order.razorpay_payment_id IS DISTINCT FROM p_razorpay_payment_id
-      OR v_order.amount_due_inr*100::bigint IS DISTINCT FROM p_amount_paise THEN
-      RAISE EXCEPTION 'A different payment is already attached to this order' USING ERRCODE='22023';
-    END IF;
-    RETURN QUERY SELECT v_order.id,v_order.site_id,v_order.template_id,v_order.duration_days,
-      v_order.amount_due_inr,v_order.paid_at;
-    RETURN;
-  END IF;
-  IF v_order.status<>'pending' OR v_order.razorpay_order_id IS DISTINCT FROM p_razorpay_order_id
-    OR v_order.amount_due_inr*100::bigint IS DISTINCT FROM p_amount_paise
-    OR v_order.currency IS DISTINCT FROM p_currency THEN
-    RAISE EXCEPTION 'Captured payment does not match the pending billing order' USING ERRCODE='22023';
-  END IF;
-
-  IF v_order.offer_id IS NOT NULL THEN
-    UPDATE public.customer_plan_offers
-    SET reserved_count=GREATEST(0,reserved_count-1),redeemed_count=redeemed_count+1
-    WHERE id=v_order.offer_id AND reserved_count>0 AND redeemed_count<max_redemptions;
-    IF NOT FOUND THEN RAISE EXCEPTION 'Reserved discount offer is no longer valid' USING ERRCODE='P0001'; END IF;
-  END IF;
-
-  SELECT GREATEST(pg_catalog.now(),
-    COALESCE(pg_catalog.max(e.expires_at) FILTER(WHERE e.expires_at>pg_catalog.now()),pg_catalog.now()))
-  INTO v_starts_at FROM public.site_publish_entitlements e
-  WHERE e.site_id=v_order.site_id AND e.owner_id=v_order.owner_id;
-  v_expires_at:=v_starts_at+(v_order.duration_days*interval '1 day');
-
-  INSERT INTO public.site_publish_entitlements(
-    site_id,owner_id,source,payment_reference,starts_at,expires_at,
-    plan_template_id,plan_duration_days,price_paid_inr,storage_limit_mb,
-    traffic_gb_per_30_days,products_or_services_limit,courses_limit,faculty_limit,
-    vehicles_limit,drivers_limit,enquiries_per_30_days,enquiries_mode,
-    booking_requests_per_30_days,support_tier
-  ) VALUES(
-    v_order.site_id,v_order.owner_id,'payment',p_razorpay_payment_id,v_starts_at,v_expires_at,
-    v_order.template_id,v_order.duration_days,v_order.amount_due_inr,v_order.storage_limit_mb,
-    v_order.traffic_gb_per_30_days,v_order.products_or_services_limit,v_order.courses_limit,
-    v_order.faculty_limit,v_order.vehicles_limit,v_order.drivers_limit,
-    v_order.enquiries_per_30_days,v_order.enquiries_mode,v_order.booking_requests_per_30_days,v_order.support_tier
-  );
-
-  UPDATE public.billing_orders SET status='paid',razorpay_payment_id=p_razorpay_payment_id,
-    paid_at=pg_catalog.now(),updated_at=pg_catalog.now(),failure_code=NULL
-  WHERE id=v_order.id;
-  RETURN QUERY SELECT v_order.id,v_order.site_id,v_order.template_id,v_order.duration_days,
-    v_order.amount_due_inr,pg_catalog.now();
-END;
-$$;
-REVOKE ALL ON FUNCTION public.complete_billing_order(text,text,bigint,text)
-  FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.complete_billing_order(text,text,bigint,text) TO service_role;
-
-CREATE OR REPLACE FUNCTION public.grant_customer_plan_offer(
-  p_owner_id uuid,p_site_id uuid,p_template_id text,p_discount_percent integer,
-  p_starts_at timestamptz,p_expires_at timestamptz,p_max_redemptions integer
-)
-RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
-AS $$
-DECLARE v_id uuid;
-BEGIN
-  IF p_owner_id IS NULL OR p_discount_percent IS NULL OR p_discount_percent NOT BETWEEN 1 AND 90
-    OR p_starts_at IS NULL OR p_expires_at IS NULL OR p_expires_at<=p_starts_at
-    OR p_max_redemptions IS NULL OR p_max_redemptions<1
-    OR (p_template_id IS NOT NULL AND p_template_id NOT IN(
-      'tpl_biostudio_v1','tpl_skillbridge_education_v1','tpl_rentanything_auto_v1')) THEN
-    RAISE EXCEPTION 'Invalid personalized offer parameters' USING ERRCODE='22023';
-  END IF;
-  IF p_site_id IS NOT NULL AND NOT EXISTS(
-    SELECT 1 FROM public.sites s WHERE s.id=p_site_id AND s.user_id=p_owner_id
-      AND (p_template_id IS NULL OR s.template_id=p_template_id)
-  ) THEN RAISE EXCEPTION 'Offer website is unavailable' USING ERRCODE='P0002'; END IF;
-  INSERT INTO public.customer_plan_offers(owner_id,site_id,template_id,discount_percent,starts_at,expires_at,max_redemptions)
-  VALUES(p_owner_id,p_site_id,p_template_id,p_discount_percent,p_starts_at,p_expires_at,p_max_redemptions)
-  RETURNING id INTO v_id;
-  RETURN v_id;
-END;
-$$;
-REVOKE ALL ON FUNCTION public.grant_customer_plan_offer(uuid,uuid,text,integer,timestamptz,timestamptz,integer)
-  FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.grant_customer_plan_offer(uuid,uuid,text,integer,timestamptz,timestamptz,integer)
-  TO service_role;
- THEN
+  IF p_razorpay_order_id IS NULL OR p_razorpay_order_id !~ '^order_[A-Za-z0-9]{8,40}$'
+    OR p_razorpay_payment_id IS NULL OR p_razorpay_payment_id !~ '^pay_[A-Za-z0-9]{8,40}$'
+    OR p_amount_paise IS NULL OR p_amount_paise<1 OR p_currency IS DISTINCT FROM 'INR' THEN
     RAISE EXCEPTION 'Invalid captured payment details' USING ERRCODE='22023';
   END IF;
   PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('razorpay-order:'||p_razorpay_order_id,0));

@@ -31,7 +31,7 @@ async function readJson(request: Request): Promise<unknown | null> {
   catch { return null; }
 }
 
-async function owner() {
+async function owner(): Promise<{ response: NextResponse } | { user: { id: string }; client: Awaited<ReturnType<typeof createClient>> }> {
   const authClient = await createClient();
   const { data, error } = await authClient.auth.getUser();
   if (error || !data.user) return { response: NextResponse.json({ error: "Authentication required." }, { status: 401 }) };
@@ -62,6 +62,7 @@ export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "This request origin is not allowed." }, { status: 403 });
   const auth = await owner();
   if ("response" in auth) return auth.response;
+  if (!(await hasOwnerStepUp(auth.client))) return NextResponse.json({ error: "Complete MFA verification before changing commercial settings." }, { status: 403 });
   const body = await readJson(request);
   if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid pricing change." }, { status: 400 });
   const payload = body as Record<string, unknown>;

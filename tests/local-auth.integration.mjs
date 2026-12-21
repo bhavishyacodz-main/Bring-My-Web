@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
-import { loadEnvConfig } from "@next/env";
+import nextEnv from "@next/env";
+const { loadEnvConfig } = nextEnv;
 import { runLocalMediaIntegration } from "./local-media.integration.mjs";
 import { assertLoopbackHttpUrl, isLocalAuthIntegrationSupported } from "./local-test-safety.mjs";
 

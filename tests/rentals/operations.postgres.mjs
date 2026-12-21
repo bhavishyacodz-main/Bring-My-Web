@@ -19,9 +19,15 @@ try {
       "select publication_status, default_document, validation_schema from public.site_template_registry join public.site_template_schema_registry using(template_id,template_version,content_schema_version) where template_id='tpl_rentanything_auto_v1'",
     )
   ).rows[0];
-  assert.equal(template.publication_status, "unpublished");
+  assert.equal(template.publication_status, "published");
   assert.deepEqual(template.default_document, read("default-document"));
-  assert.deepEqual(template.validation_schema, read("source-schema"));
+  const source = read("source-schema");
+  // The database intentionally stores only validation fields, not editor or renderer metadata.
+  assert.deepEqual(template.validation_schema, {
+    packageId: source.packageId, packageVersion: source.packageVersion,
+    documentSchemaVersion: source.documentSchemaVersion, registration: source.registration,
+    sections: source.sections.map(({type, required, singleton, propsSchema}) => ({type, required, singleton, propsSchema})),
+  });
   const id = await provision(db);
   const call = (...args) => rpc(db, id, ...args);
   const token = () => randomBytes(32).toString("hex");

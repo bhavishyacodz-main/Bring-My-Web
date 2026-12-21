@@ -32,16 +32,19 @@ function awaitDefault() {
   return PGlite.create({ dataDir: "memory://", extensions: { btree_gist } });
 }
 export async function provision(db) {
-  await db.exec(`update public.site_template_registry set publication_status='published' where template_id='tpl_rentanything_auto_v1';
- set request.jwt.claim.sub='${owner}';set role authenticated;`);
+  await db.exec(`set request.jwt.claim.sub='${owner}';set role authenticated;`);
   const site = (
     await db.query(
-      "select id from public.create_site_draft('Narmada','narmada','tpl_rentanything_auto_v1','1.0.0',1)",
+      "select id from public.create_site_draft_idempotent('Narmada','narmada','tpl_rentanything_auto_v1','1.0.0',1,gen_random_uuid())",
     )
   ).rows[0].id;
-  await db.query("select * from public.publish_site_snapshot($1,0,null)", [site]);
+  await db.exec("reset role; set role service_role");
+  await db.query("select * from public.owner_grant_customer_complimentary_trial($1,$1,$2,'Approved disposable rental test')", [owner, site]);
+  await db.exec("reset role; set role authenticated");
+  const revision = (await db.query("select revision from public.sites where id=$1", [site])).rows[0].revision;
+  await db.query("select * from public.publish_site_snapshot($1,$2,null)", [site, revision]);
   await db.exec(
-    `reset role; insert into rental.access(site,valid_until,self_drive,chauffeur,accepting) values('${site}',now()+interval '10 days',true,true,true)`,
+    `reset role; update rental.access set self_drive=true,chauffeur=true,accepting=true where site='${site}'`,
   );
   return site;
 }

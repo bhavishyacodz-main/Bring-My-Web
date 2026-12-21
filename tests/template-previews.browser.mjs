@@ -4,7 +4,8 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "node:net";
 import { chromium } from "@playwright/test";
-import { loadEnvConfig } from "@next/env";
+import nextEnv from "@next/env";
+const { loadEnvConfig } = nextEnv;
 import { assertLocalBrowserMutationSafety } from "./local-test-safety.mjs";
 import { trackChildProcessSpawnError } from "./child-process-startup.mjs";
 
@@ -94,11 +95,18 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
   appUrl = "http://127.0.0.1:" + port;
   const server = spawn(
     process.execPath,
-    ["node_modules/next/dist/bin/next", "dev", "--hostname", "127.0.0.1", "--port", String(port)],
+    ["node_modules/next/dist/bin/next", "dev", "--webpack", "--hostname", "127.0.0.1", "--port", String(port)],
     {
       cwd: process.cwd(),
       detached: process.platform !== "win32",
-      env: { ...process.env, NEXT_DIST_DIR: ".next-template-preview", NEXT_PUBLIC_RENTAL_PILOT: "true" },
+      env: {
+        ...process.env,
+        ...(!authenticatedSiteId && !authCookie ? {
+          NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_local_preview_fixture",
+        } : {}),
+        NEXT_DIST_DIR: ".next-template-preview", NEXT_PUBLIC_RENTAL_PILOT: "true",
+      },
       stdio: ["ignore", "pipe", "pipe"],
     },
   );
@@ -111,7 +119,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
   let browser;
   try {
     await waitForServer(server, () => output, getSpawnError);
-    browser = await chromium.launch({ headless: true });
+    browser = await chromium.launch({ headless: true, executablePath: process.env.LOCAL_CHROMIUM || undefined });
     const context = await browser.newContext({ viewport: { width: 1365, height: 900 } });
     const page = await context.newPage();
     const pageErrors = [];
@@ -151,7 +159,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     assert.match(await page.locator("h1").first().textContent() ?? "", /^Templates$/);
     const cards = page.locator(".template-dev-card");
     assert.equal(await cards.count(), packages.length + 1, "Internal previews include the rental package");
-    assert.equal(await cards.filter({hasText:"RentAnything"}).filter({hasText:/\bpublished\b/}).count(), 1);
+    assert.equal(await cards.filter({hasText:"RentAnything"}).locator(".template-dev-meta").filter({hasText:/\bpublished\b/}).count(), 1);
     const cardText = await cards.allTextContents();
     for (const template of packages) {
       assert.ok(cardText.some((value) => value.includes(template.heading) && value.includes("published")),
@@ -328,7 +336,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
           return {
             itemId: card.getAttribute("data-bio-item-id")
               || card.getAttribute("data-bmw-id")?.replace(/^service-/, "") || "",
-            fieldPath: image?.getAttribute("data-av-path") ?? "",
+            fieldPath: image?.closest("[data-av-path]")?.getAttribute("data-av-path") ?? "",
           };
         });
       });
@@ -500,12 +508,12 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       assert.equal(await mediaDialog.count(), 0, template.slug + " Escape must close the media dialog");
       assert.equal(await page.evaluate(() => document.body.style.overflow), bodyOverflowBeforeMediaDialog,
         template.slug + " closing the media dialog must restore the previous body scroll state");
+      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), imagePickerLabel,
+        template.slug + " closing media dialog must return focus to its invoking control");
       if (themeBeforeMediaDialog !== "light") {
         await themeToggle.click();
         await page.waitForFunction((original) => document.documentElement.dataset.theme === original, themeBeforeMediaDialog);
       }
-      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), imagePickerLabel,
-        template.slug + " closing media dialog must return focus to its invoking control");
       await imagePicker.click();
       await mediaDialog.waitFor();
       await page.waitForFunction(() => document.body.style.overflow === "hidden");

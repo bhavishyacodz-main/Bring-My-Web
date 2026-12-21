@@ -42,12 +42,7 @@ export async function listPublicCommercialPlans(): Promise<PublicCommercialPlan[
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("commercial_plan_catalog")
-    .select([
-      "template_id", "duration_days", "price_inr", "storage_mb",
-      "traffic_gb_per_30_days", "products_or_services_limit", "courses_limit",
-      "faculty_limit", "vehicles_limit", "drivers_limit", "enquiries_per_30_days",
-      "enquiries_mode", "booking_requests_per_30_days", "support_tier",
-    ].join(","))
+    .select("template_id,duration_days,price_inr,storage_mb,traffic_gb_per_30_days,products_or_services_limit,courses_limit,faculty_limit,vehicles_limit,drivers_limit,enquiries_per_30_days,enquiries_mode,booking_requests_per_30_days,support_tier")
     .eq("is_active", true)
     .order("template_id", { ascending: true })
     .order("duration_days", { ascending: true });

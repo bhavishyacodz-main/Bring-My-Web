@@ -10,6 +10,8 @@
 
 # Next.js
 /.next/
+/.next-template-preview/
+/.next-rental-test/
 /out/
 
 # production

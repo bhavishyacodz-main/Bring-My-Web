@@ -120,7 +120,7 @@ async function insertSite(id, template, document) {
   );
 }
 
-async function saveDirect(id, document, revision = 0, schemaVersion = 1) {
+async function saveDirect(id, document, revision = 0, schemaVersion = 2) {
   await database.query("SELECT pg_catalog.set_config('request.jwt.claim.sub', $1, false)", [userId]);
   await database.exec("SET ROLE authenticated");
   try {
@@ -133,7 +133,7 @@ async function saveDirect(id, document, revision = 0, schemaVersion = 1) {
   }
 }
 
-async function saveDirectJson(id, jsonText, revision = 0, schemaVersion = 1) {
+async function saveDirectJson(id, jsonText, revision = 0, schemaVersion = 2) {
   await database.query("SELECT pg_catalog.set_config('request.jwt.claim.sub', $1, false)", [userId]);
   await database.exec("SET ROLE authenticated");
   try {
@@ -219,6 +219,7 @@ try {
   await database.exec(boundedJsonTraversalMigration);
   await database.exec(expectedTemplateCreationMigration);
   await database.exec(publishLaunchTemplatesMigration);
+  await database.exec(readFileSync(resolve(root, "supabase/migrations/20261222008000_template_collection_limits.sql"), "utf8"));
   await database.exec(refreshLaunchTemplateRegistryMigration);
   await database.exec(alignLaunchTemplateSchemasMigration);
 

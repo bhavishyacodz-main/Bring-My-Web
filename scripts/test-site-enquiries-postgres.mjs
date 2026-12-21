@@ -90,7 +90,7 @@ try {
   checks += 1;
   await db.exec("RESET ROLE");
 
-  await db.query("UPDATE public.site_publish_entitlements SET starts_at=pg_catalog.now()-interval '2 seconds', expires_at=pg_catalog.now()-interval '1 second' WHERE site_id=$1", [skillSite]);
+  await db.query("UPDATE public.site_publish_entitlements SET starts_at=pg_catalog.now()-interval '1 day 1 second', expires_at=pg_catalog.now()-interval '1 second' WHERE site_id=$1", [skillSite]);
   await db.exec("SET ROLE anon");
   ok(await submit(skillSite, "expired@example.invalid") === false,
     "expired publishing entitlement must reject direct enquiry RPC calls");
@@ -116,7 +116,7 @@ try {
   ok(ownRows.rows.length === 6, "Owner can read only their stored enquiries, including one after renewal.");
   ok(ownRows.rows.every((row) => row.owner_id === owner), "Enquiry rows carry the actual site owner.");
   await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub', $1, false)", [otherOwner]);
-  const foreignRows = await db.query("SELECT id FROM public.site_enquiries");
+  const foreignRows = await db.query("SELECT id, site_id FROM public.site_enquiries");
   ok(foreignRows.rows.length === 1 && foreignRows.rows[0].site_id === otherSite, "Another customer can read only their own website enquiries.");
   await db.exec("RESET ROLE");
 

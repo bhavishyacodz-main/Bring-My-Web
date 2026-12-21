@@ -8,7 +8,7 @@ import { hasOwnerStepUp } from "@/server/auth/owner-step-up";
 export const dynamic = "force-dynamic";
 const templates = ["tpl_biostudio_v1", "tpl_skillbridge_education_v1", "tpl_rentanything_auto_v1"];
 
-async function authenticate() {
+async function authenticate(): Promise<{ response: NextResponse } | { user: { id: string }; client: Awaited<ReturnType<typeof createClient>> }> {
   const client = await createClient();
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) return { response: NextResponse.json({ error: "Authentication required." }, { status: 401 }) };
@@ -43,6 +43,7 @@ export async function GET() {
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) return NextResponse.json({ error: "This request origin is not allowed." }, { status: 403 });
   const auth = await authenticate(); if ("response" in auth) return auth.response;
+  if (!(await hasOwnerStepUp(auth.client))) return NextResponse.json({ error: "Complete MFA verification before changing commercial settings." }, { status: 403 });
   const length = request.headers.get("content-length");
   if (length && (!/^\d+$/.test(length) || Number(length) > 4096)) return NextResponse.json({ error: "Request too large." }, { status: 413 });
   if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) return NextResponse.json({ error: "A JSON request is required." }, { status: 415 });

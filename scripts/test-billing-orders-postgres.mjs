@@ -39,6 +39,7 @@ try{
   RETURNS void LANGUAGE sql AS $f$ SELECT NULL::void $f$;
  CREATE TABLE public.site_publications(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),site_id uuid,template_id text,snapshot jsonb);
  CREATE TABLE public.site_enquiries(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),site_id uuid,owner_id uuid,created_at timestamptz DEFAULT now());
+ CREATE INDEX site_enquiries_site_created_idx ON public.site_enquiries(site_id,created_at DESC);
  CREATE TABLE rental.resources(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),site uuid,kind text);
  CREATE TABLE rental.trips(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),site uuid,created timestamptz DEFAULT now());
  GRANT USAGE ON SCHEMA auth,public,rental TO anon,authenticated,service_role;

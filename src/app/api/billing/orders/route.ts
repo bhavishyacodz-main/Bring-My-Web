@@ -77,7 +77,7 @@ export async function POST(request: Request) {
     }
 
     let razorpayOrderId=typeof order.razorpay_order_id==="string"?order.razorpay_order_id:null;
-    if(razorpayOrderId && (order.status!=="pending" || (typeof order.expires_at==="string" && Number.isFinite(Date.parse(order.expires_at)) && Date.parse(order.expires_at)<=Date.now())){
+    if(razorpayOrderId && (order.status!=="pending" || (typeof order.expires_at==="string" && Number.isFinite(Date.parse(order.expires_at)) && Date.parse(order.expires_at)<=Date.now()))){
       const service=createServiceClient();
       const providerOrder=await fetchRazorpayOrder({credentials:{keyId,keySecret,mode},orderId:razorpayOrderId});
       const payments=await fetchRazorpayOrderPayments({credentials:{keyId,keySecret,mode},orderId:razorpayOrderId});

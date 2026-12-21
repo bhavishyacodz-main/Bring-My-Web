@@ -65,7 +65,10 @@ export function OwnerMfaGate({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  useEffect(() => { void prepare(); }, [prepare]);
+  useEffect(() => {
+    const timer = setTimeout(() => { void prepare(); }, 0);
+    return () => clearTimeout(timer);
+  }, [prepare]);
 
   async function verify(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

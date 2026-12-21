@@ -38,7 +38,10 @@ export function OwnerRefundConsole(){
   }catch(cause){setError(cause instanceof Error?cause.message:"Refund queue could not be loaded.");}
   finally{setLoading(false);}
  },[]);
- useEffect(()=>{void load();},[load]);
+ useEffect(() => {
+    const timer = setTimeout(() => { void load(); }, 0);
+    return () => clearTimeout(timer);
+  }, [load]);
 
  async function review(refundId:string,decision:"approved"|"rejected"){
   setBusyId(refundId);setMessage("");setError("");

@@ -87,8 +87,8 @@ const templateNames: Record<string, string> = {
 const money = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
 const date = (value: string | null) => value ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "—";
 
-export function BillingWorkspace({ sites, plans }: { sites: SiteSummary[]; plans: Plan[] }) {
-  const [siteId, setSiteId] = useState(sites[0]?.id ?? "");
+export function BillingWorkspace({ sites, plans, initialSiteId }: { sites: SiteSummary[]; plans: Plan[]; initialSiteId?: string }) {
+  const [siteId, setSiteId] = useState(initialSiteId ?? sites[0]?.id ?? "");
   const [durationDays, setDurationDays] = useState(30);
   const [checkoutReady, setCheckoutReady] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -136,7 +136,10 @@ export function BillingWorkspace({ sites, plans }: { sites: SiteSummary[]; plans
     }
   }, []);
 
-  useEffect(() => { void loadHistory(); }, [loadHistory]);
+  useEffect(() => {
+    const timer = setTimeout(() => { void loadHistory(); }, 0);
+    return () => clearTimeout(timer);
+  }, [loadHistory]);
 
   async function loadMoreRefunds() {
     if (refundsNextOffset === null || refundsLoadingMore) return;
