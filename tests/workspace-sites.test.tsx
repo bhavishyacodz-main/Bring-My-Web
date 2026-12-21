@@ -52,5 +52,6 @@ describe("shared workspace navigation", () => {
     expect(templatesHtml).toContain('href="/templates"');
     expect(templatesHtml).toContain('aria-current="page"');
     expect(templatesHtml).toContain("Template Gallery");
+    expect(sitesHtml).toContain("Sign out");
   });
 });
