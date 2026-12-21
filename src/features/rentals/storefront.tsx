@@ -53,15 +53,15 @@ export default function Storefront({ site, document }: { site: string; document:
   const pending = useRef("");
   const refreshPromiseRef = useRef<Promise<Saved[]> | null>(null);
   const loadCurrent = useCallback(() => {
-    if (!refreshPromiseRef.current) {
-      const pendingLoad = load(site, storage);
-      refreshPromiseRef.current = pendingLoad;
-      void pendingLoad.then(
-        () => { if (refreshPromiseRef.current === pendingLoad) refreshPromiseRef.current = null; },
-        () => { if (refreshPromiseRef.current === pendingLoad) refreshPromiseRef.current = null; },
-      );
-    }
-    return refreshPromiseRef.current;
+    const existing = refreshPromiseRef.current;
+    if (existing) return existing;
+    const pendingLoad = load(site, storage);
+    refreshPromiseRef.current = pendingLoad;
+    void pendingLoad.then(
+      () => { if (refreshPromiseRef.current === pendingLoad) refreshPromiseRef.current = null; },
+      () => { if (refreshPromiseRef.current === pendingLoad) refreshPromiseRef.current = null; },
+    );
+    return pendingLoad;
   }, [site, storage]);
   const refresh = () => run(async () => { setSaved(await loadCurrent()); });
   useEffect(() => {
