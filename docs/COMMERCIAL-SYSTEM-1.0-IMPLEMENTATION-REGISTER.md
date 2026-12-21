@@ -4,25 +4,26 @@ Branch: `work/unified-studio-replacement`
 
 This register records source-code implementation status. A migration file in Git does not prove that it has been applied to a database. A source implementation does not count as accepted until the consolidated local/database checks and owner review pass.
 
-## Launch scope
+## First-launch scope (Version 1.0)
 
-Launch-critical:
-- Central pricing catalogue and duration pricing for the three launch templates.
-- Free account, draft, editor and private-preview allowances.
-- Owner-approved complimentary publishing only.
-- Razorpay Test Mode checkout, provider verification, signed webhook fulfilment and idempotent entitlement grant.
-- Per-site publishing entitlement, renewal and expiry enforcement.
-- Customer billing history and refund request workflow.
-- Backend resource enforcement and honest customer usage visibility.
-- Private owner controls for pricing, offers, customers, resource grants, payments and refunds.
-- Tenant isolation, audit trail, migration reconciliation and end-to-end acceptance evidence.
+Only the following is required to open the first controlled launch:
 
-Post-launch / not a launch blocker unless required for an accepted launch workflow:
-- Affiliate onboarding, commissions and manual payouts.
-- Optional resource-pack checkout (must not be sold until metering and enforcement are complete).
-- Custom domain sales and registration.
-- Advanced revenue analytics and infrastructure cost dashboards.
-- Additional templates, Forge and AI Assist.
+- Three customer templates: BioStudio, My SkillBridge and RentAnything.
+- One unified editor with customer onboarding, template configuration, section editing, draft save/recovery and private preview.
+- Account authentication, tenant isolation and multiple websites per customer.
+- Central catalogue with the approved 7/30/90/180/365-day prices.
+- Owner-approved 24-hour complimentary access only; no automatic trial.
+- First qualifying 30-day launch offer (₹99 / ₹199 / ₹399), calculated and reserved server-side.
+- Razorpay Test Mode checkout, server-side payment verification, signed/idempotent webhook fulfilment.
+- Per-site publishing entitlement, renewal and expiry; expiry suspends public publishing without deleting customer data.
+- Essential template resource limits that are actually enforced.
+- Customer payment history and refund request; owner reviews and processes refunds manually, recording the provider reference only after processing.
+- Small owner console for pricing, offers, complimentary access and refund review.
+- Migration reconciliation, essential audit records, security checks and one consolidated acceptance run.
+
+Explicitly deferred until after first launch: traffic analytics and traffic add-ons, affiliate programme and payouts, resource packs, custom domains, automated refund-provider integration, advanced revenue/cost analytics, broad customer CRM, advanced resource dashboards and non-launch templates.
+
+Traffic allowances must not be advertised as a guaranteed or enforced customer entitlement until rolling traffic metering and enforcement are implemented. Existing internal catalogue fields may remain for compatibility, but the customer-facing pricing and plan UI must not promise traffic capacity in Version 1.0.
 
 ## Source audit snapshot
 
@@ -40,13 +41,13 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 | Publishing entitlement | Grant/renewal/expiry foundation present | Pending expiry and public-route acceptance |
 | Storage quota | Backend enforcement present | Pending lifecycle/usage display acceptance |
 | Product/course/faculty/rental limits | Several database triggers/functions present | Pending edge-case acceptance |
-| Traffic allowance | No complete metering and enforcement evidence found | **Blocker** |
+| Traffic allowance | Metering and enforcement not included in first-launch scope; must not be advertised | **Deferred** |
 | Customer billing | Billing workspace, payment history and refund request UI present | Pending usability and server-data acceptance |
 | Refunds | Request/review/manual provider-reference workflow present | Provider-confirmed refund automation/verification is not established |
-| Owner administration | Owner-only Pricing Centre, Customer Offer Centre (fixed/percentage grants with reasoned audit records), and refund console are present | **Blocker**: customer/site lookup, complimentary/resource grants, payment reconciliation, MFA and broader financial audit controls |
+| Owner administration | Owner-only Pricing Centre, Customer Offer Centre and refund console are present | **Pending**: minimal owner-approved complimentary access control and basic payment/refund review acceptance; CRM, advanced reconciliation and broad resource-grant tools deferred |
 | First-purchase launch offers | Exact ₹99/₹199/₹399 30-day fixed-price snapshots and serialized first-purchase reservation/redemption implemented in migration source; percentage offers remain supported | Pending migration, concurrency and checkout acceptance tests |
 | Immutable plan versions | Initial immutable catalogue snapshots and versioned owner price changes are now implemented in source; billing orders already retain price and feature snapshots | Pending migration reconciliation, version-link acceptance and tests |
-| Resource usage dashboard | No complete measured traffic + all-resource customer view found | **Blocker** |
+| Resource usage dashboard | Advanced measured usage centre is not required for first launch; existing enforced resource limits remain required | **Deferred** |
 | Affiliate programme | Not found | Post-launch |
 | Resource packs | Not found; must remain unavailable until measured enforcement exists | Post-launch |
 | Custom domain service | Not found | Post-launch |
@@ -69,18 +70,18 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 - The owner pricing feature, immutable plan-version migration and exact fixed-price offer migration have not been run through consolidated checks or applied to the approved development database.
 - Added `20261222013000_exact_launch_price_offers.sql`: fixed-price offer fields are snapshotted separately from percentage discounts; first qualifying 30-day checkout can receive ₹99 / ₹199 / ₹399; account-level advisory locking prevents concurrent first-purchase eligibility races; reservations are redeemed by the existing signed-webhook fulfilment path. No provider or database activation occurred.\n- Added the owner Customer Offer Centre API and UI: owner-authenticated fixed-price and percentage grants, optional site scoping, validity windows, redemption caps and reasoned owner-audit records. Added route contract tests; tests remain unrun by request.
 
-## Required implementation sequence
+## Required first-launch completion sequence
 
-1. Reconcile the existing entitlement, pricing, billing, refund and resource migrations against the approved development database. Do not apply migrations to Production.
-2. Implement immutable plan versions and owner-managed pricing/offer controls; preserve the exact purchased snapshot on each order and entitlement.
-3. Owner-managed fixed-price/percentage offer grants are now implemented with owner authentication and audit records; still complete customer-visible eligibility preview and validate first-purchase eligibility and redemption.
-4. Complete traffic measurement and enforce rolling 30-day traffic allowances; expose measured usage. Keep traffic add-ons unavailable until verified.
-5. Complete customer resource centre for storage, traffic, products/courses/faculty or vehicles/drivers, enquiries and bookings.
-6. Complete owner launch console: pricing, template mapping and offers are present; still implement customer/site lookup, complimentary access, resource grants, payment reconciliation and MFA.
-7. Complete refund provider confirmation and ensure entitlement/commission effects are transactional and auditable.
-8. Verify rental expiry behavior: existing confirmed bookings remain manageable; new public booking requests are blocked.
-9. Add acceptance tests for ownership, idempotency, expiry, limits, refunds, offers, owner access and data retention.
-10. Run one consolidated `npm run check:all`, database acceptance suite and manual desktop/mobile journey only after implementation batches are complete.
+1. Hide unmetered traffic allowances from customer-facing pricing and plan summaries; keep traffic add-ons disabled.
+2. Complete the minimal owner-approved 24-hour complimentary-access workflow with reason and audit record.
+3. Confirm customer-visible launch-offer eligibility before checkout; preserve server-side order amount as the source of truth.
+4. Confirm owner refund review can record a provider reference only after manual provider processing; never infer that a refund succeeded.
+5. Verify rental expiry behavior: confirmed bookings remain manageable while new public booking requests stop.
+6. Reconcile migrations only against the explicitly approved development project; do not touch Production.
+7. Add/finish focused acceptance tests for auth, tenant ownership, payment idempotency, expiry, essential limits, offers, refunds and data retention.
+8. After implementation is complete, run one consolidated `npm run check:all`, database acceptance suite and manual desktop/mobile journey.
+
+All advanced systems listed as deferred above must stay out of the Version 1.0 critical path.
 
 ## Safety and release boundaries
 
