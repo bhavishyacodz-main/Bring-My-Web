@@ -5,9 +5,16 @@ import BioStudioTemplate from "./packages/bio-studio/v1/Template.jsx";
 import SkillBridgeEducationTemplate from "./packages/skillbridge-education/v1/Template.jsx";
 import type { SiteDocument } from "./template-types";
 
-const unavailableFormSubmission = async () => {
-  throw new Error("Form submissions are not configured for this published website.");
-};
+async function submitPublishedEnquiry(siteId: string | undefined, payload: Record<string, unknown>) {
+  if (!siteId) throw new Error("This published website is unavailable.");
+  const response = await fetch("/api/public/sites/" + encodeURIComponent(siteId) + "/enquiries", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const result = await response.json() as { error?: string };
+  if (!response.ok) throw new Error(result.error ?? "Your enquiry could not be sent. Please try again.");
+}
 
 export default function PublishedTemplateRenderer({
   siteId,
@@ -22,7 +29,7 @@ export default function PublishedTemplateRenderer({
 }) {
   switch (templateId) {
     case "tpl_rentanything_auto_v1":
-      return siteId ? <Storefront key={siteId} site={siteId} document={document} /> : null;
+      return siteId ? <Storefront key={siteId} site={siteId} document={document} assetUrls={assetUrls} /> : null;
     case "tpl_biostudio_v1":
       return <BioStudioTemplate document={document} assetUrls={assetUrls} preview={false} previewContextDocument={document} />;
     case "tpl_skillbridge_education_v1":
@@ -31,12 +38,12 @@ export default function PublishedTemplateRenderer({
           document={document}
           assetUrls={assetUrls}
           preview={false}
-          onSubmitEnquiry={unavailableFormSubmission}
-          onSubmitUnifiedForm={unavailableFormSubmission}
+          onSubmitEnquiry={(payload: Record<string, unknown>) => submitPublishedEnquiry(siteId, payload)}
+          onSubmitUnifiedForm={(payload: Record<string, unknown>) => submitPublishedEnquiry(siteId, payload)}
           onCustomerTest={() => undefined}
         />
       );
     default:
-      return null;
+      return <main className="published-template-unavailable" role="status"><h1>This website template is unavailable</h1><p>Please contact the website owner for assistance.</p></main>;
   }
 }
