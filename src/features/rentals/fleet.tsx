@@ -63,6 +63,26 @@ function ResourceForm({ siteId, item, kind, act }: { siteId: string; item?: Reso
               With driver
             </label>
           </div>
+          <div className="ra-pair">
+            <label>Vehicle category
+              <select name="category" defaultValue={item?.category ?? "Other"}>
+                {["Hatchback", "Sedan", "SUV", "MPV", "Luxury", "Other"].map((value) => <option key={value}>{value}</option>)}
+              </select>
+            </label>
+            <label>Seats
+              <input type="number" name="seats" min={1} max={20} step={1} required defaultValue={item?.seats ?? 5} />
+            </label>
+            <label>Transmission
+              <select name="transmission" defaultValue={item?.transmission ?? "Not specified"}>
+                <option>Not specified</option><option>Manual</option><option>Automatic</option>
+              </select>
+            </label>
+            <label>Fuel type
+              <select name="fuelType" defaultValue={item?.fuel_type ?? "Not specified"}>
+                {["Not specified", "Petrol", "Diesel", "CNG", "Electric", "Hybrid"].map((value) => <option key={value}>{value}</option>)}
+              </select>
+            </label>
+          </div>
           <p>Self-drive prices · per started 24 hours</p>
           <div className="ra-pair">
             <Num name="daily" title="Daily rent (₹)" initial={item ? item.daily / 100 : 2499} />
