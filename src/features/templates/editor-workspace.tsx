@@ -78,16 +78,13 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
   const [recoveryChecked, setRecoveryChecked] = useState(false);
   const [recoveryState, setRecoveryState] = useState<"none" | "available" | "stale">("none");
   const [recoveryRecord, setRecoveryRecord] = useState<DraftRecoveryRecord | null>(null);
-  const [assetUrls, setAssetUrls] = useState<Record<string, string>>({});
+  const [assetState, setAssetState] = useState<{ siteId: string; urls: Record<string, string> } | null>(null);
+  const assetUrls = assetState?.siteId === siteId ? assetState.urls : {};
 
   useEffect(() => {
-    if (!siteId) {
-      setAssetUrls({});
-      return;
-    }
+    if (!siteId) return;
     let active = true;
     let controller: AbortController | null = null;
-    setAssetUrls({});
     const loadSiteAssets = async () => {
       controller?.abort();
       const request = new AbortController();
@@ -102,7 +99,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
         const urls = Object.fromEntries(result.assets
           .filter((asset) => typeof asset.id === "string" && typeof asset.signedUrl === "string" && asset.signedUrl.length > 0)
           .map((asset): [string, string] => [asset.id, asset.signedUrl as string]));
-        if (active) setAssetUrls(urls);
+        if (active) setAssetState({ siteId, urls });
       } catch {
         // Keep the last working previews if the private media request is temporarily unavailable.
       }
