@@ -48,7 +48,7 @@ COMMENT ON COLUMN public.site_publications.asset_ids IS
 ALTER TABLE public.site_publications ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.site_publications FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.site_publications TO authenticated;
-GRANT SELECT ON public.site_publications TO service_role;
+REVOKE ALL ON public.site_publications FROM service_role;
 CREATE POLICY site_publications_select_own ON public.site_publications FOR SELECT TO authenticated
   USING (EXISTS (
     SELECT 1 FROM public.sites s
