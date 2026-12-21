@@ -1,0 +1,118 @@
+/* Dark workspace theme for Stack Mode and specialist editing surfaces only.
+   Preview renderers and customer website content deliberately remain unchanged. */
+:root[data-theme="dark"] .ss-direct-workspace {
+  background: #101828;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .ss-direct-workspace .ss-direct-topbar,
+:root[data-theme="dark"] .ss-direct-workspace .ss-direct-context-menu,
+:root[data-theme="dark"] .ss-direct-workspace .ss-direct-rail,
+:root[data-theme="dark"] .ss-direct-workspace .ss-direct-rail-wrap,
+:root[data-theme="dark"] .ss-direct-workspace .ss-direct-carousel-manage,
+:root[data-theme="dark"] .ss-direct-workspace .ss-direct-form-insert,
+:root[data-theme="dark"] .ss-direct-workspace .ss-direct-error-card {
+  border-color: #344054;
+  background: #182230;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .ss-direct-workspace .ss-direct-selection {
+  background: radial-gradient(ellipse at 50% 8%, #182230 0%, #101828 72%);
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .ss-direct-workspace :is(.ss-direct-brand,.ss-direct-step,.ss-direct-instruction,.ss-direct-instruction span,.ss-direct-design-meta,.ss-direct-rail-heading span,.ss-direct-rail-heading small,.ss-direct-context-title small,.ss-direct-context-kicker,.ss-direct-idle-hint) {
+  color: #b5c0d0;
+}
+:root[data-theme="dark"] .ss-direct-workspace :is(.ss-direct-instruction strong,.ss-direct-selection-heading,.ss-direct-context-title strong,.ss-direct-form-layouts__heading,.ss-direct-rail-heading strong) {
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .ss-direct-workspace :is(.ss-direct-exit,.ss-direct-back,.ss-direct-add-section,.ss-direct-design-action,.ss-direct-context-tools button,.ss-direct-section-tabs button,.ss-direct-form-add,.ss-direct-form-edit,.ss-direct-context-close) {
+  border-color: #536176;
+  background: #101828;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .ss-direct-workspace :is(.ss-direct-exit,.ss-direct-back,.ss-direct-add-section,.ss-direct-design-action,.ss-direct-context-tools button,.ss-direct-section-tabs button,.ss-direct-form-add,.ss-direct-form-edit,.ss-direct-context-close):hover:not(:disabled) {
+  border-color: #8ea7e8;
+  background: #26364d;
+  color: #dbeafe;
+}
+:root[data-theme="dark"] .ss-direct-workspace :is(input:not([type=checkbox]),textarea,select) {
+  border-color: #536176;
+  background: #101828;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .ss-direct-workspace :is(input,textarea,select,button):focus-visible {
+  outline-color: #a5b4fc;
+}
+:root[data-theme="dark"] .ss-direct-workspace .ss-direct-design {
+  border-color: #344054;
+  background: #182230;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .ss-direct-workspace .ss-direct-design[aria-pressed="true"] {
+  border-color: #8ea7e8;
+  background: #26364d;
+}
+:root[data-theme="dark"] .ss-direct-workspace .ss-direct-hidden-sections,
+:root[data-theme="dark"] .ss-direct-workspace .ss-direct-layout-confirm {
+  border-color: #536176;
+  background: #26364d;
+  color: #dbeafe;
+}
+:root[data-theme="dark"] .bio-customize {
+  border-color: #344054;
+  background: #101828;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .bio-customize-top,
+:root[data-theme="dark"] .bio-customize .bio-menu-tile,
+:root[data-theme="dark"] .bio-customize .bio-design-card {
+  border-color: #344054;
+  background: #182230;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .bio-customize-body :is(h1,h2,h3,label),
+:root[data-theme="dark"] .bio-customize-body p { color: #e2e8f0; }
+:root[data-theme="dark"] .bio-customize :is(button,input,textarea,select) {
+  border-color: #536176;
+  background: #101828;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .bio-customize .bio-primary { border-color: #536fc0; background: #536fc0; color: #fff; }
+:root[data-theme="dark"] .skillbridge-stack-tools,
+:root[data-theme="dark"] .flow-form-editor.skillbridge-form-editor {
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .bio-ps5 .skillbridge-stack-tools :is(.bio-tool-card,.bio-tool-rail>button),
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .skillbridge-form-editor .flow-form-field,
+:root[data-theme="dark"] .flow-form-editor.skillbridge-form-editor .flow-form-field {
+  border-color: #344054;
+  background: #182230;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .skillbridge-stack-tools :is(label,small,p),
+:root[data-theme="dark"] .skillbridge-form-editor :is(label,small,p) { color: #cbd5e1; }
+:root[data-theme="dark"] .skillbridge-stack-tools :is(input,textarea,select),
+:root[data-theme="dark"] .skillbridge-form-editor :is(input,textarea,select) {
+  border-color: #536176;
+  background: #101828;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] dialog.bio-crop-overlay .bio-crop-sheet {
+  border-color: #344054;
+  background: #182230;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] dialog.bio-crop-overlay .bio-crop-sheet :is(button,input,select) {
+  border-color: #536176;
+  background: #101828;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] dialog.bio-crop-overlay .bio-crop-sheet .bio-primary {
+  border-color: #536fc0;
+  background: #536fc0;
+  color: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ss-direct-workspace *,
+  .bio-customize * { animation: none !important; transition: none !important; }
+}
