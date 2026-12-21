@@ -133,6 +133,18 @@ try {
   assert(reservedAsset.rows.length === 1 && reservedAsset.rows[0].id === assetD &&
     reservedAsset.rows[0].site_id === siteA && Number(reservedAsset.rows[0].byte_size) === 64,
     "authenticated owners should reserve validated media metadata through the RPC");
+  const mediaAvailable = await asUser(ownerA,
+    "SELECT public.site_media_references_available($1::uuid,ARRAY[$2::uuid]) AS available",[siteA,assetA]);
+  assert(mediaAvailable.rows[0].available === true,
+    "publication media preflight should confirm owned metadata and physical Storage object");
+  const foreignMedia = await asUser(ownerA,
+    "SELECT public.site_media_references_available($1::uuid,ARRAY[$2::uuid]) AS available",[siteA,assetC]);
+  assert(foreignMedia.rows[0].available === false,
+    "publication media preflight must reject another customer's asset");
+  const emptyMedia = await asUser(ownerA,
+    "SELECT public.site_media_references_available($1::uuid,ARRAY[]::uuid[]) AS available",[siteA]);
+  assert(emptyMedia.rows[0].available === true,
+    "a website with no image references should pass media preflight");
 
   const first = await asUser(ownerA,
     "SELECT * FROM public.publish_site_snapshot($1::uuid,7,NULL)",[siteA]);
