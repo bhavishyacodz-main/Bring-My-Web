@@ -27,6 +27,7 @@ describe("site summary mapping", () => {
   it("marks a site live from its immutable publication pointer", () => {
     const record: SiteRecord = {
       id: "20000000-0000-4000-8000-000000000002",
+      public_id: "BMW-WEB-1123456789ABCDEF0123456789ABCDEF",
       name: "Published academy",
       slug: "published-academy",
       template_id: "tpl_skillbridge_education_v1",
