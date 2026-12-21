@@ -43,12 +43,10 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
   const recoveryScope = "bringmyweb:site-studio:v1:" + siteId;
   useEffect(() => {
     revisionRef.current = initialRevision;
-    setRevision(initialRevision);
     lastSavedEditorDocument.current = JSON.stringify(editorInitialDocument);
   }, [initialRevision, editorInitialDocument]);
   useEffect(() => {
     let active = true;
-    setAssetsReady(false); setAssetError("");
     fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets", { cache: "no-store" })
       .then(async (response) => {
         const result = await response.json() as AssetListResponse;
@@ -63,15 +61,20 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
   }, [siteId, assetReload]);
   useEffect(() => {
     if (!manifest || !template) { setRecoveryReady(true); return; }
-    const assessment = readBioRecovery(bioTabStorage(), recoveryScope, initialRevision, editorInitialDocument);
-    if (assessment.status === "recovered" && validateSiteDocument(assessment.document, manifest).length === 0) {
-      setRecoveredDocument(assessment.document as SiteDocument); setRecoveryStatus("none");
-    } else {
-      setRecoveredDocument(undefined);
-      setRecoveryStatus(assessment.status === "recovered" ? "invalid" :
-        assessment.status === "conflict" || assessment.status === "invalid" || assessment.status === "unavailable" ? assessment.status : "none");
-    }
-    setRecoveryReady(true);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      const assessment = readBioRecovery(bioTabStorage(), recoveryScope, initialRevision, editorInitialDocument);
+      if (assessment.status === "recovered" && validateSiteDocument(assessment.document, manifest).length === 0) {
+        setRecoveredDocument(assessment.document as SiteDocument); setRecoveryStatus("none");
+      } else {
+        setRecoveredDocument(undefined);
+        setRecoveryStatus(assessment.status === "recovered" ? "invalid" :
+          assessment.status === "conflict" || assessment.status === "invalid" || assessment.status === "unavailable" ? assessment.status : "none");
+      }
+      setRecoveryReady(true);
+    });
+    return () => { active = false; };
   }, [manifest, template, recoveryScope, initialRevision, editorInitialDocument]);
   const Renderer = useMemo(() => template ? function OriginalTemplateRenderer({ document, assetUrls: rendererAssetUrls }: { document: SiteDocument; assetUrls?: Record<string, string> }) {
     return <TemplatePreviewRenderer templateId={template.manifest.id} document={document} assetUrls={rendererAssetUrls} />;
@@ -129,7 +132,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
   if (!template || !manifest) return <p role="alert">This website&apos;s original editor template is unavailable.</p>;
   if (!assetsReady || !recoveryReady || !Renderer) return <p role="status">Loading your original Studio editor…</p>;
   return <div className="original-editor-workspace">
-    {assetError ? <p className="bmw-editor-notice" role="status">{assetError} <button type="button" onClick={() => setAssetReload((value) => value + 1)}>Retry image loading</button></p> : null}
+    {assetError ? <p className="bmw-editor-notice" role="status">{assetError} <button type="button" onClick={() => { setAssetError(""); setAssetReload((value) => value + 1); }}>Retry image loading</button></p> : null}
     {deletionPending ? <p className="bmw-publication-blocker" role="status">Editing is paused while this website has a pending deletion request.</p> : null}
     <fieldset disabled={deletionPending} style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}>
       <EasyEditingTemplateEditor
