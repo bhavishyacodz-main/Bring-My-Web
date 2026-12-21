@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef, type FormEvent } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { createClient } from "@/lib/supabase/client";
+import { formatIstDateTimeLocal } from "./ist-datetime";
 import "../templates/packages/rent-anything-auto/v1/styles.css";
 import "./operations.css";
 
@@ -137,12 +138,6 @@ export function useTask() {
     }
   }
   return { run, busy, message, setMessage };
-}
-export function formatIstDateTimeLocal(value: Date) {
-  const shifted = new Date(value.getTime() + 330 * 60 * 1000);
-  const pad = (part: number) => String(part).padStart(2, "0");
-  return shifted.getUTCFullYear() + "-" + pad(shifted.getUTCMonth() + 1) + "-" +
-    pad(shifted.getUTCDate()) + "T" + pad(shifted.getUTCHours()) + ":" + pad(shifted.getUTCMinutes());
 }
 export function Dates() {
   const [pickup, setPickup] = useState("");
