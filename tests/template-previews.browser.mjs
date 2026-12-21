@@ -35,6 +35,21 @@ function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function rgbLuminance(rgb) {
+  const channels = rgb.match(/[\\d.]+/g)?.slice(0, 3).map(Number) ?? [];
+  if (channels.length !== 3) throw new Error("Cannot calculate contrast for computed colour: " + rgb);
+  const linear = channels.map((value) => {
+    const channel = value / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+}
+
+function contrastRatio(foreground, background) {
+  const values = [rgbLuminance(foreground), rgbLuminance(background)].sort((a, b) => b - a);
+  return (values[0] + 0.05) / (values[1] + 0.05);
+}
+
 async function waitForServer(server, readOutput, getSpawnError) {
   const deadline = Date.now() + 90_000;
   while (Date.now() < deadline) {
@@ -780,16 +795,37 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     assert.equal(await page.locator(".auth-panel").count(), 1, "Login must retain the shared authentication panel");
     assert.equal(await page.locator("#email").getAttribute("type"), "email", "Login email input semantics must remain intact");
     assert.equal(await page.locator("#password").getAttribute("type"), "password", "Login password input semantics must remain intact");
-    const authTheme = await page.locator(".auth-panel").evaluate((node) => ({
-      mode: document.documentElement.dataset.theme,
-      background: getComputedStyle(node).backgroundColor,
-      foreground: getComputedStyle(node).color,
-      radius: getComputedStyle(node).borderRadius,
-      input: getComputedStyle(node.querySelector("input")).backgroundColor,
-    }));
+    const authTheme = await page.locator(".auth-panel").evaluate((node) => {
+      const panel = getComputedStyle(node);
+      const heading = getComputedStyle(node.querySelector("h1"));
+      const description = getComputedStyle(node.querySelector(".auth-intro"));
+      const label = getComputedStyle(node.querySelector(".auth-form label"));
+      return {
+        mode: document.documentElement.dataset.theme,
+        background: panel.backgroundColor,
+        foreground: panel.color,
+        heading: heading.color,
+        description: description.color,
+        label: label.color,
+        radius: panel.borderRadius,
+        input: getComputedStyle(node.querySelector("input")).backgroundColor,
+      };
+    });
     assert.ok(["light", "dark"].includes(authTheme.mode));
     assert.equal(authTheme.background, authTheme.mode === "light" ? "rgb(255, 255, 255)" : "rgb(30, 41, 59)", "Authentication panel must use the active theme surface");
     assert.equal(authTheme.foreground, authTheme.mode === "light" ? "rgb(15, 23, 42)" : "rgb(248, 250, 252)", "Authentication panel must use readable theme text");
+    assert.equal(authTheme.heading, authTheme.mode === "light" ? "rgb(15, 23, 42)" : "rgb(248, 250, 252)",
+      "Authentication heading must use readable theme text");
+    assert.equal(authTheme.description, authTheme.mode === "light" ? "rgb(71, 85, 105)" : "rgb(203, 213, 225)",
+      "Authentication description must use readable secondary theme text");
+    assert.equal(authTheme.label, authTheme.mode === "light" ? "rgb(15, 23, 42)" : "rgb(248, 250, 252)",
+      "Authentication field labels must use readable theme text");
+    assert.ok(contrastRatio(authTheme.heading, authTheme.background) >= 4.5,
+      "Authentication heading must meet WCAG AA normal-text contrast");
+    assert.ok(contrastRatio(authTheme.description, authTheme.background) >= 4.5,
+      "Authentication description must meet WCAG AA normal-text contrast");
+    assert.ok(contrastRatio(authTheme.label, authTheme.background) >= 4.5,
+      "Authentication labels must meet WCAG AA normal-text contrast");
     assert.notEqual(authTheme.radius, "0px", "Authentication panel must retain rounded styling");
     assert.equal(authTheme.input, authTheme.mode === "light" ? "rgb(255, 255, 255)" : "rgb(17, 28, 48)", "Authentication inputs must match the active theme");
     const signupResponse = await page.goto(appUrl + "/signup", { waitUntil: "networkidle" });
