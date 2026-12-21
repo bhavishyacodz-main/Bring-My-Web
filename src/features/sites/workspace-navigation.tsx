@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SignOutButton } from "@/features/auth/sign-out-button";
 
 export function WorkspaceNavigation({ active }: { active: "sites" | "templates" }) {
   return (
@@ -15,7 +16,7 @@ export function WorkspaceNavigation({ active }: { active: "sites" | "templates" 
           <span aria-hidden="true">＋</span> Template Gallery
         </Link>
       </nav>
-      <div className="rail-bottom"><span className="rail-avatar">B</span><span className="rail-account">Your workspace</span></div>
+      <div className="rail-bottom"><span className="rail-avatar">B</span><span className="rail-account">Your workspace</span><SignOutButton /></div>
     </aside>
   );
 }
