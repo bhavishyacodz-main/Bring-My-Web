@@ -57,24 +57,16 @@ export default function SitePrivacySettings({ activeDraft, onBack, onPublish, on
   const selectedForm = forms.find(form => form.formId + "@" + form.formVersion === selectedKey) || forms[0] || null;
   const [formState, setFormState] = useState(() => toFormState(null));
   const [savedConfig, setSavedConfig] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [dirty, setDirty] = useState(false);
 
-  useEffect(() => {
-    if (forms.length && !forms.some(form => form.formId + "@" + form.formVersion === selectedKey)) {
-      setSelectedKey(forms[0].formId + "@" + forms[0].formVersion);
-    }
-  }, [forms, selectedKey]);
 
   useEffect(() => {
     if (!selectedForm || !activeDraft?.projectId) return undefined;
     let active = true;
-    setLoading(true);
-    setError("");
-    setNotice("");
     const load = async () => {
       const { data, error: requestError } = await supabase
         .from("site_privacy_draft_configs")
