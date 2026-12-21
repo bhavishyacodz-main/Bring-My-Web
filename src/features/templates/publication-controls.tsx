@@ -72,8 +72,6 @@ export default function PublicationControls({
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError("");
     refresh(controller.signal)
       .catch((cause: unknown) => {
         if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Publication status is unavailable.");
