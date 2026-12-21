@@ -1,3 +1,4 @@
+/* eslint @next/next/no-img-element: "off" -- dynamic user-upload and preview URLs require native img rendering. */
 import React,{useEffect,useRef,useState} from "react";
 import BioDesignPicker from "./BioDesignPicker.jsx";
 import {changeBioProducts,newBioProduct,updateBioSection} from "./business-document.js";
