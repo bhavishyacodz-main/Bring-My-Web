@@ -6,6 +6,7 @@ import { getSiteDraftForUser } from "@/server/sites/get-site-draft";
 import { requireUser } from "@/server/auth/require-user";
 import { getSiteDeletionRequestForUser } from "@/server/sites/site-deletion";
 import { SiteDeletionRecovery } from "@/features/sites/site-deletion-recovery";
+import { SiteDeletionStatusSync } from "@/features/sites/site-deletion-status-sync";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,8 @@ export default async function EditWebsitePage({
   const deletion = await getSiteDeletionRequestForUser(user.id, siteId);
 
   return (
+    <>
+    <SiteDeletionStatusSync />
     <main className="template-preview-shell">
       <header className="template-preview-toolbar">
         <div>
@@ -42,5 +45,6 @@ export default async function EditWebsitePage({
         initialRevision={draft.revision}
       />
     </main>
+    </>
   );
 }

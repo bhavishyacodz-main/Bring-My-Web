@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { SiteSummary } from "@/features/sites/site-types";
 import { SiteDeletionRecovery } from "./site-deletion-recovery";
+import { SiteDeletionStatusSync } from "./site-deletion-status-sync";
 
 type Filter = "all" | "published" | "unconfirmed";
 type Sort = "updated" | "name" | "status";
@@ -43,6 +44,8 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail }: { sites: SiteSumm
   const reset = () => { setFilter("all"); setSearch(""); setSort("updated"); };
 
   return (
+    <>
+    <SiteDeletionStatusSync />
     <main className="workspace-shell workspace-shell-light">
       <aside className="workspace-rail">
         <Link className="brand-lockup" href="/dashboard"><span className="brand-mark">B</span><span>BringMyWeb</span></Link>
@@ -99,5 +102,6 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail }: { sites: SiteSumm
         </div>
       </section>
     </main>
+    </>
   );
 }

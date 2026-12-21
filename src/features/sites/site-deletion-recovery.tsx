@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -11,9 +11,22 @@ export function SiteDeletionRecovery({ siteId, ownerId, ownerEmail, requestedAt,
   const [password, setPassword] = useState("");
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
-  const [cancelled, setCancelled] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
   const deadline = new Date(graceUntil);
-  const canCancel = Number.isFinite(deadline.getTime()) && Date.now() < deadline.getTime();
+  const validDeadline = Number.isFinite(deadline.getTime());
+  const canCancel = validDeadline && now < deadline.getTime();
+
+  useEffect(() => {
+    const updateNow = () => setNow(Date.now());
+    const timer = window.setInterval(updateNow, 15_000);
+    window.addEventListener("focus", updateNow);
+    document.addEventListener("visibilitychange", updateNow);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", updateNow);
+      document.removeEventListener("visibilitychange", updateNow);
+    };
+  }, []);
 
   const cancelRequest = async () => {
     if (!password || working || !canCancel || !ownerEmail) return;
@@ -32,7 +45,6 @@ export function SiteDeletionRecovery({ siteId, ownerId, ownerEmail, requestedAt,
       const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/deletion", { method: "DELETE", cache: "no-store" });
       const result = await response.json() as { error?: string; status?: string };
       if (!response.ok || result.status !== "cancelled") throw new Error(result.error ?? "The deletion request could not be cancelled.");
-      setCancelled(true);
       setPassword("");
       router.refresh();
     } catch (cause) {
@@ -42,23 +54,21 @@ export function SiteDeletionRecovery({ siteId, ownerId, ownerEmail, requestedAt,
     }
   };
 
-  if (cancelled) return <section className="bmw-deletion-panel" role="status"><strong>Deletion request cancelled</strong><p>Your website is available again. Refreshing its workspace status…</p></section>;
-
-  return <section className={"bmw-deletion-panel" + (compact ? " bmw-deletion-panel--compact" : "")} aria-label="Pending website deletion">
+  return <section className={"bmw-deletion-panel" + (compact ? " bmw-deletion-panel--compact" : "")} aria-labelledby={"bmw-deletion-heading-" + siteId}>
     <div>
       <p className="bmw-deletion-kicker">WEBSITE DELETION REQUEST</p>
-      <h2>Website access is paused</h2>
+      <h2 id={"bmw-deletion-heading-" + siteId}>Website access is paused</h2>
       <p>A deletion request is pending. Public serving is disabled, and editing, saving, publishing, restoring versions and media uploads are paused.</p>
       <p><strong>Requested:</strong> <time dateTime={requestedAt}>{new Date(requestedAt).toLocaleString()}</time></p>
-      <p><strong>Recovery deadline:</strong> <time dateTime={graceUntil}>{deadline.toLocaleString()}</time></p>
+      <p><strong>Recovery deadline:</strong> {validDeadline ? <time dateTime={graceUntil}>{deadline.toLocaleString()}</time> : "Unavailable — contact support before attempting recovery."}</p>
       <p className="bmw-deletion-important">The recovery window does not automatically remove data. A destructive purge has not been implemented; your website data remains stored.</p>
     </div>
-    {canCancel && ownerEmail ? <div className="bmw-deletion-recovery">
+    {canCancel && ownerEmail ? <form className="bmw-deletion-recovery" onSubmit={(event) => { event.preventDefault(); void cancelRequest(); }}>
       <label htmlFor={"bmw-deletion-password-" + siteId}>Re-enter your account password to cancel</label>
-      <input id={"bmw-deletion-password-" + siteId} type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} disabled={working} />
-      <button type="button" onClick={() => void cancelRequest()} disabled={working || !password}>{working ? "Verifying…" : "Reauthenticate and cancel request"}</button>
-      <small>Cancellation is available only before the deadline and requires the same account that owns this website.</small>
-    </div> : canCancel ? <p className="bmw-deletion-important">This account has no email address available for password reauthentication. Contact support to recover this request.</p> : <p className="bmw-deletion-important">The recovery deadline has passed. Cancellation is no longer available through this screen.</p>}
-    {error ? <p className="bmw-deletion-error" role="alert">{error}</p> : null}
+      <input id={"bmw-deletion-password-" + siteId} type="password" autoComplete="current-password" required aria-describedby={"bmw-deletion-help-" + siteId} value={password} onChange={(event) => setPassword(event.target.value)} disabled={working} />
+      <button type="submit" disabled={working || !password}>{working ? "Verifying…" : "Reauthenticate and cancel request"}</button>
+      <small id={"bmw-deletion-help-" + siteId}>Cancellation is available only before the deadline and requires the same account that owns this website. This form currently supports email-and-password sign-in; other sign-in methods are not supported here yet.</small>
+    </form> : canCancel ? <p className="bmw-deletion-important">This account has no email address available for password reauthentication. This recovery screen cannot complete cancellation for this account.</p> : <p className="bmw-deletion-important">{validDeadline ? "The recovery deadline has passed. Cancellation is no longer available through this screen." : "The recovery deadline could not be read. Contact support for assistance."}</p>}
+    {error ? <p className="bmw-deletion-error" id={"bmw-deletion-error-" + siteId} role="alert">{error}</p> : null}
   </section>;
 }
