@@ -8,7 +8,7 @@ import { SiteDeletionRecovery } from "./site-deletion-recovery";
 import { SiteDeletionStatusSync } from "./site-deletion-status-sync";
 import { WorkspaceNavigation } from "./workspace-navigation";
 
-type Filter = "all" | "published" | "expired" | "unconfirmed";
+type Filter = "all" | "published" | "draft" | "expired" | "unconfirmed";
 type Sort = "updated" | "name" | "status";
 type View = "grid" | "list";
 
@@ -28,8 +28,13 @@ const statusLabel = (status: string) => {
 const statusPriority = (status: string) => status === "payment_pending" ? 0 : status === "expired" ? 1 : status === "draft" ? 2 : 3;
 const dateLabel = (value: string) => {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Recently updated" : new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(date);
+  return Number.isNaN(date.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en-IN", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(date) + " UTC";
 };
+const templateLabel = (templateId: string) => ({
+  biostudio: "BioStudio", tpl_biostudio_v1: "BioStudio",
+  skillbridge: "My SkillBridge", tpl_skillbridge_education_v1: "My SkillBridge",
+  tpl_rentanything_auto_v1: "RentAnything",
+} as Record<string, string>)[templateId] ?? "Website";
 
 export function WorkspaceSites({ sites, ownerId, ownerEmail }: { sites: SiteSummary[]; ownerId: string; ownerEmail: string }) {
   const router = useRouter();
@@ -43,14 +48,15 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail }: { sites: SiteSumm
   const visibleSites = useMemo(() => sites.filter((site) => {
     const published = site.status === "published" || site.status === "live";
     if (filter === "published" && !published) return false;
+    if (filter === "draft" && (published || site.status === "expired" || site.status === "payment_pending")) return false;
     if (filter === "expired" && site.status !== "expired") return false;
     if (filter === "unconfirmed" && (published || site.status === "expired")) return false;
     const query = search.trim().toLocaleLowerCase();
-    return !query || site.name.toLocaleLowerCase().includes(query) || site.slug.toLocaleLowerCase().includes(query);
+    return !query || site.name.toLocaleLowerCase().includes(query) || site.slug.toLocaleLowerCase().includes(query) || templateLabel(site.templateId).toLocaleLowerCase().includes(query);
   }).sort((a, b) => {
     if (sort === "name") return a.name.localeCompare(b.name);
     if (sort === "status") return statusPriority(a.status) - statusPriority(b.status);
-    return b.updatedAt.localeCompare(a.updatedAt);
+    return (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0);
   }), [sites, filter, search, sort]);
 
   const reset = () => { setFilter("all"); setSearch(""); setSort("updated"); };
@@ -78,7 +84,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail }: { sites: SiteSumm
           </div>
 
           <div className="sites-toolbar">
-            <label className="sites-search"><span className="sr-only">Search websites by name or slug</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search websites by name or slug…" /></label>
+            <label className="sites-search"><span className="sr-only">Search websites by name, slug or template</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search websites by name, slug or template…" /></label>
             <div className="sites-toolbar-controls">
               <label className="sites-sort"><span className="sr-only">Sort websites</span><select value={sort} onChange={(event) => setSort(event.target.value as Sort)}><option value="updated">Recently updated</option><option value="name">Name (A–Z)</option><option value="status">Needs action first</option></select></label>
               <div className="sites-view-toggle" role="group" aria-label="Website layout">
@@ -91,6 +97,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail }: { sites: SiteSumm
           <div className="sites-filter-row" role="group" aria-label="Filter websites">
             <button type="button" aria-pressed={filter === "all"} className={filter === "all" ? "active" : ""} onClick={() => setFilter("all")}>All <span>{sites.length}</span></button>
             <button type="button" aria-pressed={filter === "published"} className={filter === "published" ? "active" : ""} onClick={() => setFilter("published")}>Published <span>{publishedCount}</span></button>
+            <button type="button" aria-pressed={filter === "draft"} className={filter === "draft" ? "active" : ""} onClick={() => setFilter("draft")}>Draft <span>{sites.filter((site) => site.status === "draft").length}</span></button>
             <button type="button" aria-pressed={filter === "expired"} className={filter === "expired" ? "active" : ""} onClick={() => setFilter("expired")}>Expired <span>{expiredCount}</span></button>
             <button type="button" aria-pressed={filter === "unconfirmed"} className={filter === "unconfirmed" ? "active" : ""} onClick={() => setFilter("unconfirmed")}>Not confirmed live <span>{unconfirmedCount}</span></button>
           </div>
