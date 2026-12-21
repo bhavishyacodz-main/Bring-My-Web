@@ -33,13 +33,13 @@ Use only a dedicated Razorpay Test Mode account and a non-production deployment.
 
 Complete these journeys with synthetic test customers and websites:
 1. Start checkout for each of the three templates and verify the provider order amount equals the server-calculated INR price.
-2. Verify the first qualifying 30-day offer is issued/reserved once per customer account and cannot be redeemed twice.
+2. Verify the first qualifying 30-day offer is issued/reserved once per customer account and cannot be redeemed twice. Verify complimentary access is owner-approved and limited to one 24-hour trial per customer account across all websites.
 3. Complete a successful Test Mode payment and verify publishing is activated only after the signed webhook.
 4. Replay the same webhook and verify there is no duplicate entitlement or offer redemption.
 5. Submit an invalid signature and mismatched amount/order and verify no entitlement is granted.
 6. Verify customer A cannot view customer B's payment or refund history.
-7. Submit a refund request, review it as owner, process it manually in the Test Mode provider dashboard, then record the actual provider refund reference.
-8. Verify completed refund state ends or shortens publishing access and synchronizes RentAnything's operational access expiry.
+7. Submit a refund request within three days of successful payment, provide a valid mobile number, review it as owner, process it manually in the Test Mode provider dashboard, then record the actual provider refund reference only after Razorpay confirms the exact refund ID, original payment, amount and processed status.
+8. Verify completed refund state ends or shortens publishing access and synchronizes RentAnything's operational access expiry. Verify requests outside the three-day window are rejected by the database RPC and do not create an approved refund.
 
 Do not use live keys. Do not activate production payments as part of Test Mode acceptance.
 
