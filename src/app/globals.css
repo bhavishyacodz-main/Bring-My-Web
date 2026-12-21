@@ -2452,3 +2452,15 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
 :root[data-theme] :is(input,textarea,select,button) { color-scheme: inherit; }
 :root[data-theme] .easy-editing__render,
 :root[data-theme] .customer-template-preview-document { color-scheme: light; }
+
+:root[data-theme] .bmw-global-theme-toggle {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+:root[data-theme] .bmw-global-theme-toggle:focus-visible { outline-color: #818cf8; }
+@media(max-width:760px) {
+  body:has(.workspace-shell-light .workspace-rail-links) .bmw-global-theme-toggle {
+    bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+}
