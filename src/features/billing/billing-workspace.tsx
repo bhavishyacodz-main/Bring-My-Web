@@ -312,7 +312,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                         if (order.status !== "paid") return "—";
                         if (refundOrderId !== order.id) return <button className="billing-refund-button" type="button" onClick={() => { setRefundOrderId(order.id); setRefundMessage(""); }}>Request refund</button>;
                         return <form className="billing-refund-form" onSubmit={(event) => { event.preventDefault(); void submitRefund(order.id); }}>
-                          <label className="sr-only" htmlFor={"refund-reason-" + order.id}>Refund reason</label>
+                          <label className="sr-only" htmlFor={"refund-mobile-" + order.id}>Mobile number</label>
                           <label className="sr-only" htmlFor={"refund-mobile-" + order.id}>Mobile number</label>
                           <input id={"refund-mobile-" + order.id} type="tel" inputMode="tel" autoComplete="tel" maxLength={32} required value={refundMobile}
                             onChange={(event) => setRefundMobile(event.target.value)} placeholder="Mobile number with country code" />
