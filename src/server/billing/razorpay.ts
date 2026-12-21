@@ -113,6 +113,7 @@ export type RazorpayRefund = {
   id: string;
   payment_id: string;
   amount: number;
+  currency: string;
   status: string;
 };
 
@@ -146,7 +147,8 @@ export async function fetchRazorpayRefund(input: {
     item && typeof item === "object" && (item as Record<string, unknown>).id === input.refundId
   ) as Partial<RazorpayRefund> | undefined;
   if (!refund || refund.id !== input.refundId || refund.payment_id !== input.paymentId ||
-      !Number.isSafeInteger(refund.amount) || typeof refund.status !== "string") {
+      !Number.isSafeInteger(refund.amount) || refund.currency !== "INR" ||
+      typeof refund.status !== "string") {
     throw new Error("The refund could not be verified against Razorpay.");
   }
   return refund as RazorpayRefund;
