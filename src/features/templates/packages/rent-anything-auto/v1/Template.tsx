@@ -39,6 +39,7 @@ function SearchPanel({
   pickup,
   layout,
   onRequest,
+  sectionId,
 }: Props & {
   search: Search;
   setSearch: (s: Search) => void;
@@ -46,6 +47,7 @@ function SearchPanel({
   pickup: string;
   layout: string;
   onRequest: () => void;
+  sectionId: string;
 }) {
   const self = search.service === "Self-drive";
   const ready = valid(search, desk.clock);
@@ -53,7 +55,7 @@ function SearchPanel({
   const change = (p: Partial<Search>) => setSearch({ ...search, ...p });
   return (
     <>
-      <div className="ra-search">
+      <div className="ra-search" id={sectionId} data-av-section-root data-av-section-id={sectionId} data-av-section-type="fleet">
         <div className="ra-row">
           <div className="ra-switch">
             {["Self-drive", "With driver"].map((label, i) => (
@@ -66,7 +68,7 @@ function SearchPanel({
               </button>
             ))}
           </div>
-          <span className="ra-muted">{pickup} · IST</span>
+          <span className="ra-muted" data-av-path="props.pickupPoint">{pickup} · IST</span>
         </div>
         <div className="ra-pair">
           <label>
@@ -122,7 +124,7 @@ function SearchPanel({
       {ready && (
         <>
           <div className="ra-row ra-heading">
-            <h2>{heading}</h2>
+            <h2 data-av-path="props.heading">{heading}</h2>
             <span aria-live="polite">
               {self ? days + (days === 1 ? " day" : " days") + " · 24 h blocks" : "Operator quotes"}
             </span>
@@ -486,13 +488,16 @@ export default function RentalPreview({ document }: { document: SiteDocument }) 
         <div className="ra-nav">
           <div
             className="ra-logo"
-            data-section-id={document.sections.find((s) => s.type === "identity")?.id}
+            id={document.sections.find((s) => s.type === "identity")?.id}
+            data-av-section-root
+            data-av-section-id={document.sections.find((s) => s.type === "identity")?.id}
+            data-av-section-type="identity"
           >
             <svg aria-hidden="true" viewBox="0 0 32 32">
               <rect width="32" height="32" rx="10" fill="currentColor" />
               <path d="M6 23 14 9h5l-8 14zm9 0 6-11 6 11h-4l-2-4-2 4z" fill="white" />
             </svg>
-            <b>{String(brand?.businessName)}</b>
+            <b data-av-path="props.businessName">{String(brand?.businessName)}</b>
           </div>
           <nav ref={navigation} aria-label="Rental demo">
             {tabs.map((t) => (
@@ -508,15 +513,15 @@ export default function RentalPreview({ document }: { document: SiteDocument }) 
             .map((s) => {
               const props = s.props;
               return (
-                <div key={s.id} data-section-id={s.id}>
+                <div key={s.id} id={s.id} data-av-section-root data-av-section-id={s.id} data-av-section-type={s.type}>
                   {s.type === "hero" && (
                     <section className={"ra-hero ra-" + props.layoutVariant}>
                       <Panorama />
                       <Vehicle />
                       <div className="ra-story">
-                        <div className="ra-small">{String(brand?.city)} · Car rentals</div>
-                        <h2>{String(props.headline)}</h2>
-                        <p>{String(props.subtitle)}</p>
+                        <div className="ra-small" data-av-section-root data-av-section-id={document.sections.find((item) => item.type === "identity")?.id} data-av-section-type="identity"><span data-av-path="props.city">{String(brand?.city)}</span> · Car rentals</div>
+                        <h2 data-av-path="props.headline">{String(props.headline)}</h2>
+                        <p data-av-path="props.subtitle">{String(props.subtitle)}</p>
                       </div>
                     </section>
                   )}
@@ -530,12 +535,13 @@ export default function RentalPreview({ document }: { document: SiteDocument }) 
                       heading={String(props.heading)}
                       layout={String(props.layoutVariant)}
                       onRequest={requested}
+                      sectionId={s.id}
                     />
                   )}
                   {s.type === "guide" && (
                     <details className="ra-panel">
-                      <summary>{String(props.heading)}</summary>
-                      <p>{String(props.instructions)}</p>
+                      <summary data-av-path="props.heading">{String(props.heading)}</summary>
+                      <p data-av-path="props.instructions">{String(props.instructions)}</p>
                     </details>
                   )}
                 </div>
