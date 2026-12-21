@@ -108,7 +108,9 @@ export default function PublicationControls({
       }
       setCurrentVersion(result.publication.publication_version);
       setMessage("Published version " + result.publication.publication_version + ".");
-      await refresh();
+      try { await refresh(); } catch {
+        setError("The website was published, but its version history could not be refreshed. Use Refresh to check the latest status.");
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The publication could not be created.");
     } finally {
@@ -142,7 +144,9 @@ export default function PublicationControls({
       }
       setCurrentVersion(result.publication.publication_version);
       setMessage("Restored version " + targetVersion + " as new version " + result.publication.publication_version + ".");
-      await refresh();
+      try { await refresh(); } catch {
+        setError("The restore succeeded, but version history could not be refreshed. Use Refresh to check the latest status.");
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The rollback could not be created.");
     } finally {
