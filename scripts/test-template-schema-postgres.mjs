@@ -10,8 +10,8 @@ const readJson = (path) => JSON.parse(readFileSync(resolve(root, path), "utf8"))
 const packages = [
   {
     id: "tpl_biostudio_v1",
-    version: "1.0.0",
-    schemaVersion: 1,
+    version: "1.1.0",
+    schemaVersion: 2,
     schema: readJson("src/features/templates/packages/bio-studio/v1/source-schema.json"),
     document: readJson("src/features/templates/packages/bio-studio/v1/default-document.json"),
   },
@@ -35,6 +35,7 @@ const validationMigration = readFileSync(resolve(root, "supabase/migrations/2026
 const boundedJsonTraversalMigration = readFileSync(resolve(root, "supabase/migrations/20261220180000_bounded_json_traversal.sql"), "utf8");
 const expectedTemplateCreationMigration = readFileSync(resolve(root, "supabase/migrations/20261220190000_expected_template_version_on_site_creation.sql"), "utf8");
 const publishLaunchTemplatesMigration = readFileSync(resolve(root, "supabase/migrations/20261220210000_publish_initial_customer_templates.sql"), "utf8");
+const refreshLaunchTemplateRegistryMigration = readFileSync(resolve(root, "supabase/migrations/20261222023000_refresh_launch_template_registry.sql"), "utf8");
 
 let PGlite;
 try {
@@ -217,6 +218,7 @@ try {
   await database.exec(boundedJsonTraversalMigration);
   await database.exec(expectedTemplateCreationMigration);
   await database.exec(publishLaunchTemplatesMigration);
+  await database.exec(refreshLaunchTemplateRegistryMigration);
 
   const foreignUserId = "99999999-9999-4999-8999-999999999999";
   await database.query(
