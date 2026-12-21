@@ -64,6 +64,17 @@ beforeEach(() => {
 });
 
 describe("saveSiteDraft version and revision contract", () => {
+  it("rejects malformed site IDs before creating a database client", async () => {
+    const result = await saveSiteDraft({
+      userId: "synthetic-user",
+      siteId: "not-a-uuid",
+      expectedRevision: 3,
+      document: cloneTemplateDefaultDocument(template),
+    });
+    expect(result).toMatchObject({ ok: false, reason: "invalid" });
+    expect(createClientMock).not.toHaveBeenCalled();
+  });
+
   it("rejects a stored document schema version that differs from the bundled package before RPC", async () => {
     const { query, rpc } = configureClient(siteRecord({ content_schema_version: 1 }));
     const result = await saveSiteDraft({
