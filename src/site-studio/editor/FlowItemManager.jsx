@@ -1,3 +1,4 @@
+/* eslint @next/next/no-img-element: "off" -- dynamic user-upload and preview URLs require native img rendering. */
 import React,{useRef,useState} from "react";
 import {Plus,Image as ImageIcon} from "lucide-react";
 import {flowCollection,searchFlowItems,changeFlowItem} from "./flow-items.js";
