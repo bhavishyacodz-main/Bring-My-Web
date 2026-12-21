@@ -31,7 +31,7 @@ describe("site-scoped media primitives", () => {
     expect(mediaObjectPath(siteId, assetId, "image/jpeg")).toBe(siteId + "/" + assetId + "/image.jpg");
     expect(mediaObjectPath(siteId, assetId, "image/webp")).toBe(siteId + "/" + assetId + "/image.webp");
     expect(SITE_MEDIA_BUCKET).toBe("site-media");
-    expect(SITE_MEDIA_MAX_BYTES).toBe(10 * 1024 * 1024);
+    expect(SITE_MEDIA_MAX_BYTES).toBe(3 * 1024 * 1024);
   });
 });
 
