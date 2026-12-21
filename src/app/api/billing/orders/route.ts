@@ -102,7 +102,7 @@ export async function POST(request: Request) {
         orderPayments.length===providerOrder.attempts&&orderPayments.every((payment)=>payment.status==="failed");
       const providerOrderMatchesLocalPrice=providerOrder.amount===order.amount_due_inr*100&&providerOrder.currency==="INR";
       let expiredProviderOrderReplaced=false;
-      if(localCheckoutExpired&&providerOrder.status==="expired"&&
+      if(localCheckoutExpired&&providerOrder.status==="expired"&&providerOrderMatchesLocalPrice&&
         orderPayments.every((payment)=>payment.status==="failed")){
         const {data:released,error:releaseError}=await service.rpc("expire_unpaid_billing_order",{
           p_order_id:order.order_id,
