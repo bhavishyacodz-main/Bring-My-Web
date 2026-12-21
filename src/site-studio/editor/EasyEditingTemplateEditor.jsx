@@ -23,7 +23,6 @@ import {
 
 
 import { editorStatusState } from "./editor-status.mjs";
-import {getSmartStartSteps} from "./smart-start.js";
 import {isDraftRevisionConflict} from "../drafts/draft-service.js";
 import {canAutoSave,flowSaveStatus,readFlowContext,writeFlowContext,readConflictCopy,restoreEditorViewport} from "./flow-reliability.js";
 import FlowFormEditor from "./FlowFormEditor.jsx";
@@ -56,7 +55,7 @@ class StackModeErrorBoundary extends React.Component {
       return <main className="ss-direct-workspace ss-direct-error" role="alert">
         <section className="ss-direct-error-card">
           <span>STACK MODE</span>
-          <h1>Stack Mode couldn't open</h1>
+          <h1>Stack Mode couldn&apos;t open</h1>
           <p>The editor caught a loading error instead of leaving you on a blank page. Your website draft has not been changed.</p>
           <details>
             <summary>Technical details</summary>
@@ -121,14 +120,13 @@ function EasyField({ field, value, id, assetUrls, uploading, uploadDisabled = fa
 
 export default function EasyEditingTemplateEditor({
   manifest, Renderer, templateName = "Website", initialDocument, initialAssetUrls = {},
-  onUploadImage, onSave, onPublish, onExit, onDirtyChange, onLoadBioEnquiries, recoveryScope="", recoveryRevision, recoveredDocument, recoveryStatus="none"
+  onUploadImage, onSave, onPublish, onExit, onDirtyChange, recoveryScope="", recoveryRevision, recoveredDocument, recoveryStatus="none"
 }) {
   const isBio=CREATIVE_PACKAGES.includes(manifest.packageId);
   const isSkill=isBio&&manifest.packageId!=="tpl_biostudio_v1";
   const flowEnabled = manifest.packageId === "tpl_biostudio_v1" || manifest.packageId === SKILL_PACKAGE;
   const [flowPreview, setFlowPreview] = useState(false);
   const [flowPublishReview,setFlowPublishReview]=useState(false);
-  const publishSessionStart=useRef(initialDocument);
   const [flowSectionFilter,setFlowSectionFilter]=useState("visible");
   const [expandedFlowSection,setExpandedFlowSection]=useState("");
   const [flowSavedLook,setFlowSavedLook]=useState(null);
@@ -176,7 +174,6 @@ export default function EasyEditingTemplateEditor({
   const [notice, setNotice] = useState("");
   const issues = useMemo(() => validateSiteDocument(document, manifest), [document, manifest]);
   const sectionDefinitions = editingContract.sections || [];
-  const smartSteps = useMemo(()=>flowEnabled?getSmartStartSteps(manifest.packageId,document,editingContract.sections):[],[flowEnabled,manifest.packageId,document,editingContract]);
   const quickContent=useMemo(()=>flowEnabled?contentShortcuts(manifest.packageId,document,editingContract.sections):[],[flowEnabled,manifest.packageId,document,editingContract]);
   const footerCanSync=flowEnabled&&Boolean(brandFooterMatch(manifest.packageId,document));
   const sectionLabels = useMemo(() => new Map((manifest.showcase?.slides || []).map((item) => [item.sectionType, item.label])), [manifest]);
