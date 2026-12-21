@@ -12,6 +12,8 @@ export function SiteDeletionRecovery({ siteId, ownerId, ownerEmail, requestedAt,
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
   const [now, setNow] = useState(() => Date.now());
+  const requestedDate = new Date(requestedAt);
+  const validRequestedDate = Number.isFinite(requestedDate.getTime());
   const deadline = new Date(graceUntil);
   const validDeadline = Number.isFinite(deadline.getTime());
   const canCancel = validDeadline && now < deadline.getTime();
@@ -59,13 +61,13 @@ export function SiteDeletionRecovery({ siteId, ownerId, ownerEmail, requestedAt,
       <p className="bmw-deletion-kicker">WEBSITE DELETION REQUEST</p>
       <h2 id={"bmw-deletion-heading-" + siteId}>Website access is paused</h2>
       <p>A deletion request is pending. Public serving is disabled, and editing, saving, publishing, restoring versions and media uploads are paused.</p>
-      <p><strong>Requested:</strong> <time dateTime={requestedAt}>{new Date(requestedAt).toLocaleString()}</time></p>
+      <p><strong>Requested:</strong> {validRequestedDate ? <time dateTime={requestedAt}>{requestedDate.toLocaleString()}</time> : "Unavailable"}</p>
       <p><strong>Recovery deadline:</strong> {validDeadline ? <time dateTime={graceUntil}>{deadline.toLocaleString()}</time> : "Unavailable — contact support before attempting recovery."}</p>
       <p className="bmw-deletion-important">The recovery window does not automatically remove data. A destructive purge has not been implemented; your website data remains stored.</p>
     </div>
     {canCancel && ownerEmail ? <form className="bmw-deletion-recovery" onSubmit={(event) => { event.preventDefault(); void cancelRequest(); }}>
       <label htmlFor={"bmw-deletion-password-" + siteId}>Re-enter your account password to cancel</label>
-      <input id={"bmw-deletion-password-" + siteId} type="password" autoComplete="current-password" required aria-describedby={"bmw-deletion-help-" + siteId} value={password} onChange={(event) => setPassword(event.target.value)} disabled={working} />
+      <input id={"bmw-deletion-password-" + siteId} type="password" autoComplete="current-password" required aria-describedby={"bmw-deletion-help-" + siteId + (error ? " bmw-deletion-error-" + siteId : "")} value={password} onChange={(event) => setPassword(event.target.value)} disabled={working} />
       <button type="submit" disabled={working || !password}>{working ? "Verifying…" : "Reauthenticate and cancel request"}</button>
       <small id={"bmw-deletion-help-" + siteId}>Cancellation is available only before the deadline and requires the same account that owns this website. This form currently supports email-and-password sign-in; other sign-in methods are not supported here yet.</small>
     </form> : canCancel ? <p className="bmw-deletion-important">This account has no email address available for password reauthentication. This recovery screen cannot complete cancellation for this account.</p> : <p className="bmw-deletion-important">{validDeadline ? "The recovery deadline has passed. Cancellation is no longer available through this screen." : "The recovery deadline could not be read. Contact support for assistance."}</p>}
