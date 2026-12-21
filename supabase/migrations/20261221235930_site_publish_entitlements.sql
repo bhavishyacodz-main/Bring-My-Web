@@ -1,6 +1,7 @@
 -- Database-enforced publishing access.
--- First publication grants one non-renewing 24-hour complimentary period per site.
--- Paid renewals are appended only by a trusted payment-verification service.
+-- Publishing requires an active entitlement. No automatic free trial is granted.
+-- Paid entitlements are appended only by a trusted payment-verification service;
+-- any complimentary access must be explicitly granted by an authorised operator.
 -- This migration is staged in Git only; it is not applied to hosted Supabase.
 
 CREATE TABLE public.site_publish_entitlements (
@@ -77,8 +78,8 @@ $$;
 REVOKE ALL ON FUNCTION public.is_site_publication_entitled(uuid)
   FROM PUBLIC, anon, authenticated, service_role;
 
--- The first actual publication starts the complimentary clock. Merely creating
--- or editing a draft does not consume the pass. Re-publishing never extends it.
+-- Every publication and rollback requires an active entitlement. Draft creation
+-- and editing never grant or consume publishing access.
 CREATE OR REPLACE FUNCTION public.enforce_site_publication_entitlement()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -94,19 +95,6 @@ BEGIN
   FOR UPDATE;
   IF NOT FOUND OR v_owner_id IS DISTINCT FROM NEW.created_by THEN
     RAISE EXCEPTION 'Website is unavailable' USING ERRCODE = 'P0002';
-  END IF;
-
-  IF NOT EXISTS (
-    SELECT 1 FROM public.site_publish_entitlements e
-    WHERE e.site_id = NEW.site_id
-  ) THEN
-    INSERT INTO public.site_publish_entitlements (
-      site_id, owner_id, source, starts_at, expires_at
-    ) VALUES (
-      NEW.site_id, v_owner_id, 'complimentary',
-      pg_catalog.now(), pg_catalog.now() + interval '24 hours'
-    )
-    ON CONFLICT (site_id) WHERE source = 'complimentary' DO NOTHING;
   END IF;
 
   -- Query the entitlement table directly here. The helper is STABLE and
