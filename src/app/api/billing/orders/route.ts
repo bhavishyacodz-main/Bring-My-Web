@@ -143,7 +143,7 @@ export async function POST(request: Request) {
         }
         expiresAt=replacementExpiry;
         razorpayOrderId=null;
-      }else{
+      }else if(!expiredProviderOrderReplaced){
         return NextResponse.json({error:"The previous payment is not confirmed as safely retryable. Please refresh your billing page while its status is checked."},{status:409});
       }
     }
