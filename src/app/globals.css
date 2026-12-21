@@ -1707,3 +1707,6 @@ body:has(.published-site-shell) .bmw-global-theme-toggle {
  .customer-workspace-shell .workspace-rail-links .rail-link { display:flex; flex:0 0 auto; min-height:40px; padding:9px 12px; white-space:nowrap; }
  .customer-workspace-shell .workspace-topbar { min-height:48px; }
 }
+
+/* Customer-facing published websites own their appearance, not the workspace theme. */
+body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
