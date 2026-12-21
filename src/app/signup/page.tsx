@@ -8,12 +8,14 @@ export const metadata: Metadata = {
 
 export default async function SignupPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;
-  const nextPath = typeof next === "string" && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : "/dashboard";
+  const nextPath = typeof next === "string" && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") && !/[\r\n]/.test(next) ? next : "/dashboard";
+  const backHref = nextPath.startsWith("/templates") ? nextPath : "/";
+  const backLabel = nextPath.startsWith("/templates") ? "Back to template selection" : "Back to home";
   return (
     <main className="page-shell">
       <div className="auth-layout">
         <AuthForm mode="signup" nextPath={nextPath} />
-        <Link className="back-link" href="/">Back to home</Link>
+        <Link className="back-link" href={backHref}>{backLabel}</Link>
       </div>
     </main>
   );
