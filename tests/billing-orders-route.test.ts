@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { createClientMock, createServiceClientMock, sameOriginMock, createRazorpayOrderMock } = vi.hoisted(() => ({
+const { createClientMock, createServiceClientMock, sameOriginMock, createRazorpayOrderMock, fetchOrderMock, fetchPaymentsMock } = vi.hoisted(() => ({
   createClientMock: vi.fn(),
   createServiceClientMock: vi.fn(),
   sameOriginMock: vi.fn(),
   createRazorpayOrderMock: vi.fn(),
+  fetchOrderMock: vi.fn(),
+  fetchPaymentsMock: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
@@ -12,6 +14,8 @@ vi.mock("@/lib/supabase/service", () => ({ createServiceClient: createServiceCli
 vi.mock("@/lib/security/request-origin", () => ({ isSameOriginRequest: sameOriginMock }));
 vi.mock("@/server/billing/razorpay", () => ({
   createRazorpayOrder: createRazorpayOrderMock,
+  fetchRazorpayOrder: fetchOrderMock,
+  fetchRazorpayOrderPayments: fetchPaymentsMock,
   isRazorpayKeyId: (value: string | undefined, mode: "test" | "live") => typeof value === "string" && new RegExp("^rzp_" + mode + "_[A-Za-z0-9]+$").test(value),
 }));
 
@@ -43,7 +47,7 @@ beforeEach(() => {
       status: "pending",
       razorpay_order_id: null,
       discount_percent: 0,
-      expires_at: "2026-12-21T12:20:00.000Z",
+      expires_at: "2099-12-21T12:20:00.000Z",
     }],
     error: null,
   });
@@ -52,6 +56,8 @@ beforeEach(() => {
     rpc,
   });
   createRazorpayOrderMock.mockResolvedValue({ id: "order_1234567890abcdef" });
+  fetchOrderMock.mockResolvedValue({ id: "order_1234567890abcdef", amount: 19900, currency: "INR", status: "expired" });
+  fetchPaymentsMock.mockResolvedValue([]);
   createServiceClientMock.mockReturnValue({
     rpc: vi.fn().mockResolvedValue({ data: true, error: null }),
   });
@@ -113,6 +119,22 @@ describe("customer billing order API", () => {
       razorpayOrderId: "order_1234567890abcdef",
       amount: 19900,
       currency: "INR",
+    });
+  });
+
+  it("reconciles an expired provider order with no captured payment before allowing retry", async () => {
+    createClientMock.mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
+      rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
+    });
+    const serviceRpc = vi.fn().mockResolvedValue({ data: true, error: null });
+    createServiceClientMock.mockReturnValue({ rpc: serviceRpc });
+    fetchOrderMock.mockResolvedValue({ id: "order_1234567890abcdef", amount: 19900, currency: "INR", status: "expired" });
+    fetchPaymentsMock.mockResolvedValue([]);
+    const response = await POST(request({ siteId, durationDays: 30, requestKey }));
+    expect(response.status).toBe(409);
+    expect(serviceRpc).toHaveBeenCalledWith("expire_unpaid_billing_order", {
+      p_order_id: orderId, p_provider_order_status: "expired", p_no_captured_payment: true,
     });
   });
 
