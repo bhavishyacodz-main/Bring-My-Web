@@ -168,6 +168,19 @@ describe("publication API route contracts", () => {
     expect(rollbackMock).not.toHaveBeenCalled();
   });
 
+  it("rejects application/jsonp for publication requests", async () => {
+    const response = await publishPOST(
+      new Request("https://example.test/api/sites/" + siteId + "/publications", {
+        method: "POST",
+        headers: { "content-type": "application/jsonp" },
+        body: JSON.stringify({ expectedDraftRevision: 9, expectedPublicationVersion: 2 }),
+      }),
+      context,
+    );
+    expect(response.status).toBe(415);
+    expect(publishMock).not.toHaveBeenCalled();
+  });
+
   it("requires JSON content type for rollback requests", async () => {
     const response = await rollbackPOST(
       new Request("https://example.test/api/sites/" + siteId + "/publications/1/rollback", {
