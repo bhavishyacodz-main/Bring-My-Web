@@ -64,10 +64,16 @@ describe("public SkillBridge enquiry route", () => {
     expect(rpcMock).not.toHaveBeenCalled();
   });
 
-  it("maps database rate limits to HTTP 429", async () => {
-    rpcMock.mockResolvedValue({ data: null, error: { code: "P0001" } });
+  it("maps the explicit rolling enquiry quota error to HTTP 429", async () => {
+    rpcMock.mockResolvedValue({ data: null, error: { code: "P0001", message: "SITE_ENQUIRY_LIMIT_EXCEEDED" } });
     const response = await POST(request(validPayload), { params: Promise.resolve({ siteId }) });
     expect(response.status).toBe(429);
+  });
+
+  it("does not misreport an expired publishing entitlement as an enquiry rate limit", async () => {
+    rpcMock.mockResolvedValue({ data: null, error: { code: "P0001", message: "PUBLISH_ENTITLEMENT_REQUIRED" } });
+    const response = await POST(request(validPayload), { params: Promise.resolve({ siteId }) });
+    expect(response.status).toBe(410);
   });
 
   it("fails closed when the published SkillBridge site is unavailable", async () => {
