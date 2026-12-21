@@ -155,6 +155,19 @@ describe("publication API route contracts", () => {
     expect(rollbackMock).not.toHaveBeenCalled();
   });
 
+  it("rejects JSON-like but invalid content types for rollback requests", async () => {
+    const response = await rollbackPOST(
+      new Request("https://example.test/api/sites/" + siteId + "/publications/1/rollback", {
+        method: "POST",
+        headers: { "content-type": "application/jsonp" },
+        body: JSON.stringify({ expectedPublicationVersion: 3 }),
+      }),
+      { params: Promise.resolve({ siteId, version: "1" }) },
+    );
+    expect(response.status).toBe(415);
+    expect(rollbackMock).not.toHaveBeenCalled();
+  });
+
   it("requires JSON content type for rollback requests", async () => {
     const response = await rollbackPOST(
       new Request("https://example.test/api/sites/" + siteId + "/publications/1/rollback", {
