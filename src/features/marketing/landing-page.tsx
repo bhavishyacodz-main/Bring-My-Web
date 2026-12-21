@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 type ScenarioKey = "coaching" | "studio" | "clinic";
 type Enquiry = { id: number; name: string; phone: string; message: string; unread: boolean; time: string };
@@ -31,35 +31,10 @@ export function LandingPage() {
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const sync = () => {
-      let saved: string | null = null;
-      try { saved = window.localStorage.getItem("bmw-theme"); } catch { /* Use the system preference for this tab. */ }
-      const next = saved === "dark" || saved === "light" ? saved : media.matches ? "dark" : "light";
-      startTransition(() => setTheme(next));
-      document.documentElement.dataset.theme = next;
-    };
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === "bmw-theme" || event.key === null) sync();
-    };
-    const onSystemChange = () => {
-      let saved: string | null = null;
-      try { saved = window.localStorage.getItem("bmw-theme"); } catch { /* System preference remains the fallback. */ }
-      if (!saved) sync();
-    };
-    const onThemeChange = () => {
-      const next = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-      startTransition(() => setTheme(next));
-    };
+    const sync = () => setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
     sync();
-    window.addEventListener("storage", onStorage);
-    window.addEventListener("bmw-theme-change", onThemeChange);
-    media.addEventListener("change", onSystemChange);
-    return () => {
-      window.removeEventListener("storage", onStorage);
-      window.removeEventListener("bmw-theme-change", onThemeChange);
-      media.removeEventListener("change", onSystemChange);
-    };
+    window.addEventListener("bmw-theme-change", sync);
+    return () => window.removeEventListener("bmw-theme-change", sync);
   }, []);
 
   function changeTheme() {
