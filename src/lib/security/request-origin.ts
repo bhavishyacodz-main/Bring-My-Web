@@ -21,9 +21,12 @@ export function isSameOriginRequest(
     // inside Next development mode and require the request itself to be loopback.
     const isLoopback = (hostname: string) => hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
     if (process.env.NODE_ENV === "development" && isLoopback(suppliedOrigin.hostname)) {
-      const requestOrigin = new URL(request.url).origin;
-      const requestHostname = new URL(request.url).hostname;
-      return requestOrigin === suppliedOrigin.origin && isLoopback(requestHostname);
+      const requestUrl = new URL(request.url);
+      const sameLocalTransport =
+        requestUrl.protocol === suppliedOrigin.protocol &&
+        requestUrl.port === suppliedOrigin.port &&
+        isLoopback(requestUrl.hostname);
+      return sameLocalTransport;
     }
 
     // Fall back to the request URL only when no canonical application URL is
