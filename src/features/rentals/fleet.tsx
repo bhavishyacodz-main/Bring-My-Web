@@ -13,6 +13,7 @@ import {
   stamp,
   useTask,
   setRentalResourcePhoto,
+  setRentalResourceSpecs,
   type RecordTrip,
   type Resource,
   type Fields,
