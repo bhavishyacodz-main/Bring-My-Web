@@ -58,10 +58,15 @@ try {
     assert(await demo.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
   }
   assert.deepEqual(errs, []);
-  const blocked = await page.goto(origin + "/templates/rent-anything-auto");
-  assert.equal(blocked.status(), 404);
+  const gallery = await page.goto(origin + "/templates/rent-anything-auto");
+  const hidden = process.env.NEXT_PUBLIC_RENTAL_PILOT === "false";
+  assert.equal(gallery.status(), hidden ? 404 : 200);
+  if (!hidden) {
+    assert.match(await page.locator("h1").first().innerText(), /RentAnything/);
+    await page.locator(".customer-template-create").waitFor();
+  }
   console.log(
-    "PASS rental editor, offline collision, return, driver hold, responsive frame and customer exclusion",
+    "PASS rental editor, offline collision, return, driver hold, responsive frame and configured customer catalogue visibility",
   );
 } finally {
   await browser.close();

@@ -1,6 +1,6 @@
 # RentAnything Auto Edition | Private preview
 
-The bundled package `tpl_rentanything_auto_v1` defaults to unpublished. The editor and development preview are deliberately simulated in one tab. The published renderer uses the separate database workflow described below. Reset demo or reload to clear them. The owner and renter tabs simulate two perspectives and provide no authentication boundary. Do not enter personal data.
+The bundled package `tpl_rentanything_auto_v1` is visible in the gallery by default on the dedicated rental branch. The editor and development preview are deliberately simulated in one tab. The published renderer uses the separate database workflow described below. Reset demo or reload to clear them. The owner and renter tabs simulate two perspectives and provide no authentication boundary. Do not enter personal data.
 
 ## Run locally
 
@@ -47,7 +47,7 @@ For the browser test, stop any other process on local port 54321. Run a separate
 NEXT_PUBLIC_RENTAL_PILOT=true NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_synthetic_local_only npm run dev -- --hostname 127.0.0.1 --port 3745
 ```
 
-Run `node tests/rentals/operations.browser.mjs 3745` from another terminal. It uses Chromium, a loopback HTTP test double for Supabase Auth and REST, and the same SQL as the pilot. The public site and Fleet Studio are real Next.js routes. Run the earlier exclusion check with the pilot flag unset on a fresh server. The exclusion check intentionally expects a 404 for the ordinary catalogue.
+Run `node tests/rentals/operations.browser.mjs 3745` from another terminal. It uses Chromium, a loopback HTTP test double for Supabase Auth and REST, and the same SQL as the pilot. The public site and Fleet Studio are real Next.js routes. To test the opt-out, set `NEXT_PUBLIC_RENTAL_PILOT=false` on both a fresh server and the preview test process. The test expects a 404 only in that mode.
 
 ### Operator flow
 
@@ -61,8 +61,8 @@ Run `node tests/rentals/operations.browser.mjs 3745` from another terminal. It u
 
 ### Release and recovery
 
-- Apply only the new forward migration after verifying the intended environment and prerequisites. The migration creates no active merchant or entitled site. Leave the public catalogue flag unset until the approved pilot. Do not replay this test harness against a shared database.
-- For an approved pilot, set the exact registry entry to published and build with `NEXT_PUBLIC_RENTAL_PILOT=true`. This flag controls visibility across the build. Use an isolated environment. Provision only reviewed `rental.access` records with an expiry and approved service modes. The owner can only change intake. The SQL test fixture demonstrates provisioning with synthetic data.
+- Apply only the new forward migration after verifying the intended environment and prerequisites. The migration creates no active merchant or entitled site. The rental branch defaults to an enabled gallery; set `NEXT_PUBLIC_RENTAL_PILOT=false` to hide it. Do not replay this test harness against a shared database.
+- For an approved pilot, set the exact registry entry to published and build with `NEXT_PUBLIC_RENTAL_PILOT=true` (or leave it unset on this branch). This flag controls visibility across the build. Use an isolated environment. Provision only reviewed `rental.access` records with an expiry and approved service modes. The owner can only change intake. The SQL test fixture demonstrates provisioning with synthetic data.
 - Keep `NEXT_PUBLIC_RENTAL_UPI` unset. The QR and UPI intent also require an administrator-configured payee. They initiate a direct payment only. There is no gateway verification, automatic debit, webhook, refund or payout. No merchant has been provisioned.
 - Before real customers, confirm hosted Auth, PostgREST grants, tenant isolation, merchant identity, data retention and account deletion handling, operator coverage, abuse controls and the support process for a lost browser or unmatched transfer. Inspections store text and odometer readings only. No licence scans are collected.
 - For rollback, pause intake first. Keep existing trip and settlement access until obligations are cleared. Unpublish the registry entry and disable the build flags before removing pilot visibility. Keep the database history intact. The site foreign key intentionally prevents silently cascading a deletion through financial records.

@@ -3,9 +3,9 @@ import { getTemplatePackage, listPublishedTemplates, listTemplatePackages, valid
 import { cloneTemplateDefaultDocument, validateTemplateDocument } from "@/features/templates/validate-template-document";
 
 describe("trusted template package registry", () => {
-  it("bundles the private rental preview alongside the two approved launch packages", () => {
+  it("bundles the approved rental gallery pilot alongside the two launch packages", () => {
     expect(listTemplatePackages().map((item) => item.manifest.slug)).toEqual(["bio-studio", "skillbridge-education", "rent-anything-auto"]);
-    expect(listPublishedTemplates().map((item) => item.manifest.slug)).toEqual(["bio-studio", "skillbridge-education"]);
+    expect(listPublishedTemplates().map((item) => item.manifest.slug)).toEqual(["bio-studio", "skillbridge-education", "rent-anything-auto"]);
   });
 
   it.each(["bio-studio", "skillbridge-education", "rent-anything-auto"])("bundled %s document validates against its exact package schema", (slug) => {

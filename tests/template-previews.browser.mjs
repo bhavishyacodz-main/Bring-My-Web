@@ -98,7 +98,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     {
       cwd: process.cwd(),
       detached: process.platform !== "win32",
-      env: { ...process.env, NEXT_DIST_DIR: ".next-template-preview" },
+      env: { ...process.env, NEXT_DIST_DIR: ".next-template-preview", NEXT_PUBLIC_RENTAL_PILOT: "true" },
       stdio: ["ignore", "pipe", "pipe"],
     },
   );
@@ -150,8 +150,8 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     console.log("PASS: landing and dashboard theme controls stay synchronized across route navigation");
     assert.match(await page.locator("h1").first().textContent() ?? "", /^Templates$/);
     const cards = page.locator(".template-dev-card");
-    assert.equal(await cards.count(), packages.length + 1, "Internal previews include the private rental package");
-    assert.equal(await cards.filter({hasText:"RentAnything"}).filter({hasText:"unpublished"}).count(), 1);
+    assert.equal(await cards.count(), packages.length + 1, "Internal previews include the rental package");
+    assert.equal(await cards.filter({hasText:"RentAnything"}).filter({hasText:/\bpublished\b/}).count(), 1);
     const cardText = await cards.allTextContents();
     for (const template of packages) {
       assert.ok(cardText.some((value) => value.includes(template.heading) && value.includes("published")),
@@ -780,8 +780,10 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     assert.equal(await page.locator("#confirmPassword").count(), 1, "Signup must retain password confirmation");
     assert.equal(await page.locator("#password").getAttribute("minlength"), "12", "Signup password minimum must remain 12 characters");
     assert.equal(await page.locator("#confirmPassword").getAttribute("minlength"), "12", "Signup confirmation minimum must remain 12 characters");
-     assert.equal(await page.locator(".customer-template-card").count(), 2,
-      "Both approved launch templates must be selectable in the customer catalogue");
+    await page.goto(appUrl + "/templates", { waitUntil: "networkidle" });
+    assert.equal(await page.locator(".customer-template-card").count(), 3,
+      "The launch and rental pilot templates must be selectable in the customer catalogue");
+    assert.equal(await page.locator('a[href="/templates/rent-anything-auto"]').count(), 1);
     for (const template of packages) {
       assert.equal(await page.locator('a[href="/templates/' + template.slug + '"]').count(), 1,
         "Customer catalogue must link to the published preview for " + template.slug);
@@ -794,6 +796,10 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       assert.equal(await page.locator(".customer-template-create").count(), 1,
         "Published preview must expose the explicit create-from-template flow for " + template.slug);
     }
+    const rentalPreview = await page.goto(appUrl + "/templates/rent-anything-auto", { waitUntil: "networkidle" });
+    assert.equal(rentalPreview?.status(), 200, "Rental gallery preview must be reachable");
+    assert.match(await page.locator("h1").first().innerText(), /RentAnything/);
+    assert.equal(await page.locator(".customer-template-create").count(), 1);
     const unknownCustomerPreview = await page.goto(appUrl + "/templates/not-a-template", { waitUntil: "networkidle" });
     assert.equal(unknownCustomerPreview?.status(), 404, "Unknown customer template slug must fail closed");
     const filteredCatalogue = await page.goto(appUrl + "/templates?q=coaching&category=education", { waitUntil: "networkidle" });
@@ -802,11 +808,13 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       "Education search/category filters must return SkillBridge");
     assert.match(await page.locator(".customer-template-card").innerText(), /SkillBridge/);
     const businessCatalogue = await page.goto(appUrl + "/templates?category=business", { waitUntil: "networkidle" });
-    assert.equal(await page.locator(".customer-template-card").count(), 1,
-      "Business category filter must return BioStudio");
-    assert.match(await page.locator(".customer-template-card").innerText(), /BioStudio/);
+    assert.equal(businessCatalogue?.status(), 200);
+    assert.equal(await page.locator(".customer-template-card").count(), 2,
+      "Business category filter must return BioStudio and RentAnything");
+    assert.match((await page.locator(".customer-template-card").allTextContents()).join(" "), /BioStudio/);
+    assert.match((await page.locator(".customer-template-card").allTextContents()).join(" "), /RentAnything/);
     assert.deepEqual(mutatingSiteRequests, [], "Customer-facing catalogue and preview issued a site mutation request");
-    console.log("PASS: customer catalogue exposes both approved packages with searchable category filters");
+    console.log("PASS: customer catalogue exposes all three approved gallery packages with searchable category filters");
     console.log("PASS: published customer preview routes render and preserve explicit create-from-template flow");
     console.log("PASS: customer catalogue and previews remain read-only until the explicit creation action");
     assert.deepEqual(mutatingSiteRequests, [], "Read-only template previews issued a site mutation request");
@@ -894,7 +902,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
 
     assert.deepEqual(pageErrors, [], "Template preview browser raised an uncaught runtime error");
     await context.close();
-    console.log("PASS: real Chromium mounted the development-only catalogue and exactly two approved published template cards");
+    console.log("PASS: real Chromium mounted the development-only catalogue and three approved published template cards");
     console.log("PASS: BioStudio and SkillBridge previews rendered their migrated package content inside the shared editor");
     console.log("PASS: both previews expose one Easy Editor with guided template areas and responsive preview");
     console.log("PASS: previews exposed no Save draft action and issued no site mutation requests");
