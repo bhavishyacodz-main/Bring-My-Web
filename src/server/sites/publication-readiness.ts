@@ -61,7 +61,8 @@ export async function getSitePublicationReadiness(
       .select("publication_version")
       .eq("site_id", siteId)
       .limit(1);
-    publicationSchemaAvailable = !publicationError;
+    const { error: snapshotRpcError } = await supabase.rpc("get_public_site_snapshot", { p_site_id: siteId });
+    publicationSchemaAvailable = !publicationError && !snapshotRpcError;
   }
 
   let mediaReferencesValid = assetIds.every((id) => UUID_PATTERN.test(id));
@@ -92,7 +93,7 @@ export async function getSitePublicationReadiness(
     blockers.push("One or more draft images are missing, inaccessible or do not belong to this website.");
   }
   if (!publicationSchemaAvailable) {
-    blockers.push("Publishing remains disabled until the immutable publication schema is deployed.");
+    blockers.push("Publishing remains disabled until the immutable publication schema and public snapshot contract are deployed.");
   }
 
   return {
