@@ -61,8 +61,9 @@ export function guidedCurrentPalette(packageId,doc){
  return supported.some((item)=>item.id===current)?current:supported[0]?.id||"";
 }
 export function applyGuidedPalette(packageId,doc,id){
- if(!guidedPalettes(packageId).some(p=>p.id===id)||doc?.metadata?.theme?.preset===id)return doc;
- if(packageId===RENTAL){const identity=unique(doc,"identity");if(!identity)return doc;return {...doc,sections:doc.sections.map(s=>s===identity?{...s,props:{...s.props,palette:id}}:s),metadata:{...doc.metadata,theme:{preset:id}}};}
+ if(!guidedPalettes(packageId).some(p=>p.id===id))return doc;
+ if(packageId===RENTAL){const identity=unique(doc,"identity");if(!identity||identity.props?.palette===id)return doc;return {...doc,sections:doc.sections.map(s=>s===identity?{...s,props:{...s.props,palette:id}}:s),metadata:{...doc.metadata,theme:{...(doc.metadata?.theme||{}),preset:id}}};}
+ if(doc?.metadata?.theme?.preset===id)return doc;
  return packageId===BIO?applyBioDesign(doc,{palette:id}):applySkillPalette(doc,id);
 }
 
