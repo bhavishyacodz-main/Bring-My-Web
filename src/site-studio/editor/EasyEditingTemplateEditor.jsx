@@ -175,6 +175,7 @@ export default function EasyEditingTemplateEditor({
   const operationRef = useRef(false);
   const [saving, setSaving] = useState(false);
   const [exitDialogOpen, setExitDialogOpen] = useState(false);
+  const [storedConflictDialogOpen, setStoredConflictDialogOpen] = useState(false);
   const [uploading, setUploading] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -410,10 +411,11 @@ export default function EasyEditingTemplateEditor({
     if(!copy){setError("Recovery copy could not be read.");return;}
     const url=URL.createObjectURL(new Blob([JSON.stringify(copy,null,2)],{type:"application/json"}));const link=window.document.createElement("a");link.href=url;link.download="bringmyweb-draft-recovery.json";link.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
-  const resolveStoredConflict=()=>{
-    if(flowConflict!=="stored"||!window.confirm("Continue with the newer saved version? This removes the older recovery copy from this tab. Download it first if needed."))return;
+  const resolveStoredConflict=()=>{if(flowConflict==="stored")setStoredConflictDialogOpen(true);};
+  const confirmStoredConflict=()=>{
+    if(flowConflict!=="stored")return;
     if(!clearBioRecovery(bioTabStorage(),recoveryScope)){setError("Could not clear the older recovery copy. Keep this tab open.");return;}
-    conflictRef.current="";setFlowConflict("");setRecoveryWarning("");setError("");
+    conflictRef.current="";setFlowConflict("");setRecoveryWarning("");setError("");setStoredConflictDialogOpen(false);
   };
   const closePanel = () => { clearCanvasSelection(); setPanelOpen(false); setSelection(null); setPanelOffset({x:0,y:0}); };
   const elementTitle = activeElementField?.control === "image-asset" ? "Change image" : activeElementField?.control === "color" ? "Change color" : activeElementField?.control === "link" ? "Edit link" : ["text","textarea"].includes(activeElementField?.control || "text") ? "Edit text" : "Edit selected item";
@@ -617,6 +619,17 @@ export default function EasyEditingTemplateEditor({
     {stackModeOpen && <StackModeErrorBoundary onClose={() => setStackModeOpen(false)}><StackModeDirectWorkspace manifest={manifest} document={document} setDocument={setDocument} assetUrls={assetUrls} Renderer={Renderer} onUploadImage={onUploadImage} onAssetUploaded={(result) => setAssetUrls((current) => ({ ...current, [result.assetId]: result.publicUrl }))} onClose={() => setStackModeOpen(false)} /></StackModeErrorBoundary>}
     {isBio&&recoveryWarning&&!bioCustomizing&&<div className="easy-editing__validation" role="status">{recoveryWarning}</div>}
     {issues.length > 0 && <div className="easy-editing__validation" role="status"><strong>Some content needs attention</strong>{issues.slice(0, 4).map((issue, index) => <p key={issue.path + index}>{issue.path}: {issue.message}</p>)}</div>}
+    {storedConflictDialogOpen ? <div className="ss-exit-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setStoredConflictDialogOpen(false); }}>
+      <section className="ss-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="ss-recovery-dialog-title" aria-describedby="ss-recovery-dialog-description" onKeyDown={(event) => { if (event.key === "Escape") setStoredConflictDialogOpen(false); }}>
+        <p className="ss-exit-dialog-kicker">DRAFT RECOVERY</p>
+        <h2 id="ss-recovery-dialog-title">Use the newer saved draft?</h2>
+        <p id="ss-recovery-dialog-description">The older recovery copy will be cleared from this browser tab. Download it first if you may need it later.</p>
+        <div className="ss-exit-dialog-actions">
+          <button type="button" onClick={() => setStoredConflictDialogOpen(false)}>Keep recovery copy</button>
+          <button type="button" className="ss-exit-dialog-primary" onClick={confirmStoredConflict}>Use newer saved draft</button>
+        </div>
+      </section>
+    </div> : null}
     {exitDialogOpen ? <div className="ss-exit-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving && !uploading) setExitDialogOpen(false); }}>
       <section className="ss-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="ss-exit-dialog-title" aria-describedby="ss-exit-dialog-description" onKeyDown={(event) => { if (event.key === "Escape" && !saving && !uploading) setExitDialogOpen(false); }}>
         <p className="ss-exit-dialog-kicker">UNSAVED CHANGES</p>
