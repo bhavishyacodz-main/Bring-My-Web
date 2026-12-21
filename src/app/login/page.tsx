@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthForm } from "@/features/auth/auth-form";
+import { ResendConfirmationForm } from "@/features/auth/resend-confirmation-form";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -31,6 +32,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           </p>
         ) : null}
         <AuthForm mode="login" nextPath={nextPath} />
+        {message === "check-email" ? (
+          <section className="auth-panel" aria-labelledby="resend-confirmation-heading">
+            <h2 id="resend-confirmation-heading">Didn't receive the email?</h2>
+            <p className="dashboard-note">You can request another confirmation email below.</p>
+            <ResendConfirmationForm />
+          </section>
+        ) : null}
         <Link className="back-link" href="/">Back to home</Link>
       </div>
     </main>
