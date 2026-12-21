@@ -46,6 +46,7 @@ describe("original Unified Studio editor", () => {
           onPublish={async () => undefined}
           onExit={() => undefined}
           onDirtyChange={() => undefined}
+          onValidationChange={() => undefined}
           recoveredDocument={undefined}
           recoveryScope="unified-studio-regression"
           recoveryRevision={1}
@@ -94,6 +95,8 @@ it.each(["bio-studio", "skillbridge-education", "rent-anything-auto"])(
         onPublish={async () => undefined}
         onExit={() => undefined}
         onDirtyChange={() => undefined}
+          onValidationChange={() => undefined}
+        recoveredDocument={undefined}
         recoveryScope={"first-run-" + templateId}
         recoveryRevision={1}
         recoveryStatus="none"
@@ -122,6 +125,7 @@ it("opens the rental-specific Guided Studio before ordinary editing", () => {
       onPublish={async () => undefined}
       onExit={() => undefined}
       onDirtyChange={() => undefined}
+          onValidationChange={() => undefined}
       recoveredDocument={undefined}
       recoveryScope="rental-guided-studio-regression"
       recoveryRevision={1}
@@ -147,9 +151,9 @@ it("exposes all rental section fields through the Unified Studio content editor"
     name: template.manifest.name,
   };
   const editing = createUniversalSimpleEditingManifest(manifest, template.defaultDocument);
-  const fields = Object.fromEntries(editing.sections.map((section) => [
+  const fields = Object.fromEntries(editing.sections.map((section: { type: string; editor: Array<{ path: string }> }) => [
     section.type,
-    section.editor.map((field) => field.path),
+    section.editor.map((field: { path: string }) => field.path),
   ]));
   expect(fields.identity).toEqual(["props.businessName", "props.city", "props.palette"]);
   expect(fields.hero).toEqual(["props.headline", "props.subtitle", "props.layoutVariant"]);
@@ -180,6 +184,7 @@ it("restores a rental draft recovery copy in Unified Studio", () => {
       onPublish={async () => undefined}
       onExit={() => undefined}
       onDirtyChange={() => undefined}
+          onValidationChange={() => undefined}
       recoveryScope="rental-recovery-regression"
       recoveryRevision={1}
       recoveryStatus="none"
@@ -208,6 +213,7 @@ it("keeps RentAnything inside the Unified Studio after guided setup", () => {
       onPublish={async () => undefined}
       onExit={() => undefined}
       onDirtyChange={() => undefined}
+          onValidationChange={() => undefined}
       recoveredDocument={undefined}
       recoveryScope="rental-unified-workspace-regression"
       recoveryRevision={1}
