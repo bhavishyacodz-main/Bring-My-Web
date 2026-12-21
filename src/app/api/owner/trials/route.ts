@@ -51,22 +51,16 @@ export async function POST(request: Request) {
   }
   try {
     const service = createServiceClient();
-    const { data, error: grantError } = await service.rpc("grant_customer_complimentary_trial", {
-      p_owner_id: p.ownerId, p_site_id: p.siteId,
+    const { data, error: grantError } = await service.rpc("owner_grant_customer_complimentary_trial", {
+      p_actor_id: auth.user.id,
+      p_owner_id: p.ownerId,
+      p_site_id: p.siteId,
+      p_reason: p.reason.trim(),
     });
     const entitlement = Array.isArray(data) ? data[0] : null;
     if (grantError || !entitlement?.entitlement_id) {
       const status = grantError?.code === "P0002" ? 404 : grantError?.code === "P0001" ? 409 : 400;
-      return NextResponse.json({ error: "The complimentary trial could not be granted. Check website ownership and previous trial use." }, { status });
-    }
-    const { error: auditError } = await service.from("owner_audit_logs").insert({
-      actor_id: auth.user.id, action: "customer_trial.granted", target_type: "site_publish_entitlement",
-      target_id: entitlement.entitlement_id, reason: p.reason.trim(),
-      metadata: { owner_id: p.ownerId, site_id: p.siteId, duration_hours: 24 },
-    });
-    if (auditError) {
-      await service.from("site_publish_entitlements").update({ expires_at: new Date().toISOString() }).eq("id", entitlement.entitlement_id);
-      return NextResponse.json({ error: "Trial was disabled because its audit record could not be written." }, { status: 503 });
+      return NextResponse.json({ error: "The complimentary trial could not be granted. Check website ownership, previous trial use and approval details." }, { status });
     }
     return NextResponse.json({ entitlementId: entitlement.entitlement_id, startsAt: entitlement.starts_at, expiresAt: entitlement.expires_at }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch { return NextResponse.json({ error: "Owner trial service is not configured." }, { status: 503 }); }
