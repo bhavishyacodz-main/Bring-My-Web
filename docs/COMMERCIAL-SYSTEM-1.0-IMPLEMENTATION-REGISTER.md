@@ -44,7 +44,7 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 | Customer billing | Billing workspace, payment history and refund request UI present | Pending usability and server-data acceptance |
 | Refunds | Request/review/manual provider-reference workflow present | Provider-confirmed refund automation/verification is not established |
 | Owner administration | Pricing Centre with owner-only price updates and reasoned audit entries added; refund console retained | **Blocker**: offer, customer, resource-grant and payment-reconciliation controls |
-| First-purchase launch offers | Generic customer offer reservation/redemption infrastructure exists; exact ₹99/₹199/₹399 first-purchase policy not established | **Blocker** |
+| First-purchase launch offers | Exact ₹99/₹199/₹399 30-day fixed-price snapshots and serialized first-purchase reservation/redemption implemented in migration source; percentage offers remain supported | Pending migration, concurrency and checkout acceptance tests |
 | Immutable plan versions | Initial immutable catalogue snapshots and versioned owner price changes are now implemented in source; billing orders already retain price and feature snapshots | Pending migration reconciliation, version-link acceptance and tests |
 | Resource usage dashboard | No complete measured traffic + all-resource customer view found | **Blocker** |
 | Affiliate programme | Not found | Post-launch |
@@ -66,13 +66,14 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 
 - Added `20261222012000_commercial_plan_versions_and_owner_audit.sql`, an owner-only pricing API, a Pricing Centre UI and route tests. Price changes create a new version snapshot and an owner audit record; existing billing orders retain their own purchase snapshot.
 - Corrected a malformed Razorpay order-ID validation expression in `20261222010000_billing_orders_and_offers.sql`. The previous expression was missing its closing regex delimiter and `THEN`, which would prevent the migration from parsing. The correction has not yet been applied to any database.
-- The new owner pricing feature and migration have not been run through the consolidated checks or applied to the approved development database.
+- The owner pricing feature, immutable plan-version migration and exact fixed-price offer migration have not been run through consolidated checks or applied to the approved development database.
+- Added `20261222013000_exact_launch_price_offers.sql`: fixed-price offer fields are snapshotted separately from percentage discounts; first qualifying 30-day checkout can receive ₹99 / ₹199 / ₹399; account-level advisory locking prevents concurrent first-purchase eligibility races; reservations are redeemed by the existing signed-webhook fulfilment path. No provider or database activation occurred.
 
 ## Required implementation sequence
 
 1. Reconcile the existing entitlement, pricing, billing, refund and resource migrations against the approved development database. Do not apply migrations to Production.
 2. Implement immutable plan versions and owner-managed pricing/offer controls; preserve the exact purchased snapshot on each order and entitlement.
-3. Implement exact first-purchase offer eligibility and redemption, including the non-percent ₹99 BioStudio offer without rounding errors.
+3. Complete owner-managed offer administration and customer-visible offer preview; validate exact first-purchase eligibility and redemption.
 4. Complete traffic measurement and enforce rolling 30-day traffic allowances; expose measured usage. Keep traffic add-ons unavailable until verified.
 5. Complete customer resource centre for storage, traffic, products/courses/faculty or vehicles/drivers, enquiries and bookings.
 6. Complete owner launch console: pricing, template mapping, offers, customer/site lookup, personal discounts, complimentary access, resource grants, payment reconciliation and refunds.
