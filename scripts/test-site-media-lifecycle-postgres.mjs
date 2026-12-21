@@ -62,6 +62,8 @@ try {
     "CREATE TABLE public.profiles (id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE, display_name text); " +
     "CREATE TABLE public.site_template_registry (id integer PRIMARY KEY); " +
     "CREATE TABLE public.site_template_schema_registry (id integer PRIMARY KEY); " +
+    "CREATE TABLE public.site_enquiries (id integer PRIMARY KEY); " +
+    "CREATE SCHEMA rental; CREATE TABLE rental.trips (id integer PRIMARY KEY); " +
     "CREATE TABLE public.sites (" +
       "id uuid PRIMARY KEY, user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE, " +
       "name text NOT NULL, slug text NOT NULL, status text NOT NULL DEFAULT 'draft', " +
