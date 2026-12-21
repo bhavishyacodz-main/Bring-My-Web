@@ -11,6 +11,7 @@ import { getTemplatePackage } from "../src/features/templates/template-registry"
 import type { SiteDocument } from "../src/features/templates/template-types";
 import { getSmartStartSteps } from "../src/site-studio/editor/smart-start.js";
 import { publishReview } from "../src/site-studio/editor/flow-publishing.js";
+import { updateFlowBrand } from "../src/site-studio/editor/flow-content.js";
 
 const cases = [
   { id: "bio-studio", packageId: "tpl_biostudio_v1", contact: "+919876543210", name: "North Star Studio" },
@@ -58,6 +59,17 @@ describe("Guided Studio customer setup", () => {
     expect(JSON.stringify(updated.metadata)).toContain(palette.id);
     if (id === "rent-anything-auto") expect(updated.sections.find((section: SiteDocument["sections"][number]) => section.type === "identity")?.props.palette).toBe(palette.id);
   });
+});
+
+
+it.each(cases)("keeps website metadata in sync when the business name changes for $id", ({ id, packageId, name }) => {
+  const template = getTemplatePackage(id)!;
+  const document = structuredClone(template.defaultDocument);
+  const updated = updateFlowBrand(packageId, document, name);
+  expect(updated.site.title).toBe(name);
+  const sectionType = id === "rent-anything-auto" ? "identity" : "header";
+  const field = id === "rent-anything-auto" ? "businessName" : "brandName";
+  expect(updated.sections.find((section) => section.type === sectionType)?.props[field]).toBe(name);
 });
 
 describe("RentAnything Smart Start", () => {
