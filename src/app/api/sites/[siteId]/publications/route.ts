@@ -51,7 +51,7 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
   const { siteId } = await context.params;
   const rawLimit = new URL(request.url).searchParams.get("limit");
   const limit = rawLimit === null ? 25 : Number(rawLimit);
-  if (rawLimit !== null && (!/^\\d+$/.test(rawLimit) || !Number.isSafeInteger(limit) || limit < 1 || limit > 100)) {
+  if (rawLimit !== null && (!/^\d+$/.test(rawLimit) || !Number.isSafeInteger(limit) || limit < 1 || limit > 100)) {
     return NextResponse.json({ error: "The publication history limit must be between 1 and 100." }, { status: 400 });
   }
   try {
