@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
   const appOrigin = getAppOrigin();
 
   if (!code) {
-    return NextResponse.redirect(new URL("/login?error=auth_callback_failed", appOrigin));
+    return NextResponse.redirect(new URL("/login?error=auth_callback_failed&next=" + encodeURIComponent(nextPath), appOrigin));
   }
 
   try {
