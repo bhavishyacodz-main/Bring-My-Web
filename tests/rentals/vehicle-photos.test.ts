@@ -94,5 +94,6 @@ describe("RentAnything editor preview selection", () => {
     expect(renderer).not.toContain('data-av-section-type="fleet">');
     expect(renderer).not.toContain('data-av-section-type="identity"><span data-av-path="props.city"');
     expect(renderer).toContain('<span data-av-path="props.city">');
+    expect(renderer).toContain('id={document.sections.find((s) => s.type === "identity")?.id}');
   });
 });
