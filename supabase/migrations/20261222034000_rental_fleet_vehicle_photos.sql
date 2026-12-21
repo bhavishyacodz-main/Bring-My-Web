@@ -159,6 +159,7 @@ AS $$
   WHERE r.site = p_site_id
     AND r.kind = 'Car'
     AND r.active
+    AND (r.photo_asset_id IS NULL OR (a.id IS NOT NULL AND a.owner_id = owner_site.user_id))
     AND EXISTS (SELECT 1 FROM public.get_public_site_snapshot(p_site_id));
 $$;
 
