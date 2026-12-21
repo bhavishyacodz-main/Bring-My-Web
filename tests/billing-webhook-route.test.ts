@@ -44,7 +44,7 @@ beforeEach(() => {
   vi.stubEnv("RAZORPAY_KEY_ID", "rzp_test_example123");
   vi.stubEnv("RAZORPAY_KEY_SECRET", "test-secret");
   vi.stubEnv("RAZORPAY_WEBHOOK_SECRET", "webhook-secret");
-  testKeyMock.mockReturnValue(true);
+  testKeyMock.mockImplementation((keyId: string | undefined, mode: "test" | "live") => typeof keyId === "string" && keyId.startsWith(`rzp_${mode}_`));
   verifySignatureMock.mockReturnValue(true);
   fetchRazorpayOrderMock.mockResolvedValue({
     id: "order_1234567890abcdef",
@@ -65,6 +65,16 @@ describe("Razorpay captured-payment webhook", () => {
     const response = await POST(request());
     expect(response.status).toBe(503);
     expect(verifySignatureMock).not.toHaveBeenCalled();
+  });
+
+  it("accepts live webhook credentials only when Live Mode is explicitly selected", async () => {
+    vi.stubEnv("RAZORPAY_MODE", "live");
+    vi.stubEnv("RAZORPAY_KEY_ID", "rzp_live_example123");
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(fetchRazorpayOrderMock).toHaveBeenCalledWith(expect.objectContaining({
+      credentials: { keyId: "rzp_live_example123", keySecret: "test-secret", mode: "live" },
+    }));
   });
 
   it("rejects a webhook with an invalid raw-body signature", async () => {
