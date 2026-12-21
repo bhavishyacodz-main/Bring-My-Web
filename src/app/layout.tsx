@@ -23,7 +23,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   return (
     <html lang="en" suppressHydrationWarning>
       <body>
-        <Script id="bmw-theme-bootstrap" strategy="beforeInteractive">{`(() => { try { const saved = window.localStorage.getItem("bmw-theme"); const system = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; document.documentElement.dataset.theme = saved === "dark" || saved === "light" ? saved : system; } catch { document.documentElement.dataset.theme = "dark"; } })();`}</Script>
+        <Script id="bmw-theme-bootstrap" strategy="beforeInteractive">{`(() => { try { const saved = window.localStorage.getItem("bmw-theme"); const system = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; document.documentElement.dataset.theme = saved === "dark" || saved === "light" ? saved : system; } catch { try { document.documentElement.dataset.theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; } catch { document.documentElement.dataset.theme = "dark"; } } })();`}</Script>
         <ThemeInitializer />{children}<ThemeControl />
       </body>
     </html>
