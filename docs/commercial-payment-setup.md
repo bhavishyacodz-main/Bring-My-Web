@@ -34,9 +34,11 @@ Repeated delivery is idempotent. A provider-verified captured payment remains re
 
 ## Checkout concurrency and reconciliation
 
-A short database lease serializes provider-order creation for a local billing order. A retry cannot replace an attached Razorpay order, and provider creation failure cannot mark an already attached order failed. Only server-role code may mark a provider-order-less pending attempt failed.
+A short database lease serializes provider-order creation for a local billing order. Provider credentials and mode are validated before a local order or offer reservation is created. Provider creation failure cannot mark an already attached order failed. Only server-role code may change checkout state.
 
-Provider-attached orders are not cancelled solely because the local 20-minute checkout timer elapsed. This preserves delayed captured-payment webhook reconciliation. The customer may need to wait for provider reconciliation before starting another checkout for the same site; do not manually alter billing order state to bypass this safety.
+Provider-attached orders are not cancelled solely because the local 20-minute checkout timer elapsed. The checkout API reconciles the provider order and its payment list first. Captured payments are fulfilled through the idempotent database function. A retry may rotate the provider order only after the local checkout has expired and the provider confirms either zero attempts on a `created` order or that every recorded attempt is final `failed`; the returned attempt count must match the fetched payment list. Any authorised, captured, missing, mismatched or otherwise unresolved payment keeps the old order attached and blocks a new checkout. The replacement operation is a service-role-only database function that checks the expected old order ID and local expiry atomically. A fresh provider order is then created under the checkout lease. This follows Razorpay's requirement to create a new Order ID for another payment attempt after a failed attempt.
+
+Never manually alter billing order state to bypass reconciliation safety.
 
 Publishing entitlement extension is serialized per website inside the payment fulfilment transaction, so concurrent paid renewals calculate their start from the latest committed entitlement expiry.
 
