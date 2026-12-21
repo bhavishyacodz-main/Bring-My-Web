@@ -1767,3 +1767,6 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
   .bmw-enquiry-card > header { display: grid; }
   .bmw-enquiry-contact { display: grid; }
 }
+
+.bmw-enquiry-consent { display: block; margin: 10px 0; color: #64748b; font-size: 11px; }
+:root[data-theme="dark"] .bmw-enquiry-consent { color: #b5c0d0; }
