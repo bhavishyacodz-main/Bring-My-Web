@@ -13,7 +13,7 @@ export async function GET(){
  try{
   const service=createServiceClient();
   const {data,error:queryError}=await service.from("billing_refund_requests")
-   .select("id,billing_order_id,owner_id,amount_inr,reason,status,review_note,refund_reference,created_at")
+   .select("id,billing_order_id,owner_id,amount_inr,reason,mobile_number,refund_window_eligible,refund_window_reason,status,review_note,refund_reference,created_at")
    .order("created_at",{ascending:false}).limit(200);
   if(queryError)return NextResponse.json({error:"Refund requests could not be loaded."},{status:503});
   return NextResponse.json({refunds:data??[]},{headers:{"Cache-Control":"private,no-store"}});
