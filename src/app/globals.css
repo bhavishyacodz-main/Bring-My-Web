@@ -2009,3 +2009,26 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
 .ss-preview-device-switch button:focus-visible{outline:2px solid var(--accent,#4f46e5);outline-offset:2px}
 :root[data-theme="dark"] .ss-preview-device-switch{border-color:#475467;background:#182230}
 :root[data-theme="dark"] .ss-preview-device-switch button[aria-pressed="true"]{background:#303c70;color:#c7d2fe}
+
+
+/* Responsive billing transactions and separate refund timeline */
+.billing-refund-history{margin-top:24px;padding-top:18px;border-top:1px solid #e2e8f0}
+.billing-refund-history h3{margin:0 0 12px;color:#0f172a;font-size:16px}
+.billing-refund-history-list{display:grid;gap:9px}
+.billing-refund-history-card{display:grid;grid-template-columns:1fr auto;gap:7px 12px;padding:13px;border:1px solid #e2e8f0;border-radius:11px;background:#fff}
+.billing-refund-history-card>div{display:grid;gap:3px}
+.billing-refund-history-card>div strong{color:#0f172a}
+.billing-refund-history-card>div span,.billing-refund-history-card small{color:#64748b;font-size:11px}
+.billing-refund-history-card p{grid-column:1/-1;margin:2px 0;color:#475569;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.billing-refund-history-card small{grid-column:1/-1}
+@media(max-width:680px){
+ .billing-history-table{min-width:0;display:block}
+ .billing-history-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+ .billing-history-table tbody{display:grid;gap:12px}
+ .billing-history-table tbody tr{display:grid;gap:0;padding:10px 12px;border:1px solid #e2e8f0;border-radius:12px;background:#fff}
+ .billing-history-table td{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:9px 2px;border-bottom:1px solid #f1f5f9;text-align:right;overflow-wrap:anywhere}
+ .billing-history-table td:last-child{display:grid;text-align:left;border-bottom:0}
+ .billing-history-table td::before{content:attr(data-label);flex:0 0 35%;color:#64748b;font-size:11px;font-weight:700;text-align:left}
+ .billing-history-table td:last-child::before{margin-bottom:5px}
+ .billing-history-table .billing-refund-form{min-width:0}
+}
