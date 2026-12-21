@@ -21,6 +21,7 @@ function configureDatabase(options: {
   publicationError?: unknown;
   entitlements?: unknown[];
   entitlementError?: unknown;
+  entitlementData?: unknown;
   mediaAvailable?: boolean;
   mediaError?: unknown;
   rpcError?: unknown;
@@ -38,20 +39,28 @@ function configureDatabase(options: {
 
   const siteQuery = makeQuery({ data: options.site ?? { published_version: null }, error: options.siteError ?? null });
   const publicationQuery = makeQuery({ data: [], error: options.publicationError ?? null });
-  const entitlementQuery = makeQuery({ data: options.entitlements ?? [], error: options.entitlementError ?? null });
   const from = vi.fn((table: string) => {
     if (table === "sites") return siteQuery;
     if (table === "site_publications") return publicationQuery;
-    if (table === "site_publish_entitlements") return entitlementQuery;
     throw new Error("Unexpected table query: " + table);
   });
+  const now = Date.now();
+  const activeEntitlement = (options.entitlements ?? []).find((item) => {
+    const value = item as { starts_at?: string; expires_at?: string };
+    return typeof value.starts_at === "string" && typeof value.expires_at === "string"
+      && Date.parse(value.starts_at) <= now && Date.parse(value.expires_at) > now;
+  }) as { expires_at?: string } | undefined;
   const rpc = vi.fn(async (name: string) => {
     if (name === "get_public_site_snapshot") return { data: null, error: options.rpcError ?? null };
+    if (name === "get_my_site_publication_entitlement") return {
+      data: options.entitlementData ?? [{ entitled: Boolean(activeEntitlement), expires_at: activeEntitlement?.expires_at ?? null }],
+      error: options.entitlementError ?? null,
+    };
     if (name === "site_media_references_available") return { data: options.mediaAvailable ?? true, error: options.mediaError ?? null };
     throw new Error("Unexpected RPC: " + name);
   });
   createClientMock.mockResolvedValue({ from, rpc });
-  return { from, siteQuery, publicationQuery, entitlementQuery, rpc };
+  return { from, siteQuery, publicationQuery, rpc };
 }
 
 beforeEach(() => {
@@ -75,7 +84,7 @@ describe("read-only site publication readiness", () => {
   });
 
   it("enables publishing only when the schema and owner-scoped media checks pass", async () => {
-    const { from, siteQuery, publicationQuery, entitlementQuery, rpc } = configureDatabase({
+    const { from, siteQuery, publicationQuery, rpc } = configureDatabase({
       site: { published_version: null },
       entitlements: [{ starts_at: new Date(Date.now() - 1000).toISOString(), expires_at: new Date(Date.now() + 86400000).toISOString() }],
     });
@@ -85,7 +94,7 @@ describe("read-only site publication readiness", () => {
     expect(siteQuery.eq).toHaveBeenNthCalledWith(1, "id", siteId);
     expect(siteQuery.eq).toHaveBeenNthCalledWith(2, "user_id", userId);
     expect(publicationQuery.select).toHaveBeenCalledWith("publication_version");
-    expect(entitlementQuery.eq).toHaveBeenCalledWith("site_id", siteId);
+    expect(rpc).toHaveBeenCalledWith("get_my_site_publication_entitlement", { p_site_id: siteId });
     expect(rpc).toHaveBeenCalledWith("site_media_references_available", { p_site_id: siteId, p_asset_ids: [assetId] });
     expect(from).toHaveBeenCalledWith("site_publications");
     expect(result).toMatchObject({
@@ -99,6 +108,14 @@ describe("read-only site publication readiness", () => {
       },
       blockers: [],
     });
+  });
+
+  it("recognizes account-level complimentary access without an expiry", async () => {
+    configureDatabase({ entitlementData: [{ entitled: true, expires_at: null }] });
+    const result = await getSitePublicationReadiness(userId, siteId);
+    expect(result?.publishingEntitled).toBe(true);
+    expect(result?.entitlementExpiresAt).toBeNull();
+    expect(result?.canPublish).toBe(true);
   });
 
   it("does not treat a new draft as an automatically approved trial", async () => {
