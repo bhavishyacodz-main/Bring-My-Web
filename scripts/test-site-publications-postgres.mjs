@@ -6,6 +6,7 @@ import { dirname, resolve } from "node:path";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const migration = readFileSync(resolve(root, "supabase/migrations/20261221210000_immutable_site_publications.sql"), "utf8");
+const entitlementMigration = readFileSync(resolve(root, "supabase/migrations/20261221235930_site_publish_entitlements.sql"), "utf8");
 let PGlite;
 try {
   ({ PGlite } = await import("@electric-sql/pglite"));
@@ -46,7 +47,8 @@ async function asAnon(sql, params = []) {
 
 try {
   await db.exec("CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS; CREATE SCHEMA auth; " +
-    "CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT NULLIF(pg_catalog.current_setting('request.jwt.claim.sub', true), '')::uuid $$; " +
+    "CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $ SELECT NULLIF(pg_catalog.current_setting('request.jwt.claim.sub', true), '')::uuid $; " +
+    "CREATE FUNCTION public.is_site_deletion_pending(p_site_id uuid) RETURNS boolean LANGUAGE sql STABLE AS $ SELECT false $; " +
     "CREATE TABLE auth.users (id uuid PRIMARY KEY); " +
     "CREATE TABLE public.sites (id uuid PRIMARY KEY, user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE, name text NOT NULL, slug text NOT NULL, status text NOT NULL DEFAULT 'draft', template_id text NOT NULL, template_version text NOT NULL, content_schema_version integer NOT NULL, revision bigint NOT NULL, draft_content jsonb NOT NULL); " +
     "CREATE TABLE public.site_assets (id uuid PRIMARY KEY, site_id uuid NOT NULL REFERENCES public.sites(id), owner_id uuid NOT NULL REFERENCES auth.users(id), bucket_id text NOT NULL DEFAULT 'site-media', object_path text NOT NULL, mime_type text NOT NULL, alt_text text NOT NULL DEFAULT ''); " +
@@ -63,6 +65,7 @@ try {
     "GRANT SELECT ON public.sites TO authenticated; GRANT SELECT, INSERT, DELETE ON public.site_assets TO authenticated; " +
     "GRANT SELECT, INSERT, DELETE ON storage.objects TO authenticated; GRANT ALL ON storage.buckets TO service_role;");
   await db.exec(migration);
+  await db.exec(entitlementMigration);
   await db.query("INSERT INTO auth.users (id) VALUES ($1::uuid), ($2::uuid)", [ownerA, ownerB]);
   const document = { site: { title: "Owner A" }, heroAssetId: assetA };
   await db.query(
@@ -77,6 +80,25 @@ try {
 
   const first = await asUser(ownerA, "SELECT * FROM public.publish_site_snapshot($1::uuid,7,NULL)", [siteA]);
   assert(Number(first.rows[0]?.publication_version) === 1, "owner publish must create version 1");
+  const complimentary = await asUser(ownerA,
+    "SELECT source, starts_at, expires_at FROM public.site_publish_entitlements WHERE site_id=$1::uuid", [siteA]);
+  assert(complimentary.rows.length === 1 && complimentary.rows[0].source === "complimentary",
+    "first publication must create exactly one complimentary entitlement");
+  assert(Date.parse(complimentary.rows[0].expires_at) > Date.now(),
+    "first publication complimentary entitlement must be active immediately");
+  await db.query("UPDATE public.site_publish_entitlements SET expires_at=pg_catalog.now()-interval '1 second' WHERE site_id=$1::uuid", [siteA]);
+  const expiredSnapshot = await asAnon("SELECT * FROM public.get_public_site_snapshot($1::uuid)", [siteA]);
+  assert(expiredSnapshot.rows.length === 0, "expired entitlement must hide the public site");
+  const expiredAsset = await asAnon("SELECT public.is_public_site_asset($1::uuid,$2::uuid) AS allowed", [siteA, assetA]);
+  assert(expiredAsset.rows[0]?.allowed === false, "expired entitlement must hide published media");
+  await rejected("rollback without active entitlement", () =>
+    asUser(ownerA, "SELECT * FROM public.rollback_site_publication($1::uuid,1,1)", [siteA]), "P0001");
+  await db.exec("SET ROLE service_role");
+  try {
+    await db.query("SELECT * FROM public.grant_site_publish_entitlement($1::uuid,$2::uuid,'pay_test_001',2592000)", [siteA, ownerA]);
+  } finally { await db.exec("RESET ROLE"); }
+  const renewedSnapshot = await asAnon("SELECT * FROM public.get_public_site_snapshot($1::uuid)", [siteA]);
+  assert(renewedSnapshot.rows.length === 1, "verified paid entitlement must restore public access");
   const ownerHistory = await asUser(ownerA, "SELECT publication_version FROM public.site_publications WHERE site_id=$1::uuid", [siteA]);
   assert(ownerHistory.rows.length === 1, "owner must read their publication history");
   const foreignHistory = await asUser(ownerB, "SELECT publication_version FROM public.site_publications WHERE site_id=$1::uuid", [siteA]);
