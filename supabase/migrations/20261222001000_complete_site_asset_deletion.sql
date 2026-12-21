@@ -151,6 +151,39 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION public.list_site_asset_deletion_reservations(p_site_id uuid)
+RETURNS TABLE (asset_id uuid, deletion_token uuid, bucket_id text, object_path text)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $
+DECLARE
+  v_user_id uuid := auth.uid();
+BEGIN
+  IF v_user_id IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.sites s
+    WHERE s.id = p_site_id AND s.user_id = v_user_id
+  ) THEN
+    RETURN;
+  END IF;
+  RETURN QUERY
+  SELECT a.id, a.deletion_token, a.bucket_id, a.object_path
+  FROM public.site_assets a
+  WHERE a.site_id = p_site_id AND a.owner_id = v_user_id
+    AND a.deletion_token IS NOT NULL
+  ORDER BY a.created_at ASC
+  LIMIT 20;
+END;
+$;
+REVOKE ALL ON FUNCTION public.list_site_asset_deletion_reservations(uuid)
+  FROM PUBLIC, anon, service_role;
+GRANT EXECUTE ON FUNCTION public.list_site_asset_deletion_reservations(uuid)
+  TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.can_delete_site_media_object(
   p_bucket_id text,
   p_object_path text
