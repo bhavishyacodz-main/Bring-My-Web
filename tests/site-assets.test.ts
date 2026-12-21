@@ -162,12 +162,12 @@ describe("site media deletion ordering", () => {
   it("maps a Storage policy denial to a retained-media conflict", async () => {
     const fixture = deletionClient({ message: "row-level security policy", statusCode: "403" });
     await expect(deleteSiteAsset(
-      fixture.supabase, "site-id", "owner-id", "asset-id",
+      fixture.supabase, "site-id", "asset-id",
     )).rejects.toThrow("asset-in-use");
     expect(fixture.calls).toEqual(["prepare_site_asset_deletion", "storage-remove"]);
   });
 
-  it("keeps metadata and reports a conflict if the guarded metadata RPC detects a reference", async () => {
+  it("keeps metadata and reports a conflict if finalization detects a retained reference", async () => {
     const fixture = deletionClient(null, { code: "23514", message: "media is retained" });
     await expect(deleteSiteAsset(
       fixture.supabase, "site-id", "owner-id", "asset-id",
