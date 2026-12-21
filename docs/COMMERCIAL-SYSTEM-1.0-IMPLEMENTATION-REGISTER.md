@@ -110,7 +110,7 @@ This file is a register, not a claim that any listed item is complete. Update st
 
 - Added `20261222016000_rentanything_launch_activation.sql` after identifying that the RentAnything app manifest could appear published while the database template registry still marked it unpublished. The migration publishes the exact registered 1.0.0 / schema-v1 package and adds an entitlement trigger that keeps `rental.access.valid_until` aligned with paid or complimentary site publishing access. It preserves owner control of `accepting`, self-drive and chauffeur settings.
 - Added migration contract coverage for the RentAnything registry activation, expiry synchronization and preservation of owner intake controls. These tests have not been run.
-- The application-side `NEXT_PUBLIC_RENTAL_PILOT` flag can still hide RentAnything when explicitly set to `false`; release configuration must be checked before launch. This source change does not configure hosting environment variables or apply migrations.
+- Removed the application-side `NEXT_PUBLIC_RENTAL_PILOT` publication gate: RentAnything is a fixed Version 1.0 catalogue entry and cannot disappear because of an optional environment flag. Database registry activation remains migration-gated; this source change does not apply migrations or configure hosting.
 
 
 ## Refund expiry synchronization hardening
