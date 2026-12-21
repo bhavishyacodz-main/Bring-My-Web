@@ -56,7 +56,7 @@ export default function Storefront({ site, document }: { site: string; document:
     [saved, setSaved] = useState<Saved[]>([]);
   const [search, setSearch] = useState<Record<string, string>>({}),
     [cars, setCars] = useState<Car[] | null>(null);
-  const [service, setService] = useState("Self-drive");
+  const [service, setService] = useState("");
   const [serviceOptions, setServiceOptions] = useState<ServiceOptions | null>(null);
   const [serviceOptionsLoading, setServiceOptionsLoading] = useState(true);
   const [chosen, choose] = useState("");
@@ -82,8 +82,9 @@ export default function Storefront({ site, document }: { site: string; document:
         chauffeur: value.chauffeur,
       };
       setServiceOptions(options);
-      if (!options.selfDrive && options.chauffeur) setService("Local");
-      else if (!options.selfDrive && !options.chauffeur) setService("");
+      if (options.selfDrive) setService("Self-drive");
+      else if (options.chauffeur) setService("Local");
+      else setService("");
     }).catch((cause: unknown) => {
       if (active) setMessage(cause instanceof Error ? cause.message : "Rental service availability could not be checked.");
     }).finally(() => {
