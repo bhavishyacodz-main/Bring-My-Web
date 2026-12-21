@@ -42,24 +42,20 @@ describe("owner customer offer API", () => {
     expect(response.status).toBe(400);
     expect(createServiceClientMock).not.toHaveBeenCalled();
   });
-  it("grants a fixed-price offer and records an owner audit entry", async () => {
+  it("grants a fixed-price offer through the atomic owner-and-audit RPC", async () => {
     const rpc = vi.fn().mockResolvedValue({ data: offer, error: null });
-    const insert = vi.fn().mockResolvedValue({ error: null });
-    createServiceClientMock.mockReturnValue({ rpc, from: vi.fn().mockReturnValue({ insert }) });
+    createServiceClientMock.mockReturnValue({ rpc });
     const response = await POST(request(payload));
     expect(response.status).toBe(201);
-    expect(rpc).toHaveBeenCalledWith("grant_customer_fixed_price_offer", expect.objectContaining({
-      p_owner_id: customer, p_template_id: "tpl_biostudio_v1", p_fixed_price_inr: 99, p_max_redemptions: 1,
-    }));
-    expect(insert).toHaveBeenCalledWith(expect.objectContaining({
-      actor_id: actor, action: "customer_offer.granted", target_id: offer,
+    expect(rpc).toHaveBeenCalledWith("owner_grant_customer_plan_offer", expect.objectContaining({
+      p_actor_id: actor, p_owner_id: customer, p_template_id: "tpl_biostudio_v1",
+      p_is_fixed_price: true, p_value: 99, p_max_redemptions: 1,
+      p_reason: "Approved customer retention offer",
     }));
   });
-  it("deactivates an offer if its audit record cannot be written", async () => {
-    const rpc = vi.fn().mockResolvedValue({ data: offer, error: null });
-    const update = vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) });
-    createServiceClientMock.mockReturnValue({ rpc, from: vi.fn().mockReturnValue({ insert: vi.fn().mockResolvedValue({ error: { message: "audit unavailable" } }), update }) });
-    expect((await POST(request(payload))).status).toBe(503);
-    expect(update).toHaveBeenCalledWith({ active: false });
+  it("does not report success when the atomic grant-and-audit RPC fails", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: null, error: { code: "P0001", message: "audit failed" } });
+    createServiceClientMock.mockReturnValue({ rpc });
+    expect((await POST(request(payload))).status).toBe(409);
   });
 });
