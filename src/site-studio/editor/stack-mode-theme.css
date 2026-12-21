@@ -337,3 +337,65 @@
   background: #182230;
   color: #f8fafc;
 }
+
+
+/* Semantic platform tokens for section stack, form editor and image crop dialogs. */
+:root[data-theme] .easy-editing[data-easy-editing-root] .ss-direct-workspace {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+:root[data-theme] .easy-editing[data-easy-editing-root] .ss-direct-workspace :is(.ss-direct-context-title,.ss-direct-idle-hint) { color: var(--ui-text); }
+:root[data-theme] .easy-editing[data-easy-editing-root] .ss-direct-workspace :is(.ss-direct-exit,.ss-direct-back,.ss-direct-add-section,.ss-direct-design-action,.ss-direct-context-tools button,.ss-direct-section-tabs button,.ss-direct-form-add,.ss-direct-form-edit,.ss-direct-context-close) {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+}
+:root[data-theme] .easy-editing[data-easy-editing-root] .ss-direct-workspace .ss-direct-section-tabs { border-color: var(--ui-border); background: var(--ui-surface-raised); }
+:root[data-theme] .easy-editing[data-easy-editing-root] .ss-direct-workspace .ss-direct-section-tabs button[aria-pressed="true"] {
+  border-color: #818cf8;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+:root[data-theme] .easy-editing[data-easy-editing-root] .flow-form-editor {
+  color: var(--ui-text);
+}
+:root[data-theme] .easy-editing[data-easy-editing-root] .flow-form-field {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+}
+:root[data-theme] .easy-editing[data-easy-editing-root] .flow-form-editor small { color: var(--ui-muted); }
+:root[data-theme] .easy-editing[data-easy-editing-root] .flow-form-editor :is(button,input:not([type=checkbox]),select,textarea) {
+  border-color: var(--ui-border);
+  background: var(--ui-input);
+  color: var(--ui-text);
+}
+:root[data-theme] .easy-editing[data-easy-editing-root] .flow-form-editor :is(button,input,select,textarea):focus-visible { outline-color: #a5b4fc; }
+:root[data-theme] dialog.bio-crop-overlay .bio-crop-sheet {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+:root[data-theme] dialog.bio-crop-overlay .bio-crop-sheet h2 { color: var(--ui-text); }
+:root[data-theme] dialog.bio-crop-overlay .bio-crop-sheet>p { color: var(--ui-muted); }
+:root[data-theme] dialog.bio-crop-overlay .bio-crop-sheet :is(button,input,select) {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+}
+:root[data-theme] dialog.bio-crop-overlay .bio-crop-sheet .flow-photo-modes button[aria-pressed="true"] {
+  border-color: #818cf8;
+  background: color-mix(in srgb, #4338ca 22%, var(--ui-surface));
+  color: var(--ui-text);
+}
+:root[data-theme] dialog.bio-crop-overlay .bio-crop-sheet .bio-crop-actions {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+}
+:root[data-theme] dialog.bio-crop-overlay .bio-crop-sheet .bio-crop-actions .bio-primary {
+  border-color: var(--ui-primary);
+  background: var(--ui-primary);
+  color: #fff;
+}
+:root[data-theme] dialog.bio-crop-overlay .bio-crop-sheet :is(button,input,select):focus-visible { outline: 3px solid #a5b4fc; outline-offset: 2px; }
