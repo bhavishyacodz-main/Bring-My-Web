@@ -2054,3 +2054,9 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
 .billing-refund-dialog-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:9px;margin-top:10px}
 .billing-refund-dialog button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:520px){.billing-refund-dialog{padding:18px}.billing-refund-dialog-actions{display:grid;grid-template-columns:1fr}.billing-refund-dialog-actions button{min-height:42px}}
+
+
+.billing-payment-processing{display:grid;justify-items:start;gap:10px;margin-top:18px;padding:20px;border:1px solid #c7d2fe;border-radius:14px;background:#f5f5ff}
+.billing-payment-processing__mark{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#e0e7ff;color:#4338ca;font-size:24px;font-weight:800}
+.billing-payment-processing h3{margin:0;color:#1e1b4b;font-size:19px}
+.billing-payment-processing p:not(.sites-eyebrow){max-width:650px;margin:0;color:#475569;font-size:13px;line-height:1.6}
