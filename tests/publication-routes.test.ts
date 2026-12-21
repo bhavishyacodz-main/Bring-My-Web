@@ -130,6 +130,19 @@ describe("publication API route contracts", () => {
     await expect(response.json()).resolves.toMatchObject({ ok: true, publicUrl: "/s/" + siteId });
   });
 
+  it("accepts a valid numeric content-length header on rollback requests", async () => {
+    rollbackMock.mockResolvedValue({ ok: true, publication: { ...publication, publication_version: 4 } });
+    const response = await rollbackPOST(
+      new Request("https://example.test/api/sites/" + siteId + "/publications/1/rollback", {
+        method: "POST",
+        headers: { "content-type": "application/json", "content-length": "48" },
+        body: JSON.stringify({ expectedPublicationVersion: 3 }),
+      }),
+      { params: Promise.resolve({ siteId, version: "1" }) },
+    );
+    expect(response.status).toBe(201);
+  });
+
   it("rejects oversized rollback payloads before creating a publication", async () => {
     const response = await rollbackPOST(
       request("/api/sites/" + siteId + "/publications/1/rollback", {
