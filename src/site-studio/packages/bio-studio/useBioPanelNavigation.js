@@ -33,18 +33,27 @@ export function useBioPanelNavigation(enabled, scope = "", document) {
   const navigate = useCallback((next) => {
     if (!enabled || !next || popping.current || state.current.crop || state.current.panel === next) return;
     const previous = window.history.state;
-    const depth = !state.current.panel
-      ? 1
-      : previous?.bioScope === scope && Number.isSafeInteger(previous.bioDepth) && previous.bioDepth >= 1
-        ? previous.bioDepth + 1
-        : null;
-    window.history.pushState({
-      ...previous,
-      bioPanel: next,
-      bioCrop: false,
-      bioScope: scope,
-      bioDepth: depth
-    }, "", window.location.href);
+    if (!state.current.panel && next !== "hub") {
+      // Give every tool session a real customization-home entry. Without this
+      // base entry, Main from a directly opened Products panel lands back on
+      // Products because that panel was incorrectly assigned depth 1.
+      const home = { ...previous, bioPanel: "hub", bioCrop: false, bioScope: scope, bioDepth: 1 };
+      window.history.pushState(home, "", window.location.href);
+      window.history.pushState({ ...home, bioPanel: next, bioDepth: 2 }, "", window.location.href);
+    } else {
+      const depth = !state.current.panel
+        ? 1
+        : previous?.bioScope === scope && Number.isSafeInteger(previous.bioDepth) && previous.bioDepth >= 1
+          ? previous.bioDepth + 1
+          : null;
+      window.history.pushState({
+        ...previous,
+        bioPanel: next,
+        bioCrop: false,
+        bioScope: scope,
+        bioDepth: depth
+      }, "", window.location.href);
+    }
     state.current.panel = next;
     setPanel(next);
   }, [enabled, scope]);
