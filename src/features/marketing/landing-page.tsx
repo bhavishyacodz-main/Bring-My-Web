@@ -34,7 +34,7 @@ export function LandingPage() {
     const saved = window.localStorage.getItem("bmw-theme");
     const preferred = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     const next = saved === "dark" || saved === "light" ? saved : preferred;
-    setTheme(next);
+    startTransition(() => setTheme(next));
     document.documentElement.dataset.theme = next;
     window.dispatchEvent(new Event("bmw-theme-change"));
   }, []);
