@@ -2,11 +2,22 @@
 -- Existing resources remain valid with NULL photo references.
 ALTER TABLE rental.resources
   ADD COLUMN photo_asset_id uuid,
-  ADD COLUMN photo_alt text NOT NULL DEFAULT '';
+  ADD COLUMN photo_alt text NOT NULL DEFAULT '',
+  ADD COLUMN category text NOT NULL DEFAULT 'Other',
+  ADD COLUMN seats smallint NOT NULL DEFAULT 5,
+  ADD COLUMN transmission text NOT NULL DEFAULT 'Not specified',
+  ADD COLUMN fuel_type text NOT NULL DEFAULT 'Not specified';
 
 ALTER TABLE rental.resources
   ADD CONSTRAINT rental_resources_photo_alt_length_check
     CHECK (pg_catalog.char_length(photo_alt) <= 500),
+  ADD CONSTRAINT rental_resources_category_check
+    CHECK (category IN ('Hatchback', 'Sedan', 'SUV', 'MPV', 'Luxury', 'Other')),
+  ADD CONSTRAINT rental_resources_seats_check CHECK (seats BETWEEN 1 AND 20),
+  ADD CONSTRAINT rental_resources_transmission_check
+    CHECK (transmission IN ('Manual', 'Automatic', 'Not specified')),
+  ADD CONSTRAINT rental_resources_fuel_type_check
+    CHECK (fuel_type IN ('Petrol', 'Diesel', 'CNG', 'Electric', 'Hybrid', 'Not specified')),
   ADD CONSTRAINT rental_resources_photo_asset_fk
     FOREIGN KEY (site, photo_asset_id)
     REFERENCES public.site_assets(site_id, id)
@@ -80,23 +91,73 @@ REVOKE ALL ON FUNCTION public.set_rental_resource_photo(uuid, uuid, uuid, text)
 GRANT EXECUTE ON FUNCTION public.set_rental_resource_photo(uuid, uuid, uuid, text)
   TO authenticated;
 
+CREATE OR REPLACE FUNCTION public.set_rental_resource_specs(
+  p_site_id uuid,
+  p_resource_id uuid,
+  p_category text,
+  p_seats smallint,
+  p_transmission text,
+  p_fuel_type text
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+DECLARE
+  v_user_id uuid := auth.uid();
+  v_owner_id uuid;
+BEGIN
+  IF v_user_id IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  IF p_category NOT IN ('Hatchback', 'Sedan', 'SUV', 'MPV', 'Luxury', 'Other')
+     OR p_seats NOT BETWEEN 1 AND 20
+     OR p_transmission NOT IN ('Manual', 'Automatic', 'Not specified')
+     OR p_fuel_type NOT IN ('Petrol', 'Diesel', 'CNG', 'Electric', 'Hybrid', 'Not specified') THEN
+    RAISE EXCEPTION 'Vehicle specifications are invalid' USING ERRCODE = '22023';
+  END IF;
+  SELECT s.user_id INTO v_owner_id
+  FROM public.sites s
+  WHERE s.id = p_site_id AND s.template_id = 'tpl_rentanything_auto_v1'
+  FOR UPDATE;
+  IF v_owner_id IS DISTINCT FROM v_user_id THEN
+    RAISE EXCEPTION 'Rental website unavailable' USING ERRCODE = '42501';
+  END IF;
+  IF public.is_site_deletion_pending(p_site_id) THEN
+    RAISE EXCEPTION 'Website deletion is pending' USING ERRCODE = '55000';
+  END IF;
+  UPDATE rental.resources
+  SET category = p_category, seats = p_seats,
+      transmission = p_transmission, fuel_type = p_fuel_type
+  WHERE site = p_site_id AND id = p_resource_id AND kind = 'Car';
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Vehicle unavailable' USING ERRCODE = 'P0002';
+  END IF;
+  RETURN true;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.set_rental_resource_specs(uuid, uuid, text, smallint, text, text)
+  FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.set_rental_resource_specs(uuid, uuid, text, smallint, text, text)
+  TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.get_rental_resource_photos(p_site_id uuid)
-RETURNS TABLE (resource_id uuid, asset_id uuid, alt_text text)
+RETURNS TABLE (resource_id uuid, asset_id uuid, alt_text text, category text, seats smallint, transmission text, fuel_type text)
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $$
-  SELECT r.id, r.photo_asset_id, coalesce(nullif(r.photo_alt, ''), a.alt_text, '')
+  SELECT r.id, r.photo_asset_id, coalesce(nullif(r.photo_alt, ''), a.alt_text, ''), r.category, r.seats, r.transmission, r.fuel_type
   FROM rental.resources r
-  JOIN public.site_assets a ON a.site_id = r.site AND a.id = r.photo_asset_id AND a.bucket_id = 'site-media'
-  JOIN public.sites owner_site ON owner_site.id = r.site AND owner_site.user_id = a.owner_id
+  LEFT JOIN public.site_assets a ON a.site_id = r.site AND a.id = r.photo_asset_id AND a.bucket_id = 'site-media' AND a.deletion_token IS NULL
+  JOIN public.sites owner_site ON owner_site.id = r.site AND (a.id IS NULL OR owner_site.user_id = a.owner_id)
   JOIN rental.access access ON access.site = r.site AND access.valid_until > pg_catalog.now()
   WHERE r.site = p_site_id
     AND r.kind = 'Car'
     AND r.active
-    AND r.photo_asset_id IS NOT NULL
-    AND a.deletion_token IS NULL
     AND EXISTS (SELECT 1 FROM public.get_public_site_snapshot(p_site_id));
 $$;
 
