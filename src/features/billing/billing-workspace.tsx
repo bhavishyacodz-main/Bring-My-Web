@@ -181,7 +181,7 @@ export function BillingWorkspace({ sites, plans }: { sites: SiteSummary[]; plans
         setMessage(result.error ?? "Checkout could not be started.");
         return;
       }
-      const checkout = new Checkout({
+      const checkoutAmountInr = result.amount / 100;\n      setMessage(checkoutAmountInr < selectedPlan.priceInr\n        ? `First-purchase offer applied. Checkout total: ${money(checkoutAmountInr)}.`\n        : `Checkout total: ${money(checkoutAmountInr)}.`);\n      const checkout = new Checkout({
         key: result.keyId,
         amount: result.amount,
         currency: result.currency,
