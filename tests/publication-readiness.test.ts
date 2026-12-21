@@ -166,6 +166,19 @@ describe("read-only site publication readiness", () => {
     expect(result?.currentPublicationVersion).toBe(2);
   });
 
+  it("blocks an expired published site while preserving its current version", async () => {
+    configureDatabase({
+      site: { published_version: 3 },
+      entitlements: [{ starts_at: new Date(Date.now() - 86400000).toISOString(), expires_at: new Date(Date.now() - 1000).toISOString() }],
+    });
+    const result = await getSitePublicationReadiness(userId, siteId);
+    expect(result?.status).toBe("published");
+    expect(result?.currentPublicationVersion).toBe(3);
+    expect(result?.publishingEntitled).toBe(false);
+    expect(result?.canPublish).toBe(false);
+    expect(result?.blockers).toContain("Publishing access has expired. Renew publishing access before publishing or restoring this website.");
+  });
+
   it("keeps publishing disabled when the public snapshot RPC is unavailable", async () => {
     configureDatabase({ rpcError: { code: "PGRST202", message: "function not found" } });
     const result = await getSitePublicationReadiness(userId, siteId);
