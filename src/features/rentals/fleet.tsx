@@ -372,7 +372,7 @@ export default function Fleet({ site, name }: { site: string; name: string }) {
                         placeholder="name@bank"
                       />
                     </label>
-                    <p>UPI QR is shown after an offer is accepted only when the platform UPI setting is enabled and a verified operator UPI ID is saved. Otherwise customers are asked to contact the operator. Verify the recipient and amount before confirming any transfer.</p>
+                    <p>UPI QR is shown after an offer is accepted only when the platform UPI setting is enabled and an operator-provided UPI ID is saved. BringMyWeb does not verify UPI ID ownership. The operator must independently confirm the ID belongs to their receiving account, and customers must check the recipient and amount before paying.</p>
                     <button className="ra-action">Save service settings</button>
                   </form>
                   <p>
