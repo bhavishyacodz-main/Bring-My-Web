@@ -310,7 +310,7 @@ export default function StackModeDirectWorkspace({
         section.id === selectedSection.id ? applyManifestDesign(section, activeDesignId, manifest) : section
       )
     };
-  }, [document, sections, selectedSection, activeDesignId, currentDesignId, previewDesign, manifest, isBio, bioDesignMode,flowDesignOpen,flowCompare,flowCandidate]);
+  }, [document, sections, selectedSection, activeDesignId, currentDesignId, previewDesign, manifest, bioDesignMode,flowDesignOpen,flowCompare,flowCandidate]);
 
   const sampleDisplay = useMemo(() => buildSamplePreview(manifest?.packageId, previewDocument, assetUrls, showSampleImages), [manifest?.packageId, previewDocument, assetUrls, showSampleImages]);
 
@@ -571,10 +571,10 @@ export default function StackModeDirectWorkspace({
     };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  }, [isBio]);
+  }, [isBio, setSelectedId]);
   useEffect(()=>{if(!isBio||!selectedId)return;const canvas=canvasRef.current;const node=Array.from(canvas?.querySelectorAll("[data-section-id]")||[]).find(n=>n.dataset.sectionId===selectedId);if(node)canvas.scrollTop=Math.max(0,node.getBoundingClientRect().top-canvas.getBoundingClientRect().top+canvas.scrollTop);},[isBio,selectedId]);
   const openBioTool=panel=>{if(bioBusy)return;setPreviewDesign(null);if(panel!=="styles"&&panel!=="colours")cancelFlowDesign();bioNav.navigate(panel);};
-  useEffect(()=>{if(!isBio||!bioToolOpen)return;const type=bioPanel==="products"||bioPanel.startsWith("product:")?(isSkill?"services":"products"):bioPanel==="settings"?"contact_info":bioPanel==="styles"?"header":"";if(!type)return;const canvas=canvasRef.current,section=canvas?.querySelector("[data-section-type=\""+type+"\"]");if(!canvas||!section)return;const item=bioPanel.startsWith("product:")?Array.from(section.querySelectorAll("[data-bio-item-id]")).find(n=>n.dataset.bioItemId===bioPanel.slice(8)):null;const node=item||section;if(item)item.setAttribute("data-bio-editing","true");const frame=requestAnimationFrame(()=>{canvas.scrollTop=Math.max(0,node.getBoundingClientRect().top-canvas.getBoundingClientRect().top+canvas.scrollTop-8);});return()=>{cancelAnimationFrame(frame);item?.removeAttribute("data-bio-editing");};},[isBio,bioPanel,bioToolOpen]);
+  useEffect(()=>{if(!isBio||!bioToolOpen)return;const type=bioPanel==="products"||bioPanel.startsWith("product:")?(isSkill?"services":"products"):bioPanel==="settings"?"contact_info":bioPanel==="styles"?"header":"";if(!type)return;const canvas=canvasRef.current,section=canvas?.querySelector("[data-section-type=\""+type+"\"]");if(!canvas||!section)return;const item=bioPanel.startsWith("product:")?Array.from(section.querySelectorAll("[data-bio-item-id]")).find(n=>n.dataset.bioItemId===bioPanel.slice(8)):null;const node=item||section;if(item)item.setAttribute("data-bio-editing","true");const frame=requestAnimationFrame(()=>{canvas.scrollTop=Math.max(0,node.getBoundingClientRect().top-canvas.getBoundingClientRect().top+canvas.scrollTop-8);});return()=>{cancelAnimationFrame(frame);item?.removeAttribute("data-bio-editing");};},[isBio,isSkill,bioPanel,bioToolOpen]);
 
   return <main className={"ss-direct-workspace"+(isBio?" bio-ps5":"")+(isSkill?" skillbridge-ps5":"") + (sections.some((item) => item.enabled === false) ? " ss-direct-workspace--has-hidden-sections" : "")} data-creative-device={isBio?previewDevice:undefined} data-editing-section={selectedSection?.type || "none"} aria-label="Change website layout">
     <header className="ss-direct-topbar">
