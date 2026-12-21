@@ -231,7 +231,7 @@ export default function PublicationControls({
         <button type="button" onClick={publish} disabled={disabled || loading || working || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid}>
           {working ? "Working…" : getPublicationOfferLabel(readiness?.complimentaryPublishing)}
         </button>
-        {readiness?.publicationEnabled && !readiness.publishingEntitled && !disabled ? <Link href={"/dashboard/billing?site=" + encodeURIComponent(siteId)}>Choose publishing plan</Link> : null}
+        {readiness?.publicationEnabled && !readiness.publishingEntitled && !disabled ? (hasUnsavedChanges || saving ? <button type="button" disabled>Save your draft before choosing a plan</button> : <Link href={"/dashboard/billing?site=" + encodeURIComponent(siteId) + "&returnTo=" + encodeURIComponent("/dashboard/sites/" + siteId + "/edit")}>Choose publishing plan</Link>) : null}
         {publicUrl ? <a href={publicUrl} target="_blank" rel="noreferrer">Open public website ↗</a> : null}
       </div>
       {message ? <p className="bmw-publication-success" role="status">{message}</p> : null}
