@@ -221,3 +221,43 @@
   .ss-preview-device-switch { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); width: 100%; }
   .ss-preview-device-switch button { padding-inline: 6px; }
 }
+
+:root[data-theme="dark"] .guided-studio {
+  background: #101828;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .guided-studio .guided-header>strong,
+:root[data-theme="dark"] .guided-studio .guided-question h1,
+:root[data-theme="dark"] .guided-studio .guided-input-label { color: #f8fafc; }
+:root[data-theme="dark"] .guided-studio .guided-header>span,
+:root[data-theme="dark"] .guided-studio .guided-preview>small,
+:root[data-theme="dark"] .guided-studio .guided-question p,
+:root[data-theme="dark"] .guided-studio .guided-question>small,
+:root[data-theme="dark"] .guided-studio .guided-kicker,
+:root[data-theme="dark"] .guided-studio .guided-save { color: #b5c0d0; }
+:root[data-theme="dark"] .guided-studio .guided-question {
+  border-color: #344054;
+  background: #182230;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .guided-studio .guided-progress span { background: #344054; }
+:root[data-theme="dark"] .guided-studio .guided-progress span[data-active="true"] { background: #718bd4; }
+:root[data-theme="dark"] .guided-studio .guided-devices { background: #101828; }
+:root[data-theme="dark"] .guided-studio .guided-devices button { color: #cbd5e1; }
+:root[data-theme="dark"] .guided-studio .guided-devices button[aria-pressed="true"] { background: #26364d; color: #f8fafc; }
+:root[data-theme="dark"] .guided-studio .guided-question :is(input,textarea) {
+  border-color: #536176;
+  background: #101828;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .guided-studio .guided-question :is(input,textarea)::placeholder { color: #98a6b8; }
+:root[data-theme="dark"] .guided-studio .guided-primary { background: #536fc0; color: #fff; }
+:root[data-theme="dark"] .guided-studio .guided-back,
+:root[data-theme="dark"] .guided-studio .guided-save button,
+:root[data-theme="dark"] .guided-studio .guided-reopen { color: #dbeafe; }
+:root[data-theme="dark"] .guided-studio .guided-save { border-color: #344054; }
+:root[data-theme="dark"] .guided-studio .guided-palettes button { border-color: #536176; background: #101828; color: #f8fafc; }
+:root[data-theme="dark"] .guided-studio .guided-palettes button[aria-pressed="true"] { outline-color: #a5b4fc; }
+:root[data-theme="dark"] .guided-studio .guided-error { color: #fda4af !important; }
+:root[data-theme="dark"] .guided-studio .guided-complete-icon { color: #86efac; }
+:root[data-theme="dark"] .guided-studio .guided-frame-status { background: #182230; color: #cbd5e1; }
