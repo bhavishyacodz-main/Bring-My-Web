@@ -15,9 +15,9 @@ type AssetListResponse = { assets?: AssetRecord[]; nextOffset?: number | null; e
 type SaveResponse = { revision?: number; updatedAt?: string; currentRevision?: number; message?: string };
 type PublishReadiness = { canPublish: boolean; publicationEnabled: boolean; currentPublicationVersion: number | null; blockers: string[] };
 export interface OriginalEditorWorkspaceProps {
-  templateId: string; initialDocument: SiteDocument; siteId: string; initialRevision: number; deletionPending?: boolean;
+  templateId: string; initialDocument: SiteDocument; siteId: string; initialRevision: number; deletionPending?: boolean; returnTo?: string;
 }
-export default function OriginalEditorWorkspace({ templateId, initialDocument, siteId, initialRevision, deletionPending = false }: OriginalEditorWorkspaceProps) {
+export default function OriginalEditorWorkspace({ templateId, initialDocument, siteId, initialRevision, deletionPending = false, returnTo = "/dashboard" }: OriginalEditorWorkspaceProps) {
   const router = useRouter();
   const template = getTemplatePackage(templateId);
   const editorInitialDocument = useMemo(() => mapSiteAssetReferences(initialDocument, "editor"), [initialDocument]);
@@ -150,7 +150,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
         manifest={manifest} Renderer={Renderer} templateName={template.manifest.name}
         initialDocument={editorInitialDocument} initialAssetUrls={assetUrls}
         assetUrlUpdates={assetUrls} onUploadImage={onUploadImage} onSave={onSave} onPublish={onPublish}
-        onExit={() => router.push("/dashboard")} onDirtyChange={setHasUnsavedChanges} onValidationChange={setDocumentValid}
+        onExit={() => router.replace(returnTo)} onDirtyChange={setHasUnsavedChanges} onValidationChange={setDocumentValid}
         recoveryScope={recoveryScope} recoveryRevision={initialRevision}
         recoveredDocument={recoveredDocument} recoveryStatus={recoveryStatus}
       />
