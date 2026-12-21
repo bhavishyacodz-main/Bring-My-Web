@@ -16,4 +16,12 @@ Local verification in this implementation session:
 - Chromium mobile renter to desktop operator test passed against actual Next.js routes with a loopback Supabase HTTP test double and disposable PostgreSQL; booking survived reload and completed offer, acceptance and manual verification.
 - Private editor simulation and ordinary catalogue exclusion passed separately with the pilot flag disabled.
 
-See tests/rentals/README.md for reproducible verification, pilot activation and recovery instructions. Hosted database application, hosted Auth/PostgREST acceptance, approved pilot deployment and merchant activation remain separate. No hosted mutation, deployment, real payment, or paid resource was used. The project's release policy protects the designated hosted database; the owner has not resolved whether the newly connected project is approved for rental migrations. Do not expose customer bookings until the pilot is approved and hosted checks are complete.
+See tests/rentals/README.md for reproducible verification, pilot activation and recovery instructions.
+
+## Hosted migration checkpoint — 21 December 2026
+
+Owner explicitly approved the Supabase changes. Applied and verified against project noclvtkwkgyxatfjokra only. The rental operations migration is recorded in hosted history as version 20261221101009; the extension relocation migration is recorded as version 20261221101111. Supabase assigns application timestamps when using the migration API. The names match both repository files. The extension is now in `extensions`, the calendar exclusion constraint remains in place, and the local rental PostgreSQL suite passed with the relocation migration.
+
+Hosted SQL acceptance passed using actual PostgreSQL roles and synthetic fixtures rolled back inside a subtransaction: authenticated site creation, immutable publication, owner fleet creation, non-owner rejection, anonymous search and server quote, booking creation, token-scoped status, wrong-token rejection, private-table denial, offer and acceptance, and absent merchant. No fixtures persisted. All six rental tables have RLS enabled and no direct anon/authenticated table grants. All rental tables remain empty. BioStudio and SkillBridge remain published; RentAnything remains unpublished. The security advisor confirmed the extension placement warning is gone. It reports deliberate default-deny RLS informational notices and unrelated public RPC/Auth warnings.
+
+Hosted REST/browser sign-in acceptance, approved pilot deployment, operator activation and real merchant configuration remain pending. No payment, deployment, or paid resource was used. Do not expose customer booking until the pilot is approved and tested.
