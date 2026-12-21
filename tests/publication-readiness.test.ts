@@ -114,6 +114,7 @@ describe("read-only site publication readiness", () => {
     configureDatabase({ entitlementData: [{ entitled: true, expires_at: null }] });
     const result = await getSitePublicationReadiness(userId, siteId);
     expect(result?.publishingEntitled).toBe(true);
+    expect(result?.complimentaryPublishing).toBe(true);
     expect(result?.entitlementExpiresAt).toBeNull();
     expect(result?.canPublish).toBe(true);
   });
@@ -123,6 +124,7 @@ describe("read-only site publication readiness", () => {
     const result = await getSitePublicationReadiness(userId, siteId);
     expect(result?.publicationEnabled).toBe(true);
     expect(result?.publishingEntitled).toBe(false);
+    expect(result?.complimentaryPublishing).toBe(false);
     expect(result?.canPublish).toBe(false);
   });
 
