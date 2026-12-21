@@ -224,9 +224,11 @@ try {
   const missingAsset = await db.query("SELECT id FROM public.site_assets WHERE id=$1::uuid",[assetB]);
   assert(missingAsset.rows.length === 0, "successful cleanup should remove metadata");
 
+  const preparedB = await asUser(ownerB,
+    "SELECT * FROM public.prepare_site_asset_deletion($1::uuid,$2::uuid)",[siteB,assetC]);
   await rejected("metadata cannot be finalized before Storage bytes", () =>
     asUser(ownerB,"SELECT public.finalize_site_asset_deletion($1::uuid,$2::uuid,$3::uuid)",
-      [siteB,assetC,"99999999-9999-4999-8999-999999999999"]),"23514");
+      [siteB,assetC,preparedB.rows[0].deletion_token]),"23514");
   await rejected("direct authenticated metadata delete is revoked", () =>
     asUser(ownerB,"DELETE FROM public.site_assets WHERE id=$1::uuid",[assetC]));
 
