@@ -76,6 +76,14 @@ beforeEach(() => {
 });
 
 describe("site media route contracts", () => {
+  it("rejects out-of-range media pagination offsets before querying the library", async () => {
+    const response = await mediaListGET(request("/api/sites/" + siteId + "/assets?offset=1000001"), {
+      params: Promise.resolve({ siteId }),
+    });
+    expect(response.status).toBe(400);
+    expect(listAssetsMock).not.toHaveBeenCalled();
+  });
+
   it("rejects malformed site IDs before querying media ownership", async () => {
     const response = await mediaListGET(request("/api/sites/not-a-uuid/assets"), {
       params: Promise.resolve({ siteId: "not-a-uuid" }),
