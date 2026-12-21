@@ -64,6 +64,18 @@ describe("site write API content types", () => {
     expect(saveSiteDraftMock).not.toHaveBeenCalled();
   });
 
+  it("returns a safe retry response when draft persistence throws", async () => {
+    saveSiteDraftMock.mockRejectedValue(new Error("private database detail"));
+    const response = await saveDraftPUT(makeRequest(
+      "https://example.test/api/sites/" + siteId + "/draft", "PUT", "application/json",
+      { expectedRevision: 0, document: {} },
+    ), context);
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "The draft could not be saved or confirmed. Reload the latest version before retrying.",
+    });
+  });
+
   it("accepts application/json for draft saves", async () => {
     saveSiteDraftMock.mockResolvedValue({ ok: true, revision: 1 });
     const response = await saveDraftPUT(makeRequest(
