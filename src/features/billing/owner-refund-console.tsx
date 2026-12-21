@@ -69,12 +69,7 @@ export function OwnerRefundConsole(){
   finally{setBusyId("");}
  }
 
- return <main className="owner-console">
-  <header className="owner-console-header">
-   <div><p className="sites-eyebrow">PRIVATE MANAGEMENT</p><h1>Owner console</h1><p>Review customer refund requests and record manual refund outcomes.</p></div>
-   <Link className="sites-secondary-button" href="/dashboard">Back to workspace</Link>
-  </header>
-  <section className="owner-console-section">
+ return <section className="owner-console-section">
    <div className="owner-console-section-heading"><div><h2>Refund requests</h2><p>Approved refunds must be processed in the payment provider before completion is recorded here.</p></div><button className="sites-secondary-button" type="button" onClick={()=>void load()} disabled={loading}>Refresh</button></div>
    {message?<p className="billing-notice" role="status">{message}</p>:null}
    {error?<p className="billing-notice" role="alert">{error}</p>:null}
@@ -100,6 +95,5 @@ export function OwnerRefundConsole(){
      {refund.status==="completed"&&refund.refund_reference?<p><b>Refund reference:</b> {refund.refund_reference}</p>:null}
     </article>)}
    </div>:<p>No refund requests have been submitted.</p>}
-  </section>
- </main>;
+  </section>;
 }
