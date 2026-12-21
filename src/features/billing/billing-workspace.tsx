@@ -96,6 +96,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [durationDays, setDurationDays] = useState(30);
   const [checkoutReady, setCheckoutReady] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [checkoutActive, setCheckoutActive] = useState(false);
   const [message, setMessage] = useState("");
   const [orders, setOrders] = useState<BillingOrder[]>([]);
   const [refunds, setRefunds] = useState<RefundRequest[]>([]);
@@ -193,7 +194,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   }
 
   async function startCheckout() {
-    if (!selectedSite || !selectedPlan || !checkoutReady || loading) return;
+    if (!selectedSite || !selectedPlan || !checkoutReady || loading || checkoutActive) return;
     const Checkout = (window as RazorpayWindow).Razorpay;
     if (!Checkout) {
       setMessage("Secure checkout did not load. Check your connection and try again.");
@@ -218,6 +219,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       }
       const checkoutAmountInr = result.amount / 100;
       setMessage(`Razorpay ${result.mode === "live" ? "Live" : "Test"} Mode · ${checkoutAmountInr < selectedPlan.priceInr ? "First-purchase offer applied · " : ""}Checkout total: ${money(checkoutAmountInr)}.`);
+      setCheckoutActive(true);
       const checkout = new Checkout({
         key: result.keyId,
         amount: result.amount,
@@ -229,15 +231,20 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         notes: { billingOrderId: result.orderId },
         theme: { color: "#4F46E5" },
         handler: () => {
+          setCheckoutActive(false);
           setMessage("Payment submitted. We are waiting for secure server verification before activating publishing.");
           void loadHistory();
         },
         modal: {
-          ondismiss: () => setMessage("Checkout closed. If you completed payment, wait for server verification before starting another attempt."),
+          ondismiss: () => {
+            setCheckoutActive(false);
+            setMessage("Checkout closed. If you completed payment, wait for server verification before starting another attempt.");
+          },
         },
       });
       checkout.open();
     } catch {
+      setCheckoutActive(false);
       setMessage("Checkout is temporarily unavailable. No payment confirmation was received.");
     } finally {
       setLoading(false);
@@ -291,8 +298,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <p>Personalized offers, if available, are applied securely at checkout. {selectedPlan.support === "priority" ? "Priority support." : "Standard support."}</p>
                 </div> : <p className="billing-notice">This plan is not currently available.</p>}
                 <button className="sites-primary-button billing-checkout-button" type="button"
-                  disabled={!selectedPlan || !checkoutReady || loading} onClick={() => void startCheckout()}>
-                  {loading ? "Preparing secure checkout…" : checkoutReady ? "Continue to secure checkout" : "Loading secure checkout…"}
+                  disabled={!selectedPlan || !checkoutReady || loading || checkoutActive} onClick={() => void startCheckout()}>
+                  {loading ? "Preparing secure checkout…" : checkoutActive ? "Checkout is open…" : checkoutReady ? "Continue to secure checkout" : "Loading secure checkout…"}
                 </button>
                 <p className="billing-smallprint">Secure checkout uses the Razorpay mode configured for this environment. Publishing activates only after server-side payment verification.</p>
                 {message ? <p className="billing-notice" role="status">{message}</p> : null}
@@ -320,7 +327,6 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                         if (!Number.isFinite(refundDeadline) || Date.now() > refundDeadline) return <span>Refund window expired</span>;
                         if (refundOrderId !== order.id) return <button className="billing-refund-button" type="button" onClick={() => { setRefundOrderId(order.id); setRefundMessage(""); }}>Request refund</button>;
                         return <form className="billing-refund-form" onSubmit={(event) => { event.preventDefault(); void submitRefund(order.id); }}>
-                          <label className="sr-only" htmlFor={"refund-mobile-" + order.id}>Mobile number</label>
                           <label className="sr-only" htmlFor={"refund-mobile-" + order.id}>Mobile number</label>
                           <input id={"refund-mobile-" + order.id} type="tel" inputMode="tel" autoComplete="tel" maxLength={32} required value={refundMobile}
                             onChange={(event) => setRefundMobile(event.target.value)} placeholder="Mobile number with country code" />
