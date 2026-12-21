@@ -23,6 +23,10 @@ type Publication = {
   created_at: string;
 };
 
+export function isPublicationRestoreDisabled(working: boolean, publishingEntitled: boolean | undefined) {
+  return working || publishingEntitled !== true;
+}
+
 export function getPublicationPresentation(currentVersion: number | null, publishingEntitled: boolean | undefined) {
   if (currentVersion === null) return { status: "Not published", publicUrlAvailable: false };
   return {
@@ -233,7 +237,7 @@ export default function PublicationControls({
           <PublicationHistory
             publications={publications}
             currentVersion={currentVersion}
-            working={working || disabled || !readiness?.publishingEntitled}
+            working={isPublicationRestoreDisabled(working || disabled, readiness?.publishingEntitled)}
             onRollback={(version) => void rollback(version)}
           />
         </div>
