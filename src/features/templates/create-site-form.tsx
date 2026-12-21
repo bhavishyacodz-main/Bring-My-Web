@@ -4,14 +4,14 @@ import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 
-export default function CreateSiteForm({ templateId, templateName, nextPath = "/dashboard" }: {
+export default function CreateSiteForm({ templateId, templateName, nextPath = "/dashboard", initialName }: {
   templateId: string;
   templateName: string;
   nextPath?: string;
 }) {
   const router = useRouter();
   const nameInputId = useId();
-  const [name, setName] = useState(templateName);
+  const [name, setName] = useState(initialName?.trim() || templateName);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -28,7 +28,7 @@ export default function CreateSiteForm({ templateId, templateName, nextPath = "/
       });
       const result = await response.json() as { siteId?: string; error?: string };
       if (response.status === 401) {
-        router.push("/login?next=" + encodeURIComponent(nextPath));
+        const returnPath = nextPath + (nextPath.includes("?") ? "&" : "?") + "draftName=" + encodeURIComponent(name) + "&draftTemplate=" + encodeURIComponent(templateId);\n        router.push("/login?next=" + encodeURIComponent(returnPath));
         return;
       }
       if (!response.ok || !result.siteId) {
