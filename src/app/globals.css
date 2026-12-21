@@ -2180,10 +2180,14 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
   color: var(--ui-text);
 }
 :root[data-theme] .workspace-shell-light .workspace-rail,
-:root[data-theme] .workspace-shell-light .workspace-topbar,
-:root[data-theme] .workspace-shell-light .workspace-main {
+:root[data-theme] .workspace-shell-light .workspace-topbar {
   border-color: var(--ui-border);
   background: var(--ui-surface);
+  color: var(--ui-text);
+}
+:root[data-theme] .workspace-shell-light .workspace-main {
+  border-color: var(--ui-border);
+  background: var(--ui-background);
   color: var(--ui-text);
 }
 :root[data-theme] .workspace-shell-light .workspace-topbar { color: var(--ui-muted); }
