@@ -248,3 +248,8 @@
   background: #332713;
   color: #fde68a;
 }
+
+
+.guided-header-back{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:7px 11px;border:1px solid var(--guided-border,#dbe2ed);border-radius:9px;background:var(--guided-surface,#fff);color:var(--guided-ink,#1e293b);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.guided-header-back:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:560px){.guided-header-back{padding:6px 8px;font-size:11px}.guided-header>span{display:none}}
