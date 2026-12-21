@@ -88,7 +88,7 @@ it.each(cases)("keeps website metadata in sync when the business name changes fo
         section.type === "identity" ? { ...section, props: { ...section.props, palette: "Orchid" } } : section
       ),
     };
-    expect(editedAway.metadata.theme?.preset).toBe("Sunset");
+    expect((editedAway.metadata.theme as Record<string, unknown> | undefined)?.preset).toBe("Sunset");
     expect(guidedCurrentPalette(template.manifest.id, editedAway)).toBe("Orchid");
     const restored = applyGuidedPalette(template.manifest.id, editedAway, "Sunset");
     expect(guidedCurrentPalette(template.manifest.id, restored)).toBe("Sunset");
