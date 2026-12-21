@@ -59,17 +59,12 @@ function SearchPanel({
     <>
       <div className="ra-search" id={sectionId} data-av-section-root data-av-section-id={sectionId} data-av-section-type="fleet">
         <div className="ra-row">
-          <div className="ra-switch">
-            {["Self-drive", "With driver"].map((label, i) => (
-              <button
-                key={label}
-                aria-pressed={self === (i === 0)}
-                onClick={() => change({ service: i === 0 ? "Self-drive" : "Local", destination: "" })}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <label>
+            Service
+            <select aria-label="Service" value={search.service} onChange={(event) => change({ service: event.target.value as Search["service"], destination: "" })}>
+              {services.map((service) => <option key={service} value={service}>{service === "Self-drive" ? service : "With driver · " + service}</option>)}
+            </select>
+          </label>
           <span className="ra-muted" data-av-path="props.pickupPoint">{pickup} · IST</span>
         </div>
         <div className="ra-pair">
@@ -91,17 +86,6 @@ function SearchPanel({
           </label>
           {!self && (
             <>
-              <label>
-                Trip type
-                <select
-                  value={search.service}
-                  onChange={(e) => change({ service: e.target.value as Search["service"] })}
-                >
-                  {services.slice(1).map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-                </select>
-              </label>
               <label>
                 Destination
                 <input
