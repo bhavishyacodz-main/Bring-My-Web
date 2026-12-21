@@ -13,7 +13,7 @@ export async function getSiteDraftForUser(userId: string, siteId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("sites")
-    .select("id, name, slug, template_id, template_version, content_schema_version, draft_content, revision, updated_at")
+    .select("id, public_id, name, slug, template_id, template_version, content_schema_version, draft_content, revision, updated_at")
     .eq("id", siteId)
     .eq("user_id", userId)
     .maybeSingle();
@@ -40,6 +40,7 @@ export async function getSiteDraftForUser(userId: string, siteId: string) {
 
   return {
     id: data.id,
+    publicId: data.public_id,
     name: data.name,
     slug: data.slug,
     templateId: data.template_id,
