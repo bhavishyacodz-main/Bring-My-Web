@@ -49,6 +49,13 @@ BEGIN
   FROM public.sites s
   WHERE s.user_id = v_user_id AND s.creation_request_key = p_request_key;
   IF FOUND THEN
+    IF v_site.name IS DISTINCT FROM pg_catalog.btrim(p_name)
+       OR v_site.slug IS DISTINCT FROM p_slug
+       OR v_site.template_id IS DISTINCT FROM p_template_id
+       OR v_site.template_version IS DISTINCT FROM p_expected_template_version
+       OR v_site.content_schema_version IS DISTINCT FROM p_expected_content_schema_version THEN
+      RAISE EXCEPTION 'Creation request key was reused with different website details' USING ERRCODE = '22023';
+    END IF;
     RETURN QUERY SELECT v_site.id, v_site.name, v_site.slug, v_site.template_id,
       v_site.template_version, v_site.content_schema_version, v_site.revision, v_site.updated_at;
     RETURN;
@@ -75,6 +82,9 @@ BEGIN
     v_site.template_version, v_site.content_schema_version, v_site.revision, v_site.updated_at;
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public.create_site_draft(text, text, text, text, integer)
+  FROM PUBLIC, anon, authenticated, service_role;
 
 REVOKE ALL ON FUNCTION public.create_site_draft_idempotent(text, text, text, text, integer, uuid)
   FROM PUBLIC, anon, service_role;
