@@ -109,6 +109,31 @@ describe("site media route contracts", () => {
     expect(createClientMock).not.toHaveBeenCalled();
   });
 
+  it("limits each media cleanup retry to a bounded batch", async () => {
+    const reservations = Array.from({ length: 25 }, (_, index) => {
+      const id = "dddddddd-dddd-4ddd-8ddd-" + String(index).padStart(12, "0");
+      return { asset_id: id, deletion_token: "token-" + index, bucket_id: "site-media", object_path: siteId + "/" + id + "/image.png" };
+    });
+    const remove = vi.fn().mockResolvedValue({ error: null });
+    let listCalls = 0;
+    const rpc = vi.fn().mockImplementation((name: string) => {
+      if (name === "list_site_asset_deletion_reservations") {
+        listCalls += 1;
+        return Promise.resolve({ data: listCalls === 1 ? reservations : reservations.slice(20), error: null });
+      }
+      return Promise.resolve({ data: true, error: null });
+    });
+    createClientMock.mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId } }, error: null }) },
+      rpc,
+      storage: { from: vi.fn(() => ({ remove })) },
+    });
+    const response = await mediaCleanupPOST(request("/api/sites/" + siteId + "/assets/cleanup", "POST"), { params: Promise.resolve({ siteId }) });
+    expect(response.status).toBe(200);
+    expect(remove).toHaveBeenCalledTimes(20);
+    await expect(response.json()).resolves.toEqual({ ok: true, cleanupPending: 5 });
+  });
+
   it("rejects malformed site IDs before querying media ownership", async () => {
     const response = await mediaListGET(request("/api/sites/not-a-uuid/assets"), {
       params: Promise.resolve({ siteId: "not-a-uuid" }),
