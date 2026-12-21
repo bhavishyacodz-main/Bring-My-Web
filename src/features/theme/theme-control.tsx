@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 export function ThemeControl() {
   const pathname = usePathname();
-  const [theme, setTheme] = useState<"light" | "dark" | null>(null);
+  const [theme, setTheme] = useState<"light" | "dark">("light");
   const isPublicSite = pathname.startsWith("/s/");
 
   useEffect(() => {
@@ -37,7 +37,7 @@ export function ThemeControl() {
     window.dispatchEvent(new Event("bmw-theme-change"));
   }
 
-  if (isPublicSite || theme === null) return null;
+  if (isPublicSite) return null;
   return (
     <button
       className="bmw-global-theme-toggle"
