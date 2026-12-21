@@ -40,7 +40,7 @@ export async function POST(request:Request){
  if(authError||!auth.user)return NextResponse.json({error:"Authentication required."},{status:401});
  const length=request.headers.get("content-length");
  if(length&&(!/^\d+$/.test(length)||Number(length)>4096))return NextResponse.json({error:"The request is too large."},{status:413});
- if(!request.headers.get("content-type")?.toLowerCase().includes("application/json"))return NextResponse.json({error:"A JSON request is required."},{status:415});
+ if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get("content-type")?.trim() ?? ""))return NextResponse.json({error:"A JSON request is required."},{status:415});
  let body:unknown|null;
  try{body=await readBoundedJson(request);}catch(cause){if(cause instanceof RangeError)return NextResponse.json({error:"The request is too large."},{status:413});return NextResponse.json({error:"A valid JSON request is required."},{status:400});}
  if(body===null)return NextResponse.json({error:"A valid JSON request under 4 KB is required."},{status:400});
