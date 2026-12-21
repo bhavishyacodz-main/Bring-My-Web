@@ -47,6 +47,11 @@
       "type": "identity",
       "required": true,
       "singleton": true,
+      "defaultProps": {
+        "businessName": "Your rental business",
+        "city": "",
+        "palette": "River"
+      },
       "propsSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -82,6 +87,11 @@
       "type": "hero",
       "required": false,
       "singleton": true,
+      "defaultProps": {
+        "headline": "Take the scenic route.",
+        "subtitle": "Choose your own wheels or ride with a local driver.",
+        "layoutVariant": "panorama"
+      },
       "propsSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -116,6 +126,11 @@
       "type": "fleet",
       "required": true,
       "singleton": true,
+      "defaultProps": {
+        "heading": "Choose your car",
+        "pickupPoint": "",
+        "layoutVariant": "cards"
+      },
       "propsSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -150,6 +165,10 @@
       "type": "guide",
       "required": false,
       "singleton": true,
+      "defaultProps": {
+        "heading": "Before you go",
+        "instructions": "Add your booking and pickup instructions."
+      },
       "propsSchema": {
         "type": "object",
         "additionalProperties": false,
