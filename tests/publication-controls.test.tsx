@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import PublicationControls, { PublicationHistory } from "@/features/templates/publication-controls";
+import PublicationControls, { PublicationHistory, getPublicationPresentation } from "@/features/templates/publication-controls";
 
 const publications = [
   {
@@ -18,6 +18,12 @@ const publications = [
 ];
 
 describe("publication controls UI contracts", () => {
+  it("does not advertise an expired publication as live or link to its offline public URL", () => {
+    expect(getPublicationPresentation(3, false)).toEqual({ status: "Offline · v3", publicUrlAvailable: false });
+    expect(getPublicationPresentation(3, true)).toEqual({ status: "Live · v3", publicUrlAvailable: true });
+    expect(getPublicationPresentation(null, false)).toEqual({ status: "Not published", publicUrlAvailable: false });
+  });
+
   it("keeps publish disabled and explains the unsaved-draft gate", () => {
     const html = renderToStaticMarkup(
       <PublicationControls
