@@ -44,7 +44,7 @@ describe("customer refund API", () => {
     createClientMock.mockResolvedValue({
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }) },
     });
-    const response = await GET();
+    const response = await GET(new Request("https://example.test/api/billing/refunds"));
     expect(response.status).toBe(401);
   });
 
