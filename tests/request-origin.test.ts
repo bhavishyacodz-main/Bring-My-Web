@@ -18,6 +18,7 @@ describe("cookie-authenticated mutation origin guard", () => {
   });
 
   it("accepts localhost:3001 during local development even when APP_URL names production", () => {
+    vi.stubEnv("NODE_ENV", "development");
     const request = new Request("http://localhost:3001/api/sites", {
       method: "PUT",
       headers: { origin: "http://localhost:3001" },
