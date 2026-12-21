@@ -21,6 +21,7 @@ function configureDatabase(options: {
   publicationError?: unknown;
   assets?: unknown[];
   assetError?: unknown;
+  storageError?: unknown;
 } = {}) {
   const makeQuery = (result: { data?: unknown; error?: unknown }) => {
     const query: Record<string, ReturnType<typeof vi.fn>> = {};
@@ -42,7 +43,8 @@ function configureDatabase(options: {
     if (table === "site_assets") return assetQuery;
     throw new Error("Unexpected table query: " + table);
   });
-  createClientMock.mockResolvedValue({ from });
+  const createSignedUrl = vi.fn().mockResolvedValue({ data: { signedUrl: "https://storage.example.test/signed" }, error: options.storageError ?? null });
+  createClientMock.mockResolvedValue({ from, storage: { from: vi.fn(() => ({ createSignedUrl })) } });
   return { from, siteQuery, publicationQuery, assetQuery };
 }
 
@@ -69,7 +71,7 @@ describe("read-only site publication readiness", () => {
   it("enables publishing only when the schema and owner-scoped media checks pass", async () => {
     const { from, siteQuery, publicationQuery, assetQuery } = configureDatabase({
       site: { published_version: null },
-      assets: [{ id: assetId }],
+      assets: [{ id: assetId, object_path: siteId + "/" + assetId + "/image.webp" }],
     });
     const result = await getSitePublicationReadiness(userId, siteId);
 
@@ -78,6 +80,7 @@ describe("read-only site publication readiness", () => {
     expect(siteQuery.eq).toHaveBeenNthCalledWith(2, "user_id", userId);
     expect(publicationQuery.select).toHaveBeenCalledWith("publication_version");
     expect(assetQuery.eq).toHaveBeenCalledWith("owner_id", userId);
+    expect(assetQuery.select).toHaveBeenCalledWith("id, object_path");
     expect(from).toHaveBeenCalledWith("site_publications");
     expect(result).toMatchObject({
       status: "draft",
@@ -138,5 +141,20 @@ describe("read-only site publication readiness", () => {
     configureDatabase({ assetError: { message: "database unavailable" } });
     await expect(getSitePublicationReadiness(userId, siteId))
       .rejects.toThrow("media references could not be verified");
+  });
+
+  it("blocks publishing when the media object is missing from private storage", async () => {
+    configureDatabase({ storageError: { message: "Object not found" } });
+    const result = await getSitePublicationReadiness(userId, siteId);
+    expect(result?.canPublish).toBe(false);
+    expect(result?.checks.mediaReferencesValid).toBe(false);
+    expect(result?.blockers).toContain("One or more draft images are missing, inaccessible or do not belong to this website.");
+  });
+
+  it("reports an existing publication as published instead of always returning draft", async () => {
+    configureDatabase({ site: { published_version: 2 } });
+    const result = await getSitePublicationReadiness(userId, siteId);
+    expect(result?.status).toBe("published");
+    expect(result?.currentPublicationVersion).toBe(2);
   });
 });
