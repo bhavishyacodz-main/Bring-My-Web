@@ -101,24 +101,10 @@ describe("read-only site publication readiness", () => {
     });
   });
 
-  it("allows a new site to use its one-time first-publication complimentary period", async () => {
-    configureDatabase({ site: { published_version: null }, entitlements: [] });
+  it("does not treat a new draft as an automatically approved trial", async () => {
+    configureDatabase({ entitlements: [] });
     const result = await getSitePublicationReadiness(userId, siteId);
     expect(result?.publicationEnabled).toBe(true);
-    expect(result?.publishingEntitled).toBe(true);
-    expect(result?.firstPublicationComplimentaryAvailable).toBe(true);
-    expect(result?.entitlementExpiresAt).toBeNull();
-    expect(result?.canPublish).toBe(true);
-    expect(result?.blockers).toEqual([]);
-  });
-
-  it("does not reissue a complimentary first-publication period after a prior entitlement expires", async () => {
-    configureDatabase({
-      site: { published_version: null },
-      entitlements: [{ starts_at: new Date(Date.now() - 86400000).toISOString(), expires_at: new Date(Date.now() - 1000).toISOString() }],
-    });
-    const result = await getSitePublicationReadiness(userId, siteId);
-    expect(result?.firstPublicationComplimentaryAvailable).toBe(false);
     expect(result?.publishingEntitled).toBe(false);
     expect(result?.canPublish).toBe(false);
   });
