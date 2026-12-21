@@ -74,6 +74,36 @@ describe("original Unified Studio editor", () => {
   );
 });
 
+it.each(["bio-studio", "skillbridge-education", "rent-anything-auto"])(
+  "starts first-time website creation in Guided Studio for %s",
+  (templateId) => {
+    const template = getTemplatePackage(templateId)!;
+    const manifest = {
+      ...template.schema,
+      packageId: template.manifest.id,
+      name: template.manifest.name,
+    };
+    const html = renderToStaticMarkup(
+      <EasyEditingTemplateEditor
+        manifest={manifest}
+        templateName={template.manifest.name}
+        initialDocument={structuredClone(template.defaultDocument)}
+        Renderer={() => <div>Website preview</div>}
+        onUploadImage={async () => ({ assetId: "ast_first_run", publicUrl: "/test-image" })}
+        onSave={async () => ({ revision: 1 })}
+        onPublish={async () => undefined}
+        onExit={() => undefined}
+        onDirtyChange={() => undefined}
+        recoveryScope={"first-run-" + templateId}
+        recoveryRevision={1}
+        recoveryStatus="none"
+      />,
+    );
+    expect(html).toContain('aria-label="Website setup"');
+    expect(html).toContain("Guided experience");
+  },
+);
+
 it("opens the rental-specific Guided Studio before ordinary editing", () => {
   const template = getTemplatePackage("rent-anything-auto")!;
   const manifest = {
