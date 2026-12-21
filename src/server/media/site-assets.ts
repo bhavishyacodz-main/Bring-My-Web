@@ -103,22 +103,37 @@ export async function getSiteAssetUrl(supabase: SupabaseClient, siteId: string, 
 }
 
 export async function deleteSiteAsset(supabase: SupabaseClient, siteId: string, userId: string, assetId: string) {
-  const { data: asset, error: readError } = await supabase.from("site_assets")
-    .select("id, object_path").eq("id", assetId).eq("site_id", siteId).eq("owner_id", userId).maybeSingle();
-  if (readError) throw new Error("The media asset could not be loaded.");
-  if (!asset) return false;
-  const { error: storageError } = await supabase.storage.from(SITE_MEDIA_BUCKET).remove([asset.object_path]);
+  const { data: prepared, error: prepareError } = await supabase.rpc("prepare_site_asset_deletion", {
+    p_site_id: siteId,
+    p_asset_id: assetId,
+  });
+  if (prepareError) {
+    if (prepareError.code === "23514") throw new Error("asset-in-use");
+    if (prepareError.code === "55000") throw new Error("site-deletion-pending");
+    throw new Error("asset-delete-prepare-failed");
+  }
+  const reservation = Array.isArray(prepared) ? prepared[0] : null;
+  if (!reservation || typeof reservation !== "object") return false;
+  const value = reservation as { deletion_token?: unknown; bucket_id?: unknown; object_path?: unknown };
+  if (typeof value.deletion_token !== "string" || value.bucket_id !== SITE_MEDIA_BUCKET ||
+      typeof value.object_path !== "string" || !value.object_path.startsWith(siteId + "/" + assetId + "/")) {
+    throw new Error("asset-delete-prepare-failed");
+  }
+
+  const { error: storageError } = await supabase.storage.from(SITE_MEDIA_BUCKET).remove([value.object_path]);
   if (storageError) {
     const statusCode = (storageError as { statusCode?: string }).statusCode;
     if (statusCode === "403") throw new Error("asset-in-use");
     throw new Error("storage-delete-failed");
   }
-  const { data: deleted, error: metadataError } = await supabase.rpc("delete_site_asset_metadata", {
+
+  const { data: deleted, error: finalizeError } = await supabase.rpc("finalize_site_asset_deletion", {
     p_site_id: siteId,
     p_asset_id: assetId,
+    p_deletion_token: value.deletion_token,
   });
-  if (metadataError) {
-    if (metadataError.code === "22023") throw new Error("asset-in-use");
+  if (finalizeError) {
+    if (finalizeError.code === "23514") throw new Error("asset-in-use");
     throw new Error("metadata-delete-failed");
   }
   return deleted === true;
