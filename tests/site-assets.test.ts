@@ -46,6 +46,7 @@ describe("site media upload cleanup", () => {
     };
     const supabase = {
       from: vi.fn(() => query),
+      rpc: vi.fn(async () => ({ data: true, error: null })),
       storage: {
         from: vi.fn(() => ({
           upload: vi.fn(async () => { calls.push("upload"); return { error: { message: "network failure" } }; }),
@@ -79,6 +80,7 @@ describe("site media upload cleanup", () => {
     };
     const supabase = {
       from: vi.fn(() => query),
+      rpc: vi.fn(async () => ({ data: true, error: null })),
       storage: {
         from: vi.fn(() => ({
           upload: vi.fn(async () => ({ error: { message: "ambiguous upload failure" } })),
@@ -102,24 +104,21 @@ describe("site media upload cleanup", () => {
 
 
 describe("site media deletion ordering", () => {
-  function deletionClient(storageError: { message: string } | null) {
+  function deletionClient(storageError: { message: string; statusCode?: string } | null, rpcError: { code: string; message: string } | null = null) {
     const calls: string[] = [];
     const selectQuery = {
       select: vi.fn(() => selectQuery),
       eq: vi.fn(() => selectQuery),
       maybeSingle: vi.fn(async () => ({ data: { id: "asset-id", object_path: "site-id/asset-id/image.png" }, error: null })),
     };
-    const deleteQuery = {
-      delete: vi.fn(() => deleteQuery),
-      eq: vi.fn(() => deleteQuery),
-      then: (resolve: (value: { error: null }) => unknown) => resolve({ error: null }),
-    };
-    let metadataQueryCount = 0;
     const supabase = {
       from: vi.fn(() => {
-        metadataQueryCount += 1;
         calls.push("site-assets");
-        return metadataQueryCount === 1 ? selectQuery : deleteQuery;
+        return selectQuery;
+      }),
+      rpc: vi.fn(async () => {
+        calls.push("metadata-rpc");
+        return { data: true, error: rpcError };
       }),
       storage: {
         from: vi.fn(() => ({
@@ -130,7 +129,7 @@ describe("site media deletion ordering", () => {
         })),
       },
     } as unknown as SupabaseClient;
-    return { supabase, calls, deleteQuery };
+    return { supabase, calls };
   }
 
   it("retains metadata and reports failure when Storage removal fails", async () => {
@@ -139,7 +138,7 @@ describe("site media deletion ordering", () => {
       fixture.supabase, "site-id", "owner-id", "asset-id",
     )).rejects.toThrow("storage-delete-failed");
     expect(fixture.calls).toEqual(["site-assets", "storage-remove"]);
-    expect(fixture.deleteQuery.delete).not.toHaveBeenCalled();
+    expect(fixture.calls).toEqual(["site-assets", "storage-remove"]);
   });
 
   it("deletes metadata only after Storage confirms object removal", async () => {
@@ -147,7 +146,22 @@ describe("site media deletion ordering", () => {
     await expect(deleteSiteAsset(
       fixture.supabase, "site-id", "owner-id", "asset-id",
     )).resolves.toBe(true);
-    expect(fixture.calls).toEqual(["site-assets", "storage-remove", "site-assets"]);
-    expect(fixture.deleteQuery.delete).toHaveBeenCalledOnce();
+    expect(fixture.calls).toEqual(["site-assets", "storage-remove", "metadata-rpc"]);
+  });
+
+  it("maps a Storage policy denial to a retained-media conflict", async () => {
+    const fixture = deletionClient({ message: "row-level security policy", statusCode: "403" });
+    await expect(deleteSiteAsset(
+      fixture.supabase, "site-id", "owner-id", "asset-id",
+    )).rejects.toThrow("asset-in-use");
+    expect(fixture.calls).toEqual(["site-assets", "storage-remove"]);
+  });
+
+  it("keeps metadata and reports a conflict if the guarded metadata RPC detects a reference", async () => {
+    const fixture = deletionClient(null, { code: "22023", message: "media is retained" });
+    await expect(deleteSiteAsset(
+      fixture.supabase, "site-id", "owner-id", "asset-id",
+    )).rejects.toThrow("asset-in-use");
+    expect(fixture.calls).toEqual(["site-assets", "storage-remove", "metadata-rpc"]);
   });
 });

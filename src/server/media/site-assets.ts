@@ -61,8 +61,10 @@ export async function createSiteAsset(input: {
     // reached Storage before deleting its authorization metadata.
     const { error: objectCleanupError } = await input.supabase.storage.from(SITE_MEDIA_BUCKET).remove([objectPath]);
     if (objectCleanupError) throw new Error("upload-failed-cleanup-pending");
-    const { error: metadataCleanupError } = await input.supabase.from("site_assets").delete()
-      .eq("id", assetId).eq("site_id", input.siteId).eq("owner_id", input.userId);
+    const { error: metadataCleanupError } = await input.supabase.rpc("delete_site_asset_metadata", {
+      p_site_id: input.siteId,
+      p_asset_id: assetId,
+    });
     if (metadataCleanupError) throw new Error("upload-failed-cleanup-pending");
     throw new Error("upload-failed");
   }
@@ -78,7 +80,7 @@ export async function createSiteAsset(input: {
 export async function getSiteAssetUrl(supabase: SupabaseClient, siteId: string, assetId: string) {
   const { data: asset, error } = await supabase.from("site_assets")
     .select("id, object_path, mime_type, byte_size, alt_text, created_at")
-    .eq("id", assetId).eq("site_id", siteId).maybeSingle();
+    .eq("id", assetId).eq("site_id", siteId).eq("owner_id", userId).maybeSingle();
   if (error) throw new Error("The media asset could not be loaded.");
   if (!asset) return null;
   const { data, error: signedError } = await supabase.storage.from(SITE_MEDIA_BUCKET).createSignedUrl(asset.object_path, 60 * 10);
@@ -88,13 +90,22 @@ export async function getSiteAssetUrl(supabase: SupabaseClient, siteId: string, 
 
 export async function deleteSiteAsset(supabase: SupabaseClient, siteId: string, userId: string, assetId: string) {
   const { data: asset, error: readError } = await supabase.from("site_assets")
-    .select("id, object_path").eq("id", assetId).eq("site_id", siteId).maybeSingle();
+    .select("id, object_path").eq("id", assetId).eq("site_id", siteId).eq("owner_id", userId).maybeSingle();
   if (readError) throw new Error("The media asset could not be loaded.");
   if (!asset) return false;
   const { error: storageError } = await supabase.storage.from(SITE_MEDIA_BUCKET).remove([asset.object_path]);
-  if (storageError) throw new Error("storage-delete-failed");
-  const { error: metadataError } = await supabase.from("site_assets").delete()
-    .eq("id", assetId).eq("site_id", siteId).eq("owner_id", userId);
-  if (metadataError) throw new Error("metadata-delete-failed");
-  return true;
+  if (storageError) {
+    const statusCode = (storageError as { statusCode?: string }).statusCode;
+    if (statusCode === "403") throw new Error("asset-in-use");
+    throw new Error("storage-delete-failed");
+  }
+  const { data: deleted, error: metadataError } = await supabase.rpc("delete_site_asset_metadata", {
+    p_site_id: siteId,
+    p_asset_id: assetId,
+  });
+  if (metadataError) {
+    if (metadataError.code === "22023") throw new Error("asset-in-use");
+    throw new Error("metadata-delete-failed");
+  }
+  return deleted === true;
 }

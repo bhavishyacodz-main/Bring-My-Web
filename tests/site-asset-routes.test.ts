@@ -1,0 +1,128 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const {
+  createClientMock, sameOriginMock, ownsSiteMock, listAssetsMock, getAssetUrlMock,
+  deleteAssetMock, publicAssetMock, publicClientMock,
+} = vi.hoisted(() => ({
+  createClientMock: vi.fn(),
+  sameOriginMock: vi.fn(),
+  ownsSiteMock: vi.fn(),
+  listAssetsMock: vi.fn(),
+  getAssetUrlMock: vi.fn(),
+  deleteAssetMock: vi.fn(),
+  publicAssetMock: vi.fn(),
+  publicClientMock: vi.fn(),
+}));
+
+vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
+vi.mock("@/lib/security/request-origin", () => ({ isSameOriginRequest: sameOriginMock }));
+vi.mock("@/server/media/site-assets", () => ({
+  ownsSite: ownsSiteMock,
+  listSiteAssets: listAssetsMock,
+  getSiteAssetUrl: getAssetUrlMock,
+  deleteSiteAsset: deleteAssetMock,
+  SITE_MEDIA_MAX_BYTES: 10 * 1024 * 1024,
+  SITE_MEDIA_TYPES: ["image/jpeg", "image/png", "image/webp", "image/avif"],
+}));
+vi.mock("@/server/sites/public-site", () => ({ getPublicSiteAsset: publicAssetMock }));
+vi.mock("@/server/sites/public-supabase-client", () => ({ createPublicSupabaseClient: publicClientMock }));
+
+import { GET as mediaListGET } from "@/app/api/sites/[siteId]/assets/route";
+import { DELETE as mediaDelete } from "@/app/api/sites/[siteId]/assets/[assetId]/route";
+import { GET as publicAssetGET } from "@/app/api/public/sites/[siteId]/assets/[assetId]/route";
+
+const siteId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const assetId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const userId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const context = { params: Promise.resolve({ siteId, assetId }) };
+
+function request(path: string, method = "GET") {
+  return new Request("https://example.test" + path, {
+    method,
+    headers: method === "DELETE" ? { origin: "https://example.test" } : undefined,
+  });
+}
+
+function deleteClient(options: { draft?: unknown; historical?: unknown[] } = {}) {
+  const sitesQuery = {
+    select: vi.fn(), eq: vi.fn(), maybeSingle: vi.fn(),
+  };
+  sitesQuery.select.mockReturnValue(sitesQuery);
+  sitesQuery.eq.mockReturnValue(sitesQuery);
+  sitesQuery.maybeSingle.mockResolvedValue({ data: { draft_content: options.draft ?? {} }, error: null });
+  const historyQuery = {
+    select: vi.fn(), eq: vi.fn(), contains: vi.fn(), limit: vi.fn(),
+  };
+  historyQuery.select.mockReturnValue(historyQuery);
+  historyQuery.eq.mockReturnValue(historyQuery);
+  historyQuery.contains.mockReturnValue(historyQuery);
+  historyQuery.limit.mockResolvedValue({ data: options.historical ?? [], error: null });
+  createClientMock.mockResolvedValue({
+    auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId } }, error: null }) },
+    from: vi.fn((table: string) => table === "sites" ? sitesQuery : historyQuery),
+  });
+  return { sitesQuery, historyQuery };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  sameOriginMock.mockReturnValue(true);
+  ownsSiteMock.mockResolvedValue(true);
+  createClientMock.mockResolvedValue({
+    auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId } }, error: null }) },
+  });
+});
+
+describe("site media route contracts", () => {
+  it("issues private media-list signed URLs with a ten-minute expiry", async () => {
+    const createSignedUrl = vi.fn().mockResolvedValue({ data: { signedUrl: "https://storage.test/signed" }, error: null });
+    createClientMock.mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId } }, error: null }) },
+      storage: { from: vi.fn(() => ({ createSignedUrl })) },
+    });
+    listAssetsMock.mockResolvedValue([{ id: assetId, object_path: siteId + "/" + assetId + "/image.webp" }]);
+    const response = await mediaListGET(request("/api/sites/" + siteId + "/assets"), { params: Promise.resolve({ siteId }) });
+    expect(response.status).toBe(200);
+    expect(createSignedUrl).toHaveBeenCalledWith(siteId + "/" + assetId + "/image.webp", 600);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it("issues public image redirects with a five-minute signed URL and no-referrer policy", async () => {
+    publicAssetMock.mockResolvedValue({
+      objectPath: siteId + "/" + assetId + "/image.webp",
+      mimeType: "image/webp",
+      altText: "Hero",
+    });
+    const createSignedUrl = vi.fn().mockResolvedValue({ data: { signedUrl: "https://storage.test/public-signed" }, error: null });
+    publicClientMock.mockReturnValue({ storage: { from: vi.fn(() => ({ createSignedUrl })) } });
+    const response = await publicAssetGET(request("/api/public/sites/" + siteId + "/assets/" + assetId), { params: Promise.resolve({ siteId, assetId }) });
+    expect(response.status).toBe(307);
+    expect(createSignedUrl).toHaveBeenCalledWith(siteId + "/" + assetId + "/image.webp", 300);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(response.headers.get("location")).toBe("https://storage.test/public-signed");
+  });
+
+  it("returns conflict when a historical publication retains an image", async () => {
+    const { historyQuery } = deleteClient({ historical: [{ publication_version: 1 }] });
+    const response = await mediaDelete(request("/api/sites/" + siteId + "/assets/" + assetId, "DELETE"), context);
+    expect(response.status).toBe(409);
+    expect(historyQuery.contains).toHaveBeenCalledWith("asset_ids", [assetId]);
+    expect(deleteAssetMock).not.toHaveBeenCalled();
+  });
+
+  it("returns conflict when the saved draft still references an image", async () => {
+    deleteClient({ draft: { heroAssetId: assetId } });
+    const response = await mediaDelete(request("/api/sites/" + siteId + "/assets/" + assetId, "DELETE"), context);
+    expect(response.status).toBe(409);
+    expect(deleteAssetMock).not.toHaveBeenCalled();
+  });
+
+  it("returns conflict when the guarded Storage deletion loses a publication race", async () => {
+    deleteClient();
+    deleteAssetMock.mockRejectedValue(new Error("asset-in-use"));
+    const response = await mediaDelete(request("/api/sites/" + siteId + "/assets/" + assetId, "DELETE"), context);
+    expect(response.status).toBe(409);
+  });
+});

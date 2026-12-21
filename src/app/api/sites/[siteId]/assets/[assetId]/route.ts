@@ -34,10 +34,19 @@ export async function DELETE(request: Request, context: Context) {
     if (site && collectSiteAssetIds(site.draft_content).includes(assetId)) {
       return NextResponse.json({ error: "This image is used by the saved website. Replace it in the editor before deleting it." }, { status: 409 });
     }
+    const { data: historicalUse, error: historyError } = await supabase.from("site_publications")
+      .select("publication_version").eq("site_id", siteId).contains("asset_ids", [assetId]).limit(1);
+    if (historyError) throw new Error("Publication history could not be checked for image usage.");
+    if (historicalUse?.length) {
+      return NextResponse.json({ error: "This image is retained by publication history and cannot be deleted." }, { status: 409 });
+    }
     const deleted = await deleteSiteAsset(supabase, siteId, auth.user.id, assetId);
     return deleted ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "This image is unavailable." }, { status: 404 });
   } catch (cause) {
     const reason = cause instanceof Error ? cause.message : "";
+    if (reason === "asset-in-use") {
+      return NextResponse.json({ error: "This image is retained by a draft or publication and cannot be deleted." }, { status: 409 });
+    }
     const message = reason === "metadata-delete-failed"
       ? "The image bytes were removed, but its metadata needs cleanup."
       : "The image could not be deleted.";
