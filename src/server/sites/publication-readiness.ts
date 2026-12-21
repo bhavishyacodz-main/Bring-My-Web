@@ -79,10 +79,14 @@ export async function getSitePublicationReadiness(
       data.every((asset) => typeof asset.object_path === "string" && asset.object_path.length > 0);
     if (mediaReferencesValid && Array.isArray(data)) {
       const storageChecks = await Promise.all(data.map(async (asset) => {
-        const { data: signed, error: storageError } = await supabase.storage
-          .from("site-media")
-          .createSignedUrl(asset.object_path, 60);
-        return !storageError && typeof signed?.signedUrl === "string" && signed.signedUrl.length > 0;
+        try {
+          const { data: signed, error: storageError } = await supabase.storage
+            .from("site-media")
+            .createSignedUrl(asset.object_path, 60);
+          return !storageError && typeof signed?.signedUrl === "string" && signed.signedUrl.length > 0;
+        } catch {
+          return false;
+        }
       }));
       mediaReferencesValid = storageChecks.every(Boolean);
     }
