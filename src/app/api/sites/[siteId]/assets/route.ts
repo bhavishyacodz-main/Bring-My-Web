@@ -50,14 +50,14 @@ export async function GET(_request: Request, context: { params: Promise<{ siteId
     if (reservationError) throw new Error("Pending media cleanup could not be checked.");
     let cleanupPending = 0;
     for (const reservation of Array.isArray(reservations) ? reservations : []) {
-      if (typeof reservation.deletion_token !== "string" || reservation.bucket_id !== "site-media" ||
-          typeof reservation.object_path !== "string" ||
+      if (typeof reservation.asset_id !== "string" || typeof reservation.deletion_token !== "string" ||
+          reservation.bucket_id !== "site-media" || typeof reservation.object_path !== "string" ||
           !reservation.object_path.startsWith(siteId + "/" + reservation.asset_id + "/")) {
         cleanupPending += 1;
         continue;
       }
       const { error: storageError } = await supabase.storage.from("site-media").remove([reservation.object_path]);
-      if (storageError) {
+      if (storageError && (storageError as { statusCode?: string }).statusCode !== "404") {
         cleanupPending += 1;
         continue;
       }
