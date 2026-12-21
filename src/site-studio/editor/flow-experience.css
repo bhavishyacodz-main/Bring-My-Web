@@ -82,7 +82,7 @@
 }
 .flow-customer-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
 .flow-customer-controls button[aria-pressed="true"] { border-color: #6366f1; background: #eef2ff; color: #3730a3; }
-.flow-customer-controls button:last-child { border-color: #4338ca; background: #4338ca; color: #fff; }
+.flow-customer-controls .flow-customer-done { border-color: #4338ca; background: #4338ca; color: #fff; }
 .flow-customer-safety,
 .flow-customer-result,
 .flow-customer-checks {
@@ -135,7 +135,7 @@
 :root[data-theme="dark"] .flow-publish-review button,
 :root[data-theme="dark"] .flow-customer-view button { border-color: #536176; background: #101828; color: #f8fafc; }
 :root[data-theme="dark"] .flow-publish-review .flow-publish-primary,
-:root[data-theme="dark"] .flow-customer-controls button:last-child { border-color: #536fc0; background: #536fc0; color: #fff; }
+:root[data-theme="dark"] .flow-customer-controls .flow-customer-done { border-color: #536fc0; background: #536fc0; color: #fff; }
 :root[data-theme="dark"] .flow-customer-controls button[aria-pressed="true"] { border-color: #718bd4; background: #26364d; color: #dbeafe; }
 :root[data-theme="dark"] .flow-publish-private-note { border-color: #9dbaff; background: #26364d; color: #dbeafe !important; }
 :root[data-theme="dark"] .flow-publish-validation[data-validation="ready"] { border-color: #166534; }
