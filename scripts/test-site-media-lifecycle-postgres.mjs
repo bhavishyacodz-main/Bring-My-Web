@@ -37,19 +37,23 @@ async function rejected(label, action, code) {
   assert(Boolean(failure), "Expected rejection: " + label);
   if (code) assert(failure.code === code || String(failure.message || failure).includes(code), label + " must use SQLSTATE " + code);
 }
-async function asRole(role, userId, sql, params = []) {
-  if (userId) await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub', $1, false)", [userId]);
+async function asRole(role, userId, sql, params = [], authTime = Math.floor(Date.now() / 1000)) {
+  if (userId) {
+    await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub', $1, false)", [userId]);
+    await db.query("SELECT pg_catalog.set_config('request.jwt.claims', $1, false)", [JSON.stringify({ sub: userId, auth_time: authTime })]);
+  }
   await db.exec("SET ROLE " + role);
   try { return await db.query(sql, params); }
   finally { await db.exec("RESET ROLE"); }
 }
-const asUser = (userId, sql, params = []) => asRole("authenticated", userId, sql, params);
+const asUser = (userId, sql, params = [], authTime = Math.floor(Date.now() / 1000)) => asRole("authenticated", userId, sql, params, authTime);
 
 try {
   await db.exec(
     "CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS; " +
     "CREATE SCHEMA auth; " +
     "CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT NULLIF(pg_catalog.current_setting('request.jwt.claim.sub', true), '')::uuid $$; " +
+    "CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT COALESCE(NULLIF(pg_catalog.current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb) $$; " +
     "CREATE TABLE auth.users (id uuid PRIMARY KEY); " +
     "CREATE TABLE public.profiles (id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE, display_name text); " +
     "CREATE TABLE public.sites (" +
@@ -67,6 +71,7 @@ try {
     "ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY; " +
     "GRANT USAGE ON SCHEMA public, auth, storage TO anon, authenticated, service_role; " +
     "GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated, service_role; " +
+    "GRANT EXECUTE ON FUNCTION auth.jwt() TO anon, authenticated, service_role; " +
     "GRANT SELECT, INSERT, DELETE ON storage.objects TO authenticated; " +
     "GRANT SELECT ON storage.objects TO anon; " +
     "GRANT ALL ON storage.buckets TO service_role;"
@@ -186,6 +191,8 @@ try {
 
   // Deletion requests are owner-scoped, idempotent, reversible during grace,
   // and immediately gate public snapshot, asset, and site writes.
+  await rejected("stale authentication cannot request site deletion through direct RPC", () =>
+    asUser(ownerA,"SELECT * FROM public.request_site_deletion($1::uuid)",[siteA],Math.floor(Date.now()/1000)-3600),"42501");
   await rejected("foreign owner cannot request site deletion", () =>
     asUser(ownerB,"SELECT * FROM public.request_site_deletion($1::uuid)",[siteA]),"P0002");
   const requested = await asUser(ownerA,

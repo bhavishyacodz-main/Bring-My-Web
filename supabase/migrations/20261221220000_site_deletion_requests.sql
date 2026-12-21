@@ -45,6 +45,24 @@ AS $$
 $$;
 REVOKE ALL ON FUNCTION public.is_site_deletion_pending(uuid) FROM PUBLIC, anon, authenticated;
 
+-- Enforce recent reauthentication inside SECURITY DEFINER RPCs too, so direct
+-- PostgREST calls cannot bypass the HTTP boundary.
+CREATE OR REPLACE FUNCTION public.has_recent_authentication()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT CASE
+    WHEN COALESCE(auth.jwt() ->> 'auth_time', '') ~ '^[0-9]{1,12}$' THEN
+      (auth.jwt() ->> 'auth_time')::bigint <= pg_catalog.date_part('epoch', pg_catalog.now())::bigint
+      AND pg_catalog.date_part('epoch', pg_catalog.now())::bigint - (auth.jwt() ->> 'auth_time')::bigint <= 900
+    ELSE false
+  END;
+$$;
+REVOKE ALL ON FUNCTION public.has_recent_authentication() FROM PUBLIC, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION public.request_site_deletion(p_site_id uuid)
 RETURNS TABLE (
   site_id uuid,
@@ -64,6 +82,9 @@ DECLARE
 BEGIN
   IF v_user_id IS NULL THEN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  IF NOT public.has_recent_authentication() THEN
+    RAISE EXCEPTION 'Recent authentication required' USING ERRCODE = '42501';
   END IF;
 
   SELECT s.* INTO v_site
@@ -124,6 +145,9 @@ DECLARE
 BEGIN
   IF v_user_id IS NULL THEN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  IF NOT public.has_recent_authentication() THEN
+    RAISE EXCEPTION 'Recent authentication required' USING ERRCODE = '42501';
   END IF;
 
   PERFORM 1 FROM public.sites s
