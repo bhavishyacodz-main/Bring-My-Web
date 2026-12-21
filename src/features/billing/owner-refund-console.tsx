@@ -27,7 +27,6 @@ export function OwnerRefundConsole(){
  const [error,setError]=useState("");
 
  const load=useCallback(async()=>{
-  setLoading(true);
   try{
    const response=await fetch("/api/owner/refunds",{cache:"no-store"});
    const result=await response.json() as {refunds?:Refund[];error?:string};
