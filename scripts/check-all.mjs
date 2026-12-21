@@ -32,7 +32,16 @@ const core = [
   ["Browser preview script syntax", process.execPath, ["--check", "tests/template-previews.browser.mjs"]],
   ["Rental browser script syntax", process.execPath, ["--check", "tests/rentals/preview.browser.mjs"]],
   ["Rental operations browser script syntax", process.execPath, ["--check", "tests/rentals/operations.browser.mjs"]],
-  ["PostgreSQL and PGlite contracts", npm, ["run", "test:postgres"]],
+  ["Consolidated runner syntax", process.execPath, ["--check", "scripts/check-all.mjs"]],
+  ["Enquiry contract script syntax", process.execPath, ["--check", "scripts/test-site-enquiries-postgres.mjs"]],
+  ["Template schema PostgreSQL contract", process.execPath, ["scripts/test-template-schema-postgres.mjs"]],
+  ["Customer URL PostgreSQL contract", process.execPath, ["scripts/test-customer-url-postgres.mjs"]],
+  ["Site asset PostgreSQL contract", process.execPath, ["scripts/test-site-assets-postgres.mjs"]],
+  ["Site publication PostgreSQL contract", process.execPath, ["scripts/test-site-publications-postgres.mjs"]],
+  ["Media lifecycle PostgreSQL contract", process.execPath, ["scripts/test-site-media-lifecycle-postgres.mjs"]],
+  ["SkillBridge enquiry PostgreSQL contract", process.execPath, ["scripts/test-site-enquiries-postgres.mjs"]],
+  ["Rental availability PostgreSQL contract", process.execPath, ["tests/rentals/availability.postgres.mjs"]],
+  ["Rental operations PostgreSQL contract", process.execPath, ["tests/rentals/operations.postgres.mjs"]],
   ["Production build", npm, ["run", "build"]],
 ];
 
