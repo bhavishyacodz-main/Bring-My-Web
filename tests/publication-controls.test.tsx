@@ -42,7 +42,8 @@ describe("publication controls UI contracts", () => {
       />,
     );
     expect(html).toContain("Save your draft before publishing.");
-    expect(html).toContain("Publish saved draft");
+    expect(html).toContain("Website publishing");
+    expect(html).toContain("Publish now");
     expect(html).toContain("disabled");
   });
 
@@ -77,9 +78,9 @@ describe("publication controls UI contracts", () => {
   });
 
   it("labels complimentary publishing as 100 percent off and zero rupees", () => {
-    expect(getPublicationOfferLabel(true)).toBe("Publish — 100% OFF (₹0)");
-    expect(getPublicationOfferLabel(false)).toBe("Publish saved draft");
-    expect(getPublicationOfferLabel(undefined)).toBe("Publish saved draft");
+    expect(getPublicationOfferLabel(true)).toBe("Publish now · 100% OFF (₹0)");
+    expect(getPublicationOfferLabel(false)).toBe("Publish now");
+    expect(getPublicationOfferLabel(undefined)).toBe("Publish now");
   });
 
   it("keeps validity separate from unsaved state", () => {
