@@ -30,9 +30,11 @@ try {
     CREATE ROLE service_role;
     CREATE SCHEMA auth;
     CREATE TABLE auth.users (id uuid PRIMARY KEY);
-    CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
+    CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $
       SELECT NULLIF(pg_catalog.current_setting('request.jwt.claim.sub', true), '')::uuid
-    $$;
+    $;
+    GRANT USAGE ON SCHEMA auth TO anon, authenticated;
+    GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
     CREATE TABLE public.sites (
       id uuid PRIMARY KEY,
       user_id uuid NOT NULL REFERENCES auth.users(id),
