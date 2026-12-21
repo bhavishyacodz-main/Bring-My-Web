@@ -836,6 +836,22 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       "Authentication labels must meet WCAG AA normal-text contrast");
     assert.notEqual(authTheme.radius, "0px", "Authentication panel must retain rounded styling");
     assert.equal(authTheme.input, authTheme.mode === "light" ? "rgb(255, 255, 255)" : "rgb(17, 28, 48)", "Authentication inputs must match the active theme");
+    await page.locator(".bmw-global-theme-toggle").click();
+    await page.waitForFunction((previous) => document.documentElement.dataset.theme !== previous, authTheme.mode);
+    const authThemeAfterSwitch = await page.locator(".auth-panel").evaluate((node) => ({
+      mode: document.documentElement.dataset.theme,
+      background: getComputedStyle(node).backgroundColor,
+      heading: getComputedStyle(node.querySelector("h1")).color,
+      description: getComputedStyle(node.querySelector(".auth-intro")).color,
+      label: getComputedStyle(node.querySelector(".auth-form label")).color,
+    }));
+    assert.notEqual(authThemeAfterSwitch.mode, authTheme.mode, "Authentication theme switch must change modes");
+    assert.ok(contrastRatio(authThemeAfterSwitch.heading, authThemeAfterSwitch.background) >= 4.5,
+      "Authentication heading must remain WCAG AA after switching themes");
+    assert.ok(contrastRatio(authThemeAfterSwitch.description, authThemeAfterSwitch.background) >= 4.5,
+      "Authentication description must remain WCAG AA after switching themes");
+    assert.ok(contrastRatio(authThemeAfterSwitch.label, authThemeAfterSwitch.background) >= 4.5,
+      "Authentication labels must remain WCAG AA after switching themes");
     const pricingResponse = await page.goto(appUrl + "/pricing", { waitUntil: "networkidle" });
     assert.equal(pricingResponse?.status(), 200, "Pricing page must remain available");
     assert.equal(await page.locator(".bmw-global-theme-toggle").count(), 1,
@@ -846,6 +862,14 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     }));
     assert.ok(contrastRatio(pricingHeading.color, pricingHeading.background) >= 4.5,
       "Pricing heading must meet WCAG AA contrast in the selected theme");
+    await page.locator(".bmw-global-theme-toggle").click();
+    await page.waitForFunction((previous) => document.documentElement.dataset.theme !== previous, authThemeAfterSwitch.mode);
+    const pricingHeadingAfterSwitch = await page.locator(".public-pricing-intro h1").evaluate((node) => ({
+      color: getComputedStyle(node).color,
+      background: getComputedStyle(node.closest(".public-pricing-page")).backgroundColor,
+    }));
+    assert.ok(contrastRatio(pricingHeadingAfterSwitch.color, pricingHeadingAfterSwitch.background) >= 4.5,
+      "Pricing heading must remain WCAG AA after switching themes");
     const signupResponse = await page.goto(appUrl + "/signup", { waitUntil: "networkidle" });
     assert.equal(signupResponse?.status(), 200, "Signup page must remain available");
     assert.equal(await page.locator("#confirmPassword").count(), 1, "Signup must retain password confirmation");
