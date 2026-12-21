@@ -5,6 +5,7 @@ import { getTemplatePackage } from "@/features/templates/template-registry";
 import type { SiteDocument } from "@/features/templates/template-types";
 import { guidedPalettes, guidedQuestions } from "@/site-studio/editor/guided-studio.js";
 import { validateSiteDocument } from "@/site-studio/schema/validate-site-document.js";
+import { createUniversalSimpleEditingManifest } from "@/site-studio/editor/simple-editor-manifest-adapter.js";
 
 describe("original Unified Studio editor", () => {
   it.each(["bio-studio", "skillbridge-education", "rent-anything-auto"])(
@@ -106,6 +107,25 @@ it("opens the rental-specific Guided Studio before ordinary editing", () => {
   expect(guidedPalettes(manifest.packageId)).toHaveLength(3);
 });
 
+
+
+it("exposes all rental section fields through the Unified Studio content editor", () => {
+  const template = getTemplatePackage("rent-anything-auto")!;
+  const manifest = {
+    ...template.schema,
+    packageId: template.manifest.id,
+    name: template.manifest.name,
+  };
+  const editing = createUniversalSimpleEditingManifest(manifest, template.defaultDocument);
+  const fields = Object.fromEntries(editing.sections.map((section) => [
+    section.type,
+    section.editor.map((field) => field.path),
+  ]));
+  expect(fields.identity).toEqual(["props.businessName", "props.city", "props.palette"]);
+  expect(fields.hero).toEqual(["props.headline", "props.subtitle", "props.layoutVariant"]);
+  expect(fields.fleet).toEqual(["props.heading", "props.pickupPoint", "props.layoutVariant"]);
+  expect(fields.guide).toEqual(["props.heading", "props.instructions"]);
+});
 
 it("restores a rental draft recovery copy in Unified Studio", () => {
   const template = getTemplatePackage("rent-anything-auto")!;
