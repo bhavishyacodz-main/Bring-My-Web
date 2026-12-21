@@ -44,21 +44,15 @@ describe("owner complimentary trial API", () => {
   });
   it("grants 24-hour access and records the owner audit", async () => {
     const rpc = vi.fn().mockResolvedValue({ data: [{ entitlement_id: entitlement, starts_at: "2026-12-21T10:00:00Z", expires_at: "2026-12-22T10:00:00Z" }], error: null });
-    const insert = vi.fn().mockResolvedValue({ error: null });
-    createServiceClientMock.mockReturnValue({ rpc, from: vi.fn().mockReturnValue({ insert }) });
+    createServiceClientMock.mockReturnValue({ rpc });
     const response = await POST(request(payload));
     expect(response.status).toBe(201);
-    expect(rpc).toHaveBeenCalledWith("grant_customer_complimentary_trial", { p_owner_id: customer, p_site_id: site });
-    expect(insert).toHaveBeenCalledWith(expect.objectContaining({
-      actor_id: actor, action: "customer_trial.granted", target_id: entitlement,
-      metadata: expect.objectContaining({ duration_hours: 24 }),
-    }));
+    expect(rpc).toHaveBeenCalledWith("owner_grant_customer_complimentary_trial", {
+      p_actor_id: actor, p_owner_id: customer, p_site_id: site, p_reason: payload.reason,
+    });
   });
-  it("expires the grant if the audit record fails", async () => {
-    const rpc = vi.fn().mockResolvedValue({ data: [{ entitlement_id: entitlement, starts_at: "2026-12-21T10:00:00Z", expires_at: "2026-12-22T10:00:00Z" }], error: null });
-    const update = vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) });
-    createServiceClientMock.mockReturnValue({ rpc, from: vi.fn().mockReturnValue({ insert: vi.fn().mockResolvedValue({ error: { message: "audit unavailable" } }), update }) });
-    expect((await POST(request(payload))).status).toBe(503);
-    expect(update).toHaveBeenCalledWith(expect.objectContaining({ expires_at: expect.any(String) }));
+  it("returns a conflict when the account has already used its complimentary trial", async () => {
+    createServiceClientMock.mockReturnValue({ rpc: vi.fn().mockResolvedValue({ data: null, error: { code: "P0001" } }) });
+    expect((await POST(request(payload))).status).toBe(409);
   });
 });
