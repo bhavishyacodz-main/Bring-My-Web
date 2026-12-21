@@ -6,7 +6,11 @@ import { usePathname } from "next/navigation";
 function readSavedTheme(): string | null {
   try {
     const value = window.localStorage.getItem("bmw-theme");
-    return value === "dark" || value === "light" ? value : null;
+    if (value === "dark" || value === "light") return value;
+    try {
+      const fallback = window.sessionStorage.getItem("bmw-theme-fallback");
+      return fallback === "dark" || fallback === "light" ? fallback : null;
+    } catch { return null; }
   } catch {
     try {
       const fallback = window.sessionStorage.getItem("bmw-theme-fallback");
