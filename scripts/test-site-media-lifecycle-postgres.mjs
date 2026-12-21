@@ -9,6 +9,7 @@ const mediaMigration = readFileSync(resolve(root, "supabase/migrations/202612202
 const publicationMigration = readFileSync(resolve(root, "supabase/migrations/20261221210000_immutable_site_publications.sql"), "utf8");
 const deletionMigration = readFileSync(resolve(root, "supabase/migrations/20261221220000_site_deletion_requests.sql"), "utf8");
 const entitlementMigration = readFileSync(resolve(root, "supabase/migrations/20261221235930_site_publish_entitlements.sql"), "utf8");
+const hardeningMigration = readFileSync(resolve(root, "supabase/migrations/20261222000000_harden_media_metadata_and_privileges.sql"), "utf8");
 let PGlite;
 try {
   ({ PGlite } = await import("@electric-sql/pglite"));
@@ -25,6 +26,7 @@ const siteB = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const assetA = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const assetB = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 const assetC = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+const assetD = "ffffffff-ffff-4fff-8fff-ffffffffffff";
 const pathFor = (site, asset) => site + "/" + asset + "/image.webp";
 let checks = 0;
 
@@ -57,6 +59,8 @@ try {
     "CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT COALESCE(NULLIF(pg_catalog.current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb) $$; " +
     "CREATE TABLE auth.users (id uuid PRIMARY KEY); " +
     "CREATE TABLE public.profiles (id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE, display_name text); " +
+    "CREATE TABLE public.site_template_registry (id integer PRIMARY KEY); " +
+    "CREATE TABLE public.site_template_schema_registry (id integer PRIMARY KEY); " +
     "CREATE TABLE public.sites (" +
       "id uuid PRIMARY KEY, user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE, " +
       "name text NOT NULL, slug text NOT NULL, status text NOT NULL DEFAULT 'draft', " +
@@ -82,6 +86,7 @@ try {
   await db.exec(publicationMigration);
   await db.exec(deletionMigration);
   await db.exec(entitlementMigration);
+  await db.exec(hardeningMigration);
 
   await db.query("INSERT INTO auth.users (id) VALUES ($1::uuid),($2::uuid),($3::uuid)", [ownerA, ownerB, ownerC]);
   await db.query("INSERT INTO public.profiles (id,display_name) VALUES ($1::uuid,$2)", [ownerC,"Disposable account"]);
@@ -108,6 +113,25 @@ try {
     "SELECT pg_catalog.has_table_privilege('authenticated','public.site_assets','DELETE') AS can_delete_metadata"
   );
   assert(previewAcl.rows[0].can_delete_metadata === false, "authenticated users must delete metadata only through the guarded RPC");
+  const serviceRoleAcl = await db.query(
+    "SELECT pg_catalog.has_table_privilege('service_role','public.sites','DELETE') AS sites_delete, " +
+    "pg_catalog.has_table_privilege('service_role','public.site_assets','DELETE') AS assets_delete, " +
+    "pg_catalog.has_table_privilege('service_role','public.site_deletion_requests','TRUNCATE') AS deletion_truncate"
+  );
+  assert(serviceRoleAcl.rows[0].sites_delete === false &&
+    serviceRoleAcl.rows[0].assets_delete === false &&
+    serviceRoleAcl.rows[0].deletion_truncate === false,
+    "service_role must not have direct destructive access to customer site tables");
+  await rejected("direct authenticated media metadata insert", () =>
+    asUser(ownerA,
+      "INSERT INTO public.site_assets (id,site_id,owner_id,bucket_id,object_path,mime_type,byte_size) " +
+      "VALUES ($1::uuid,$2::uuid,$3::uuid,'site-media',$4,'image/webp',64)",
+      [assetD,siteA,ownerA,pathFor(siteA,assetD)]));
+  const reservedAsset = await asUser(ownerA,
+    "SELECT * FROM public.create_site_asset_metadata($1::uuid,$2::uuid,$3,'image/webp',64,'Reserved image')",
+    [assetD,siteA,pathFor(siteA,assetD)]);
+  assert(reservedAsset.rows.length === 1 && reservedAsset.rows[0].owner_id === undefined,
+    "authenticated owners should reserve validated media metadata through the RPC");
 
   const first = await asUser(ownerA,
     "SELECT * FROM public.publish_site_snapshot($1::uuid,7,NULL)",[siteA]);
