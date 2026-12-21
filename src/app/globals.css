@@ -2000,3 +2000,12 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
 .billing-confirmation p:not(.sites-eyebrow){margin:0;color:#64748b;font-size:12px;line-height:1.55}
 .billing-confirmation .billing-refund-cancel{justify-self:start}
 @media(max-width:520px){.billing-confirmation>div{align-items:flex-start}.billing-confirmation>div strong{max-width:58%;overflow-wrap:anywhere}}
+
+
+/* Compact, accessible Creative Studio preview controls */
+.ss-preview-device-switch{display:inline-flex;align-items:center;gap:4px;padding:3px;border:1px solid var(--border,#dbe3ef);border-radius:10px;background:var(--surface,#fff)}
+.ss-preview-device-switch button{display:grid;place-items:center;min-width:36px;min-height:34px;border:0;border-radius:7px;background:transparent;color:var(--muted,#64748b);cursor:pointer}
+.ss-preview-device-switch button[aria-pressed="true"]{background:var(--accent-soft,#eef2ff);color:var(--accent,#4338ca)}
+.ss-preview-device-switch button:focus-visible{outline:2px solid var(--accent,#4f46e5);outline-offset:2px}
+:root[data-theme="dark"] .ss-preview-device-switch{border-color:#475467;background:#182230}
+:root[data-theme="dark"] .ss-preview-device-switch button[aria-pressed="true"]{background:#303c70;color:#c7d2fe}
