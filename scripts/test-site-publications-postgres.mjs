@@ -7,6 +7,7 @@ import { dirname, resolve } from "node:path";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const migration = readFileSync(resolve(root, "supabase/migrations/20261221210000_immutable_site_publications.sql"), "utf8");
 const entitlementMigration = readFileSync(resolve(root, "supabase/migrations/20261221235930_site_publish_entitlements.sql"), "utf8");
+const trialPolicyMigration = readFileSync(resolve(root, "supabase/migrations/20261222004000_account_trial_and_commercial_policy.sql"), "utf8");
 let PGlite;
 try {
   ({ PGlite } = await import("@electric-sql/pglite"));
@@ -66,6 +67,7 @@ try {
     "GRANT SELECT, INSERT, DELETE ON storage.objects TO authenticated; GRANT ALL ON storage.buckets TO service_role;");
   await db.exec(migration);
   await db.exec(entitlementMigration);
+  await db.exec(trialPolicyMigration);
   await db.query("INSERT INTO auth.users (id) VALUES ($1::uuid), ($2::uuid)", [ownerA, ownerB]);
   const document = { site: { title: "Owner A" }, heroAssetId: assetA };
   await db.query(
@@ -95,6 +97,19 @@ try {
     "publishing must use the explicit verified payment entitlement");
   assert(Date.parse(purchased.rows[0].expires_at) > Date.now(),
     "purchased publishing entitlement must be active");
+  await db.exec("SET ROLE service_role");
+  try {
+    await db.query("SELECT * FROM public.grant_customer_complimentary_trial($1::uuid,$2::uuid)", [ownerA, siteA]);
+  } finally { await db.exec("RESET ROLE"); }
+  const trial = await asUser(ownerA,
+    "SELECT source, expires_at FROM public.site_publish_entitlements WHERE site_id=$1::uuid AND source='complimentary'", [siteA]);
+  assert(trial.rows.length === 1 && Date.parse(trial.rows[0].expires_at) > Date.now(),
+    "owner-approved complimentary trial must create a separate active entitlement");
+  await rejected("second complimentary trial for the same customer account", async () => {
+    await db.exec("SET ROLE service_role");
+    try { await db.query("SELECT * FROM public.grant_customer_complimentary_trial($1::uuid,$2::uuid)", [ownerA, siteA]); }
+    finally { await db.exec("RESET ROLE"); }
+  }, "P0001");
   await db.query("UPDATE public.site_publish_entitlements SET expires_at=pg_catalog.now()-interval '1 second' WHERE site_id=$1::uuid", [siteA]);
   const expiredSnapshot = await asAnon("SELECT * FROM public.get_public_site_snapshot($1::uuid)", [siteA]);
   assert(expiredSnapshot.rows.length === 0, "expired entitlement must hide the public site");
