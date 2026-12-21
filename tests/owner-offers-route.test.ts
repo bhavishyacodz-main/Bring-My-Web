@@ -42,6 +42,17 @@ describe("owner customer offer API", () => {
     expect(response.status).toBe(400);
     expect(createServiceClientMock).not.toHaveBeenCalled();
   });
+  it("requires JSON content and rejects oversized declared bodies", async () => {
+    const nonJson = new Request("https://example.test/api/owner/offers", {
+      method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify(payload),
+    });
+    expect((await POST(nonJson)).status).toBe(415);
+    const oversized = new Request("https://example.test/api/owner/offers", {
+      method: "POST", headers: { "content-type": "application/json", "content-length": "4097" }, body: "{}",
+    });
+    expect((await POST(oversized)).status).toBe(413);
+    expect(createServiceClientMock).not.toHaveBeenCalled();
+  });
   it("grants a fixed-price offer through the atomic owner-and-audit RPC", async () => {
     const rpc = vi.fn().mockResolvedValue({ data: offer, error: null });
     createServiceClientMock.mockReturnValue({ rpc });
