@@ -117,20 +117,20 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const loadHistory = useCallback(async () => {
     try {
       const [ordersResponse, refundsResponse] = await Promise.all([
-        fetch("/api/billing/history", { cache: "no-store" }),
-        fetch("/api/billing/refunds?offset=0", { cache: "no-store" }),
+        fetch("/api/billing/history", { cache: "no-store" }).catch(() => null),
+        fetch("/api/billing/refunds?offset=0", { cache: "no-store" }).catch(() => null),
       ]);
       const [ordersResult, refundsResult] = await Promise.all([
-        ordersResponse.json().catch(() => null) as Promise<{ orders?: BillingOrder[] } | null>,
-        refundsResponse.json().catch(() => null) as Promise<{ refunds?: RefundRequest[]; nextOffset?: number | null } | null>,
+        ordersResponse?.json().catch(() => null) as Promise<{ orders?: BillingOrder[] } | null> | undefined,
+        refundsResponse?.json().catch(() => null) as Promise<{ refunds?: RefundRequest[]; nextOffset?: number | null } | null> | undefined,
       ]);
-      if (!ordersResponse.ok || !ordersResult || !Array.isArray(ordersResult.orders)) {
+      if (!ordersResponse?.ok || !ordersResult || !Array.isArray(ordersResult.orders)) {
         setHistoryError("Payment history is temporarily unavailable.");
         return;
       }
       setOrders(ordersResult.orders);
       setHistoryError("");
-      if (refundsResponse.ok && refundsResult && Array.isArray(refundsResult.refunds)) {
+      if (refundsResponse?.ok && refundsResult && Array.isArray(refundsResult.refunds)) {
         setRefunds(refundsResult.refunds);
         setRefundsNextOffset(typeof refundsResult.nextOffset === "number" ? refundsResult.nextOffset : null);
         setRefundMessage("");
