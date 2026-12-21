@@ -22,9 +22,12 @@ export function SiteDeletionRecovery({ siteId, ownerId, ownerEmail, requestedAt,
     try {
       const supabase = createClient();
       const { data, error: authError } = await supabase.auth.signInWithPassword({ email: ownerEmail, password });
-      if (authError || !data.user || data.user.id !== ownerId) {
+      if (authError || !data.user) {
+        throw new Error("Reauthentication failed. Check your password and try again.");
+      }
+      if (data.user.id !== ownerId) {
         await supabase.auth.signOut();
-        throw new Error("Reauthentication failed. Use the account that owns this website.");
+        throw new Error("Use the account that owns this website.");
       }
       const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/deletion", { method: "DELETE", cache: "no-store" });
       const result = await response.json() as { error?: string; status?: string };
