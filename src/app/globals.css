@@ -1349,6 +1349,7 @@ h1 { color: #f8faff; letter-spacing: -.055em; }
 .workspace-site-art { position:relative; display:flex; height:148px; overflow:hidden; align-items:flex-start; justify-content:space-between; padding:16px; background:linear-gradient(135deg,#eef2e6,#dce6d1); color:#4d6b3c; }
 .workspace-site-art--biostudio { background:linear-gradient(135deg,#eef2e6,#dce6d1); color:#4d6b3c; }
 .workspace-site-art--skillbridge { background:linear-gradient(135deg,#eaeffc,#cdd8fa); color:#2447b2; }
+ .workspace-site-art--rentanything { background:linear-gradient(135deg,#e8f2f5,#c5ddd5); color:#164b5a; }
 .workspace-site-art-mark { position:relative; z-index:1; display:grid; width:30px; height:30px; place-items:center; border:1px solid currentColor; border-radius:9px; font-weight:850; }
 .workspace-site-art-lines { position:relative; z-index:1; display:grid; width:42%; gap:7px; padding-top:7px; }
 .workspace-site-art-lines i { display:block; height:7px; border-radius:99px; background:currentColor; opacity:.25; }
