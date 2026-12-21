@@ -320,7 +320,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                           <textarea id={"refund-reason-" + order.id} value={refundReason} minLength={10} maxLength={1000} required
                             onChange={(event) => setRefundReason(event.target.value)} placeholder="Explain why you are requesting a refund…" />
                           <small>Full-refund requests must be submitted within three days of successful payment. Requests still require owner review.</small>
-                          <button className="billing-refund-button" type="submit" disabled={refundSubmitting || refundReason.trim().length < 3 || refundMobile.replace(/[^0-9]/g, "").length < 8 || refundMobile.replace(/[^0-9]/g, "").length > 15}>
+                          <button className="billing-refund-button" type="submit" disabled={refundSubmitting || refundReason.trim().length < 10 || refundMobile.replace(/[^0-9]/g, "").length < 8 || refundMobile.replace(/[^0-9]/g, "").length > 15}>
                             {refundSubmitting ? "Submitting…" : "Submit request"}
                           </button>
                           <button className="billing-refund-cancel" type="button" onClick={() => { setRefundOrderId(""); setRefundReason(""); setRefundMobile(""); }}>Cancel</button>
