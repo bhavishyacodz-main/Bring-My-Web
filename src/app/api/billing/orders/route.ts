@@ -16,10 +16,10 @@ async function readBoundedJson(request: Request): Promise<unknown | null> {
   try {
     while(true){
       const {done,value}=await reader.read();if(done)break;
-      total+=value.byteLength;if(total>4096){await reader.cancel();return null;}
+      total+=value.byteLength;if(total>4096){await reader.cancel();throw new RangeError("BODY_TOO_LARGE");}
       chunks.push(value);
     }
-  } catch { return null; }
+  } catch (cause) { if (cause instanceof RangeError) throw cause; return null; }
   finally { reader.releaseLock(); }
   const bytes=new Uint8Array(total);let offset=0;
   for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
@@ -36,7 +36,9 @@ export async function POST(request: Request) {
   if(!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
     return NextResponse.json({error:"A JSON request is required."},{status:415});
   }
-  const body=await readBoundedJson(request);
+  let body: unknown | null;
+  try { body = await readBoundedJson(request); }
+  catch (cause) { if (cause instanceof RangeError) return NextResponse.json({error:"The request is too large."},{status:413}); return NextResponse.json({error:"The billing request is invalid."},{status:400}); }
   if(!body||typeof body!=="object"||Array.isArray(body)) return NextResponse.json({error:"The billing request is invalid."},{status:400});
   const payload=body as Record<string,unknown>;
   if(Object.keys(payload).some((key)=>!["siteId","durationDays","requestKey"].includes(key))||
