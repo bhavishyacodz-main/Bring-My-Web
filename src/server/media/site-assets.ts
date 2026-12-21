@@ -3,7 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const SITE_MEDIA_BUCKET = "site-media";
-export const SITE_MEDIA_MAX_BYTES = 10 * 1024 * 1024;
+export const SITE_MEDIA_MAX_BYTES = 3 * 1024 * 1024;
 export const SITE_MEDIA_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"] as const;
 export type SiteMediaType = (typeof SITE_MEDIA_TYPES)[number];
 
@@ -29,12 +29,22 @@ export async function ownsSite(supabase: SupabaseClient, siteId: string, userId:
   return Boolean(data);
 }
 
-export async function listSiteAssets(supabase: SupabaseClient, siteId: string) {
+export const SITE_MEDIA_PAGE_SIZE = 100;
+
+export async function listSiteAssets(supabase: SupabaseClient, siteId: string, offset = 0, limit = SITE_MEDIA_PAGE_SIZE) {
+  if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(limit) || limit < 1 || limit > SITE_MEDIA_PAGE_SIZE) {
+    throw new Error("The media library page is invalid.");
+  }
   const { data, error } = await supabase.from("site_assets")
     .select("id, site_id, bucket_id, object_path, mime_type, byte_size, alt_text, created_at")
-    .eq("site_id", siteId).order("created_at", { ascending: false }).limit(100);
+    .eq("site_id", siteId)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(offset, offset + limit);
   if (error) throw new Error("The media library could not be loaded.");
-  return data ?? [];
+  const rows = data ?? [];
+  const hasMore = rows.length > limit;
+  return { assets: hasMore ? rows.slice(0, limit) : rows, nextOffset: hasMore ? offset + limit : null };
 }
 
 export async function createSiteAsset(input: {
@@ -69,13 +79,9 @@ export async function createSiteAsset(input: {
     if (metadataCleanupError) throw new Error("upload-failed-cleanup-pending");
     throw new Error("upload-failed");
   }
-  const { data, error: signedError } = await input.supabase.storage.from(SITE_MEDIA_BUCKET)
-    .createSignedUrl(objectPath, 60 * 10);
-  if (signedError || !data?.signedUrl) {
-    // Keep both records intact: a later authorized GET can mint a fresh URL.
-    return { id: assetId, objectPath, mimeType, byteSize: input.bytes.byteLength, altText: metadata.alt_text, signedUrl: null };
-  }
-  return { id: assetId, objectPath, mimeType, byteSize: input.bytes.byteLength, altText: metadata.alt_text, signedUrl: data.signedUrl };
+  // The route returns a stable same-origin authenticated image endpoint. It mints
+  // a short-lived Storage URL only when the browser actually requests the image.
+  return { id: assetId, objectPath, mimeType, byteSize: input.bytes.byteLength, altText: metadata.alt_text, signedUrl: null };
 }
 
 export async function getSiteAssetUrl(supabase: SupabaseClient, siteId: string, userId: string, assetId: string) {
@@ -84,7 +90,7 @@ export async function getSiteAssetUrl(supabase: SupabaseClient, siteId: string, 
     .eq("id", assetId).eq("site_id", siteId).eq("owner_id", userId).maybeSingle();
   if (error) throw new Error("The media asset could not be loaded.");
   if (!asset) return null;
-  const { data, error: signedError } = await supabase.storage.from(SITE_MEDIA_BUCKET).createSignedUrl(asset.object_path, 60 * 10);
+  const { data, error: signedError } = await supabase.storage.from(SITE_MEDIA_BUCKET).createSignedUrl(asset.object_path, 60);
   if (signedError || !data?.signedUrl) throw new Error("The media URL could not be created.");
   return { ...asset, signedUrl: data.signedUrl };
 }
