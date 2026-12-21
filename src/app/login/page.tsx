@@ -7,17 +7,17 @@ export const metadata: Metadata = {
 };
 
 type LoginPageProps = {
-  searchParams: Promise<{ message?: string; next?: string }>;
+  searchParams: Promise<{ message?: string; next?: string; error?: string }>;
 };
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
-  const { message, next } = await searchParams;
+  const { message, next, error } = await searchParams;
   const nextPath = typeof next === "string" && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
 
   return (
     <main className="page-shell">
       <div className="auth-layout">
-        {message === "password-updated" ? (
+        {error === "auth_callback_failed" ? (\n          <p className="form-message form-error" role="alert">Your sign-in link could not be verified or has expired. Sign in again to continue.</p>\n        ) : null}\n        {message === "password-updated" ? (
           <p className="form-message form-success" role="status">Your password has been updated. You can now sign in.</p>
         ) : message === "reset-link-invalid" ? (
           <p className="form-message form-error" role="alert">That password-reset link is invalid or expired. Request a new one.</p>
