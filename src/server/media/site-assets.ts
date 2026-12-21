@@ -13,8 +13,18 @@ export function detectImageType(bytes: Uint8Array): SiteMediaType | null {
       bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a) return "image/png";
   if (bytes.length >= 12 && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" &&
       String.fromCharCode(...bytes.slice(8, 12)) === "WEBP") return "image/webp";
-  if (bytes.length >= 12 && String.fromCharCode(...bytes.slice(4, 8)) === "ftyp" &&
-      ["avif", "avis"].includes(String.fromCharCode(...bytes.slice(8, 12)))) return "image/avif";
+  // AVIF is an ISO-BMFF image. The AVIF brand may be the major brand or
+  // any compatible brand; valid files commonly use "mif1" as the major brand.
+  if (bytes.length >= 16 && String.fromCharCode(...bytes.slice(4, 8)) === "ftyp") {
+    const boxSize = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0);
+    if (boxSize >= 16 && boxSize <= bytes.length && (boxSize - 16) % 4 === 0) {
+      const brands = [String.fromCharCode(...bytes.slice(8, 12))];
+      for (let offset = 16; offset < boxSize; offset += 4) {
+        brands.push(String.fromCharCode(...bytes.slice(offset, offset + 4)));
+      }
+      if (brands.includes("avif") || brands.includes("avis")) return "image/avif";
+    }
+  }
   return null;
 }
 
