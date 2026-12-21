@@ -12,6 +12,7 @@ const sites: SiteSummary[] = [
   { id:"one", name:"Olive Studio", slug:"olive-studio", templateId:"biostudio", status:"draft", updatedAt:"2026-12-15T00:00:00.000Z" },
   { id:"two", name:"Published Portfolio", slug:"published-portfolio", templateId:"skillbridge", status:"published", updatedAt:"2026-12-14T00:00:00.000Z" },
   { id:"three", name:"North Star Rentals", slug:"north-star-rentals", templateId:"tpl_rentanything_auto_v1", status:"draft", updatedAt:"2026-12-13T00:00:00.000Z" },
+  { id:"four", name:"Expired Landing", slug:"expired-landing", templateId:"biostudio", status:"expired", updatedAt:"2026-12-12T00:00:00.000Z" },
 ];
 
 describe("workspace sites dashboard", () => {
@@ -24,6 +25,8 @@ describe("workspace sites dashboard", () => {
     expect(html).toContain('href="/s/two"');
     expect(html).not.toContain('href="/s/one"');
     expect(html).toContain("North Star Rentals");
+    expect(html).toContain("Expired Landing");
+    expect(html).toContain("Expired");
     expect(html).toContain("workspace-site-art--rentanything");
     expect(html).toContain("Not confirmed live");
     expect(html).toContain("Create website");
