@@ -267,6 +267,7 @@ export default function Fleet({ site, name }: { site: string; name: string }) {
                           {r.kind} · {r.active ? "Active" : "Paused"}
                         </span>
                       </div>
+                      {r.kind === "Car" && <p>{r.category ?? "Other"} · {r.seats ?? 5} seats · {r.transmission ?? "Not specified"} · {r.fuel_type ?? "Not specified"}</p>}
                       {r.self_drive && (
                         <p>
                           {money(r.daily)}/day · {money(r.deposit)} deposit
