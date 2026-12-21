@@ -155,3 +155,28 @@ describe("atomic owner offer audit migration", () => {
     expect(atomicOffer).toContain("TO service_role");
   });
 });
+
+const billingRecovery = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222019000_billing_reconciliation_and_checkout_leases.sql"), "utf8");
+const attachedOrderRecovery = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222020000_preserve_provider_attached_orders.sql"), "utf8");
+
+describe("billing checkout and payment recovery contracts", () => {
+  it("leases provider-order creation and never fails an already attached provider order", () => {
+    expect(billingRecovery).toContain("claim_billing_order_checkout");
+    expect(billingRecovery).toContain("checkout_claimed_until=pg_catalog.now()+interval '30 seconds'");
+    expect(billingRecovery).toContain("AND razorpay_order_id IS NULL");
+    expect(billingRecovery).toContain("GRANT EXECUTE ON FUNCTION public.fail_billing_order(uuid,text) TO service_role");
+    expect(billingRecovery).not.toContain("GRANT EXECUTE ON FUNCTION public.fail_billing_order(uuid,text) TO authenticated");
+  });
+
+  it("recovers provider-verified late captures and serializes entitlement extension per website", () => {
+    expect(billingRecovery).toContain("v_order.status NOT IN('pending','failed','cancelled')");
+    expect(billingRecovery).toContain("site-publishing-renewal:");
+    expect(billingRecovery).toContain("pg_catalog.max(e.expires_at)");
+    expect(billingRecovery).toContain("GRANT EXECUTE ON FUNCTION public.complete_billing_order(text,text,bigint,text) TO service_role");
+  });
+
+  it("does not expire a provider-attached order based only on the local checkout timer", () => {
+    expect(attachedOrderRecovery).toContain("AND b.razorpay_order_id IS NULL");
+    expect(attachedOrderRecovery).toContain("OR b.razorpay_order_id IS NOT NULL");
+  });
+});
