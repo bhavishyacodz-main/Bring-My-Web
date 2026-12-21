@@ -22,7 +22,12 @@ export function ThemeControl() {
   function toggleTheme() {
     const current = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
     const next = current === "light" ? "dark" : "light";
-    try { window.localStorage.setItem("bmw-theme", next); } catch { /* This tab still changes theme. */ }
+    try {
+      window.localStorage.setItem("bmw-theme", next);
+      try { window.sessionStorage.removeItem("bmw-theme-fallback"); } catch { /* Optional fallback only. */ }
+    } catch {
+      try { window.sessionStorage.setItem("bmw-theme-fallback", next); } catch { /* The current document still changes theme. */ }
+    }
     document.documentElement.dataset.theme = next;
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#0b1020" : "#f8fafc");
     window.dispatchEvent(new Event("bmw-theme-change"));
