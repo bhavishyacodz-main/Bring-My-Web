@@ -1,0 +1,82 @@
+-- Idempotent website creation: retrying the same submission key returns
+-- the original draft instead of creating a duplicate website.
+ALTER TABLE public.sites
+  ADD COLUMN IF NOT EXISTS creation_request_key uuid;
+
+CREATE UNIQUE INDEX IF NOT EXISTS sites_user_creation_request_key_unique
+  ON public.sites (user_id, creation_request_key)
+  WHERE creation_request_key IS NOT NULL;
+
+CREATE OR REPLACE FUNCTION public.create_site_draft_idempotent(
+  p_name text,
+  p_slug text,
+  p_template_id text,
+  p_expected_template_version text,
+  p_expected_content_schema_version integer,
+  p_request_key uuid
+)
+RETURNS TABLE (
+  id uuid,
+  name text,
+  slug text,
+  template_id text,
+  template_version text,
+  content_schema_version integer,
+  revision bigint,
+  updated_at timestamptz
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_user_id uuid := auth.uid();
+  v_created record;
+  v_site public.sites%ROWTYPE;
+BEGIN
+  IF v_user_id IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  IF p_request_key IS NULL THEN
+    RAISE EXCEPTION 'A creation request key is required' USING ERRCODE = '22023';
+  END IF;
+
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(v_user_id::text || ':' || p_request_key::text, 0)
+  );
+
+  SELECT s.* INTO v_site
+  FROM public.sites s
+  WHERE s.user_id = v_user_id AND s.creation_request_key = p_request_key;
+  IF FOUND THEN
+    RETURN QUERY SELECT v_site.id, v_site.name, v_site.slug, v_site.template_id,
+      v_site.template_version, v_site.content_schema_version, v_site.revision, v_site.updated_at;
+    RETURN;
+  END IF;
+
+  SELECT * INTO v_created
+  FROM public.create_site_draft(
+    p_name, p_slug, p_template_id,
+    p_expected_template_version, p_expected_content_schema_version
+  );
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'The website draft could not be created' USING ERRCODE = 'P0001';
+  END IF;
+
+  UPDATE public.sites s
+  SET creation_request_key = p_request_key
+  WHERE s.id = v_created.id AND s.user_id = v_user_id
+  RETURNING s.* INTO v_site;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'The website draft could not be confirmed' USING ERRCODE = 'P0001';
+  END IF;
+
+  RETURN QUERY SELECT v_site.id, v_site.name, v_site.slug, v_site.template_id,
+    v_site.template_version, v_site.content_schema_version, v_site.revision, v_site.updated_at;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.create_site_draft_idempotent(text, text, text, text, integer, uuid)
+  FROM PUBLIC, anon, service_role;
+GRANT EXECUTE ON FUNCTION public.create_site_draft_idempotent(text, text, text, text, integer, uuid)
+  TO authenticated;
