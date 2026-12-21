@@ -103,7 +103,9 @@ try {
   await db.exec("SET ROLE anon");
   ok(await submit(skillSite, "renewed@example.invalid") === true,
     "a verified renewal entitlement should restore enquiry submissions");
+  await db.exec("RESET ROLE");
   await db.query("INSERT INTO public.site_deletion_requests(site_id,status) VALUES ($1,'pending')", [skillSite]);
+  await db.exec("SET ROLE anon");
   ok(await submit(skillSite, "pending-delete@example.invalid") === false,
     "pending website deletion must reject direct enquiry submissions");
   await db.exec("RESET ROLE");
