@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { toSiteSummary, type SiteRecord } from "@/features/sites/site-types";
 
-const migration = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222033000_public_site_identifiers.sql"), "utf8");
+const migration = readFileSync(resolve(process.cwd(), "supabase/migrations/20261221203844_public_site_identifiers.sql"), "utf8");
 
 describe("public website identifiers", () => {
   it("maps the permanent public identifier separately from the internal UUID", () => {
