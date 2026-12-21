@@ -48,6 +48,16 @@ describe("Razorpay Test Mode boundary",()=>{
     expect(fetcher.mock.calls[0][0]).toBe("https://api.razorpay.com/v1/orders/order_1234567890abcdef");
     expect((fetcher.mock.calls[0][1] as RequestInit).signal).toBeInstanceOf(AbortSignal);
   });
+  it("rejects payment records returned for a different Razorpay order",async()=>{
+    const fetcher=vi.fn().mockResolvedValue(new Response(JSON.stringify({items:[
+      {id:"pay_123456789",order_id:"order_different123",amount:19900,currency:"INR",status:"failed"},
+    ]}),{status:200}));
+    const {fetchRazorpayOrderPayments}=await import("@/server/billing/razorpay");
+    await expect(fetchRazorpayOrderPayments({
+      credentials:{keyId:"rzp_test_123abc",keySecret:"test-secret",mode:"test"},
+      orderId:"order_1234567890abcdef",fetcher,
+    })).rejects.toThrow("mismatched order payment");
+  });
   it("supports live credentials only when Live Mode is explicitly selected",async()=>{
     const fetcher=vi.fn().mockResolvedValue(new Response(JSON.stringify({id:"order_1234567890abcdef",amount:19900,currency:"INR",status:"created",attempts:0}),{status:200}));
     await expect(createRazorpayOrder({credentials:{keyId:"rzp_live_123abc",keySecret:"live-secret",mode:"live"},amountInr:199,receipt:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",siteId:"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",billingOrderId:"cccccccc-cccc-4ccc-8ccc-cccccccccccc",fetcher})).resolves.toMatchObject({id:"order_1234567890abcdef"});
