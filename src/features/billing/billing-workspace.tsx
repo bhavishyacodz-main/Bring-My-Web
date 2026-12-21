@@ -257,7 +257,7 @@ export function BillingWorkspace({ sites, plans }: { sites: SiteSummary[]; plans
                 </label>
                 {selectedPlan ? <div className="billing-plan-summary">
                   <div><span>{templateNames[selectedPlan.templateId]}</span><strong>{money(selectedPlan.priceInr)}</strong></div>
-                  <p>{selectedPlan.limits.storageMb} MB website storage · {selectedPlan.limits.trafficGbPer30Days} GB traffic per 30 days</p>
+                  <p>{selectedPlan.limits.storageMb} MB website storage</p>
                   {selectedPlan.limits.productsOrServices !== null ? <p>Up to {selectedPlan.limits.productsOrServices} products/services</p> : null}
                   {selectedPlan.limits.courses !== null ? <p>Up to {selectedPlan.limits.courses} courses and {selectedPlan.limits.faculty} faculty</p> : null}
                   {selectedPlan.limits.vehicles !== null ? <p>Up to {selectedPlan.limits.vehicles} vehicles and {selectedPlan.limits.drivers} drivers · {selectedPlan.limits.bookingRequestsPer30Days} booking requests per 30 days</p> : null}
