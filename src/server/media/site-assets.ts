@@ -148,5 +148,6 @@ export async function deleteSiteAsset(supabase: SupabaseClient, siteId: string, 
     if (finalizeError.code === "23514") throw new Error("asset-in-use");
     throw new Error("metadata-delete-failed");
   }
-  return deleted === true;
+  if (deleted !== true) throw new Error("metadata-delete-failed");
+  return true;
 }
