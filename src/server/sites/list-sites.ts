@@ -14,7 +14,7 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
   while (true) {
     const primary = await supabase
       .from("sites")
-      .select("id, name, slug, template_id, status, updated_at, published_version")
+      .select("id, public_id, name, slug, template_id, status, updated_at, published_version")
       .eq("user_id", userId)
       .order("updated_at", { ascending: false })
       .order("id", { ascending: false })
@@ -26,7 +26,7 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
       hasPublishedVersionColumn = false;
       const fallback = await supabase
         .from("sites")
-        .select("id, name, slug, template_id, status, updated_at")
+        .select("id, public_id, name, slug, template_id, status, updated_at")
         .eq("user_id", userId)
         .order("updated_at", { ascending: false })
         .order("id", { ascending: false })
