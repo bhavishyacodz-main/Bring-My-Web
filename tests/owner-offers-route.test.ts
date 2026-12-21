@@ -23,7 +23,7 @@ const request = (body: unknown) => new Request("https://example.test/api/owner/o
 
 beforeEach(() => {
   vi.clearAllMocks(); sameOriginMock.mockReturnValue(true); ownerMock.mockReturnValue(true);
-  createClientMock.mockResolvedValue({ auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: actor } }, error: null }) } });
+  createClientMock.mockResolvedValue({ auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: actor } }, error: null }), mfa: { getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({ data: { currentLevel: "aal2" }, error: null }) } } });
 });
 
 describe("owner customer offer API", () => {
