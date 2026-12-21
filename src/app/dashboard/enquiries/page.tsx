@@ -56,7 +56,7 @@ export default async function EnquiriesPage({ searchParams }: {
     const correctedQuery = supabase.from("site_enquiries")
       .select("id, site_id, name, email, phone, message, created_at, consent_at", { count: "exact" })
       .eq("owner_id", user.id)
-      .order("created_at", { ascending: false })
+      .order("created_at", { ascending: sort === "oldest" })
       .range((effectivePage - 1) * PAGE_SIZE, effectivePage * PAGE_SIZE - 1);
     let corrected = correctedQuery;
     if (requestedSite) corrected = corrected.eq("site_id", requestedSite);
