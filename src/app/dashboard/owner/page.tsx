@@ -5,6 +5,7 @@ import { OwnerRefundConsole } from "@/features/billing/owner-refund-console";
 import { OwnerPricingConsole } from "@/features/billing/owner-pricing-console";
 import { OwnerOfferConsole } from "@/features/billing/owner-offer-console";
 import { OwnerComplimentaryTrialConsole } from "@/features/billing/owner-complimentary-trial-console";
+import { OwnerMfaGate } from "@/features/billing/owner-mfa-gate";
 
 export const metadata: Metadata = { title: "Owner Console" };
 export const dynamic = "force-dynamic";
@@ -16,9 +17,11 @@ export default async function OwnerPage() {
       <div><p className="sites-eyebrow">PRIVATE MANAGEMENT</p><h1>Owner Console</h1><p>Manage launch pricing, customer offers and refund requests.</p></div>
       <Link className="sites-secondary-button" href="/dashboard">Back to workspace</Link>
     </header>
-    <OwnerPricingConsole />
-    <OwnerOfferConsole />
-    <OwnerComplimentaryTrialConsole />
-    <OwnerRefundConsole />
+    <OwnerMfaGate>
+      <OwnerPricingConsole />
+      <OwnerOfferConsole />
+      <OwnerComplimentaryTrialConsole />
+      <OwnerRefundConsole />
+    </OwnerMfaGate>
   </main>;
 }
