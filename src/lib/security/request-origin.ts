@@ -1,6 +1,7 @@
 /**
  * Cookie-authenticated mutation routes must originate from this application.
- * APP_URL is the server-configured public application origin. Using it avoids
+ * APP_URL is the server-configured public application origin. Local loopback
+ * origins are accepted only in development when both request and Origin match. Using it avoids
  * comparing a browser origin with an internal host rewritten by a dev server
  * or reverse proxy, while keeping the allowlist independent of request headers.
  */
@@ -14,6 +15,16 @@ export function isSameOriginRequest(
   try {
     const suppliedOrigin = new URL(origin);
     if (suppliedOrigin.origin !== origin) return false;
+
+    // Local browser development uses a loopback origin even when APP_URL is
+    // configured for the deployed application. Keep this exception strictly
+    // inside Next development mode and require the request itself to be loopback.
+    const isLoopback = (hostname: string) => hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
+    if (process.env.NODE_ENV === "development" && isLoopback(suppliedOrigin.hostname)) {
+      const requestOrigin = new URL(request.url).origin;
+      const requestHostname = new URL(request.url).hostname;
+      return requestOrigin === suppliedOrigin.origin && isLoopback(requestHostname);
+    }
 
     // Fall back to the request URL only when no canonical application URL is
     // configured. A configured but invalid APP_URL must fail closed.
