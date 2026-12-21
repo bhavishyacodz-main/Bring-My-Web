@@ -6,7 +6,7 @@ import "../templates/packages/rent-anything-auto/v1/styles.css";
 import "./operations.css";
 
 export type Fields = Record<string, string | boolean | number>;
-export type Car = { id: string; label: string; fare: number; deposit: number; km: number; per_km: number };
+export type Car = { id: string; label: string; fare: number; deposit: number; km: number; per_km: number; photo_asset_id?: string | null; photo_alt?: string };
 export type Resource = Omit<Car, "fare"> & {
   unit: string;
   kind: "Car" | "Driver";
@@ -14,6 +14,8 @@ export type Resource = Omit<Car, "fare"> & {
   daily: number;
   self_drive: boolean;
   chauffeur: boolean;
+  photo_asset_id?: string | null;
+  photo_alt?: string;
 };
 export type Trip = Omit<Car, "label"> & {
   model: string;
@@ -84,6 +86,24 @@ export async function command<T>(
             : "Could not complete this action. Check the details and refresh.",
     );
   return data as T;
+}
+
+export async function setRentalResourcePhoto(siteId: string, resourceId: string, assetId: string | null, altText: string) {
+  const { error } = await createClient().rpc("set_rental_resource_photo", {
+    p_site_id: siteId,
+    p_resource_id: resourceId,
+    p_asset_id: assetId,
+    p_alt_text: altText,
+  });
+  if (error) throw new Error("The vehicle photo could not be saved. Check that the image belongs to this website and try again.");
+}
+
+export async function getRentalResourcePhotos(siteId: string): Promise<Array<{ resource_id: string; asset_id: string; alt_text: string }>> {
+  const { data, error } = await createClient().rpc("get_rental_resource_photos", { p_site_id: siteId });
+  if (error) throw new Error("Vehicle photos could not be loaded.");
+  return Array.isArray(data) ? data.filter((item): item is { resource_id: string; asset_id: string; alt_text: string } =>
+    Boolean(item) && typeof item.resource_id === "string" && typeof item.asset_id === "string" && typeof item.alt_text === "string"
+  ) : [];
 }
 export function useTask() {
   const lock = useRef(false);
