@@ -64,8 +64,8 @@ describe("public SkillBridge enquiry route", () => {
     expect(rpcMock).not.toHaveBeenCalled();
   });
 
-  it("maps the explicit rolling enquiry quota error to HTTP 429", async () => {
-    rpcMock.mockResolvedValue({ data: null, error: { code: "P0001", message: "SITE_ENQUIRY_LIMIT_EXCEEDED" } });
+  it("maps the database hourly enquiry rate limit to HTTP 429", async () => {
+    rpcMock.mockResolvedValue({ data: null, error: { code: "P0001", message: "Enquiry rate limit reached" } });
     const response = await POST(request(validPayload), { params: Promise.resolve({ siteId }) });
     expect(response.status).toBe(429);
   });
