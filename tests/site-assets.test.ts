@@ -130,13 +130,11 @@ describe("site media deletion ordering", () => {
       maybeSingle: vi.fn(async () => ({ data: { id: "asset-id", object_path: "site-id/asset-id/image.png" }, error: null })),
     };
     const supabase = {
-      from: vi.fn(() => {
-        calls.push("site-assets");
-        return selectQuery;
-      }),
-      rpc: vi.fn(async () => {
-        calls.push("metadata-rpc");
-        return { data: true, error: rpcError };
+      rpc: vi.fn(async (name: string) => {
+        calls.push(name);
+        return name === "prepare_site_asset_deletion"
+          ? { data: [{ deletion_token: "delete-token", bucket_id: "site-media", object_path: "site-id/asset-id/image.png" }], error: null }
+          : { data: true, error: rpcError };
       }),
       storage: {
         from: vi.fn(() => ({
@@ -153,9 +151,9 @@ describe("site media deletion ordering", () => {
   it("retains metadata and reports failure when Storage removal fails", async () => {
     const fixture = deletionClient({ message: "storage unavailable" });
     await expect(deleteSiteAsset(
-      fixture.supabase, "site-id", "owner-id", "asset-id",
+      fixture.supabase, "site-id", "asset-id",
     )).rejects.toThrow("storage-delete-failed");
-    expect(fixture.calls).toEqual(["site-assets", "storage-remove"]);
+    expect(fixture.calls).toEqual(["prepare_site_asset_deletion", "storage-remove"]);
     expect(fixture.calls).toEqual(["site-assets", "storage-remove"]);
   });
 
@@ -164,7 +162,7 @@ describe("site media deletion ordering", () => {
     await expect(deleteSiteAsset(
       fixture.supabase, "site-id", "owner-id", "asset-id",
     )).resolves.toBe(true);
-    expect(fixture.calls).toEqual(["site-assets", "storage-remove", "metadata-rpc"]);
+    expect(fixture.calls).toEqual(["prepare_site_asset_deletion", "storage-remove", "finalize_site_asset_deletion"]);
   });
 
   it("maps a Storage policy denial to a retained-media conflict", async () => {
