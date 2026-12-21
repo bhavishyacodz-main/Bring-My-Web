@@ -12,7 +12,7 @@ vi.mock("@/lib/supabase/service", () => ({ createServiceClient: createServiceCli
 vi.mock("@/lib/security/request-origin", () => ({ isSameOriginRequest: sameOriginMock }));
 vi.mock("@/server/billing/razorpay", () => ({
   createRazorpayOrder: createRazorpayOrderMock,
-  isRazorpayTestKeyId: (value: string | undefined) => typeof value === "string" && /^rzp_test_[A-Za-z0-9]+$/.test(value),
+  isRazorpayKeyId: (value: string | undefined, mode: "test" | "live") => typeof value === "string" && new RegExp("^rzp_" + mode + "_[A-Za-z0-9]+$").test(value),
 }));
 
 import { POST } from "@/app/api/billing/orders/route";
@@ -97,7 +97,7 @@ describe("customer billing order API", () => {
       receipt: orderId,
       billingOrderId: orderId,
       siteId,
-      credentials: { keyId: "rzp_test_example123", keySecret: "test-secret" },
+      credentials: { keyId: "rzp_test_example123", keySecret: "test-secret", mode: "test" },
     }));
     await expect(response.json()).resolves.toMatchObject({
       orderId,
