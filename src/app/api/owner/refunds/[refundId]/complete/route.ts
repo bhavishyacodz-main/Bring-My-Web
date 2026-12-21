@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isOwnerUserId } from "@/server/auth/require-owner";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
+import { fetchRazorpayRefund, isRazorpayKeyId } from "@/server/billing/razorpay";
 
 export const dynamic="force-dynamic";
 
@@ -31,15 +32,28 @@ export async function POST(request:Request,{params}:{params:Promise<{refundId:st
  if(!body||typeof body!=="object"||Array.isArray(body))return NextResponse.json({error:"Invalid refund details."},{status:400});
  const payload=body as Record<string,unknown>;
  if(Object.keys(payload).some((key)=>key!=="refundReference")||
-  typeof payload.refundReference!=="string"||payload.refundReference.trim().length<4||payload.refundReference.trim().length>200){
+  typeof payload.refundReference!=="string"||!/^rfnd_[A-Za-z0-9]{8,40}$/.test(payload.refundReference.trim())){
   return NextResponse.json({error:"Enter the completed refund reference from the payment provider."},{status:400});
  }
  try{
   const service=createServiceClient();
   const {data:refund,error:lookupError}=await service.from("billing_refund_requests")
-   .select("amount_inr,status").eq("id",refundId).maybeSingle();
+   .select("amount_inr,status,billing_order_id").eq("id",refundId).maybeSingle();
   if(lookupError||!refund)return NextResponse.json({error:"Refund request is unavailable."},{status:404});
   if(refund.status!=="approved")return NextResponse.json({error:"Approve the refund request before recording completion."},{status:409});
+  const {data:order,error:orderError}=await service.from("billing_orders")
+   .select("razorpay_payment_id").eq("id",refund.billing_order_id).maybeSingle();
+  if(orderError||!order||typeof order.razorpay_payment_id!=="string")return NextResponse.json({error:"The original provider payment could not be located."},{status:409});
+  const mode=process.env.RAZORPAY_MODE??"test";
+  const keyId=process.env.RAZORPAY_KEY_ID;
+  const keySecret=process.env.RAZORPAY_KEY_SECRET;
+  if((mode!=="test"&&mode!=="live")||!isRazorpayKeyId(keyId,mode)||!keySecret)return NextResponse.json({error:"The matching Razorpay mode is not configured."},{status:503});
+  const providerRefund=await fetchRazorpayRefund({
+   credentials:{keyId,keySecret,mode},paymentId:order.razorpay_payment_id,refundId:payload.refundReference.trim(),
+  });
+  if(providerRefund.status!=="processed"||providerRefund.amount!==refund.amount_inr*100){
+   return NextResponse.json({error:"Razorpay has not confirmed a processed refund for the approved amount."},{status:409});
+  }
   const {data,error:completeError}=await service.rpc("complete_billing_refund",{
    p_refund_request_id:refundId,p_refund_reference:payload.refundReference.trim(),
    p_amount_paise:refund.amount_inr*100,p_actor_id:auth.user.id,
