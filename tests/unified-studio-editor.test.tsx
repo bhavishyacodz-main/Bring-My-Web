@@ -3,8 +3,27 @@ import { renderToStaticMarkup } from "react-dom/server";
 import EasyEditingTemplateEditor from "@/site-studio/editor/EasyEditingTemplateEditor.jsx";
 import { getTemplatePackage } from "@/features/templates/template-registry";
 import { guidedPalettes, guidedQuestions } from "@/site-studio/editor/guided-studio.js";
+import { validateSiteDocument } from "@/site-studio/schema/validate-site-document.js";
 
 describe("original Unified Studio editor", () => {
+  it.each(["bio-studio", "skillbridge-education", "rent-anything-auto"])(
+    "passes the complete publication manifest contract for %s",
+    (templateId) => {
+      const template = getTemplatePackage(templateId)!;
+      const manifest = {
+        ...template.schema,
+        packageId: template.manifest.id,
+        name: template.manifest.name,
+      };
+
+      expect(manifest.rendererCompatibility).toBeDefined();
+      expect(manifest.themeTokens).toBeDefined();
+      expect(manifest.assetPurposes).toBeDefined();
+      expect(manifest.manifestFormatVersion).toBeDefined();
+      expect(validateSiteDocument(structuredClone(template.defaultDocument), manifest)).toEqual([]);
+    },
+  );
+
   it.each(["bio-studio", "skillbridge-education"])(
     "renders the unified Studio workspace for %s when reopening an existing draft",
     (templateId) => {
