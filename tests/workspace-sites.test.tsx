@@ -20,6 +20,8 @@ describe("workspace sites dashboard", () => {
     expect(html).toContain("My Sites");
     expect(html).toContain("Olive Studio");
     expect(html).toContain("Published Portfolio");
+    expect(html).toContain("View live");
+    expect(html).toContain('href="/s/two"');
     expect(html).toContain("North Star Rentals");
     expect(html).toContain("workspace-site-art--rentanything");
     expect(html).toContain("Not confirmed live");
