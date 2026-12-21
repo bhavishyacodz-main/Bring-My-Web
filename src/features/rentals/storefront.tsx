@@ -307,6 +307,16 @@ export default function Storefront({ site, document }: { site: string; document:
                                   });
                                 }}
                               >
+                                <button
+                                  type="button"
+                                  className="ra-link"
+                                  onClick={() => {
+                                    choose("");
+                                    pending.current = "";
+                                  }}
+                                >
+                                  Cancel vehicle selection
+                                </button>
                                 <label>
                                   Full name
                                   <input
