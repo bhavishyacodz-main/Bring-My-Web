@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getTemplatePackage } from "@/features/templates/template-registry";
 import { validateTemplateDocument } from "@/features/templates/validate-template-document";
 import type { SiteDocument } from "@/features/templates/template-types";
+import { adaptLegacyLaunchDocument } from "./adapt-legacy-launch-document";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -21,13 +22,20 @@ export async function getSiteDraftForUser(userId: string, siteId: string) {
   if (!data) return null;
 
   const template = getTemplatePackage(data.template_id);
-  if (!template || data.template_version !== template.manifest.version ||
-      Number(data.content_schema_version) !== template.manifest.documentSchemaVersion) return null;
+  if (!template) return null;
+
+  const document = adaptLegacyLaunchDocument(
+    data.draft_content,
+    data.template_version,
+    Number(data.content_schema_version),
+    template,
+  );
+  if (!document) return null;
 
   const revision = Number(data.revision);
   if (!Number.isSafeInteger(revision) || revision < 0) return null;
 
-  const validation = validateTemplateDocument(data.draft_content, template);
+  const validation = validateTemplateDocument(document, template);
   if (!validation.valid) return null;
 
   return {
@@ -37,6 +45,6 @@ export async function getSiteDraftForUser(userId: string, siteId: string) {
     templateId: data.template_id,
     revision,
     updatedAt: data.updated_at,
-    document: data.draft_content as unknown as SiteDocument,
+    document,
   };
 }
