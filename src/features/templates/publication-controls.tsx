@@ -171,7 +171,10 @@ export default function PublicationControls({
     }
   };
 
-  const publicUrl = currentVersion !== null ? "/s/" + siteId : null;
+  const publicUrl = currentVersion !== null && readiness?.publishingEntitled ? "/s/" + siteId : null;
+  const publicationStatus = currentVersion === null
+    ? "Not published"
+    : readiness?.publishingEntitled ? "Live · v" + currentVersion : "Offline · v" + currentVersion;
 
   return (
     <section className="bmw-publication-panel" aria-label="Publishing and version history">
@@ -181,7 +184,7 @@ export default function PublicationControls({
           <h2>Publication</h2>
           <p>Published versions are immutable. Restoring an older version creates a new version.</p>
         </div>
-        <span className="bmw-publication-version">{currentVersion === null ? "Not published" : "Live · v" + currentVersion}</span>
+        <span className="bmw-publication-version">{publicationStatus}</span>
       </div>
       {disabled ? <p className="bmw-publication-blocker">Publishing and version restoration are paused until the deletion request is cancelled.</p> : null}
       {loading ? <p role="status">Checking publication readiness…</p> : null}
@@ -190,6 +193,7 @@ export default function PublicationControls({
         <p className="bmw-publication-blocker">Publishing and history are unavailable until the publication database migration is deployed. No publication changes have been made.</p>
       ) : null}
       {readiness?.blockers.map((blocker) => <p className="bmw-publication-blocker" key={blocker}>{blocker}</p>)}
+      {readiness?.status === "published" && !readiness.publishingEntitled ? <p className="bmw-publication-blocker">This website has a saved publication, but its public URL is offline until publishing access is renewed.</p> : null}
       {hasUnsavedChanges ? <p className="bmw-publication-blocker">Save your draft before publishing. Unsaved editor changes are never published.</p> : null}
       {!documentValid ? <p className="bmw-publication-blocker">Fix document validation issues before publishing.</p> : null}
       <div className="bmw-publication-actions">
