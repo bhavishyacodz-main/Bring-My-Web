@@ -10,7 +10,7 @@ export type SitePublicationReadiness = {
   siteId: string;
   name: string;
   slug: string;
-  status: "draft";
+  status: "draft" | "published";
   canPublish: boolean;
   publicationEnabled: boolean;
   currentPublicationVersion: number | null;
@@ -89,7 +89,7 @@ export async function getSitePublicationReadiness(
     siteId: draft.id,
     name: draft.name,
     slug: draft.slug,
-    status: "draft",
+    status: publishedVersion !== null ? "published" : "draft",
     canPublish: publicationSchemaAvailable && mediaReferencesValid,
     publicationEnabled: publicationSchemaAvailable,
     currentPublicationVersion: publicationSchemaAvailable && publishedVersion !== null && Number.isSafeInteger(publishedVersion) && publishedVersion > 0 ? publishedVersion : null,
