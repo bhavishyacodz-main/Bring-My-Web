@@ -89,7 +89,8 @@ SET search_path = ''
 AS $$
   SELECT r.id, r.photo_asset_id, coalesce(nullif(r.photo_alt, ''), a.alt_text, '')
   FROM rental.resources r
-  JOIN public.site_assets a ON a.site_id = r.site AND a.id = r.photo_asset_id
+  JOIN public.site_assets a ON a.site_id = r.site AND a.id = r.photo_asset_id AND a.bucket_id = 'site-media'
+  JOIN public.sites owner_site ON owner_site.id = r.site AND owner_site.user_id = a.owner_id
   JOIN rental.access access ON access.site = r.site AND access.valid_until > pg_catalog.now()
   WHERE r.site = p_site_id
     AND r.kind = 'Car'
