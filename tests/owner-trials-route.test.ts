@@ -51,6 +51,11 @@ describe("owner complimentary trial API", () => {
       p_actor_id: actor, p_owner_id: customer, p_site_id: site, p_reason: payload.reason,
     });
   });
+  it("rejects oversized streamed request bodies", async () => {
+    const oversized = request({ ...payload, reason: "x".repeat(5000) });
+    expect((await POST(oversized)).status).toBe(413);
+    expect(createServiceClientMock).not.toHaveBeenCalled();
+  });
   it("returns a conflict when the account has already used its complimentary trial", async () => {
     createServiceClientMock.mockReturnValue({ rpc: vi.fn().mockResolvedValue({ data: null, error: { code: "P0001" } }) });
     expect((await POST(request(payload))).status).toBe(409);
