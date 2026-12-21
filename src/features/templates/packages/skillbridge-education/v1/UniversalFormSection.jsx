@@ -20,9 +20,10 @@ export default function UniversalFormSection({ section, preview = true, onSubmit
       email: String(data.get("email") || "").trim(),
       phone: String(data.get("phone") || "").trim(),
       message: String(data.get("message") || "").trim(),
+      consent: data.get("consent") === "on",
       website: String(data.get("website") || "").trim(),
     };
-    if (!payload.name || !payload.email || payload.name.length > 100 || payload.email.length > 254 || payload.message.length > 4000) {
+    if (!payload.consent || !payload.name || !payload.email || payload.name.length > 100 || payload.email.length > 254 || payload.message.length > 4000) {
       setError("Please check your name, email and message.");
       return;
     }
@@ -55,6 +56,7 @@ export default function UniversalFormSection({ section, preview = true, onSubmit
           <label>{p.nameLabel || "Your name"}<input name="name" autoComplete="name" required maxLength={100} disabled={unavailable || busy} /></label>
           <label>{p.emailLabel || "Email"}<input name="email" type="email" autoComplete="email" required maxLength={254} disabled={unavailable || busy} /></label>
           <label>{p.messageLabel || "Message"}<textarea name="message" rows={4} maxLength={4000} disabled={unavailable || busy} /></label>
+          <label className="dimw-form-consent"><input name="consent" type="checkbox" required disabled={unavailable || busy} /><span>By submitting, you agree that this website owner may use these details to respond to your enquiry. Do not include sensitive personal information.</span></label>
           <button className="dimw-button" type="submit" disabled={unavailable || busy}>{busy ? "Sending…" : p.submitLabel || "Send message"}</button>
           {preview ? <p className="dimw-form-note">Form preview — submissions are not sent.</p> : null}
           {unavailable && !preview ? <p className="dimw-form-note">Message delivery is not configured for this page yet.</p> : null}
