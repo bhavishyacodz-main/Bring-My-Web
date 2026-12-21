@@ -279,7 +279,7 @@ export default function StackModeDirectWorkspace({
 
   const canvasRef = useRef(null);
   const railRef = useRef(null);
-  const sections = useMemo(() => Array.isArray(document?.sections) ? document.sections : [], [document?.sections]);
+  const sections = Array.isArray(document?.sections) ? document.sections : [];
   const addableSections = useMemo(() => listAddableNativeSections(manifest, document), [manifest, document]);
   const universalForms = useMemo(() => listUniversalFormLibraryDefinitions(), []);
   const formInsertLock = useRef(false);
@@ -312,7 +312,7 @@ export default function StackModeDirectWorkspace({
     };
   })();
 
-  const sampleDisplay = useMemo(() => buildSamplePreview(manifest?.packageId, previewDocument, assetUrls, showSampleImages), [manifest?.packageId, previewDocument, assetUrls, showSampleImages]);
+  const sampleDisplay = buildSamplePreview(manifest?.packageId, previewDocument, assetUrls, showSampleImages);
 
   // Keep the committed baseline in sync with undo/redo or external draft updates.
   // An external applied-design change invalidates any transient preview for that section.
