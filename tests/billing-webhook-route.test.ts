@@ -10,7 +10,7 @@ const { createServiceClientMock, fetchRazorpayOrderMock, testKeyMock, verifySign
 vi.mock("@/lib/supabase/service", () => ({ createServiceClient: createServiceClientMock }));
 vi.mock("@/server/billing/razorpay", () => ({
   fetchRazorpayOrder: fetchRazorpayOrderMock,
-  isRazorpayTestKeyId: testKeyMock,
+  isRazorpayKeyId: testKeyMock,
   verifyRazorpayWebhookSignature: verifySignatureMock,
 }));
 
@@ -93,7 +93,7 @@ describe("Razorpay captured-payment webhook", () => {
     const response = await POST(request());
     expect(response.status).toBe(200);
     expect(fetchRazorpayOrderMock).toHaveBeenCalledWith({
-      credentials: { keyId: "rzp_test_example123", keySecret: "test-secret" },
+      credentials: { keyId: "rzp_test_example123", keySecret: "test-secret", mode: "test" },
       orderId: "order_1234567890abcdef",
     });
     expect(rpc).toHaveBeenCalledWith("complete_billing_order", {
