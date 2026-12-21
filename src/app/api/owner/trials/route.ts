@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isOwnerUserId } from "@/server/auth/require-owner";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
+import { hasOwnerStepUp } from "@/server/auth/owner-step-up";
 
 export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -13,6 +14,7 @@ export async function POST(request: Request) {
   const { data: auth, error } = await client.auth.getUser();
   if (error || !auth.user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   if (!isOwnerUserId(auth.user.id)) return NextResponse.json({ error: "Owner access required." }, { status: 403 });
+  if (!(await hasOwnerStepUp(client))) return NextResponse.json({ error: "Complete MFA verification before granting complimentary access." }, { status: 403 });
   const length = request.headers.get("content-length");
   if (length && (!/^\d+$/.test(length) || Number(length) > 4096)) return NextResponse.json({ error: "Request too large." }, { status: 413 });
   if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) return NextResponse.json({ error: "A JSON request is required." }, { status: 415 });
