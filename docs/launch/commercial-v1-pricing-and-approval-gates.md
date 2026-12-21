@@ -1,0 +1,81 @@
+# BringMyWeb v1.0 — commercial launch specification
+
+Status: pricing values below preserve the previously selected v1.0 commercial model. Legal and merchant sections remain approval gates; this document does not authorise live payments or public launch.
+
+## Product promise and free account
+
+**Create for free. Edit for free. Pay only to go live.**
+
+- Free account with no expiry.
+- Up to 3 draft websites and 50 MB total draft storage.
+- All launch templates, editing, saving, private preview, layouts, colours and sample data available before purchase.
+- Public publishing and live customer enquiries/bookings require an eligible paid publishing entitlement or an owner-approved 24-hour trial.
+- No automatic renewal.
+- Multiple websites per account are supported.
+- A 24-hour ₹0 trial is owner-approved, not automatically granted; it is one per customer account across websites and republishing does not reset it.
+
+## Plans and standard pricing
+
+| Plan | Template | 7 days | 30 days | 90 days | 180 days | 365 days |
+|---|---|---:|---:|---:|---:|---:|
+| Essential | BioStudio | ₹79 | ₹199 | ₹499 | ₹899 | ₹1,499 |
+| Business | My SkillBridge | ₹129 | ₹349 | ₹899 | ₹1,599 | ₹2,799 |
+| Business Pro | RentAnything | ₹199 | ₹599 | ₹1,499 | ₹2,699 | ₹4,999 |
+
+Reference monthly prices: BioStudio ₹199/30 days; My SkillBridge ₹349/30 days; RentAnything ₹599/30 days.
+
+## First-purchase offer
+
+One offer per eligible account, on the first qualifying 30-day purchase only:
+- BioStudio: ₹99
+- My SkillBridge: ₹199
+- RentAnything: ₹399
+
+The offer is not a recurring discount, does not renew automatically, and must not be reissued by creating another website under the same account. Eligibility and consumption must be enforced server-side and transactionally.
+
+## Entitlement reference
+
+| Template | Storage | Traffic | Template/business limits | Support |
+|---|---:|---:|---|---|
+| BioStudio | 100 MB | 5 GB | 50 products/services | Standard |
+| My SkillBridge | 250 MB | 10 GB | 30 courses, 20 faculty, 500 enquiries | Standard |
+| RentAnything | 500 MB | 20 GB | 30 vehicles, 20 drivers, 1,000 enquiries, 300 bookings | Priority |
+
+Hosting and HTTPS are included for all paid publishing plans. Confirm these values against the current server-side catalogue and database seed before accepting payment; the customer-visible catalogue, checkout amount, saved entitlement snapshot and enforcement limits must match exactly.
+
+## Refund and cancellation — approval required
+
+A previously supplied proposal was a **100% refund within 3 calendar days**. It is not treated as an approved, published policy in this repository. The operator must explicitly approve and define:
+- when the three-calendar-day window starts (payment, activation or publication);
+- eligibility after publication, usage, renewal, or partial service delivery;
+- failed activation, duplicate charges, unauthorised payments and provider errors;
+- whether cancellation stops future access or only future renewal (there is no automatic renewal);
+- request channel, required evidence, review owner and response/processing timelines;
+- treatment of provider fees, taxes and partial refunds;
+- the escalation/grievance process and any statutory consumer rights.
+
+Current payment implementation supports customer refund requests and owner review; the owner manually initiates refunds in the matching Razorpay mode and the app verifies the provider's processed refund before recording completion. Automated refund initiation is not enabled. Do not promise a processing timeline or publish the proposal as binding until approved by the responsible adult operator and reviewed for applicable Indian consumer and tax requirements.
+
+## Merchant, tax and support — approval required
+
+- Public brand: BRING MY WEB / BringMyWeb.
+- Proposed support email supplied: bringmyweb.hq@gmail.com. Verify that an authorised adult monitors it and can respond before publishing it.
+- The supplied personal name is not proof of a registered legal entity or authorised merchant identity. The adult merchant/account holder must verify the exact legal name, business form, address, bank/settlement ownership and Razorpay merchant approval.
+- GST registration/treatment, whether prices are tax-inclusive, invoice/receipt fields, invoice issuer identity and tax disclosures must be confirmed by the responsible operator/accountant.
+- Publish only verified support and grievance contact details and an achievable response target.
+
+## Privacy and terms — not finalised
+
+Do not publish boilerplate as a final policy. Before public registration, the responsible operator must approve:
+- data categories and purposes, including account, site content, uploaded media, enquiries, bookings, payment references, security logs and support messages;
+- each processor/subprocessor and relevant cross-border processing;
+- retention periods for each data category, including financial records and backups;
+- access, correction, export, deletion and grievance-request procedures;
+- lawful basis/consent language, cookies/analytics disclosures, security incident handling and children's eligibility/guardian requirements;
+- service availability, customer content responsibility, suspension/termination, publishing expiry, liability limits, governing law and dispute process.
+
+Account deletion must not be promised until the financial-record retention and customer-data deletion process is approved and implemented. Website deletion currently has a reversible grace period; it is not evidence that all backups or financial records are immediately erased.
+
+## Live merchant verification gate
+
+Live activation is an operational action for the authorised adult merchant/account holder. It requires verified Razorpay merchant approval, matching live key pair, separate live webhook secret, approved settlement configuration, production Supabase project, owner MFA AAL2, a controlled live payment and verified refund reconciliation. No credentials, merchant identity, payment or live activation are supplied by this document.
