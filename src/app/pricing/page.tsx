@@ -44,9 +44,9 @@ export default async function PricingPage() {
       <nav aria-label="Main navigation"><Link href="/login">Log in</Link><Link href="/signup">Create account</Link></nav>
     </header>
     <section className="public-pricing-intro">
-      <p className="sites-eyebrow">SIMPLE, UPFRONT PUBLISHING PLANS</p>
-      <h1>Choose the right plan for your website</h1>
-      <p>Create, edit and preview for free. Pay only when you are ready to publish.</p>
+      <p className="sites-eyebrow">CREATE FREE · EDIT FREE · PUBLISH WHEN READY</p>
+      <h1>Your website starts free. Publishing is your choice.</h1>
+      <p>Create your website, edit every detail and preview it on different devices without paying. Choose a publishing plan only when you want your website to go live.</p>
       <p>Free accounts can keep up to three drafts with 50 MB total draft storage. An owner-approved 24-hour publishing trial is available once per customer account.</p>
     </section>
     {plans.length ? <section className="public-pricing-grid">
@@ -57,11 +57,12 @@ export default async function PricingPage() {
           <h2>{template.name}</h2>
           <p>{template.description}</p>
           <table>
-            <thead><tr><th>Duration</th><th>One-time price</th></tr></thead>
+            <thead><tr><th>Publishing access</th><th>One-time price</th><th>Average per day</th></tr></thead>
             <tbody>
               {templatePlans.map((plan) => <tr key={plan.durationDays}>
-                <td>{plan.durationDays} days</td>
+                <td>{plan.durationDays === 365 ? "1 year" : plan.durationDays + " days"}</td>
                 <td>₹{plan.priceInr.toLocaleString("en-IN")}</td>
+                <td>₹{(plan.priceInr / plan.durationDays).toFixed(2)}</td>
               </tr>)}
             </tbody>
           </table>
@@ -83,7 +84,7 @@ export default async function PricingPage() {
         <li>When publishing access expires, your saved website data is retained; public publishing is suspended until access is renewed.</li>
         <li>Traffic allowances and traffic add-ons are not included in these Version 1.0 plan promises.</li>
       </ul>
-      <p>Review the applicable terms and refund policy before purchasing. Verified support contact details will be published here before paid checkout is enabled.</p>
+      <p>Review the applicable terms and refund policy before purchasing. Verified support contact details will be published here before paid checkout is enabled. Payments are one-time; no automatic renewal is enabled.</p>
     </section>
   </main>;
 }
