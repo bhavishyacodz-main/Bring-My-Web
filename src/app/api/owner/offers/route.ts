@@ -60,27 +60,21 @@ export async function POST(request: Request) {
   }
   try {
     const service = createServiceClient();
-    const rpc = p.kind === "fixed" ? "grant_customer_fixed_price_offer" : "grant_customer_plan_offer";
-    const args = p.kind === "fixed" ? {
-      p_owner_id: p.ownerId, p_site_id: p.siteId ?? null, p_template_id: p.templateId,
-      p_fixed_price_inr: p.value, p_starts_at: p.startsAt, p_expires_at: p.expiresAt, p_max_redemptions: p.maxRedemptions,
-    } : {
-      p_owner_id: p.ownerId, p_site_id: p.siteId ?? null, p_template_id: p.templateId,
-      p_discount_percent: p.value, p_starts_at: p.startsAt, p_expires_at: p.expiresAt, p_max_redemptions: p.maxRedemptions,
-    };
-    const { data: offerId, error: grantError } = await service.rpc(rpc, args);
+    const { data: offerId, error: grantError } = await service.rpc("owner_grant_customer_plan_offer", {
+      p_actor_id: auth.user.id,
+      p_owner_id: p.ownerId,
+      p_site_id: p.siteId ?? null,
+      p_template_id: p.templateId,
+      p_is_fixed_price: p.kind === "fixed",
+      p_value: p.value,
+      p_starts_at: p.startsAt,
+      p_expires_at: p.expiresAt,
+      p_max_redemptions: p.maxRedemptions,
+      p_reason: p.reason.trim(),
+    });
     if (grantError || typeof offerId !== "string") {
       const status = grantError?.code === "P0002" ? 404 : grantError?.code === "22023" ? 400 : 409;
       return NextResponse.json({ error: "The offer could not be granted. Check the customer and website details." }, { status });
-    }
-    const { error: auditError } = await service.from("owner_audit_logs").insert({
-      actor_id: auth.user.id, action: "customer_offer.granted", target_type: "customer_plan_offer",
-      target_id: offerId, reason: p.reason.trim(),
-      metadata: { owner_id: p.ownerId, site_id: p.siteId ?? null, template_id: p.templateId, kind: p.kind, value: p.value, max_redemptions: p.maxRedemptions },
-    });
-    if (auditError) {
-      await service.from("customer_plan_offers").update({ active: false }).eq("id", offerId);
-      return NextResponse.json({ error: "Offer grant was rolled back because its audit record could not be written." }, { status: 503 });
     }
     return NextResponse.json({ offerId }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch { return NextResponse.json({ error: "Owner offer service is not configured." }, { status: 503 }); }
