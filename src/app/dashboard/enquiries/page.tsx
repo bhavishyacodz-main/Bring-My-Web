@@ -21,13 +21,14 @@ const formatDate = (value: string) => {
 };
 
 export default async function EnquiriesPage({ searchParams }: {
-  searchParams: Promise<{ page?: string; site?: string; q?: string }>;
+  searchParams: Promise<{ page?: string; site?: string; q?: string; sort?: string }>;
 }) {
   const user = await requireUser();
   const params = await searchParams;
   const requestedPage = Number(params.page ?? "1");
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
   const query = (params.q ?? "").trim().slice(0, 100);
+  const sort = params.sort === "oldest" ? "oldest" : "newest";
   const safeQuery = query.replace(/[^\p{L}\p{N}\s@+-]/gu, " ").replace(/\s+/g, " ").trim();
   const supabase = await createClient();
 
@@ -40,7 +41,7 @@ export default async function EnquiriesPage({ searchParams }: {
   let enquiryQuery = supabase.from("site_enquiries")
     .select("id, site_id, name, email, phone, message, created_at, consent_at", { count: "exact" })
     .eq("owner_id", user.id)
-    .order("created_at", { ascending: false })
+     .order("created_at", { ascending: sort === "oldest" })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (requestedSite) enquiryQuery = enquiryQuery.eq("site_id", requestedSite);
   if (safeQuery) enquiryQuery = enquiryQuery.or(
@@ -72,6 +73,7 @@ export default async function EnquiriesPage({ searchParams }: {
   const base = new URLSearchParams();
   if (requestedSite) base.set("site", requestedSite);
   if (query) base.set("q", query);
+  if (sort !== "newest") base.set("sort", sort);
   const pageHref = (nextPage: number) => {
     const params = new URLSearchParams(base);
     params.set("page", String(nextPage));
@@ -110,6 +112,12 @@ export default async function EnquiriesPage({ searchParams }: {
               <select name="site" defaultValue={requestedSite}>
                 <option value="">All SkillBridge websites</option>
                 {sites.filter((site) => site.template_id === "tpl_skillbridge_education_v1").map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}
+              </select>
+            </label>
+            <label>Sort by
+              <select name="sort" defaultValue={sort}>
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
               </select>
             </label>
             <button className="sites-secondary-button" type="submit">Apply filters</button>
