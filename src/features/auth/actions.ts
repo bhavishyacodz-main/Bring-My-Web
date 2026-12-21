@@ -184,6 +184,67 @@ export async function signUpAction(
   redirect("/login?message=check-email&next=" + encodeURIComponent(nextPath));
 }
 
+export async function resendSignupConfirmationAction(
+  _previousState: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> {
+  const email = readEmail(formData);
+  if (!email) return { error: "Enter a valid email address." };
+
+  try {
+    const supabase = await createClient();
+    const emailRedirectTo = new URL(
+      "/auth/callback?next=%2Fdashboard",
+      getAppOrigin(),
+    ).toString();
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email,
+      options: { emailRedirectTo },
+    });
+    if (error) {
+      return { error: "We couldn't resend the confirmation email right now. Please try again shortly." };
+    }
+  } catch {
+    return { error: "We couldn't resend the confirmation email right now. Please try again shortly." };
+  }
+
+  return {
+    success: "If this address has a pending confirmation, a new email has been sent. Check your inbox and spam folder.",
+  };
+}
+
+export async function updateProfileAction(
+  _previousState: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> {
+  const value = formData.get("displayName");
+  if (typeof value !== "string") return { error: "Enter a valid display name." };
+  const displayName = value.trim();
+  if (displayName.length > 80) {
+    return { error: "Your display name must be 80 characters or fewer." };
+  }
+
+  try {
+    const supabase = await createClient();
+    const { data: auth, error: authError } = await supabase.auth.getUser();
+    if (authError || !auth.user) return { error: "Sign in again to update your profile." };
+
+    const { data, error } = await supabase
+      .from("profiles")
+      .upsert({ id: auth.user.id, display_name: displayName || null }, { onConflict: "id" })
+      .select("id")
+      .maybeSingle();
+    if (error || data?.id !== auth.user.id) {
+      return { error: "We couldn't save your profile right now. Please try again shortly." };
+    }
+  } catch {
+    return { error: "We couldn't save your profile right now. Please try again shortly." };
+  }
+
+  return { success: "Your profile has been updated." };
+}
+
 export async function signOutAction(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut();
