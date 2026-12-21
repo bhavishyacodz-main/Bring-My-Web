@@ -20,7 +20,7 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
       .order("id", { ascending: false })
       .range(offset, offset + WORKSPACE_SITE_PAGE_SIZE - 1);
 
-    let data = primary.data;
+    let data: unknown = primary.data;
     let error = primary.error;
     if (error?.code === "42703" || error?.code === "PGRST204") {
       hasPublishedVersionColumn = false;
