@@ -10,6 +10,7 @@ function capability() {
   ).join("");
 }
 type Saved = { key: string; trip: Trip | null; refreshFailed?: boolean };
+type ServiceOptions = { live: boolean; accepting: boolean; selfDrive: boolean; chauffeur: boolean };
 function keys(storage: string) {
   let raw: string | null;
   try {
@@ -56,9 +57,40 @@ export default function Storefront({ site, document }: { site: string; document:
   const [search, setSearch] = useState<Record<string, string>>({}),
     [cars, setCars] = useState<Car[] | null>(null);
   const [service, setService] = useState("Self-drive");
+  const [serviceOptions, setServiceOptions] = useState<ServiceOptions | null>(null);
+  const [serviceOptionsLoading, setServiceOptionsLoading] = useState(true);
   const [chosen, choose] = useState("");
   const { run, busy, message, setMessage } = useTask();
+  const canSearch = Boolean(
+    serviceOptions?.live && serviceOptions.accepting &&
+    (service === "Self-drive" ? serviceOptions.selfDrive : serviceOptions.chauffeur),
+  );
   const pending = useRef("");
+  useEffect(() => {
+    let active = true;
+    void command<unknown>(site, "options", {}, capability()).then((result) => {
+      if (!active || !result || typeof result !== "object") return;
+      const value = result as Record<string, unknown>;
+      if (typeof value.live !== "boolean" || typeof value.accepting !== "boolean" ||
+          typeof value.selfDrive !== "boolean" || typeof value.chauffeur !== "boolean") {
+        throw new Error("Rental service availability returned an invalid response.");
+      }
+      const options: ServiceOptions = {
+        live: value.live,
+        accepting: value.accepting,
+        selfDrive: value.selfDrive,
+        chauffeur: value.chauffeur,
+      };
+      setServiceOptions(options);
+      if (!options.selfDrive && options.chauffeur) setService("Local");
+      else if (!options.selfDrive && !options.chauffeur) setService("");
+    }).catch((cause: unknown) => {
+      if (active) setMessage(cause instanceof Error ? cause.message : "Rental service availability could not be checked.");
+    }).finally(() => {
+      if (active) setServiceOptionsLoading(false);
+    });
+    return () => { active = false; };
+  }, [site, setMessage]);
   const refreshPromiseRef = useRef<Promise<Saved[]> | null>(null);
   const loadCurrent = useCallback(() => {
     const existing = refreshPromiseRef.current;
@@ -256,6 +288,11 @@ export default function Storefront({ site, document }: { site: string; document:
                         choose("");
                       }}
                       onSubmit={(e) => {
+                        if (!canSearch) {
+                          e.preventDefault();
+                          setMessage("Booking search is unavailable while services are paused or not configured.");
+                          return;
+                        }
                         const d = fields(e);
                         void run(async () => {
                           setCars(null);
@@ -283,12 +320,17 @@ export default function Storefront({ site, document }: { site: string; document:
                       </div>
                       <label>
                         Service
-                        <select name="service" value={service} onChange={(e) => setService(e.target.value)}>
-                          <option>Self-drive</option>
-                          {["Local", "Airport", "Outstation", "Wedding"].map((s) => (
-                            <option key={s} value={s}>
-                              With driver · {s}
-                            </option>
+                        <select
+                          name="service"
+                          value={service}
+                          disabled={serviceOptionsLoading || !serviceOptions || (!serviceOptions.selfDrive && !serviceOptions.chauffeur)}
+                          onChange={(e) => setService(e.target.value)}
+                        >
+                          {!serviceOptions && <option value="">Service availability unavailable</option>}
+                          {serviceOptions && !serviceOptions.selfDrive && !serviceOptions.chauffeur && <option value="">No services enabled</option>}
+                          {serviceOptions?.selfDrive && <option value="Self-drive">Self-drive</option>}
+                          {serviceOptions?.chauffeur && ["Local", "Airport", "Outstation", "Wedding"].map((s) => (
+                            <option key={s} value={s}>With driver · {s}</option>
                           ))}
                         </select>
                       </label>
@@ -299,8 +341,14 @@ export default function Storefront({ site, document }: { site: string; document:
                           <input name="destination" required minLength={2} maxLength={180} />
                         </label>
                       )}
-                      <button className="ra-action">Check availability</button>
+                      <button className="ra-action" disabled={!canSearch || serviceOptionsLoading}>Check availability</button>
                     </form>
+                    {serviceOptions && (!serviceOptions.live || !serviceOptions.accepting) && (
+                      <p className="ra-panel" role="status">Booking requests are currently paused. Contact the rental operator for availability.</p>
+                    )}
+                    {serviceOptions && serviceOptions.live && serviceOptions.accepting && !serviceOptions.selfDrive && !serviceOptions.chauffeur && (
+                      <p className="ra-panel" role="status">No rental services are enabled yet. Please contact the operator.</p>
+                    )}
                     {cars && cars.length === 0 && (
                       <p className="ra-panel">No cars available. Try a different time or service.</p>
                     )}
