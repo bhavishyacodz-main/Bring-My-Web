@@ -79,7 +79,7 @@ export async function createRazorpayOrder(input: {
   if (!response.ok || !payload || typeof payload.id !== "string" ||
       !/^order_[A-Za-z0-9]{8,40}$/.test(payload.id) ||
       payload.amount !== input.amountInr * 100 || payload.currency !== "INR" ||
-      payload.status !== "created") {
+      payload.status !== "created" || !Number.isSafeInteger(payload.attempts) || payload.attempts !== 0) {
     throw new Error("Razorpay did not create a valid provider order.");
   }
   return payload as RazorpayOrder;
