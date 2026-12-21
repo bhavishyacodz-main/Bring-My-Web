@@ -53,5 +53,8 @@ describe("shared workspace navigation", () => {
     expect(templatesHtml).toContain('aria-current="page"');
     expect(templatesHtml).toContain("Template Gallery");
     expect(sitesHtml).toContain("Sign out");
+    const enquiriesHtml = renderToStaticMarkup(<WorkspaceNavigation active="enquiries" />);
+    expect(enquiriesHtml).toContain('href="/dashboard/enquiries"');
+    expect(enquiriesHtml).toContain('aria-current="page"');
   });
 });
