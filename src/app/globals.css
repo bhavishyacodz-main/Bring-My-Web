@@ -2074,3 +2074,268 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
  .workspace-shell-light .workspace-main{min-width:0;padding-bottom:76px}
  .customer-workspace-shell .workspace-main{padding-bottom:76px}
 }
+
+
+
+/* Semantic platform theme tokens. These rules are scoped to the application
+   root; published customer websites keep their own renderer and palette. */
+:root {
+  --ui-background: #0f172a;
+  --ui-surface: #1e293b;
+  --ui-surface-raised: #26364d;
+  --ui-text: #f8fafc;
+  --ui-muted: #cbd5e1;
+  --ui-border: #475569;
+  --ui-input: #111c30;
+  --ui-primary: #4338ca;
+  --ui-primary-hover: #3730a3;
+  --ui-success: #86efac;
+  --ui-danger: #fca5a5;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --ui-background: #f8fafc;
+  --ui-surface: #ffffff;
+  --ui-surface-raised: #f1f5f9;
+  --ui-text: #0f172a;
+  --ui-muted: #475569;
+  --ui-border: #cbd5e1;
+  --ui-input: #ffffff;
+  --ui-primary: #4338ca;
+  --ui-primary-hover: #3730a3;
+  --ui-success: #166534;
+  --ui-danger: #b91c1c;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --ui-background: #0f172a;
+  --ui-surface: #1e293b;
+  --ui-surface-raised: #26364d;
+  --ui-text: #f8fafc;
+  --ui-muted: #cbd5e1;
+  --ui-border: #475569;
+  --ui-input: #111c30;
+  --ui-primary: #4338ca;
+  --ui-primary-hover: #3730a3;
+  --ui-success: #86efac;
+  --ui-danger: #fca5a5;
+  color-scheme: dark;
+}
+:root[data-theme] body { background: var(--ui-background); color: var(--ui-text); }
+:root[data-theme] :is(h1,h2,h3,h4,h5,h6) { color: var(--ui-text); }
+:root[data-theme] :is(.intro,.auth-intro,.field-hint,.dashboard-note,.auth-switch) { color: var(--ui-muted); }
+:root[data-theme] .auth-panel {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+:root[data-theme] .auth-form label { color: var(--ui-text); }
+:root[data-theme] .auth-form input {
+  border-color: var(--ui-border);
+  background: var(--ui-input);
+  color: var(--ui-text);
+  color-scheme: inherit;
+}
+:root[data-theme] .auth-form input::placeholder { color: var(--ui-muted); opacity: 1; }
+:root[data-theme] .secondary-button {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+}
+:root[data-theme] .secondary-button:hover { background: var(--ui-surface); color: var(--ui-text); }
+:root[data-theme] .form-error { background: color-mix(in srgb, var(--ui-danger) 12%, var(--ui-surface)); color: var(--ui-danger); }
+:root[data-theme] .form-success { background: color-mix(in srgb, var(--ui-success) 12%, var(--ui-surface)); color: var(--ui-success); }
+:root[data-theme] :is(input,textarea,select) { color-scheme: inherit; }
+
+/* Workspace shell and navigation use the same semantic surfaces in both modes. */
+:root[data-theme] .workspace-shell-light {
+  --ws-bg: var(--ui-background);
+  --ws-surface: var(--ui-surface);
+  --ws-border: var(--ui-border);
+  --ws-border-strong: var(--ui-border);
+  --ws-text: var(--ui-text);
+  --ws-muted: var(--ui-muted);
+  background: var(--ui-background);
+  color: var(--ui-text);
+}
+:root[data-theme] .workspace-shell-light .workspace-rail,
+:root[data-theme] .workspace-shell-light .workspace-topbar,
+:root[data-theme] .workspace-shell-light .workspace-main {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+:root[data-theme] .workspace-shell-light .workspace-topbar { color: var(--ui-muted); }
+:root[data-theme] .workspace-shell-light .rail-label,
+:root[data-theme] .workspace-shell-light .rail-link,
+:root[data-theme] .workspace-shell-light .rail-link > span,
+:root[data-theme] .workspace-shell-light .rail-account,
+:root[data-theme] .workspace-shell-light .rail-signout,
+:root[data-theme] .workspace-shell-light .workspace-secure { color: var(--ui-muted); }
+:root[data-theme] .workspace-shell-light .rail-link:hover {
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+}
+:root[data-theme] .workspace-shell-light .rail-link-active {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+}
+:root[data-theme] .workspace-shell-light .workspace-content-light { color: var(--ui-text); }
+:root[data-theme] .workspace-shell-light .sites-page-heading h1,
+:root[data-theme] .workspace-shell-light .sites-subtitle strong { color: var(--ui-text); }
+:root[data-theme] .workspace-shell-light .sites-eyebrow,
+:root[data-theme] .workspace-shell-light .sites-subtitle { color: var(--ui-muted); }
+:root[data-theme] .workspace-shell-light :is(.sites-secondary-button,.sites-search,.sites-sort select,.sites-view-toggle) {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+:root[data-theme] .workspace-shell-light .sites-search input { background: transparent; color: var(--ui-text); }
+:root[data-theme] .workspace-shell-light .sites-search input::placeholder { color: var(--ui-muted); }
+:root[data-theme] .workspace-shell-light .sites-filter-row { border-color: var(--ui-border); }
+:root[data-theme] .workspace-shell-light .sites-filter-row button { color: var(--ui-muted); }
+:root[data-theme] .workspace-shell-light .sites-filter-row button span {
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+}
+:root[data-theme] .workspace-shell-light .workspace-site-card,
+:root[data-theme] .workspace-shell-light .sites-empty-filter,
+:root[data-theme] .workspace-shell-light .billing-purchase-card,
+:root[data-theme] .workspace-shell-light .billing-history-section {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+:root[data-theme] .workspace-shell-light .workspace-site-card :is(h2,h3,strong) { color: var(--ui-text); }
+:root[data-theme] .workspace-shell-light .workspace-site-card :is(p,small,span:not(.workspace-site-state)) { color: var(--ui-muted); }
+@media (max-width: 760px) {
+  :root[data-theme] .workspace-shell-light .workspace-rail-links,
+  :root[data-theme] .customer-workspace-shell .workspace-rail-links {
+    border-color: var(--ui-border);
+    background: var(--ui-surface);
+  }
+  :root[data-theme] .workspace-shell-light .workspace-rail-links .rail-link,
+  :root[data-theme] .customer-workspace-shell .workspace-rail-links .rail-link { color: var(--ui-muted); }
+  :root[data-theme] .workspace-shell-light .workspace-rail-links .rail-link-active,
+  :root[data-theme] .customer-workspace-shell .workspace-rail-links .rail-link-active {
+    background: var(--ui-surface-raised);
+    color: var(--ui-text);
+  }
+}
+
+/* Billing cards, plan selection, payment states, history and refund dialog. */
+:root[data-theme] .billing-content { color: var(--ui-text); }
+:root[data-theme] .billing-purchase-card,
+:root[data-theme] .billing-history-section,
+:root[data-theme] .billing-refund-history-card,
+:root[data-theme] .billing-refund-dialog,
+:root[data-theme] .billing-payment-processing,
+:root[data-theme] .billing-confirmation,
+:root[data-theme] .billing-order-review {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+:root[data-theme] :is(.billing-purchase-card h2,.billing-duration-heading h3,.billing-history-section h2,
+.billing-refund-history h3,.billing-refund-dialog h3,.billing-confirmation h3,
+.billing-order-review strong,.billing-site-choice__body strong,.billing-duration-choice strong) { color: var(--ui-text); }
+:root[data-theme] :is(.billing-section-copy,.billing-smallprint,.billing-duration-heading>span,
+.billing-site-choice__body small,.billing-order-review p,.billing-confirmation p:not(.sites-eyebrow),
+.billing-refund-dialog>p:not(.sites-eyebrow),.billing-refund-dialog .billing-refund-form small,
+.billing-refund-dialog .billing-refund-form>p) { color: var(--ui-muted); }
+:root[data-theme] .billing-site-choice,
+:root[data-theme] .billing-duration-choice {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+}
+:root[data-theme] .billing-site-choice.is-selected,
+:root[data-theme] .billing-duration-choice.is-selected {
+  border-color: #818cf8;
+  background: color-mix(in srgb, #4338ca 20%, var(--ui-surface));
+}
+:root[data-theme] .billing-site-choice__icon { background: var(--ui-surface); color: #a5b4fc; }
+:root[data-theme] .billing-site-state.is-draft { background: var(--ui-surface); color: var(--ui-muted); }
+:root[data-theme] .billing-order-review>div,
+:root[data-theme] .billing-confirmation>div { color: var(--ui-muted); }
+:root[data-theme] .billing-order-review .billing-order-total,
+:root[data-theme] .billing-confirmation .billing-confirmation-total { border-color: var(--ui-border); color: var(--ui-text); }
+:root[data-theme] .billing-order-review .billing-order-total strong,
+:root[data-theme] .billing-confirmation-total strong { color: #a5b4fc !important; }
+:root[data-theme] .billing-notice { border: 1px solid var(--ui-border); background: var(--ui-surface-raised); color: var(--ui-text); }
+:root[data-theme] .billing-history-table th,
+:root[data-theme] .billing-history-table td { border-color: var(--ui-border); color: var(--ui-text); }
+:root[data-theme] .billing-history-table th,
+:root[data-theme] .billing-history-table td::before { color: var(--ui-muted); }
+:root[data-theme] .billing-history-table tbody tr { border-color: var(--ui-border); background: var(--ui-surface-raised); }
+:root[data-theme] .billing-refund-history { border-color: var(--ui-border); }
+:root[data-theme] .billing-refund-history-card>div strong { color: var(--ui-text); }
+:root[data-theme] .billing-refund-history-card>div span,
+:root[data-theme] .billing-refund-history-card small,
+:root[data-theme] .billing-refund-history-card p { color: var(--ui-muted); }
+:root[data-theme] .billing-refund-dialog .billing-refund-form label { color: var(--ui-text); }
+:root[data-theme] .billing-refund-dialog .billing-refund-form input,
+:root[data-theme] .billing-refund-dialog .billing-refund-form textarea {
+  border-color: var(--ui-border);
+  background: var(--ui-input);
+  color: var(--ui-text);
+}
+:root[data-theme] .billing-payment-processing h3 { color: var(--ui-text); }
+:root[data-theme] .billing-payment-processing p:not(.sites-eyebrow) { color: var(--ui-muted); }
+:root[data-theme] .billing-payment-processing__mark { background: var(--ui-surface-raised); color: #a5b4fc; }
+:root[data-theme] .billing-free-editing { border-color: #166534; background: #143323; color: #bbf7d0; }
+
+/* Editor panels inherit platform appearance; website preview renderers remain isolated. */
+:root[data-theme] .easy-editing {
+  --easy-surface: var(--ui-surface);
+  --easy-ink: var(--ui-text);
+  --easy-muted: var(--ui-muted);
+  --easy-line: var(--ui-border);
+  --easy-soft: var(--ui-surface-raised);
+  background: var(--ui-background);
+  color: var(--ui-text);
+}
+:root[data-theme] .easy-editing :is(.easy-editing__bar,.easy-editing__panel,.easy-editing__content-panel,.flow-studio-dock) {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+:root[data-theme] .easy-editing :is(.easy-editing__panel-title h2,.easy-editing__stack-heading h3,.easy-editing__section h3,.flow-section-title) { color: var(--ui-text); }
+:root[data-theme] .easy-editing :is(.easy-editing__panel-title p,.easy-editing__note,.easy-editing__panel-footer>span,.flow-section-row small,.flow-smart-start small,.flow-smart-start p) { color: var(--ui-muted); }
+:root[data-theme] .easy-editing .flow-section-row,
+:root[data-theme] .easy-editing .flow-smart-start,
+:root[data-theme] .easy-editing .flow-smart-start-next {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+}
+:root[data-theme] .easy-editing .flow-section-row>div { color: var(--ui-text); }
+:root[data-theme] .easy-editing .flow-section-title { color: var(--ui-text); }
+:root[data-theme] .easy-editing .easy-editing__panel :is(input:not([type=checkbox]):not([type=file]),textarea,select) {
+  border-color: var(--ui-border);
+  background: var(--ui-input);
+  color: var(--ui-text);
+}
+:root[data-theme] .easy-editing .easy-editing__panel :is(button,.easy-editing__secondary) {
+  border-color: var(--ui-border);
+  color: var(--ui-text);
+}
+:root[data-theme] .easy-editing .easy-editing__panel button:hover:not(:disabled) {
+  background: var(--ui-surface-raised);
+}
+:root[data-theme] .easy-editing .flow-smart-start-next { border-color: var(--ui-border); }
+:root[data-theme] .easy-editing .flow-smart-start-next button { color: var(--ui-text); }
+:root[data-theme] .easy-editing .easy-editing__bar button.is-primary,
+:root[data-theme] .easy-editing .easy-editing__panel-footer>button { background: var(--ui-primary); color: #fff; border-color: var(--ui-primary); }
+:root[data-theme] .easy-editing .easy-editing__canvas { background: var(--ui-background); }
+:root[data-theme] .easy-editing .easy-editing__render { background: #fff; color: #0f172a; }
+:root[data-theme] .easy-editing .easy-editing__render :is(h1,h2,h3,p,span,a,button) { color: revert; }
+:root[data-theme] .ss-exit-dialog { border-color: var(--ui-border); background: var(--ui-surface); color: var(--ui-text); }
+:root[data-theme] .ss-exit-dialog h2 { color: var(--ui-text); }
+:root[data-theme] .ss-exit-dialog>p:not(.ss-exit-dialog-kicker) { color: var(--ui-muted); }
+:root[data-theme] .ss-exit-dialog-kicker { color: var(--ui-muted); }
+:root[data-theme] .bmw-deletion-recovery input { border-color: var(--ui-border); background: var(--ui-input); color: var(--ui-text); }
+:root[data-theme="light"] .bmw-deletion-panel p,
+:root[data-theme="light"] .bmw-deletion-recovery small { color: #92400e; }
+:root[data-theme="light"] .bmw-deletion-panel .bmw-deletion-warning-kicker { color: #92400e; }
