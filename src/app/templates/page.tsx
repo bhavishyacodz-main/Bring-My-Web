@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import CreateSiteForm from "@/features/templates/create-site-form";
 import { listCustomerTemplates } from "@/server/templates/customer-catalogue";
 import { getTemplatePackage } from "@/features/templates/template-registry";
 import TemplatePreviewFrame from "@/features/templates/template-preview-frame";
@@ -57,7 +58,8 @@ export default async function TemplatesPage({
                   <h2>{template.name}</h2>
                   <p>{template.description}</p>
                   <ul className="customer-template-tags">{template.tags.slice(0, 5).map((tag) => <li key={tag}>{tag}</li>)}</ul>
-                  <Link className="primary-button" href={"/templates/" + template.slug}>Preview template</Link>
+                  <Link className="secondary-button" href={"/templates/" + template.slug}>Preview template</Link>
+                  <CreateSiteForm templateId={template.id} templateName={template.name} />
                 </div>
               </li>
             );
