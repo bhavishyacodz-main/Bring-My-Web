@@ -136,6 +136,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
     {deletionPending ? <p className="bmw-publication-blocker" role="status">Editing is paused while this website has a pending deletion request.</p> : null}
     <fieldset disabled={deletionPending} style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}>
       <EasyEditingTemplateEditor
+        key={recoveryScope + ":" + manifest.packageId}
         manifest={manifest} Renderer={Renderer} templateName={template.manifest.name}
         initialDocument={editorInitialDocument} initialAssetUrls={assetUrls}
         onUploadImage={onUploadImage} onSave={onSave} onPublish={onPublish}
