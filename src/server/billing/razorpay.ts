@@ -1,0 +1,95 @@
+import { Buffer } from "node:buffer";
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+export type RazorpayCredentials = {
+  keyId: string;
+  keySecret: string;
+};
+
+export type RazorpayOrder = {
+  id: string;
+  amount: number;
+  currency: string;
+  status: string;
+};
+
+export function isRazorpayTestKeyId(keyId: string | undefined): keyId is string {
+  return typeof keyId === "string" && /^rzp_test_[A-Za-z0-9]+$/.test(keyId);
+}
+
+function basicAuthorization(credentials: RazorpayCredentials) {
+  if (!isRazorpayTestKeyId(credentials.keyId) || !credentials.keySecret) {
+    throw new Error("Razorpay Test Mode credentials are required.");
+  }
+  return "Basic " + Buffer.from(credentials.keyId + ":" + credentials.keySecret).toString("base64");
+}
+
+export function verifyRazorpayWebhookSignature(rawBody: string, signature: string, secret: string): boolean {
+  if (!rawBody || !signature || !secret || !/^[a-f0-9]{64}$/i.test(signature)) return false;
+  const expected = createHmac("sha256", secret).update(rawBody, "utf8").digest();
+  const supplied = Buffer.from(signature, "hex");
+  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+}
+
+export async function createRazorpayOrder(input: {
+  credentials: RazorpayCredentials;
+  amountInr: number;
+  receipt: string;
+  siteId: string;
+  billingOrderId: string;
+  fetcher?: typeof fetch;
+}): Promise<RazorpayOrder> {
+  if (!Number.isSafeInteger(input.amountInr) || input.amountInr < 1 ||
+      !/^[0-9a-f-]{36}$/i.test(input.receipt) ||
+      !/^[0-9a-f-]{36}$/i.test(input.siteId) ||
+      !/^[0-9a-f-]{36}$/i.test(input.billingOrderId)) {
+    throw new Error("Invalid Razorpay order details.");
+  }
+  const fetcher = input.fetcher ?? fetch;
+  const response = await fetcher("https://api.razorpay.com/v1/orders", {
+    method: "POST",
+    headers: {
+      Authorization: basicAuthorization(input.credentials),
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      amount: input.amountInr * 100,
+      currency: "INR",
+      receipt: input.receipt,
+      expire_by: Math.floor(Date.now() / 1000) + 20 * 60,
+      notes: { billing_order_id: input.billingOrderId, site_id: input.siteId },
+    }),
+    cache: "no-store",
+  });
+  const payload = await response.json().catch(() => null) as Partial<RazorpayOrder> | null;
+  if (!response.ok || !payload || typeof payload.id !== "string" ||
+      !/^order_[A-Za-z0-9]{8,40}$/.test(payload.id) ||
+      payload.amount !== input.amountInr * 100 || payload.currency !== "INR" ||
+      payload.status !== "created") {
+    throw new Error("Razorpay did not create a valid Test Mode order.");
+  }
+  return payload as RazorpayOrder;
+}
+
+export async function fetchRazorpayOrder(input: {
+  credentials: RazorpayCredentials;
+  orderId: string;
+  fetcher?: typeof fetch;
+}): Promise<RazorpayOrder> {
+  if (!/^order_[A-Za-z0-9]{8,40}$/.test(input.orderId)) {
+    throw new Error("Invalid Razorpay order reference.");
+  }
+  const fetcher = input.fetcher ?? fetch;
+  const response = await fetcher("https://api.razorpay.com/v1/orders/" + encodeURIComponent(input.orderId), {
+    method: "GET",
+    headers: { Authorization: basicAuthorization(input.credentials) },
+    cache: "no-store",
+  });
+  const payload = await response.json().catch(() => null) as Partial<RazorpayOrder> | null;
+  if (!response.ok || !payload || payload.id !== input.orderId ||
+      !Number.isSafeInteger(payload.amount) || payload.currency !== "INR" ||
+      typeof payload.status !== "string") {
+    throw new Error("Razorpay order verification failed.");
+  }
+  return payload as RazorpayOrder;
+}

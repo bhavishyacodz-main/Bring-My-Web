@@ -1,0 +1,104 @@
+// Disposable PGlite coverage for billing orders, personalized discounts and payment fulfilment.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+const migrationRoot=new URL("../supabase/migrations/",import.meta.url);
+const migrations=[
+ "20261222005000_commercial_plan_catalog.sql",
+ "20261222007000_enforce_storage_quotas.sql",
+ "20261222009000_enforce_template_resource_limits.sql",
+ "20261222010000_billing_orders_and_offers.sql",
+].map((name)=>readFileSync(new URL(name,migrationRoot),"utf8"));
+const db=await PGlite.create({dataDir:"memory://"});
+const owner="10000000-0000-4000-8000-000000000001";
+const site="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const requestOne="20000000-0000-4000-8000-000000000001";
+const requestTwo="20000000-0000-4000-8000-000000000002";
+async function asRole(role,userId,sql,params=[]){
+ if(userId)await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub',$1,false)",[userId]);
+ await db.exec("SET ROLE "+role);try{return await db.query(sql,params);}finally{await db.exec("RESET ROLE");}
+}
+try{
+ await db.exec(`
+ CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE service_role;CREATE SCHEMA auth;CREATE SCHEMA rental;
+ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $f$
+  SELECT NULLIF(pg_catalog.current_setting('request.jwt.claim.sub',true),'')::uuid $f$;
+ CREATE TABLE auth.users(id uuid PRIMARY KEY);
+ CREATE TABLE public.sites(id uuid PRIMARY KEY,user_id uuid NOT NULL REFERENCES auth.users(id),template_id text NOT NULL);
+ CREATE TABLE public.site_assets(id uuid PRIMARY KEY,site_id uuid NOT NULL REFERENCES public.sites(id),
+  owner_id uuid NOT NULL REFERENCES auth.users(id),bucket_id text NOT NULL,object_path text NOT NULL,
+  mime_type text NOT NULL,byte_size bigint NOT NULL,alt_text text,created_at timestamptz DEFAULT now());
+ CREATE TABLE public.site_publish_entitlements(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  site_id uuid NOT NULL REFERENCES public.sites(id),owner_id uuid NOT NULL REFERENCES auth.users(id),
+  source text NOT NULL CHECK(source IN('complimentary','payment')),payment_reference text,
+  starts_at timestamptz NOT NULL,expires_at timestamptz NOT NULL,created_at timestamptz DEFAULT now());
+ CREATE UNIQUE INDEX site_publish_entitlements_payment_reference_unique
+  ON public.site_publish_entitlements(payment_reference) WHERE payment_reference IS NOT NULL;
+ CREATE FUNCTION public.grant_site_publish_entitlement(uuid,uuid,text,integer)
+  RETURNS void LANGUAGE sql AS $f$ SELECT NULL::void $f$;
+ CREATE TABLE public.site_publications(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),site_id uuid,template_id text,snapshot jsonb);
+ CREATE TABLE public.site_enquiries(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),site_id uuid,owner_id uuid,created_at timestamptz DEFAULT now());
+ CREATE TABLE rental.resources(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),site uuid,kind text);
+ CREATE TABLE rental.trips(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),site uuid,created timestamptz DEFAULT now());
+ GRANT USAGE ON SCHEMA auth,public,rental TO anon,authenticated,service_role;
+ GRANT EXECUTE ON FUNCTION auth.uid() TO anon,authenticated,service_role;
+ `);
+ for(const migration of migrations)await db.exec(migration);
+ await db.query("INSERT INTO auth.users(id) VALUES($1::uuid)",[owner]);
+ await db.query("INSERT INTO public.sites(id,user_id,template_id) VALUES($1::uuid,$2::uuid,'tpl_biostudio_v1')",[site,owner]);
+ const offer=await asRole("service_role",null,
+  "SELECT public.grant_customer_plan_offer($1::uuid,NULL,'tpl_biostudio_v1',90,now(),now()+interval '1 hour',1) AS id",[owner]);
+ const offerId=offer.rows[0].id;
+
+ const first=await asRole("authenticated",owner,
+  "SELECT * FROM public.create_billing_order($1::uuid,30,$2::uuid)",[site,requestOne]);
+ assert.equal(first.rows[0].base_price_inr,199);
+ assert.equal(first.rows[0].discount_percent,90);
+ assert.equal(first.rows[0].amount_due_inr,20);
+ const duplicate=await asRole("authenticated",owner,
+  "SELECT * FROM public.create_billing_order($1::uuid,30,$2::uuid)",[site,requestOne]);
+ assert.equal(first.rows[0].order_id,duplicate.rows[0].order_id,"same request key must be idempotent");
+ const pending=await asRole("authenticated",owner,
+  "SELECT * FROM public.create_billing_order($1::uuid,30,$2::uuid)",[site,requestTwo]);
+ assert.equal(first.rows[0].order_id,pending.rows[0].order_id,"one pending checkout per website must be reused");
+ const reserved=await db.query("SELECT reserved_count,redeemed_count FROM public.customer_plan_offers WHERE id=$1::uuid",[offerId]);
+ assert.equal(reserved.rows[0].reserved_count,1,"one pending checkout reserves one personalized offer");
+
+ let differentDuration;
+ try{await asRole("authenticated",owner,"SELECT * FROM public.create_billing_order($1::uuid,90,$2::uuid)",[site,"20000000-0000-4000-8000-000000000003"]);}catch(e){differentDuration=e;}
+ assert.ok(differentDuration?.code==="P0001","a second pending duration must not create another charge");
+
+ let directAttach;
+ try{await asRole("authenticated",owner,"SELECT public.attach_razorpay_order($1::uuid,$2)",[first.rows[0].order_id,"order_1234567890abcdef"]);}catch(e){directAttach=e;}
+ assert.ok(directAttach,"customers must not attach arbitrary Razorpay order IDs");
+
+ await asRole("service_role",null,"SELECT public.attach_razorpay_order($1::uuid,$2)",[first.rows[0].order_id,"order_1234567890abcdef"]);
+ let mismatch;
+ try{await asRole("service_role",null,"SELECT * FROM public.complete_billing_order($1,$2,$3,'INR')",
+  ["order_1234567890abcdef","pay_1234567890abcdef",1999]);}catch(e){mismatch=e;}
+ assert.ok(mismatch?.code==="22023","captured amount must match the server-created order");
+
+ // Catalogue edits after checkout must not change the purchased snapshot.
+ await db.query("UPDATE public.commercial_plan_catalog SET price_inr=999,storage_mb=999 WHERE template_id='tpl_biostudio_v1' AND duration_days=30");
+ const completed=await asRole("service_role",null,
+  "SELECT * FROM public.complete_billing_order($1,$2,$3,'INR')",
+  ["order_1234567890abcdef","pay_1234567890abcdef",2000]);
+ assert.equal(completed.rows[0].paid_amount_inr,20);
+ const entitlement=await db.query(
+  "SELECT source,price_paid_inr,storage_limit_mb,plan_duration_days FROM public.site_publish_entitlements WHERE payment_reference='pay_1234567890abcdef'");
+ assert.equal(entitlement.rows.length,1);
+ assert.equal(entitlement.rows[0].source,"payment");
+ assert.equal(entitlement.rows[0].price_paid_inr,20);
+ assert.equal(entitlement.rows[0].storage_limit_mb,100,"purchased storage snapshot must survive catalogue edits");
+ assert.equal(entitlement.rows[0].plan_duration_days,30);
+
+ const replay=await asRole("service_role",null,
+  "SELECT * FROM public.complete_billing_order($1,$2,$3,'INR')",
+  ["order_1234567890abcdef","pay_1234567890abcdef",2000]);
+ assert.equal(replay.rows[0].order_id,completed.rows[0].order_id,"duplicate webhook fulfilment must be idempotent");
+ const offerState=await db.query("SELECT reserved_count,redeemed_count FROM public.customer_plan_offers WHERE id=$1::uuid",[offerId]);
+ assert.equal(offerState.rows[0].reserved_count,0);
+ assert.equal(offerState.rows[0].redeemed_count,1);
+
+ console.log("PASS billing idempotency, discount reservation, Test Mode order binding and payment fulfilment");
+}finally{await db.close();}

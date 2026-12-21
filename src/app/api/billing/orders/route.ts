@@ -1,0 +1,107 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
+import { isSameOriginRequest } from "@/lib/security/request-origin";
+import { createRazorpayOrder, isRazorpayTestKeyId } from "@/server/billing/razorpay";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+async function readBoundedJson(request: Request): Promise<unknown | null> {
+  if (!request.body) return null;
+  const reader=request.body.getReader();
+  const chunks:Uint8Array[]=[];
+  let total=0;
+  try {
+    while(true){
+      const {done,value}=await reader.read();if(done)break;
+      total+=value.byteLength;if(total>4096){await reader.cancel();return null;}
+      chunks.push(value);
+    }
+  } catch { return null; }
+  finally { reader.releaseLock(); }
+  const bytes=new Uint8Array(total);let offset=0;
+  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+  try{return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes)) as unknown;}catch{return null;}
+}
+
+export async function POST(request: Request) {
+  if(!isSameOriginRequest(request)) return NextResponse.json({error:"This request origin is not allowed."},{status:403});
+  const supabase=await createClient();
+  const {data:auth,error:authError}=await supabase.auth.getUser();
+  if(authError||!auth.user) return NextResponse.json({error:"Authentication required."},{status:401});
+  const length=request.headers.get("content-length");
+  if(length&&(!/^\d+$/.test(length)||Number(length)>4096)) return NextResponse.json({error:"The request is too large."},{status:413});
+  if(!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
+    return NextResponse.json({error:"A JSON request is required."},{status:415});
+  }
+  const body=await readBoundedJson(request);
+  if(!body||typeof body!=="object"||Array.isArray(body)) return NextResponse.json({error:"The billing request is invalid."},{status:400});
+  const payload=body as Record<string,unknown>;
+  if(Object.keys(payload).some((key)=>!["siteId","durationDays","requestKey"].includes(key))||
+    typeof payload.siteId!=="string"||!UUID.test(payload.siteId)||
+    typeof payload.requestKey!=="string"||!UUID.test(payload.requestKey)||
+    typeof payload.durationDays!=="number"||![7,30,90,180,365].includes(payload.durationDays)) {
+    return NextResponse.json({error:"Choose a valid website and publishing duration."},{status:400});
+  }
+
+  try {
+    const {data,error}=await supabase.rpc("create_billing_order",{
+      p_site_id:payload.siteId,
+      p_duration_days:payload.durationDays,
+      p_request_key:payload.requestKey,
+    });
+    if(error){
+      const status=error.code==="P0002"?404:error.code==="22023"?400:error.code==="42501"?401:409;
+      return NextResponse.json({error:"We could not prepare this publishing order. Please refresh and try again."},{status});
+    }
+    const order=Array.isArray(data)?data[0]:null;
+    if(!order||typeof order.order_id!=="string"||typeof order.amount_due_inr!=="number") {
+      return NextResponse.json({error:"The billing order could not be confirmed."},{status:503});
+    }
+    if(order.status!=="pending") return NextResponse.json({error:"This payment attempt has expired or is no longer payable. Start a new checkout."},{status:409});
+
+    const keyId=process.env.RAZORPAY_KEY_ID;
+    const keySecret=process.env.RAZORPAY_KEY_SECRET;
+    if(!isRazorpayTestKeyId(keyId)||!keySecret){
+      await supabase.rpc("fail_billing_order",{p_order_id:order.order_id,p_failure_code:"TEST_CREDENTIALS_NOT_CONFIGURED"});
+      return NextResponse.json({error:"Razorpay Test Mode is not configured yet."},{status:503});
+    }
+
+    let razorpayOrderId=typeof order.razorpay_order_id==="string"?order.razorpay_order_id:null;
+    if(!razorpayOrderId){
+      try{
+        const providerOrder=await createRazorpayOrder({
+          credentials:{keyId,keySecret},
+          amountInr:order.amount_due_inr,
+          receipt:order.order_id,
+          billingOrderId:order.order_id,
+          siteId:order.site_id,
+        });
+        razorpayOrderId=providerOrder.id;
+        const service=createServiceClient();
+        const {error:attachError}=await service.rpc("attach_razorpay_order",{
+          p_order_id:order.order_id,p_razorpay_order_id:razorpayOrderId,
+        });
+        if(attachError) throw new Error("The payment order could not be attached.");
+      }catch{
+        await supabase.rpc("fail_billing_order",{p_order_id:order.order_id,p_failure_code:"RAZORPAY_ORDER_CREATE_FAILED"});
+        return NextResponse.json({error:"Secure checkout could not be started. No payment was taken."},{status:502});
+      }
+    }
+
+    return NextResponse.json({
+      orderId:order.order_id,
+      razorpayOrderId,
+      keyId,
+      amount:order.amount_due_inr*100,
+      currency:"INR",
+      discountPercent:order.discount_percent,
+      expiresAt:order.expires_at,
+      customerEmail:auth.user.email??null,
+    },{status:201,headers:{"Cache-Control":"no-store"}});
+  }catch{
+    return NextResponse.json({error:"Checkout is temporarily unavailable. No payment was taken."},{status:503});
+  }
+}
