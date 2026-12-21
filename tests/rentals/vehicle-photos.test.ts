@@ -61,6 +61,13 @@ describe("RentAnything fleet vehicle photos", () => {
     expect(operationsCss).toContain("background: #1e293b");
   });
 
+  it("lets customers cancel a vehicle selection before submitting a booking request", () => {
+    expect(storefront).toContain("Cancel vehicle selection");
+    expect(storefront).toContain('type="button"');
+    expect(storefront).toContain('choose("");');
+    expect(storefront).toContain('pending.current = "";');
+  });
+
   it("refreshes saved trip statuses in bounded parallel batches", () => {
     expect(storefront).toContain("for (let offset = 0; offset < savedKeys.length; offset += 4)");
     expect(storefront).toContain("await Promise.all(batch.map(async (key): Promise<Saved> =>");
