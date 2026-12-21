@@ -1,32 +1,39 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { createSimpleEditorHistory } from "./simple-editor-history.js";
 
 export function useSimpleEditorDocument(initialDocument, options = {}) {
-  const controllerRef = useRef(null);
-  if (!controllerRef.current) {
-    controllerRef.current = createSimpleEditorHistory(initialDocument, options);
-    if(options.recoveredDocument)controllerRef.current.setDocument(options.recoveredDocument);
-  }
-  const changeRef=useRef(options.onChange);changeRef.current=options.onChange;
+  const [controller] = useState(() => {
+    const history = createSimpleEditorHistory(initialDocument, options);
+    if (options.recoveredDocument) {
+      history.setDocument(options.recoveredDocument);
+    }
+    return history;
+  });
   const [, refresh] = useState(0);
 
   const run = useCallback((operation) => {
     const changed = operation();
-    if (changed) { changeRef.current?.(controllerRef.current.getState()); refresh((version) => version + 1); }
+    if (changed) {
+      options.onChange?.(controller.getState());
+      refresh((version) => version + 1);
+    }
     return changed;
-  }, []);
+  }, [controller, options.onChange]);
 
-  const setDocument = useCallback((nextValue) => run(() => controllerRef.current.setDocument(nextValue)), [run]);
-  const undo = useCallback(() => run(() => controllerRef.current.undo()), [run]);
-  const redo = useCallback(() => run(() => controllerRef.current.redo()), [run]);
+  const setDocument = useCallback(
+    (nextValue) => run(() => controller.setDocument(nextValue)),
+    [controller, run]
+  );
+  const undo = useCallback(() => run(() => controller.undo()), [controller, run]);
+  const redo = useCallback(() => run(() => controller.redo()), [controller, run]);
   const markSaved = useCallback((snapshot) => run(() => {
-    controllerRef.current.markSaved(snapshot);
+    controller.markSaved(snapshot);
     return true;
-  }), [run]);
+  }), [controller, run]);
   const reset = useCallback((nextDocument) => run(() => {
-    controllerRef.current.reset(nextDocument);
+    controller.reset(nextDocument);
     return true;
-  }), [run]);
+  }), [controller, run]);
 
-  return { ...controllerRef.current.getState(), setDocument, undo, redo, markSaved, reset };
+  return { ...controller.getState(), setDocument, undo, redo, markSaved, reset };
 }
