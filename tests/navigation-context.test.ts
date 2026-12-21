@@ -86,7 +86,8 @@ describe("customer navigation context", () => {
     expect(editor).toContain("if (saving || uploading || operationRef.current)");
     expect(editor).toContain("restorePanelFocus()");
     expect(editor).toContain('aria-label="Close editing panel" disabled={flowBusy}');
-    expect(bioNavigation).toContain("if (busy && !pending.current)");
+    expect(bioNavigation).toContain("if (busyRef.current && !pending.current)");
+    expect(bioNavigation).toContain("busyRef.current = busy");
   });
 
   it("preserves the editor panel when a customer closes publishing review", () => {
