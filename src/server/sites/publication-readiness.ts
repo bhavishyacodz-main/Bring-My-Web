@@ -52,7 +52,7 @@ export async function getSitePublicationReadiness(
     .eq("user_id", userId)
     .maybeSingle();
 
-  const publishedVersion = site?.published_version === null ? null : Number(site?.published_version);
+  const publishedVersion = site?.published_version === null || site?.published_version === undefined ? null : Number(site.published_version);
   if (!siteError && site &&
       (publishedVersion === null ||
         (Number.isSafeInteger(publishedVersion) && publishedVersion > 0))) {
