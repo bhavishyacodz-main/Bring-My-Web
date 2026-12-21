@@ -66,14 +66,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "A valid request is required." }, { status: 400 });
   }
   const payload = body as Record<string, unknown>;
-  if (Object.keys(payload).some((key) => !["templateId", "name"].includes(key)) ||
+  if (Object.keys(payload).some((key) => !["templateId", "name", "requestKey"].includes(key)) ||
       typeof payload.templateId !== "string" || payload.templateId.length > 64 ||
-      typeof payload.name !== "string") {
+      typeof payload.name !== "string" || typeof payload.requestKey !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.requestKey)) {
     return NextResponse.json({ error: "The website details are invalid." }, { status: 400 });
   }
 
   try {
-    const result = await createSiteDraft({ templateId: payload.templateId, name: payload.name });
+    const result = await createSiteDraft({ templateId: payload.templateId, name: payload.name, requestKey: payload.requestKey });
     if (!result.ok) {
       return NextResponse.json({ error: result.message }, { status: result.reason === "invalid" ? 400 : 404 });
     }
