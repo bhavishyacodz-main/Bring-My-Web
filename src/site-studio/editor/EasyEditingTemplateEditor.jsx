@@ -554,7 +554,7 @@ export default function EasyEditingTemplateEditor({
   );
 
   const flowBusy = saving || Boolean(uploading);
-  const openFlowDesign = () => { if (flowBusy) return; setFlowPreview(false); closePanel(); if(rentalGuidedEnabled){openStackEditing("identity");return;} bioNav.navigate("hub"); };
+  const openFlowDesign = () => { if (flowBusy) return; setFlowPreview(false); if(rentalGuidedEnabled){openStackEditing("identity");return;} closePanel(); bioNav.navigate("hub"); };
   const openFlowContent = () => { if (flowBusy) return; rememberPanelOpener(); if(!quickContent.length){setFlowPreview(false); openStackEditing();return;} setFlowPreview(false); clearCanvasSelection(); setSelection(null); setPanelMode("content"); setPanelOpen(true); };
   const openQuickContent = entry => { if (flowBusy) return; rememberPanelOpener(); const next=resolveSimpleEditorPreviewSelection(editingContract,document,entry.sectionId,entry.path); if(!next)return; clearCanvasSelection();setSelection(next);setPanelMode("element");setPanelOpen(true); };
   const openFlowItems = () => { if (flowBusy) return; setFlowPreview(false); closePanel(); bioNav.navigate("products"); };
