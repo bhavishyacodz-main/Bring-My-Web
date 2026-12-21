@@ -6,18 +6,25 @@ const npm = process.platform === "win32" ? "npm.cmd" : "npm";
 async function run(name, command, args, { skipPattern } = {}) {
   process.stdout.write("\n=== " + name + " ===\n");
   const result = await new Promise((resolve) => {
+    const captureOutput = Boolean(skipPattern);
     let output = "";
-    const child = spawn(command, args, { stdio: ["inherit", "pipe", "pipe"], env: process.env, shell: false });
-    child.stdout?.on("data", (chunk) => {
-      const text = chunk.toString();
-      output += text;
-      process.stdout.write(text);
+    const child = spawn(command, args, {
+      stdio: captureOutput ? ["inherit", "pipe", "pipe"] : "inherit",
+      env: process.env,
+      shell: false,
     });
-    child.stderr?.on("data", (chunk) => {
-      const text = chunk.toString();
-      output += text;
-      process.stderr.write(text);
-    });
+    if (captureOutput) {
+      child.stdout?.on("data", (chunk) => {
+        const text = chunk.toString();
+        output += text;
+        process.stdout.write(text);
+      });
+      child.stderr?.on("data", (chunk) => {
+        const text = chunk.toString();
+        output += text;
+        process.stderr.write(text);
+      });
+    }
     child.once("error", (error) => resolve({ code: 1, error, output }));
     child.once("close", (code, signal) => resolve({ code: code ?? 1, signal, output }));
   });
