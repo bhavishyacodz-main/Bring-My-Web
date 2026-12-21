@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";\n\nafterEach(() => vi.unstubAllEnvs());
 import { isSameOriginRequest } from "@/lib/security/request-origin";
 
 describe("cookie-authenticated mutation origin guard", () => {
@@ -15,6 +15,28 @@ describe("cookie-authenticated mutation origin guard", () => {
       headers: { origin: "http://localhost:3000" },
     });
     expect(isSameOriginRequest(request, "http://localhost:3000")).toBe(true);
+  });
+
+  it("accepts localhost:3001 during local development even when APP_URL names production", () => {
+    const request = new Request("http://localhost:3001/api/sites", {
+      method: "PUT",
+      headers: { origin: "http://localhost:3001" },
+    });
+    expect(isSameOriginRequest(request, "https://bringmyweb.example")).toBe(true);
+  });
+
+  it("does not allow a loopback origin to bypass the configured production origin", () => {
+    const request = new Request("http://localhost:3001/api/sites", {
+      method: "PUT",
+      headers: { origin: "http://localhost:3001" },
+    });
+    const previous = process.env.NODE_ENV;
+    vi.stubEnv("NODE_ENV", "production");
+    try {
+      expect(isSameOriginRequest(request, "https://bringmyweb.example")).toBe(false);
+    } finally {
+      vi.stubEnv("NODE_ENV", previous ?? "test");
+    }
   });
 
   it("rejects a cross-origin request even when the request URL uses that origin", () => {
