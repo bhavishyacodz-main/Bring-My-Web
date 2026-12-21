@@ -316,6 +316,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                         const refund = refunds.find((item) => item.billing_order_id === order.id);
                         if (refund) return <span className={"billing-status billing-status--" + refund.status}>{refund.status}</span>;
                         if (order.status !== "paid") return "—";
+                        const refundDeadline = order.paid_at ? Date.parse(order.paid_at) + 3 * 24 * 60 * 60 * 1000 : Number.NaN;
+                        if (!Number.isFinite(refundDeadline) || Date.now() > refundDeadline) return <span>Refund window expired</span>;
                         if (refundOrderId !== order.id) return <button className="billing-refund-button" type="button" onClick={() => { setRefundOrderId(order.id); setRefundMessage(""); }}>Request refund</button>;
                         return <form className="billing-refund-form" onSubmit={(event) => { event.preventDefault(); void submitRefund(order.id); }}>
                           <label className="sr-only" htmlFor={"refund-mobile-" + order.id}>Mobile number</label>
