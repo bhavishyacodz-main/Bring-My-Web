@@ -356,7 +356,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
             <div className="sites-page-heading">
               <div><p className="sites-eyebrow">PUBLISHING & PAYMENTS</p><h1>Billing Centre</h1>
                 <p className="sites-subtitle">Purchase or renew publishing for each website independently.</p></div>
-              <div className="billing-heading-actions">{selectedSite ? <Link className="sites-secondary-button" href={"/dashboard/sites/" + encodeURIComponent(selectedSite.id) + "/edit"}>Back to website editor</Link> : null}<Link className="sites-secondary-button" href={"/pricing" + (siteId ? "?site=" + encodeURIComponent(siteId) + "&duration=" + durationDays : "")}>View all pricing</Link></div>
+              <div className="billing-heading-actions">{selectedSite ? <Link className="sites-secondary-button" href={"/dashboard/sites/" + encodeURIComponent(selectedSite.id) + "/edit"}>Back to website editor</Link> : null}<Link className="sites-secondary-button" href={"/pricing" + (siteId && selectedSite ? "?site=" + encodeURIComponent(siteId) + "&template=" + encodeURIComponent(selectedSite.templateId) + "&duration=" + durationDays : "")}>View all pricing</Link></div>
             </div>
 
             {siteSelectionNotice ? <p className="billing-notice" role="status">{siteSelectionNotice}</p> : null}
