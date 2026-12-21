@@ -5,8 +5,10 @@ import {
   guidedAnswerValid,
   guidedPalettes,
   guidedQuestions,
+  shouldStartGuided,
 } from "../src/site-studio/editor/guided-studio.js";
 import { getTemplatePackage } from "../src/features/templates/template-registry";
+import { getSmartStartSteps } from "../src/site-studio/editor/smart-start.js";
 
 const cases = [
   { id: "bio-studio", packageId: "tpl_biostudio_v1", contact: "+919876543210", name: "North Star Studio" },
@@ -52,5 +54,19 @@ describe("Guided Studio customer setup", () => {
     expect(updated).not.toBe(document);
     expect(JSON.stringify(updated.metadata)).toContain(palette.id);
     if (id === "rent-anything-auto") expect(updated.sections.find((section) => section.type === "identity")?.props.palette).toBe(palette.id);
+  });
+});
+
+describe("RentAnything Smart Start", () => {
+  it("tracks the rental identity, operating city, pickup point and customer instructions", () => {
+    const template = getTemplatePackage("rent-anything-auto")!;
+    const manifest = { ...template.schema, packageId: template.manifest.id, name: template.manifest.name };
+    const document = structuredClone(template.defaultDocument);
+    expect(shouldStartGuided(template.manifest.id, document, manifest)).toBe(true);
+    expect(getSmartStartSteps(template.manifest.id, document, manifest.sections).map((step) => step.id))
+      .toEqual(["brand", "city", "pickup", "policy"]);
+    const updated = applyGuidedAnswer(template.manifest.id, document, manifest, "pickup", "Railway Station");
+    const steps = getSmartStartSteps(template.manifest.id, updated, manifest.sections);
+    expect(steps.find((step) => step.id === "pickup")?.complete).toBe(true);
   });
 });
