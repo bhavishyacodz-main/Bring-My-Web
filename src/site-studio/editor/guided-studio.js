@@ -56,10 +56,9 @@ export function guidedPalettes(packageId){
  return ids.map((id,i)=>({id,label:["Editorial","Botanical","Contemporary"][i],background:palette[id].canvas,foreground:palette[id].ink}));
 }
 export function guidedCurrentPalette(packageId,doc){
- if(packageId===RENTAL)return unique(doc,"identity")?.props?.palette||"River";
- if(packageId===BIO)return resolveBioDesign(doc).palette;
- if(packageId===SKILL)return skillPalette(doc);
- return "";
+ const supported=guidedPalettes(packageId);
+ const current=packageId===RENTAL?unique(doc,"identity")?.props?.palette||"River":packageId===BIO?resolveBioDesign(doc).palette:packageId===SKILL?skillPalette(doc):"";
+ return supported.some((item)=>item.id===current)?current:supported[0]?.id||"";
 }
 export function applyGuidedPalette(packageId,doc,id){
  if(!guidedPalettes(packageId).some(p=>p.id===id)||doc?.metadata?.theme?.preset===id)return doc;
