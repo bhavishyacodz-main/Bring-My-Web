@@ -1,45 +1,32 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
-function resolveTheme(value: string | null): "light" | "dark" {
-  if (value === "light" || value === "dark") return value;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
+import { usePathname } from "next/navigation";
 
 export function ThemeControl() {
+  const pathname = usePathname();
   const [theme, setTheme] = useState<"light" | "dark">("light");
+  const isPublicSite = pathname.startsWith("/s/");
 
   useEffect(() => {
     const syncTheme = () => {
-      const current = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-      setTheme(current);
-    };
-    const syncExternalPreference = (event: StorageEvent) => {
-      if (event.key !== "bmw-theme" && event.key !== null) return;
-      const next = resolveTheme(event.newValue);
-      document.documentElement.dataset.theme = next;
-      setTheme(next);
-      window.dispatchEvent(new Event("bmw-theme-change"));
+      setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
     };
     syncTheme();
     window.addEventListener("bmw-theme-change", syncTheme);
-    window.addEventListener("storage", syncExternalPreference);
-    return () => {
-      window.removeEventListener("bmw-theme-change", syncTheme);
-      window.removeEventListener("storage", syncExternalPreference);
-    };
-  }, []);
+    return () => window.removeEventListener("bmw-theme-change", syncTheme);
+  }, [pathname]);
 
   function toggleTheme() {
     const current = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
     const next = current === "light" ? "dark" : "light";
-    setTheme(next);
+    try { window.localStorage.setItem("bmw-theme", next); } catch { /* This tab still changes theme. */ }
     document.documentElement.dataset.theme = next;
-    try { window.localStorage.setItem("bmw-theme", next); } catch { /* The current tab still changes theme. */ }
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#0b1020" : "#f8fafc");
     window.dispatchEvent(new Event("bmw-theme-change"));
   }
 
+  if (isPublicSite) return null;
   return (
     <button
       className="bmw-global-theme-toggle"
