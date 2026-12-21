@@ -356,3 +356,5 @@ body:has(.guided-studio){margin:0}
 }
 
 .easy-editing[data-flow-edition="true"] .easy-editing__bar .easy-editing__actions>.guided-reopen{color:#3730A3;background:#EEF2FF;border-color:#C7D2FE;font-weight:750}
+
+.flow-smart-start details{display:grid;gap:8px;border-top:1px solid #CBD5E1;padding-top:9px}.flow-smart-start details summary{min-height:40px;display:flex;align-items:center;cursor:pointer;color:#344F85;font-weight:700}.flow-smart-start details ul{display:grid;gap:6px;margin:0;padding:0;list-style:none}.flow-smart-start details li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid #E2E8F0;border-radius:9px;background:#fff}.flow-smart-start details li span{font-size:12px}.flow-smart-start details li button{min-height:36px}
