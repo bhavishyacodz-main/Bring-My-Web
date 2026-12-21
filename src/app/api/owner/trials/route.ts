@@ -16,8 +16,31 @@ export async function POST(request: Request) {
   const length = request.headers.get("content-length");
   if (length && (!/^\d+$/.test(length) || Number(length) > 4096)) return NextResponse.json({ error: "Request too large." }, { status: 413 });
   if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) return NextResponse.json({ error: "A JSON request is required." }, { status: 415 });
+  const reader = request.body?.getReader();
+  if (!reader) return NextResponse.json({ error: "A request body is required." }, { status: 400 });
+  const chunks: Uint8Array[] = [];
+  let total = 0;
   let body: unknown;
-  try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid JSON." }, { status: 400 }); }
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > 4096) {
+        await reader.cancel();
+        return NextResponse.json({ error: "Request too large." }, { status: 413 });
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    body = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as unknown;
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
+  } finally {
+    reader.releaseLock();
+  }
   if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid trial request." }, { status: 400 });
   const p = body as Record<string, unknown>;
   if (Object.keys(p).some((key) => !["ownerId", "siteId", "reason"].includes(key)) ||
