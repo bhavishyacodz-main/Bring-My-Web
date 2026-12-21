@@ -12,7 +12,7 @@ export default async function OwnerPage() {
   await requireOwnerUser();
   return <main className="owner-console">
     <header className="owner-console-header">
-      <div><p className="sites-eyebrow">PRIVATE MANAGEMENT</p><h1>Owner Console</h1><p>Manage launch pricing and review customer refund requests.</p></div>
+      <div><p className="sites-eyebrow">PRIVATE MANAGEMENT</p><h1>Owner Console</h1><p>Manage launch pricing, customer offers and refund requests.</p></div>
       <Link className="sites-secondary-button" href="/dashboard">Back to workspace</Link>
     </header>
     <OwnerPricingConsole />
