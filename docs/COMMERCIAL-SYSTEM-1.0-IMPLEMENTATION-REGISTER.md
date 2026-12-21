@@ -36,14 +36,14 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 | Free account draft cap | Database function enforces 3 drafts | Pending |
 | Free draft storage | Database asset metadata function enforces shared 50 MiB free allowance | Pending |
 | Complimentary publishing | Owner-only grant function and owner-console 24-hour approval workflow with reasoned audit record are present | Pending acceptance |
-| Razorpay Test Mode checkout | Order creation and server-side amount calculation present | Pending provider sandbox acceptance |
-| Payment webhook | HMAC verification, provider order lookup and fulfilment RPC present | Pending duplicate/replay and provider acceptance |
+| Razorpay Test Mode checkout | Authenticated, same-origin, bounded JSON order API; server-calculated price; Test Mode-only provider order creation; customer checkout workspace | Pending provider sandbox acceptance |
+| Payment webhook | Bounded raw body, exact-body HMAC verification, captured INR payload validation, provider order status/amount/currency lookup, and idempotent database fulfilment | Pending duplicate/replay and provider acceptance |
 | Publishing entitlement | Grant/renewal/expiry foundation present; public snapshot and asset reads check active entitlement; RentAnything access expiry now follows site publishing entitlements | Pending expiry and public-route acceptance |
 | Storage quota | Backend enforcement present | Pending lifecycle/usage display acceptance |
 | Product/course/faculty/rental limits | Database triggers/functions enforce media, collection, fleet, driver, enquiry and booking limits; RentAnything is now activated by a follow-up registry migration | Pending edge-case acceptance |
 | Traffic allowance | Metering and enforcement not included in first-launch scope; must not be advertised | **Deferred** |
-| Customer billing | Billing workspace, payment history and refund request UI present | Pending usability and server-data acceptance |
-| Refunds | Customer request, owner review, manual provider processing and completion workflow present; review/completion now write owner audit records atomically | Provider API verification remains deferred; manual provider processing and owner reference entry require acceptance |
+| Customer billing | Billing workspace, server-priced checkout, private payment history, customer refund requests and refund status UI are present | Pending usability and server-data acceptance |
+| Refunds | Customer request, owner review, manual provider processing and completion workflow present; review/completion write owner audit records atomically; completed refunds shorten/remove entitlement rows and synchronize RentAnything access | Provider API verification remains deferred; manual provider processing and owner reference entry require acceptance |
 | Owner administration | Owner-only Pricing Centre, Customer Offer Centre, complimentary-access approval and refund console are present | Pending acceptance of the minimal owner and refund workflows; CRM, advanced reconciliation and broad resource-grant tools deferred |
 | First-purchase launch offers | Exact ₹99/₹199/₹399 30-day fixed-price snapshots and serialized first-purchase reservation/redemption implemented in migration source; percentage offers remain supported | Pending migration, concurrency and checkout acceptance tests |
 | Immutable plan versions | Initial immutable catalogue snapshots and versioned owner price changes are now implemented in source; billing orders already retain price and feature snapshots | Pending migration reconciliation, version-link acceptance and tests |
@@ -51,7 +51,7 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 | Affiliate programme | Not found | Post-launch |
 | Resource packs | Not found; must remain unavailable until measured enforcement exists | Post-launch |
 | Custom domain service | Not found | Post-launch |
-| Administrative audit log | Reasoned audit records exist for price changes, offers and complimentary access; verify refund audit coverage during acceptance | Pending acceptance |
+| Administrative audit log | Reasoned audit records exist for price changes, offers, complimentary access, refund review and refund completion; refund state changes and audit writes are atomic | Pending acceptance |
 
 ## Commercial pricing targets
 
@@ -80,8 +80,8 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 
 1. Hide unmetered traffic allowances from customer-facing pricing and plan summaries; keep traffic add-ons disabled. Completed in public pricing and billing summaries.
 2. Complete the minimal owner-approved 24-hour complimentary-access workflow with reason and audit record. Owner API and console section are present; acceptance remains pending.
-3. Confirm customer-visible launch-offer eligibility before checkout; preserve server-side order amount as the source of truth.
-4. Confirm owner refund review can record a provider reference only after manual provider processing; never infer that a refund succeeded. Review and completion audit records are now part of the same database transaction.
+3. The checkout response displays the server-calculated total and whether the first-purchase offer was applied before opening Razorpay; preserve the server-side order amount as the source of truth. A separate pre-order offer preview is not required for Version 1.0.
+4. Confirm owner refund review can record a provider reference only after manual provider processing; never infer that a refund succeeded. Review and completion audit records are part of the same database transaction.
 5. Verify rental expiry behavior: confirmed bookings remain manageable while new public booking requests stop.
 6. Reconcile migrations only against the explicitly approved development project; do not touch Production.
 7. Add/finish focused acceptance tests for auth, tenant ownership, payment idempotency, expiry, essential limits, offers, refunds and data retention.
@@ -125,3 +125,10 @@ This file is a register, not a claim that any listed item is complete. Update st
 - Publication creation now enforces a 4 KB streamed JSON request limit and requires JSON content type before parsing. Oversized or malformed requests are rejected before publication snapshot work.
 - Added route contract coverage asserting oversized publication requests return HTTP 413 and do not call the publication service.
 - This is source-level hardening only; route tests remain unrun pending the agreed consolidated acceptance pass.
+
+
+## Payment and refund source audit follow-up
+
+- Reconciled `docs/commercial-payment-setup.md` with the implemented customer checkout and refund workflow; the earlier note that customer UI was still separate work was stale.
+- Source inspection confirms the customer browser callback is informational only and cannot grant publishing access. Fulfilment remains signed-webhook-only and the database function checks the local pending order, amount and currency before inserting an entitlement.
+- Razorpay Test Mode provider sandbox execution, duplicate-delivery acceptance, real provider refund processing and environment configuration remain external acceptance tasks. No credentials were added, no provider calls were made, and no tests were run.
