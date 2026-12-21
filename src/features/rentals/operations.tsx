@@ -138,16 +138,43 @@ export function useTask() {
   }
   return { run, busy, message, setMessage };
 }
+export function formatIstDateTimeLocal(value: Date) {
+  const shifted = new Date(value.getTime() + 330 * 60 * 1000);
+  const pad = (part: number) => String(part).padStart(2, "0");
+  return shifted.getUTCFullYear() + "-" + pad(shifted.getUTCMonth() + 1) + "-" +
+    pad(shifted.getUTCDate()) + "T" + pad(shifted.getUTCHours()) + ":" + pad(shifted.getUTCMinutes());
+}
 export function Dates() {
+  const [pickup, setPickup] = useState("");
+  const [dropoff, setDropoff] = useState("");
+  const minimum = formatIstDateTimeLocal(new Date(Date.now() + 5 * 60 * 1000));
   return (
     <div className="ra-pair">
       <label>
         Pickup · IST
-        <input type="datetime-local" name="pickup" required />
+        <input
+          type="datetime-local"
+          name="pickup"
+          min={minimum}
+          value={pickup}
+          onChange={(event) => {
+            const next = event.target.value;
+            setPickup(next);
+            if (dropoff && dropoff <= next) setDropoff("");
+          }}
+          required
+        />
       </label>
       <label>
         Return · IST
-        <input type="datetime-local" name="dropoff" required />
+        <input
+          type="datetime-local"
+          name="dropoff"
+          min={pickup || minimum}
+          value={dropoff}
+          onChange={(event) => setDropoff(event.target.value)}
+          required
+        />
       </label>
     </div>
   );
