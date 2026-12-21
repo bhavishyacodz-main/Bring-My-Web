@@ -10,6 +10,33 @@ const PHONE_PATTERN = /^\+?[0-9().\-\s]{5,30}$/;
 
 type EnquiryPayload = { name: string; email: string; phone: string; message: string; consent: boolean; website: string };
 
+async function readBoundedBody(request: Request): Promise<string | null> {
+  if (!request.body) return null;
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > 12_000) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return new TextDecoder().decode(bytes);
+}
+
 export async function POST(request: Request, context: { params: Promise<{ siteId: string }> }) {
   if (!isSameOriginRequest(request)) {
     return NextResponse.json({ error: "This request origin is not allowed." }, { status: 403 });
@@ -25,8 +52,13 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     return NextResponse.json({ error: "The enquiry is too large." }, { status: 413 });
   }
 
+  if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
+    return NextResponse.json({ error: "A JSON enquiry is required." }, { status: 415 });
+  }
+  const rawBody = await readBoundedBody(request);
+  if (rawBody === null) return NextResponse.json({ error: "The enquiry is too large or could not be read." }, { status: 413 });
   let body: unknown;
-  try { body = await request.json(); } catch {
+  try { body = JSON.parse(rawBody); } catch {
     return NextResponse.json({ error: "A valid enquiry is required." }, { status: 400 });
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) {
