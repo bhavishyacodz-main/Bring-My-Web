@@ -21,7 +21,8 @@ vi.mock("@/server/media/site-assets", () => ({
   listSiteAssets: listAssetsMock,
   getSiteAssetUrl: getAssetUrlMock,
   deleteSiteAsset: deleteAssetMock,
-  SITE_MEDIA_MAX_BYTES: 10 * 1024 * 1024,
+  SITE_MEDIA_MAX_BYTES: 3 * 1024 * 1024,
+  SITE_MEDIA_PAGE_SIZE: 100,
   SITE_MEDIA_TYPES: ["image/jpeg", "image/png", "image/webp", "image/avif"],
 }));
 vi.mock("@/server/sites/public-site", () => ({ getPublicSiteAsset: publicAssetMock }));
@@ -81,16 +82,21 @@ describe("site media route contracts", () => {
     expect(getAssetUrlMock).toHaveBeenCalledWith(expect.anything(), siteId, userId, assetId);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
   });
-  it("issues private media-list signed URLs with a ten-minute expiry", async () => {
-    const createSignedUrl = vi.fn().mockResolvedValue({ data: { signedUrl: "https://storage.test/signed" }, error: null });
-    createClientMock.mockResolvedValue({
+  it("returns stable authenticated image endpoints without signing every asset", async () => {
+    const listClient = {
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId } }, error: null }) },
-      storage: { from: vi.fn(() => ({ createSignedUrl })) },
+    };
+    createClientMock.mockResolvedValue(listClient);
+    listAssetsMock.mockResolvedValue({
+      assets: [{ id: assetId, object_path: siteId + "/" + assetId + "/image.webp" }],
+      nextOffset: 100,
     });
-    listAssetsMock.mockResolvedValue([{ id: assetId, object_path: siteId + "/" + assetId + "/image.webp" }]);
-    const response = await mediaListGET(request("/api/sites/" + siteId + "/assets"), { params: Promise.resolve({ siteId }) });
+    const response = await mediaListGET(request("/api/sites/" + siteId + "/assets?offset=0"), { params: Promise.resolve({ siteId }) });
+    const body = await response.json() as { assets: Array<{ signedUrl: string }>; nextOffset: number | null };
     expect(response.status).toBe(200);
-    expect(createSignedUrl).toHaveBeenCalledWith(siteId + "/" + assetId + "/image.webp", 600);
+    expect(listAssetsMock).toHaveBeenCalledWith(listClient, siteId, 0, 100);
+    expect(body.assets[0].signedUrl).toBe("/api/sites/" + siteId + "/assets/" + assetId + "/image");
+    expect(body.nextOffset).toBe(100);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
   });
 
