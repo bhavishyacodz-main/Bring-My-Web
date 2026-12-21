@@ -175,6 +175,7 @@ export default function EasyEditingTemplateEditor({
   // React state updates are deferred; reserve the shared operation synchronously.
   const operationRef = useRef(false);
   const panelHistoryRef = useRef(false);
+  const panelReturnModeRef = useRef("sections");
   const [saving, setSaving] = useState(false);
   const [exitDialogOpen, setExitDialogOpen] = useState(false);
   const [storedConflictDialogOpen, setStoredConflictDialogOpen] = useState(false);
@@ -247,6 +248,7 @@ export default function EasyEditingTemplateEditor({
     return () => node?.removeAttribute("data-easy-selected");
   }, [selection, panelOpen, panelMode, document]);
   const openStackEditing = (preferredType) => {
+    panelReturnModeRef.current = panelOpen ? panelMode : "sections";
     clearCanvasSelection();
     const exists = (type) => document.sections.some((section) => section.type === type);
     const nextType = exists(preferredType) ? preferredType
@@ -433,6 +435,14 @@ export default function EasyEditingTemplateEditor({
     if(!clearBioRecovery(bioTabStorage(),recoveryScope)){setError("Could not clear the older recovery copy. Keep this tab open.");return;}
     conflictRef.current="";setFlowConflict("");setRecoveryWarning("");setError("");setStoredConflictDialogOpen(false);
   };
+  const returnFromStack = () => {
+    if (saving || uploading || operationRef.current) return;
+    clearCanvasSelection();
+    setSelection(null);
+    setStackSectionType("");
+    setPanelMode(panelReturnModeRef.current || "sections");
+    setPanelOpen(true);
+  };
   const closePanel = () => {
     if (panelHistoryRef.current && !isBio) {
       panelHistoryRef.current = false;
@@ -605,7 +615,7 @@ export default function EasyEditingTemplateEditor({
       {panelMode==="settings"&&<div className="easy-editing__panel-body flow-content-list">{sectionDefinitions.filter(definition=>/identity|header|contact|footer|location|business|settings/i.test(definition.type)).map(definition=><button type="button" className="easy-editing__secondary" key={definition.type} disabled={flowBusy} onClick={()=>openStackEditing(definition.type)}>{labelForSection(definition)}<span aria-hidden="true">›</span></button>)}<p className="easy-editing__note">These settings change the information shown on your website. They do not manage bookings or business operations.</p></div>}
       {panelMode==="content"&&<div className="easy-editing__panel-body flow-content-list">{flowHasItems&&<button type="button" className="easy-editing__secondary" disabled={flowBusy} onClick={openFlowItems}>{manifest.packageId===SKILL_PACKAGE?"Your courses":"Your products"}<span aria-hidden="true">›</span></button>}{flowHasForm&&<button type="button" className="easy-editing__secondary" disabled={flowBusy} onClick={()=>openStackEditing("enquiry_form")}>Edit form<span aria-hidden="true">›</span></button>}{quickContent.map(entry=><button type="button" className="easy-editing__secondary" key={entry.type+entry.path} disabled={flowBusy} onClick={()=>openQuickContent(entry)}>{entry.label}<span aria-hidden="true">›</span></button>)}<button type="button" className="easy-editing__secondary" disabled={flowBusy} onClick={()=>openStackEditing()}>All content and photos<span aria-hidden="true">›</span></button></div>}
       {flowEnabled && panelMode === "element" && <button type="button" className="easy-editing__text-button" onClick={openFlowContent} disabled={flowBusy}>← All content</button>}
-      {flowEnabled && panelMode === "stack" && <button type="button" className="easy-editing__text-button" onClick={openFlowSections} disabled={flowBusy}>← All sections</button>}
+      {flowEnabled && panelMode === "stack" && <button type="button" className="easy-editing__text-button" onClick={returnFromStack} disabled={flowBusy}>← Back to {panelReturnModeRef.current === "settings" ? "Settings" : panelReturnModeRef.current === "content" ? "Content" : "Sections"}</button>}
       {panelMode === "sections" && <div className="easy-editing__panel-body flow-section-list">
         <div className="flow-section-filter" role="group" aria-label="Section visibility">{["visible","hidden"].map(value=><button type="button" key={value} aria-pressed={flowSectionFilter===value} onClick={()=>{setFlowSectionFilter(value);setExpandedFlowSection("");}}>{value==="visible"?"Visible":"Hidden"} ({document.sections.filter(item=>sectionDefinitions.some(d=>d.type===item.type)&&(item.enabled===false)===(value==="hidden")).length})</button>)}</div>
         {document.sections.filter(section=>(section.enabled===false)===(flowSectionFilter==="hidden")).map(section=>{
