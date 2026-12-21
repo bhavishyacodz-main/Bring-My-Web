@@ -78,6 +78,14 @@ describe("publication API route contracts", () => {
     expect(listMock).not.toHaveBeenCalled();
   });
 
+  it("rejects malformed and out-of-range history limits with HTTP 400", async () => {
+    for (const limit of ["abc", "0", "101", "1.5"]) {
+      const response = await historyGET(request("/api/sites/" + siteId + "/publications?limit=" + limit), context);
+      expect(response.status).toBe(400);
+    }
+    expect(listMock).not.toHaveBeenCalled();
+  });
+
   it("returns owner-scoped publication history metadata", async () => {
     listMock.mockResolvedValue([publication]);
     const response = await historyGET(request("/api/sites/" + siteId + "/publications?limit=25"), context);
