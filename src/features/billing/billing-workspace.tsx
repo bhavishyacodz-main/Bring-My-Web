@@ -97,6 +97,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [checkoutReady, setCheckoutReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [checkoutActive, setCheckoutActive] = useState(false);
+  const [pendingCheckout, setPendingCheckout] = useState<{ response: CheckoutResponse; amountInr: number; siteName: string; templateId: string; siteId: string; durationDays: number } | null>(null);
   const [message, setMessage] = useState("");
   const [orders, setOrders] = useState<BillingOrder[]>([]);
   const [refunds, setRefunds] = useState<RefundRequest[]>([]);
@@ -197,80 +198,91 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
 
   async function startCheckout() {
     if (!selectedSite || !selectedPlan || !checkoutReady || loading || checkoutActive) return;
-    const Checkout = (window as RazorpayWindow).Razorpay;
-    if (!Checkout) {
-      setMessage("Secure checkout did not load. Check your connection and try again.");
-      return;
-    }
     setLoading(true);
     setMessage("");
+    setPendingCheckout(null);
     try {
       const response = await fetch("/api/billing/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          siteId: selectedSite.id,
-          durationDays,
-          requestKey: crypto.randomUUID(),
-        }),
+        body: JSON.stringify({ siteId: selectedSite.id, durationDays, requestKey: crypto.randomUUID() }),
       });
       const result = await response.json() as CheckoutResponse & { error?: string };
       if (!response.ok || !result.orderId || !result.razorpayOrderId) {
         setMessage(result.error ?? "Checkout could not be started.");
         return;
       }
-      const checkoutAmountInr = result.amount / 100;
-      setMessage(`Razorpay ${result.mode === "live" ? "Live" : "Test"} Mode · ${checkoutAmountInr < selectedPlan.priceInr ? "First-purchase offer applied · " : ""}Checkout total: ${money(checkoutAmountInr)}.`);
-      setCheckoutActive(true);
+      // The server has now applied any eligible offer. Show the confirmed total
+      // before opening Razorpay so the customer can review the exact order.
+      setPendingCheckout({
+        response: result,
+        amountInr: result.amount / 100,
+        siteName: selectedSite.name,
+        templateId: selectedSite.templateId,
+        siteId: selectedSite.id,
+        durationDays,
+      });
+      setMessage("Your order is ready. Review the confirmed amount below before continuing to secure payment.");
+    } catch {
+      setMessage("Checkout is temporarily unavailable. No payment confirmation was received.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function confirmCheckout() {
+    if (!pendingCheckout || checkoutActive) return;
+    const Checkout = (window as RazorpayWindow).Razorpay;
+    if (!Checkout) {
+      setCheckoutReady(false);
+      setMessage("Secure checkout did not load. Use Retry secure checkout, then continue with this same order.");
+      return;
+    }
+    const pending = pendingCheckout;
+    setCheckoutActive(true);
+    setMessage("Opening secure payment…");
+    try {
       const checkout = new Checkout({
-        key: result.keyId,
-        amount: result.amount,
-        currency: result.currency,
+        key: pending.response.keyId,
+        amount: pending.response.amount,
+        currency: pending.response.currency,
         name: "BringMyWeb",
-        description: templateNames[selectedSite.templateId] + " · " + durationDays + " days",
-        order_id: result.razorpayOrderId,
-        prefill: result.customerEmail ? { email: result.customerEmail } : undefined,
-        notes: { billingOrderId: result.orderId },
+        description: templateNames[pending.templateId] + " · " + pending.durationDays + " days",
+        order_id: pending.response.razorpayOrderId,
+        prefill: pending.response.customerEmail ? { email: pending.response.customerEmail } : undefined,
+        notes: { billingOrderId: pending.response.orderId },
         theme: { color: "#4F46E5" },
         handler: () => {
           setCheckoutActive(false);
           setMessage("Payment submitted. We are waiting for secure server verification before activating publishing.");
           void (async () => {
-            // Razorpay's client callback can arrive before its signed webhook is
-            // processed. Refresh the server-owned order state briefly rather
-            // than leaving customers with a stale, unconfirmed billing screen.
             for (let attempt = 0; attempt < 8; attempt += 1) {
               const historyResponse = await fetch("/api/billing/history", { cache: "no-store" }).catch(() => null);
               const historyResult = await historyResponse?.json().catch(() => null) as { orders?: BillingOrder[] } | null | undefined;
-              const latestOrders = historyResponse?.ok && Array.isArray(historyResult?.orders)
-                ? historyResult.orders
-                : null;
+              const latestOrders = historyResponse?.ok && Array.isArray(historyResult?.orders) ? historyResult.orders : null;
               if (latestOrders) setOrders(latestOrders);
-              const latestOrder = latestOrders?.find((order) => order.id === result.orderId);
+              const latestOrder = latestOrders?.find((order) => order.id === pending.response.orderId);
               if (latestOrder?.status === "paid") {
-                setMessage("Payment verified. Publishing access has been updated.");
+                setPendingCheckout(null);
+                setMessage("Payment verified. Publishing access has been updated. Your website is not live until you publish it.");
                 return;
               }
-              if (attempt < 7) {
-                await new Promise((resolve) => setTimeout(resolve, 2000));
-              }
+              if (attempt < 7) await new Promise((resolve) => setTimeout(resolve, 2000));
             }
-            setMessage("Payment is still being verified. Refresh this page in a moment to check the confirmed publishing status.");
+            setMessage("Payment is still being verified. Do not pay again yet. Check payment history for the confirmed status.");
           })();
         },
         modal: {
           ondismiss: () => {
             setCheckoutActive(false);
-            setMessage("Checkout closed. If you completed payment, wait for server verification before starting another attempt.");
+            setMessage("Checkout closed. If you completed payment, wait for server verification before retrying this same order.");
           },
         },
       });
       checkout.open();
     } catch {
       setCheckoutActive(false);
-      setMessage("Checkout is temporarily unavailable. No payment confirmation was received.");
-    } finally {
-      setLoading(false);
+      setMessage("Secure checkout could not open. Your order is preserved so you can retry without creating another order.");
     }
   }
 
@@ -339,6 +351,20 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   {loading ? "Preparing secure checkout…" : checkoutActive ? "Checkout is open…" : checkoutReady && selectedPlan ? "Continue · " + money(selectedPlan.priceInr) : "Loading secure checkout…"}
                 </button>
                 <p className="billing-smallprint">Your website and saved content remain yours after publishing access expires. Payment is verified securely before access changes.</p>
+                {pendingCheckout ? <section className="billing-confirmation" aria-labelledby="billing-confirmation-title">
+                  <p className="sites-eyebrow">ORDER REVIEW · BEFORE PAYMENT</p>
+                  <h3 id="billing-confirmation-title">Review your publishing order</h3>
+                  <div><span>Website</span><strong>{pendingCheckout.siteName}</strong></div>
+                  <div><span>Publishing duration</span><strong>{pendingCheckout.durationDays} days</strong></div>
+                  <div><span>Plan price</span><strong>{money(selectedPlan?.priceInr ?? pendingCheckout.amountInr)}</strong></div>
+                  {pendingCheckout.response.discountPercent > 0 ? <div><span>Confirmed personal offer</span><strong>{pendingCheckout.response.discountPercent}% off</strong></div> : null}
+                  <div className="billing-confirmation-total"><span>Payable now</span><strong>{money(pendingCheckout.amountInr)}</strong></div>
+                  <p>One-time payment. No automatic renewal. Payment success and website publication are separate steps.</p>
+                  <button className="sites-primary-button billing-checkout-button" type="button" disabled={checkoutActive} onClick={confirmCheckout}>
+                    {checkoutActive ? "Secure checkout is open…" : "Continue to secure payment · " + money(pendingCheckout.amountInr)}
+                  </button>
+                  <button className="billing-refund-cancel" type="button" disabled={checkoutActive} onClick={() => { setPendingCheckout(null); setMessage("Order review closed. No payment was started."); }}>Cancel order review</button>
+                </section> : null}
                 {message ? <p className="billing-notice" role="status">{message}</p> : null}
               </section>
             )}
