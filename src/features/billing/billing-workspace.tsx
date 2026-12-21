@@ -85,7 +85,8 @@ const templateNames: Record<string, string> = {
   tpl_rentanything_auto_v1: "RentAnything",
 };
 const money = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 }).format(value);
-const statusLabel = (value: string) => ({ paid: "Paid", pending: "Processing", created: "Awaiting payment", failed: "Payment failed", cancelled: "Cancelled", refunded: "Refunded", approved: "Approved", rejected: "Not approved", completed: "Refund completed" }[value] ?? value.split(/[_-]+/g).map((part) => part ? part[0].toUpperCase() + part.slice(1) : "").join(" "));
+const billingStatusLabels: Record<string, string> = { paid: "Paid", pending: "Processing", created: "Awaiting payment", failed: "Payment failed", cancelled: "Cancelled", refunded: "Refunded", approved: "Approved", rejected: "Not approved", completed: "Refund completed" };
+const statusLabel = (value: string) => billingStatusLabels[value] ?? value.split(/[_-]+/g).map((part) => part ? part[0].toUpperCase() + part.slice(1) : "").join(" ");
 const date = (value: string | null) => {
   if (!value) return "—";
   const parsed = new Date(value);
