@@ -1,5 +1,3 @@
-import "server-only";
-
 import type { createClient } from "@/lib/supabase/server";
 
 type AuthClient = Awaited<ReturnType<typeof createClient>>;
