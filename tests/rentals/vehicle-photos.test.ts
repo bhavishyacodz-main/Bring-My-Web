@@ -27,7 +27,7 @@ describe("RentAnything fleet vehicle photos", () => {
 
   it("exposes only active vehicle photos on a currently published and entitled rental site", () => {
     expect(migration).toContain("CREATE OR REPLACE FUNCTION public.get_rental_resource_photos");
-    expect(migration).toContain("access.valid_until > pg_catalog.clock_timestamp()");
+    expect(migration).toContain("access.valid_until > pg_catalog.now()");
     expect(migration).toContain("r.kind = 'Car'");
     expect(migration).toContain("r.active");
     expect(migration).toContain("public.get_public_site_snapshot(p_site_id)");
