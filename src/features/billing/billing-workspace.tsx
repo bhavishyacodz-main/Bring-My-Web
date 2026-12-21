@@ -4,7 +4,7 @@ import Link from "next/link";
 import Script from "next/script";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { SiteSummary } from "@/features/sites/site-types";
-import { SignOutButton } from "@/features/auth/sign-out-button";
+import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
 
 type Plan = {
   templateId: string;
@@ -84,10 +84,14 @@ const templateNames: Record<string, string> = {
   tpl_skillbridge_education_v1: "My SkillBridge",
   tpl_rentanything_auto_v1: "RentAnything",
 };
-const money = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
-const date = (value: string | null) => value ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)) : "—";
+const money = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 }).format(value);
+const date = (value: string | null) => {
+  if (!value) return "—";
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(parsed) + " UTC";
+};
 
-export function BillingWorkspace({ sites, plans, initialSiteId }: { sites: SiteSummary[]; plans: Plan[]; initialSiteId?: string }) {
+export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId, siteSelectionNotice = "" }: { sites: SiteSummary[]; plans: Plan[]; plansError?: string; initialSiteId?: string; siteSelectionNotice?: string }) {
   const [siteId, setSiteId] = useState(initialSiteId ?? sites[0]?.id ?? "");
   const [durationDays, setDurationDays] = useState(30);
   const [checkoutReady, setCheckoutReady] = useState(false);
@@ -156,7 +160,7 @@ export function BillingWorkspace({ sites, plans, initialSiteId }: { sites: SiteS
   }
 
   async function submitRefund(orderId: string) {
-    if (refundReason.trim().length < 10 || refundMobile.replace(/[^0-9]/g, "").length < 8 || refundMobile.replace(/[^0-9]/g, "").length > 15 || refundSubmitting) return;
+    if (refundReason.trim().length < 3 || refundMobile.replace(/[^0-9]/g, "").length < 8 || refundMobile.replace(/[^0-9]/g, "").length > 15 || refundSubmitting) return;
     setRefundSubmitting(true);
     setRefundMessage("");
     try {
@@ -239,17 +243,7 @@ export function BillingWorkspace({ sites, plans, initialSiteId }: { sites: SiteS
       <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload"
         onReady={() => setCheckoutReady(true)} onError={() => { setCheckoutReady(false); setMessage("Secure checkout could not load. Please refresh and try again."); }} />
       <main className="workspace-shell workspace-shell-light">
-        <aside className="workspace-rail" aria-label="Workspace navigation">
-          <Link className="brand-lockup" href="/dashboard"><span className="brand-mark">B</span><span>BringMyWeb</span></Link>
-          <p className="rail-label">WORKSPACE</p>
-          <nav className="workspace-rail-links" aria-label="Main">
-            <Link className="rail-link" href="/dashboard"><span aria-hidden="true">▦</span> My Sites</Link>
-            <Link className="rail-link" href="/templates"><span aria-hidden="true">＋</span> Template Gallery</Link>
-            <Link className="rail-link" href="/dashboard/enquiries"><span aria-hidden="true">✉</span> Enquiries</Link>
-            <Link className="rail-link rail-link-active" href="/dashboard/billing" aria-current="page"><span aria-hidden="true">₹</span> Billing & Plans</Link>
-          </nav>
-          <div className="rail-bottom"><span className="rail-avatar">B</span><span className="rail-account">Your workspace</span><SignOutButton /></div>
-        </aside>
+        <WorkspaceNavigation active="billing" />
         <section className="workspace-main">
           <header className="workspace-topbar workspace-topbar-light">
             <span>Workspace <span aria-hidden="true">/</span> Billing & Plans</span>
@@ -262,10 +256,15 @@ export function BillingWorkspace({ sites, plans, initialSiteId }: { sites: SiteS
               <Link className="sites-secondary-button" href="/pricing">View all pricing</Link>
             </div>
 
+            {plansError ? <section className="billing-notice" role="alert">
+              <p>{plansError}</p>
+              <button className="sites-secondary-button" type="button" onClick={() => window.location.reload()}>Retry loading plans</button>
+            </section> : null}
+            {siteSelectionNotice ? <p className="billing-notice" role="status">{siteSelectionNotice}</p> : null}
             {!sites.length ? <section className="sites-empty-filter">
               <h2>Create a website first</h2><p>Choose one of the launch templates, then return here to purchase its publishing plan.</p>
               <Link className="sites-primary-button" href="/templates">Browse templates</Link>
-            </section> : !plans.length ? <p className="billing-notice" role="status">Publishing plans are temporarily unavailable. Please try again later.</p> : (
+            </section> : !plans.length ? <p className="billing-notice" role="status">No publishing plans are currently available for this website. Please check again later.</p> : (
               <section className="billing-purchase-card" aria-labelledby="billing-purchase-title">
                 <div><p className="sites-eyebrow">SELECT A WEBSITE</p><h2 id="billing-purchase-title">Choose a publishing plan</h2></div>
                 <label className="billing-field">Website
@@ -319,10 +318,10 @@ export function BillingWorkspace({ sites, plans, initialSiteId }: { sites: SiteS
                           <input id={"refund-mobile-" + order.id} type="tel" inputMode="tel" autoComplete="tel" maxLength={32} required value={refundMobile}
                             onChange={(event) => setRefundMobile(event.target.value)} placeholder="Mobile number with country code" />
                           <label className="sr-only" htmlFor={"refund-reason-" + order.id}>Refund reason</label>
-                          <textarea id={"refund-reason-" + order.id} value={refundReason} minLength={10} maxLength={1000} required
+                          <textarea id={"refund-reason-" + order.id} value={refundReason} minLength={3} maxLength={1000} required
                             onChange={(event) => setRefundReason(event.target.value)} placeholder="Explain why you are requesting a refund…" />
                           <small>Full-refund requests must be submitted within three days of successful payment. Requests still require owner review.</small>
-                          <button className="billing-refund-button" type="submit" disabled={refundSubmitting || refundReason.trim().length < 10 || refundMobile.replace(/[^0-9]/g, "").length < 8 || refundMobile.replace(/[^0-9]/g, "").length > 15}>
+                          <button className="billing-refund-button" type="submit" disabled={refundSubmitting || refundReason.trim().length < 3 || refundMobile.replace(/[^0-9]/g, "").length < 8 || refundMobile.replace(/[^0-9]/g, "").length > 15}>
                             {refundSubmitting ? "Submitting…" : "Submit request"}
                           </button>
                           <button className="billing-refund-cancel" type="button" onClick={() => { setRefundOrderId(""); setRefundReason(""); setRefundMobile(""); }}>Cancel</button>
