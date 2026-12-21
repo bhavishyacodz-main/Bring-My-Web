@@ -1,6 +1,6 @@
 // Explicit, session-scoped brand synchronization. No new stored metadata,
 // global preferences, or renderer overrides. Independent fields remain independent.
-const supported = new Set(["tpl_biostudio_v1","tpl_skillbridge_education_v1"]);
+const supported = new Set(["tpl_biostudio_v1","tpl_skillbridge_education_v1","tpl_rentanything_auto_v1"]);
 const brandSupported = new Set([...supported,"tpl_rentanything_auto_v1"]);
 const unique = (doc,type) => {const rows=Array.isArray(doc?.sections)?doc.sections.filter(s=>s?.type===type):[];return rows.length===1?rows[0]:null;};
 export function brandFooterMatch(packageId,doc) {
@@ -30,6 +30,8 @@ export function updateFlowBrand(packageId,doc,value,sync=false) {
 export function contentShortcuts(packageId,doc,definitions){
   if(!supported.has(packageId)||!Array.isArray(definitions))return [];
   const bio=packageId==="tpl_biostudio_v1";
-  const specs=[["header","props.brandName",bio?"Business name":"Academy name"],["hero","props.headline","Main headline"],["hero","props.subheadline","Introduction"],["contact_info",bio?"props.whatsapp":"props.phone",bio?"WhatsApp number":"Contact number"],["footer","props.copyrightText","Footer text"]];
+  const specs=bio||packageId==="tpl_skillbridge_education_v1"
+    ? [["header","props.brandName",bio?"Business name":"Academy name"],["hero","props.headline","Main headline"],["hero","props.subheadline","Introduction"],["contact_info",bio?"props.whatsapp":"props.phone",bio?"WhatsApp number":"Contact number"],["footer","props.copyrightText","Footer text"]]
+    : [["identity","props.businessName","Business name"],["identity","props.city","Operating city"],["hero","props.headline","Main headline"],["hero","props.subtitle","Introduction"] ,["fleet","props.pickupPoint","Pickup location"],["guide","props.instructions","Booking instructions"]];
   return specs.flatMap(([type,path,label])=>{const s=unique(doc,type),f=definitions.find(d=>d.type===type)?.editor?.find(f=>f.path===path);return s&&s.enabled!==false&&f?[{type,path,label,sectionId:s.id,fieldId:f.id}]:[]});
 }
