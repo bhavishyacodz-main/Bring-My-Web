@@ -245,7 +245,7 @@ export default function Storefront({ site, document }: { site: string; document:
                       <p className="ra-panel">No cars available. Try a different time or service.</p>
                     )}
                     <div className={"ra-cars ra-" + p.layoutVariant}>
-                      {cars?.map((car, i) => (
+                      {cars?.map((car) => (
                         <section key={car.id} className="ra-card">
                           <div className="ra-picture">
                             <span className="ra-tag">{search.service}</span>
