@@ -88,3 +88,57 @@ REVOKE ALL ON FUNCTION public.create_site_asset_metadata(uuid, uuid, text, text,
   FROM PUBLIC, anon, service_role;
 GRANT EXECUTE ON FUNCTION public.create_site_asset_metadata(uuid, uuid, text, text, bigint, text)
   TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.site_media_references_available(
+  p_site_id uuid,
+  p_asset_ids uuid[]
+)
+RETURNS boolean
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_user_id uuid := auth.uid();
+  v_count integer;
+BEGIN
+  IF v_user_id IS NULL OR p_site_id IS NULL OR p_asset_ids IS NULL
+     OR pg_catalog.cardinality(p_asset_ids) > 50000
+     OR EXISTS (SELECT 1 FROM pg_catalog.unnest(p_asset_ids) AS refs(id) WHERE refs.id IS NULL) THEN
+    RETURN false;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.sites s
+    WHERE s.id = p_site_id AND s.user_id = v_user_id
+  ) THEN
+    RETURN false;
+  END IF;
+
+  SELECT pg_catalog.count(DISTINCT refs.id) INTO v_count
+  FROM pg_catalog.unnest(p_asset_ids) AS refs(id);
+  IF v_count <> pg_catalog.cardinality(p_asset_ids) THEN
+    RETURN false;
+  END IF;
+
+  RETURN NOT EXISTS (
+    SELECT 1
+    FROM pg_catalog.unnest(p_asset_ids) AS refs(id)
+    WHERE NOT EXISTS (
+      SELECT 1
+      FROM public.site_assets a
+      JOIN storage.objects o
+        ON o.bucket_id = a.bucket_id AND o.name = a.object_path
+      WHERE a.id = refs.id
+        AND a.site_id = p_site_id
+        AND a.owner_id = v_user_id
+        AND a.bucket_id = 'site-media'
+    )
+  );
+END;
+$$;
+REVOKE ALL ON FUNCTION public.site_media_references_available(uuid, uuid[])
+  FROM PUBLIC, anon, service_role;
+GRANT EXECUTE ON FUNCTION public.site_media_references_available(uuid, uuid[])
+  TO authenticated;
