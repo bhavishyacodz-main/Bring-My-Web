@@ -4,7 +4,7 @@ import EasyEditingTemplateEditor from "@/site-studio/editor/EasyEditingTemplateE
 import { getTemplatePackage } from "@/features/templates/template-registry";
 
 describe("original Unified Studio editor", () => {
-  it.each(["bio-studio", "skillbridge-education", "rent-anything-auto"])(
+  it.each(["bio-studio", "skillbridge-education"])(
     "renders the unified Studio workspace for %s when reopening an existing draft",
     (templateId) => {
       const template = getTemplatePackage(templateId)!;
@@ -50,4 +50,35 @@ describe("original Unified Studio editor", () => {
       expect(html).not.toContain("Professional operations");
     },
   );
+});
+
+it("opens the rental-specific Guided Studio before ordinary editing", () => {
+  const template = getTemplatePackage("rent-anything-auto")!;
+  const manifest = {
+    ...template.schema,
+    packageId: template.manifest.id,
+    name: template.manifest.name,
+  };
+  const html = renderToStaticMarkup(
+    <EasyEditingTemplateEditor
+      manifest={manifest}
+      templateName={template.manifest.name}
+      initialDocument={structuredClone(template.defaultDocument)}
+      Renderer={() => <div>Rental website preview</div>}
+      onUploadImage={async () => ({ assetId: "ast_rental_test", publicUrl: "/test-image" })}
+      onSave={async () => ({ revision: 1 })}
+      onPublish={async () => undefined}
+      onExit={() => undefined}
+      onDirtyChange={() => undefined}
+      recoveredDocument={undefined}
+      recoveryScope="rental-guided-studio-regression"
+      recoveryRevision={1}
+      recoveryStatus="unavailable"
+    />,
+  );
+  expect(html).toContain('aria-label="Website setup"');
+  expect(html).toContain("Give your rental business a name.");
+  expect(html).toContain("Rental business name");
+  expect(html).toContain("Vehicle pickup location");
+  expect(html).toContain("Website colour palettes");
 });
