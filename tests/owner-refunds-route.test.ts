@@ -68,6 +68,18 @@ describe("owner refund review and completion routes", () => {
     expect(createClientMock).not.toHaveBeenCalled();
   });
 
+  it("blocks financial owner actions without MFA step-up assurance", async () => {
+    createClientMock.mockResolvedValue({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({ data: { user: { id: ownerId } }, error: null }),
+        mfa: { getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({ data: { currentLevel: "aal1" }, error: null }) },
+      },
+    });
+    const response = await reviewPOST(request("/review", { decision: "approved" }), context);
+    expect(response.status).toBe(403);
+    expect(createServiceClientMock).not.toHaveBeenCalled();
+  });
+
   it("records the authenticated owner as actor in the atomic review RPC", async () => {
     const response = await reviewPOST(request("/review", {
       decision: "approved",
