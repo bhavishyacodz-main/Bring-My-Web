@@ -108,6 +108,13 @@ describe("owner refund review and completion routes", () => {
     });
   });
 
+  it("does not record a refund while the provider reports it pending", async () => {
+    fetchRefundMock.mockResolvedValue({ id: "rfnd_123456789", payment_id: "pay_123456789", amount: 19900, status: "pending" });
+    const response = await completePOST(request("/complete", { refundReference: "rfnd_123456789" }), context);
+    expect(response.status).toBe(409);
+    expect(createServiceClientMock().rpc).not.toHaveBeenCalledWith("complete_billing_refund", expect.anything());
+  });
+
   it("rejects invalid refund decisions and references", async () => {
     const review = await reviewPOST(request("/review", { decision: "maybe" }), context);
     expect(review.status).toBe(400);
