@@ -96,7 +96,7 @@ it.each(["bio-studio", "skillbridge-education", "rent-anything-auto"])(
         onDirtyChange={() => undefined}
         recoveryScope={"first-run-" + templateId}
         recoveryRevision={1}
-        recoveryStatus="unavailable"
+        recoveryStatus="none"
       />,
     );
     expect(html).toContain('aria-label="Website setup"');
