@@ -130,7 +130,8 @@ try {
   const reservedAsset = await asUser(ownerA,
     "SELECT * FROM public.create_site_asset_metadata($1::uuid,$2::uuid,$3,'image/webp',64,'Reserved image')",
     [assetD,siteA,pathFor(siteA,assetD)]);
-  assert(reservedAsset.rows.length === 1 && reservedAsset.rows[0].owner_id === undefined,
+  assert(reservedAsset.rows.length === 1 && reservedAsset.rows[0].id === assetD &&
+    reservedAsset.rows[0].site_id === siteA && Number(reservedAsset.rows[0].byte_size) === 64,
     "authenticated owners should reserve validated media metadata through the RPC");
 
   const first = await asUser(ownerA,
