@@ -4,13 +4,14 @@ import { safePublicFormAutocomplete } from "./guardian-form-autocomplete.js";
 import { buildFormPrivacyNotice, resolveFormPrivacyConfig, validateFormPrivacyChoices } from "./privacy-contract.js";
 import { validateUniversalFormLibraryDefinition } from "./universal-form-library.js";
 
-function localDateValue() {
-  const now = new Date();
+function localDateValue(timestamp) {
+  const now = new Date(timestamp);
   const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
   return local.toISOString().slice(0, 10);
 }
 
 function FieldControl({ field, disabled, errorId, inputId }) {
+  const [renderTimestamp] = useState(() => Date.now());
   const common = {
     id: inputId,
     name: field.fieldId,
@@ -24,8 +25,8 @@ function FieldControl({ field, disabled, errorId, inputId }) {
   if (field.type === "select") return <select {...common} defaultValue=""><option value="" disabled>{field.placeholder || "Choose an option"}</option>{(field.options || []).map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>;
   if (field.type === "rating") return <div className="dimw-form-v2__rating" role="radiogroup" aria-label={field.label}>{[1,2,3,4,5].map(star => <label key={star}><input type="radio" name={field.fieldId} value={star} required={field.required} disabled={disabled} /><span aria-hidden="true">★</span><span className="dimw-form-v2__sr-only">{star} of 5</span></label>)}</div>;
   const type = field.type === "phone" ? "tel" : field.type === "number" ? "number" : field.type === "date" ? "date" : field.type === "email" ? "email" : "text";
-  const minDate = field.type === "date" && field.validation?.allowPastDates === false ? localDateValue() : undefined;
-  const maxDate = field.type === "date" && field.validation?.maxFutureDays ? new Date(Date.now() + field.validation.maxFutureDays * 86400000).toISOString().slice(0,10) : undefined;
+  const minDate = field.type === "date" && field.validation?.allowPastDates === false ? localDateValue(renderTimestamp) : undefined;
+  const maxDate = field.type === "date" && field.validation?.maxFutureDays ? new Date(renderTimestamp + field.validation.maxFutureDays * 86400000).toISOString().slice(0,10) : undefined;
   return <input {...common} type={type} inputMode={field.type === "phone" ? "tel" : field.type === "number" ? "numeric" : undefined}
     autoComplete={safePublicFormAutocomplete(field)} min={field.validation?.min ?? minDate} max={field.validation?.max ?? maxDate}
     step={field.type === "number" ? 1 : undefined} minLength={field.validation?.minLength} maxLength={field.validation?.maxLength} />;
