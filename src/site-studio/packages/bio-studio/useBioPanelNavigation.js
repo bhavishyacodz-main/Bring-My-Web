@@ -136,7 +136,7 @@ export function useBioPanelNavigation(enabled, scope = "", document, busy = fals
     if (!enabled) return undefined;
     const pop = () => {
       popping.current = false;
-      if (busyRef.current && !pending.current) {
+      if (busyRef.current && !pending.current && state.current.panel) {
         // Keep the active panel in history while a crop upload/save is running.
         window.history.pushState({
           ...window.history.state,
