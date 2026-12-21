@@ -207,7 +207,7 @@ export default function Storefront({ site, document }: { site: string; document:
                             const byResource = new Map(photos.map((photo) => [photo.resource_id, photo]));
                             setCars(results.map((car) => {
                               const photo = byResource.get(car.id);
-                              return photo ? { ...car, photo_asset_id: photo.asset_id, photo_alt: photo.alt_text } : car;
+                              return photo ? { ...car, photo_asset_id: photo.asset_id, photo_alt: photo.alt_text, category: photo.category, seats: photo.seats, transmission: photo.transmission, fuel_type: photo.fuel_type } : car;
                             }));
                           } catch {
                             setCars(results);
@@ -255,6 +255,7 @@ export default function Storefront({ site, document }: { site: string; document:
                           </div>
                           <div className="ra-info">
                             <h3>{car.label}</h3>
+                            <p>{car.category ? car.category + " · " : ""}{car.seats ?? 5} seats · {car.transmission ?? "Transmission not listed"} · {car.fuel_type ?? "Fuel not listed"}</p>
                             {car.fare > 0 ? (
                               <>
                                 <p>
