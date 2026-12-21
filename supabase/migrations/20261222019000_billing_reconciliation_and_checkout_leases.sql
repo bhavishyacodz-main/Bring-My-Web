@@ -140,10 +140,11 @@ BEGIN
   );
 
   IF v_order.offer_id IS NOT NULL THEN
+    -- Captured funds must still be fulfilled if a legacy expiry/failure path
+    -- already released the reservation or the offer counter was reconciled.
     UPDATE public.customer_plan_offers
     SET reserved_count=GREATEST(0,reserved_count-1),redeemed_count=redeemed_count+1
     WHERE id=v_order.offer_id AND redeemed_count<max_redemptions;
-    IF NOT FOUND THEN RAISE EXCEPTION 'Reserved discount offer cannot be reconciled' USING ERRCODE='P0001'; END IF;
   END IF;
 
   SELECT GREATEST(pg_catalog.now(),
