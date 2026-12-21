@@ -4,6 +4,7 @@ import { requireOwnerUser } from "@/server/auth/require-owner";
 import { OwnerRefundConsole } from "@/features/billing/owner-refund-console";
 import { OwnerPricingConsole } from "@/features/billing/owner-pricing-console";
 import { OwnerOfferConsole } from "@/features/billing/owner-offer-console";
+import { OwnerComplimentaryTrialConsole } from "@/features/billing/owner-complimentary-trial-console";
 
 export const metadata: Metadata = { title: "Owner Console" };
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ export default async function OwnerPage() {
     </header>
     <OwnerPricingConsole />
     <OwnerOfferConsole />
+    <OwnerComplimentaryTrialConsole />
     <OwnerRefundConsole />
   </main>;
 }
