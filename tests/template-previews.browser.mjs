@@ -207,19 +207,15 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       });
       await page.waitForFunction(() => ["light", "dark"].includes(document.documentElement.dataset.theme ?? ""));
       const editorThemeMode = await page.evaluate(() => document.documentElement.dataset.theme);
-      if (editorThemeMode === "dark") {
-        assert.ok(editorSurfaceTheme && editorSurfaceTheme[0].background !== "rgb(239, 246, 255)",
-          "Dark draft recovery banner must not retain the previous light-blue surface");
-        assert.ok(editorSurfaceTheme && editorSurfaceTheme[1].background !== "rgb(255, 250, 235)",
-          "Dark stale recovery banner must use a dark warning surface");
-      } else {
-        assert.equal(editorSurfaceTheme?.[0].background, "rgb(239, 246, 255)",
-          "Light draft recovery banner must use its accessible pale-blue surface");
-        assert.equal(editorSurfaceTheme?.[1].background, "rgb(255, 250, 235)",
-          "Light stale recovery banner must use its accessible pale-warning surface");
-      }
-      assert.ok(editorSurfaceTheme && editorSurfaceTheme[2].backgroundImage !== "none",
-        "Ready-made section tools must use the layered editor surface");
+      const expectedEditorSurface = editorThemeMode === "dark" ? "rgb(38, 54, 77)" : "rgb(241, 245, 249)";
+      assert.equal(editorSurfaceTheme?.[0].background, expectedEditorSurface,
+        "Draft recovery must use the active semantic secondary surface");
+      assert.notEqual(editorSurfaceTheme?.[1].background, "rgb(255, 250, 235)",
+        "Stale recovery must not retain the old light-only warning surface");
+      assert.equal(editorSurfaceTheme?.[1].color, editorThemeMode === "dark" ? "rgb(248, 250, 252)" : "rgb(15, 23, 42)",
+        "Stale recovery text must follow the active high-contrast platform text token");
+      assert.equal(editorSurfaceTheme?.[2].background, expectedEditorSurface,
+        "Ready-made section tools must use the active semantic secondary surface");
       const theme = await page.evaluate(() => {
         const root = getComputedStyle(document.documentElement);
         const editor = document.querySelector(".bmw-editor");
