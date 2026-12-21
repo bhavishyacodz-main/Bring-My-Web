@@ -5,6 +5,7 @@ describe("site summary mapping", () => {
   it("maps the persisted site record to the feature-facing contract", () => {
     const record: SiteRecord = {
       id: "10000000-0000-4000-8000-000000000001",
+      public_id: "BMW-WEB-0123456789ABCDEF0123456789ABCDEF",
       name: "Example studio",
       slug: "example-studio",
       template_id: "starter",
@@ -14,6 +15,7 @@ describe("site summary mapping", () => {
 
     expect(toSiteSummary(record)).toEqual({
       id: record.id,
+      publicId: record.public_id,
       name: record.name,
       slug: record.slug,
       templateId: record.template_id,
