@@ -322,7 +322,7 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $guard$
 BEGIN
   IF EXISTS (
     SELECT 1
@@ -350,7 +350,7 @@ BEGIN
   END IF;
   RETURN OLD;
 END;
-$;
+$guard$;
 REVOKE ALL ON FUNCTION public.guard_site_asset_metadata_delete()
   FROM PUBLIC, anon, authenticated, service_role;
 
