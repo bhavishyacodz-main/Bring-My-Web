@@ -1,0 +1,12 @@
+/* Full-viewport shell for the Unified Studio editor. Keep the customer template canvas in control of its own appearance. */
+.studio-unified-editor-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  background: #F8FAFC;
+}
+.studio-unified-editor-shell > .original-editor-workspace {
+  min-width: 0;
+}
