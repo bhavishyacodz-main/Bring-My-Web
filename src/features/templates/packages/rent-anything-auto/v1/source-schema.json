@@ -49,7 +49,7 @@
       "singleton": true,
       "defaultProps": {
         "businessName": "Your rental business",
-        "city": "",
+        "city": "Your city",
         "palette": "River"
       },
       "propsSchema": {
@@ -128,7 +128,7 @@
       "singleton": true,
       "defaultProps": {
         "heading": "Choose your car",
-        "pickupPoint": "",
+        "pickupPoint": "Choose your pickup location",
         "layoutVariant": "cards"
       },
       "propsSchema": {
