@@ -102,7 +102,7 @@ export async function getSiteAssetUrl(supabase: SupabaseClient, siteId: string, 
   return { ...asset, signedUrl: data.signedUrl };
 }
 
-export async function deleteSiteAsset(supabase: SupabaseClient, siteId: string, userId: string, assetId: string) {
+export async function deleteSiteAsset(supabase: SupabaseClient, siteId: string, assetId: string) {
   const { data: prepared, error: prepareError } = await supabase.rpc("prepare_site_asset_deletion", {
     p_site_id: siteId,
     p_asset_id: assetId,
