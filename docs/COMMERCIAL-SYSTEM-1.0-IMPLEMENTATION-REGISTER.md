@@ -118,3 +118,10 @@ This file is a register, not a claim that any listed item is complete. Update st
 - Added `20261222017000_rentanything_refund_expiry_sync.sql` after tracing the full-refund path: refund completion shortens or removes rows in `site_publish_entitlements`, so RentAnything's separate `rental.access` record must be recalculated rather than only extended on entitlement insert.
 - The replacement trigger recalculates the maximum remaining site entitlement expiry after INSERT, expiry UPDATE, or DELETE. This covers initial access, renewal, current-entitlement shortening after refund, and removal of a future entitlement. It also reconciles stale rental access rows.
 - Added migration source-contract tests for these trigger events and the non-extension behavior. Not run yet; database trigger syntax and transaction behavior remain part of the consolidated PostgreSQL acceptance gate.
+
+
+## Publication API request hardening
+
+- Publication creation now enforces a 4 KB streamed JSON request limit and requires JSON content type before parsing. Oversized or malformed requests are rejected before publication snapshot work.
+- Added route contract coverage asserting oversized publication requests return HTTP 413 and do not call the publication service.
+- This is source-level hardening only; route tests remain unrun pending the agreed consolidated acceptance pass.
