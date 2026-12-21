@@ -10,6 +10,9 @@ describe("Unified Studio edit route", () => {
 
     expect(route).toContain('className="studio-unified-editor-shell"');
     expect(route).toContain("<OriginalEditorWorkspace");
+    expect(route).toContain("searchParams: Promise<{ returnTo?: string | string[] }>");
+    expect(route).toContain("candidate.startsWith(\"//\")");
+    expect(route).toContain("returnTo={returnTo}");
     expect(route).not.toContain("template-preview-toolbar");
     expect(route).not.toContain("template-preview-shell");
 
@@ -18,6 +21,7 @@ describe("Unified Studio edit route", () => {
       "utf8",
     );
     expect(workspace).toContain("EasyEditingTemplateEditor");
+    expect(workspace).toContain("router.replace(returnTo)");
     expect(workspace).not.toContain("UniversalSimpleTemplateEditor");
 
     for (const legacyPath of [
