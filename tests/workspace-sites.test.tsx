@@ -10,7 +10,7 @@ const sites: SiteSummary[] = [
 
 describe("workspace sites dashboard", () => {
   it("renders the supplied light dashboard theme and server-provided sites", () => {
-    const html = renderToStaticMarkup(<WorkspaceSites sites={sites} />);
+    const html = renderToStaticMarkup(<WorkspaceSites sites={sites} ownerId="test-owner" ownerEmail="owner@example.test" />);
     expect(html).toContain("My Sites");
     expect(html).toContain("Olive Studio");
     expect(html).toContain("Published Portfolio");
@@ -21,7 +21,7 @@ describe("workspace sites dashboard", () => {
   });
 
   it("renders a useful empty state without inventing sample websites", () => {
-    const html = renderToStaticMarkup(<WorkspaceSites sites={[]} />);
+    const html = renderToStaticMarkup(<WorkspaceSites sites={[]} ownerId="test-owner" ownerEmail="owner@example.test" />);
     expect(html).toContain("Your first website starts here");
     expect(html).not.toContain("BioStudio — Olive Collection");
   });
