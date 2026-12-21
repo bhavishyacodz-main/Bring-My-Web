@@ -8,9 +8,10 @@ CREATE OR REPLACE FUNCTION public.replace_failed_razorpay_billing_order(
   p_provider_attempts integer,
   p_all_attempts_failed boolean
 )
-RETURNS boolean
+RETURNS timestamptz
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
-AS $$
+AS $
+DECLARE v_expires_at timestamptz;
 BEGIN
   IF p_order_id IS NULL
     OR p_expected_razorpay_order_id IS NULL
@@ -31,9 +32,10 @@ BEGIN
   WHERE id=p_order_id
     AND status='pending'
     AND expires_at<=pg_catalog.now()
-    AND razorpay_order_id=p_expected_razorpay_order_id;
+    AND razorpay_order_id=p_expected_razorpay_order_id
+  RETURNING expires_at INTO v_expires_at;
 
-  RETURN FOUND;
+  RETURN v_expires_at;
 END;
 $$;
 REVOKE ALL ON FUNCTION public.replace_failed_razorpay_billing_order(uuid,text,text,integer,boolean)
