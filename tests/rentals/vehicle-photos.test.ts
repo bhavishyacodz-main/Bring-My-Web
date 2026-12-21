@@ -66,6 +66,8 @@ describe("RentAnything fleet vehicle photos", () => {
     expect(fleet).toContain("Checking status");
     expect(fleet).toContain("Booking status");
     expect(fleet).toContain("stageFilter");
+    expect(fleet).toContain("window.setInterval");
+    expect(fleet).toContain("window.addEventListener(\"focus\", refreshDesk)");
   });
 
   it("reuses the private media library and renders real photos with a neutral fallback", () => {
