@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 type Readiness = {
   canPublish: boolean;
@@ -46,7 +46,7 @@ export default function PublicationControls({
   const [error, setError] = useState("");
   const [currentVersion, setCurrentVersion] = useState<number | null>(null);
 
-  const refresh = async (signal?: AbortSignal) => {
+  const refresh = useCallback(async (signal?: AbortSignal) => {
     const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publication-readiness", {
       cache: "no-store",
       signal,
@@ -68,11 +68,11 @@ export default function PublicationControls({
       throw new Error(historyResult.error ?? "Publication history could not be loaded.");
     }
     setPublications(historyResult.publications);
-  };
+  }, [siteId]);
 
   useEffect(() => {
     const controller = new AbortController();
-    refresh(controller.signal)
+    Promise.resolve().then(() => refresh(controller.signal))
       .catch((cause: unknown) => {
         if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Publication status is unavailable.");
       })
@@ -80,7 +80,7 @@ export default function PublicationControls({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [siteId, draftRevision]);
+  }, [siteId, draftRevision, refresh]);
 
   const publish = async () => {
     if (disabled || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid || working) return;
