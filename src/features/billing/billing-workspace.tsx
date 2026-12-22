@@ -291,7 +291,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       });
       const result = await response.json() as CheckoutResponse & { error?: string };
       if (!response.ok || !result.orderId || !result.razorpayOrderId ||
-          result.orderId !== order.id || result.amount !== order.amount_due_inr * 100 || result.currency !== "INR") {
+          !Number.isSafeInteger(result.amount) || result.amount <= 0 || result.currency !== "INR") {
         setMessage(result.error ?? "The existing checkout could not be safely recovered. No new payment was started.");
         await loadHistory();
         return;
