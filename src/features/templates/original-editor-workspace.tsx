@@ -129,9 +129,20 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
       if (!readinessResponse.ok) throw new Error(readiness.error ?? "Publication readiness could not be checked.");
       if (!readiness.publicationEnabled) throw new Error("Publishing is not enabled for this website yet.");
       if (!readiness.canPublish) throw new Error(readiness.blockers?.join(" ") || "Resolve the publication checks before publishing.");
+      const expectedDraftRevision = saved?.revision ?? revisionRef.current;
+      const historyResponse = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publications?limit=1", { cache: "no-store" });
+      const history = await historyResponse.json() as { publications?: Array<{ source_draft_revision?: number }>; error?: string };
+      if (historyResponse.ok && Array.isArray(history.publications) &&
+          history.publications[0]?.source_draft_revision === expectedDraftRevision) {
+        // A previous publish request may have committed even if its response was
+        // lost. The current immutable snapshot already contains this exact draft.
+        setPublicationRefreshKey((value) => value + 1);
+        router.refresh();
+        return;
+      }
       const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publications", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ expectedDraftRevision: saved?.revision ?? revisionRef.current, expectedPublicationVersion: readiness.currentPublicationVersion }),
+        body: JSON.stringify({ expectedDraftRevision, expectedPublicationVersion: readiness.currentPublicationVersion }),
       });
       const result = await response.json() as { ok?: boolean; publication?: { publication_version?: number }; message?: string; error?: string };
       if (!response.ok || !result.ok || !result.publication?.publication_version) throw new Error(result.message ?? result.error ?? "The publication could not be created.");
