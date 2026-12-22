@@ -4,13 +4,14 @@ import Storefront from "../rentals/storefront";
 import BioStudioTemplate from "./packages/bio-studio/v1/Template.jsx";
 import SkillBridgeEducationTemplate from "./packages/skillbridge-education/v1/Template.jsx";
 import type { SiteDocument } from "./template-types";
+import { toPublicEnquiryPayload } from "./public-enquiry-payload";
 
 async function submitPublishedEnquiry(siteId: string | undefined, payload: Record<string, unknown>) {
   if (!siteId) throw new Error("This published website is unavailable.");
   const response = await fetch("/api/public/sites/" + encodeURIComponent(siteId) + "/enquiries", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(toPublicEnquiryPayload(payload)),
   });
   const result = await response.json() as { error?: string };
   if (!response.ok) throw new Error(result.error ?? "Your enquiry could not be sent. Please try again.");
