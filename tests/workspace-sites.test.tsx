@@ -32,6 +32,9 @@ describe("workspace sites dashboard", () => {
     expect(html).toContain("Share ID");
     expect(html).toContain("Expired Landing");
     expect(html).toContain("Expired");
+    expect(html).toContain("Publishing access has expired. Your saved website remains in your account");
+    expect(html).toContain("Renew publishing");
+    expect(html).toContain('href="/dashboard/billing?site=four"');
     expect(html).toContain("workspace-site-art--rentanything");
     expect(html).toContain("Not confirmed live");
     expect(html).toContain("Create website");
