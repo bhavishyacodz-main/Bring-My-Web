@@ -15,6 +15,12 @@ export async function setup(db = awaitDefault()) {
  create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,owner_id text, unique(bucket_id,name));
  grant usage on schema public,auth,storage to anon,authenticated,service_role;
  grant select,insert,delete on storage.objects to authenticated;`);
+  // The account-level complimentary-access migration seeds this real account ID.
+  // Add it to the disposable auth schema before migrations so its FK is valid.
+  await db.query(
+    "insert into auth.users(id) values ($1::uuid) on conflict (id) do nothing",
+    ["0720392b-9889-4b4b-9360-f26018708292"],
+  );
   const dir = new URL("../../supabase/migrations/", import.meta.url);
   for (const file of readdirSync(dir)
     .filter((f) => f.endsWith(".sql"))
