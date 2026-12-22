@@ -31,9 +31,11 @@ export default async function EnquiriesPage({ searchParams }: {
     : 1;
   const query = (typeof params.q === "string" ? params.q : "").trim().slice(0, 100);
   const sort = params.sort === "oldest" ? "oldest" : "newest";
-  const isEmailSearch = query.length <= 254 &&
-    /^[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?)+$/i.test(query);
-  const safeEmailSearch = isEmailSearch ? query.replace(/[\\%_]/g, "\\  const safeQuery = query.replace(/[^\p{L}\p{N}\s@+._-]/gu, " ").replace(/\s+/g, " ").trim();") : "";
+  const isEmailSearch = query.length <= 100 &&
+    /^[A-Z0-9.!#$%&'*+/=?^_\`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?)+$/i.test(query);
+  const safeEmailSearch = isEmailSearch
+    ? query.replace(/[\\%_]/g, (character) => "\\" + character)
+    : "";
   const safeQuery = isEmailSearch ? "" : query.replace(/[^\p{L}\p{N}\s@+._-]/gu, " ").replace(/\s+/g, " ").trim();
   const supabase = await createClient();
 
