@@ -35,34 +35,34 @@
   },
   "themeTokens": {
     "color": {
-      "canvas": "#FFF8F4",
-      "surface": "#FFFFFF",
-      "subtle": "#FBEDE7",
-      "accentMuted": "#F4DED5",
-      "primary": "#854C52",
-      "primaryHover": "#693B40",
-      "secondary": "#B77C6D",
-      "textPrimary": "#35252A",
-      "textSecondary": "#705E62",
-      "borderSubtle": "#E9D9D3",
-      "error": "#C83E4D",
-      "success": "#2E7D5B"
+      "canvas": "#131419",
+      "surface": "#1e2028",
+      "subtle": "#292c35",
+      "accentMuted": "#ff571a24",
+      "primary": "#ff571a",
+      "primaryHover": "#ff6a2a",
+      "secondary": "#ff7848",
+      "textPrimary": "#ffffff",
+      "textSecondary": "#a4a7b3",
+      "borderSubtle": "#ffffff1c",
+      "error": "#ff8b8b",
+      "success": "#8de0b5"
     },
     "font": {
-      "heading": "\"Plus Jakarta Sans\", sans-serif",
-      "body": "Inter, sans-serif"
+      "heading": "Montserrat, sans-serif",
+      "body": "Plus Jakarta Sans, sans-serif"
     },
     "radius": {
       "small": "10px",
       "medium": "18px",
-      "large": "28px",
+      "large": "26px",
       "pill": "9999px"
     },
     "layout": {
-      "containerMax": "720px",
-      "sectionPaddingDesktop": "40px",
-      "sectionPaddingMobile": "28px",
-      "mobileBreakpoint": "768px"
+      "containerMax": "1220px",
+      "sectionPaddingDesktop": "76px",
+      "sectionPaddingMobile": "54px",
+      "mobileBreakpoint": "850px"
     }
   },
   "simpleEditing": {
