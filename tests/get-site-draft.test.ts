@@ -62,7 +62,7 @@ describe("getSiteDraftForUser persisted revision contract", () => {
       revision: 3,
     });
     expect(query.select).toHaveBeenCalledWith(
-      "id, name, slug, template_id, template_version, content_schema_version, draft_content, revision, updated_at",
+      "id, public_id, name, slug, template_id, template_version, content_schema_version, draft_content, revision, updated_at",
     );
     expect(query.eq).toHaveBeenNthCalledWith(1, "id", siteId);
     expect(query.eq).toHaveBeenNthCalledWith(2, "user_id", "synthetic-user");
