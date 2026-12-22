@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import PublicationControls, { PublicationHistory, getPublicationBlockers, getPublicationOfferLabel, getPublicationPresentation, isPublicationRestoreDisabled } from "@/features/templates/publication-controls";
+import PublicationControls, { PublicationHistory, getPublicationBlockers, getPublicationOfferLabel, getPublicationPresentation, isDraftAlreadyPublished, isPublicationRestoreDisabled } from "@/features/templates/publication-controls";
 
 const publications = [
   {
@@ -18,6 +18,13 @@ const publications = [
 ];
 
 describe("publication controls UI contracts", () => {
+  it("recognizes only the latest current publication of the exact draft revision", () => {
+    expect(isDraftAlreadyPublished(4, publications[0], 9)).toBe(true);
+    expect(isDraftAlreadyPublished(3, publications[0], 9)).toBe(false);
+    expect(isDraftAlreadyPublished(4, publications[0], 10)).toBe(false);
+    expect(isDraftAlreadyPublished(4, undefined, 9)).toBe(false);
+    expect(isDraftAlreadyPublished(null, publications[0], 9)).toBe(false);
+  });
   it("does not advertise an expired publication as live or link to its offline public URL", () => {
     expect(getPublicationPresentation(3, false)).toEqual({ status: "Offline · v3", publicUrlAvailable: false });
     expect(getPublicationPresentation(3, true)).toEqual({ status: "Live · v3", publicUrlAvailable: true });
