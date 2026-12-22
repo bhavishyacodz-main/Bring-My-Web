@@ -94,6 +94,7 @@ export default function PublicationControls({
     setCurrentVersion(result.currentPublicationVersion);
     if (!result.publicationEnabled) {
       setPublications([]);
+      setNextBeforeVersion(null);
       return true;
     }
     const historyResponse = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publications?limit=25", {
@@ -168,6 +169,11 @@ export default function PublicationControls({
 
   const publish = async () => {
     if (disabled || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid || working) return;
+    if (currentVersion !== null && publications[0]?.publication_version === currentVersion &&
+        publications[0]?.source_draft_revision === draftRevision) {
+      setMessage("This draft is already included in published version " + currentVersion + ".");
+      return;
+    }
     setWorking(true);
     setError("");
     setMessage("");
