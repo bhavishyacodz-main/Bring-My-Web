@@ -244,6 +244,7 @@ describe("Razorpay captured-payment webhook", () => {
       p_payment_id:"pay_1234567890abcdef",
       p_amount_paise:19900,
       p_currency:"INR",
+      p_approved_in_app:true,
     });
     expect(await response.json()).toMatchObject({ received: true, reconciled: true, disposition:"reconciled" });
   });
@@ -265,7 +266,7 @@ describe("Razorpay captured-payment webhook", () => {
         error:null,
       }),
     };
-    const rpc=vi.fn().mockResolvedValue({data:"reconciled",error:null});
+    const rpc=vi.fn().mockResolvedValue({data:"manual_review_required",error:null});
     createServiceClientMock.mockReturnValue({
       from:vi.fn((table:string)=>table==="billing_orders"?orderQuery:refundRequestQuery),
       rpc,
@@ -278,9 +279,10 @@ describe("Razorpay captured-payment webhook", () => {
       p_payment_id:"pay_1234567890abcdef",
       p_amount_paise:19900,
       p_currency:"INR",
+      p_approved_in_app:false,
     });
     await expect(response.json()).resolves.toMatchObject({
-      received:true,reconciled:true,manualReviewRequired:false,disposition:"reconciled",
+      received:true,reconciled:false,manualReviewRequired:true,disposition:"manual_review_required",
     });
   });
 
