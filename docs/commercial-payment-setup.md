@@ -33,6 +33,8 @@ The webhook:
 
 Repeated delivery is idempotent. A provider-verified captured payment remains recoverable after local checkout expiry or an older failed/cancelled state, provided the provider order reference was attached to the local order.
 
+Customers can also request authenticated reconciliation for one exact billing order at `POST /api/billing/orders/{orderId}/verify`. The server fetches that Razorpay order and its payments, checks the INR amount and currency, and calls the same idempotent fulfilment RPC only for a provider-confirmed captured payment. Browser callback messages and payment-history polling are not treated as proof of payment.
+
 ## Checkout concurrency and reconciliation
 
 A short database lease serializes provider-order creation for a local billing order. Provider credentials and mode are validated before a local order or offer reservation is created. Provider creation failure cannot mark an already attached order failed. Only server-role code may change checkout state.
@@ -40,6 +42,8 @@ A short database lease serializes provider-order creation for a local billing or
 Provider-attached orders are not cancelled solely because the local 20-minute checkout timer elapsed. The checkout API reconciles the provider order and its payment list first. Captured payments are fulfilled through the idempotent database function. A retry may rotate the provider order only after the local checkout has expired and the provider confirms either zero attempts on a `created` order or that every recorded attempt is final `failed`; the returned attempt count must match the fetched payment list. Any authorised, captured, missing, mismatched or otherwise unresolved payment keeps the old order attached and blocks a new checkout. The replacement operation is a service-role-only database function that checks the expected old order ID and local expiry atomically. A fresh provider order is then created under the checkout lease. This follows Razorpay's requirement to create a new Order ID for another payment attempt after a failed attempt.
 
 Never manually alter billing order state to bypass reconciliation safety.
+
+**Outstanding P0 release blocker:** the current failed-order rotation function clears `billing_orders.razorpay_order_id` when reusing a local billing order. The new order-specific verification endpoint can only reconcile provider references still attached to that billing row. A corrective migration must preserve and reconcile every replaced provider order reference before live payments are enabled.
 
 Publishing entitlement extension is serialized per website inside the payment fulfilment transaction, so concurrent paid renewals calculate their start from the latest committed entitlement expiry.
 
