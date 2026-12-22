@@ -10,6 +10,12 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-dynamic";
 
+const firstPurchaseOffers: Record<string, number> = {
+  tpl_biostudio_v1: 99,
+  tpl_skillbridge_education_v1: 199,
+  tpl_rentanything_auto_v1: 399,
+};
+
 const templates = listCustomerTemplates().map((template) => ({
   id: template.id,
   name: template.name,
@@ -60,6 +66,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
       <p className="sites-eyebrow">CREATE FREE · EDIT FREE · PUBLISH WHEN READY</p>
       <h1>Your website starts free. Publishing is your choice.</h1>
       <p>Create your website, edit every detail and preview it on different devices without paying. Choose a publishing plan only when you want your website to go live.</p>
+      <p className="public-pricing-offer-note">A first-purchase offer is available on the first qualifying 30-day plan per account. Eligibility is checked securely before payment; the final confirmed amount is shown before Razorpay opens. Offers do not renew automatically.</p>
       <p>Free accounts can keep up to six drafts with 50 MB total draft storage. An owner-approved 24-hour publishing trial is available once per customer account.</p>
     </section>
     {plans.length ? <section className="public-pricing-grid">
@@ -74,7 +81,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
             <tbody>
               {templatePlans.map((plan) => <tr key={plan.durationDays}>
                 <td>{plan.durationDays === 365 ? "1 year" : plan.durationDays + " days"}</td>
-                <td>₹{plan.priceInr.toLocaleString("en-IN")}</td>
+                <td>{plan.durationDays === 30 && firstPurchaseOffers[template.id] && firstPurchaseOffers[template.id] < plan.priceInr ? <><strong>₹{firstPurchaseOffers[template.id].toLocaleString("en-IN")}</strong>{" "}<del>₹{plan.priceInr.toLocaleString("en-IN")}</del><small className="public-pricing-offer">First-purchase offer · Save ₹{(plan.priceInr - firstPurchaseOffers[template.id]).toLocaleString("en-IN")}</small></> : <>₹{plan.priceInr.toLocaleString("en-IN")}</>}</td>
                 <td>₹{(plan.priceInr / plan.durationDays).toFixed(2)}</td>
               </tr>)}
             </tbody>
