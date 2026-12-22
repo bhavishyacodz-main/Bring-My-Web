@@ -33,7 +33,7 @@ const templateArt = (templateId: string) => ({
 const templateMark = (templateId: string) => templateId === "tpl_skillbridge_education_v1" || templateId === "skillbridge" ? "S" : templateId === "tpl_rentanything_auto_v1" ? "R" : "B";
 const dateLabel = (value: string) => {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en-IN", { month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Kolkata" }).format(date);
+  return Number.isNaN(date.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en-IN", { month: "short", day: "numeric", year: "numeric" }).format(date);
 };
 const templateLabel = (templateId: string) => ({
   biostudio: "BioStudio", tpl_biostudio_v1: "BioStudio",
@@ -124,7 +124,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, isPlatformOwner = f
                 ? site.publishingDaysRemaining
                 : null;
               const expiryDate = site.publishingExpiresAt && Number.isFinite(Date.parse(site.publishingExpiresAt))
-                ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date(site.publishingExpiresAt))
+                ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(site.publishingExpiresAt))
                 : null;
               return <li className="workspace-site-card" key={site.id}>
                 <div className={`workspace-site-art workspace-site-art--${templateArt(site.templateId)}`} aria-hidden="true"><span className="workspace-site-art-mark">{templateMark(site.templateId)}</span><span className="workspace-site-art-lines"><i/><i/><i/></span><span className="workspace-site-art-orb"/></div>
