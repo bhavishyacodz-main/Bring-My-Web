@@ -234,18 +234,21 @@ BEGIN
   PERFORM pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended('razorpay-order:'||p_razorpay_order_id,0)
   );
+  -- Lock in the same order used by checkout rotation: billing order, then attempt.
+  -- This avoids a deadlock between a delayed capture and a concurrent retry.
   SELECT a.* INTO v_attempt FROM public.billing_payment_attempts a
-  WHERE a.razorpay_order_id=p_razorpay_order_id FOR UPDATE;
+  WHERE a.razorpay_order_id=p_razorpay_order_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'Provider payment attempt is unavailable' USING ERRCODE='P0002'; END IF;
-  IF v_attempt.amount_inr::bigint*100 IS DISTINCT FROM p_amount_paise
-    OR v_attempt.currency IS DISTINCT FROM p_currency THEN
-    RAISE EXCEPTION 'Captured payment does not match its provider attempt' USING ERRCODE='22023';
-  END IF;
   SELECT b.* INTO v_order FROM public.billing_orders b
   WHERE b.id=v_attempt.billing_order_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Billing order is unavailable' USING ERRCODE='P0002'; END IF;
+  SELECT a.* INTO v_attempt FROM public.billing_payment_attempts a
+  WHERE a.id=v_attempt.id FOR UPDATE;
   IF NOT FOUND OR v_order.amount_due_inr IS DISTINCT FROM v_attempt.amount_inr
-    OR v_order.currency IS DISTINCT FROM v_attempt.currency THEN
-    RAISE EXCEPTION 'Captured payment does not match its billing order' USING ERRCODE='22023';
+    OR v_order.currency IS DISTINCT FROM v_attempt.currency
+    OR v_attempt.amount_inr::bigint*100 IS DISTINCT FROM p_amount_paise
+    OR v_attempt.currency IS DISTINCT FROM p_currency THEN
+    RAISE EXCEPTION 'Captured payment does not match its provider attempt or billing order' USING ERRCODE='22023';
   END IF;
   PERFORM pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended('site-publishing-renewal:'||v_order.site_id::text,0)
