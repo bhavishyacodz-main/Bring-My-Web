@@ -156,22 +156,38 @@ export async function POST(request: Request) {
       if(claimError||claimed!==true){
         return NextResponse.json({error:"Another checkout request is preparing this payment. Please retry shortly."},{status:409});
       }
-      try{
-        const providerOrder=await createRazorpayOrder({
+      let providerOrder;
+      try {
+        providerOrder = await createRazorpayOrder({
           credentials:{keyId,keySecret,mode},
           amountInr:order.amount_due_inr,
           receipt:order.order_id,
           billingOrderId:order.order_id,
           siteId:order.site_id,
         });
-        razorpayOrderId=providerOrder.id;
-        const {error:attachError}=await service.rpc("attach_razorpay_order",{
-          p_order_id:order.order_id,p_razorpay_order_id:razorpayOrderId,
+      } catch (cause) {
+        console.error("[billing.checkout] Razorpay order creation failed", {
+          stage: "razorpay_order_create",
+          errorName: cause instanceof Error ? cause.name : "UnknownError",
         });
-        if(attachError) throw new Error("The payment order could not be attached.");
-      }catch{
         await service.rpc("fail_billing_order",{p_order_id:order.order_id,p_failure_code:"RAZORPAY_ORDER_CREATE_FAILED"});
         return NextResponse.json({error:"Secure checkout could not be started. No payment was taken."},{status:502});
+      }
+
+      razorpayOrderId=providerOrder.id;
+      const {error:attachError}=await service.rpc("attach_razorpay_order",{
+        p_order_id:order.order_id,p_razorpay_order_id:razorpayOrderId,
+      });
+      if(attachError){
+        console.error("[billing.checkout] Razorpay order created but Supabase attachment failed", {
+          stage: "supabase_order_attach",
+          errorCode: typeof attachError.code === "string" ? attachError.code : "UNKNOWN",
+        });
+        // Do not mark this billing attempt as a provider-creation failure: Razorpay
+        // already has an order. It must be reconciled before another order is created.
+        return NextResponse.json({
+          error:"Checkout needs reconciliation before it can be retried. No payment has been confirmed; please contact support.",
+        },{status:503,headers:{"Cache-Control":"no-store"}});
       }
     }
 
