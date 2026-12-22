@@ -34,7 +34,7 @@ function context() { return { params: Promise.resolve({ orderId }) }; }
 
 function orderQuery(order: Record<string, unknown> | null = {
   id: orderId, owner_id: userId, site_id: siteId, status: "pending", amount_due_inr: 199, currency: "INR",
-  razorpay_order_id: providerOrderId, razorpay_payment_id: null, paid_at: null,
+  razorpay_order_id: providerOrderId, razorpay_payment_id: null, paid_at: null, expires_at: "2020-01-01T00:00:00.000Z",
 }) {
   return {
     select: vi.fn().mockReturnThis(),
@@ -103,6 +103,14 @@ describe("authenticated billing order verification", () => {
     expect(createServiceClientMock).not.toHaveBeenCalled();
   });
 
+  it("marks an expired provider order with zero attempts as safely retryable", async () => {
+    fetchOrderMock.mockResolvedValue({ id: providerOrderId, amount: 19900, currency: "INR", status: "created", attempts: 0 });
+    fetchPaymentsMock.mockResolvedValue([]);
+    const response = await POST(request(), context());
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ status: "retryable", orderId });
+    expect(createServiceClientMock).not.toHaveBeenCalled();
+  });
   it("returns an already-paid order without creating another entitlement", async () => {
     const query = orderQuery({ id: orderId, site_id: siteId, status: "paid", amount_due_inr: 199, currency: "INR", paid_at: "2026-12-22T10:00:00Z" });
     createClientMock.mockResolvedValue({
