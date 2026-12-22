@@ -7,8 +7,8 @@ Status: pricing values below preserve the previously selected v1.0 commercial mo
 **Create for free. Edit for free. Pay only to go live.**
 
 - Free account with no expiry.
-- Up to 3 draft websites and 50 MB total draft storage.
-- All launch templates, editing, saving, private preview, layouts, colours and sample data available before purchase.
+- Up to 6 draft websites and 50 MB total draft storage.
+- BioStudio and My SkillBridge are the two launch templates; editing, saving, private preview, layouts, colours and sample data are available before purchase. RentAnything remains paused and unpublished.
 - Public publishing and live customer enquiries/bookings require an eligible paid publishing entitlement or an owner-approved 24-hour trial.
 - No automatic renewal.
 - Multiple websites per account are supported.
@@ -20,16 +20,16 @@ Status: pricing values below preserve the previously selected v1.0 commercial mo
 |---|---|---:|---:|---:|---:|---:|
 | Essential | BioStudio | ₹79 | ₹199 | ₹499 | ₹899 | ₹1,499 |
 | Business | My SkillBridge | ₹129 | ₹349 | ₹899 | ₹1,599 | ₹2,799 |
-| Business Pro | RentAnything | ₹199 | ₹599 | ₹1,499 | ₹2,699 | ₹4,999 |
+| Business Pro (paused; not customer-visible or purchasable) | RentAnything | ₹199 | ₹599 | ₹1,499 | ₹2,699 | ₹4,999 |
 
-Reference monthly prices: BioStudio ₹199/30 days; My SkillBridge ₹349/30 days; RentAnything ₹599/30 days.
+Reference monthly prices: BioStudio ₹199/30 days and My SkillBridge ₹349/30 days. RentAnything ₹599/30 days is retained as a future-release reference only; it is not currently available to customers.
 
 ## First-purchase offer
 
 One offer per eligible account, on the first qualifying 30-day purchase only:
 - BioStudio: ₹99
 - My SkillBridge: ₹199
-- RentAnything: ₹399
+- RentAnything: ₹399 (future-release reference only; offer is not available while the template is paused)
 
 The offer is not a recurring discount, does not renew automatically, and must not be reissued by creating another website under the same account. Eligibility and consumption must be enforced server-side and transactionally.
 
@@ -39,7 +39,7 @@ The offer is not a recurring discount, does not renew automatically, and must no
 |---|---:|---:|---|---|
 | BioStudio | 100 MB | 5 GB | 50 products/services | Standard |
 | My SkillBridge | 250 MB | 10 GB | 30 courses, 20 faculty, 500 enquiries | Standard |
-| RentAnything | 500 MB | 20 GB | 30 vehicles, 20 drivers, 1,000 enquiries, 300 bookings | Priority |
+| RentAnything (paused) | 500 MB | 20 GB | 30 vehicles, 20 drivers, 1,000 enquiries, 300 bookings | Priority |
 
 Hosting and HTTPS are included for all paid publishing plans. Confirm these values against the current server-side catalogue and database seed before accepting payment; the customer-visible catalogue, checkout amount, saved entitlement snapshot and enforcement limits must match exactly.
 
