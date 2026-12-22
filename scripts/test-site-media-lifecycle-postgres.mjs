@@ -323,6 +323,11 @@ try {
   // Even a privileged stale draft cannot publish a reference after its object is gone.
   await db.query("UPDATE public.sites SET draft_content=$2::jsonb WHERE id=$1::uuid",
     [siteA,JSON.stringify({site:{},heroAssetId:assetB})]);
+  const deletionGateRevisionResult = await db.query(
+    "SELECT revision FROM public.sites WHERE id=$1::uuid", [siteA]);
+  const deletionGateRevision = Number(deletionGateRevisionResult.rows[0].revision);
+  assert(Number.isInteger(deletionGateRevision) && deletionGateRevision > 0,
+    "deletion-gate checks must use the current site revision after publication rollback");
   await rejected("publish rejects metadata whose Storage object is missing", () =>
     asUser(ownerA,"SELECT * FROM public.publish_site_snapshot($1::uuid,$2,5)",[siteA,deletionGateRevision]),"22023");
 
@@ -389,11 +394,6 @@ try {
     [pathFor(siteA,unusedAsset)]);
   assert(blockedMediaDelete.rows.length === 0,
     "pending deletion must block authenticated media deletion as well as upload/read");
-  const deletionGateRevisionResult = await db.query(
-    "SELECT revision FROM public.sites WHERE id=$1::uuid", [siteA]);
-  const deletionGateRevision = Number(deletionGateRevisionResult.rows[0].revision);
-  assert(Number.isInteger(deletionGateRevision) && deletionGateRevision > 0,
-    "deletion-gate checks must use the current site revision after publication rollback");
 
   await rejected("pending deletion blocks new asset metadata", () =>
     asUser(ownerA,
