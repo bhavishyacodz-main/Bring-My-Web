@@ -49,8 +49,16 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const currentDay = today();
 
   useEffect(() => { setJoinUrl(window.location.origin + "/gym/" + siteId + "/join"); }, [siteId]);
-  const planById = useMemo(() => new Map(plans.map((plan) => [plan.id, plan])), [plans]);
-  const memberById = useMemo(() => new Map(members.map((member) => [member.id, member])), [members]);
+  const planById = useMemo(() => {
+    const result = new Map<string, Plan>();
+    plans.forEach((plan) => result.set(plan.id, plan));
+    return result;
+  }, [plans]);
+  const memberById = useMemo(() => {
+    const result = new Map<string, Member>();
+    members.forEach((member) => result.set(member.id, member));
+    return result;
+  }, [members]);
   const latestMembershipByMember = useMemo(() => {
     const latest = new Map<string, Membership>();
     [...memberships].sort((a, b) => b.expires_on.localeCompare(a.expires_on) || b.created_at.localeCompare(a.created_at))
