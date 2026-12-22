@@ -40,7 +40,7 @@ Hosting and HTTPS are included for all paid publishing plans. Confirm these valu
 
 ## Refund and cancellation — approval required
 
-A previously supplied proposal was a **100% refund within 3 calendar days**. It is not treated as an approved, published policy in this repository. The operator must explicitly approve and define:
+The current implementation accepts customer refund requests within three days of successful payment, and the public pricing page discloses that request window; requests are reviewed individually and submission does not guarantee approval. This implementation is not a substitute for the authorised merchant's final policy approval. Before live payments, the operator must explicitly approve and define:
 - when the three-calendar-day window starts (payment, activation or publication);
 - eligibility after publication, usage, renewal, or partial service delivery;
 - failed activation, duplicate charges, unauthorised payments and provider errors;
@@ -49,7 +49,7 @@ A previously supplied proposal was a **100% refund within 3 calendar days**. It 
 - treatment of provider fees, taxes and partial refunds;
 - the escalation/grievance process and any statutory consumer rights.
 
-Current payment implementation supports customer refund requests and owner review; the owner manually initiates refunds in the matching Razorpay mode and the app verifies the provider's processed refund before recording completion. Automated refund initiation is not enabled. Do not promise a processing timeline or publish the proposal as binding until approved by the responsible adult operator and reviewed for applicable Indian consumer and tax requirements.
+Current payment implementation supports customer refund requests within the disclosed three-day window and owner review; the owner manually initiates refunds in the matching Razorpay mode and the app verifies the provider's processed refund before recording completion. Automated refund initiation is not enabled. Do not promise a processing timeline or treat this implementation as final merchant/legal approval; the responsible adult merchant must review applicable Indian consumer and tax requirements before live payments.
 
 ## Merchant, tax and support — approval required
 
