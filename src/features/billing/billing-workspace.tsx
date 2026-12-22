@@ -435,7 +435,12 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 setVerifiedPayment({ orderId: pending.response.orderId, paymentId: verification.result.paymentId ?? null, amountInr: pending.amountInr, durationDays: pending.durationDays, siteId: pending.siteId });
                 await publishVerifiedSite(pending.siteId);
           setMessage("Payment verified. We are confirming publication and your public link.");
-        } else if (verification?.result.status === "retryable" || verification?.result.status === "retryable" || verification?.result.status === "failed" || verification?.result.status === "expired") {
+        } else if (verification?.result.status === "refunded") {
+          setPendingCheckout(null);
+          setPaymentVerifying(false);
+          setMessage(verification.result.error ?? "This payment was refunded. Publishing access was not granted.");
+          await loadHistory();
+        } else if (verification?.result.status === "retryable" || verification?.result.status === "failed" || verification?.result.status === "expired") {
           setPendingCheckout(null);
           setPaymentVerifying(false);
           setMessage("Razorpay confirms that no payment was captured for the expired checkout. Review the existing order to prepare a safe retry.");
@@ -476,6 +481,13 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 await loadHistory();
                 return;
               }
+              if (verification?.result.status === "refunded") {
+                setPendingCheckout(null);
+                setPaymentVerifying(false);
+                setMessage(verification.result.error ?? "This payment was refunded. Publishing access was not granted.");
+                await loadHistory();
+                return;
+              }
               if (verification?.result.status === "retryable" || verification?.result.status === "failed" || verification?.result.status === "expired") {
                 setPendingCheckout(null);
                 setPaymentVerifying(false);
@@ -501,6 +513,11 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 setVerifiedPayment({ orderId: pending.response.orderId, paymentId: verification.result.paymentId ?? null, amountInr: pending.amountInr, durationDays: pending.durationDays, siteId: pending.siteId });
                 await publishVerifiedSite(pending.siteId);
                 setMessage("Payment verified. Publishing access has been updated.");
+                await loadHistory();
+              } else if (verification?.result.status === "refunded") {
+                setPendingCheckout(null);
+                setPaymentVerifying(false);
+                setMessage(verification.result.error ?? "This payment was refunded. Publishing access was not granted.");
                 await loadHistory();
               } else if (verification?.result.status === "retryable" || verification?.result.status === "failed" || verification?.result.status === "expired") {
                 setPendingCheckout(null);
@@ -536,6 +553,11 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       setVerifiedPayment({ orderId: pendingCheckout.response.orderId, paymentId: verification.result.paymentId ?? null, amountInr: pendingCheckout.amountInr, durationDays: pendingCheckout.durationDays, siteId: pendingCheckout.siteId });
       await publishVerifiedSite(pendingCheckout.siteId);
       setMessage("Payment verified. Publishing access has been updated. Continue to publication to confirm whether the website is live.");
+      await loadHistory();
+    } else if (verification.result.status === "refunded") {
+      setPendingCheckout(null);
+      setPaymentVerifying(false);
+      setMessage(verification.result.error ?? "This payment was refunded. Publishing access was not granted.");
       await loadHistory();
     } else if (verification.result.status === "retryable" || verification.result.status === "failed" || verification.result.status === "expired") {
       setPendingCheckout(null);
