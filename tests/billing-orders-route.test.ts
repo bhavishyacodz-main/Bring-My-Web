@@ -187,6 +187,19 @@ describe("customer billing order API", () => {
     expect(createRazorpayOrderMock).toHaveBeenCalledOnce();
   });
 
+  it("allows Gym Manager subscription checkout without website publication or media readiness", async () => {
+    readinessMock.mockResolvedValue({
+      templateId: "tpl_gym_membership_manager_v1",
+      status: "draft",
+      checks: { savedDraftValid: true, mediaReferencesValid: false, publicationSchemaAvailable: false },
+      blockers: ["Website publication is not required for the Gym Manager subscription."],
+    });
+    createServiceClientMock.mockReturnValue(serviceClient(vi.fn().mockResolvedValue({data:true,error:null}),[]));
+    const response = await POST(request({ siteId, durationDays: 30, requestKey }));
+    expect(response.status).toBe(201);
+    expect(createRazorpayOrderMock).toHaveBeenCalledOnce();
+  });
+
   it("rejects whitespace-padded Razorpay secrets before creating a local billing order", async () => {
     vi.stubEnv("RAZORPAY_KEY_SECRET", " test-secret ");
     const response = await POST(request({ siteId, durationDays: 30, requestKey }));

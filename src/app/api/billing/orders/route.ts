@@ -75,7 +75,8 @@ export async function POST(request: Request) {
       return NextResponse.json({error:"This website is unavailable. Select one of your own saved websites."},{status:404});
     }
     const isRenewal=readiness.status==="published";
-    if(!readiness.checks.savedDraftValid||(!isRenewal&&!readiness.checks.mediaReferencesValid)||!readiness.checks.publicationSchemaAvailable){
+    const isGymManager=readiness.templateId==="tpl_gym_membership_manager_v1";
+    if(!readiness.checks.savedDraftValid||(!isGymManager&&((!isRenewal&&!readiness.checks.mediaReferencesValid)||!readiness.checks.publicationSchemaAvailable))){
       return NextResponse.json({
         error:"This website is not ready for publishing checkout. Fix the listed issues before paying.",
         blockers:readiness.blockers.filter((blocker)=>!blocker.includes("Choose a publishing plan")&&!blocker.includes("Publishing access has expired")),

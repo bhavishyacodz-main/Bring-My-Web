@@ -10,6 +10,7 @@ export type PublicationBlockerCode = "MEDIA_REFERENCES_INVALID" | "PUBLICATION_S
 
 export type SitePublicationReadiness = {
   siteId: string;
+  templateId: string;
   draftRevision: number;
   name: string;
   slug: string;
@@ -115,6 +116,7 @@ export async function getSitePublicationReadiness(
 
   return {
     siteId: draft.id,
+    templateId: draft.templateId,
     draftRevision: draft.revision,
     name: draft.name,
     slug: draft.slug,
