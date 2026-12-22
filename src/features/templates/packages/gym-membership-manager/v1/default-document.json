@@ -36,7 +36,7 @@
           }
         ],
         "ctaLabel": "Join now",
-        "ctaHref": "#gym-plans",
+        "ctaHref": "#sec_products",
         "showCta": true
       }
     },
@@ -49,9 +49,9 @@
         "headline": "Push Your Limits with Us",
         "subheadline": "Build strength, confidence and consistency with training designed to help you move forward.",
         "primaryCtaLabel": "Explore memberships",
-        "primaryCtaHref": "#gym-plans",
+        "primaryCtaHref": "#sec_products",
         "secondaryCtaLabel": "Talk to our team",
-        "secondaryCtaHref": "#gym-contact",
+        "secondaryCtaHref": "#sec_contact_info",
         "heroImageAssetId": "",
         "heroImageAlt": "Athlete training in a dark gym studio",
         "layoutVariant": "split"
@@ -117,7 +117,7 @@
             "assetId": "",
             "altText": "Personal training session",
             "priceOrMeta": "Enquire for details",
-            "ctaHref": "#gym-contact"
+            "ctaHref": "#sec_contact_info"
           },
           {
             "id": "service_strength",
@@ -127,7 +127,7 @@
             "assetId": "",
             "altText": "Strength training area",
             "priceOrMeta": "Flexible access",
-            "ctaHref": "#gym-contact"
+            "ctaHref": "#sec_contact_info"
           },
           {
             "id": "service_group",
@@ -137,7 +137,7 @@
             "assetId": "",
             "altText": "Group fitness class",
             "priceOrMeta": "Ask for timetable",
-            "ctaHref": "#gym-contact"
+            "ctaHref": "#sec_contact_info"
           }
         ]
       }
