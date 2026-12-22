@@ -94,7 +94,7 @@ No hosted Supabase schema/data mutation, deployment or GitHub Actions run was pe
 
 ## Follow-up hardening on the same branch
 
-The branch received additional implementation commits after the original audit record. The current branch head at this update is `3549f6b73e7d87adfc5c1cc5aa62c00536454515`.
+The branch received additional implementation commits after the original audit record. The branch subsequently received publication retry hardening and duplicate-publish guard commits; see the latest branch history for the authoritative HEAD.
 
 Source-reviewed additions include:
 
@@ -117,3 +117,12 @@ The latest commit was fetched from GitHub and its patch reviewed. This environme
 - representative enquiry-search query plans and benchmarks
 
 The account-deletion workflow remains intentionally blocked pending an approved retention/deletion policy. Public routes remain uncached across requests by design. No hosted Supabase mutation, deployment or GitHub Actions run was performed.
+
+
+## Publication retry follow-up
+
+- Publication recovery now checks the site's current published version and verifies owner, template and source draft revision before treating an uncertain RPC result as committed.
+- The editor checks the latest publication history before retrying a publish after an ambiguous/lost response. It only treats the draft as already published when the latest publication version equals the current version and its source draft revision exactly matches the saved draft.
+- The duplicate-publish predicate is shared by the editor and publication controls and has focused tests for matching version/revision, stale version, changed draft, missing history and unpublished state.
+
+This follow-up is source-reviewed. The focused publication-control test was added but has not been executed here; the full validation and browser acceptance gates above remain open.
