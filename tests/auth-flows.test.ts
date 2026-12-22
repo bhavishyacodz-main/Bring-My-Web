@@ -101,6 +101,12 @@ describe("email/password Server Actions", () => {
     });
   });
 
+  it("rejects control characters in sign-in return paths", async () => {
+    createClientMock.mockResolvedValue(authClient());
+    await expect(signInAction({}, credentials({ next: "/dashboard/" + String.fromCharCode(9) + "settings" })))
+      .rejects.toThrow("REDIRECT:/dashboard");
+  });
+
   it("returns the clear generic message for Supabase invalid credentials", async () => {
     const client = authClient({
       signInWithPassword: vi.fn().mockResolvedValue({
@@ -389,6 +395,15 @@ describe("PKCE callback Route Handler", () => {
     );
     expect(response.headers.get("location")).toBe(
       "http://localhost:3000/login?error=auth_callback_failed&next=%2Fdashboard%2Fsites%3Ftab%3Ddrafts",
+    );
+  });
+
+  it("rejects control characters in callback return paths", async () => {
+    const response = await authCallback(
+      new NextRequest("http://localhost:3000/auth/callback?code=invalid&next=%2Fdashboard%2509settings"),
+    );
+    expect(response.headers.get("location")).toBe(
+      "http://localhost:3000/login?error=auth_callback_failed&next=%2Fdashboard",
     );
   });
 
