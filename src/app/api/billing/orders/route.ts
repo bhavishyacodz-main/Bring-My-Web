@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
-import { createRazorpayOrder, fetchRazorpayOrder, fetchRazorpayOrderPayments, isRazorpayKeyId } from "@/server/billing/razorpay";
+import { createRazorpayOrder, fetchRazorpayOrder, fetchRazorpayOrderPayments, isRazorpayKeyId, RazorpayApiError } from "@/server/billing/razorpay";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -169,6 +169,9 @@ export async function POST(request: Request) {
         console.error("[billing.checkout] Razorpay order creation failed", {
           stage: "razorpay_order_create",
           errorName: cause instanceof Error ? cause.name : "UnknownError",
+          ...(cause instanceof RazorpayApiError
+            ? { providerStatus: cause.status, providerCode: cause.providerCode ?? "UNKNOWN" }
+            : {}),
         });
         await service.rpc("fail_billing_order",{p_order_id:order.order_id,p_failure_code:"RAZORPAY_ORDER_CREATE_FAILED"});
         return NextResponse.json({error:"Secure checkout could not be started. No payment was taken."},{status:502});
