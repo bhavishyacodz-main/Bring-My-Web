@@ -87,7 +87,7 @@ const rentalManifest: TemplatePackageManifest = {
   tags: ["cars", "rental", "chauffeur"],
   useCases: ["Self-drive rentals", "Local travel operators"],
   sourceStatus: "active",
-  publicationStatus: "published",
+  publicationStatus: "unpublished",
   editorMode: "easy",
   source: { kind: "native", directory: "packages/rent-anything-auto/v1" }
 };
