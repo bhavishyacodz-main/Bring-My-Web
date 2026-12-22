@@ -23,6 +23,7 @@ export default function CreateSiteForm({ templateId, templateName, nextPath = "/
 }) {
   const router = useRouter();
   const nameInputId = useId();
+  const nameHelpId = useId();
   const [name, setName] = useState(initialName?.trim() || templateName);
   const [requestKey, setRequestKey] = useState(newRequestKey);
   const [busy, setBusy] = useState(false);
@@ -132,6 +133,7 @@ export default function CreateSiteForm({ templateId, templateName, nextPath = "/
       <label htmlFor={nameInputId}>Name your website</label>
       <input
         id={nameInputId}
+        aria-describedby={nameHelpId}
         name="name"
         value={name}
         onChange={(event) => {
@@ -146,6 +148,9 @@ export default function CreateSiteForm({ templateId, templateName, nextPath = "/
         required
         autoComplete="off"
       />
+      <p id={nameHelpId} className="create-site-help">Choose a name of up to 80 characters. You can change it later in your website editor.</p>
+      {busy ? <p role="status">Your website name is temporarily locked while this request is being confirmed.</p> : null}
+      {!name.trim() ? <p role="status">Enter a website name to enable creation.</p> : null}
       <button className="primary-button" type="submit" disabled={busy || !recoveryReady || !name.trim()}>
         {busy ? "Creating draft…" : requestUncertain ? "Retry creation check" : "Use this template"}
       </button>
