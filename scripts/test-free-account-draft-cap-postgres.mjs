@@ -74,8 +74,8 @@ try {
       "Draft " + index,
       "draft-" + index,
       "tpl_biostudio_v1",
-      "1.0.0",
-      1,
+      "1.1.0",
+      2,
       "20000000-0000-4000-8000-" + String(index).padStart(12, "0"),
     ],
   );
