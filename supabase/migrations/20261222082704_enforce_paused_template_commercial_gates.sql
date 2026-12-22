@@ -3,6 +3,14 @@
 
 -- The public plan catalogue is RLS-filtered by is_active. Deactivate all
 -- RentAnything plans without deleting their approved prices or resource limits.
+-- The earlier activation migration published this registry row. Explicitly pause
+-- the authoritative database registry as well as the application manifest so
+-- existing drafts cannot be published or rolled back during the launch pause.
+UPDATE public.site_template_registry
+SET publication_status = 'unpublished'
+WHERE template_id = 'tpl_rentanything_auto_v1'
+  AND publication_status = 'published';
+
 UPDATE public.commercial_plan_catalog
 SET is_active = false, updated_at = pg_catalog.now()
 WHERE template_id = 'tpl_rentanything_auto_v1'
