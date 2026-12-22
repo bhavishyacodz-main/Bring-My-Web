@@ -113,6 +113,25 @@ describe("customer billing order API", () => {
     expect(client.rpc).not.toHaveBeenCalled();
   });
 
+  it("explains when a different publishing duration is already pending", async () => {
+    const client = await createClientMock.mock.results[0].value;
+    client.rpc.mockResolvedValueOnce({ data: null, error: { code: "P0001" } });
+    const response = await POST(request({ siteId, durationDays: 90, requestKey }));
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toMatchObject({
+      error: expect.stringContaining("different publishing duration"),
+    });
+    expect(createRazorpayOrderMock).not.toHaveBeenCalled();
+  });
+
+  it("treats unexpected billing database errors as temporary service failures", async () => {
+    const client = await createClientMock.mock.results[0].value;
+    client.rpc.mockResolvedValueOnce({ data: null, error: { code: "XX000" } });
+    const response = await POST(request({ siteId, durationDays: 30, requestKey }));
+    expect(response.status).toBe(503);
+    expect(createRazorpayOrderMock).not.toHaveBeenCalled();
+  });
+
   it("serializes provider-order creation with a database checkout lease", async () => {
     const serviceRpc = vi.fn().mockResolvedValue({ data: false, error: null });
     createServiceClientMock.mockReturnValue({ rpc: serviceRpc });
