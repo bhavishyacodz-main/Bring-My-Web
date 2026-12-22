@@ -210,6 +210,12 @@ export default function PublicationControls({
   }, [siteId, draftRevision, refresh]);
 
   useEffect(() => {
+    if (!linkCopied) return undefined;
+    const timeout = window.setTimeout(() => setLinkCopied(false), 2500);
+    return () => window.clearTimeout(timeout);
+  }, [linkCopied]);
+
+  useEffect(() => {
     if (!historyOpen || !readiness?.publicationEnabled) return undefined;
     const controller = new AbortController();
     Promise.resolve().then(() => {
