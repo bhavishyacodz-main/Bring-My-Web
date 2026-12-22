@@ -12,6 +12,50 @@ export type SaveSiteDraftResult =
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+function canonicalJson(value: unknown): string | null {
+  try {
+    if (Array.isArray(value)) {
+      const items = value.map(canonicalJson);
+      return items.some((item) => item === null) ? null : "[" + items.join(",") + "]";
+    }
+    if (value && typeof value === "object") {
+      const record = value as Record<string, unknown>;
+      const entries = Object.keys(record).sort().map((key) => {
+        const item = canonicalJson(record[key]);
+        return item === null ? null : JSON.stringify(key) + ":" + item;
+      });
+      return entries.some((item) => item === null) ? null : "{" + entries.join(",") + "}";
+    }
+    const encoded = JSON.stringify(value);
+    return typeof encoded === "string" ? encoded : null;
+  } catch {
+    return null;
+  }
+}
+
+async function recoverSavedWrite(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  input: { userId: string; siteId: string; expectedRevision: number; document: unknown },
+): Promise<{ revision: number; updatedAt: string } | null> {
+  try {
+    const { data, error } = await supabase.from("sites")
+      .select("draft_content, revision, updated_at")
+      .eq("id", input.siteId)
+      .eq("user_id", input.userId)
+      .maybeSingle();
+    if (error || !data) return null;
+    const revision = Number(data.revision);
+    if (revision !== input.expectedRevision + 1 ||
+        canonicalJson(data.draft_content) !== canonicalJson(input.document) ||
+        typeof data.updated_at !== "string") {
+      return null;
+    }
+    return { revision, updatedAt: data.updated_at };
+  } catch {
+    return null;
+  }
+}
+
 export async function saveSiteDraft(input: {
   userId: string;
   siteId: string;
@@ -86,6 +130,12 @@ export async function saveSiteDraft(input: {
     throw new Error("The stored draft revision is invalid.");
   }
   if (currentRevision !== input.expectedRevision) {
+    const recovered = currentRevision === input.expectedRevision + 1
+      ? await recoverSavedWrite(supabase, input)
+      : null;
+    if (recovered) {
+      return { ok: true, siteId: input.siteId, revision: recovered.revision, updatedAt: recovered.updatedAt };
+    }
     return { ok: false, reason: "conflict", currentRevision, message: "This draft changed elsewhere. Reload the latest version before saving." };
   }
 
@@ -109,9 +159,21 @@ export async function saveSiteDraft(input: {
       message: "The draft no longer matches the published template. Your changes are still in this editor; reload the latest draft before trying again.",
     };
   }
-  if (saveError) throw new Error("The draft could not be saved. Please try again.");
+  if (saveError) {
+    if (saveError.code !== "55000" && saveError.code !== "22023") {
+      const recovered = await recoverSavedWrite(supabase, input);
+      if (recovered) {
+        return { ok: true, siteId: input.siteId, revision: recovered.revision, updatedAt: recovered.updatedAt };
+      }
+    }
+    throw new Error("The draft could not be saved. Please try again.");
+  }
   const saved = Array.isArray(data) ? data[0] : null;
   if (!saved) {
+    const recovered = await recoverSavedWrite(supabase, input);
+    if (recovered) {
+      return { ok: true, siteId: input.siteId, revision: recovered.revision, updatedAt: recovered.updatedAt };
+    }
     const { data: latest, error: latestError } = await supabase
       .from("sites")
       .select("revision")
