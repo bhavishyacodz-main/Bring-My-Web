@@ -46,6 +46,7 @@ try {
   const lateAmount = late.amount_due_inr * 100;
   const delayed = await one(service("select * from public.complete_billing_order('order_latecapture1','pay_latecapture1',$1,'INR')", [lateAmount]));
   assert.equal(delayed.disposition, "fulfilled");
+  assert.equal((await db.query("select razorpay_order_id from public.billing_orders where id=$1", [late.order_id])).rows[0].razorpay_order_id, "order_latecapture1");
   const duplicate = await one(service("select * from public.complete_billing_order('order_latecapture2','pay_latecapture2',$1,'INR')", [lateAmount]));
   assert.equal(duplicate.disposition, "duplicate_capture");
   const replay = await one(service("select * from public.complete_billing_order('order_latecapture1','pay_latecapture1',$1,'INR')", [lateAmount]));

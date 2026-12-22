@@ -338,8 +338,9 @@ BEGIN
   UPDATE public.billing_payment_attempts
   SET provider_status='paid',captured_payment_id=p_razorpay_payment_id,updated_at=pg_catalog.now()
   WHERE id=v_attempt.id;
-  UPDATE public.billing_orders SET status='paid',razorpay_payment_id=p_razorpay_payment_id,
-    paid_at=pg_catalog.now(),updated_at=pg_catalog.now(),failure_code=NULL,checkout_claimed_until=NULL
+  UPDATE public.billing_orders SET status='paid',razorpay_order_id=p_razorpay_order_id,
+    razorpay_payment_id=p_razorpay_payment_id,paid_at=pg_catalog.now(),updated_at=pg_catalog.now(),
+    failure_code=NULL,checkout_claimed_until=NULL
   WHERE id=v_order.id;
   RETURN QUERY SELECT v_order.id,v_order.site_id,v_order.template_id,v_order.duration_days,
     v_order.amount_due_inr,pg_catalog.now(),'fulfilled'::text;
