@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AuthForm } from "@/features/auth/auth-form";
 import { ResendConfirmationForm } from "@/features/auth/resend-confirmation-form";
+import { getSafeNextPath } from "@/server/auth/safe-next-path";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -15,7 +16,7 @@ type LoginPageProps = {
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const { message, next, error } = await searchParams;
-  const nextPath = typeof next === "string" && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") && !/[\r\n]/.test(next) ? next : "/dashboard";
+  const nextPath = getSafeNextPath(typeof next === "string" ? next : null, "https://bringmyweb.invalid");
   if (!message && !error) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
