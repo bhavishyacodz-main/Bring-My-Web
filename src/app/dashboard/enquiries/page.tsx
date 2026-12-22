@@ -44,7 +44,7 @@ export default async function EnquiriesPage({ searchParams }: {
      .from("sites").select("id, name, template_id").eq("user_id", user.id).order("name");
   const sites = ownedSites ?? [];
   const siteNames = new Map(sites.map((site) => [site.id, site.name]));
-  const enquirySites = sites.filter((site) => site.template_id === "tpl_skillbridge_education_v1" || site.template_id === "tpl_biostudio_v1");
+  const enquirySites = sites.filter((site) => site.template_id === "tpl_skillbridge_education_v1" || site.template_id === "tpl_biostudio_v1" || site.template_id === "tpl_gym_membership_manager_v1");
   const { siteId: requestedSite, invalid: invalidSiteFilter } = resolveEnquirySiteFilter(
     params.site,
     enquirySites.map((site) => site.id),
@@ -112,7 +112,7 @@ export default async function EnquiriesPage({ searchParams }: {
             <div>
               <p className="sites-eyebrow">CUSTOMER MESSAGES</p>
               <h1>Enquiries</h1>
-              <p className="sites-subtitle">Messages submitted through your published BioStudio and SkillBridge websites.</p>
+              <p className="sites-subtitle">Messages submitted through your published websites, including Gym Membership Manager.</p>
             </div>
             <Link className="sites-secondary-button" href="/dashboard">Back to My Sites</Link>
           </div>
@@ -182,7 +182,7 @@ export default async function EnquiriesPage({ searchParams }: {
               <h2>{query || requestedSite || invalidSiteFilter ? "No matching enquiries" : "No enquiries yet"}</h2>
               <p>{query || requestedSite || invalidSiteFilter
                 ? "Try a different search term or clear the website filter."
-                : "When someone submits an enquiry on your published BioStudio or SkillBridge website, their message will appear here. Check that your website is published and its enquiry form is enabled."}</p>
+                : "When someone submits an enquiry on your published website, their message will appear here. Check that your website is published and its enquiry form is enabled."}</p>
               {query || requestedSite || invalidSiteFilter
                 ? <Link className="sites-secondary-button" href="/dashboard/enquiries">Clear filters</Link>
                 : <Link className="sites-primary-button" href="/dashboard">Inspect your websites</Link>}
