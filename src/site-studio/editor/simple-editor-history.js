@@ -5,8 +5,10 @@ const serialize = (value) => {
   return result;
 };
 
+/** @template T @param {T} initialDocument @param {{ limit?: number }} [options] */
 export function createSimpleEditorHistory(initialDocument, options = {}) {
   const limit = Number.isInteger(options.limit) && options.limit > 0 ? Math.min(options.limit, 200) : 50;
+  /** @type {T} */
   let document = cloneJson(initialDocument);
   let savedSnapshot = serialize(initialDocument);
   let past = [];
@@ -21,6 +23,7 @@ export function createSimpleEditorHistory(initialDocument, options = {}) {
     redoCount: future.length
   });
 
+  /** @param {T | ((current: T) => T)} nextValue */
   const setDocument = (nextValue) => {
     // Updaters receive a detached snapshot so accidental in-place edits cannot
     // mutate the live document before history captures its previous state.
