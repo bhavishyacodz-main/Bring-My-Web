@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { BillingWorkspace } from "@/features/billing/billing-workspace";
 import type { SiteSummary } from "@/features/sites/site-types";
 
+vi.mock("@/features/auth/sign-out-button", () => ({ SignOutButton: () => null }));
+
 const sites: SiteSummary[] = [
   { id: "site-bio", publicId: "BMW-WEB-BIO", name: "My Business Website", slug: "my-business", templateId: "tpl_biostudio_v1", status: "published", updatedAt: "2026-12-20T00:00:00.000Z" },
   { id: "site-skill", publicId: "BMW-WEB-SKILL", name: "My Coaching Website", slug: "my-coaching", templateId: "tpl_skillbridge_education_v1", status: "draft", updatedAt: "2026-12-20T00:00:00.000Z" },
