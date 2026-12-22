@@ -11,5 +11,22 @@ export async function GET(){
     .select("id,site_id,template_id,duration_days,base_price_inr,discount_percent,amount_due_inr,currency,status,razorpay_payment_id,created_at,paid_at,failure_code")
     .eq("owner_id",auth.user.id).order("created_at",{ascending:false}).limit(100);
   if(error)return NextResponse.json({error:"Payment history is temporarily unavailable."},{status:503});
-  return NextResponse.json({orders:data??[]},{headers:{"Cache-Control":"private,no-store"}});
+  const now = Date.now();
+  const orders = (data ?? []).map((order) => {
+    const paidAt = typeof order.paid_at === "string" ? Date.parse(order.paid_at) : Number.NaN;
+    const refundDeadline = paidAt + 3 * 24 * 60 * 60 * 1000;
+    const refundWindowEligible = order.status === "paid" && Number.isFinite(paidAt) && now <= refundDeadline;
+    return {
+      ...order,
+      refund_window_eligible: refundWindowEligible,
+      refund_window_reason: order.status !== "paid"
+        ? "A completed payment is required."
+        : !Number.isFinite(paidAt)
+          ? "The payment confirmation date is unavailable."
+          : refundWindowEligible
+            ? "Refund requests may be submitted within three days of successful payment."
+            : "The three-day refund request window has expired.",
+    };
+  });
+  return NextResponse.json({orders},{headers:{"Cache-Control":"private,no-store"}});
 }
