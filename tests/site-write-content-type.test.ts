@@ -72,7 +72,9 @@ describe("site write API content types", () => {
     ), context);
     expect(response.status).toBe(503);
     await expect(response.json()).resolves.toMatchObject({
-      error: "The draft could not be saved or confirmed. Your edits are still in this editor. Please retry; if it continues, contact support with the time of this error.",
+      code: "DRAFT_SAVE_UNCONFIRMED",
+      error: "The draft could not be saved or confirmed. Reopen this website to check the latest server-saved revision before retrying. Contact support with this reference if the issue continues.",
+      supportReference: expect.any(String),
     });
   });
 
