@@ -10,6 +10,7 @@ Configure these values only in the server-side deployment environment or local `
 - `RAZORPAY_KEY_ID` — must match the selected mode: `rzp_test_` for test or `rzp_live_` for live.
 - `RAZORPAY_KEY_SECRET` — matching secret for that exact key pair.
 - `RAZORPAY_WEBHOOK_SECRET` — signing secret for the webhook configured in the same Razorpay mode.
+- `BILLING_LIVE_COMMERCIAL_APPROVED` — must remain `false` or unset until the authorised merchant has approved and published the customer policies, merchant identity and verified support details. Live checkout fails closed unless this is explicitly `true`.
 - `SUPABASE_SERVICE_ROLE_KEY` — server-only Supabase service-role key.
 - `BRINGMYWEB_OWNER_USER_IDS` — comma-separated Auth user UUIDs permitted to use owner tools.
 
