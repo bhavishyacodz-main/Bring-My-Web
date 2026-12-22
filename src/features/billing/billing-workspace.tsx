@@ -469,7 +469,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <div><span>Order amount</span><strong>{money(existingPendingOrder.amount_due_inr)}</strong></div>
                   <p>Review this existing order before choosing another duration. Recovering it will not open payment automatically.</p>
                   <button className="sites-primary-button billing-checkout-button" type="button"
-                    disabled={!checkoutReady || loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout)}
+                    disabled={loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout)}
                     onClick={() => void resumeExistingCheckout(existingPendingOrder)}>
                     {loading ? "Recovering existing order…" : "Review existing " + existingPendingOrder.duration_days + "-day checkout"}
                   </button>
