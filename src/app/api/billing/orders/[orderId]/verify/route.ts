@@ -112,9 +112,11 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
       activeProviderOrder.attempts > 0 && activePayments.length === activeProviderOrder.attempts &&
       activePayments.every((payment) => payment.status === "failed" &&
         payment.amount === order.amount_due_inr * 100 && payment.currency === "INR");
+    const attemptedOrderFinalFailed = activeProviderOrder.status === "attempted" && allAttemptsFailed;
     if (noProviderPaymentAttempts || providerAttemptsFinalFailed) {
       return NextResponse.json({ status: "expired", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
     }
+    if (attemptedOrderFinalFailed) return NextResponse.json({ status: "retryable", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
     if (localCheckoutExpired && allAttemptsFailed) return NextResponse.json({ status: "failed", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
     if (localCheckoutExpired && activeProviderOrder.status === "created" && activeProviderOrder.attempts === 0 && activePayments.length === 0) {
       return NextResponse.json({ status: "retryable", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
