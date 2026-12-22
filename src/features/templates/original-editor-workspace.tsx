@@ -45,6 +45,9 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
   const lastSavedEditorDocument = useRef(JSON.stringify(editorInitialDocument));
   const recoveryScope = "bringmyweb:site-studio:v1:" + siteId;
   useEffect(() => {
+    try { window.sessionStorage.removeItem("bringmyweb:create-site:" + templateId); } catch { /* storage may be unavailable */ }
+  }, [templateId]);
+  useEffect(() => {
     revisionRef.current = initialRevision;
     lastSavedEditorDocument.current = JSON.stringify(editorInitialDocument);
   }, [initialRevision, editorInitialDocument]);
