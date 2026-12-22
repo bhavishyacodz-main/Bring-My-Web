@@ -15,6 +15,9 @@ describe("Gym Membership Manager database contract", () => {
 
   it("requires an active site entitlement for owner mutations and payment activation", () => {
     expect(schemaSql).toContain("e.starts_at <= pg_catalog.now() AND e.expires_at > pg_catalog.now()");
+    expect(schemaSql).toContain("s.id = gym_profiles.site_id");
+    expect(schemaSql).toContain("s.id = gym_membership_plans.site_id");
+    expect(schemaSql).toContain("s.id = gym_members.site_id");
     expect(schemaSql).toContain("REVOKE ALL ON FUNCTION public.gym_apply_paid_payment(uuid,date) FROM PUBLIC, anon, authenticated, service_role");
     expect(schemaSql).toContain("Payment must be confirmed before activation");
     expect(schemaSql).toContain("GRANT EXECUTE ON FUNCTION public.gym_confirm_payment(uuid,date) TO authenticated");
