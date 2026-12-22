@@ -76,13 +76,15 @@ The three previously missing launch-gate migrations were applied to the approved
 
 The hosted project is reported `ACTIVE_HEALTHY`. Migration history confirms these three migration records are present. This does not replace post-migration customer-flow testing.
 
+A later repository follow-up added `20261222162700_block_draft_writes_during_site_deletion.sql` after correcting a duplicate migration timestamp. The connected project currently has 81 applied entries while the branch has 82 SQL migration files. This migration remains unapplied pending separate approval; do not treat the database as migration-parity complete.
+
 ### SECURITY DEFINER permission review
 
 A live catalog query examined all exposed SECURITY DEFINER functions in the `public` schema. Every reviewed function has an empty fixed search path (`search_path=""`).
 
-- 20 of the 25 functions executable by `authenticated` contain an `auth.uid()` check. The reviewed bodies bind site, asset, order, or deletion operations to the authenticated owner; these grants support the corresponding signed-in application operations and are not removed indiscriminately.
+- 20 of the 24 functions executable by `authenticated` contain an `auth.uid()` check. The reviewed bodies bind site, asset, order, or deletion operations to the authenticated owner; these grants support the corresponding signed-in application operations and are not removed indiscriminately.
 - The remaining authenticated-callable functions overlap with public read APIs. Public snapshot and asset getters only return the currently published, checksum-valid, entitled, non-deletion-pending snapshot or its referenced media. The rental photo getter additionally requires a current public snapshot and active rental access.
-- The six `anon`-callable functions are deliberate public surfaces: public snapshot/asset access, public-media policy checks, active rental photo reads, and the SkillBridge public enquiry submission endpoint. The enquiry function checks current publication entitlement, restricts submissions to the SkillBridge template, validates consent and input, and enforces database-side rate limits.
+- The five `anon`-callable functions are deliberate public surfaces: public snapshot/asset access, public-media policy checks, active rental photo reads, and the SkillBridge public enquiry submission endpoint. The enquiry function checks current publication entitlement, restricts submissions to the SkillBridge template, validates consent and input, and enforces database-side rate limits.
 - The storage helper functions return narrowly scoped booleans and check the authenticated user's ownership before authorising private media operations.
 
 The Supabase linter will continue to report SECURITY DEFINER functions exposed to `anon` or `authenticated`. These warnings are not automatically vulnerabilities. Removing grants without replacing the relevant API or Storage-policy call path would break public sites, uploads, deletion, billing or publishing. The reviewed grants were therefore preserved rather than blanket-revoked.
