@@ -62,7 +62,7 @@ describe("publication controls UI contracts", () => {
       />,
     );
     expect(html).toContain("Save your draft before publishing.");
-    expect(html).toContain("Website publishing");
+    expect(html).toContain("Website status");
     expect(html).toContain("Checking status…");
     expect(html).toContain("disabled");
   });
