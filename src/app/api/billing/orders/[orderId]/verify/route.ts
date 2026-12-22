@@ -18,7 +18,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
   if (!UUID.test(orderId)) return NextResponse.json({ error: "The billing order is invalid." }, { status: 400 });
 
   const { data: order, error: orderError } = await supabase.from("billing_orders")
-    .select("id,owner_id,site_id,status,amount_due_inr,currency,razorpay_order_id,razorpay_payment_id,paid_at")
+    .select("id,owner_id,site_id,status,amount_due_inr,currency,razorpay_order_id,razorpay_payment_id,paid_at,expires_at")
     .eq("id", orderId)
     .eq("owner_id", auth.user.id)
     .maybeSingle();
@@ -68,10 +68,11 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
       return NextResponse.json({ status: "paid", orderId: order.id, siteId: order.site_id, amountInr: order.amount_due_inr, currency: "INR" }, { headers: { "Cache-Control": "no-store" } });
     }
 
+    const localCheckoutExpired = typeof order.expires_at === "string" && Number.isFinite(Date.parse(order.expires_at)) && Date.parse(order.expires_at) <= Date.now();
     const allAttemptsFailed = providerOrder.attempts > 0 && matchingPayments.length === providerOrder.attempts && matchingPayments.every((payment) => payment.status === "failed" && payment.amount === order.amount_due_inr * 100 && payment.currency === "INR");
-    if (allAttemptsFailed) return NextResponse.json({ status: "failed", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
     if (providerOrder.status === "expired") return NextResponse.json({ status: "expired", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
-    if (providerOrder.status === "created" && providerOrder.attempts === 0 && matchingPayments.length === 0) {
+    if (localCheckoutExpired && allAttemptsFailed) return NextResponse.json({ status: "failed", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
+    if (localCheckoutExpired && providerOrder.status === "created" && providerOrder.attempts === 0 && matchingPayments.length === 0) {
       return NextResponse.json({ status: "retryable", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
     }
     return NextResponse.json({ status: "awaiting_confirmation", orderId: order.id }, { status: 202, headers: { "Cache-Control": "no-store" } });
