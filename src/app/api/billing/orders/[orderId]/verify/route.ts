@@ -136,7 +136,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
     }
 
     if (duplicateCaptureDetected) {
-      return NextResponse.json({ status: "manual_review", orderId: order.id, message: "One or more captured payments need manual reconciliation. Do not pay again." }, { status: 409, headers: { "Cache-Control": "no-store" } });
+      return NextResponse.json({ status: "manual_review", orderId: order.id, disposition: "duplicate_capture", message: "One or more captured payments need manual reconciliation. Do not pay again." }, { status: 409, headers: { "Cache-Control": "no-store" } });
     }
     if (fulfilledPaymentId) {
       return NextResponse.json({ status: "paid", orderId: order.id, siteId: order.site_id, amountInr: order.amount_due_inr, currency: "INR", paymentId: fulfilledPaymentId }, { headers: { "Cache-Control": "no-store" } });
