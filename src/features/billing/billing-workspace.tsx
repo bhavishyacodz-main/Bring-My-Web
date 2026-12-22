@@ -562,7 +562,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <button className="sites-primary-button billing-checkout-button" type="button" disabled={checkoutActive || paymentVerifying} onClick={confirmCheckout}>
                     {checkoutActive ? "Secure checkout is open…" : paymentVerifying ? "Payment verification in progress…" : "Continue to secure payment · " + money(pendingCheckout.amountInr)}
                   </button>
-                  <button className="billing-refund-cancel" type="button" disabled={checkoutActive} onClick={() => { setPendingCheckout(null); setMessage("Order review closed. No payment was started."); }}>Cancel order review</button>
+                  <button className="billing-refund-cancel" type="button" disabled={checkoutActive || paymentVerifying} onClick={() => { setPendingCheckout(null); setMessage("Order review closed. If a payment was submitted, its status must be confirmed before another checkout."); }}>Cancel order review</button>
                 </section> : null}
                 {message ? <p className="billing-notice" role="status">{message}</p> : null}
                 {verifiedSiteId ? <Link className="sites-primary-button billing-checkout-button" href={"/dashboard/sites/" + encodeURIComponent(verifiedSiteId) + "/edit"}>Continue publishing this website</Link> : null}
