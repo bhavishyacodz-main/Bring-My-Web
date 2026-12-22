@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Script from "next/script";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SiteSummary } from "@/features/sites/site-types";
 import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
 
@@ -73,7 +73,7 @@ type RazorpayOptions = {
   prefill?: { email?: string };
   notes?: Record<string, string>;
   theme?: { color: string };
-  handler: (response: { razorpay_payment_id?: string; razorpay_order_id?: string }) => void;
+  handler: (response: { razorpay_payment_id?: string; razorpay_order_id?: string; razorpay_signature?: string }) => void;
   modal?: { ondismiss?: () => void };
 };
 type RazorpayInstance = { open: () => void };
@@ -123,9 +123,10 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [refundMessage, setRefundMessage] = useState("");
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyError, setHistoryError] = useState("");
+  const verificationInFlight = useRef(false);
   const selectedSite = sites.find((site) => site.id === siteId);
   const existingPendingOrder = orders.find((order) =>
-    order.site_id === siteId && order.status === "pending" && order.duration_days !== durationDays
+    order.site_id === siteId && order.status === "pending"
   );
   const selectedPlan = useMemo(
     () => availablePlans.find((plan) => plan.templateId === selectedSite?.templateId && plan.durationDays === durationDays),
@@ -319,6 +320,20 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     }
   }
 
+  async function verifyPaymentOrder(orderId: string): Promise<{ ok: boolean; status: number; result: { status?: string; error?: string } } | null> {
+    if (verificationInFlight.current) return null;
+    verificationInFlight.current = true;
+    try {
+      const response = await fetch("/api/billing/orders/" + encodeURIComponent(orderId) + "/verify", { method: "POST", cache: "no-store" });
+      const result = await response.json().catch(() => null) as { status?: string; error?: string } | null;
+      return { ok: response.ok, status: response.status, result: result ?? {} };
+    } catch {
+      return null;
+    } finally {
+      verificationInFlight.current = false;
+    }
+  }
+
   function confirmCheckout() {
     if (!pendingCheckout || checkoutActive || paymentVerifying) return;
     const Checkout = (window as RazorpayWindow).Razorpay;
@@ -344,30 +359,51 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         handler: () => {
           setCheckoutActive(false);
           setPaymentVerifying(true);
-          setMessage("Payment submitted. We are waiting for secure server verification before activating publishing.");
+          setMessage("Payment submitted. We are verifying this exact Razorpay order with the server. Do not pay again.");
           void (async () => {
             for (let attempt = 0; attempt < 8; attempt += 1) {
-              const historyResponse = await fetch("/api/billing/history", { cache: "no-store" }).catch(() => null);
-              const historyResult = await historyResponse?.json().catch(() => null) as { orders?: BillingOrder[] } | null | undefined;
-              const latestOrders = historyResponse?.ok && Array.isArray(historyResult?.orders) ? historyResult.orders : null;
-              if (latestOrders) setOrders(latestOrders);
-              const latestOrder = latestOrders?.find((order) => order.id === pending.response.orderId);
-              if (latestOrder?.status === "paid") {
+              const verification = await verifyPaymentOrder(pending.response.orderId);
+              if (verification?.result.status === "paid") {
                 setPendingCheckout(null);
                 setPaymentVerifying(false);
                 setVerifiedSiteId(pending.siteId);
-                setMessage("Payment verified. Publishing access has been updated. Your website is not live until you publish it.");
+                setMessage("Payment verified. Publishing access has been updated. Continue to publication to confirm whether the website is live.");
+                await loadHistory();
+                return;
+              }
+              if (verification?.result.status === "failed" || verification?.result.status === "expired") {
+                setPendingCheckout(null);
+                setPaymentVerifying(false);
+                setMessage("Razorpay confirms that this checkout has no captured payment. You can review a new checkout.");
+                await loadHistory();
                 return;
               }
               if (attempt < 7) await new Promise((resolve) => setTimeout(resolve, 2000));
             }
-            setMessage("Payment is still being verified. Do not start another payment. Check payment history for the confirmed status.");
+            setMessage("Payment status is still unknown. Do not pay again. Use Check payment status or contact support with this order reference.");
           })();
         },
         modal: {
           ondismiss: () => {
             setCheckoutActive(false);
-            setMessage("Checkout closed. If you completed payment, wait for server verification before retrying this same order.");
+            setPaymentVerifying(true);
+            setMessage("Checkout closed. We are checking the provider status before allowing another payment.");
+            void verifyPaymentOrder(pending.response.orderId).then(async (verification) => {
+              if (verification?.result.status === "paid") {
+                setPendingCheckout(null);
+                setPaymentVerifying(false);
+                setVerifiedSiteId(pending.siteId);
+                setMessage("Payment verified. Publishing access has been updated.");
+                await loadHistory();
+              } else if (verification?.result.status === "failed" || verification?.result.status === "expired") {
+                setPendingCheckout(null);
+                setPaymentVerifying(false);
+                setMessage("Razorpay confirms that this checkout has no captured payment. You can review a new checkout.");
+                await loadHistory();
+              } else {
+                setMessage(verification?.result.error ?? "Payment status is not confirmed. Do not pay again while it is unknown.");
+              }
+            });
           },
         },
       });
@@ -380,28 +416,26 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
 
   async function checkPaymentStatus() {
     if (!pendingCheckout) return;
-    setMessage("Checking the payment status recorded by the server…");
-    try {
-      const response = await fetch("/api/billing/history", { cache: "no-store" });
-      const result = await response.json() as { orders?: BillingOrder[] };
-      if (!response.ok || !Array.isArray(result.orders)) throw new Error("Payment status could not be checked yet.");
-      setOrders(result.orders);
-      const order = result.orders.find((item) => item.id === pendingCheckout.response.orderId);
-      if (order?.status === "paid") {
-        setPendingCheckout(null);
-        setPaymentVerifying(false);
-        setVerifiedSiteId(pendingCheckout.siteId);
-        setMessage("Payment verified. Publishing access has been updated. Your website is not live until you publish it.");
-      } else if (order && ["failed", "cancelled"].includes(order.status)) {
-        setPendingCheckout(null);
-        setPaymentVerifying(false);
-        setMessage("This payment was not completed. You can safely start a new checkout.");
-      } else {
-        setPaymentVerifying(true);
-        setMessage("The payment is not confirmed yet. Do not pay again. Check again shortly.");
-      }
-    } catch (cause) {
-      setMessage(cause instanceof Error ? cause.message : "Payment status could not be checked yet.");
+    setMessage("Checking this exact Razorpay order with the server…");
+    const verification = await verifyPaymentOrder(pendingCheckout.response.orderId);
+    if (!verification) {
+      setMessage("A payment verification is already running or the server could not be reached. Do not pay again; check again shortly.");
+      return;
+    }
+    if (verification.result.status === "paid") {
+      setPendingCheckout(null);
+      setPaymentVerifying(false);
+      setVerifiedSiteId(pendingCheckout.siteId);
+      setMessage("Payment verified. Publishing access has been updated. Continue to publication to confirm whether the website is live.");
+      await loadHistory();
+    } else if (verification.result.status === "failed" || verification.result.status === "expired") {
+      setPendingCheckout(null);
+      setPaymentVerifying(false);
+      setMessage("Razorpay confirms that this checkout has no captured payment. You can review a new checkout.");
+      await loadHistory();
+    } else {
+      setPaymentVerifying(true);
+      setMessage(verification.result.error ?? "The payment is not confirmed yet. Do not pay again. Check again shortly.");
     }
   }
 
@@ -454,7 +488,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 <div className="billing-site-picker" role="group" aria-label="Choose a website">
                   {sites.map((site) => <button key={site.id} type="button"
                     className={"billing-site-choice" + (site.id === siteId ? " is-selected" : "")}
-                    disabled={Boolean(pendingCheckout)} aria-pressed={site.id === siteId} onClick={() => { setSiteId(site.id); setMessage(""); const url = new URL(window.location.href); url.searchParams.set("site", site.id); window.history.replaceState(window.history.state, "", url); }}>
+                    disabled={loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout)} aria-pressed={site.id === siteId} onClick={() => { setSiteId(site.id); setMessage(""); const url = new URL(window.location.href); url.searchParams.set("site", site.id); window.history.replaceState(window.history.state, "", url); }}>
                     <span className="billing-site-choice__icon" aria-hidden="true">{site.templateId === "tpl_biostudio_v1" ? "B" : site.templateId === "tpl_skillbridge_education_v1" ? "S" : "R"}</span>
                     <span className="billing-site-choice__body"><strong>{site.name}</strong><small>{templateNames[site.templateId] ?? "Website"}</small></span>
                     <span className={"billing-site-state " + (site.status === "published" ? "is-published" : "is-draft")}>{site.status === "published" ? "Published" : "Draft"}</span>
@@ -480,7 +514,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     const plan = availablePlans.find((item) => item.templateId === selectedSite?.templateId && item.durationDays === days);
                     return <button key={days} type="button"
                       className={"billing-duration-choice" + (durationDays === days ? " is-selected" : "")}
-                      disabled={!plan || Boolean(pendingCheckout)} aria-pressed={durationDays === days} onClick={() => { setDurationDays(days); setMessage(""); const url = new URL(window.location.href); url.searchParams.set("duration", String(days)); window.history.replaceState(window.history.state, "", url); }}>
+                      disabled={!plan || loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout)} aria-pressed={durationDays === days} onClick={() => { setDurationDays(days); setMessage(""); const url = new URL(window.location.href); url.searchParams.set("duration", String(days)); window.history.replaceState(window.history.state, "", url); }}>
                       <span>{days === 365 ? "1 year" : days + " days"}</span>
                       <strong>{plan ? money(plan.priceInr) : "Unavailable"}</strong>
                       {plan ? <small>{money(plan.priceInr / days)} / day</small> : null}
