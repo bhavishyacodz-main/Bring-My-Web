@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
 import { fetchRazorpayOrder, fetchRazorpayOrderPayments, isRazorpayKeyId } from "@/server/billing/razorpay";
+import type { RazorpayMode } from "@/server/billing/razorpay";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -38,10 +39,15 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
     return NextResponse.json({ status: order.status === "failed" || order.status === "cancelled" ? "failed" : "order_prepared", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
   }
 
-  const mode = process.env.RAZORPAY_MODE ?? "test";
+  const modeValue = process.env.RAZORPAY_MODE ?? "test";
   const keyId = process.env.RAZORPAY_KEY_ID;
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
-  if ((mode !== "test" && mode !== "live") || !isRazorpayKeyId(keyId, mode) || typeof keySecret !== "string" || !keySecret || keySecret.trim() !== keySecret) {
+  if ((modeValue !== "test" && modeValue !== "live") || typeof keySecret !== "string" || !keySecret || keySecret.trim() !== keySecret) {
+    return NextResponse.json({ error: "Payment verification is not configured for this environment. Do not pay again while status is unknown." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+
+  const mode: RazorpayMode = modeValue;
+  if (!isRazorpayKeyId(keyId, mode)) {
     return NextResponse.json({ error: "Payment verification is not configured for this environment. Do not pay again while status is unknown." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 
