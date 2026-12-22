@@ -25,7 +25,7 @@ export function GymJoinForm({siteId,gymName,location}:{siteId:string;gymName:str
         <label>WhatsApp number<input required type="tel" autoComplete="tel" placeholder="+919876543210" value={fields.whatsapp} onChange={e=>setFields({...fields,whatsapp:e.target.value})}/></label>
         <label>Email<input required type="email" autoComplete="email" value={fields.email} onChange={e=>setFields({...fields,email:e.target.value})}/></label>
         <label>Location<input required maxLength={160} autoComplete="address-level2" value={fields.location} onChange={e=>setFields({...fields,location:e.target.value})}/></label>
-        <label className="gym-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> I agree that {gymName} may contact me on WhatsApp about my membership and renewals.</label>
+        <label className="gym-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> I agree that {gymName} may contact me on WhatsApp about my membership and renewals (optional).</label>
         <button className="gym-button gym-button--primary" type="submit" disabled={busy}>{busy?"Submitting…":"Submit details"}</button>
       </form><p className="gym-join-note">No account or password is needed. Your membership starts only after the gym confirms payment.</p>
     </section></main>;
