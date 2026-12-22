@@ -30,8 +30,8 @@ describe("private Auto Edition preview", () => {
   it("resolves both identifiers, respects gallery visibility and keeps prices out of the editable document", () => {
     const r = getTemplatePackage("rent-anything-auto")!;
     expect(getTemplatePackage("tpl_rentanything_auto_v1")).toBe(r);
-    if (process.env.NEXT_PUBLIC_RENTAL_PILOT === "false") expect(toCustomerTemplateSummary(r)).toBeNull();
-    else expect(toCustomerTemplateSummary(r)?.id).toBe(r.manifest.id);
+    expect(r.manifest.publicationStatus).toBe("unpublished");
+    expect(toCustomerTemplateSummary(r)).toBeNull();
     const changed = applyReadyMadeSectionVariant(r.defaultDocument, r.manifest.id, "fleet", "list");
     expect(validateDocumentForTemplate(r.manifest.id, changed).valid).toBe(true);
     const bad = structuredClone(changed);
