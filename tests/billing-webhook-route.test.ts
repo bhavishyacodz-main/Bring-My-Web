@@ -124,6 +124,22 @@ describe("Razorpay captured-payment webhook", () => {
     expect(createServiceClientMock).not.toHaveBeenCalled();
   });
 
+  it("acknowledges failed payments without granting access or calling fulfilment", async () => {
+    const failedEvent = JSON.stringify({
+      entity: "event",
+      event: "payment.failed",
+      payload: { payment: { entity: { id: "pay_1234567890abcdef", status: "failed" } } },
+    });
+
+    const response = await POST(request(failedEvent));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ received: true, ignored: true });
+    expect(fetchRazorpayOrderMock).not.toHaveBeenCalled();
+    expect(fetchRazorpayRefundMock).not.toHaveBeenCalled();
+    expect(createServiceClientMock).not.toHaveBeenCalled();
+  });
+
   it("fulfils only after signature and provider order checks succeed", async () => {
     const rpc = vi.fn().mockResolvedValue({ data: [{ order_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" }], error: null });
     createServiceClientMock.mockReturnValue({ rpc });
