@@ -116,6 +116,7 @@ export default function PublicationControls({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
+  const [publicOrigin, setPublicOrigin] = useState("");
   const [currentVersion, setCurrentVersion] = useState<number | null>(null);
   const [rollbackTarget, setRollbackTarget] = useState<number | null>(null);
   const refreshSequence = useRef(0);
@@ -208,6 +209,10 @@ export default function PublicationControls({
       controller.abort();
     };
   }, [siteId, draftRevision, refresh]);
+
+  useEffect(() => {
+    setPublicOrigin(window.location.origin);
+  }, []);
 
   useEffect(() => {
     if (!linkCopied) return undefined;
@@ -465,7 +470,7 @@ export default function PublicationControls({
         {readiness?.publicationEnabled && !readiness.publishingEntitled && !disabled ? (hasUnsavedChanges || saving ? <button type="button" disabled>Save your draft before choosing a plan</button> : <Link href={"/dashboard/billing?site=" + encodeURIComponent(siteId) + "&returnTo=" + encodeURIComponent("/dashboard/sites/" + siteId + "/edit")}>Choose publishing plan</Link>) : null}
         {publicUrl ? (
           <>
-            <span className="bmw-publication-url">{new URL(publicUrl, "https://bringmyweb.invalid").pathname}</span>
+            <span className="bmw-publication-url">{publicOrigin}{publicUrl}</span>
             <button type="button" onClick={() => void copyPublicLink()} disabled={working}>
               {linkCopied ? "Link copied" : "Copy website link"}
             </button>
