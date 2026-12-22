@@ -294,7 +294,7 @@ try {
   // The draft RPC verifies both metadata and object existence while holding the site row.
   await rejected("draft cannot acquire a reference to a deleted object", () =>
     asUser(ownerA,"SELECT * FROM public.save_site_draft($1::uuid,8,$2::jsonb,2)",
-      [siteA,JSON.stringify({site:{},heroAssetId:assetB})]),"22023");
+      [siteA,JSON.stringify({site:{},heroAssetId:assetB})]),"23514");
 
   // A new publication and rollback retain the original asset across every version.
   const fourth = await asUser(ownerA,
