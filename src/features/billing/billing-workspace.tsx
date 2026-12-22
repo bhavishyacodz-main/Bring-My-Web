@@ -91,12 +91,12 @@ const templateNames: Record<string, string> = {
   tpl_rentanything_auto_v1: "RentAnything",
 };
 const money = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 }).format(value);
-const billingStatusLabels: Record<string, string> = { paid: "Paid", pending: "Processing", created: "Awaiting payment", failed: "Payment failed", cancelled: "Cancelled", refunded: "Refunded", approved: "Approved", rejected: "Not approved", completed: "Refund completed" };
+const billingStatusLabels: Record<string, string> = { paid: "Paid", pending: "Awaiting payment", created: "Order prepared", failed: "Payment failed", cancelled: "Cancelled", refunded: "Refunded", approved: "Approved", rejected: "Not approved", completed: "Refund completed" };
 const statusLabel = (value: string) => billingStatusLabels[value] ?? value.split(/[_-]+/g).map((part) => part ? part[0].toUpperCase() + part.slice(1) : "").join(" ");
 const date = (value: string | null) => {
   if (!value) return "—";
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(parsed) + " UTC";
+  return Number.isNaN(parsed.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(parsed);
 };
 
 export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId, initialDurationDays = 30, siteSelectionNotice = "", complimentaryPublishing = false }: { sites: SiteSummary[]; plans: Plan[]; plansError?: string; initialSiteId?: string; initialDurationDays?: number; siteSelectionNotice?: string; complimentaryPublishing?: boolean }) {
@@ -579,7 +579,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     <td data-label="Plan">{templateNames[order.template_id] ?? "Website"} · {order.duration_days} days</td>
                     <td data-label="Amount">{money(order.amount_due_inr)}</td>
                     <td data-label="Status"><span className={"billing-status billing-status--" + order.status}>{statusLabel(order.status)}</span></td>
-                    <td data-label="Payment date">{date(order.paid_at ?? order.created_at)}</td>
+                    <td data-label="Payment date">{order.paid_at ? date(order.paid_at) : "Not paid"}</td>
                     <td data-label="Payment reference">{order.razorpay_payment_id ?? "—"}</td>
                     <td data-label="Refund">
                       {(() => {
