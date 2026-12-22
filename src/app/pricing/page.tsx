@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { listPublicCommercialPlans, type PublicCommercialPlan } from "@/server/billing/list-commercial-plans";
+import { listCustomerTemplates } from "@/server/templates/customer-catalogue";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -9,11 +10,12 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-dynamic";
 
-const templates = [
-  { id: "tpl_biostudio_v1", name: "BioStudio", audience: "Creators, freelancers and small businesses", description: "Personal and business websites with products and services." },
-  { id: "tpl_skillbridge_education_v1", name: "My SkillBridge", audience: "Teachers, coaching centres and institutes", description: "Course promotion, faculty profiles and enquiry management." },
-  { id: "tpl_rentanything_auto_v1", name: "RentAnything", audience: "Vehicle rental businesses", description: "Fleet management, booking requests and vehicle return records." },
-];
+const templates = listCustomerTemplates().map((template) => ({
+  id: template.id,
+  name: template.name,
+  audience: template.useCases.slice(0, 2).join(", "),
+  description: template.description,
+}));
 
 function includedFeatures(templateId: string, plan: PublicCommercialPlan): string[] {
   const { limits } = plan;
