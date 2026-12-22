@@ -81,7 +81,20 @@
           }
         }
       },
-      "editor": []
+      "editor": [
+        {
+          "id": "businessName",
+          "path": "props.businessName",
+          "control": "text",
+          "label": "Business name"
+        },
+        {
+          "id": "city",
+          "path": "props.city",
+          "control": "text",
+          "label": "Operating city"
+        }
+      ]
     },
     {
       "type": "hero",
@@ -120,7 +133,20 @@
           }
         }
       },
-      "editor": []
+      "editor": [
+        {
+          "id": "headline",
+          "path": "props.headline",
+          "control": "text",
+          "label": "Main headline"
+        },
+        {
+          "id": "subtitle",
+          "path": "props.subtitle",
+          "control": "textarea",
+          "label": "Introduction"
+        }
+      ]
     },
     {
       "type": "fleet",
@@ -159,7 +185,14 @@
           }
         }
       },
-      "editor": []
+      "editor": [
+        {
+          "id": "pickupPoint",
+          "path": "props.pickupPoint",
+          "control": "text",
+          "label": "Pickup location"
+        }
+      ]
     },
     {
       "type": "guide",
@@ -189,7 +222,14 @@
           }
         }
       },
-      "editor": []
+      "editor": [
+        {
+          "id": "instructions",
+          "path": "props.instructions",
+          "control": "textarea",
+          "label": "Booking instructions"
+        }
+      ]
     }
   ],
   "professionalEditing": {
