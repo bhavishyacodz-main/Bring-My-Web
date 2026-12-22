@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { createServiceClientMock, fetchRazorpayOrderMock, testKeyMock, verifySignatureMock } = vi.hoisted(() => ({
+const { createServiceClientMock, fetchRazorpayOrderMock, fetchRazorpayRefundMock, testKeyMock, verifySignatureMock } = vi.hoisted(() => ({
   createServiceClientMock: vi.fn(),
   fetchRazorpayOrderMock: vi.fn(),
+  fetchRazorpayRefundMock: vi.fn(),
   testKeyMock: vi.fn(),
   verifySignatureMock: vi.fn(),
 }));
@@ -10,6 +11,7 @@ const { createServiceClientMock, fetchRazorpayOrderMock, testKeyMock, verifySign
 vi.mock("@/lib/supabase/service", () => ({ createServiceClient: createServiceClientMock }));
 vi.mock("@/server/billing/razorpay", () => ({
   fetchRazorpayOrder: fetchRazorpayOrderMock,
+  fetchRazorpayRefund: fetchRazorpayRefundMock,
   isRazorpayKeyId: testKeyMock,
   verifyRazorpayWebhookSignature: verifySignatureMock,
 }));
@@ -28,6 +30,24 @@ const rawEvent = JSON.stringify({
         status: "captured",
       },
     },
+  },
+});
+
+const rawRefundEvent = JSON.stringify({
+  entity: "event",
+  event: "refund.processed",
+  contains: ["refund", "payment"],
+  payload: {
+    refund: {
+      entity: {
+        id: "rfnd_1234567890abcdef",
+        payment_id: "pay_1234567890abcdef",
+        amount: 19900,
+        currency: "INR",
+        status: "processed",
+      },
+    },
+    payment: { entity: { id: "pay_1234567890abcdef" } },
   },
 });
 
@@ -51,6 +71,13 @@ beforeEach(() => {
     amount: 19900,
     currency: "INR",
     status: "paid",
+  });
+  fetchRazorpayRefundMock.mockResolvedValue({
+    id: "rfnd_1234567890abcdef",
+    payment_id: "pay_1234567890abcdef",
+    amount: 19900,
+    currency: "INR",
+    status: "processed",
   });
   createServiceClientMock.mockReturnValue({
     rpc: vi.fn().mockResolvedValue({ data: [{ order_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" }], error: null }),
@@ -120,6 +147,46 @@ describe("Razorpay captured-payment webhook", () => {
     const response = await POST(request());
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ error: "Payment fulfilment is temporarily unavailable." });
+  });
+
+  it("reconciles only a provider-verified full refund for the matching approved request", async () => {
+    const orderQuery = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({
+        data: { id: "order-row-id", owner_id: "owner-id", amount_due_inr: 199, status: "paid" },
+        error: null,
+      }),
+    };
+    const refundRequestQuery = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({
+        data: { id: "refund-request-id", owner_id: "owner-id", amount_inr: 199, status: "approved" },
+        error: null,
+      }),
+    };
+    const rpc = vi.fn().mockResolvedValue({ data: true, error: null });
+    const service = {
+      from: vi.fn((table: string) => table === "billing_orders" ? orderQuery : refundRequestQuery),
+      rpc,
+    };
+    createServiceClientMock.mockReturnValue(service);
+
+    const response = await POST(request(rawRefundEvent));
+
+    expect(response.status).toBe(200);
+    expect(fetchRazorpayRefundMock).toHaveBeenCalledWith({
+      credentials: { keyId: "rzp_test_example123", keySecret: "test-secret", mode: "test" },
+      paymentId: "pay_1234567890abcdef",
+      refundId: "rfnd_1234567890abcdef",
+    });
+    expect(rpc).toHaveBeenCalledWith("complete_billing_refund", {
+      p_refund_request_id: "refund-request-id",
+      p_refund_reference: "rfnd_1234567890abcdef",
+      p_amount_paise: 19900,
+    });
+    expect(await response.json()).toEqual({ received: true, reconciled: true });
   });
 
   it("rejects an oversized webhook before provider or database work", async () => {
