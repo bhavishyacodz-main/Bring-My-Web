@@ -299,7 +299,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         }
         return;
       }
-      // Show the server-confirmed catalogue price before opening Razorpay.
+      // Show the server-confirmed catalogue price and any eligible personal discount before opening Razorpay.
       setPendingCheckout({
         response: result,
         amountInr: result.amount / 100,
@@ -608,7 +608,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   </div>
                   
                   <div className="billing-order-total"><span>Publishing price</span><strong>{money(selectedPlan.priceInr)}</strong></div>
-                  <p>The published catalogue price applies to every customer. There is no first-purchase discount.</p>
+                  <p>The published catalogue price applies to every customer. There is no automatic first-purchase discount; any separately issued personal discount is confirmed before payment.</p>
                 </div> : <p className="billing-notice">This plan is not currently available.</p>}
                 <button className="sites-primary-button billing-checkout-button" type="button"
                   disabled={!selectedPlan || !checkoutReady || loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout)} onClick={() => void startCheckout()}>
@@ -628,7 +628,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <div><span>Website</span><strong>{pendingCheckout.siteName}</strong></div>
                   <div><span>Publishing duration</span><strong>{pendingCheckout.durationDays} days</strong></div>
                   <div><span>Plan price</span><strong>{money(pendingCheckout.basePriceInr)}</strong></div>
-                  
+                  {pendingCheckout.amountInr < pendingCheckout.basePriceInr ? <div><span>Personal offer savings</span><strong>Save {money(pendingCheckout.basePriceInr - pendingCheckout.amountInr)}{pendingCheckout.response.discountPercent > 0 ? " · " + pendingCheckout.response.discountPercent + "% off" : ""}</strong></div> : null}
                   <div className="billing-confirmation-total"><span>Payable now</span><strong>{money(pendingCheckout.amountInr)}</strong></div>
                   <p>One-time payment. No automatic renewal. Payment success and website publication are separate steps.</p>
                   <button className="sites-primary-button billing-checkout-button" type="button" disabled={checkoutActive || paymentVerifying} onClick={confirmCheckout}>
