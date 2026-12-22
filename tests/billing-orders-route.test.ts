@@ -56,6 +56,7 @@ beforeEach(() => {
     error: null,
   });
   createClientMock.mockResolvedValue({
+    from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) }),
     auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
     rpc,
   });
@@ -79,6 +80,7 @@ describe("customer billing order API", () => {
 
   it("requires an authenticated customer", async () => {
     createClientMock.mockResolvedValue({
+      from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) }),
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }) },
     });
     const response = await POST(request({ siteId, durationDays: 30, requestKey }));
@@ -109,6 +111,27 @@ describe("customer billing order API", () => {
     expect(client.rpc).not.toHaveBeenCalled();
   });
 
+  it("requires the mode-matched webhook secret before creating a payable order", async () => {
+    vi.stubEnv("RAZORPAY_WEBHOOK_SECRET", "");
+    const response = await POST(request({ siteId, durationDays: 30, requestKey }));
+    expect(response.status).toBe(503);
+    expect(createRazorpayOrderMock).not.toHaveBeenCalled();
+    const client = await createClientMock.mock.results[0].value;
+    expect(client.rpc).not.toHaveBeenCalled();
+  });
+
+  it("blocks a new checkout when saved media is not publishable", async () => {
+    readinessMock.mockResolvedValue({
+      checks: { savedDraftValid: true, mediaReferencesValid: false, publicationSchemaAvailable: true },
+      blockers: ["One or more draft images are missing, inaccessible or do not belong to this website."],
+    });
+    const response = await POST(request({ siteId, durationDays: 30, requestKey }));
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toMatchObject({ blockers: [expect.stringContaining("draft images")] });
+    const client = await createClientMock.mock.results[0].value;
+    expect(client.rpc).not.toHaveBeenCalled();
+    expect(createRazorpayOrderMock).not.toHaveBeenCalled();
+  });
   it("rejects whitespace-padded Razorpay secrets before creating a local billing order", async () => {
     vi.stubEnv("RAZORPAY_KEY_SECRET", " test-secret ");
     const response = await POST(request({ siteId, durationDays: 30, requestKey }));
@@ -165,6 +188,7 @@ describe("customer billing order API", () => {
 
   it("rotates a locally expired, never-attempted provider order before creating a fresh payment order", async () => {
     createClientMock.mockResolvedValue({
+      from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) }),
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
       rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
     });
@@ -192,6 +216,7 @@ describe("customer billing order API", () => {
 
   it("does not release an expired order while a payment is authorised or unresolved", async () => {
     createClientMock.mockResolvedValue({
+      from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) }),
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
       rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
     });
@@ -207,6 +232,7 @@ describe("customer billing order API", () => {
 
   it("reports reconciliation failure instead of claiming an expired checkout was released", async () => {
     createClientMock.mockResolvedValue({
+      from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) }),
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
       rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
     });
@@ -223,6 +249,7 @@ describe("customer billing order API", () => {
 
   it("rotates a locally expired order only when every provider payment attempt is failed", async () => {
     createClientMock.mockResolvedValue({
+      from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) }),
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
       rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
     });
@@ -253,6 +280,7 @@ describe("customer billing order API", () => {
         error: null,
       });
     createClientMock.mockResolvedValue({
+      from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) }),
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
       rpc: clientRpc,
     });
@@ -291,6 +319,7 @@ describe("customer billing order API", () => {
 
   it("does not release an expired provider order when its amount differs from the local order", async () => {
     createClientMock.mockResolvedValue({
+      from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) }),
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
       rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
     });
@@ -308,6 +337,7 @@ describe("customer billing order API", () => {
 
   it("does not release an expired provider order when its payment-attempt history is incomplete", async () => {
     createClientMock.mockResolvedValue({
+      from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) }),
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
       rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
     });
@@ -325,6 +355,7 @@ describe("customer billing order API", () => {
 
   it("does not release an expired order when a failed payment amount does not match", async () => {
     createClientMock.mockResolvedValue({
+      from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) }),
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
       rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
     });
@@ -342,6 +373,7 @@ describe("customer billing order API", () => {
 
   it("fulfils a provider-confirmed captured payment after local checkout expiry", async () => {
     createClientMock.mockResolvedValue({
+      from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) }),
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
       rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
     });
