@@ -13,6 +13,20 @@ const names: Record<string, string> = {
 };
 const money = (n: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n);
 
+export function normalizeOfferWindow(startsAt: string, expiresAt: string):
+  | { ok: true; startsAt: string; expiresAt: string }
+  | { ok: false; error: string } {
+  const start = new Date(startsAt);
+  const expiry = new Date(expiresAt);
+  if (!startsAt || !expiresAt || !Number.isFinite(start.getTime()) || !Number.isFinite(expiry.getTime())) {
+    return { ok: false, error: "Enter valid start and expiry dates for this offer." };
+  }
+  if (expiry.getTime() <= start.getTime()) {
+    return { ok: false, error: "The offer expiry must be later than its start time." };
+  }
+  return { ok: true, startsAt: start.toISOString(), expiresAt: expiry.toISOString() };
+}
+
 export function OwnerOfferConsole() {
   const [offers, setOffers] = useState<Offer[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,11 +58,14 @@ export function OwnerOfferConsole() {
   }, [load]);
 
   async function grant(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    event.preventDefault();
+    const window = normalizeOfferWindow(startsAt, expiresAt);
+    if (!window.ok) { setError(window.error); setNotice(""); return; }
+    setBusy(true); setError(""); setNotice("");
     try {
       const response = await fetch("/api/owner/offers", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ownerId: ownerId.trim(), siteId: siteId.trim() || null, templateId, kind, value: Number(value), startsAt: new Date(startsAt).toISOString(), expiresAt: new Date(expiresAt).toISOString(), maxRedemptions: Number(maxRedemptions), reason }),
+        body: JSON.stringify({ ownerId: ownerId.trim(), siteId: siteId.trim() || null, templateId, kind, value: Number(value), startsAt: window.startsAt, expiresAt: window.expiresAt, maxRedemptions: Number(maxRedemptions), reason }),
       });
       const result = await response.json() as { offerId?: string; error?: string };
       if (!response.ok || !result.offerId) throw new Error(result.error ?? "Offer grant failed.");
