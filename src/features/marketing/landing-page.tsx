@@ -99,9 +99,9 @@ export function LandingPage() {
         <div className="lp-hero-copy">
           <p className="lp-eyebrow"><span aria-hidden="true">✦</span> WEBSITE BUILDER + CUSTOMER DASHBOARD</p>
           <h1>Create your website for free.<span> Get customer enquiries.</span></h1>
-          <p className="lp-hero-description">Build your business website in minutes. When visitors use your contact form, their details can be organized in your BringMyWeb workspace.</p>
+          <p className="lp-hero-description">Build and edit your website for free. Pay once only when you want to publish, choose how long it stays online, and renew only when you decide.</p>
           <div className="lp-hero-actions"><Link className="lp-button lp-button-primary" href="/signup">Create my website — free <span aria-hidden="true">→</span></Link><a className="lp-button lp-button-secondary" href="#demo">Try live demo <span aria-hidden="true">↓</span></a></div>
-          <div className="lp-trust-row"><span>✓ No coding required</span><span>✓ Free to build &amp; edit</span><span>✓ Publish when ready</span></div>
+          <div className="lp-trust-row"><span>✓ Free to build and edit</span><span>✓ One-time publishing payment</span><span>✓ No automatic renewal</span><span>✓ Saved drafts retained after expiry</span></div>
         </div>
         <div className="lp-hero-art" aria-label="Website and customer dashboard illustration">
           <div className="lp-art-window"><div className="lp-art-bar"><i/><i/><i/><span>YOUR WEBSITE · LIVE PREVIEW</span></div><div className="lp-art-site"><span className="lp-art-kicker">A SPACE TO GROW</span><strong>Make room<br/>for your <em>next.</em></strong><p>Thoughtful design for ideas worth sharing.</p><span className="lp-art-link">DISCOVER MORE ↗</span></div></div>
@@ -126,7 +126,7 @@ export function LandingPage() {
 
       <section className="lp-why" id="why-us"><div className="lp-section-heading"><p className="lp-eyebrow">WHY BRINGMYWEB?</p><h2>More than just a website.</h2><p>A clear website-building experience with tools to manage your work.</p></div>
         <div className="lp-feature-grid"><article className="lp-feature lp-feature-wide"><div><span className="lp-feature-icon">✉</span><h3>Know who is interested.</h3><p>Keep customer enquiries organized in one workspace, ready for follow-up. Connect your published website&apos;s enquiry workflow instead of relying on scattered messages.</p></div><div className="lp-lead-preview"><div><b>AM</b><span><strong>Arjun Mehta</strong><small>Course enquiry · Sample</small></span><i>New</i></div><div><b>PS</b><span><strong>Priya Sharma</strong><small>Pricing request · Sample</small></span><i>Read</i></div></div></article>
-          <article className="lp-feature"><span className="lp-feature-icon">₹</span><h3>Create first. Pay later.</h3><p>Build, customize, and preview your site before you decide to publish it.</p><div className="lp-price-pills"><b>Free to build</b><span>→</span><b>Publish when ready</b></div></article>
+          <article className="lp-feature"><span className="lp-feature-icon">₹</span><h3>Create first. Pay later.</h3><p>Build, customize, save and preview your website before paying. Publishing plans are one-time purchases; nothing renews automatically.</p><div className="lp-price-pills"><b>Free to build</b><span>→</span><b>Choose when to publish</b></div></article>
           <article className="lp-feature" id="easy-editing"><span className="lp-feature-icon">✎</span><h3>Edit it yourself.</h3><p>Update text, images, and details in the visual editor—without needing to code.</p><div className="lp-editor-mock"><span>B　I　 Heading</span><strong>Weekend Batch — Starts ₹2,499</strong></div></article>
         </div>
       </section>
