@@ -145,8 +145,7 @@ describe("publication controls UI contracts", () => {
       "One or more draft images are missing, inaccessible or do not belong to this website.",
     ]);
     expect(getPublicationBlockers(blockers, false, [...codes])).toEqual(blockers);
-    expect(getPublicationBlockers(blockers, true, ["MEDIA_REFERENCES_INVALID", "MEDIA_REFERENCES_INVALID"])).toEqual(blockers,
-      "A different blocker code must never be suppressed based on its message text.");
+    expect(getPublicationBlockers(blockers, true, ["MEDIA_REFERENCES_INVALID", "MEDIA_REFERENCES_INVALID"])).toEqual(blockers);
   });
 
   it("labels complimentary publishing as 100 percent off and zero rupees", () => {
