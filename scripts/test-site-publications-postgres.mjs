@@ -48,8 +48,8 @@ async function asAnon(sql, params = []) {
 
 try {
   await db.exec("CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS; CREATE SCHEMA auth; " +
-    "CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $ SELECT NULLIF(pg_catalog.current_setting('request.jwt.claim.sub', true), '')::uuid $; " +
-    "CREATE FUNCTION public.is_site_deletion_pending(p_site_id uuid) RETURNS boolean LANGUAGE sql STABLE AS $ SELECT false $; " +
+    "CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT NULLIF(pg_catalog.current_setting('request.jwt.claim.sub', true), '')::uuid $$; " +
+    "CREATE FUNCTION public.is_site_deletion_pending(p_site_id uuid) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT false $$; " +
     "CREATE TABLE auth.users (id uuid PRIMARY KEY); " +
     "CREATE TABLE public.sites (id uuid PRIMARY KEY, user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE, name text NOT NULL, slug text NOT NULL, status text NOT NULL DEFAULT 'draft', template_id text NOT NULL, template_version text NOT NULL, content_schema_version integer NOT NULL, revision bigint NOT NULL, draft_content jsonb NOT NULL); " +
     "CREATE TABLE public.site_assets (id uuid PRIMARY KEY, site_id uuid NOT NULL REFERENCES public.sites(id), owner_id uuid NOT NULL REFERENCES auth.users(id), bucket_id text NOT NULL DEFAULT 'site-media', object_path text NOT NULL, mime_type text NOT NULL, alt_text text NOT NULL DEFAULT ''); " +
