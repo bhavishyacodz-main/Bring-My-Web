@@ -61,6 +61,12 @@ describe("workspace site search and sorting", () => {
     expect(matchesWorkspaceSiteSearch(value, value.publicId)).toBe(true);
   });
 
+  it("finds Gym Membership Manager sites by their template name", () => {
+    const gym = site({ templateId: "tpl_gym_membership_manager_v1" });
+    expect(matchesWorkspaceSiteSearch(gym, "Gym Membership Manager")).toBe(true);
+    expect(matchesWorkspaceSiteSearch(gym, "gym")).toBe(true);
+  });
+
   it("sorts names with a stable case-insensitive numeric collator", () => {
     const a = site({ id: "a", name: "Site 2" });
     const b = site({ id: "b", name: "site 10" });
