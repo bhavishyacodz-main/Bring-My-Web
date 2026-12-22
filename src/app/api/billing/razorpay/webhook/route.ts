@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/service";
-import { fetchRazorpayOrder, fetchRazorpayRefund, isRazorpayKeyId, verifyRazorpayWebhookSignature } from "@/server/billing/razorpay";
+import { fetchRazorpayOrder, fetchRazorpayOrderPayments, fetchRazorpayRefund, isRazorpayKeyId, verifyRazorpayWebhookSignature } from "@/server/billing/razorpay";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -142,11 +142,22 @@ export async function POST(request:Request){
   }
 
   try{
-    const providerOrder=await fetchRazorpayOrder({
-      credentials:{keyId,keySecret,mode},orderId:captured.order_id,
-    });
+    const [providerOrder,providerPayments]=await Promise.all([
+      fetchRazorpayOrder({credentials:{keyId,keySecret,mode},orderId:captured.order_id}),
+      fetchRazorpayOrderPayments({credentials:{keyId,keySecret,mode},orderId:captured.order_id}),
+    ]);
     if(providerOrder.status!=="paid"||providerOrder.amount!==captured.amount||providerOrder.currency!=="INR"){
       return NextResponse.json({error:"Captured payment does not match the Razorpay order."},{status:409});
+    }
+    const providerPayment=providerPayments.find((payment)=>payment.id===captured.id&&payment.order_id===captured.order_id);
+    if(!providerPayment){
+      return NextResponse.json({error:"The provider payment is not yet available for verification. Retry webhook delivery shortly."},{status:503});
+    }
+    if(providerPayment.status==="refunded"){
+      return NextResponse.json({received:true,reconciled:false,manualReviewRequired:true,disposition:"refund_already_processed"},{status:200,headers:{"Cache-Control":"no-store"}});
+    }
+    if(providerPayment.status!=="captured"||providerPayment.amount!==captured.amount||providerPayment.currency!=="INR"){
+      return NextResponse.json({error:"The provider no longer reports this payment as captured. No publishing access was granted."},{status:409,headers:{"Cache-Control":"no-store"}});
     }
     const service=createServiceClient();
     const {data,error}=await service.rpc("complete_billing_order",{
