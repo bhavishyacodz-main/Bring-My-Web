@@ -4,11 +4,34 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import TemplatePreviewRenderer from "@/features/templates/template-renderers";
 import BioStudioTemplate from "@/features/templates/packages/bio-studio/v1/Template.jsx";
+import GymMembershipTemplate from "@/features/templates/packages/gym-membership-manager/v1/Template.jsx";
 import SkillBridgeEducationTemplate from "@/features/templates/packages/skillbridge-education/v1/Template.jsx";
 import ReadyMadeSectionPicker from "@/features/templates/ready-made-section-picker";
 import { getTemplatePackage } from "@/features/templates/template-registry";
 
 describe("migrated launch template renderers", () => {
+  it("renders the Gym Membership Manager with the FFL dark-orange design instead of BioStudio", () => {
+    const template = getTemplatePackage("gym-membership-manager")!;
+    const html = renderToStaticMarkup(
+      <TemplatePreviewRenderer templateId={template.manifest.id} document={template.defaultDocument} preview />
+    );
+    expect(html).toContain('class="gym-public"');
+    expect(html).toContain("Push Your Limits with Us");
+    expect(html).toContain("MEMBERSHIPS");
+    expect(html).toContain("Personal Training");
+    expect(html).not.toContain('class="bio-studio"');
+  });
+
+  it("keeps the Gym Membership Manager template directly renderable for published sites", () => {
+    const template = getTemplatePackage("gym-membership-manager")!;
+    const html = renderToStaticMarkup(
+      <GymMembershipTemplate document={template.defaultDocument} assetUrls={{}} preview />
+    );
+    expect(html).toContain('data-gym-template="ffl"');
+    expect(html).toContain("Explore memberships");
+    expect(html).toContain("Flexible plans. Real progress.");
+  });
+
 
   it("keeps operator demo controls out of the customer-facing RentAnything preview", () => {
     const template = getTemplatePackage("rent-anything-auto")!;
