@@ -54,6 +54,7 @@ CREATE TABLE public.gym_payments (
   payment_method text NOT NULL CHECK (payment_method IN ('cash', 'upi', 'bank', 'other')),
   status text NOT NULL DEFAULT 'pending' CHECK (status IN ('paid', 'pending')),
   note text NOT NULL DEFAULT '' CHECK (char_length(note) <= 300),
+  requested_starts_on date,
   created_at timestamptz NOT NULL DEFAULT now(),
   paid_at timestamptz,
   FOREIGN KEY (member_id, site_id, owner_id) REFERENCES public.gym_members(id, site_id, owner_id),
@@ -106,28 +107,46 @@ ALTER TABLE public.gym_reminder_logs ENABLE ROW LEVEL SECURITY;
 CREATE POLICY gym_profiles_owner_all ON public.gym_profiles
   FOR ALL TO authenticated
   USING (owner_id = (SELECT auth.uid()) AND EXISTS (
-    SELECT 1 FROM public.sites s WHERE s.id = site_id AND s.user_id = (SELECT auth.uid())
+    SELECT 1 FROM public.sites s JOIN public.site_publish_entitlements e
+      ON e.site_id = s.id AND e.owner_id = s.user_id
+    WHERE s.id = site_id AND s.user_id = (SELECT auth.uid())
+      AND e.starts_at <= pg_catalog.now() AND e.expires_at > pg_catalog.now()
   ))
   WITH CHECK (owner_id = (SELECT auth.uid()) AND EXISTS (
-    SELECT 1 FROM public.sites s WHERE s.id = site_id AND s.user_id = (SELECT auth.uid())
+    SELECT 1 FROM public.sites s JOIN public.site_publish_entitlements e
+      ON e.site_id = s.id AND e.owner_id = s.user_id
+    WHERE s.id = site_id AND s.user_id = (SELECT auth.uid())
+      AND e.starts_at <= pg_catalog.now() AND e.expires_at > pg_catalog.now()
   ));
 
 CREATE POLICY gym_plans_owner_all ON public.gym_membership_plans
   FOR ALL TO authenticated
   USING (owner_id = (SELECT auth.uid()) AND EXISTS (
-    SELECT 1 FROM public.sites s WHERE s.id = site_id AND s.user_id = (SELECT auth.uid())
+    SELECT 1 FROM public.sites s JOIN public.site_publish_entitlements e
+      ON e.site_id = s.id AND e.owner_id = s.user_id
+    WHERE s.id = site_id AND s.user_id = (SELECT auth.uid())
+      AND e.starts_at <= pg_catalog.now() AND e.expires_at > pg_catalog.now()
   ))
   WITH CHECK (owner_id = (SELECT auth.uid()) AND EXISTS (
-    SELECT 1 FROM public.sites s WHERE s.id = site_id AND s.user_id = (SELECT auth.uid())
+    SELECT 1 FROM public.sites s JOIN public.site_publish_entitlements e
+      ON e.site_id = s.id AND e.owner_id = s.user_id
+    WHERE s.id = site_id AND s.user_id = (SELECT auth.uid())
+      AND e.starts_at <= pg_catalog.now() AND e.expires_at > pg_catalog.now()
   ));
 
 CREATE POLICY gym_members_owner_all ON public.gym_members
   FOR ALL TO authenticated
   USING (owner_id = (SELECT auth.uid()) AND EXISTS (
-    SELECT 1 FROM public.sites s WHERE s.id = site_id AND s.user_id = (SELECT auth.uid())
+    SELECT 1 FROM public.sites s JOIN public.site_publish_entitlements e
+      ON e.site_id = s.id AND e.owner_id = s.user_id
+    WHERE s.id = site_id AND s.user_id = (SELECT auth.uid())
+      AND e.starts_at <= pg_catalog.now() AND e.expires_at > pg_catalog.now()
   ))
   WITH CHECK (owner_id = (SELECT auth.uid()) AND EXISTS (
-    SELECT 1 FROM public.sites s WHERE s.id = site_id AND s.user_id = (SELECT auth.uid())
+    SELECT 1 FROM public.sites s JOIN public.site_publish_entitlements e
+      ON e.site_id = s.id AND e.owner_id = s.user_id
+    WHERE s.id = site_id AND s.user_id = (SELECT auth.uid())
+      AND e.starts_at <= pg_catalog.now() AND e.expires_at > pg_catalog.now()
   ));
 
 CREATE POLICY gym_payments_owner_read ON public.gym_payments
@@ -197,7 +216,7 @@ BEGIN
   SELECT max(m.expires_on) INTO v_latest_expiry
   FROM public.gym_memberships m
   WHERE m.member_id = v_payment.member_id AND m.site_id = v_payment.site_id;
-  v_start := COALESCE(p_starts_on,
+  v_start := COALESCE(p_starts_on, v_payment.requested_starts_on,
     CASE WHEN v_latest_expiry >= v_today THEN v_latest_expiry + 1 ELSE v_today END);
   INSERT INTO public.gym_memberships(site_id, owner_id, member_id, plan_id, payment_id, starts_on, expires_on)
   VALUES (
@@ -236,8 +255,8 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.gym_members WHERE id = p_member_id AND site_id = p_site_id AND owner_id = v_owner) THEN
     RAISE EXCEPTION 'Member not found' USING ERRCODE = 'P0002';
   END IF;
-  INSERT INTO public.gym_payments(site_id, owner_id, member_id, plan_id, amount_inr, payment_method, status, note, paid_at)
-  VALUES (p_site_id, v_owner, p_member_id, p_plan_id, v_amount, p_payment_method, p_status, COALESCE(p_note, ''),
+  INSERT INTO public.gym_payments(site_id, owner_id, member_id, plan_id, amount_inr, payment_method, status, note, requested_starts_on, paid_at)
+  VALUES (p_site_id, v_owner, p_member_id, p_plan_id, v_amount, p_payment_method, p_status, COALESCE(p_note, ''), p_starts_on,
     CASE WHEN p_status = 'paid' THEN pg_catalog.now() ELSE NULL END)
   RETURNING id INTO v_payment_id;
   IF p_status = 'paid' THEN PERFORM public.gym_apply_paid_payment(v_payment_id, p_starts_on); END IF;
