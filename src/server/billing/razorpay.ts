@@ -17,6 +17,18 @@ export type RazorpayOrder = {
   attempts: number;
 };
 
+export class RazorpayApiError extends Error {
+  readonly status: number;
+  readonly providerCode: string | null;
+
+  constructor(status: number, providerCode: string | null) {
+    super("Razorpay rejected the API request.");
+    this.name = "RazorpayApiError";
+    this.status = status;
+    this.providerCode = providerCode;
+  }
+}
+
 export function isRazorpayTestKeyId(keyId: string | undefined): keyId is string {
   return typeof keyId === "string" && /^rzp_test_[A-Za-z0-9]+$/.test(keyId);
 }
@@ -75,8 +87,16 @@ export async function createRazorpayOrder(input: {
     cache: "no-store",
     signal: AbortSignal.timeout(10_000),
   });
-  const payload = await response.json().catch(() => null) as Partial<RazorpayOrder> | null;
-  if (!response.ok || !payload || typeof payload.id !== "string" ||
+  const payload = await response.json().catch(() => null) as (Partial<RazorpayOrder> & {
+    error?: { code?: unknown };
+  }) | null;
+  if (!response.ok) {
+    const providerCode = typeof payload?.error?.code === "string" && /^[A-Z0-9_]{1,80}$/.test(payload.error.code)
+      ? payload.error.code
+      : null;
+    throw new RazorpayApiError(response.status, providerCode);
+  }
+  if (!payload || typeof payload.id !== "string" ||
       !/^order_[A-Za-z0-9]{8,40}$/.test(payload.id) ||
       payload.amount !== input.amountInr * 100 || payload.currency !== "INR" ||
       payload.status !== "created" || !Number.isSafeInteger(payload.attempts) || payload.attempts !== 0) {
