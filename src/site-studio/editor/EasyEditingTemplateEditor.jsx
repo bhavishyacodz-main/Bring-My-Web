@@ -186,11 +186,11 @@ export default function EasyEditingTemplateEditor({
     const active = window.document.activeElement;
     panelOpenerRef.current = active instanceof HTMLElement ? active : null;
   };
-  const restorePanelFocus = () => {
+  const restorePanelFocus = useCallback(() => {
     const opener = panelOpenerRef.current;
     panelOpenerRef.current = null;
     if (opener?.isConnected && typeof opener.focus === "function") window.requestAnimationFrame(() => opener.focus());
-  };
+  }, []);
   const [exitDialogOpen, setExitDialogOpen] = useState(false);
   const [storedConflictDialogOpen, setStoredConflictDialogOpen] = useState(false);
   const [error, setError] = useState("");
@@ -250,10 +250,10 @@ export default function EasyEditingTemplateEditor({
     };
   }); };
 
-  const clearCanvasSelection = () => {
+  const clearCanvasSelection = useCallback(() => {
     selectedNodeRef.current?.removeAttribute("data-easy-selected");
     selectedNodeRef.current = null;
-  };
+  }, []);
   useEffect(() => {
     if (!selection || !panelOpen || panelMode !== "element") return;
     const node = selectedNodeRef.current;
@@ -470,7 +470,7 @@ export default function EasyEditingTemplateEditor({
     setPanelMode(panelReturnModeRef.current || "sections");
     setPanelOpen(true);
   };
-  const closePanel = (restoreFocus = false) => {
+  const closePanel = useCallback((restoreFocus = false) => {
     if (panelHistoryRef.current) {
       const depth = Math.max(1, panelHistoryDepthRef.current);
       panelHistoryRef.current = false;
@@ -482,7 +482,7 @@ export default function EasyEditingTemplateEditor({
     setSelection(null);
     setPanelOffset({x:0,y:0});
     if (restoreFocus) restorePanelFocus();
-  };
+  }, [clearCanvasSelection, restorePanelFocus]);
   useEffect(() => {
     if (!flowEnabled) return;
     if (panelOpen && !panelHistoryRef.current) {
