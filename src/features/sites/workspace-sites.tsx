@@ -57,8 +57,8 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, isPlatformOwner = f
     const query = search.trim().toLocaleLowerCase();
     return !query || site.name.toLocaleLowerCase().includes(query) || site.slug.toLocaleLowerCase().includes(query) || templateLabel(site.templateId).toLocaleLowerCase().includes(query);
   }).sort((a, b) => {
-    if (sort === "name") return a.name.localeCompare(b.name);
-    if (sort === "status") return statusPriority(a.status) - statusPriority(b.status);
+    if (sort === "name") return a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
+    if (sort === "status") return (statusPriority(a.status) - statusPriority(b.status)) || a.id.localeCompare(b.id);
     return ((Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0)) || a.id.localeCompare(b.id);
   }), [sites, filter, search, sort]);
 
