@@ -8,6 +8,7 @@ import { buildCatalogueSamplePreview, buildSamplePreview } from "./sample-previe
 // Bundle splitting belongs at route boundaries, not inside this shared renderer.
 import RentalPreview from "./packages/rent-anything-auto/v1/Template";
 import BioStudioTemplate from "./packages/bio-studio/v1/Template.jsx";
+import GymMembershipTemplate from "./packages/gym-membership-manager/v1/Template.jsx";
 import SkillBridgeEducationTemplate from "./packages/skillbridge-education/v1/Template.jsx";
 
 export interface TemplatePreviewRendererProps {
@@ -110,10 +111,12 @@ export default function TemplatePreviewRenderer({ templateId, document, assetUrl
   const styles = legacyLayoutCss ? <style>{legacyLayoutCss}</style> : null;
   switch (templateId) {
     case "tpl_biostudio_v1":
-    case "tpl_gym_membership_manager_v1":
     case "gym-membership-manager":
     case "bio-studio":
       return <>{styles}<BioStudioTemplate document={sample.document} assetUrls={sample.assetUrls} preview previewContextDocument={undefined} /></>;
+    case "tpl_gym_membership_manager_v1":
+    case "gym-membership-manager":
+      return <>{styles}<GymMembershipTemplate document={sample.document} assetUrls={sample.assetUrls} preview /></>;
     case "tpl_skillbridge_education_v1":
     case "skillbridge-education":
       return <>{styles}<SkillBridgeEducationTemplate document={sample.document} assetUrls={sample.assetUrls} preview onSubmitEnquiry={undefined} onSubmitUnifiedForm={undefined} customerTest={customerTest} onCustomerTest={onCustomerTest} /></>;
