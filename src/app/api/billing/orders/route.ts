@@ -268,6 +268,6 @@ export async function POST(request: Request) {
       mode,
     },{status:201,headers:{"Cache-Control":"no-store"}});
   }catch{
-    return NextResponse.json({error:"Checkout is temporarily unavailable. No payment was taken."},{status:503});
+    return NextResponse.json({error:"Checkout status could not be confirmed. Check Billing Centre before trying again; do not start another payment while the previous status is unknown."},{status:503,headers:{"Cache-Control":"no-store"}});
   }
 }
