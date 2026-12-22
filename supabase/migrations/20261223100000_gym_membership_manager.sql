@@ -19,7 +19,7 @@ CREATE TABLE public.gym_membership_plans (
   site_id uuid NOT NULL REFERENCES public.sites(id) ON DELETE CASCADE,
   owner_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   name text NOT NULL CHECK (char_length(btrim(name)) BETWEEN 2 AND 60),
-  duration_months integer NOT NULL CHECK (duration_months IN (1, 3, 12)),
+  duration_months integer NOT NULL CHECK (duration_months BETWEEN 1 AND 36),
   price_inr integer NOT NULL CHECK (price_inr BETWEEN 1 AND 10000000),
   is_active boolean NOT NULL DEFAULT true,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -88,7 +88,8 @@ CREATE TABLE public.gym_reminder_logs (
   reminder_type text NOT NULL CHECK (reminder_type IN ('7_day', '3_day', '1_day', 'expired')),
   recorded_at timestamptz NOT NULL DEFAULT now(),
   FOREIGN KEY (member_id, site_id, owner_id) REFERENCES public.gym_members(id, site_id, owner_id),
-  FOREIGN KEY (membership_id) REFERENCES public.gym_memberships(id)
+  FOREIGN KEY (membership_id, site_id, owner_id) REFERENCES public.gym_memberships(id, site_id, owner_id),
+  UNIQUE (membership_id, reminder_type)
 );
 
 CREATE UNIQUE INDEX gym_members_site_phone_unique ON public.gym_members(site_id, whatsapp_number);
@@ -210,7 +211,7 @@ BEGIN
     RETURN v_membership_id;
   END IF;
   SELECT p.duration_months INTO v_months FROM public.gym_membership_plans p
-    WHERE p.id = v_payment.plan_id AND p.site_id = v_payment.site_id AND p.is_active;
+    WHERE p.id = v_payment.plan_id AND p.site_id = v_payment.site_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'Membership plan is unavailable' USING ERRCODE = 'P0002'; END IF;
 
   SELECT max(m.expires_on) INTO v_latest_expiry
@@ -309,7 +310,11 @@ BEGIN
   END IF;
   INSERT INTO public.gym_reminder_logs(site_id, owner_id, member_id, membership_id, reminder_type)
   VALUES (v_member.site_id, v_member.owner_id, v_member.id, v_membership.id, p_reminder_type)
+  ON CONFLICT (membership_id, reminder_type) DO NOTHING
   RETURNING id INTO v_log_id;
+  IF v_log_id IS NULL THEN
+    SELECT id INTO v_log_id FROM public.gym_reminder_logs WHERE membership_id = v_membership.id AND reminder_type = p_reminder_type;
+  END IF;
   RETURN v_log_id;
 END;
 $$;

@@ -56,7 +56,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     }
     if (body.action === "save_plan") {
       if(Object.keys(body).some(k=>!["action","name","durationMonths","priceInr"].includes(k)) ||
-        !validText(body.name,2,60) || ![1,3,12].includes(Number(body.durationMonths)) ||
+        !validText(body.name,2,60) || !Number.isInteger(body.durationMonths) || Number(body.durationMonths)<1 || Number(body.durationMonths)>36 ||
         !Number.isSafeInteger(body.priceInr) || Number(body.priceInr)<1 || Number(body.priceInr)>10000000)
         return json({error:"Enter a plan name, duration and valid price."},400);
       const {data,error}=await supabase.from("gym_membership_plans").insert({

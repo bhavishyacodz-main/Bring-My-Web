@@ -11,6 +11,7 @@ describe("gym membership calendar dates", () => {
   it("uses inclusive expiry dates for all plan lengths", () => {
     expect(inclusiveMembershipExpiry("2027-01-27", 1)).toBe("2027-02-26");
     expect(inclusiveMembershipExpiry("2027-01-27", 3)).toBe("2027-04-26");
+    expect(inclusiveMembershipExpiry("2027-01-27", 6)).toBe("2027-07-26");
     expect(inclusiveMembershipExpiry("2027-01-27", 12)).toBe("2028-01-26");
     expect(inclusiveMembershipExpiry("2028-02-29", 12)).toBe("2029-02-27");
   });

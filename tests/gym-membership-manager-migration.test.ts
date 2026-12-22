@@ -30,6 +30,8 @@ describe("Gym Membership Manager database contract", () => {
   it("uses Indian calendar dates and preserves pending payment start dates", () => {
     expect(schemaSql).toContain("AT TIME ZONE 'Asia/Kolkata'");
     expect(schemaSql).toContain("requested_starts_on");
+    expect(schemaSql).toContain("duration_months BETWEEN 1 AND 36");
+    expect(schemaSql).toContain("UNIQUE (membership_id, reminder_type)");
     expect(schemaSql).toContain("v_payment.requested_starts_on");
   });
 

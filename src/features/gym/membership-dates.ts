@@ -12,7 +12,8 @@ function formatDate(value: Date): string {
   return value.toISOString().slice(0, 10);
 }
 
-export function addCalendarMonths(startDate: string, months: 1 | 3 | 12): string {
+export function addCalendarMonths(startDate: string, months: number): string {
+  if (!Number.isInteger(months) || months < 1 || months > 36) throw new Error("Membership duration must be between 1 and 36 months.");
   const start = parseDate(startDate);
   const originalDay = start.getUTCDate();
   const targetMonth = start.getUTCMonth() + months;
@@ -22,7 +23,7 @@ export function addCalendarMonths(startDate: string, months: 1 | 3 | 12): string
   return formatDate(new Date(Date.UTC(targetYear, normalizedMonth, Math.min(originalDay, lastDay))));
 }
 
-export function inclusiveMembershipExpiry(startDate: string, months: 1 | 3 | 12): string {
+export function inclusiveMembershipExpiry(startDate: string, months: number): string {
   const exclusiveEnd = parseDate(addCalendarMonths(startDate, months));
   exclusiveEnd.setUTCDate(exclusiveEnd.getUTCDate() - 1);
   return formatDate(exclusiveEnd);

@@ -275,7 +275,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
         {plans.map(plan=><div className="gym-plan-row" key={plan.id}><div><strong>{plan.name}</strong><span>{plan.duration_months} month{plan.duration_months===1?"":"s"} · {money(plan.price_inr)}</span></div>
           <button className="gym-text-button" type="button" disabled={busy} onClick={()=>void sendAction({action:"toggle_plan",planId:plan.id,active:!plan.is_active}).then(result=>{if(result)setPlans(items=>items.map(item=>item.id===plan.id?{...item,is_active:!item.is_active}:item));})}>{plan.is_active?"Disable":"Enable"}</button></div>)}
         <form className="gym-plan-create" onSubmit={addPlan}><label>Plan name<input required minLength={2} maxLength={60} value={planDraft.name} onChange={e=>setPlanDraft({...planDraft,name:e.target.value})}/></label>
-          <label>Duration<select value={planDraft.duration} onChange={e=>setPlanDraft({...planDraft,duration:e.target.value})}><option value="1">1 month</option><option value="3">3 months</option><option value="12">12 months</option></select></label>
+          <label>Duration<select value={planDraft.duration} onChange={e=>setPlanDraft({...planDraft,duration:e.target.value})}><option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option></select></label>
           <label>Price (₹)<input required type="number" min="1" max="10000000" value={planDraft.price} onChange={e=>setPlanDraft({...planDraft,price:e.target.value})}/></label>
           <button className="gym-button gym-button--primary" disabled={busy}>Add plan</button></form>
       </section>
