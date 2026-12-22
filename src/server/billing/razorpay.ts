@@ -99,7 +99,6 @@ export async function createRazorpayOrder(input: {
       amount: input.amountInr * 100,
       currency: "INR",
       receipt: input.receipt,
-      expire_by: Math.floor(Date.now() / 1000) + 20 * 60,
       notes: { billing_order_id: input.billingOrderId, site_id: input.siteId },
     }),
     cache: "no-store",
