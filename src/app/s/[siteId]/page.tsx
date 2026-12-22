@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import PublishedTemplateRenderer from "@/features/templates/published-template-renderer";
 import { getPublicSitePublication } from "@/server/sites/public-site";
+import { getAppOrigin } from "@/server/auth/app-url";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -12,22 +13,44 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { siteId } = await params;
   const publication = await getPublicSitePublication(siteId);
   if (!publication) return { title: "Website unavailable", robots: { index: false, follow: false } };
+  let appOrigin: string | null = null;
+  try {
+    appOrigin = getAppOrigin();
+  } catch {
+    // Keep local preview metadata usable when APP_URL is not configured.
+  }
+  const canonicalUrl = appOrigin
+    ? new URL("/s/" + encodeURIComponent(publication.siteId), appOrigin).toString()
+    : undefined;
   const hero = publication.document.sections.find((section) => section.type === "hero" && section.enabled);
+  const header = publication.document.sections.find((section) => section.type === "header" && section.enabled);
   const heroImageAssetId = hero?.props.heroImageAssetId;
-  const hasApprovedHeroImage = typeof heroImageAssetId === "string" && publication.assetIds.includes(heroImageAssetId);
-  const imageUrl = hasApprovedHeroImage
-    ? "/api/public/sites/" + encodeURIComponent(publication.siteId) + "/assets/" + encodeURIComponent(heroImageAssetId)
+  const logoAssetId = header?.props.logoAssetId;
+  const preferredAssetId = typeof heroImageAssetId === "string" && publication.assetIds.includes(heroImageAssetId)
+    ? heroImageAssetId
+    : typeof logoAssetId === "string" && publication.assetIds.includes(logoAssetId)
+      ? logoAssetId
+      : null;
+  const imageUrl = appOrigin && preferredAssetId
+    ? new URL(
+        "/api/public/sites/" + encodeURIComponent(publication.siteId) + "/assets/" + encodeURIComponent(preferredAssetId),
+        appOrigin,
+      ).toString()
     : undefined;
   return {
     title: { absolute: publication.document.site.title },
     description: publication.document.site.description,
-    alternates: { canonical: "/s/" + encodeURIComponent(publication.siteId) },
+    alternates: canonicalUrl ? { canonical: canonicalUrl } : undefined,
     openGraph: {
       title: publication.document.site.title,
       description: publication.document.site.description,
       type: "website",
-      ...(imageUrl ? { images: [{ url: imageUrl }] } : {}),
+      url: canonicalUrl,
+      images: imageUrl ? [{ url: imageUrl, alt: publication.document.site.title }] : undefined,
     },
+    twitter: imageUrl
+      ? { card: "summary_large_image", images: [imageUrl] }
+      : { card: "summary" },
   };
 }
 
