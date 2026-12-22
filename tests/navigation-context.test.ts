@@ -9,7 +9,8 @@ describe("customer navigation context", () => {
     const preview = source("src/app/templates/[templateSlug]/page.tsx");
     expect(gallery).toContain("galleryReturnTo");
     expect(gallery).toContain('"?returnTo=" + encodeURIComponent(galleryReturnTo)');
-    expect(preview).toContain("const returnTo = candidateReturnTo.startsWith(\"/templates\")");
+    expect(preview).toContain('const parsedReturnTo = new URL(candidateReturnTo, "https://bringmyweb.invalid")');
+    expect(preview).toContain('parsedReturnTo.pathname === "/templates"');
     expect(preview).toContain('href={returnTo}');
   });
 
