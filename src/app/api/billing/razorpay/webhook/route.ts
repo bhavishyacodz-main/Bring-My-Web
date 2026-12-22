@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/service";
-import { fetchRazorpayOrder, fetchRazorpayOrderPayments, fetchRazorpayRefund, isRazorpayKeyId, verifyRazorpayWebhookSignature } from "@/server/billing/razorpay";
+import { fetchRazorpayOrder, fetchRazorpayOrderPayments, fetchRazorpayPayment, fetchRazorpayRefund, isRazorpayKeyId, verifyRazorpayWebhookSignature } from "@/server/billing/razorpay";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -63,9 +63,26 @@ export async function POST(request:Request){
     }
     try{
       const service=createServiceClient();
+      // The refund webhook can arrive before the captured-payment webhook has
+      // attached the payment ID to billing_orders. Resolve it through the
+      // provider payment's order ID and the durable attempt ledger instead.
+      const providerPayment=await fetchRazorpayPayment({
+        credentials:{keyId,keySecret,mode},paymentId:refund.payment_id,
+      });
+      if(providerPayment.order_id.length===0||providerPayment.currency!=="INR"||
+        !["captured","refunded"].includes(providerPayment.status)){
+        return NextResponse.json({error:"The provider payment is not in a refundable state."},{status:409});
+      }
+      const {data:attempt,error:attemptError}=await service.from("billing_payment_attempts")
+        .select("billing_order_id,amount_inr,currency")
+        .eq("razorpay_order_id",providerPayment.order_id).maybeSingle();
+      if(attemptError)return NextResponse.json({error:"Refund reconciliation is temporarily unavailable."},{status:503});
+      if(!attempt||attempt.amount_inr*100!==providerPayment.amount||attempt.currency!=="INR"){
+        return NextResponse.json({error:"Refund payment is not linked to a recognised billing attempt."},{status:404});
+      }
       const {data:order,error:orderError}=await service.from("billing_orders")
-        .select("id,owner_id,amount_due_inr,status")
-        .eq("razorpay_payment_id",refund.payment_id).maybeSingle();
+        .select("id,owner_id,amount_due_inr,status,razorpay_payment_id")
+        .eq("id",attempt.billing_order_id).maybeSingle();
       if(orderError)return NextResponse.json({error:"Refund reconciliation is temporarily unavailable."},{status:503});
       if(!order)return NextResponse.json({error:"Refund payment is not recognised."},{status:404});
       const {data:requestRow,error:requestError}=await service.from("billing_refund_requests")
@@ -108,6 +125,7 @@ export async function POST(request:Request){
       const {data:disposition,error:refundEventError}=await service.rpc("record_provider_refund_event",{
         p_refund_id:verified.id,
         p_payment_id:verified.payment_id,
+        p_razorpay_order_id:providerPayment.order_id,
         p_amount_paise:verified.amount,
         p_currency:verified.currency,
         p_approved_in_app:approvedRequestCompleted,
