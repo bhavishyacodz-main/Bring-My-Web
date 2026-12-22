@@ -635,7 +635,6 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <div><span>Regular plan price</span><strong>{money(selectedPlan.priceInr)}</strong></div>
                   <div className="billing-plan-benefits" aria-label="Included plan limits">
                     <div><span>Storage</span><strong>{selectedPlan.limits.storageMb} MB</strong></div>
-                    <div><span>Traffic</span><strong>{selectedPlan.limits.trafficGbPer30Days} GB / 30 days</strong></div>
                     {selectedPlan.limits.productsOrServices !== null ? <div><span>Products or services</span><strong>{selectedPlan.limits.productsOrServices}</strong></div> : null}
                     {selectedPlan.limits.courses !== null ? <div><span>Courses</span><strong>{selectedPlan.limits.courses}</strong></div> : null}
                     {selectedPlan.limits.faculty !== null ? <div><span>Faculty</span><strong>{selectedPlan.limits.faculty}</strong></div> : null}
