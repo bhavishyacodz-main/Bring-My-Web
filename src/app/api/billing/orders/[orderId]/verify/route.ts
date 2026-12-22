@@ -54,6 +54,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
     let activeProviderOrder: Awaited<ReturnType<typeof fetchRazorpayOrder>> | null = null;
     let activePayments: Awaited<ReturnType<typeof fetchRazorpayOrderPayments>> = [];
     let fulfilledPaymentId: string | null = null;
+    let duplicateCaptureDetected = false;
 
     for (const attempt of attempts) {
       if (typeof attempt.razorpay_order_id !== "string" || !/^order_[A-Za-z0-9]{8,40}$/.test(attempt.razorpay_order_id) ||
@@ -89,7 +90,8 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
             return NextResponse.json({ error: "Your captured payment is safe and is still being reconciled. Do not pay again." }, { status: 503, headers: { "Cache-Control": "no-store" } });
           }
           if (completion.disposition === "duplicate_capture" || completion.disposition === "refund_review_required") {
-            return NextResponse.json({ status: "manual_review", orderId: order.id, disposition: completion.disposition, message: "A captured payment needs manual reconciliation. Do not pay again." }, { status: 409, headers: { "Cache-Control": "no-store" } });
+            duplicateCaptureDetected = true;
+            continue;
           }
           fulfilledPaymentId = payment.id;
         }
@@ -98,6 +100,9 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
       }
     }
 
+    if (duplicateCaptureDetected) {
+      return NextResponse.json({ status: "manual_review", orderId: order.id, message: "One or more captured payments need manual reconciliation. Do not pay again." }, { status: 409, headers: { "Cache-Control": "no-store" } });
+    }
     if (fulfilledPaymentId) {
       return NextResponse.json({ status: "paid", orderId: order.id, siteId: order.site_id, amountInr: order.amount_due_inr, currency: "INR", paymentId: fulfilledPaymentId }, { headers: { "Cache-Control": "no-store" } });
     }
