@@ -452,11 +452,21 @@ async function main() {
   assert.match(editHtml, /Storefront editing areas/, "Authenticated editor did not render BioStudio guided navigation");
   assert.doesNotMatch(editHtml, /Simple editing|Advanced visual editing|Professional operations/, "Authenticated editor exposed a retired editing mode");
 
-  const signOut = await verifiedClient.auth.signOut();
-  assert.ifError(signOut.error);
-  for (const name of cookieJar.keys()) {
-    if (name.includes("auth-token")) cookieJar.delete(name);
-  }
+  const rejectedSignOut = await fetch(`${appUrl}/api/auth/signout`, {
+    method: "POST",
+    headers: { cookie: cookieHeader(), origin: "https://attacker.example" },
+    redirect: "manual",
+  });
+  assert.equal(rejectedSignOut.status, 403, "Cross-origin sign-out must be rejected");
+
+  const signOutResponse = await fetch(`${appUrl}/api/auth/signout`, {
+    method: "POST",
+    headers: { cookie: cookieHeader(), origin: new URL(appUrl).origin },
+    redirect: "manual",
+  });
+  assert.equal(signOutResponse.status, 303, "Same-origin sign-out route did not redirect after signing out");
+  assert.equal(new URL(signOutResponse.headers.get("location"), appUrl).pathname, "/login");
+  absorbResponseCookies(signOutResponse);
   const afterSignOut = await fetch(`${appUrl}/dashboard`, {
     headers: { cookie: cookieHeader() },
     redirect: "manual",
@@ -542,6 +552,7 @@ async function main() {
   console.log("PASS: stale draft revision returned 409 and could not overwrite the latest snapshot");
   console.log("PASS: concurrent same-revision writers produced exactly one save and one conflict");
   console.log("PASS: protected dashboard listed the owner's RLS-protected site and rejected access after sign-out");
+  console.log("PASS: same-origin sign-out route revoked the session, cleared response cookies and rejected cross-origin sign-out");
   console.log("PASS: password sign-in persisted a cookie-backed session and unlocked the dashboard");
   console.log("PASS: a fresh SSR client restored the cookie-persisted session and reopened the protected dashboard (browser-restart simulation)");
   console.log("Synthetic user ID:", signup.data.user.id);
