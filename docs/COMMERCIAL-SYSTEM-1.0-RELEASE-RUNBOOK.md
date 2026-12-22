@@ -35,8 +35,8 @@ No production data migration or destructive reset is part of this release runboo
 Use only a dedicated Razorpay Test Mode account and a non-production deployment. Configure server-only environment variables from `.env.example`; never commit actual values. Set the webhook URL to `/api/billing/razorpay/webhook` and configure the `payment.captured` event with the matching webhook secret.
 
 Complete these journeys with synthetic test customers and websites:
-1. Start checkout for each of the three templates and verify the provider order amount equals the server-calculated INR price.
-2. Verify the first qualifying 30-day offer is issued/reserved once per customer account and cannot be redeemed twice. Verify complimentary access is owner-approved and limited to one 24-hour trial per customer account across all websites.
+1. Start checkout for each of the two launch templates (BioStudio and My SkillBridge) across all five durations and verify the provider order amount equals the server-calculated INR price. RentAnything remains paused and must not be offered for checkout.
+2. Verify standard checkout has no automatic first-purchase discount across all ten launch template/duration combinations. Separately verify an individually owner-issued offer, if configured for the test, is reserved and redeemed once. Verify complimentary access is owner-approved and limited to one 24-hour trial per customer account across all websites.
 3. Complete a successful Test Mode payment and verify publishing is activated only after the signed webhook.
 4. Disconnect or refresh the customer browser after payment submission, then use `POST /api/billing/orders/{orderId}/verify` to reconcile the exact provider order without opening another checkout.
 5. Replay the same webhook and verify there is no duplicate entitlement or offer redemption.
