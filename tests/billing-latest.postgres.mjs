@@ -18,7 +18,7 @@ try {
   await assert.rejects(asRole("authenticated", other, "select * from public.create_billing_order($1,30,$2)", [site, randomUUID()]), {code:"P0002"});
   const key = randomUUID();
   const order = await create(30, key);
-  assert.equal(order.amount_due_inr, 99);
+  assert.equal(order.amount_due_inr, 199, "first-purchase discounts are disabled");
   assert.equal((await create(30, key)).order_id, order.order_id);
   assert.equal((await create(30)).order_id, order.order_id);
   await assert.rejects(create(90), {code:"P0001"});
@@ -30,9 +30,9 @@ try {
   assert.equal((await one(service("select public.fail_billing_order($1,'LATE_RETRY') as failed", [order.order_id]))).failed, false);
   await db.query("update public.billing_orders set expires_at=now()-interval '1 second' where id=$1", [order.order_id]);
   assert.equal((await create(30)).order_id, order.order_id, "provider-attached orders survive local expiry");
-  const capture = (amount=9900) => one(service("select * from public.complete_billing_order('order_synthetic123','pay_synthetic123',$1,'INR')", [amount]));
+  const capture = (amount=19900) => one(service("select * from public.complete_billing_order('order_synthetic123','pay_synthetic123',$1,'INR')", [amount]));
   await assert.rejects(capture(9899), {code:"22023"});
-  assert.equal((await capture()).paid_amount_inr, 99);
+  assert.equal((await capture()).paid_amount_inr, 199);
   assert.equal((await capture()).order_id, order.order_id);
   assert.equal((await db.query("select count(*)::int as n from public.site_publish_entitlements where payment_reference='pay_synthetic123'")).rows[0].n, 1);
   // A rotated provider order remains linked and can fulfil a delayed capture.
@@ -61,12 +61,12 @@ try {
   assert.deepEqual(stored,{mobile_number:"+919876543210",refund_window_eligible:true});
   await assert.rejects(customer("select public.review_billing_refund($1,'approved','Approved',$2)",[refund.refund_request_id,other]), {code:"42501"});
   await service("select public.review_billing_refund($1,'approved','Approved synthetic refund',$2)",[refund.refund_request_id,other]);
-  await service("select public.complete_billing_refund($1,'rfnd_synthetic123',9900,$2)",[refund.refund_request_id,other]);
+  await service("select public.complete_billing_refund($1,'rfnd_synthetic123',19900,$2)",[refund.refund_request_id,other]);
   await service("select public.complete_billing_refund($1,'rfnd_synthetic123',9900,$2)",[refund.refund_request_id,other]);
   assert.equal((await db.query("select count(*)::int as n from public.owner_audit_logs where target_id=$1",[refund.refund_request_id])).rows[0].n,2);
   assert.equal((await db.query("select status from public.billing_orders where id=$1",[order.order_id])).rows[0].status,"refunded");
   const renewal = await create(30);
-  assert.equal(renewal.amount_due_inr,199,"refunded first purchase must not reissue launch discount");
+  assert.equal(renewal.amount_due_inr,199,"catalogue price remains unchanged after refund");
   await service("select public.claim_billing_order_checkout($1)",[renewal.order_id]);
   await service("select public.attach_razorpay_order($1,'order_synthetic456')",[renewal.order_id]);
   await db.query("update public.billing_orders set expires_at=now()-interval '1 second' where id=$1",[renewal.order_id]);
