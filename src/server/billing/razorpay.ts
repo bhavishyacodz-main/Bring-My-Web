@@ -20,12 +20,24 @@ export type RazorpayOrder = {
 export class RazorpayApiError extends Error {
   readonly status: number;
   readonly providerCode: string | null;
+  readonly providerField: string | null;
+  readonly providerReason: string | null;
+  readonly providerDescription: string | null;
 
-  constructor(status: number, providerCode: string | null) {
+  constructor(
+    status: number,
+    providerCode: string | null,
+    providerField: string | null,
+    providerReason: string | null,
+    providerDescription: string | null,
+  ) {
     super("Razorpay rejected the API request.");
     this.name = "RazorpayApiError";
     this.status = status;
     this.providerCode = providerCode;
+    this.providerField = providerField;
+    this.providerReason = providerReason;
+    this.providerDescription = providerDescription;
   }
 }
 
@@ -88,13 +100,26 @@ export async function createRazorpayOrder(input: {
     signal: AbortSignal.timeout(10_000),
   });
   const payload = await response.json().catch(() => null) as (Partial<RazorpayOrder> & {
-    error?: { code?: unknown };
+    error?: { code?: unknown; field?: unknown; reason?: unknown; description?: unknown };
   }) | null;
   if (!response.ok) {
-    const providerCode = typeof payload?.error?.code === "string" && /^[A-Z0-9_]{1,80}$/.test(payload.error.code)
-      ? payload.error.code
-      : null;
-    throw new RazorpayApiError(response.status, providerCode);
+    const providerError = payload?.error;
+    const safeToken = (value: unknown) =>
+      typeof value === "string" && /^[A-Z0-9_]{1,80}$/i.test(value) ? value : null;
+    const safeDescription = (value: unknown) => {
+      if (typeof value !== "string") return null;
+      const normalized = value.replace(/[\r\n\t]+/g, " ").replace(/\s{2,}/g, " ").trim();
+      if (!normalized || normalized.length > 180 ||
+          /(?:rzp_(?:test|live)_|authorization|basic\s+[a-z0-9+/=]+|secret|password|token)/i.test(normalized)) return null;
+      return normalized;
+    };
+    throw new RazorpayApiError(
+      response.status,
+      safeToken(providerError?.code),
+      safeToken(providerError?.field),
+      safeToken(providerError?.reason),
+      safeDescription(providerError?.description),
+    );
   }
   if (!payload || typeof payload.id !== "string" ||
       !/^order_[A-Za-z0-9]{8,40}$/.test(payload.id) ||
