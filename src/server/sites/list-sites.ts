@@ -124,11 +124,17 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
         !entitlementBySite.get(record.id) && !accountComplimentaryAccess) {
       summary.status = "expired";
     }
+    const publishingExpiresAt = activeExpiryBySite.get(record.id);
+    const expiryTimestamp = publishingExpiresAt ? Date.parse(publishingExpiresAt) : Number.NaN;
+    const publishingDaysRemaining = Number.isFinite(expiryTimestamp)
+      ? Math.max(0, Math.ceil((expiryTimestamp - Date.now()) / 86_400_000))
+      : undefined;
     return {
       ...summary,
       // The expiry map contains the latest active site or time-limited account
       // entitlement. Permanent account overrides intentionally have no countdown.
-      publishingExpiresAt: activeExpiryBySite.get(record.id),
+      publishingExpiresAt,
+      publishingDaysRemaining,
       deletion: deletionBySite.get(record.id),
     };
   });
