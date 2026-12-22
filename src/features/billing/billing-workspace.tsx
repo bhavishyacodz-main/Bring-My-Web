@@ -57,6 +57,7 @@ type CheckoutResponse = {
   razorpayOrderId: string;
   keyId: string;
   amount: number;
+  basePriceInr: number;
   currency: string;
   discountPercent: number;
   expiresAt: string;
@@ -241,7 +242,12 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         body: JSON.stringify({ siteId: selectedSite.id, durationDays, requestKey: crypto.randomUUID() }),
       });
       const result = await response.json() as CheckoutResponse & { error?: string };
-      if (!response.ok || !result.orderId || !result.razorpayOrderId) {
+      if (!response.ok || typeof result.orderId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(result.orderId) ||
+          typeof result.razorpayOrderId !== "string" || !/^order_[A-Za-z0-9]{8,40}$/.test(result.razorpayOrderId) ||
+          !Number.isSafeInteger(result.amount) || result.amount <= 0 || !Number.isSafeInteger(result.basePriceInr) || result.basePriceInr <= 0 ||
+          result.currency !== "INR" || !Number.isInteger(result.discountPercent) || result.discountPercent < 0 || result.discountPercent > 90 ||
+          typeof result.expiresAt !== "string" || !Number.isFinite(Date.parse(result.expiresAt)) ||
+          (result.mode !== "test" && result.mode !== "live") || typeof result.keyId !== "string" || !result.keyId.startsWith(result.mode === "live" ? "rzp_live_" : "rzp_test_")) {
         if (response.status === 409 && result.error?.includes("different publishing duration")) {
           const latestOrders = await loadHistory();
           const existing = latestOrders?.find((order) =>
@@ -260,7 +266,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       setPendingCheckout({
         response: result,
         amountInr: result.amount / 100,
-        basePriceInr: selectedPlan.priceInr,
+        basePriceInr: result.basePriceInr,
         siteName: selectedSite.name,
         templateId: selectedSite.templateId,
         siteId: selectedSite.id,
@@ -291,8 +297,12 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         body: JSON.stringify({ siteId: order.site_id, durationDays: order.duration_days, requestKey: crypto.randomUUID() }),
       });
       const result = await response.json() as CheckoutResponse & { error?: string };
-      if (!response.ok || !result.orderId || !result.razorpayOrderId ||
-          !Number.isSafeInteger(result.amount) || result.amount <= 0 || result.currency !== "INR") {
+      if (!response.ok || typeof result.orderId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(result.orderId) ||
+          typeof result.razorpayOrderId !== "string" || !/^order_[A-Za-z0-9]{8,40}$/.test(result.razorpayOrderId) ||
+          !Number.isSafeInteger(result.amount) || result.amount <= 0 || !Number.isSafeInteger(result.basePriceInr) || result.basePriceInr <= 0 ||
+          result.currency !== "INR" || !Number.isInteger(result.discountPercent) || result.discountPercent < 0 || result.discountPercent > 90 ||
+          typeof result.expiresAt !== "string" || !Number.isFinite(Date.parse(result.expiresAt)) ||
+          (result.mode !== "test" && result.mode !== "live") || typeof result.keyId !== "string" || !result.keyId.startsWith(result.mode === "live" ? "rzp_live_" : "rzp_test_")) {
         setMessage(result.error ?? "The existing checkout could not be safely recovered. No new payment was started.");
         await loadHistory();
         return;
@@ -306,7 +316,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       setPendingCheckout({
         response: result,
         amountInr: result.amount / 100,
-        basePriceInr: order.base_price_inr,
+        basePriceInr: result.basePriceInr,
         siteName: site.name,
         templateId: site.templateId,
         siteId: site.id,
