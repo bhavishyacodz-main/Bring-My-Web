@@ -71,6 +71,9 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
     const allAttemptsFailed = providerOrder.attempts > 0 && matchingPayments.length === providerOrder.attempts && matchingPayments.every((payment) => payment.status === "failed" && payment.amount === order.amount_due_inr * 100 && payment.currency === "INR");
     if (allAttemptsFailed) return NextResponse.json({ status: "failed", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
     if (providerOrder.status === "expired") return NextResponse.json({ status: "expired", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
+    if (providerOrder.status === "created" && providerOrder.attempts === 0 && matchingPayments.length === 0) {
+      return NextResponse.json({ status: "retryable", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
+    }
     return NextResponse.json({ status: "awaiting_confirmation", orderId: order.id }, { status: 202, headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Payment status could not be confirmed with Razorpay. Do not pay again; check again shortly." }, { status: 503, headers: { "Cache-Control": "no-store" } });
