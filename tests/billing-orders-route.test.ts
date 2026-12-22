@@ -30,6 +30,7 @@ const orderId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 function serviceClient(rpc: ReturnType<typeof vi.fn> = vi.fn().mockResolvedValue({ data: true, error: null }), attempts: unknown[] = [{ razorpay_order_id: "order_1234567890abcdef", amount_inr: 199, currency: "INR" }]) {
   const query = {
     select: vi.fn().mockReturnThis(),
+    limit: vi.fn().mockResolvedValue({ data: attempts, error: null }),
     eq: vi.fn().mockResolvedValue({ data: attempts, error: null }),
   };
   return { from: vi.fn().mockReturnValue(query), rpc };
@@ -78,6 +79,22 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("customer billing order API", () => {
+  it("fails before creating a billing order when the durable payment-attempt migration is missing", async () => {
+    const schemaQuery = {
+      select: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockResolvedValue({ data: null, error: { code: "42P01" } }),
+    };
+    createServiceClientMock.mockReturnValue({ from: vi.fn().mockReturnValue(schemaQuery), rpc: vi.fn() });
+    const response = await POST(request({ siteId, durationDays: 30, requestKey }));
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      error: expect.stringContaining("No new checkout was created"),
+    });
+    const client = await createClientMock.mock.results[0].value;
+    expect(client.rpc).not.toHaveBeenCalled();
+    expect(createRazorpayOrderMock).not.toHaveBeenCalled();
+  });
+
   it("rejects cross-origin requests before creating a billing order", async () => {
     sameOriginMock.mockReturnValue(false);
     const response = await POST(request({ siteId, durationDays: 30, requestKey }));
