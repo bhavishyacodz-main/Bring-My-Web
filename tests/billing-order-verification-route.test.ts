@@ -170,6 +170,53 @@ describe("authenticated billing order verification", () => {
     await expect(response.json()).resolves.toMatchObject({ status: "manual_review", disposition: "duplicate_capture" });
   });
 
+  it("returns refunded orders without querying the provider or granting access", async () => {
+    const query = orderQuery({
+      id:orderId,owner_id:userId,site_id:siteId,status:"refunded",amount_due_inr:199,currency:"INR",
+      razorpay_order_id:providerOrderId,razorpay_payment_id:paymentId,paid_at:null,expires_at:"2020-01-01T00:00:00.000Z",
+    });
+    createClientMock.mockResolvedValue({
+      auth:{getUser:vi.fn().mockResolvedValue({data:{user:{id:userId}},error:null})},
+      from:vi.fn().mockReturnValue(query),
+    });
+    const response=await POST(request(),context());
+    expect(response.status).toBe(200);
+    expect(fetchOrderMock).not.toHaveBeenCalled();
+    expect(createServiceClientMock).not.toHaveBeenCalled();
+    await expect(response.json()).resolves.toMatchObject({status:"refunded",orderId});
+  });
+
+  it("checks all historical attempts before returning a duplicate-capture review state", async () => {
+    const secondOrderId="order_previous123456";
+    const secondPaymentId="pay_previous123456";
+    const attempts=[
+      {razorpay_order_id:providerOrderId,amount_inr:199,currency:"INR"},
+      {razorpay_order_id:secondOrderId,amount_inr:199,currency:"INR"},
+    ];
+    const attemptQuery={
+      select:vi.fn().mockReturnThis(),
+      eq:vi.fn().mockResolvedValue({data:attempts,error:null}),
+    };
+    const rpc=vi.fn()
+      .mockResolvedValueOnce({data:[{order_id:orderId,disposition:"fulfilled"}],error:null})
+      .mockResolvedValueOnce({data:[{order_id:orderId,disposition:"duplicate_capture"}],error:null});
+    createServiceClientMock.mockReturnValue({from:vi.fn().mockReturnValue(attemptQuery),rpc});
+    fetchOrderMock.mockImplementation(async ({orderId:id}:{orderId:string})=>({
+      id,amount:19900,currency:"INR",status:"paid",attempts:1,
+    }));
+    fetchPaymentsMock.mockImplementation(async ({orderId:id}:{orderId:string})=>[{
+      id:id===providerOrderId?paymentId:secondPaymentId,
+      order_id:id,amount:19900,currency:"INR",status:"captured",
+    }]);
+
+    const response=await POST(request(),context());
+    expect(response.status).toBe(409);
+    expect(fetchOrderMock).toHaveBeenCalledTimes(2);
+    expect(fetchPaymentsMock).toHaveBeenCalledTimes(2);
+    expect(rpc).toHaveBeenCalledTimes(2);
+    await expect(response.json()).resolves.toMatchObject({status:"manual_review"});
+  });
+
   it("returns an already-paid order without creating another entitlement", async () => {
     const query = orderQuery({ id: orderId, site_id: siteId, status: "paid", amount_due_inr: 199, currency: "INR", paid_at: "2026-12-22T10:00:00Z" });
     createClientMock.mockResolvedValue({
