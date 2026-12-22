@@ -25,6 +25,16 @@ type Publication = {
   created_at: string;
 };
 
+export function isDraftAlreadyPublished(
+  currentVersion: number | null,
+  latestPublication: Pick<Publication, "publication_version" | "source_draft_revision"> | undefined,
+  draftRevision: number,
+) {
+  return currentVersion !== null &&
+    latestPublication?.publication_version === currentVersion &&
+    latestPublication.source_draft_revision === draftRevision;
+}
+
 export function getPublicationOfferLabel(complimentaryPublishing: boolean | undefined) {
   return complimentaryPublishing ? "Publish now · 100% OFF (₹0)" : "Publish now";
 }
@@ -169,8 +179,7 @@ export default function PublicationControls({
 
   const publish = async () => {
     if (disabled || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid || working) return;
-    if (currentVersion !== null && publications[0]?.publication_version === currentVersion &&
-        publications[0]?.source_draft_revision === draftRevision) {
+    if (isDraftAlreadyPublished(currentVersion, publications[0], draftRevision)) {
       setMessage("This draft is already included in published version " + currentVersion + ".");
       return;
     }
