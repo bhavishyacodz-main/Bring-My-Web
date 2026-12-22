@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
 import { AuthForm } from "@/features/auth/auth-form";
 import { ResendConfirmationForm } from "@/features/auth/resend-confirmation-form";
 
@@ -14,6 +16,12 @@ type LoginPageProps = {
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const { message, next, error } = await searchParams;
   const nextPath = typeof next === "string" && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") && !/[\r\n]/.test(next) ? next : "/dashboard";
+  if (!message && !error) {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) redirect(nextPath);
+  }
+
   const backHref = nextPath.startsWith("/templates") ? nextPath : "/";
   const backLabel = nextPath.startsWith("/templates") ? "Back to template selection" : "Back to home";
 
