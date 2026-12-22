@@ -17,7 +17,7 @@ const formatDate = (value: string) => {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? "Date unavailable"
-    : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(date) + " UTC";
+    : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(date);
 };
 
 export default async function EnquiriesPage({ searchParams }: {
@@ -39,6 +39,8 @@ export default async function EnquiriesPage({ searchParams }: {
   const sites = ownedSites ?? [];
   const siteNames = new Map(sites.map((site) => [site.id, site.name]));
   const skillBridgeSites = sites.filter((site) => site.template_id === "tpl_skillbridge_education_v1");
+  const invalidSiteFilter = typeof params.site === "string" && Boolean(params.site) &&
+    !skillBridgeSites.some((site) => site.id === params.site);
   const requestedSite = typeof params.site === "string" && skillBridgeSites.some((site) => site.id === params.site) ? params.site : "";
 
   let enquiryQuery = supabase.from("site_enquiries")
@@ -48,6 +50,7 @@ export default async function EnquiriesPage({ searchParams }: {
     .order("id", { ascending: true })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (requestedSite) enquiryQuery = enquiryQuery.eq("site_id", requestedSite);
+  else if (invalidSiteFilter) enquiryQuery = enquiryQuery.eq("site_id", "00000000-0000-0000-0000-000000000000");
   if (safeQuery) enquiryQuery = enquiryQuery.or(
     `name.ilike.%${safeQuery}%,email.ilike.%${safeQuery}%,phone.ilike.%${safeQuery}%,message.ilike.%${safeQuery}%`
   );
@@ -64,6 +67,7 @@ export default async function EnquiriesPage({ searchParams }: {
       .range((effectivePage - 1) * PAGE_SIZE, effectivePage * PAGE_SIZE - 1);
     let corrected = correctedQuery;
     if (requestedSite) corrected = corrected.eq("site_id", requestedSite);
+    else if (invalidSiteFilter) corrected = corrected.eq("site_id", "00000000-0000-0000-0000-000000000000");
     if (safeQuery) corrected = corrected.or(
       `name.ilike.%${safeQuery}%,email.ilike.%${safeQuery}%,phone.ilike.%${safeQuery}%,message.ilike.%${safeQuery}%`
     );
@@ -108,6 +112,9 @@ export default async function EnquiriesPage({ searchParams }: {
               <p>Your enquiry records have not been changed. Refresh the page to retry loading website names and filters.</p>
               <Link className="sites-secondary-button" href="/dashboard/enquiries">Retry</Link>
             </section>
+          ) : null}
+          {invalidSiteFilter ? (
+            <p className="form-message form-error" role="alert">That website filter is unavailable or is not one of your SkillBridge websites. No other website's enquiries have been substituted.</p>
           ) : null}
           <form className="bmw-enquiries-toolbar" action="/dashboard/enquiries" method="get">
             <label>Search enquiries
