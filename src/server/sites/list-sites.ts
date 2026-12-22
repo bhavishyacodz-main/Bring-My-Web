@@ -126,8 +126,8 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
     }
     return {
       ...summary,
-      // An account-level complimentary override can outlive a site entitlement,
-      // so only show a site-specific expiry when no account override is active.
+      // The expiry map contains the latest active site or time-limited account
+      // entitlement. Permanent account overrides intentionally have no countdown.
       publishingExpiresAt: activeExpiryBySite.get(record.id),
       deletion: deletionBySite.get(record.id),
     };
