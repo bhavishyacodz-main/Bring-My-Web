@@ -94,6 +94,34 @@ describe("publication API route contracts", () => {
     await expect(response.json()).resolves.toMatchObject({ publications: [publication] });
   });
 
+  it("rejects malformed and out-of-range publication history cursors", async () => {
+    for (const cursor of ["abc", "0", "-1", "1.5", "9007199254740992"]) {
+      const response = await historyGET(
+        request("/api/sites/" + siteId + "/publications?beforeVersion=" + cursor),
+        context,
+      );
+      expect(response.status).toBe(400);
+    }
+    expect(listMock).not.toHaveBeenCalled();
+  });
+
+  it("returns a continuation cursor for a full publication history page", async () => {
+    listMock.mockResolvedValue([
+      publication,
+      { ...publication, publication_version: 2 },
+    ]);
+    const response = await historyGET(
+      request("/api/sites/" + siteId + "/publications?limit=2&beforeVersion=4"),
+      context,
+    );
+    expect(response.status).toBe(200);
+    expect(listMock).toHaveBeenCalledWith(userId, siteId, 2, 4);
+    await expect(response.json()).resolves.toMatchObject({
+      publications: [publication, { publication_version: 2 }],
+      nextBeforeVersion: 2,
+    });
+  });
+
   it("rejects oversized publication requests before creating a snapshot", async () => {
     const response = await publishPOST(
       request("/api/sites/" + siteId + "/publications", {
