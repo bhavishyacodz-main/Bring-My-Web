@@ -60,3 +60,41 @@ Perform a restore rehearsal into a separate, isolated recovery project. Never re
 - Production owner AAL2 enrolment: NOT VERIFIED.
 - Backup/PITR settings and Storage backup: NOT VERIFIED.
 - Restore rehearsal and measured RPO/RTO: NOT VERIFIED.
+
+
+## Review update — 2026-12-22
+
+### Hosted migration parity
+
+The three previously missing launch-gate migrations were applied to the approved Supabase project `noclvtkwkgyxatfjokra`. Supabase recorded them in its migration history as:
+
+| Repository migration | Hosted migration version | Purpose |
+|---|---:|---|
+| `20261222039000_pause_rentanything_for_initial_launch.sql` | `20261222082700` | Mark RentAnything unpublished |
+| `20261222040000_enforce_paused_template_commercial_gates.sql` | `20261222082704` | Deactivate RentAnything plans and block activation/publication while paused |
+| `20261222041000_block_checkout_for_unpublished_templates.sql` | `20261222082709` | Reject new/reused checkout for unpublished templates |
+
+The hosted project is reported `ACTIVE_HEALTHY`. Migration history confirms these three migration records are present. This does not replace post-migration customer-flow testing.
+
+### SECURITY DEFINER permission review
+
+A live catalog query examined all exposed SECURITY DEFINER functions in the `public` schema. Every reviewed function has an empty fixed search path (`search_path=""`).
+
+- 20 of the 25 functions executable by `authenticated` contain an `auth.uid()` check. The reviewed bodies bind site, asset, order, or deletion operations to the authenticated owner; these grants support the corresponding signed-in application operations and are not removed indiscriminately.
+- The remaining authenticated-callable functions overlap with public read APIs. Public snapshot and asset getters only return the currently published, checksum-valid, entitled, non-deletion-pending snapshot or its referenced media. The rental photo getter additionally requires a current public snapshot and active rental access.
+- The six `anon`-callable functions are deliberate public surfaces: public snapshot/asset access, public-media policy checks, active rental photo reads, and the SkillBridge public enquiry submission endpoint. The enquiry function checks current publication entitlement, restricts submissions to the SkillBridge template, validates consent and input, and enforces database-side rate limits.
+- The storage helper functions return narrowly scoped booleans and check the authenticated user's ownership before authorising private media operations.
+
+The Supabase linter will continue to report SECURITY DEFINER functions exposed to `anon` or `authenticated`. These warnings are not automatically vulnerabilities. Removing grants without replacing the relevant API or Storage-policy call path would break public sites, uploads, deletion, billing or publishing. The reviewed grants were therefore preserved rather than blanket-revoked.
+
+This is a function-level permission/body review, not a formal penetration test. Re-run the linter after future schema changes and review any new SECURITY DEFINER function before granting execution.
+
+### Auth and operational settings still requiring dashboard evidence
+
+- Leaked-password protection remains reported as disabled. Enable it in **Supabase Dashboard → Authentication → Settings → Password Security → Leaked password protection**, save the change, then re-run the Security Advisor. This setting is managed by Supabase Auth configuration, not by a SQL migration; the connected project-management actions available during this review do not expose an Auth password-security update operation.
+- Production owner MFA enrollment at AAL2 is not confirmed.
+- Backup/PITR entitlement, retention and latest successful backup timestamp are not exposed by the connected project readout used in this review.
+- Storage object backup/replication and an isolated restore rehearsal remain unverified.
+- A production two-account isolation test remains outstanding.
+
+Do not mark these operational checks complete based only on this document.
