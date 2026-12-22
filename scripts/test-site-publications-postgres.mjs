@@ -110,7 +110,7 @@ try {
     try { await db.query("SELECT * FROM public.grant_customer_complimentary_trial($1::uuid,$2::uuid)", [ownerA, siteA]); }
     finally { await db.exec("RESET ROLE"); }
   }, "P0001");
-  await db.query("UPDATE public.site_publish_entitlements SET expires_at=pg_catalog.now()-interval '1 second' WHERE site_id=$1::uuid", [siteA]);
+  await db.query("UPDATE public.site_publish_entitlements SET starts_at=pg_catalog.now()-interval '2 seconds', expires_at=pg_catalog.now()-interval '1 second' WHERE site_id=$1::uuid", [siteA]);
   const expiredSnapshot = await asAnon("SELECT * FROM public.get_public_site_snapshot($1::uuid)", [siteA]);
   assert(expiredSnapshot.rows.length === 0, "expired entitlement must hide the public site");
   const expiredAsset = await asAnon("SELECT public.is_public_site_asset($1::uuid,$2::uuid) AS allowed", [siteA, assetA]);
