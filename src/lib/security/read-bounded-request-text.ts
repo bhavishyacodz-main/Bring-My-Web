@@ -9,7 +9,7 @@ export async function readBoundedRequestText(
 ): Promise<BoundedRequestText> {
   const contentLength = request.headers.get("content-length");
   if (contentLength !== null) {
-    if (!/^\\d+$/.test(contentLength)) return { ok: false, status: 400 };
+    if (!/^\d+$/.test(contentLength)) return { ok: false, status: 400 };
     if (Number(contentLength) > maxBytes) return { ok: false, status: 413 };
   }
   if (!request.body || !Number.isSafeInteger(maxBytes) || maxBytes < 1 ||
