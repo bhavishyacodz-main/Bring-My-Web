@@ -2796,7 +2796,9 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
   --ui-radius-lg: 20px;
   --ui-control-height: 44px;
 }
-.primary-button,
+.primary-button {
+  color: #11152b;
+}
 .auth-form button,
 .create-site-form button {
   color: #fff;
