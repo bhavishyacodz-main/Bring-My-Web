@@ -382,7 +382,12 @@ export async function POST(request: Request) {
               }
             : {}),
         });
-        const definitiveProviderRejection=providerError!==null&&typeof providerError.status==="number"&&providerError.status>=400&&providerError.status<500&&providerError.status!==408&&providerError.status!==429;
+        const receiptConflict=providerError!==null&&(
+          providerError.providerField==="receipt"||
+          (typeof providerError.providerDescription==="string"&&/receipt/i.test(providerError.providerDescription))
+        );
+        const definitiveProviderRejection=providerError!==null&&typeof providerError.status==="number"&&
+          providerError.status>=400&&providerError.status<500&&providerError.status!==408&&providerError.status!==429&&!receiptConflict;
         if(definitiveProviderRejection){
           await service.rpc("fail_billing_order",{p_order_id:order.order_id,p_failure_code:"RAZORPAY_ORDER_CREATE_REJECTED"});
         }
