@@ -23,6 +23,8 @@ describe("workspace sites dashboard", () => {
     expect(html).toContain("Published Portfolio");
     expect(html).toContain("View live");
     expect(html).toContain('href="/s/two"');
+    expect(html).toContain("Copy public link");
+    expect(html).toContain("Share public link");
     expect(html).not.toContain('href="/s/one"');
     expect(html).toContain("North Star Rentals");
     expect(html).toContain("BMW-WEB-00000000-0000-4000-8000-000000000003");
