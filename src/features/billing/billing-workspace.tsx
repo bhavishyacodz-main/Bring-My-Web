@@ -80,11 +80,6 @@ type RazorpayOptions = {
 type RazorpayInstance = { open: () => void };
 type RazorpayWindow = Window & { Razorpay?: new (options: RazorpayOptions) => RazorpayInstance };
 
-const firstPurchaseOffers: Record<string, number> = {
-  tpl_biostudio_v1: 99,
-  tpl_skillbridge_education_v1: 199,
-  tpl_rentanything_auto_v1: 399,
-};
 const templateNames: Record<string, string> = {
   tpl_biostudio_v1: "BioStudio",
   tpl_skillbridge_education_v1: "My SkillBridge",
@@ -304,8 +299,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         }
         return;
       }
-      // The server has now applied any eligible offer. Show the confirmed total
-      // before opening Razorpay so the customer can review the exact order.
+      // Show the server-confirmed catalogue price before opening Razorpay.
       setPendingCheckout({
         response: result,
         amountInr: result.amount / 100,
@@ -612,9 +606,9 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     {selectedPlan.limits.bookingRequestsPer30Days !== null ? <div><span>Booking requests</span><strong>{selectedPlan.limits.bookingRequestsPer30Days} / 30 days</strong></div> : null}
                     <div><span>Support</span><strong>{selectedPlan.support === "priority" ? "Priority" : "Standard"}</strong></div>
                   </div>
-                  {durationDays === 30 && firstPurchaseOffers[selectedPlan.templateId] && firstPurchaseOffers[selectedPlan.templateId] < selectedPlan.priceInr ? <div className="billing-first-purchase-offer"><span>First-purchase offer (eligibility checked at checkout)</span><strong>{money(firstPurchaseOffers[selectedPlan.templateId])}</strong><small>Save {money(selectedPlan.priceInr - firstPurchaseOffers[selectedPlan.templateId])} on your first qualifying 30-day purchase.</small></div> : null}
-                  <div className="billing-order-total"><span>Estimated amount before eligibility check</span><strong>{money(selectedPlan.priceInr)}</strong></div>
-                  <p>Any eligible personal offer is checked by the server when you continue. The confirmed discount and final amount are shown before Razorpay opens.</p>
+                  
+                  <div className="billing-order-total"><span>Publishing price</span><strong>{money(selectedPlan.priceInr)}</strong></div>
+                  <p>The published catalogue price applies to every customer. There is no first-purchase discount.</p>
                 </div> : <p className="billing-notice">This plan is not currently available.</p>}
                 <button className="sites-primary-button billing-checkout-button" type="button"
                   disabled={!selectedPlan || !checkoutReady || loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout)} onClick={() => void startCheckout()}>
@@ -634,7 +628,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <div><span>Website</span><strong>{pendingCheckout.siteName}</strong></div>
                   <div><span>Publishing duration</span><strong>{pendingCheckout.durationDays} days</strong></div>
                   <div><span>Plan price</span><strong>{money(pendingCheckout.basePriceInr)}</strong></div>
-                  {pendingCheckout.amountInr < pendingCheckout.basePriceInr ? <div><span>Confirmed offer savings</span><strong>Save {money(pendingCheckout.basePriceInr - pendingCheckout.amountInr)}{pendingCheckout.response.discountPercent > 0 ? " · " + pendingCheckout.response.discountPercent + "% off" : " · First-purchase offer"}</strong></div> : null}
+                  
                   <div className="billing-confirmation-total"><span>Payable now</span><strong>{money(pendingCheckout.amountInr)}</strong></div>
                   <p>One-time payment. No automatic renewal. Payment success and website publication are separate steps.</p>
                   <button className="sites-primary-button billing-checkout-button" type="button" disabled={checkoutActive || paymentVerifying} onClick={confirmCheckout}>
