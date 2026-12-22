@@ -23,6 +23,7 @@ function configureClient(
     revision: 4,
     updated_at: updatedAt,
   }],
+  latestSite: Record<string, unknown> = site,
 ) {
   const query = {
     select: vi.fn(),
@@ -30,7 +31,7 @@ function configureClient(
     maybeSingle: vi.fn(),
   };
   query.maybeSingle.mockResolvedValueOnce({ data: site, error: null });
-  query.maybeSingle.mockResolvedValue({ data: arguments.length > 2 ? arguments[2] : site, error: null });
+  query.maybeSingle.mockResolvedValue({ data: latestSite, error: null });
   query.select.mockReturnValue(query);
   query.eq.mockReturnValue(query);
   const assetQuery = {
