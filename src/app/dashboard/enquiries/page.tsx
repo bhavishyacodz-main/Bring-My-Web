@@ -124,7 +124,7 @@ export default async function EnquiriesPage({ searchParams }: {
             </section>
           ) : null}
           {invalidSiteFilter ? (
-            <p className="form-message form-error" role="alert">That website filter is unavailable or is not one of your SkillBridge websites. No other website's enquiries have been substituted.</p>
+            <p className="form-message form-error" role="alert">That website filter is unavailable or is not one of your SkillBridge websites. No other website&apos;s enquiries have been substituted.</p>
           ) : null}
           <form className="bmw-enquiries-toolbar" action="/dashboard/enquiries" method="get">
             <label>Search enquiries
