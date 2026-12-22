@@ -13,9 +13,12 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const requestedSiteId = typeof site === "string" ? site : "";
   const requestedDuration = typeof duration === "string" ? Number(duration) : 30;
   const safeDuration = [7, 30, 90, 180, 365].includes(requestedDuration) ? requestedDuration : 30;
+  const requestedReturnTo = typeof returnTo === "string" ? returnTo : "";
+  const safeReturnTo = requestedSiteId && requestedReturnTo === "/dashboard/sites/" + requestedSiteId + "/edit" ? requestedReturnTo : "";
   const returnQuery = new URLSearchParams();
   if (requestedSiteId) returnQuery.set("site", requestedSiteId);
   returnQuery.set("duration", String(safeDuration));
+  if (safeReturnTo) returnQuery.set("returnTo", safeReturnTo);
   const user = await requireUser("/dashboard/billing?" + returnQuery.toString());
   const [sites, plansResult] = await Promise.all([
     listSitesForUser(user.id),
@@ -26,8 +29,6 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   ]);
   const initialDurationDays = [7, 30, 90, 180, 365].includes(requestedDuration) ? requestedDuration : 30;
   const validSite = sites.find((item) => item.id === requestedSiteId);
-  const requestedReturnTo = typeof returnTo === "string" ? returnTo : "";
-  const safeReturnTo = requestedSiteId && requestedReturnTo === "/dashboard/sites/" + requestedSiteId + "/edit" ? requestedReturnTo : "";
   const entitlementSite = validSite ?? (!requestedSiteId ? sites[0] : undefined);
   let complimentaryPublishing = false;
   if (entitlementSite) {
