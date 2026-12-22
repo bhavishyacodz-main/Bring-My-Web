@@ -336,6 +336,34 @@ describe("customer billing order API", () => {
     });
   });
 
+  it("logs safe provider rejection metadata without exposing credential material", async () => {
+    const serviceRpc = vi.fn().mockResolvedValue({ data: true, error: null });
+    createServiceClientMock.mockReturnValue({ rpc: serviceRpc });
+    const providerError = Object.assign(new Error("provider rejected request"), {
+      name: "RazorpayApiError",
+      status: 401,
+      providerCode: "BAD_REQUEST_ERROR",
+    });
+    createRazorpayOrderMock.mockRejectedValue(providerError);
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      const response = await POST(request({ siteId, durationDays: 30, requestKey }));
+      expect(response.status).toBe(502);
+      expect(errorSpy).toHaveBeenCalledWith("[billing.checkout] Razorpay order creation failed", expect.objectContaining({
+        stage: "razorpay_order_create",
+        errorName: "RazorpayApiError",
+        providerStatus: 401,
+        providerCode: "BAD_REQUEST_ERROR",
+      }));
+      const logged = JSON.stringify(errorSpy.mock.calls);
+      expect(logged).not.toContain("test-secret");
+      expect(logged).not.toContain("provider rejected request");
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
   it("marks the billing attempt failed only when Razorpay order creation itself fails", async () => {
     const serviceRpc = vi.fn().mockResolvedValue({ data: true, error: null });
     createServiceClientMock.mockReturnValue({ rpc: serviceRpc });
