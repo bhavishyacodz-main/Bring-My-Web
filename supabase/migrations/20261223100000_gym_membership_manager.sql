@@ -73,6 +73,7 @@ CREATE TABLE public.gym_memberships (
   starts_on date NOT NULL,
   expires_on date NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (id, site_id, owner_id),
   FOREIGN KEY (member_id, site_id, owner_id) REFERENCES public.gym_members(id, site_id, owner_id),
   FOREIGN KEY (plan_id, site_id, owner_id) REFERENCES public.gym_membership_plans(id, site_id, owner_id),
   FOREIGN KEY (payment_id, site_id, owner_id) REFERENCES public.gym_payments(id, site_id, owner_id),
