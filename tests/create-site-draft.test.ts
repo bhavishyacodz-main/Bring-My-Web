@@ -104,6 +104,27 @@ describe("createSiteDraft persistence response contract", () => {
     });
   });
 
+  it("reports a code-published template missing from the database registry as unavailable, not as an uncertain write", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: null,
+      error: {
+        code: "42501",
+        message: "Template is not approved for customer creation",
+      },
+    });
+    createClientMock.mockResolvedValue({ rpc });
+
+    await expect(createSiteDraft({
+      templateId: template.manifest.id,
+      name: "Example studio",
+      requestKey,
+    })).resolves.toEqual({
+      ok: false,
+      reason: "unavailable",
+      message: "This template is not enabled in the connected database yet. Please try again after the template setup has been completed.",
+    });
+  });
+
   it("rejects an invalid idempotency key before persistence", async () => {
     const rpc = configureClient();
     await expect(createSiteDraft({
