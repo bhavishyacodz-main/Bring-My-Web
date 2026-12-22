@@ -348,3 +348,20 @@ describe("refund webhook before capture reconciliation", () => {
     expect(refundBeforeCapture).toContain("has_function_privilege('anon','public.record_provider_refund_event(text,text,text,bigint,text,boolean)','EXECUTE') IS FALSE");
   });
 });
+
+const billingVerifyRoute = readFileSync(resolve(process.cwd(), "src/app/api/billing/orders/[orderId]/verify/route.ts"), "utf8");
+const billingWorkspace = readFileSync(resolve(process.cwd(), "src/features/billing/billing-workspace.tsx"), "utf8");
+
+describe("refunded checkout status handling", () => {
+  it("returns an explicit refunded state before any further provider checkout attempt", () => {
+    expect(billingVerifyRoute).toContain('if (order.status === "refunded")');
+    expect(billingVerifyRoute).toContain('status: "refunded"');
+    expect(billingVerifyRoute).toContain("Publishing access was not granted");
+  });
+
+  it("clears the pending checkout and stops polling when the provider confirms a refund", () => {
+    expect(billingWorkspace).toContain('verification?.result.status === "refunded"');
+    expect(billingWorkspace).toContain('verification.result.status === "refunded"');
+    expect(billingWorkspace).toContain("This payment was refunded. Publishing access was not granted.");
+  });
+});
