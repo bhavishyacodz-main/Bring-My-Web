@@ -125,6 +125,8 @@ export async function POST(request: Request) {
     if(typeof order.razorpay_order_id==="string"&&!attempts.some((attempt)=>attempt.razorpay_order_id===order.razorpay_order_id)){
       return NextResponse.json({error:"The active provider reference is missing from durable payment history. Do not pay again; manual reconciliation is required."},{status:409,headers:{"Cache-Control":"no-store"}});
     }
+    let activeProviderExpired=false;
+    let attemptReceiptCount=attempts.length;
     for(const attempt of attempts){
       if(typeof attempt.razorpay_order_id!=="string"||!/^order_[A-Za-z0-9]{8,40}$/.test(attempt.razorpay_order_id)||
         attempt.amount_inr!==order.amount_due_inr||attempt.currency!=="INR"){
@@ -156,9 +158,39 @@ export async function POST(request: Request) {
         }
         return NextResponse.json({error:"A previous payment was captured and has been reconciled. Refresh your billing page; do not pay again."},{status:409,headers:{"Cache-Control":"no-store"}});
       }
+      if(attempt.razorpay_order_id===order.razorpay_order_id&&historicalOrder.status==="expired"){
+        const noPaymentAttempts=historicalOrder.attempts===0&&historicalPayments.length===0;
+        const allAttemptsFailed=historicalOrder.attempts>0&&historicalPayments.length===historicalOrder.attempts&&
+          historicalPayments.every(payment=>payment.status==="failed"&&payment.amount===attempt.amount_inr*100&&payment.currency==="INR");
+        if(!noPaymentAttempts&&!allAttemptsFailed){
+          return NextResponse.json({error:"Razorpay has expired this checkout, but its payment attempts are not all confirmed as final failures. Do not pay again; support reconciliation is required."},{status:409,headers:{"Cache-Control":"no-store"}});
+        }
+        activeProviderExpired=true;
+      }
       if(historicalOrder.status==="paid"){
         return NextResponse.json({error:"The payment provider reports this order as paid, but its capture details are not yet available. Do not pay again."},{status:503,headers:{"Cache-Control":"no-store"}});
       }
+    }
+
+    if(activeProviderExpired){
+      checkoutStage="expired_provider_order_release";
+      const {data:released,error:releaseError}=await service.rpc("expire_unpaid_billing_order",{
+        p_order_id:order.order_id,p_provider_order_status:"expired",p_no_captured_payment:true,
+      });
+      if(releaseError||released!==true){
+        return NextResponse.json({error:"The expired checkout could not be safely released. Its payment status is being reconciled."},{status:503,headers:{"Cache-Control":"no-store"}});
+      }
+      const {data:replacement,error:replacementError}=await supabase.rpc("create_billing_order",{
+        p_site_id:payload.siteId,p_duration_days:payload.durationDays,p_request_key:randomUUID(),
+      });
+      const replacementOrder=Array.isArray(replacement)?replacement[0]:null;
+      if(replacementError||!replacementOrder||typeof replacementOrder.order_id!=="string"||
+        typeof replacementOrder.amount_due_inr!=="number"||typeof replacementOrder.base_price_inr!=="number"||
+        replacementOrder.status!=="pending"){
+        return NextResponse.json({error:"The expired checkout was released, but a replacement order could not be prepared. Refresh Billing Centre before retrying."},{status:503,headers:{"Cache-Control":"no-store"}});
+      }
+      order=replacementOrder;
+      attemptReceiptCount=0;
     }
 
     const attachedProviderOrder=typeof order.razorpay_order_id==="string";
@@ -249,7 +281,7 @@ export async function POST(request: Request) {
       if(claimError||claimed!==true){
         return NextResponse.json({error:"Another checkout request is preparing this payment. Please retry shortly."},{status:409});
       }
-      const attemptReceipt=order.order_id+(attempts.length>0?"-"+String(attempts.length+1):"");
+      const attemptReceipt=order.order_id+(attemptReceiptCount>0?"-"+String(attemptReceiptCount+1):"");
       checkoutStage = "orphan_order_recovery";
       const receiptOrders=await fetchRazorpayOrdersByReceipt({
         credentials:{keyId,keySecret,mode},
