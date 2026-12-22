@@ -369,6 +369,9 @@ END;
 $guard$;
 REVOKE ALL ON FUNCTION public.guard_site_asset_metadata_delete()
   FROM PUBLIC, anon, authenticated, service_role;
+CREATE TRIGGER site_assets_guard_metadata_delete
+  BEFORE DELETE ON public.site_assets
+  FOR EACH ROW EXECUTE FUNCTION public.guard_site_asset_metadata_delete();
 
 CREATE OR REPLACE FUNCTION public.reject_publication_with_deleting_media()
 RETURNS trigger
