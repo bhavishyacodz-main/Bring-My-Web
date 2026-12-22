@@ -2,100 +2,90 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { saveSiteDraft } from "@/server/sites/save-site-draft";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
+import { readBoundedRequestText } from "@/lib/security/read-bounded-request-text";
+import { classifySupabaseAuthFailure } from "@/lib/supabase/auth-failure";
 
 export const dynamic = "force-dynamic";
 
 const MAX_REQUEST_BYTES = 1_100_000;
 
-type ReadBodyResult =
-  | { ok: true; text: string }
-  | { ok: false; status: 400 | 413 };
-
-async function readBoundedBody(request: Request): Promise<ReadBodyResult> {
-  const contentLength = request.headers.get("content-length");
-  if (contentLength !== null) {
-    if (!/^\d+$/.test(contentLength)) return { ok: false, status: 400 };
-    if (Number(contentLength) > MAX_REQUEST_BYTES) return { ok: false, status: 413 };
-  }
-
-  if (!request.body) return { ok: false, status: 400 };
-
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let totalBytes = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      totalBytes += value.byteLength;
-      if (totalBytes > MAX_REQUEST_BYTES) {
-        await reader.cancel();
-        return { ok: false, status: 413 };
-      }
-      chunks.push(value);
-    }
-  } catch {
-    return { ok: false, status: 400 };
-  } finally {
-    reader.releaseLock();
-  }
-
-  const combined = new Uint8Array(totalBytes);
-  let offset = 0;
-  for (const chunk of chunks) {
-    combined.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-
-  try {
-    return { ok: true, text: new TextDecoder("utf-8", { fatal: true }).decode(combined) };
-  } catch {
-    return { ok: false, status: 400 };
-  }
+function privateJson(body: unknown, requestId: string, status = 200) {
+  return NextResponse.json(body, {
+    status,
+    headers: {
+      "Cache-Control": "private, no-store",
+      "X-Request-Id": requestId,
+    },
+  });
 }
 
 export async function PUT(
   request: Request,
   context: { params: Promise<{ siteId: string }> }
 ) {
+  const requestId = crypto.randomUUID();
   if (!isSameOriginRequest(request)) {
-    return NextResponse.json({ error: "This request origin is not allowed." }, { status: 403 });
+    return privateJson({ code: "ORIGIN_NOT_ALLOWED", error: "This request origin is not allowed." }, requestId, 403);
   }
 
-  const supabase = await createClient();
-  const { data: auth, error: authError } = await supabase.auth.getUser();
-  if (authError || !auth.user) {
-    return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  let auth: { user: { id: string } | null } | null = null;
+  let authError: unknown = null;
+  try {
+    const supabase = await createClient();
+    const result = await supabase.auth.getUser();
+    auth = result.data;
+    authError = result.error;
+  } catch {
+    return privateJson({
+      code: "AUTH_UNAVAILABLE",
+      error: "Authentication is temporarily unavailable. Please try again shortly.",
+    }, requestId, 503);
+  }
+  if (authError || !auth?.user) {
+    const failure = classifySupabaseAuthFailure(authError);
+    return privateJson({ code: failure.code, error: failure.message }, requestId, failure.status);
   }
 
   const contentType = request.headers.get("content-type")?.trim() ?? "";
-  if (!/^application\/json(?:\s*;|$)/i.test(contentType)) {
-    return NextResponse.json({ error: "A JSON request is required." }, { status: 415 });
+  if (!/^application\\/json(?:\\s*;|$)/i.test(contentType)) {
+    return privateJson({ code: "JSON_REQUIRED", error: "A JSON request is required." }, requestId, 415);
   }
 
-  const boundedBody = await readBoundedBody(request);
+  const boundedBody = await readBoundedRequestText(request, MAX_REQUEST_BYTES);
   if (!boundedBody.ok) {
     if (boundedBody.status === 413) {
-      return NextResponse.json({ error: "The draft document exceeds the 1 MB save limit." }, { status: 413 });
+      return privateJson({
+        code: "DRAFT_TOO_LARGE",
+        error: "The draft document exceeds the 1 MB save limit.",
+      }, requestId, 413);
     }
-    return NextResponse.json({ error: "A valid JSON draft payload is required." }, { status: 400 });
+    if (boundedBody.status === 408) {
+      return privateJson({
+        code: "REQUEST_BODY_TIMEOUT",
+        error: "The draft request took too long to upload. Retry the save.",
+      }, requestId, 408);
+    }
+    return privateJson({
+      code: "INVALID_REQUEST_BODY",
+      error: "A valid JSON draft payload is required.",
+    }, requestId, 400);
   }
 
   let body: unknown;
   try {
     body = JSON.parse(boundedBody.text);
   } catch {
-    return NextResponse.json({ error: "A valid JSON draft payload is required." }, { status: 400 });
+    return privateJson({ code: "INVALID_JSON", error: "A valid JSON draft payload is required." }, requestId, 400);
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return NextResponse.json({ error: "A valid draft payload is required." }, { status: 400 });
+    return privateJson({ code: "INVALID_DRAFT_PAYLOAD", error: "A valid draft payload is required." }, requestId, 400);
   }
 
   const payload = body as Record<string, unknown>;
   if (Object.keys(payload).some((key) => !["expectedRevision", "document"].includes(key)) ||
       !Number.isSafeInteger(payload.expectedRevision) || Number(payload.expectedRevision) < 0 ||
       !("document" in payload)) {
-    return NextResponse.json({ error: "The draft payload is invalid." }, { status: 400 });
+    return privateJson({ code: "INVALID_DRAFT_PAYLOAD", error: "The draft payload is invalid." }, requestId, 400);
   }
 
   const { siteId } = await context.params;
@@ -107,21 +97,28 @@ export async function PUT(
       document: payload.document,
     });
 
-    if (result.ok) return NextResponse.json(result, { headers: { "Cache-Control": "private, no-store" } });
+    if (result.ok) return privateJson(result, requestId);
     const status = result.reason === "not-found" ? 404 : result.reason === "conflict" ? 409 : result.reason === "too-large" ? 413 : result.reason === "invalid" ? 400 : 422;
-    return NextResponse.json(result, { status, headers: { "Cache-Control": "private, no-store" } });
+    const code = result.reason === "not-found" ? "SITE_DRAFT_NOT_FOUND"
+      : result.reason === "conflict" ? "DRAFT_REVISION_CONFLICT"
+      : result.reason === "too-large" ? "DRAFT_TOO_LARGE"
+      : result.reason === "invalid" ? "INVALID_DRAFT_DOCUMENT"
+      : "DRAFT_SAVE_REJECTED";
+    return privateJson({ ...result, code }, requestId, status);
   } catch (cause) {
     const failure = cause && typeof cause === "object"
       ? cause as { name?: unknown; code?: unknown }
       : null;
     console.error("[draft-save] persistence failed", {
+      requestId,
       siteId,
       errorName: typeof failure?.name === "string" ? failure.name : "UnknownError",
       errorCode: typeof failure?.code === "string" ? failure.code : undefined,
     });
-    return NextResponse.json(
-      { error: "The draft could not be saved or confirmed. Your edits are still in this editor. Please retry; if it continues, contact support with the time of this error." },
-      { status: 503, headers: { "Cache-Control": "private, no-store" } },
-    );
+    return privateJson({
+      code: "DRAFT_SAVE_UNCONFIRMED",
+      error: "The draft could not be saved or confirmed. Your edits remain in this editor. Retry the save; if it continues, contact support with this reference.",
+      supportReference: requestId,
+    }, requestId, 503);
   }
 }
