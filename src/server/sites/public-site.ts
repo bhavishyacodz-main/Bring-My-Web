@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { getTemplatePackage } from "@/features/templates/template-registry";
 import { validateTemplateDocument } from "@/features/templates/validate-template-document";
 import type { SiteDocument } from "@/features/templates/template-types";
@@ -33,7 +35,7 @@ function firstRow(data: unknown): Record<string, unknown> | null {
     : null;
 }
 
-export async function getPublicSitePublication(siteId: string): Promise<PublicSitePublication | null> {
+export const getPublicSitePublication = cache(async (siteId: string): Promise<PublicSitePublication | null> => {
   if (!UUID_PATTERN.test(siteId)) return null;
 
   const canonicalSiteId = siteId.toLowerCase();
@@ -85,7 +87,7 @@ export async function getPublicSitePublication(siteId: string): Promise<PublicSi
     document: row.snapshot as SiteDocument,
     assetIds: storedAssetIds,
   };
-}
+});
 
 export async function getPublicSiteAsset(siteId: string, assetId: string): Promise<PublicSiteAsset | null> {
   if (!UUID_PATTERN.test(siteId) || !UUID_PATTERN.test(assetId)) return null;
