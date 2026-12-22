@@ -5,6 +5,7 @@ import TemplatePreviewFrame from "@/features/templates/template-preview-frame";
 import CreateSiteForm from "@/features/templates/create-site-form";
 import { getCustomerTemplate } from "@/server/templates/customer-catalogue";
 import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
+import { listPublicCommercialPlans } from "@/server/billing/list-commercial-plans";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,21 @@ export default async function CustomerTemplatePreviewPage({
   const template = getCustomerTemplate(templateSlug);
   if (!template) notFound();
   const candidateReturnTo = typeof query.returnTo === "string" ? query.returnTo : "";
-  const returnTo = candidateReturnTo.startsWith("/templates") && !candidateReturnTo.startsWith("//") && !candidateReturnTo.includes("\\") && !/[\r\n]/.test(candidateReturnTo) ? candidateReturnTo : "/templates";
+  let returnTo = "/templates";
+  try {
+    const parsedReturnTo = new URL(candidateReturnTo, "https://bringmyweb.invalid");
+    if (parsedReturnTo.origin === "https://bringmyweb.invalid" &&
+        parsedReturnTo.pathname === "/templates" &&
+        !/[\u0000-\u001f\u007f]/.test(candidateReturnTo)) {
+      returnTo = parsedReturnTo.pathname + parsedReturnTo.search + parsedReturnTo.hash;
+    }
+  } catch {
+    // Keep the safe gallery fallback.
+  }
+  const plans = await listPublicCommercialPlans().catch(() => []);
+  const startingPlan = plans
+    .filter((plan) => plan.templateId === template.manifest.id)
+    .sort((a, b) => a.priceInr - b.priceInr)[0] ?? null;
 
   return (
     <div className="workspace-shell workspace-shell-light customer-workspace-shell">
@@ -40,7 +55,7 @@ export default async function CustomerTemplatePreviewPage({
         <main className="customer-template-detail-shell">
       <Link className="template-preview-back" href={returnTo}>← All templates</Link>
       <header className="customer-template-detail-heading">
-        <p className="template-dev-meta">{template.manifest.category} · version {template.manifest.version}</p>
+        <p className="template-dev-meta">{template.manifest.category === "education" ? "Education" : "Business"} website</p>
         <h1>{template.manifest.name}</h1>
         <p>{template.manifest.description}</p>
         <div className="customer-template-use-cases">
@@ -50,10 +65,10 @@ export default async function CustomerTemplatePreviewPage({
       <TemplatePreviewFrame templateId={template.manifest.id} document={template.defaultDocument} />
       <section className="customer-template-create" aria-labelledby="create-site-title">
         <h2 id="create-site-title">Make this template yours</h2>
-        <p>Start with a private draft, then customise your content in the editor.</p>
+        <p>Start with a private, editable website draft. Publishing is optional and starts at {startingPlan ? "₹" + startingPlan.priceInr.toLocaleString("en-IN") + " for " + startingPlan.durationDays + " days" : "the current price shown in the publishing plans"}.</p>
         <CreateSiteForm templateId={template.manifest.id} templateName={template.manifest.name} nextPath={returnTo} initialName={query.draftTemplate === template.manifest.id && typeof query.draftName === "string" ? query.draftName.slice(0, 80) : undefined} />
       </section>
-      <p className="customer-catalogue-note">This is a read-only preview of the published template. Your website and its versioned content snapshot are created only after you choose this template in the creation flow.</p>
+      <p className="customer-catalogue-note">This is a read-only preview. Choosing this template creates a private, editable website draft in your workspace.</p>
         </main>
       </div>
     </div>
