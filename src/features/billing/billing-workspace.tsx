@@ -584,6 +584,16 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 {selectedPlan ? <div className="billing-order-review">
                   <div><span>Selected plan</span><strong>{templateNames[selectedPlan.templateId]} · {durationDays} days</strong></div>
                   <div><span>Regular plan price</span><strong>{money(selectedPlan.priceInr)}</strong></div>
+                  <div className="billing-plan-benefits" aria-label="Included plan limits">
+                    <div><span>Storage</span><strong>{selectedPlan.limits.storageMb} MB</strong></div>
+                    <div><span>Traffic</span><strong>{selectedPlan.limits.trafficGbPer30Days} GB / 30 days</strong></div>
+                    {selectedPlan.limits.productsOrServices !== null ? <div><span>Products or services</span><strong>{selectedPlan.limits.productsOrServices}</strong></div> : null}
+                    {selectedPlan.limits.courses !== null ? <div><span>Courses</span><strong>{selectedPlan.limits.courses}</strong></div> : null}
+                    {selectedPlan.limits.faculty !== null ? <div><span>Faculty</span><strong>{selectedPlan.limits.faculty}</strong></div> : null}
+                    {selectedPlan.limits.enquiriesMode === "whatsapp-based" ? <div><span>Enquiries</span><strong>WhatsApp-based</strong></div> : selectedPlan.limits.enquiriesPer30Days !== null ? <div><span>Enquiries</span><strong>{selectedPlan.limits.enquiriesPer30Days} / 30 days</strong></div> : null}
+                    {selectedPlan.limits.bookingRequestsPer30Days !== null ? <div><span>Booking requests</span><strong>{selectedPlan.limits.bookingRequestsPer30Days} / 30 days</strong></div> : null}
+                    <div><span>Support</span><strong>{selectedPlan.support === "priority" ? "Priority" : "Standard"}</strong></div>
+                  </div>
                   {durationDays === 30 && firstPurchaseOffers[selectedPlan.templateId] && firstPurchaseOffers[selectedPlan.templateId] < selectedPlan.priceInr ? <div className="billing-first-purchase-offer"><span>First-purchase offer (eligibility checked at checkout)</span><strong>{money(firstPurchaseOffers[selectedPlan.templateId])}</strong><small>Save {money(selectedPlan.priceInr - firstPurchaseOffers[selectedPlan.templateId])} on your first qualifying 30-day purchase.</small></div> : null}
                   <div className="billing-order-total"><span>Estimated amount before eligibility check</span><strong>{money(selectedPlan.priceInr)}</strong></div>
                   <p>Any eligible personal offer is checked by the server when you continue. The confirmed discount and final amount are shown before Razorpay opens.</p>
