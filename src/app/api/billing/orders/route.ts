@@ -172,6 +172,8 @@ export async function POST(request: Request) {
               providerCode?: unknown;
               providerField?: unknown;
               providerReason?: unknown;
+              providerSource?: unknown;
+              providerStep?: unknown;
               providerDescription?: unknown;
             }
           : null;
@@ -189,6 +191,12 @@ export async function POST(request: Request) {
                   : "UNKNOWN",
                 providerReason: typeof providerError.providerReason === "string" && /^[A-Z0-9_]{1,80}$/i.test(providerError.providerReason)
                   ? providerError.providerReason
+                  : "UNKNOWN",
+                providerSource: typeof providerError.providerSource === "string" && /^[A-Z0-9_]{1,80}$/i.test(providerError.providerSource)
+                  ? providerError.providerSource
+                  : "UNKNOWN",
+                providerStep: typeof providerError.providerStep === "string" && /^[A-Z0-9_]{1,80}$/i.test(providerError.providerStep)
+                  ? providerError.providerStep
                   : "UNKNOWN",
                 ...(typeof providerError.providerDescription === "string"
                   ? { providerDescription: providerError.providerDescription }
