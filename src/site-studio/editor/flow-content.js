@@ -32,6 +32,6 @@ export function contentShortcuts(packageId,doc,definitions){
   const bio=packageId==="tpl_biostudio_v1";
   const specs=bio||packageId==="tpl_skillbridge_education_v1"
     ? [["header","props.brandName",bio?"Business name":"Academy name"],["hero","props.headline","Main headline"],["hero","props.subheadline","Introduction"],["contact_info",bio?"props.whatsapp":"props.phone",bio?"WhatsApp number":"Contact number"],["footer","props.copyrightText","Footer text"]]
-    : [["identity","props.businessName","Business name"],["identity","props.city","Operating city"],["hero","props.headline","Main headline"],["hero","props.subtitle","Introduction"] ,];
+    : [["identity","props.businessName","Business name"],["identity","props.city","Operating city"],["hero","props.headline","Main headline"],["hero","props.subtitle","Introduction"],["fleet","props.pickupPoint","Pickup location"],["guide","props.instructions","Booking instructions"]];
   return specs.flatMap(([type,path,label])=>{const s=unique(doc,type),f=definitions.find(d=>d.type===type)?.editor?.find(f=>f.path===path);return s&&s.enabled!==false&&f?[{type,path,label,sectionId:s.id,fieldId:f.id}]:[]});
 }
