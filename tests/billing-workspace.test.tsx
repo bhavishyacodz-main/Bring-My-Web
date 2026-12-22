@@ -59,6 +59,27 @@ describe("Billing Centre", () => {
     expect(html).not.toContain("<select");
   });
 
+  it("shows the simple Gym Manager subscription rather than website publishing options", () => {
+    const gymSite: SiteSummary = {
+      id: "site-gym", publicId: "BMW-WEB-GYM", name: "Peak Fitness", slug: "peak-fitness",
+      templateId: "tpl_gym_membership_manager_v1", status: "draft", updatedAt: "2026-12-20T00:00:00.000Z",
+    };
+    const gymPlan = {
+      ...plan, templateId: "tpl_gym_membership_manager_v1", priceInr: 299,
+      limits: { ...plan.limits, enquiriesMode: "whatsapp-based" as const },
+    };
+    const html = renderToStaticMarkup(<BillingWorkspace sites={[gymSite]} plans={[gymPlan]} initialSiteId="site-gym" />);
+    expect(html).toContain("Gym Manager access");
+    expect(html).toContain("Choose your subscription");
+    expect(html).toContain("1 month");
+    expect(html).toContain("₹299");
+    expect(html).toContain("No member accounts or automatic renewals");
+    expect(html).toContain("Open Gym Manager");
+    expect(html).not.toContain("Create and edit for free");
+    expect(html).not.toContain("Publishing price");
+    expect(html).not.toContain("Storage");
+  });
+
   it("restores the duration selected in the billing URL", () => {
     const html = renderToStaticMarkup(<BillingWorkspace sites={sites} plans={[plan, { ...plan, durationDays: 90, priceInr: 499 }]} initialSiteId="site-bio" initialDurationDays={90} />);
     expect(html).toContain('aria-label="Publishing duration"');
