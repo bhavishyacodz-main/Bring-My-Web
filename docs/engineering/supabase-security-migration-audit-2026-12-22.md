@@ -11,9 +11,11 @@ An earlier version of this audit labelled its target as “BringMyWeb Clean Slat
 
 ## Migration parity
 
-- The repository contains 81 SQL migration files under `supabase/migrations/`.
+- The repository contains 82 SQL migration files under `supabase/migrations/`.
 - The connected rebuild database reports 81 applied migration entries.
 - The last source migration, `20261222160127_revoke_public_site_asset_helper_client_execute.sql`, was applied as hosted migration version `20261222161430`; this is a migration-ledger timestamp difference, not an extra repository migration.
+- One additional source migration remains unapplied: `20261222162700_block_draft_writes_during_site_deletion.sql`. The original source timestamp collided with the already-applied `20261222036000_revoke_direct_rls_event_trigger_execute.sql`; the pending migration was re-sequenced to a unique version greater than the current hosted head.
+- The pending migration freezes draft writes while deletion is pending and blocks drafts from referencing assets with a deletion reservation. It is included in the local PGlite media contract harness but has **not** been applied to the hosted database.
 - Read-only privilege checks confirm `anon` and `authenticated` cannot execute `public.is_public_site_asset(uuid, uuid)`.
 - The approved public RPCs `public.get_public_site_asset(uuid, uuid)` and `public.get_public_site_snapshot(uuid)` remain executable by `anon`.
 - No customer/payment records were modified during this follow-up.
