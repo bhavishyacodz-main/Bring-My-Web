@@ -24,14 +24,9 @@ Status: pricing values below preserve the previously selected v1.0 commercial mo
 
 Reference monthly prices: BioStudio ₹199/30 days and My SkillBridge ₹349/30 days. RentAnything ₹599/30 days is retained as a future-release reference only; it is not currently available to customers.
 
-## First-purchase offer
+## Discounts and owner-issued offers
 
-One offer per eligible account, on the first qualifying 30-day purchase only:
-- BioStudio: ₹99
-- My SkillBridge: ₹199
-- RentAnything: ₹399 (future-release reference only; offer is not available while the template is paused)
-
-The offer is not a recurring discount, does not renew automatically, and must not be reissued by creating another website under the same account. Eligibility and consumption must be enforced server-side and transactionally.
+There is no automatic first-purchase discount in the current launch catalogue. Checkout charges the full standard price shown above for every template and duration. A separate, individually issued owner offer may apply only when it is explicitly present, valid, eligible for that customer/site and reserved by the server. Owner offers do not change the published standard-price table and must never be implied in public marketing or shown as an automatic entitlement.
 
 ## Entitlement reference
 
