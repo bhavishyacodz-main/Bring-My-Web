@@ -156,11 +156,30 @@ export async function POST(request: Request) {
         attempt.amount_inr!==order.amount_due_inr||attempt.currency!=="INR"){
         return NextResponse.json({error:"A previous payment reference needs manual reconciliation. Do not pay again."},{status:409,headers:{"Cache-Control":"no-store"}});
       }
+    }
+    // Bound provider concurrency while avoiding serial order/payment round trips.
+    // All attempts are fetched before any captured-payment result is returned.
+    const providerHistory = new Map<string,{
+      order:Awaited<ReturnType<typeof fetchRazorpayOrder>>;
+      payments:Awaited<ReturnType<typeof fetchRazorpayOrderPayments>>;
+    }>();
+    for(let offset=0;offset<attempts.length;offset+=4){
+      const batch=await Promise.all(attempts.slice(offset,offset+4).map(async attempt=>{
+        const orderId=attempt.razorpay_order_id as string;
+        const [providerOrder,payments]=await Promise.all([
+          fetchRazorpayOrder({credentials:{keyId,keySecret,mode},orderId}),
+          fetchRazorpayOrderPayments({credentials:{keyId,keySecret,mode},orderId}),
+        ]);
+        return {orderId,providerOrder,payments};
+      }));
+      for(const item of batch)providerHistory.set(item.orderId,{order:item.providerOrder,payments:item.payments});
+    }
+    for(const attempt of attempts){
+      const history=providerHistory.get(attempt.razorpay_order_id as string);
+      if(!history)return NextResponse.json({error:"A previous payment attempt could not be checked. Do not pay again."},{status:503,headers:{"Cache-Control":"no-store"}});
+      const historicalOrder=history.order;
+      const historicalPayments=history.payments;
       checkoutStage = "historical_provider_reconciliation";
-      const [historicalOrder,historicalPayments]=await Promise.all([
-        fetchRazorpayOrder({credentials:{keyId,keySecret,mode},orderId:attempt.razorpay_order_id}),
-        fetchRazorpayOrderPayments({credentials:{keyId,keySecret,mode},orderId:attempt.razorpay_order_id}),
-      ]);
       if(historicalOrder.amount!==attempt.amount_inr*100||historicalOrder.currency!=="INR"){
         return NextResponse.json({error:"A provider order does not match the stored purchase amount. Do not pay again; manual reconciliation is required."},{status:409,headers:{"Cache-Control":"no-store"}});
       }
