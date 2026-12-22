@@ -41,6 +41,8 @@ describe("Razorpay Test Mode boundary",()=>{
         code:"BAD_REQUEST_ERROR",
         field:"amount",
         reason:"input_validation_failed",
+        source:"business",
+        step:"payment_initiation",
         description:"The amount must be at least the minimum permitted value.",
       },
     }),{status:400,headers:{"content-type":"application/json"}}));
@@ -56,6 +58,8 @@ describe("Razorpay Test Mode boundary",()=>{
       providerCode:"BAD_REQUEST_ERROR",
       providerField:"amount",
       providerReason:"input_validation_failed",
+      providerSource:"business",
+      providerStep:"payment_initiation",
       providerDescription:"The amount must be at least the minimum permitted value.",
     });
   });
