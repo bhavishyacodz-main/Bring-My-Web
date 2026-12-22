@@ -240,7 +240,7 @@ export async function fetchRazorpayPayment(input: {
   const payment = await response.json().catch(() => null) as Partial<RazorpayPayment> | null;
   if (!response.ok || !payment || payment.id !== input.paymentId ||
       typeof payment.order_id !== "string" || !/^order_[A-Za-z0-9]{8,40}$/.test(payment.order_id) ||
-      !Number.isSafeInteger(payment.amount) || payment.amount < 1 ||
+      typeof payment.amount !== "number" || !Number.isSafeInteger(payment.amount) || payment.amount < 1 ||
       payment.currency !== "INR" || typeof payment.status !== "string") {
     throw new Error("The payment could not be verified against Razorpay.");
   }
