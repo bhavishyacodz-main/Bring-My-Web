@@ -60,8 +60,10 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
         attempt.amount_inr !== order.amount_due_inr || attempt.currency !== "INR") {
         return NextResponse.json({ error: "A previous payment reference does not match this purchase. Do not pay again; manual reconciliation is required." }, { status: 409, headers: { "Cache-Control": "no-store" } });
       }
-      const providerOrder = await fetchRazorpayOrder({ credentials, orderId: attempt.razorpay_order_id });
-      const payments = await fetchRazorpayOrderPayments({ credentials, orderId: attempt.razorpay_order_id });
+      const [providerOrder,payments]=await Promise.all([
+        fetchRazorpayOrder({credentials,orderId:attempt.razorpay_order_id}),
+        fetchRazorpayOrderPayments({credentials,orderId:attempt.razorpay_order_id}),
+      ]);
       if (providerOrder.id !== attempt.razorpay_order_id || providerOrder.amount !== order.amount_due_inr * 100 || providerOrder.currency !== "INR") {
         return NextResponse.json({ error: "A provider order does not match this billing order. Payment needs manual reconciliation." }, { status: 409, headers: { "Cache-Control": "no-store" } });
       }
@@ -106,19 +108,14 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
     const localCheckoutExpired = typeof order.expires_at === "string" && Number.isFinite(Date.parse(order.expires_at)) && Date.parse(order.expires_at) <= Date.now();
     const allAttemptsFailed = activeProviderOrder.attempts > 0 && activePayments.length === activeProviderOrder.attempts &&
       activePayments.every((payment) => payment.status === "failed" && payment.amount === order.amount_due_inr * 100 && payment.currency === "INR");
-    const noProviderPaymentAttempts = activeProviderOrder.status === "expired" &&
-      activeProviderOrder.attempts === 0 && activePayments.length === 0;
-    const providerAttemptsFinalFailed = activeProviderOrder.status === "expired" &&
-      activeProviderOrder.attempts > 0 && activePayments.length === activeProviderOrder.attempts &&
-      activePayments.every((payment) => payment.status === "failed" &&
-        payment.amount === order.amount_due_inr * 100 && payment.currency === "INR");
-    const attemptedOrderFinalFailed = activeProviderOrder.status === "attempted" && allAttemptsFailed;
-    if (noProviderPaymentAttempts || providerAttemptsFinalFailed) {
-      return NextResponse.json({ status: "expired", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
+    if (!["created","attempted","paid"].includes(activeProviderOrder.status)) {
+      return NextResponse.json({status:"manual_review",orderId:order.id,message:"The provider returned an unknown order state. Do not pay again; support reconciliation is required."},{status:409,headers:{"Cache-Control":"no-store"}});
     }
+    const noProviderPaymentAttempts = activeProviderOrder.status === "created" &&
+      activeProviderOrder.attempts === 0 && activePayments.length === 0;
+    const attemptedOrderFinalFailed = activeProviderOrder.status === "attempted" && allAttemptsFailed;
     if (attemptedOrderFinalFailed) return NextResponse.json({ status: "retryable", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
-    if (localCheckoutExpired && allAttemptsFailed) return NextResponse.json({ status: "failed", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
-    if (localCheckoutExpired && activeProviderOrder.status === "created" && activeProviderOrder.attempts === 0 && activePayments.length === 0) {
+    if (localCheckoutExpired && noProviderPaymentAttempts) {
       return NextResponse.json({ status: "retryable", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
     }
     return NextResponse.json({ status: "awaiting_confirmation", orderId: order.id }, { status: 202, headers: { "Cache-Control": "no-store" } });
