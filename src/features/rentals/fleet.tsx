@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import Image from "next/image";
 import { useState, useEffect } from "react";
 import MediaPicker from "@/features/templates/media-picker";
 import { createClient } from "@/lib/supabase/client";
@@ -275,7 +276,7 @@ export default function Fleet({ site, name }: { site: string; name: string }) {
                   </div>
                   {resources.map((r) => (
                     <section className="ra-panel" key={r.id}>
-                      {r.kind === "Car" && r.photo_asset_id ? <img className="ra-fleet-thumbnail" src={"/api/sites/" + encodeURIComponent(site) + "/assets/" + encodeURIComponent(r.photo_asset_id) + "/image"} alt={r.photo_alt || r.label + " vehicle"} loading="lazy" /> : null}
+                      {r.kind === "Car" && r.photo_asset_id ? <Image className="ra-fleet-thumbnail" src={"/api/sites/" + encodeURIComponent(site) + "/assets/" + encodeURIComponent(r.photo_asset_id) + "/image"} alt={r.photo_alt || r.label + " vehicle"} width={640} height={400} unoptimized /> : null}
                       <div className="ra-row">
                         <h3>{resourceLabel(r.id)}</h3>
                         <span>
