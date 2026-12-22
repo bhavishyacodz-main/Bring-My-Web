@@ -664,7 +664,6 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     {selectedPlan.limits.faculty !== null ? <div><span>Faculty</span><strong>{selectedPlan.limits.faculty}</strong></div> : null}
                     {selectedPlan.limits.enquiriesMode === "whatsapp-based" ? <div><span>Enquiries</span><strong>WhatsApp-based</strong></div> : selectedPlan.limits.enquiriesPer30Days !== null ? <div><span>Enquiries</span><strong>{selectedPlan.limits.enquiriesPer30Days} / 30 days</strong></div> : null}
                     {selectedPlan.limits.bookingRequestsPer30Days !== null ? <div><span>Booking requests</span><strong>{selectedPlan.limits.bookingRequestsPer30Days} / 30 days</strong></div> : null}
-                    <div><span>Support</span><strong>{selectedPlan.support === "priority" ? "Priority" : "Standard"}</strong></div>
                   </div>
                   
                   <div className="billing-order-total"><span>Publishing price</span><strong>{money(selectedPlan.priceInr)}</strong></div>
