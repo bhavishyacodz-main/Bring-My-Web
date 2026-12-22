@@ -28,7 +28,7 @@ export type CommercialPlan = Readonly<{
 }>;
 
 export const FREE_ACCOUNT_LIMITS = Object.freeze({
-  draftWebsites: 3,
+  draftWebsites: 6,
   totalDraftStorageMb: 50,
   publishingRequiresOwnerApprovedTrialOrPaidPlan: true,
   complimentaryTrialDays: 1,
