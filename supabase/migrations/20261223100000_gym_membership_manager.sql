@@ -162,7 +162,12 @@ CREATE POLICY gym_reminders_owner_read ON public.gym_reminder_logs
 
 REVOKE ALL ON public.gym_profiles, public.gym_membership_plans, public.gym_members,
   public.gym_payments, public.gym_memberships, public.gym_reminder_logs FROM anon, PUBLIC;
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.gym_profiles, public.gym_membership_plans, public.gym_members TO authenticated;
+GRANT SELECT ON public.gym_profiles, public.gym_membership_plans, public.gym_members TO authenticated;
+GRANT INSERT (site_id, owner_id, gym_name, whatsapp_number, email, location) ON public.gym_profiles TO authenticated;
+GRANT UPDATE (site_id, owner_id, gym_name, whatsapp_number, email, location, updated_at) ON public.gym_profiles TO authenticated;
+GRANT INSERT, DELETE ON public.gym_membership_plans TO authenticated;
+GRANT UPDATE (is_active, updated_at) ON public.gym_membership_plans TO authenticated;
+GRANT INSERT, UPDATE, DELETE ON public.gym_members TO authenticated;
 GRANT SELECT ON public.gym_payments, public.gym_memberships, public.gym_reminder_logs TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.gym_assert_owner_access(p_site_id uuid)
