@@ -103,6 +103,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
     const serialized = JSON.stringify(editorDocument);
     if (serialized === lastSavedEditorDocument.current) return { revision: revisionRef.current };
     setSaving(true);
+    let saveTimeout: ReturnType<typeof window.setTimeout> | undefined;
     try {
       const storageDocument = mapSiteAssetReferences(editorDocument, "storage");
       const draftBytes = measureSiteDraftBytes(storageDocument);
@@ -114,9 +115,12 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
       setDraftSizeWarning(draftBytes >= SITE_DRAFT_WARNING_BYTES
         ? "Your draft is approaching the 1 MB save limit. Consider reducing large content or removing unused media."
         : "");
+      const controller = new AbortController();
+      saveTimeout = window.setTimeout(() => controller.abort(), 25_000);
       const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/draft", {
         method: "PUT", headers: { "content-type": "application/json" },
         body: JSON.stringify({ expectedRevision: revisionRef.current, document: storageDocument }),
+        signal: controller.signal,
       });
       const result = await response.json() as SaveResponse;
       if (response.status === 409) {
@@ -126,7 +130,10 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
       if (!response.ok || typeof result.revision !== "number") throw new Error(result.message ?? result.error ?? "The draft could not be saved. Please try again.");
       revisionRef.current = result.revision; lastSavedEditorDocument.current = serialized; setRevision(result.revision);
       return result;
-    } finally { setSaving(false); }
+    } finally {
+      if (saveTimeout !== undefined) window.clearTimeout(saveTimeout);
+      setSaving(false);
+    }
   }, [siteId]);
   const onUploadImage = useCallback(async (file: Blob) => {
     const form = new FormData(); form.append("file", file, "website-image"); form.append("altText", "");
