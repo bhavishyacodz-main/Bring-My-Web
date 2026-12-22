@@ -119,6 +119,15 @@ describe("authenticated billing order verification", () => {
     expect(createServiceClientMock).toHaveBeenCalledOnce();
     expect(createServiceClientMock.mock.results[0].value.rpc).not.toHaveBeenCalled();
   });
+  it("marks a provider order retryable immediately after every attempt has failed", async () => {
+    fetchOrderMock.mockResolvedValue({ id: providerOrderId, amount: 19900, currency: "INR", status: "attempted", attempts: 1 });
+    fetchPaymentsMock.mockResolvedValue([{ id: paymentId, order_id: providerOrderId, amount: 19900, currency: "INR", status: "failed" }]);
+    const response = await POST(request(), context());
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ status: "retryable", orderId });
+    expect(createServiceClientMock.mock.results[0].value.rpc).not.toHaveBeenCalled();
+  });
+
   it("reports a provider-expired order immediately when no payment was attempted", async () => {
     fetchOrderMock.mockResolvedValue({ id: providerOrderId, amount: 19900, currency: "INR", status: "expired", attempts: 0 });
     fetchPaymentsMock.mockResolvedValue([]);
