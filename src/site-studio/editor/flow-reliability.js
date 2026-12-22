@@ -13,7 +13,7 @@ export function flowSaveStatus({online,dirty,protectedDraft,busy,conflict,failed
 const contextKey=scope=>"bmw-flow-context-v1:"+scope;
 export function normalizeFlowContext(value,doc){
  if(!value||!Array.isArray(doc?.sections))return null;
- const device=["auto","desktop","mobile"].includes(value.device)?value.device:"auto";
+ const device=["auto","desktop","tablet","mobile"].includes(value.device)?value.device:"auto";
  const section=typeof value.section==="string"&&doc.sections.some(s=>s.type===value.section)?value.section:"";
  const panel=typeof value.panel==="string"?normalizeBioPanel(value.panel,doc):"";
  const scroll=Number.isFinite(value.scroll)?Math.max(0,Math.min(100000,value.scroll)):0;

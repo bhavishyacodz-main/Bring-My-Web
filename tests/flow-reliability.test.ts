@@ -29,3 +29,11 @@ describe("editor navigation recovery context", () => {
     expect(clearFlowContext(memoryStorage(), "")).toBe(true);
   });
 });
+
+it("preserves tablet preview mode when restoring navigation context", () => {
+  const storage = memoryStorage();
+  writeFlowContext(storage, "site-tablet", { device: "tablet", section: "hero", panel: "hub", scroll: 120 }, document);
+  expect(readFlowContext(storage, "site-tablet", document)).toEqual({
+    device: "tablet", section: "hero", panel: "hub", scroll: 120,
+  });
+});
