@@ -446,7 +446,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
           setVerifiedSiteId(pending.siteId);
                 setVerifiedPayment({ orderId: pending.response.orderId, paymentId: verification.result.paymentId ?? null, amountInr: pending.amountInr, durationDays: pending.durationDays, siteId: pending.siteId });
                 await publishVerifiedSite(pending.siteId);
-          setMessage("Payment verified. We are confirming publication and your public link.");
+          setMessage(pending.templateId === "tpl_gym_membership_manager_v1" ? "Payment verified. Your Gym Manager dashboard is ready." : "Payment verified. We are confirming publication and your public link.");
         } else if (verification?.result.status === "refunded") {
           setPendingCheckout(null);
           setPaymentVerifying(false);
@@ -489,7 +489,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 setVerifiedSiteId(pending.siteId);
                 setVerifiedPayment({ orderId: pending.response.orderId, paymentId: verification.result.paymentId ?? null, amountInr: pending.amountInr, durationDays: pending.durationDays, siteId: pending.siteId });
                 await publishVerifiedSite(pending.siteId);
-                setMessage("Payment verified. We are publishing your saved website and confirming its public link.");
+                setMessage(pending.templateId === "tpl_gym_membership_manager_v1" ? "Payment verified. Your Gym Manager dashboard is ready." : "Payment verified. We are publishing your saved website and confirming its public link.");
                 await loadHistory();
                 return;
               }
@@ -524,7 +524,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 setVerifiedSiteId(pending.siteId);
                 setVerifiedPayment({ orderId: pending.response.orderId, paymentId: verification.result.paymentId ?? null, amountInr: pending.amountInr, durationDays: pending.durationDays, siteId: pending.siteId });
                 await publishVerifiedSite(pending.siteId);
-                setMessage("Payment verified. Publishing access has been updated.");
+                setMessage(pending.templateId === "tpl_gym_membership_manager_v1" ? "Payment verified. Your Gym Manager dashboard is ready." : "Payment verified. Publishing access has been updated.");
                 await loadHistory();
               } else if (verification?.result.status === "refunded") {
                 setPendingCheckout(null);
@@ -564,7 +564,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       setVerifiedSiteId(pendingCheckout.siteId);
       setVerifiedPayment({ orderId: pendingCheckout.response.orderId, paymentId: verification.result.paymentId ?? null, amountInr: pendingCheckout.amountInr, durationDays: pendingCheckout.durationDays, siteId: pendingCheckout.siteId });
       await publishVerifiedSite(pendingCheckout.siteId);
-      setMessage("Payment verified. Publishing access has been updated. Continue to publication to confirm whether the website is live.");
+      setMessage(pendingCheckout.templateId === "tpl_gym_membership_manager_v1" ? "Payment verified. Your Gym Manager dashboard is ready." : "Payment verified. Publishing access has been updated. Continue to publication to confirm whether the website is live.");
       await loadHistory();
     } else if (verification.result.status === "refunded") {
       setPendingCheckout(null);
@@ -597,7 +597,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
             <div className="sites-page-heading">
               <div><p className="sites-eyebrow">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "GYM MANAGER SUBSCRIPTION" : "PUBLISHING & PAYMENTS"}</p><h1>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Gym Manager access" : "Billing Centre"}</h1>
                 <p className="sites-subtitle">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Choose how long your gym membership dashboard stays available." : "Purchase or renew publishing for each website independently."}</p></div>
-              <div className="billing-heading-actions">{selectedSite ? <Link className="sites-secondary-button" href={"/dashboard/sites/" + encodeURIComponent(selectedSite.id) + "/edit"}>Back to website editor</Link> : null}<Link className="sites-secondary-button" href={"/pricing" + (siteId && selectedSite ? "?site=" + encodeURIComponent(siteId) + "&template=" + encodeURIComponent(selectedSite.templateId) + "&duration=" + durationDays : "")}>View all pricing</Link></div>
+              <div className="billing-heading-actions">{selectedSite ? <Link className="sites-secondary-button" href={selectedSite.templateId === "tpl_gym_membership_manager_v1" ? "/dashboard/sites/" + encodeURIComponent(selectedSite.id) + "/gym" : "/dashboard/sites/" + encodeURIComponent(selectedSite.id) + "/edit"}>{selectedSite.templateId === "tpl_gym_membership_manager_v1" ? "Back to Gym Manager" : "Back to website editor"}</Link> : null}<Link className="sites-secondary-button" href={"/pricing" + (siteId && selectedSite ? "?site=" + encodeURIComponent(siteId) + "&template=" + encodeURIComponent(selectedSite.templateId) + "&duration=" + durationDays : "")}>View all pricing</Link></div>
             </div>
 
             {siteSelectionNotice ? <p className="billing-notice" role="status">{siteSelectionNotice}</p> : null}
@@ -640,7 +640,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 <p className="billing-smallprint">“Published” means a saved publication exists; current public access is checked separately before publishing or renewal.</p>
                 {existingPendingOrder ? <section ref={existingOrderReviewRef} tabIndex={-1} className="billing-confirmation" aria-labelledby="billing-existing-order-title">
                   <p className="sites-eyebrow">EXISTING CHECKOUT · REVIEW REQUIRED</p>
-                  <h3 id="billing-existing-order-title">You already have a pending publishing order</h3>
+                  <h3 id="billing-existing-order-title">You already have a pending subscription order</h3>
                   <div><span>Website</span><strong>{selectedSite?.name ?? "Selected website"}</strong></div>
                   <div><span>Pending duration</span><strong>{existingPendingOrder.duration_days} days</strong></div>
                   <div><span>Order amount</span><strong>{money(existingPendingOrder.amount_due_inr)}</strong></div>
@@ -648,36 +648,36 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <button className="sites-primary-button billing-checkout-button" type="button"
                     disabled={loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout)}
                     onClick={() => void resumeExistingCheckout(existingPendingOrder)}>
-                    {loading ? "Recovering existing order…" : "Review existing " + existingPendingOrder.duration_days + "-day checkout"}
+                    {loading ? "Recovering existing order…" : "Review existing " + (existingPendingOrder.template_id === "tpl_gym_membership_manager_v1" ? (existingPendingOrder.duration_days === 30 ? "1-month" : existingPendingOrder.duration_days === 90 ? "3-month" : "6-month") : existingPendingOrder.duration_days + "-day") + " checkout"}
                   </button>
                 </section> : null}
                 <div className="billing-duration-heading"><div><p className="sites-eyebrow">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "SUBSCRIPTION DURATION" : "PUBLISHING DURATION"}</p><h3>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Choose your access period" : "Choose how long to publish"}</h3></div><span>One-time payment · No auto-renewal</span></div>
-                <div className="billing-duration-grid" role="group" aria-label="Publishing duration">
+                <div className="billing-duration-grid" role="group" aria-label={selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Subscription duration" : "Publishing duration"}>
                   {[7, 30, 90, 180, 365].map((days) => {
                     const plan = availablePlans.find((item) => item.templateId === selectedSite?.templateId && item.durationDays === days);
                     return <button key={days} type="button"
                       className={"billing-duration-choice" + (durationDays === days ? " is-selected" : "")}
                       disabled={!plan || loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout)} aria-pressed={durationDays === days} onClick={() => { setDurationDays(days); setMessage(""); const url = new URL(window.location.href); url.searchParams.set("duration", String(days)); window.history.replaceState(window.history.state, "", url); }}>
-                      <span>{days === 365 ? "1 year" : days + " days"}</span>
+                      <span>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? (days === 30 ? "1 month" : days === 90 ? "3 months" : days === 180 ? "6 months" : days + " days") : days === 365 ? "1 year" : days + " days"}</span>
                       <strong>{plan ? money(plan.priceInr) : "Unavailable"}</strong>
-                      {plan ? <small>{money(plan.priceInr / days)} / day</small> : null}
+                      {plan && selectedSite?.templateId !== "tpl_gym_membership_manager_v1" ? <small>{money(plan.priceInr / days)} / day</small> : null}
                     </button>;
                   })}
                 </div>
                 {selectedPlan ? <div className="billing-order-review">
-                  <div><span>Selected plan</span><strong>{templateNames[selectedPlan.templateId]} · {durationDays} days</strong></div>
-                  <div><span>Regular plan price</span><strong>{money(selectedPlan.priceInr)}</strong></div>
-                  <div className="billing-plan-benefits" aria-label="Included plan limits">
+                  <div><span>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Subscription" : "Selected plan"}</span><strong>{templateNames[selectedPlan.templateId]} · {selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? (durationDays === 30 ? "1 month" : durationDays === 90 ? "3 months" : "6 months") : durationDays + " days"}</strong></div>
+                  <div><span>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Access price" : "Regular plan price"}</span><strong>{money(selectedPlan.priceInr)}</strong></div>
+                  {selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? <p>Includes the owner dashboard, member records, payment confirmation, membership renewals, QR registration and manual WhatsApp reminders.</p> : <div className="billing-plan-benefits" aria-label="Included plan limits">
                     <div><span>Storage</span><strong>{selectedPlan.limits.storageMb} MB</strong></div>
                     {selectedPlan.limits.productsOrServices !== null ? <div><span>Products or services</span><strong>{selectedPlan.limits.productsOrServices}</strong></div> : null}
                     {selectedPlan.limits.courses !== null ? <div><span>Courses</span><strong>{selectedPlan.limits.courses}</strong></div> : null}
                     {selectedPlan.limits.faculty !== null ? <div><span>Faculty</span><strong>{selectedPlan.limits.faculty}</strong></div> : null}
                     {selectedPlan.limits.enquiriesMode === "whatsapp-based" ? <div><span>Enquiries</span><strong>WhatsApp-based</strong></div> : selectedPlan.limits.enquiriesPer30Days !== null ? <div><span>Enquiries</span><strong>{selectedPlan.limits.enquiriesPer30Days} / 30 days</strong></div> : null}
                     {selectedPlan.limits.bookingRequestsPer30Days !== null ? <div><span>Booking requests</span><strong>{selectedPlan.limits.bookingRequestsPer30Days} / 30 days</strong></div> : null}
-                  </div>
+                  </div>}
                   
                   <div className="billing-order-total"><span>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Subscription price" : "Publishing price"}</span><strong>{money(selectedPlan.priceInr)}</strong></div>
-                  <p>The published catalogue price applies to every customer. There is no automatic first-purchase discount; any separately issued personal discount is confirmed before payment.</p>
+                  <p>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "One-time payment. Your Gym Manager access will not renew automatically." : "The published catalogue price applies to every customer. There is no automatic first-purchase discount; any separately issued personal discount is confirmed before payment."}</p>
                 </div> : <p className="billing-notice">This plan is not currently available.</p>}
                 <button className="sites-primary-button billing-checkout-button" type="button"
                   disabled={!selectedPlan || !checkoutReady || loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout)} onClick={() => void startCheckout()}>
