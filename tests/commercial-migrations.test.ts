@@ -277,3 +277,18 @@ describe("billing reconciliation contract and provider refund recovery", () => {
     expect(billingReconciliation).toContain("SET starts_at=v_cursor,expires_at=v_cursor+v_duration");
   });
 });
+
+const billingContractReadiness = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222151910_billing_contract_readiness_and_refund_index.sql"), "utf8");
+
+describe("billing readiness and refund event index", () => {
+  it("checks the exact customer refund RPC signature and durable provider event table", () => {
+    expect(billingContractReadiness).toContain("to_regprocedure('public.request_billing_refund(uuid,text,text)')");
+    expect(billingContractReadiness).toContain("to_regprocedure('public.record_provider_refund_event(text,text,bigint,text)')");
+    expect(billingContractReadiness).toContain("public.billing_provider_refund_events");
+  });
+
+  it("indexes provider refund order references for foreign-key operations", () => {
+    expect(billingContractReadiness).toContain("billing_provider_refund_events_order_idx");
+    expect(billingContractReadiness).toContain("ON public.billing_provider_refund_events(billing_order_id)");
+  });
+});
