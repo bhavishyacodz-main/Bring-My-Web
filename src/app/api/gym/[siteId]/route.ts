@@ -62,6 +62,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       const {data,error}=await supabase.from("gym_membership_plans").insert({
         site_id:siteId,owner_id:auth.user.id,name:body.name.trim(),duration_months:Number(body.durationMonths),price_inr:Number(body.priceInr),is_active:true
       }).select("id,name,duration_months,price_inr,is_active").single();
+      if(error?.code==="23505") return json({error:"A membership plan with that name already exists."},409);
       if(error) throw error; return json({ok:true,plan:data});
     }
     if (body.action === "toggle_plan") {
@@ -111,7 +112,12 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     }
     return json({error:"This Gym Manager action is not supported."},400);
   } catch(error) {
-    console.error("[gym-manager] action failed",{siteId,userId:auth.user.id,action:body.action,code:(error as {code?:string})?.code});
+    const code=(error as {code?:string})?.code;
+    console.error("[gym-manager] action failed",{siteId,userId:auth.user.id,action:body.action,code});
+    if(code==="42501") return json({error:"Active Gym Manager access or WhatsApp consent is required for this action."},403);
+    if(code==="22023") return json({error:"The selected dates or details are not valid for this action."},400);
+    if(code==="P0002") return json({error:"The selected member, payment or plan is unavailable."},404);
+    if(code==="23505") return json({error:"This record already exists."},409);
     return json({error:"That change could not be saved. Check the details and try again."},500);
   }
 }
