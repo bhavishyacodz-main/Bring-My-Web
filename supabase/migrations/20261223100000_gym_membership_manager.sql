@@ -332,6 +332,35 @@ GRANT EXECUTE ON FUNCTION public.gym_record_payment(uuid,uuid,uuid,text,text,dat
 GRANT EXECUTE ON FUNCTION public.gym_confirm_payment(uuid,date) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.gym_log_reminder(uuid,text) TO authenticated;
 
+
+CREATE OR REPLACE FUNCTION public.gym_dashboard_summary(p_site_id uuid)
+RETURNS TABLE(total_members bigint, active_members bigint, expiring_soon bigint, expired bigint)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $
+DECLARE v_owner uuid := auth.uid(); v_today date := (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date;
+BEGIN
+  PERFORM public.gym_assert_owner_access(p_site_id);
+  RETURN QUERY
+  WITH latest_memberships AS (
+    SELECT DISTINCT ON (gm.member_id) gm.member_id, gm.starts_on, gm.expires_on
+    FROM public.gym_memberships gm
+    WHERE gm.site_id = p_site_id AND gm.owner_id = v_owner
+    ORDER BY gm.member_id, gm.expires_on DESC, gm.created_at DESC
+  )
+  SELECT
+    (SELECT pg_catalog.count(*) FROM public.gym_members m0 WHERE m0.site_id = p_site_id AND m0.owner_id = v_owner),
+    pg_catalog.count(*) FILTER (WHERE lm.starts_on <= v_today AND lm.expires_on >= v_today),
+    pg_catalog.count(*) FILTER (WHERE lm.starts_on <= v_today AND lm.expires_on BETWEEN v_today AND v_today + 7),
+    pg_catalog.count(*) FILTER (WHERE lm.expires_on < v_today)
+  FROM public.gym_members m
+  LEFT JOIN latest_memberships lm ON lm.member_id = m.id
+  WHERE m.site_id = p_site_id AND m.owner_id = v_owner;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.gym_dashboard_summary(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.gym_dashboard_summary(uuid) TO authenticated;
+
 -- Public QR registration exposes only a safe gym name/location projection and
 -- inserts a member after explicit WhatsApp consent. A per-gym daily cap limits abuse.
 CREATE OR REPLACE FUNCTION public.gym_get_public_profile(p_site_id uuid)
