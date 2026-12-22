@@ -27,8 +27,10 @@ function configureClient(
   const query = {
     select: vi.fn(),
     eq: vi.fn(),
-    maybeSingle: vi.fn().mockResolvedValue({ data: site, error: null }),
+    maybeSingle: vi.fn(),
   };
+  query.maybeSingle.mockResolvedValueOnce({ data: site, error: null });
+  query.maybeSingle.mockResolvedValue({ data: arguments.length > 2 ? arguments[2] : site, error: null });
   query.select.mockReturnValue(query);
   query.eq.mockReturnValue(query);
   const assetQuery = {
@@ -125,6 +127,44 @@ describe("saveSiteDraft version and revision contract", () => {
       revision: 4,
       updatedAt,
     });
+  });
+
+
+  it("confirms a save whose database response was lost when the exact next revision is present", async () => {
+    const document = cloneTemplateDefaultDocument(template);
+    const { rpc } = configureClient(
+      siteRecord(),
+      null,
+      siteRecord({ revision: 4, draft_content: document, updated_at: updatedAt }),
+    );
+    rpc.mockResolvedValueOnce({ data: null, error: { code: "ECONNRESET" } });
+
+    const result = await saveSiteDraft({
+      userId: "synthetic-user",
+      siteId,
+      expectedRevision: 3,
+      document,
+    });
+
+    expect(result).toEqual({ ok: true, siteId, revision: 4, updatedAt });
+  });
+
+  it("treats a retry with the previous revision as successful only when its exact document was saved", async () => {
+    const document = cloneTemplateDefaultDocument(template);
+    const { rpc } = configureClient(siteRecord({
+      revision: 4,
+      draft_content: document,
+      updated_at: updatedAt,
+    }));
+    const result = await saveSiteDraft({
+      userId: "synthetic-user",
+      siteId,
+      expectedRevision: 3,
+      document,
+    });
+
+    expect(result).toEqual({ ok: true, siteId, revision: 4, updatedAt });
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("does not call the RPC when the caller's revision is stale", async () => {
