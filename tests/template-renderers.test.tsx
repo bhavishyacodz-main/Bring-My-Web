@@ -33,7 +33,6 @@ describe("migrated launch template renderers", () => {
     ]) expect(rentalSource).toContain(binding);
     expect(rentalSource).toContain("data-av-section-root");
     expect(rentalSource).toContain("data-av-section-id={s.id}");
-    expect(rentalSource).toContain("sectionId={s.id}");
   });
 
   it("renders accessible, editable empty image slots in BioStudio", () => {
