@@ -5,7 +5,7 @@ import { resendSignupConfirmationAction, type AuthFormState } from "./actions";
 
 const initialState: AuthFormState = {};
 
-export function ResendConfirmationForm({ nextPath = "/dashboard" }: { nextPath?: string }) {
+export function ResendConfirmationForm({ nextPath = "/dashboard", defaultEmail = "" }: { nextPath?: string; defaultEmail?: string }) {
   const [state, formAction, pending] = useActionState(resendSignupConfirmationAction, initialState);
 
   return (
@@ -18,6 +18,7 @@ export function ResendConfirmationForm({ nextPath = "/dashboard" }: { nextPath?:
         type="email"
         autoComplete="email"
         maxLength={254}
+        defaultValue={defaultEmail}
         required
       />
       {state.error ? <p className="form-message form-error" role="alert">{state.error}</p> : null}
