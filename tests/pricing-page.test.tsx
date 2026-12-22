@@ -63,6 +63,17 @@ describe("public commercial pricing page", () => {
     expect(html).not.toContain("first-purchase offer is available");
   });
 
+  it("selects the requested one-year catalogue price without changing included limits", async () => {
+    const page = await PricingPage({ searchParams: Promise.resolve({ duration: "365" }) });
+    const html = renderToStaticMarkup(page);
+    expect(html).toContain("₹1,499");
+    expect(html).toContain("₹2,799");
+    expect(html).toContain("100 MB website storage");
+    expect(html).toContain("250 MB website storage");
+    expect(html).toContain("Up to 50 products or services");
+    expect(html).toContain("Up to 30 courses");
+  });
+
   it("uses one shared benefits list per template and a selectable publishing duration", async () => {
     const page = await PricingPage({ searchParams: Promise.resolve({ duration: "30" }) });
     const html = renderToStaticMarkup(page);
