@@ -64,6 +64,23 @@ describe("publication controls UI contracts", () => {
     expect(html).toContain("Restore this version");
   });
 
+
+  it("offers a way to load older publication versions", () => {
+    const html = renderToStaticMarkup(
+      <PublicationHistory
+        publications={publications}
+        currentVersion={4}
+        working={false}
+        onRollback={() => undefined}
+        nextBeforeVersion={3}
+        loadingOlder
+        onLoadOlder={() => undefined}
+      />,
+    );
+    expect(html).toContain("Load older versions");
+    expect(html).toContain("disabled");
+  });
+
   it("does not offer restore for the current publication", () => {
     const html = renderToStaticMarkup(
       <PublicationHistory
