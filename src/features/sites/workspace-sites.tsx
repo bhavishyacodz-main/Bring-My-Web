@@ -116,7 +116,8 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, isPlatformOwner = f
                   <p className="workspace-site-slug">/{site.slug}</p>
                   <SitePublicId publicId={site.publicId} compact />
                   <p className="workspace-site-updated">Updated {dateLabel(site.updatedAt)}</p>
-                  {site.deletion ? <SiteDeletionRecovery compact siteId={site.id} ownerId={ownerId} ownerEmail={ownerEmail} requestedAt={site.deletion.requestedAt} graceUntil={site.deletion.graceUntil} /> : <div className="workspace-site-actions"><Link className="sites-primary-button sites-primary-button--small" href={`/dashboard/sites/${site.id}/edit`}>Edit website <span aria-hidden="true">→</span></Link>{published ? <SitePublicLink siteId={site.id} /> : null}</div>}
+                  {site.status === "expired" && !site.deletion ? <p className="workspace-site-expiry-note">Publishing access has expired. Your saved website remains in your account; renew publishing to make it public again.</p> : null}
+                  {site.deletion ? <SiteDeletionRecovery compact siteId={site.id} ownerId={ownerId} ownerEmail={ownerEmail} requestedAt={site.deletion.requestedAt} graceUntil={site.deletion.graceUntil} /> : <div className="workspace-site-actions"><Link className={site.status === "expired" ? "sites-secondary-button sites-secondary-button--small" : "sites-primary-button sites-primary-button--small"} href={`/dashboard/sites/${site.id}/edit`}>Edit website <span aria-hidden="true">→</span></Link>{site.status === "expired" ? <Link className="sites-primary-button sites-primary-button--small" href={`/dashboard/billing?site=${encodeURIComponent(site.id)}`}>Renew publishing <span aria-hidden="true">→</span></Link> : null}{published ? <SitePublicLink siteId={site.id} /> : null}</div>}
                 </div>
               </li>;
             })}
