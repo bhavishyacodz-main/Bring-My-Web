@@ -227,7 +227,9 @@ export default function EasyEditingTemplateEditor({
   const activeStackSection = activeStackDefinition && document.sections.find((section) => section.type === activeStackDefinition.type);
 
   useEffect(() => { onDirtyChange?.(isDirty); }, [isDirty, onDirtyChange]);
-  useEffect(()=>{if(!setupEnabled||(!uploading&&!saving&&!(isDirty&&(!recoveryScope||recoveryWarning))))return;const warn=event=>{event.preventDefault();event.returnValue="";};window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn);},[setupEnabled,isDirty,recoveryScope,recoveryWarning,uploading,saving]);
+  // A tab-scoped recovery copy survives reloads in this tab, not closing the tab.
+  // Warn whenever changes are not confirmed saved to the account, even if local recovery exists.
+  useEffect(()=>{if(!setupEnabled||(!uploading&&!saving&&!isDirty))return;const warn=event=>{event.preventDefault();event.returnValue="";};window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn);},[setupEnabled,isDirty,uploading,saving]);
 
   const updateBrand = value => { if (saving || operationRef.current) return; setDocument(current=>updateFlowBrand(manifest.packageId,current,value,syncBrandFooter)); };
   const updateField = (sectionType, path, value) => { if (saving) return; if(manifest.packageId===SKILL_PACKAGE&&sectionType==="enquiry_form"){if(operationRef.current)return;setDocument(current=>updateSkillForm(current,manifest,path.replace(/^props\./,""),value));return;} if(flowEnabled&&((sectionType==="header"&&path==="props.brandName")||(rentalGuidedEnabled&&sectionType==="identity"&&path==="props.businessName"))){updateBrand(value);return;} if(flowEnabled&&sectionType==="footer"&&path==="props.copyrightText")setSyncBrandFooter(false); setDocument((current) => ({
