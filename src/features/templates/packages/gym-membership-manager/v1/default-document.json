@@ -16,7 +16,7 @@
         "navItems": [
           {
             "id": "nav_products",
-            "title": "Shop",
+            "title": "Memberships",
             "url": "#sec_products"
           },
           {
@@ -25,7 +25,7 @@
             "url": "#sec_contact_info"
           }
         ],
-        "ctaLabel": "Memberships",
+        "ctaLabel": "Join now",
         "ctaHref": "#sec_products",
         "showCta": true
       }
