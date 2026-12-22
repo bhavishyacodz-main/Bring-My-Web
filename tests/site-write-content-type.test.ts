@@ -72,7 +72,7 @@ describe("site write API content types", () => {
     ), context);
     expect(response.status).toBe(503);
     await expect(response.json()).resolves.toMatchObject({
-      error: "The draft could not be saved or confirmed. Reload the latest version before retrying.",
+      error: "The draft could not be saved or confirmed. Your edits are still in this editor. Please retry; if it continues, contact support with the time of this error.",
     });
   });
 

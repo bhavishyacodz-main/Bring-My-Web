@@ -140,6 +140,19 @@ describe("saveSiteDraft version and revision contract", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  it("maps a published-schema validation failure to a safe invalid-draft result", async () => {
+    const { rpc } = configureClient(siteRecord());
+    rpc.mockResolvedValueOnce({ data: null, error: { code: "22023" } });
+    const result = await saveSiteDraft({
+      userId: "synthetic-user",
+      siteId,
+      expectedRevision: 3,
+      document: cloneTemplateDefaultDocument(template),
+    });
+    expect(result).toMatchObject({ ok: false, reason: "invalid" });
+    expect(result).toHaveProperty("message", expect.stringContaining("published template"));
+  });
+
   it("maps the database deletion-pending write barrier to a retryable conflict", async () => {
     const { rpc } = configureClient(siteRecord());
     rpc.mockResolvedValueOnce({ data: null, error: { code: "55000" } });
