@@ -45,10 +45,18 @@ export function matchesWorkspaceSiteSearch(site: SiteSummary, rawQuery: string):
   const query = rawQuery.trim().toLowerCase();
   if (!query) return true;
   const publicPath = "/s/" + site.id;
+  const templateName = ({
+    biostudio: "BioStudio",
+    tpl_biostudio_v1: "BioStudio",
+    skillbridge: "My SkillBridge",
+    tpl_skillbridge_education_v1: "My SkillBridge",
+    tpl_rentanything_auto_v1: "RentAnything",
+  } as Record<string, string>)[site.templateId] ?? "Website";
   return [
     site.name,
     site.slug,
     site.templateId,
+    templateName,
     site.publicId,
     publicPath,
   ].some((value) => value.toLowerCase().includes(query));
