@@ -74,7 +74,7 @@ describe("Billing Centre", () => {
     expect(html).toContain("1 month");
     expect(html).toContain("₹299");
     expect(html).toContain("No member accounts or automatic renewals");
-    expect(html).toContain("Open Gym Manager");
+    expect(html).toContain("Back to Gym Manager");
     expect(html).not.toContain("Create and edit for free");
     expect(html).not.toContain("Publishing price");
     expect(html).not.toContain("Storage");
