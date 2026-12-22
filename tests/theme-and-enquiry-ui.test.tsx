@@ -32,7 +32,7 @@ describe("platform theme coverage", () => {
   const bootstrap = readFileSync(join(process.cwd(), "public/theme-bootstrap.js"), "utf8");
   const guidedCss = readFileSync(join(process.cwd(), "src/site-studio/editor/guided-editing-renovation.css"), "utf8");
   const stackCss = readFileSync(join(process.cwd(), "src/site-studio/editor/stack-mode-theme.css"), "utf8");
-  const pricingPage = readFileSync(join(process.cwd(), "src/app/pricing/page.tsx"), "utf8");
+  const rootLayout = readFileSync(join(process.cwd(), "src/app/layout.tsx"), "utf8");
 
   it("defines semantic light and dark surface, text, border and input tokens", () => {
     for (const token of ["--ui-background", "--ui-surface", "--ui-surface-raised", "--ui-text", "--ui-muted", "--ui-border", "--ui-input"]) {
@@ -65,7 +65,8 @@ describe("platform theme coverage", () => {
       return (values[0] + 0.05) / (values[1] + 0.05);
     };
     const tokens = (theme: "light" | "dark") => {
-      const block = css.match(new RegExp(`:root\\[data-theme="${theme}"\\]\\s*\\{([^}]*)\\}`))?.[1] ?? "";
+      const blocks = [...css.matchAll(new RegExp(`:root\\[data-theme="${theme}"\\]\\s*\\{([^}]*)\\}`, "g"))].map((match) => match[1]);
+      const block = blocks.find((candidate) => candidate.includes("--ui-background")) ?? "";
       const read = (name: string) => block.match(new RegExp(`--ui-${name}:\\s*(#[0-9a-fA-F]{6})`))?.[1] ?? "";
       return { background: read("background"), text: read("text"), muted: read("muted") };
     };
@@ -97,7 +98,7 @@ describe("platform theme coverage", () => {
     expect(initializer).toContain("window.matchMedia(\"(prefers-color-scheme: dark)\")");
     expect(initializer).toContain("bmw-theme-fallback");
     expect(initializer).toContain('window.sessionStorage.removeItem("bmw-theme-fallback")');
-    expect(pricingPage).toContain("<ThemeControl />");
+    expect(rootLayout).toContain("<ThemeControl />");
     expect(bootstrap).toContain("bmw-theme-fallback");
     expect(bootstrap.indexOf("bmw-theme-fallback")).toBeLessThan(bootstrap.indexOf('getItem("bmw-theme")'));
   });
