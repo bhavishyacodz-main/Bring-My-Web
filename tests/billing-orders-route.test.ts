@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { createClientMock, createServiceClientMock, sameOriginMock, createRazorpayOrderMock, fetchOrderMock, fetchPaymentsMock, fetchOrdersByReceiptMock, readinessMock } = vi.hoisted(() => ({
+const { createClientMock, createServiceClientMock, sameOriginMock, createRazorpayOrderMock, fetchOrderMock, fetchPaymentsMock, fetchOrdersByReceiptMock, readinessMock, customerRpcMock } = vi.hoisted(() => ({
   createClientMock: vi.fn(),
   createServiceClientMock: vi.fn(),
   sameOriginMock: vi.fn(),
@@ -9,6 +9,7 @@ const { createClientMock, createServiceClientMock, sameOriginMock, createRazorpa
   fetchPaymentsMock: vi.fn(),
   fetchOrdersByReceiptMock: vi.fn(),
   readinessMock: vi.fn(),
+  customerRpcMock: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
@@ -58,7 +59,7 @@ beforeEach(() => {
   vi.stubEnv("RAZORPAY_WEBHOOK_SECRET", "webhook-secret");
   sameOriginMock.mockReturnValue(true);
   readinessMock.mockResolvedValue({ checks: { savedDraftValid: true, mediaReferencesValid: true, publicationSchemaAvailable: true }, blockers: [] });
-  const rpc = vi.fn().mockResolvedValue({
+  customerRpcMock.mockReset().mockResolvedValue({
     data: [{
       order_id: orderId,
       site_id: siteId,
@@ -74,7 +75,7 @@ beforeEach(() => {
   createClientMock.mockResolvedValue({
     from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) }),
     auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
-    rpc,
+    rpc: customerRpcMock,
   });
   createRazorpayOrderMock.mockResolvedValue({ id: "order_1234567890abcdef" });
   fetchOrderMock.mockResolvedValue({ id: "order_1234567890abcdef", amount: 19900, currency: "INR", status: "created", attempts: 0 });
@@ -196,7 +197,7 @@ describe("customer billing order API", () => {
 
   it("explains when a different publishing duration is already pending", async () => {
     const client = await createClientMock.mock.results[0].value;
-    client.rpc.mockResolvedValueOnce({ data: null, error: { code: "P0001" } });
+    customerRpcMock.mockResolvedValueOnce({ data: null, error: { code: "P0001" } });
     const response = await POST(request({ siteId, durationDays: 90, requestKey }));
     expect(response.status).toBe(409);
     await expect(response.json()).resolves.toMatchObject({
@@ -207,7 +208,7 @@ describe("customer billing order API", () => {
 
   it("treats unexpected billing database errors as temporary service failures", async () => {
     const client = await createClientMock.mock.results[0].value;
-    client.rpc.mockResolvedValueOnce({ data: null, error: { code: "XX000" } });
+    customerRpcMock.mockResolvedValueOnce({ data: null, error: { code: "XX000" } });
     const response = await POST(request({ siteId, durationDays: 30, requestKey }));
     expect(response.status).toBe(503);
     expect(createRazorpayOrderMock).not.toHaveBeenCalled();
