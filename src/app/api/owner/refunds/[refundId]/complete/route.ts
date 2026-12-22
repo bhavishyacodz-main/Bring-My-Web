@@ -49,7 +49,7 @@ export async function POST(request:Request,{params}:{params:Promise<{refundId:st
   const mode=process.env.RAZORPAY_MODE??"test";
   const keyId=process.env.RAZORPAY_KEY_ID;
   const keySecret=process.env.RAZORPAY_KEY_SECRET;
-  if((mode!=="test"&&mode!=="live")||!isRazorpayKeyId(keyId,mode)||!keySecret)return NextResponse.json({error:"The matching Razorpay mode is not configured."},{status:503});
+  if((mode!=="test"&&mode!=="live")||!isRazorpayKeyId(keyId,mode)||typeof keySecret!=="string"||keySecret.length===0||keySecret.trim()!==keySecret)return NextResponse.json({error:"The matching Razorpay mode is not configured."},{status:503});
   const providerRefund=await fetchRazorpayRefund({
    credentials:{keyId,keySecret,mode},paymentId:order.razorpay_payment_id,refundId:payload.refundReference.trim(),
   });
