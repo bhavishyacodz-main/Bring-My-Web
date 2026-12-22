@@ -31,7 +31,7 @@ export default async function EnquiriesPage({ searchParams }: {
     : 1;
   const query = (typeof params.q === "string" ? params.q : "").trim().slice(0, 100);
   const sort = params.sort === "oldest" ? "oldest" : "newest";
-  const safeQuery = query.replace(/[^\p{L}\p{N}\s@+-]/gu, " ").replace(/\s+/g, " ").trim();
+  const safeQuery = query.replace(/[^\p{L}\p{N}\s@+._-]/gu, " ").replace(/\s+/g, " ").trim();
   const supabase = await createClient();
 
   const { data: ownedSites, error: sitesError } = await supabase
@@ -57,7 +57,7 @@ export default async function EnquiriesPage({ searchParams }: {
   const effectivePage = Math.min(page, totalPages);
   if (!error && effectivePage !== page) {
     const correctedQuery = supabase.from("site_enquiries")
-      .select("id, site_id, name, email, phone, message, created_at, consent_at", { count: "exact" })
+      .select("id, site_id, name, email, phone, message, created_at, consent_at")
       .eq("owner_id", user.id)
       .order("created_at", { ascending: sort === "oldest" })
       .order("id", { ascending: true })
