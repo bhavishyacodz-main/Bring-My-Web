@@ -180,7 +180,7 @@ try {
 
   // A published asset remains protected even after the current draft stops using it.
   const saved = await asUser(ownerA,
-    "SELECT * FROM public.save_site_draft($1::uuid,7,$2::jsonb,1)",
+    "SELECT * FROM public.save_site_draft($1::uuid,7,$2::jsonb,2)",
     [siteA,JSON.stringify({site:{title:"A without hero"}})]);
   assert(Number(saved.rows[0].revision) === 8, "draft without the old media should save");
   const second = await asUser(ownerA,
