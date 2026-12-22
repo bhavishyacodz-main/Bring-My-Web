@@ -99,7 +99,11 @@ export default async function TemplatesPage({
                     </p>;
                   })()}
                   <ul className="customer-template-tags">{template.useCases.slice(0, 5).map((useCase) => <li key={useCase}>{useCase}</li>)}</ul>
-                  <Link className="secondary-button" href={"/templates/" + template.slug + "?returnTo=" + encodeURIComponent(galleryReturnTo)}>Preview template</Link>
+                  <Link className="secondary-button" href={"/templates/" + template.slug + "?" + new URLSearchParams({
+                    returnTo: galleryReturnTo,
+                    ...(draftName ? { draftName } : {}),
+                    ...(draftTemplate ? { draftTemplate } : {}),
+                  }).toString()}>Preview template</Link>
                   <CreateSiteForm templateId={template.id} templateName={template.name} nextPath={galleryReturnTo} initialName={draftTemplate === template.id ? draftName : undefined} />
                 </div>
               </li>
