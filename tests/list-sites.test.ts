@@ -11,6 +11,7 @@ import { listSitesForUser } from "@/server/sites/list-sites";
 
 const userId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const siteId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const secondSiteId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 
 function makeQuery(result: { data: unknown; error: unknown }) {
   const query: Record<string, unknown> = {};
@@ -71,6 +72,16 @@ describe("listSitesForUser publishing status", () => {
     expect(sites[0].status).toBe("published");
   });
 
+  it("keeps a published site active when the owner has a time-limited account-level override", async () => {
+    configureClient({
+      accountEntitlement: [{ entitled: true, expires_at: "2027-12-22T00:00:00.000Z" }],
+    });
+
+    const sites = await listSitesForUser(userId);
+
+    expect(sites[0].status).toBe("published");
+  });
+
   it("marks a published site expired when neither account nor site-level access is active", async () => {
     configureClient({
       accountEntitlement: [{ entitled: false, expires_at: null }],
@@ -83,7 +94,7 @@ describe("listSitesForUser publishing status", () => {
   });
 
   it("keeps a published site active when its own publishing entitlement is current", async () => {
-    configureClient({
+    const { rpc } = configureClient({
       accountEntitlement: [{ entitled: true, expires_at: "2027-12-22T00:00:00.000Z" }],
       siteEntitlements: [{
         site_id: siteId,
@@ -95,16 +106,33 @@ describe("listSitesForUser publishing status", () => {
     const sites = await listSitesForUser(userId);
 
     expect(sites[0].status).toBe("published");
+    expect(rpc).not.toHaveBeenCalled();
   });
 
-  it("does not treat an expiring per-site entitlement as a permanent account override", async () => {
+  it("does not extend one site's paid entitlement to another site without an account override", async () => {
     configureClient({
-      accountEntitlement: [{ entitled: true, expires_at: "2027-12-22T00:00:00.000Z" }],
-      siteEntitlements: [],
+      sites: [
+        {
+          id: siteId, public_id: "BMW-WEB-BBBB", name: "Paid site", slug: "paid-site",
+          template_id: "tpl_biostudio_v1", status: "draft",
+          updated_at: "2026-12-22T00:00:00.000Z", published_version: 1,
+        },
+        {
+          id: secondSiteId, public_id: "BMW-WEB-CCCC", name: "Expired site", slug: "expired-site",
+          template_id: "tpl_skillbridge_education_v1", status: "draft",
+          updated_at: "2026-12-21T00:00:00.000Z", published_version: 1,
+        },
+      ],
+      siteEntitlements: [{
+        site_id: siteId,
+        starts_at: "2026-12-20T00:00:00.000Z",
+        expires_at: "2027-12-22T00:00:00.000Z",
+      }],
+      accountEntitlement: [{ entitled: false, expires_at: null }],
     });
 
     const sites = await listSitesForUser(userId);
 
-    expect(sites[0].status).toBe("expired");
+    expect(sites.map((site) => site.status)).toEqual(["published", "expired"]);
   });
 });
