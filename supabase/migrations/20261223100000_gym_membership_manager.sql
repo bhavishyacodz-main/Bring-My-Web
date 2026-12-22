@@ -111,13 +111,13 @@ CREATE POLICY gym_profiles_owner_all ON public.gym_profiles
   USING (owner_id = (SELECT auth.uid()) AND EXISTS (
     SELECT 1 FROM public.sites s JOIN public.site_publish_entitlements e
       ON e.site_id = s.id AND e.owner_id = s.user_id
-    WHERE s.id = site_id AND s.user_id = (SELECT auth.uid())
+    WHERE s.id = gym_profiles.site_id AND s.user_id = (SELECT auth.uid())
       AND e.starts_at <= pg_catalog.now() AND e.expires_at > pg_catalog.now()
   ))
   WITH CHECK (owner_id = (SELECT auth.uid()) AND EXISTS (
     SELECT 1 FROM public.sites s JOIN public.site_publish_entitlements e
       ON e.site_id = s.id AND e.owner_id = s.user_id
-    WHERE s.id = site_id AND s.user_id = (SELECT auth.uid())
+    WHERE s.id = gym_profiles.site_id AND s.user_id = (SELECT auth.uid())
       AND e.starts_at <= pg_catalog.now() AND e.expires_at > pg_catalog.now()
   ));
 
@@ -126,13 +126,13 @@ CREATE POLICY gym_plans_owner_all ON public.gym_membership_plans
   USING (owner_id = (SELECT auth.uid()) AND EXISTS (
     SELECT 1 FROM public.sites s JOIN public.site_publish_entitlements e
       ON e.site_id = s.id AND e.owner_id = s.user_id
-    WHERE s.id = site_id AND s.user_id = (SELECT auth.uid())
+    WHERE s.id = gym_membership_plans.site_id AND s.user_id = (SELECT auth.uid())
       AND e.starts_at <= pg_catalog.now() AND e.expires_at > pg_catalog.now()
   ))
   WITH CHECK (owner_id = (SELECT auth.uid()) AND EXISTS (
     SELECT 1 FROM public.sites s JOIN public.site_publish_entitlements e
       ON e.site_id = s.id AND e.owner_id = s.user_id
-    WHERE s.id = site_id AND s.user_id = (SELECT auth.uid())
+    WHERE s.id = gym_membership_plans.site_id AND s.user_id = (SELECT auth.uid())
       AND e.starts_at <= pg_catalog.now() AND e.expires_at > pg_catalog.now()
   ));
 
@@ -141,13 +141,13 @@ CREATE POLICY gym_members_owner_all ON public.gym_members
   USING (owner_id = (SELECT auth.uid()) AND EXISTS (
     SELECT 1 FROM public.sites s JOIN public.site_publish_entitlements e
       ON e.site_id = s.id AND e.owner_id = s.user_id
-    WHERE s.id = site_id AND s.user_id = (SELECT auth.uid())
+    WHERE s.id = gym_members.site_id AND s.user_id = (SELECT auth.uid())
       AND e.starts_at <= pg_catalog.now() AND e.expires_at > pg_catalog.now()
   ))
   WITH CHECK (owner_id = (SELECT auth.uid()) AND EXISTS (
     SELECT 1 FROM public.sites s JOIN public.site_publish_entitlements e
       ON e.site_id = s.id AND e.owner_id = s.user_id
-    WHERE s.id = site_id AND s.user_id = (SELECT auth.uid())
+    WHERE s.id = gym_members.site_id AND s.user_id = (SELECT auth.uid())
       AND e.starts_at <= pg_catalog.now() AND e.expires_at > pg_catalog.now()
   ));
 
