@@ -322,8 +322,8 @@ export default function EasyEditingTemplateEditor({
     const file = input.files?.[0];
     if (!file) return;
     if (typeof onUploadImage !== "function") { setError("Image upload is unavailable."); input.value = ""; return; }
-    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > (isBio ? 20 : 5) * 1024 * 1024) {
-      setError("Choose a JPG, PNG, WebP or AVIF image within the upload limit."); input.value = ""; return;
+    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > 3 * 1024 * 1024) {
+      setError("Choose a JPG, PNG, WebP or AVIF image within the 3 MiB upload limit."); input.value = ""; return;
     }
     const key = sectionType + ":" + path;
     if (operationRef.current) { input.value = ""; return; }
@@ -351,7 +351,7 @@ export default function EasyEditingTemplateEditor({
     const file = input.files?.[0];
     if (!file) return;
     if (typeof onUploadImage !== "function") { setError("Image upload is unavailable."); input.value = ""; return; }
-    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > (isBio ? 20 : 5) * 1024 * 1024) { setError("Choose a JPG, PNG, WebP or AVIF image within the upload limit."); input.value = ""; return; }
+    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > 3 * 1024 * 1024) { setError("Choose a JPG, PNG, WebP or AVIF image within the 3 MiB upload limit."); input.value = ""; return; }
     const target=collectionUploadTarget(sectionType,path,itemId,itemFieldId);
     if(!target){setError("This image field is no longer available.");input.value="";return;}
     const {field,imagePath}=target;
