@@ -52,6 +52,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
   }
 
   const service = createServiceClient();
+  let verificationStage = "payment_attempt_history";
   try {
     const { data: attempts, error: attemptsError } = await service.from("billing_payment_attempts")
       .select("razorpay_order_id,amount_inr,currency")
@@ -74,6 +75,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
       return NextResponse.json({ status: order.status === "failed" || order.status === "cancelled" ? "failed" : "order_prepared", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
     }
 
+    verificationStage = "razorpay_provider_reconciliation";
     const providerHistory = new Map<string,{
       order:Awaited<ReturnType<typeof fetchRazorpayOrder>>;
       payments:Awaited<ReturnType<typeof fetchRazorpayOrderPayments>>;
@@ -114,6 +116,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
           return NextResponse.json({ error: "A captured payment is being reconciled. Do not pay again." }, { status: 503, headers: { "Cache-Control": "no-store" } });
         }
         for (const payment of captured) {
+          verificationStage = "billing_order_fulfilment";
           const { data: completionRows, error: fulfilError } = await service.rpc("complete_billing_order", {
             p_razorpay_order_id: attempt.razorpay_order_id,
             p_razorpay_payment_id: payment.id,
@@ -159,7 +162,11 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
       return NextResponse.json({ status: "retryable", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
     }
     return NextResponse.json({ status: "awaiting_confirmation", orderId: order.id }, { status: 202, headers: { "Cache-Control": "no-store" } });
-  } catch {
+  } catch (cause) {
+    console.error("[billing.verify] payment reconciliation failed", {
+      stage: verificationStage,
+      errorName: cause instanceof Error ? cause.name : "UnknownError",
+    });
     return NextResponse.json({ error: "Payment status could not be confirmed with Razorpay. Do not pay again; check again shortly." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }
