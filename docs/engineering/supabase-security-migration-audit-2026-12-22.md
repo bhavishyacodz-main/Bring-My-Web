@@ -12,10 +12,10 @@ An earlier version of this audit labelled its target as “BringMyWeb Clean Slat
 ## Migration parity
 
 - The repository contains 82 SQL migration files under `supabase/migrations/`.
-- The connected rebuild database reports 81 applied migration entries.
+- The connected rebuild database reports 82 applied migration entries after applying the pending migration on 2026-12-22.
 - The last source migration, `20261222160127_revoke_public_site_asset_helper_client_execute.sql`, was applied as hosted migration version `20261222161430`; this is a migration-ledger timestamp difference, not an extra repository migration.
-- One additional source migration remains unapplied: `20261222162700_block_draft_writes_during_site_deletion.sql`. The original source timestamp collided with the already-applied `20261222036000_revoke_direct_rls_event_trigger_execute.sql`; the pending migration was re-sequenced to a unique version greater than the current hosted head.
-- The pending migration freezes draft writes while deletion is pending and blocks drafts from referencing assets with a deletion reservation. It is included in the local PGlite media contract harness but has **not** been applied to the hosted database.
+- The formerly pending source migration `20261222162700_block_draft_writes_during_site_deletion.sql` was applied to `noclvtkwkgyxatfjokra` as hosted migration version `20261222163554`.
+- Post-apply verification confirmed the replacement `save_site_draft` function checks pending site deletion and reserved media, permits `authenticated` execution, and denies `anon` execution.
 - Read-only privilege checks confirm `anon` and `authenticated` cannot execute `public.is_public_site_asset(uuid, uuid)`.
 - The approved public RPCs `public.get_public_site_asset(uuid, uuid)` and `public.get_public_site_snapshot(uuid)` remain executable by `anon`.
 - No customer/payment records were modified during this follow-up.
@@ -39,14 +39,14 @@ A current read-only query of public-schema functions found 68 `SECURITY DEFINER`
 
 The anonymous entry points and authenticated RPCs must be reviewed function by function. Do not revoke all execute grants: public website snapshot/asset/media/enquiry paths and authenticated customer-owned site, draft, publication, asset and billing workflows intentionally use privileged RPCs. The internal asset predicate is not a public endpoint and its direct client execution has been revoked.
 
-The current advisor still reports leaked-password protection disabled. Enable it in Supabase Dashboard → Authentication → Settings → Password Security, then rerun the security advisor. The available connector did not expose a supported Auth-setting mutation.
+The current advisor still reports leaked-password protection disabled. This remains a dashboard-level Auth setting that was not changed. Enable it in Supabase Dashboard → Authentication → Settings → Password Security, then rerun the security advisor. The available connector did not expose a supported Auth-setting mutation.
 
 ## Performance and platform verification
 
 - The performance advisor reports 22 unused-index notices. Do not drop indexes solely from this notice: the rebuild database has limited workload history and several indexes may serve infrequent but important billing, publication, or rental queries.
 - The connected project is `ACTIVE_HEALTHY`.
 - Backup/PITR configuration and a restore rehearsal could not be verified through the available project metadata and SQL/advisor interfaces. Those controls remain **unverified**, not passed.
-- A full local `npm run check:all`, browser-level publication/crop tests, and adversarial two-account integration tests have not been run at the current branch tip.
+- A full local `npm run check:all`, browser-level publication/crop tests, and adversarial two-account integration tests have not been run at the current branch tip. The connected Razorpay account returned no orders or payments in the latest read-only check; the available Razorpay connector exposes retrieval tools only, not order creation or checkout simulation.
 
 ## Release gate
 
@@ -59,4 +59,4 @@ Before calling the database launch-ready, complete:
 5. Run rate-limit and abuse tests for the public enquiry endpoint.
 6. Verify backup/PITR settings for the correct subscription tier and perform a restore rehearsal.
 7. Run the full `npm run check:all` and browser-level publication/crop tests from a runnable checkout.
-8. Reconcile the pending Razorpay references against the correct merchant account and Test/Live environment before changing any payment state.
+8. Complete a real Razorpay Test Mode checkout and webhook/reconciliation cycle using the application's configured Test credentials; no Live payment should be attempted.
