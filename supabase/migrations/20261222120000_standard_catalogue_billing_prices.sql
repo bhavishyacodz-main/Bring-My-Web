@@ -368,3 +368,47 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.complete_billing_order(text,text,bigint,text) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.complete_billing_order(text,text,bigint,text) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.replace_failed_razorpay_billing_order(
+  p_order_id uuid, p_expected_razorpay_order_id text, p_provider_order_status text,
+  p_provider_attempts integer, p_all_attempts_failed boolean
+)
+RETURNS timestamptz
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+DECLARE
+  v_expires_at timestamptz;
+  v_attempt_id uuid;
+BEGIN
+  IF p_order_id IS NULL OR p_expected_razorpay_order_id IS NULL
+    OR p_expected_razorpay_order_id !~ '^order_[A-Za-z0-9]{8,40}$'
+    OR p_provider_order_status IS NULL OR p_provider_order_status NOT IN ('created','attempted')
+    OR p_provider_attempts IS NULL OR p_provider_attempts < 0
+    OR p_all_attempts_failed IS DISTINCT FROM true
+    OR (p_provider_order_status='created' AND p_provider_attempts<>0)
+    OR (p_provider_order_status='attempted' AND p_provider_attempts=0) THEN
+    RAISE EXCEPTION 'Provider checkout is not confirmed safe to replace' USING ERRCODE='22023';
+  END IF;
+  PERFORM 1 FROM public.billing_orders b
+  WHERE b.id=p_order_id AND b.status='pending' -- Provider-confirmed final failures may be retried immediately; local expiry is not required.
+    AND b.razorpay_order_id=p_expected_razorpay_order_id
+  FOR UPDATE;
+  IF NOT FOUND THEN RETURN NULL; END IF;
+  UPDATE public.billing_payment_attempts
+  SET provider_status='failed', provider_attempt_count=p_provider_attempts,
+      updated_at=pg_catalog.now()
+  WHERE billing_order_id=p_order_id AND razorpay_order_id=p_expected_razorpay_order_id
+  RETURNING id INTO v_attempt_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Provider payment attempt history is unavailable' USING ERRCODE='P0002';
+  END IF;
+  UPDATE public.billing_orders
+  SET razorpay_order_id=NULL, expires_at=pg_catalog.now()+interval '20 minutes',
+      checkout_claimed_until=NULL, updated_at=pg_catalog.now()
+  WHERE id=p_order_id
+  RETURNING expires_at INTO v_expires_at;
+  RETURN v_expires_at;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.replace_failed_razorpay_billing_order(uuid,text,text,integer,boolean) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.replace_failed_razorpay_billing_order(uuid,text,text,integer,boolean) TO service_role;
