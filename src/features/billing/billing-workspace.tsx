@@ -124,6 +124,9 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyError, setHistoryError] = useState("");
   const selectedSite = sites.find((site) => site.id === siteId);
+  const existingPendingOrder = orders.find((order) =>
+    order.site_id === siteId && order.status === "pending" && order.duration_days !== durationDays
+  );
   const selectedPlan = useMemo(
     () => availablePlans.find((plan) => plan.templateId === selectedSite?.templateId && plan.durationDays === durationDays),
     [availablePlans, selectedSite?.templateId, durationDays],
@@ -238,7 +241,17 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       });
       const result = await response.json() as CheckoutResponse & { error?: string };
       if (!response.ok || !result.orderId || !result.razorpayOrderId) {
-        setMessage(result.error ?? "Checkout could not be started.");
+        if (response.status === 409 && result.error?.includes("different publishing duration")) {
+          const latestOrders = await loadHistory();
+          const existing = latestOrders?.find((order) =>
+            order.site_id === selectedSite.id && order.status === "pending" && order.duration_days !== durationDays
+          );
+          setMessage(existing
+            ? "An existing " + existing.duration_days + "-day checkout was found below. Review that order to continue."
+            : "A different checkout is already pending for this website. Refresh payment history and review its status before retrying.");
+        } else {
+          setMessage(result.error ?? "Checkout could not be started.");
+        }
         return;
       }
       // The server has now applied any eligible offer. Show the confirmed total
@@ -255,6 +268,52 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       setMessage("Your order is ready. Review the confirmed amount below before continuing to secure payment.");
     } catch {
       setMessage("Checkout is temporarily unavailable. No payment confirmation was received.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function resumeExistingCheckout(order: BillingOrder) {
+    const site = sites.find((item) => item.id === order.site_id);
+    if (!site || order.status !== "pending" || order.template_id !== site.templateId ||
+        ![7, 30, 90, 180, 365].includes(order.duration_days) || loading || checkoutActive || paymentVerifying || pendingCheckout) {
+      setMessage("This checkout is no longer available to resume. Refresh payment history and check its latest status.");
+      await loadHistory();
+      return;
+    }
+    setLoading(true);
+    setMessage("Recovering the existing order securely…");
+    try {
+      const response = await fetch("/api/billing/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ siteId: order.site_id, durationDays: order.duration_days, requestKey: crypto.randomUUID() }),
+      });
+      const result = await response.json() as CheckoutResponse & { error?: string };
+      if (!response.ok || !result.orderId || !result.razorpayOrderId ||
+          result.orderId !== order.id || result.amount !== order.amount_due_inr * 100 || result.currency !== "INR") {
+        setMessage(result.error ?? "The existing checkout could not be safely recovered. No new payment was started.");
+        await loadHistory();
+        return;
+      }
+      setSiteId(site.id);
+      setDurationDays(order.duration_days);
+      const url = new URL(window.location.href);
+      url.searchParams.set("site", site.id);
+      url.searchParams.set("duration", String(order.duration_days));
+      window.history.replaceState(window.history.state, "", url);
+      setPendingCheckout({
+        response: result,
+        amountInr: result.amount / 100,
+        basePriceInr: order.base_price_inr,
+        siteName: site.name,
+        templateId: site.templateId,
+        siteId: site.id,
+        durationDays: order.duration_days,
+      });
+      setMessage("Existing order recovered. Review its confirmed amount below before continuing to secure payment.");
+    } catch {
+      setMessage("The existing checkout could not be recovered. No payment was started; refresh payment history and try again.");
     } finally {
       setLoading(false);
     }
@@ -402,6 +461,19 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   </button>)}
                 </div>
                 <p className="billing-smallprint">“Published” means a saved publication exists; current public access is checked separately before publishing or renewal.</p>
+                {existingPendingOrder ? <section className="billing-confirmation" aria-labelledby="billing-existing-order-title">
+                  <p className="sites-eyebrow">EXISTING CHECKOUT · REVIEW REQUIRED</p>
+                  <h3 id="billing-existing-order-title">You already have a pending publishing order</h3>
+                  <div><span>Website</span><strong>{selectedSite?.name ?? "Selected website"}</strong></div>
+                  <div><span>Pending duration</span><strong>{existingPendingOrder.duration_days} days</strong></div>
+                  <div><span>Order amount</span><strong>{money(existingPendingOrder.amount_due_inr)}</strong></div>
+                  <p>Review this existing order before choosing another duration. Recovering it will not open payment automatically.</p>
+                  <button className="sites-primary-button billing-checkout-button" type="button"
+                    disabled={!checkoutReady || loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout)}
+                    onClick={() => void resumeExistingCheckout(existingPendingOrder)}>
+                    {loading ? "Recovering existing order…" : "Review existing " + existingPendingOrder.duration_days + "-day checkout"}
+                  </button>
+                </section> : null}
                 <div className="billing-duration-heading"><div><p className="sites-eyebrow">PUBLISHING DURATION</p><h3>Choose how long to publish</h3></div><span>One-time payment · No auto-renewal</span></div>
                 <div className="billing-duration-grid" role="group" aria-label="Publishing duration">
                   {[7, 30, 90, 180, 365].map((days) => {
