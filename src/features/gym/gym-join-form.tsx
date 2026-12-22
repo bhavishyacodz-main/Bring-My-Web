@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { FormEvent } from "react";
+import "./gym-join.css";
 export function GymJoinForm({siteId,gymName,location}:{siteId:string;gymName:string;location:string}) {
   const [fields,setFields]=useState({name:"",whatsapp:"",email:"",location:""});
   const [consent,setConsent]=useState(false); const [busy,setBusy]=useState(false); const [message,setMessage]=useState(""); const [error,setError]=useState("");
