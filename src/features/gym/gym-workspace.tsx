@@ -62,11 +62,20 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     return result;
   }, [members]);
   const latestMembershipByMember = useMemo(() => {
+    const grouped = new Map<string, Membership[]>();
+    memberships.forEach((item) => grouped.set(item.member_id, [...(grouped.get(item.member_id) ?? []), item]));
     const latest = new Map<string, Membership>();
-    [...memberships].sort((a, b) => b.expires_on.localeCompare(a.expires_on) || b.created_at.localeCompare(a.created_at))
-      .forEach((item) => { if (!latest.has(item.member_id)) latest.set(item.member_id, item); });
+    grouped.forEach((items, memberId) => {
+      const active = items.filter((item) => item.starts_on <= currentDay && item.expires_on >= currentDay)
+        .sort((a, b) => b.expires_on.localeCompare(a.expires_on) || b.created_at.localeCompare(a.created_at))[0];
+      const future = items.filter((item) => item.starts_on > currentDay)
+        .sort((a, b) => a.starts_on.localeCompare(b.starts_on) || a.created_at.localeCompare(b.created_at))[0];
+      const expired = items.sort((a, b) => b.expires_on.localeCompare(a.expires_on) || b.created_at.localeCompare(a.created_at))[0];
+      const selected = active ?? future ?? expired;
+      if (selected) latest.set(memberId, selected);
+    });
     return latest;
-  }, [memberships]);
+  }, [memberships, currentDay]);
   const expiredMembers = members.filter((member) => {
     const item = latestMembershipByMember.get(member.id);
     return !!item && item.expires_on < currentDay;

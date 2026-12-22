@@ -345,7 +345,14 @@ BEGIN
     SELECT DISTINCT ON (gm.member_id) gm.member_id, gm.starts_on, gm.expires_on
     FROM public.gym_memberships gm
     WHERE gm.site_id = p_site_id AND gm.owner_id = v_owner
-    ORDER BY gm.member_id, gm.expires_on DESC, gm.created_at DESC
+    ORDER BY gm.member_id,
+      CASE
+        WHEN gm.starts_on <= v_today AND gm.expires_on >= v_today THEN 0
+        WHEN gm.starts_on > v_today THEN 1
+        ELSE 2
+      END,
+      CASE WHEN gm.starts_on > v_today THEN gm.starts_on END ASC,
+      gm.expires_on DESC, gm.created_at DESC
   )
   SELECT
     (SELECT pg_catalog.count(*) FROM public.gym_members m0 WHERE m0.site_id = p_site_id AND m0.owner_id = v_owner),
