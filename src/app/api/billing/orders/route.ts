@@ -432,7 +432,21 @@ export async function POST(request: Request) {
         const definitiveProviderRejection=providerError!==null&&typeof providerError.status==="number"&&
           providerError.status>=400&&providerError.status<500&&providerError.status!==408&&providerError.status!==429&&!receiptConflict;
         if(definitiveProviderRejection){
-          await service.rpc("fail_billing_order",{p_order_id:order.order_id,p_failure_code:"RAZORPAY_ORDER_CREATE_REJECTED"});
+          const {error:failureRecordError}=await service.rpc("fail_billing_order",{
+            p_order_id:order.order_id,
+            p_failure_code:"RAZORPAY_ORDER_CREATE_REJECTED",
+          });
+          if(failureRecordError){
+            console.error("[billing.checkout] definitive provider rejection could not be recorded",{
+              stage:"billing_order_failure_record",
+              billingOrderId:order.order_id,
+              errorCode:typeof failureRecordError.code==="string"?failureRecordError.code:"UNKNOWN",
+            });
+            return NextResponse.json({
+              error:"Razorpay rejected this checkout, but the local payment record could not be updated. Do not retry payment yet; refresh Billing Centre after reconciliation.",
+              manualReviewRequired:true,
+            },{status:503,headers:{"Cache-Control":"no-store"}});
+          }
         }
         return NextResponse.json({
           error:definitiveProviderRejection
