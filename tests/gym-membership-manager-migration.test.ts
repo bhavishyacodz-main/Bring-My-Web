@@ -37,6 +37,6 @@ describe("Gym Membership Manager database contract", () => {
     expect(pricingSql).toContain("'tpl_gym_membership_manager_v1',30,299");
     expect(pricingSql).toContain("'tpl_gym_membership_manager_v1',90,499");
     expect(pricingSql).toContain("'tpl_gym_membership_manager_v1',180,749");
-    expect(pricingSql).toContain("site_publish_entitlements");
+    expect(schemaSql).toContain("public.site_publish_entitlements");
   });
 });
