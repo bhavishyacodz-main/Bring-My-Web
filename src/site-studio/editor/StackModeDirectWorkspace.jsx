@@ -1,4 +1,4 @@
-import { buildSamplePreview, supportsSampleContent } from "../packages/sample-preview.js";
+import { buildSamplePreview, supportsSampleContent } from "../../features/templates/sample-preview.js";
 import SampleReviewNotice from "./SampleReviewNotice.jsx";
 import EditorPreviewMode from "./EditorPreviewMode.jsx";
 import {DIMW_PACKAGE,LEAD_PACKAGE} from "../packages/business-creative-presets.js";
