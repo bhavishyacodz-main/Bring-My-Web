@@ -75,3 +75,27 @@
 .bio-studio[data-bio-contact="panel"] .bio-contact{border:1px solid var(--bio-border)}
 .bio-studio .bio-photo img{display:block}
 @media(max-width:340px){.bio-studio[data-bio-products="list"] [data-section-type="products"] .bio-card{grid-template-columns:minmax(0,32%) minmax(0,1fr)}}
+
+
+/* Phone-first storefront layout: avoid cramped two-column product/service cards. */
+@media (max-width: 480px) {
+  .bio-studio .bio-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bio-studio .bio-grid > .bio-card,
+  .bio-studio[data-bio-products="list"] [data-section-type="products"] .bio-card,
+  .bio-studio[data-bio-products="featured"] [data-section-type="products"] .bio-card:first-child {
+    display: flex;
+    flex-direction: column;
+    grid-column: auto;
+    min-width: 0;
+  }
+  .bio-studio .bio-card .bio-photo {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+  }
+  .bio-studio .bio-card-copy {
+    width: 100%;
+    min-width: 0;
+  }
+}
