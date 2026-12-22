@@ -34,7 +34,9 @@ export default async function CustomerTemplatePreviewPage({
   let returnTo = "/templates";
   try {
     const parsedReturnTo = new URL(candidateReturnTo, "https://bringmyweb.invalid");
-    if (parsedReturnTo.origin === "https://bringmyweb.invalid" &&
+    if (candidateReturnTo.startsWith("/") && !candidateReturnTo.startsWith("//") &&
+        !candidateReturnTo.includes("\\") &&
+        parsedReturnTo.origin === "https://bringmyweb.invalid" &&
         parsedReturnTo.pathname === "/templates" &&
         !/[\u0000-\u001f\u007f]/.test(candidateReturnTo)) {
       returnTo = parsedReturnTo.pathname + parsedReturnTo.search + parsedReturnTo.hash;
