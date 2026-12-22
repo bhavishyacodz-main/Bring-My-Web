@@ -75,7 +75,8 @@ export async function POST(request: Request) {
     if(!readiness){
       return NextResponse.json({error:"This website is unavailable. Select one of your own saved websites."},{status:404});
     }
-    if(!readiness.checks.savedDraftValid||!readiness.checks.mediaReferencesValid||!readiness.checks.publicationSchemaAvailable){
+    const isRenewal=readiness.status==="published";
+    if(!readiness.checks.savedDraftValid||(!isRenewal&&!readiness.checks.mediaReferencesValid)||!readiness.checks.publicationSchemaAvailable){
       return NextResponse.json({
         error:"This website is not ready for publishing checkout. Fix the listed issues before paying.",
         blockers:readiness.blockers.filter((blocker)=>!blocker.includes("Choose a publishing plan")&&!blocker.includes("Publishing access has expired")),
@@ -93,6 +94,16 @@ export async function POST(request: Request) {
       });
       return NextResponse.json({
         error:"Payment reconciliation is not ready because the required billing database migration is not available. No new checkout was created. Ask the site administrator to apply the committed billing migrations before retrying.",
+      },{status:503,headers:{"Cache-Control":"no-store"}});
+    }
+    const {data:commercialSchemaReady,error:commercialSchemaError}=await service.rpc("billing_commercial_schema_status");
+    if(commercialSchemaError||commercialSchemaReady!==true){
+      console.error("[billing.checkout] commercial billing schema contract is unavailable",{
+        stage:"commercial_schema_contract",
+        errorCode:typeof commercialSchemaError?.code==="string"?commercialSchemaError.code:"CONTRACT_NOT_READY",
+      });
+      return NextResponse.json({
+        error:"The billing database is not fully ready for checkout. No new payment order was created. Please contact support before retrying.",
       },{status:503,headers:{"Cache-Control":"no-store"}});
     }
     checkoutStage = "billing_order_create";
@@ -133,9 +144,11 @@ export async function POST(request: Request) {
     if(typeof order.razorpay_order_id==="string"&&!attempts.some((attempt)=>attempt.razorpay_order_id===order.razorpay_order_id)){
       return NextResponse.json({error:"The active provider reference is missing from durable payment history. Do not pay again; manual reconciliation is required."},{status:409,headers:{"Cache-Control":"no-store"}});
     }
-    let activeProviderExpired=false;
     let activeProviderRetryable=false;
     let activeProviderRetryableAttempts=0;
+    let historicalCaptureDetected=false;
+    let historicalDuplicateCaptureDetected=false;
+    let historicalPaidWithoutCapture=false;
     let attemptReceiptCount=attempts.length;
     for(const attempt of attempts){
       if(typeof attempt.razorpay_order_id!=="string"||!/^order_[A-Za-z0-9]{8,40}$/.test(attempt.razorpay_order_id)||
@@ -143,8 +156,10 @@ export async function POST(request: Request) {
         return NextResponse.json({error:"A previous payment reference needs manual reconciliation. Do not pay again."},{status:409,headers:{"Cache-Control":"no-store"}});
       }
       checkoutStage = "historical_provider_reconciliation";
-      const historicalOrder=await fetchRazorpayOrder({credentials:{keyId,keySecret,mode},orderId:attempt.razorpay_order_id});
-      const historicalPayments=await fetchRazorpayOrderPayments({credentials:{keyId,keySecret,mode},orderId:attempt.razorpay_order_id});
+      const [historicalOrder,historicalPayments]=await Promise.all([
+        fetchRazorpayOrder({credentials:{keyId,keySecret,mode},orderId:attempt.razorpay_order_id}),
+        fetchRazorpayOrderPayments({credentials:{keyId,keySecret,mode},orderId:attempt.razorpay_order_id}),
+      ]);
       if(historicalOrder.amount!==attempt.amount_inr*100||historicalOrder.currency!=="INR"){
         return NextResponse.json({error:"A provider order does not match the stored purchase amount. Do not pay again; manual reconciliation is required."},{status:409,headers:{"Cache-Control":"no-store"}});
       }
@@ -154,6 +169,7 @@ export async function POST(request: Request) {
           capturedPayments.some((payment)=>payment.amount!==order.amount_due_inr*100||payment.currency!=="INR")){
           return NextResponse.json({error:"A captured payment does not match the purchase snapshot. Do not pay again; manual reconciliation is required."},{status:409,headers:{"Cache-Control":"no-store"}});
         }
+        historicalCaptureDetected=true;
         for(const payment of capturedPayments){
           const {data:reconciled,error:reconcileError}=await service.rpc("complete_billing_order",{
             p_razorpay_order_id:attempt.razorpay_order_id,
@@ -166,21 +182,16 @@ export async function POST(request: Request) {
             return NextResponse.json({error:"A captured payment is still being reconciled. Do not pay again."},{status:503,headers:{"Cache-Control":"no-store"}});
           }
           if(result.disposition==="duplicate_capture"||result.disposition==="refund_review_required"){
-            return NextResponse.json({error:"A second captured payment was detected and recorded for manual reconciliation. Do not pay again.",manualReviewRequired:true},{status:409,headers:{"Cache-Control":"no-store"}});
+            historicalDuplicateCaptureDetected=true;
           }
         }
-        return NextResponse.json({error:"A previous payment was captured and has been reconciled. Refresh your billing page; do not pay again."},{status:409,headers:{"Cache-Control":"no-store"}});
+        continue;
       }
       const noPaymentAttempts=historicalOrder.attempts===0&&historicalPayments.length===0;
       const allAttemptsFailed=historicalOrder.attempts>0&&historicalPayments.length===historicalOrder.attempts&&
         historicalOrder.amount===attempt.amount_inr*100&&historicalOrder.currency==="INR"&&
         historicalPayments.every(payment=>payment.status==="failed"&&payment.amount===attempt.amount_inr*100&&payment.currency==="INR");
-      if(historicalOrder.status==="expired"){
-        if(!noPaymentAttempts&&!allAttemptsFailed){
-          return NextResponse.json({error:"Razorpay has expired a checkout, but its payment attempts are not all confirmed as final failures. Do not pay again; support reconciliation is required."},{status:409,headers:{"Cache-Control":"no-store"}});
-        }
-        if(attempt.razorpay_order_id===order.razorpay_order_id) activeProviderExpired=true;
-      }else if(historicalOrder.status==="attempted"){
+      if(historicalOrder.status==="attempted"){
         if(!allAttemptsFailed){
           return NextResponse.json({error:"A previous payment attempt is still unresolved. Do not start another payment until its final status is confirmed."},{status:409,headers:{"Cache-Control":"no-store"}});
         }
@@ -192,33 +203,23 @@ export async function POST(request: Request) {
         if(!noPaymentAttempts){
           return NextResponse.json({error:"The provider order has inconsistent attempt history. Do not pay again until it is reconciled."},{status:409,headers:{"Cache-Control":"no-store"}});
         }
-      }else if(historicalOrder.status!=="paid"){
+      }else if(historicalOrder.status==="paid"){
+        historicalPaidWithoutCapture=true;
+      }else{
         return NextResponse.json({error:"A previous provider order has an unknown status. Do not pay again until it is reconciled."},{status:409,headers:{"Cache-Control":"no-store"}});
-      }
-      if(historicalOrder.status==="paid"){
-        return NextResponse.json({error:"The payment provider reports this order as paid, but its capture details are not yet available. Do not pay again."},{status:503,headers:{"Cache-Control":"no-store"}});
       }
     }
 
-    if(activeProviderExpired){
-      checkoutStage="expired_provider_order_release";
-      const {data:released,error:releaseError}=await service.rpc("expire_unpaid_billing_order",{
-        p_order_id:order.order_id,p_provider_order_status:"expired",p_no_captured_payment:true,
-      });
-      if(releaseError||released!==true){
-        return NextResponse.json({error:"The expired checkout could not be safely released. Its payment status is being reconciled."},{status:503,headers:{"Cache-Control":"no-store"}});
-      }
-      const {data:replacement,error:replacementError}=await supabase.rpc("create_billing_order",{
-        p_site_id:payload.siteId,p_duration_days:payload.durationDays,p_request_key:randomUUID(),
-      });
-      const replacementOrder=Array.isArray(replacement)?replacement[0]:null;
-      if(replacementError||!replacementOrder||typeof replacementOrder.order_id!=="string"||
-        typeof replacementOrder.amount_due_inr!=="number"||typeof replacementOrder.base_price_inr!=="number"||
-        replacementOrder.status!=="pending"){
-        return NextResponse.json({error:"The expired checkout was released, but a replacement order could not be prepared. Refresh Billing Centre before retrying."},{status:503,headers:{"Cache-Control":"no-store"}});
-      }
-      order=replacementOrder;
-      attemptReceiptCount=0;
+    if(historicalCaptureDetected){
+      return NextResponse.json({
+        error:historicalDuplicateCaptureDetected
+          ?"Multiple captured payments were detected and recorded for manual reconciliation. Do not pay again."
+          :"A previous payment was captured and reconciled. Refresh your billing page; do not pay again.",
+        manualReviewRequired:historicalDuplicateCaptureDetected,
+      },{status:409,headers:{"Cache-Control":"no-store"}});
+    }
+    if(historicalPaidWithoutCapture){
+      return NextResponse.json({error:"The payment provider reports a previous order as paid, but capture details are not yet available. Do not pay again."},{status:503,headers:{"Cache-Control":"no-store"}});
     }
 
     const attachedProviderOrder=typeof order.razorpay_order_id==="string";
@@ -245,8 +246,10 @@ export async function POST(request: Request) {
     if(razorpayOrderId && (order.status!=="pending" || localCheckoutExpired)){
       const service=createServiceClient();
       checkoutStage = "active_provider_reconciliation";
-      const providerOrder=await fetchRazorpayOrder({credentials:{keyId,keySecret,mode},orderId:razorpayOrderId});
-      const payments=await fetchRazorpayOrderPayments({credentials:{keyId,keySecret,mode},orderId:razorpayOrderId});
+      const [providerOrder,payments]=await Promise.all([
+        fetchRazorpayOrder({credentials:{keyId,keySecret,mode},orderId:razorpayOrderId}),
+        fetchRazorpayOrderPayments({credentials:{keyId,keySecret,mode},orderId:razorpayOrderId}),
+      ]);
       const orderPayments=payments.filter((payment)=>payment.order_id===razorpayOrderId);
       const captured=orderPayments.find((payment)=>payment.status==="captured"&&payment.currency==="INR"&&payment.amount===order.amount_due_inr*100);
       if(captured&&providerOrder.status==="paid"&&providerOrder.amount===order.amount_due_inr*100&&providerOrder.currency==="INR"){
@@ -270,34 +273,7 @@ export async function POST(request: Request) {
       const noPaymentAttempts=providerOrder.status==="created"&&providerOrder.attempts===0&&orderPayments.length===0;
       const allAttemptsFailed=providerOrder.status==="attempted"&&providerOrder.attempts>0&&
         orderPayments.length===providerOrder.attempts&&allRecordedPaymentsFailedAndMatch;
-      let expiredProviderOrderReplaced=false;
-      if(localCheckoutExpired&&providerOrder.status==="expired"&&providerOrderMatchesLocalPrice&&
-        providerOrder.attempts===orderPayments.length&&
-        allRecordedPaymentsFailedAndMatch){
-        const {data:released,error:releaseError}=await service.rpc("expire_unpaid_billing_order",{
-          p_order_id:order.order_id,
-          p_provider_order_status:"expired",
-          p_no_captured_payment:true,
-        });
-        if(releaseError||released!==true){
-          return NextResponse.json({error:"The expired checkout could not be safely released. Its payment status is being reconciled."},{status:503});
-        }
-        const {data:replacement,error:replacementError}=await supabase.rpc("create_billing_order",{
-          p_site_id:payload.siteId,
-          p_duration_days:payload.durationDays,
-          p_request_key:randomUUID(),
-        });
-        const replacementOrder=Array.isArray(replacement)?replacement[0]:null;
-        if(replacementError||!replacementOrder||typeof replacementOrder.order_id!=="string"||
-          typeof replacementOrder.amount_due_inr!=="number"||replacementOrder.status!=="pending"){
-          return NextResponse.json({error:"The expired checkout was released, but a replacement order could not be prepared. Refresh your billing page and retry."},{status:503});
-        }
-        order=replacementOrder;
-        expiresAt=typeof replacementOrder.expires_at==="string"?replacementOrder.expires_at:null;
-        razorpayOrderId=null;
-        expiredProviderOrderReplaced=true;
-      }
-      if(!expiredProviderOrderReplaced&&localCheckoutExpired&&providerOrderMatchesLocalPrice&&(noPaymentAttempts||allAttemptsFailed)){
+      if(localCheckoutExpired&&providerOrderMatchesLocalPrice&&(noPaymentAttempts||allAttemptsFailed)){
         const {data:replacementExpiry,error:replaceError}=await service.rpc("replace_failed_razorpay_billing_order",{
           p_order_id:order.order_id,
           p_expected_razorpay_order_id:razorpayOrderId,
@@ -313,7 +289,7 @@ export async function POST(request: Request) {
         }
         expiresAt=replacementExpiry;
         razorpayOrderId=null;
-      }else if(!expiredProviderOrderReplaced){
+      }else{
         return NextResponse.json({error:"The previous payment is not confirmed as safely retryable. Please refresh your billing page while its status is checked."},{status:409});
       }
     }
