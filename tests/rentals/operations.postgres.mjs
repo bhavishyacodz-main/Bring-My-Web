@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { setup, provision, rpc, other } from "./database.mjs";
+import { setup, provision, rpc, owner, other } from "./database.mjs";
 const db = await setup();
 try {
   const read = (name) =>
