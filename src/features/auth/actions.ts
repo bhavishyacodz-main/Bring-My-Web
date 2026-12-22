@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getAppOrigin } from "@/server/auth/app-url";
+import { getSafeNextPath } from "@/server/auth/safe-next-path";
 
 export type AuthFormState = {
   error?: string;
@@ -12,8 +13,7 @@ export type AuthFormState = {
 const genericAuthError = "Incorrect email or password.";
 
 function safeNextPath(value: FormDataEntryValue | null): string {
-  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return "/dashboard";
-  return value;
+  return getSafeNextPath(typeof value === "string" ? value : null, "https://bringmyweb.invalid");
 }
 
 function readCredentials(formData: FormData) {
