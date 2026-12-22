@@ -70,7 +70,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
 
     const localCheckoutExpired = typeof order.expires_at === "string" && Number.isFinite(Date.parse(order.expires_at)) && Date.parse(order.expires_at) <= Date.now();
     const allAttemptsFailed = providerOrder.attempts > 0 && matchingPayments.length === providerOrder.attempts && matchingPayments.every((payment) => payment.status === "failed" && payment.amount === order.amount_due_inr * 100 && payment.currency === "INR");
-    if (providerOrder.status === "expired") return NextResponse.json({ status: "expired", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
+    if (localCheckoutExpired && providerOrder.status === "expired") return NextResponse.json({ status: "expired", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
     if (localCheckoutExpired && allAttemptsFailed) return NextResponse.json({ status: "failed", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
     if (localCheckoutExpired && providerOrder.status === "created" && providerOrder.attempts === 0 && matchingPayments.length === 0) {
       return NextResponse.json({ status: "retryable", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
