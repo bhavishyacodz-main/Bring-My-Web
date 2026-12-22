@@ -5,6 +5,7 @@ import { listCustomerTemplates } from "@/server/templates/customer-catalogue";
 import { getTemplatePackage } from "@/features/templates/template-registry";
 import TemplatePreviewFrame from "@/features/templates/template-preview-frame";
 import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
+import { listPublicCommercialPlans } from "@/server/billing/list-commercial-plans";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -23,6 +24,9 @@ export default async function TemplatesPage({
   const draftName = typeof params.draftName === "string" ? params.draftName.slice(0, 80) : undefined;
   const draftTemplate = typeof params.draftTemplate === "string" ? params.draftTemplate : "";
   const templates = listCustomerTemplates({ query, category });
+  // Public starting prices come only from the active database-backed catalogue.
+  // If the catalogue is unavailable, omit the price instead of inventing a fallback. 
+  const plans = await listPublicCommercialPlans().catch(() => []);
   const galleryState = new URLSearchParams();
   if (query) galleryState.set("q", query);
   if (category) galleryState.set("category", category);
@@ -71,6 +75,13 @@ export default async function TemplatesPage({
                   <p className="template-dev-meta">{template.category} · version {template.version}</p>
                   <h2>{template.name}</h2>
                   <p>{template.description}</p>
+                  {(() => {
+                    const prices = plans.filter((plan) => plan.templateId === template.id).map((plan) => plan.priceInr);
+                    const startingPrice = prices.length ? Math.min(...prices) : null;
+                    return <p className="customer-template-publishing">
+                      Free to customize · {startingPrice === null ? "Publishing price currently unavailable" : "Publishing from ₹" + startingPrice.toLocaleString("en-IN")}
+                    </p>;
+                  })()}
                   <ul className="customer-template-tags">{template.tags.slice(0, 5).map((tag) => <li key={tag}>{tag}</li>)}</ul>
                   <Link className="secondary-button" href={"/templates/" + template.slug + "?returnTo=" + encodeURIComponent(galleryReturnTo)}>Preview template</Link>
                   <CreateSiteForm templateId={template.id} templateName={template.name} nextPath={galleryReturnTo} initialName={draftTemplate === template.id ? draftName : undefined} />
