@@ -99,6 +99,23 @@ describe("publication controls UI contracts", () => {
     expect(html).toContain("disabled");
   });
 
+
+  it("keeps older history readable when the publishing entitlement has expired", () => {
+    const html = renderToStaticMarkup(
+      <PublicationHistory
+        publications={publications}
+        currentVersion={4}
+        working={false}
+        restoreDisabled
+        onRollback={() => undefined}
+        nextBeforeVersion={3}
+        onLoadOlder={() => undefined}
+      />,
+    );
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Restore this version<\\/button>/);
+    expect(html).toMatch(/<button(?![^>]*disabled)[^>]*>Load older versions<\\/button>/);
+  });
+
   it("does not offer restore for the current publication", () => {
     const html = renderToStaticMarkup(
       <PublicationHistory
