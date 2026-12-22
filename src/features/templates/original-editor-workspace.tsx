@@ -9,6 +9,7 @@ import TemplatePreviewRenderer from "./template-renderers";
 import { getTemplatePackage } from "./template-registry";
 import type { SiteDocument } from "./template-types";
 import { mapSiteAssetReferences, toEditorAssetReference } from "./original-editor-asset-refs";
+import { MAX_SITE_DRAFT_BYTES, SITE_DRAFT_WARNING_BYTES, measureSiteDraftBytes } from "@/features/sites/draft-size";
 type RecoveryStatus = "none" | "conflict" | "invalid" | "unavailable";
 type AssetRecord = { id: string; signedUrl: string | null };
 type AssetListResponse = { assets?: AssetRecord[]; nextOffset?: number | null; error?: string };
@@ -38,6 +39,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [documentValid, setDocumentValid] = useState(() => Boolean(manifest && validateSiteDocument(editorInitialDocument, manifest).length === 0));
   const [saving, setSaving] = useState(false);
+  const [draftSizeWarning, setDraftSizeWarning] = useState("");
   const [publicationRefreshKey, setPublicationRefreshKey] = useState(0);
   const revisionRef = useRef(initialRevision);
   const lastSavedEditorDocument = useRef(JSON.stringify(editorInitialDocument));
@@ -99,9 +101,19 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
     if (serialized === lastSavedEditorDocument.current) return { revision: revisionRef.current };
     setSaving(true);
     try {
+      const storageDocument = mapSiteAssetReferences(editorDocument, "storage");
+      const draftBytes = measureSiteDraftBytes(storageDocument);
+      if (draftBytes === null) throw new Error("The draft could not be measured as valid JSON. Your last saved version remains unchanged.");
+      if (draftBytes > MAX_SITE_DRAFT_BYTES) {
+        setDraftSizeWarning("This draft is over the 1 MB save limit. Reduce its content or remove unused media before saving.");
+        throw new Error("The draft exceeds the 1 MB save limit. Your last saved version remains unchanged.");
+      }
+      setDraftSizeWarning(draftBytes >= SITE_DRAFT_WARNING_BYTES
+        ? "Your draft is approaching the 1 MB save limit. Consider reducing large content or removing unused media."
+        : "");
       const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/draft", {
         method: "PUT", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ expectedRevision: revisionRef.current, document: mapSiteAssetReferences(editorDocument, "storage") }),
+        body: JSON.stringify({ expectedRevision: revisionRef.current, document: storageDocument }),
       });
       const result = await response.json() as SaveResponse;
       if (response.status === 409) {
@@ -154,6 +166,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
   return <div className="original-editor-workspace">
     {assetLoading ? <p className="bmw-editor-notice" role="status">Loading image library…</p> : null}
     {assetError ? <p className="bmw-editor-notice" role="status">{assetError} <button type="button" disabled={assetLoading} onClick={() => { setAssetError(""); setAssetLoading(true); setAssetReload((value) => value + 1); }}>Retry image loading</button></p> : null}
+    {draftSizeWarning ? <p className="bmw-editor-notice" role="status">{draftSizeWarning}</p> : null}
     {deletionPending ? <p className="bmw-publication-blocker" role="status">Editing is paused while this website has a pending deletion request.</p> : null}
     <fieldset disabled={deletionPending} style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}>
       <EasyEditingTemplateEditor
