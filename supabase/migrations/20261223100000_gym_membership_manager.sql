@@ -177,6 +177,7 @@ DECLARE
   v_start date;
   v_months integer;
   v_membership_id uuid;
+  v_today date := (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date;
 BEGIN
   SELECT * INTO v_payment FROM public.gym_payments WHERE id = p_payment_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Payment not found' USING ERRCODE = 'P0002'; END IF;
@@ -197,7 +198,7 @@ BEGIN
   FROM public.gym_memberships m
   WHERE m.member_id = v_payment.member_id AND m.site_id = v_payment.site_id;
   v_start := COALESCE(p_starts_on,
-    CASE WHEN v_latest_expiry >= CURRENT_DATE THEN v_latest_expiry + 1 ELSE CURRENT_DATE END);
+    CASE WHEN v_latest_expiry >= v_today THEN v_latest_expiry + 1 ELSE v_today END);
   INSERT INTO public.gym_memberships(site_id, owner_id, member_id, plan_id, payment_id, starts_on, expires_on)
   VALUES (
     v_payment.site_id, v_payment.owner_id, v_payment.member_id, v_payment.plan_id, v_payment.id,
@@ -280,7 +281,7 @@ BEGIN
     WHERE member_id = p_member_id AND site_id = v_member.site_id
     ORDER BY expires_on DESC, created_at DESC LIMIT 1;
   IF NOT FOUND THEN RAISE EXCEPTION 'Membership not found' USING ERRCODE = 'P0002'; END IF;
-  v_days := v_membership.expires_on - CURRENT_DATE;
+  v_days := v_membership.expires_on - (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date;
   IF NOT ((p_reminder_type = '7_day' AND v_days BETWEEN 6 AND 7)
     OR (p_reminder_type = '3_day' AND v_days BETWEEN 2 AND 3)
     OR (p_reminder_type = '1_day' AND v_days BETWEEN 0 AND 1)
@@ -322,7 +323,7 @@ CREATE OR REPLACE FUNCTION public.gym_public_register_member(
 RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
-DECLARE v_profile public.gym_profiles%ROWTYPE; v_inserted integer;
+DECLARE v_profile public.gym_profiles%ROWTYPE; v_inserted integer; v_today date := (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date;
 BEGIN
   IF p_site_id IS NULL OR p_name IS NULL OR char_length(btrim(p_name)) NOT BETWEEN 2 AND 100
     OR p_whatsapp IS NULL OR p_whatsapp !~ '^\+?[1-9][0-9]{7,14}$'
@@ -341,7 +342,7 @@ BEGIN
   FOR UPDATE OF p;
   IF NOT FOUND THEN RAISE EXCEPTION 'Gym registration is unavailable' USING ERRCODE = 'P0002'; END IF;
 
-  IF v_profile.public_registration_day = CURRENT_DATE AND v_profile.public_registration_count >= 50 THEN
+  IF v_profile.public_registration_day = v_today AND v_profile.public_registration_count >= 50 THEN
     RAISE EXCEPTION 'Registration is temporarily full for today. Please contact the gym.' USING ERRCODE = 'P0001';
   END IF;
 
@@ -354,8 +355,8 @@ BEGIN
   END IF;
 
   UPDATE public.gym_profiles SET
-    public_registration_day = CURRENT_DATE,
-    public_registration_count = CASE WHEN public_registration_day = CURRENT_DATE THEN public_registration_count + 1 ELSE 1 END,
+    public_registration_day = v_today,
+    public_registration_count = CASE WHEN public_registration_day = v_today THEN public_registration_count + 1 ELSE 1 END,
     updated_at = pg_catalog.now()
   WHERE site_id = p_site_id;
   RETURN true;

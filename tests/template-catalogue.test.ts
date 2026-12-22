@@ -7,7 +7,7 @@ describe("customer-facing published template catalogue", () => {
     const packages = listTemplatePackages();
     expect(packages.map((item) => item.manifest.publicationStatus)).toEqual(["published", "published", "unpublished", "published"]);
     expect(listPublishedTemplates().map((item) => item.manifest.slug)).toEqual(["bio-studio", "skillbridge-education", "gym-membership-manager"]);
-    expect(filterCustomerTemplates(packages).map((item) => item.slug)).toEqual(["bio-studio", "skillbridge-education"]);
+    expect(filterCustomerTemplates(packages).map((item) => item.slug)).toEqual(["bio-studio", "skillbridge-education", "gym-membership-manager"]);
   });
 
   it("projects only safe public catalogue metadata", () => {
