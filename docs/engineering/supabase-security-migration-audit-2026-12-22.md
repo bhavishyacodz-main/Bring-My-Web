@@ -7,7 +7,7 @@
 
 ## Scope correction
 
-An earlier version of this audit labelled its target as “BringMyWeb Clean Slate” in `ap-south-1`. The currently connected Supabase account lists only project `noclvtkwkgyxatfjokra`, in `eu-west-2`, named “bhavishyacodz-main's Project”. The earlier project label/region therefore did not match the current connector's project metadata. Treat statements in the earlier audit that cannot be independently re-established below as unverified for this connected project. The separate Clean Slate project is not the target of this audit.
+An earlier version of this audit labelled its target as “BringMyWeb Clean Slate” in `ap-south-1`. The `Code` Supabase connection lists project `noclvtkwkgyxatfjokra`, in `eu-west-2`, named “bhavishyacodz-main's Project”; this remains the explicitly documented target for this audit. A separate `C001` connection also exposes an active project named “BringMyWeb Clean Slate” (`olemtatwnboxbgoxvgsb`, `ap-south-1`). That second project reports 82 applied migrations, including the draft-deletion guard as version `20261222163101`; it is not the target of the findings below. The existence of both similarly scoped projects is now recorded to prevent an accidental migration against the wrong database. Treat statements in earlier audits that cannot be independently re-established below as unverified for `noclvtkwkgyxatfjokra`.
 
 ## Migration parity
 
