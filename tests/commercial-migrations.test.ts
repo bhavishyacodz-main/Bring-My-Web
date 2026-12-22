@@ -313,3 +313,21 @@ describe("safe provider retry and external refund review migrations", () => {
     expect(billingExternalRefundReview).toContain("to_regprocedure('public.record_provider_refund_event(text,text,bigint,text,boolean)')");
   });
 });
+
+const refundBeforeCapture = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222153000_reconcile_refund_before_capture.sql"), "utf8");
+
+describe("refund webhook before capture reconciliation", () => {
+  it("maps provider refunds to a durable attempt before payment ID attachment", () => {
+    expect(refundBeforeCapture).toContain("record_provider_refund_event(text,text,text,bigint,text,boolean)");
+    expect(refundBeforeCapture).toContain("WHERE a.razorpay_order_id=p_razorpay_order_id");
+    expect(refundBeforeCapture).toContain("razorpay_payment_id=p_payment_id");
+    expect(refundBeforeCapture).toContain("SET status='refunded'");
+    expect(refundBeforeCapture).toContain("'provider-refund:'");
+  });
+
+  it("keeps both refund reconciliation signatures service-role-only", () => {
+    expect(refundBeforeCapture).toContain("REVOKE ALL ON FUNCTION public.record_provider_refund_event(text,text,text,bigint,text,boolean) FROM PUBLIC,anon,authenticated");
+    expect(refundBeforeCapture).toContain("GRANT EXECUTE ON FUNCTION public.record_provider_refund_event(text,text,text,bigint,text,boolean) TO service_role");
+    expect(refundBeforeCapture).toContain("has_function_privilege('anon','public.record_provider_refund_event(text,text,text,bigint,text,boolean)','EXECUTE') IS FALSE");
+  });
+});
