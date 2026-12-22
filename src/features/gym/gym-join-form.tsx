@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
+import type { FormEvent } from "react";
 export function GymJoinForm({siteId,gymName,location}:{siteId:string;gymName:string;location:string}) {
   const [fields,setFields]=useState({name:"",whatsapp:"",email:"",location:""});
   const [consent,setConsent]=useState(false); const [busy,setBusy]=useState(false); const [message,setMessage]=useState(""); const [error,setError]=useState("");
-  async function submit(event:React.FormEvent<HTMLFormElement>) {
+  async function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();setBusy(true);setError("");setMessage("");
     try {
       const response=await fetch("/api/gym/"+encodeURIComponent(siteId)+"/join",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...fields,whatsappConsent:consent})});

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { QRCodeSVG } from "qrcode.react";
@@ -21,6 +22,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   siteId: string; siteName: string; initialProfile: Profile | null; initialPlans: Plan[]; initialMembers: Member[];
   initialPayments: Payment[]; initialMemberships: Membership[]; initialReminders: Reminder[]; subscriptionExpiresAt: string;
 }) {
+  const router = useRouter();
   const [tab, setTab] = useState<Tab>(initialProfile ? "overview" : "settings");
   const [profile, setProfile] = useState<Profile | null>(initialProfile);
   const [plans, setPlans] = useState(initialPlans);
@@ -172,7 +174,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   return <main className="gym-shell">
     <header className="gym-header">
       <Link href="/dashboard" className="gym-brand"><span className="gym-brand-mark">B</span> BringMyWeb <span>/</span> Gym Manager</Link>
-      <div><span className="gym-subscription">Access until {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(subscriptionExpiresAt))}</span><Link href={"/dashboard/billing?site=" + encodeURIComponent(siteId)} className="gym-top-link">Billing</Link></div>
+      <div><span className="gym-subscription">Access until {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(subscriptionExpiresAt))}</span><button className="gym-button gym-button--plain" type="button" onClick={() => router.refresh()}>Refresh</button><Link href={"/dashboard/billing?site=" + encodeURIComponent(siteId)} className="gym-top-link">Billing</Link></div>
     </header>
     <section className="gym-heading">
       <div><p className="gym-eyebrow">GYM MEMBERSHIP MANAGER</p><h1>{profile?.gym_name ?? siteName}</h1><p>Members, renewals and payments — without complicated gym software.</p></div>
