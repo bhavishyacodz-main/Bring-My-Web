@@ -12,15 +12,16 @@ type Member = { id: string; name: string; whatsapp_number: string; email: string
 type Payment = { id: string; member_id: string; plan_id: string; amount_inr: number; payment_method: string; status: "paid" | "pending"; note: string; created_at: string; paid_at: string | null };
 type Membership = { id: string; member_id: string; plan_id: string; payment_id: string; starts_on: string; expires_on: string; created_at: string };
 type Reminder = { id: string; member_id: string; membership_id: string; reminder_type: string; recorded_at: string };
+type Summary = { total_members: number; active_members: number; expiring_soon: number; expired: number };
 type Tab = "overview" | "members" | "expiring" | "payments" | "settings";
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 const money = (amount: number) => "₹" + amount.toLocaleString("en-IN");
 const dateLabel = (value: string) => new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value + "T00:00:00Z"));
 const dayDiff = (value: string, base: string) => Math.round((Date.parse(value + "T00:00:00Z") - Date.parse(base + "T00:00:00Z")) / 86400000);
 
-export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, initialMembers, initialPayments, initialMemberships, initialReminders, subscriptionExpiresAt }: {
+export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, initialMembers, initialPayments, initialMemberships, initialReminders, initialSummary, subscriptionExpiresAt }: {
   siteId: string; siteName: string; initialProfile: Profile | null; initialPlans: Plan[]; initialMembers: Member[];
-  initialPayments: Payment[]; initialMemberships: Membership[]; initialReminders: Reminder[]; subscriptionExpiresAt: string;
+  initialPayments: Payment[]; initialMemberships: Membership[]; initialReminders: Reminder[]; initialSummary: Summary; subscriptionExpiresAt: string;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>(initialProfile ? "overview" : "settings");
@@ -30,6 +31,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const [payments, setPayments] = useState(initialPayments);
   const [memberships, setMemberships] = useState(initialMemberships);
   const [reminders, setReminders] = useState(initialReminders);
+  const [summary, setSummary] = useState(initialSummary);
   const [joinUrl, setJoinUrl] = useState("");
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
@@ -65,10 +67,6 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       .forEach((item) => { if (!latest.has(item.member_id)) latest.set(item.member_id, item); });
     return latest;
   }, [memberships]);
-  const activeCount = members.filter((member) => {
-    const item = latestMembershipByMember.get(member.id);
-    return !!item && item.starts_on <= currentDay && item.expires_on >= currentDay;
-  }).length;
   const expiredMembers = members.filter((member) => {
     const item = latestMembershipByMember.get(member.id);
     return !!item && item.expires_on < currentDay;
@@ -113,6 +111,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     const result = await sendAction({ action: "add_member", ...memberDraft });
     if (result?.member) {
       setMembers((items) => [result.member as Member, ...items]);
+      setSummary((current) => ({ ...current, total_members: current.total_members + 1 }));
       setMemberDraft({ name: "", whatsappNumber: "", email: "", location: "", whatsappConsent: false });
       setMessage("Member added. Record their payment to activate a membership.");
     }
@@ -200,10 +199,10 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
 
     {tab==="overview"?<section className="gym-panel">
       <div className="gym-stat-grid">
-        <article><span>Total members</span><strong>{members.length}</strong></article>
-        <article><span>Active members</span><strong>{activeCount}</strong></article>
-        <article><span>Expiring soon</span><strong>{expiringMembers.length}</strong></article>
-        <article><span>Expired</span><strong>{expiredMembers.length}</strong></article>
+        <article><span>Total members</span><strong>{summary.total_members}</strong></article>
+        <article><span>Active members</span><strong>{summary.active_members}</strong></article>
+        <article><span>Expiring soon</span><strong>{summary.expiring_soon}</strong></article>
+        <article><span>Expired</span><strong>{summary.expired}</strong></article>
       </div>
       <div className="gym-overview-grid">
         <section><div className="gym-section-heading"><div><h2>Needs attention</h2><p>Memberships expiring in the next 7 days.</p></div><button className="gym-text-button" type="button" onClick={() => setTab("expiring")}>View all →</button></div>
@@ -217,7 +216,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     </section>:null}
 
     {tab==="members"?<section className="gym-panel">
-      <div className="gym-section-heading"><div><h2>Members</h2><p>Search members, update details and view their renewal status.</p></div><span className="gym-count">{members.length}</span></div>
+      <div className="gym-section-heading"><div><h2>Members</h2><p>Search members, update details and view their renewal status.</p></div><span className="gym-count">{summary.total_members}</span></div>
       <form className="gym-form gym-member-add" onSubmit={addMember}>
         <h3>Add a member</h3><div className="gym-form-grid">
           <label>Full name<input required minLength={2} maxLength={100} value={memberDraft.name} onChange={e=>setMemberDraft({...memberDraft,name:e.target.value})}/></label>
@@ -248,7 +247,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     </section>:null}
 
     {tab==="expiring"?<section className="gym-panel">
-      <div className="gym-section-heading"><div><h2>Expiring Soon</h2><p>Open WhatsApp, send the message yourself, then mark it sent.</p></div><span className="gym-count">{expiringMembers.length+expiredMembers.length}</span></div>
+      <div className="gym-section-heading"><div><h2>Expiring Soon</h2><p>Open WhatsApp, send the message yourself, then mark it sent.</p></div><span className="gym-count">{summary.expiring_soon+summary.expired}</span></div>
       <h3 className="gym-group-title">Due in the next 7 days</h3>
       {expiringMembers.map(({member,item,days})=><article className="gym-row-card" key={item.id}><div><strong>{member.name}</strong><span>{dateLabel(item.expires_on)} · {days===0?"Today":days+" days left"}</span></div>{reminderControls(member,item,days)}</article>)}
       {!expiringMembers.length?<p className="gym-empty">No upcoming expiries.</p>:null}

@@ -20,6 +20,8 @@ describe("Gym Membership Manager database contract", () => {
     expect(schemaSql).toContain("s.id = gym_members.site_id");
     expect(schemaSql).toContain("REVOKE ALL ON FUNCTION public.gym_apply_paid_payment(uuid,date) FROM PUBLIC, anon, authenticated, service_role");
     expect(schemaSql).toContain("Payment must be confirmed before activation");
+    expect(schemaSql).toContain("FUNCTION public.gym_dashboard_summary(p_site_id uuid)");
+    expect(schemaSql).toContain("GRANT EXECUTE ON FUNCTION public.gym_dashboard_summary(uuid) TO authenticated");
     expect(schemaSql).toContain("FOR UPDATE;");
     expect(schemaSql).toContain("GRANT EXECUTE ON FUNCTION public.gym_confirm_payment(uuid,date) TO authenticated");
   });
