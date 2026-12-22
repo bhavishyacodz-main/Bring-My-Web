@@ -33,31 +33,34 @@ export default function CreateSiteForm({ templateId, templateName, nextPath = "/
   const recoveryStorageKey = "bringmyweb:create-site:" + templateId;
 
   useEffect(() => {
-    try {
-      const saved = sessionStorage.getItem(recoveryStorageKey);
-      if (saved) {
-        const value: unknown = JSON.parse(saved);
-        if (value && typeof value === "object" && !Array.isArray(value)) {
-          const pending = value as { requestKey?: unknown; name?: unknown };
-          if (typeof pending.requestKey === "string" && REQUEST_KEY_PATTERN.test(pending.requestKey) &&
-              typeof pending.name === "string" && pending.name.trim().length >= 1 && pending.name.length <= 80) {
-            setRequestKey(pending.requestKey);
-            setName(pending.name);
-            setRequestUncertain(true);
-            setError("A previous attempt may already have created this draft. Retry to safely confirm the original request.");
+    const timeout = window.setTimeout(() => {
+      try {
+        const saved = sessionStorage.getItem(recoveryStorageKey);
+        if (saved) {
+          const value: unknown = JSON.parse(saved);
+          if (value && typeof value === "object" && !Array.isArray(value)) {
+            const pending = value as { requestKey?: unknown; name?: unknown };
+            if (typeof pending.requestKey === "string" && REQUEST_KEY_PATTERN.test(pending.requestKey) &&
+                typeof pending.name === "string" && pending.name.trim().length >= 1 && pending.name.length <= 80) {
+              setRequestKey(pending.requestKey);
+              setName(pending.name);
+              setRequestUncertain(true);
+              setError("A previous attempt may already have created this draft. Retry to safely confirm the original request.");
+            } else {
+              sessionStorage.removeItem(recoveryStorageKey);
+            }
           } else {
             sessionStorage.removeItem(recoveryStorageKey);
           }
-        } else {
-          sessionStorage.removeItem(recoveryStorageKey);
         }
+      } catch {
+        // Storage can be unavailable in private browsing. The in-memory request key
+        // still makes retries safe while this form remains open.
+      } finally {
+        setRecoveryReady(true);
       }
-    } catch {
-      // Storage can be unavailable in private browsing. The in-memory request key
-      // still makes retries safe while this form remains open.
-    } finally {
-      setRecoveryReady(true);
-    }
+    }, 0);
+    return () => window.clearTimeout(timeout);
   }, [recoveryStorageKey]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
