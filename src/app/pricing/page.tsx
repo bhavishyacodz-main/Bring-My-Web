@@ -81,8 +81,10 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
             <tbody>
               {templatePlans.map((plan) => <tr key={plan.durationDays}>
                 <td>{plan.durationDays === 365 ? "1 year" : plan.durationDays + " days"}</td>
-                <td>{plan.durationDays === 30 && firstPurchaseOffers[template.id] && firstPurchaseOffers[template.id] < plan.priceInr ? <><strong>₹{firstPurchaseOffers[template.id].toLocaleString("en-IN")}</strong>{" "}<del>₹{plan.priceInr.toLocaleString("en-IN")}</del><small className="public-pricing-offer">First-purchase offer · Save ₹{(plan.priceInr - firstPurchaseOffers[template.id]).toLocaleString("en-IN")}</small></> : <>₹{plan.priceInr.toLocaleString("en-IN")}</>}</td>
-                <td>₹{((plan.durationDays === 30 && firstPurchaseOffers[template.id] && firstPurchaseOffers[template.id] < plan.priceInr ? firstPurchaseOffers[template.id] : plan.priceInr) / plan.durationDays).toFixed(2)}</td>
+                <td><strong>₹{plan.priceInr.toLocaleString("en-IN")}</strong>
+                  {plan.durationDays === 30 && firstPurchaseOffers[template.id] && firstPurchaseOffers[template.id] < plan.priceInr ? <small className="public-pricing-offer">Eligible first-purchase offer: ₹{firstPurchaseOffers[template.id].toLocaleString("en-IN")} · Save ₹{(plan.priceInr - firstPurchaseOffers[template.id]).toLocaleString("en-IN")}. Eligibility is confirmed securely at checkout.</small> : null}
+                </td>
+                <td>₹{(plan.priceInr / plan.durationDays).toFixed(2)}</td>
               </tr>)}
             </tbody>
           </table>
