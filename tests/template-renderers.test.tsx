@@ -8,6 +8,7 @@ import GymMembershipTemplate from "@/features/templates/packages/gym-membership-
 import SkillBridgeEducationTemplate from "@/features/templates/packages/skillbridge-education/v1/Template.jsx";
 import ReadyMadeSectionPicker from "@/features/templates/ready-made-section-picker";
 import { getTemplatePackage } from "@/features/templates/template-registry";
+import { isSafeCustomerUrl } from "@/features/templates/customer-url";
 
 describe("migrated launch template renderers", () => {
   it("renders the Gym Membership Manager with the FFL dark-orange design instead of BioStudio", () => {
@@ -30,6 +31,27 @@ describe("migrated launch template renderers", () => {
     expect(html).toContain('data-gym-template="ffl"');
     expect(html).toContain("Explore memberships");
     expect(html).toContain("Choose your membership");
+  });
+
+  it("keeps every bundled Gym CTA and navigation URL inside the shared safe-link contract", () => {
+    const template = getTemplatePackage("gym-membership-manager")!;
+    const invalid: string[] = [];
+    const visit = (value: unknown, path: string) => {
+      if (Array.isArray(value)) {
+        value.forEach((item, index) => visit(item, path + "[" + index + "]"));
+      } else if (value && typeof value === "object") {
+        for (const [key, child] of Object.entries(value)) {
+          const childPath = path + "." + key;
+          if (typeof child === "string" && /(?:url|href|website)$/i.test(key) && !isSafeCustomerUrl(child)) {
+            invalid.push(childPath);
+          }
+          visit(child, childPath);
+        }
+      }
+    };
+    visit(template.defaultDocument, "$");
+    expect(invalid).toEqual([]);
+    expect(template.defaultDocument.sections.find((section) => section.type === "header")?.props.ctaHref).toBe("#sec_products");
   });
 
 
