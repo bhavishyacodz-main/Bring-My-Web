@@ -336,7 +336,7 @@ GRANT EXECUTE ON FUNCTION public.gym_log_reminder(uuid,text) TO authenticated;
 CREATE OR REPLACE FUNCTION public.gym_dashboard_summary(p_site_id uuid)
 RETURNS TABLE(total_members bigint, active_members bigint, expiring_soon bigint, expired bigint)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
-AS $
+AS $$
 DECLARE v_owner uuid := auth.uid(); v_today date := (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date;
 BEGIN
   PERFORM public.gym_assert_owner_access(p_site_id);
@@ -363,7 +363,7 @@ BEGIN
   LEFT JOIN latest_memberships lm ON lm.member_id = m.id
   WHERE m.site_id = p_site_id AND m.owner_id = v_owner;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.gym_dashboard_summary(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.gym_dashboard_summary(uuid) TO authenticated;
