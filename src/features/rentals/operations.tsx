@@ -142,7 +142,10 @@ export function useTask() {
 export function Dates() {
   const [pickup, setPickup] = useState("");
   const [dropoff, setDropoff] = useState("");
-  const minimum = formatIstDateTimeLocal(new Date(Date.now() + 5 * 60 * 1000));
+  const [minimum, setMinimum] = useState("");
+  useEffect(() => {
+    setMinimum(formatIstDateTimeLocal(new Date(Date.now() + 5 * 60 * 1000)));
+  }, []);
   return (
     <div className="ra-pair">
       <label>
