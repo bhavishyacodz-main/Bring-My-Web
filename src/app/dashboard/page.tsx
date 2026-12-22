@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { isOwnerUserId, requireUser } from "@/server/auth/require-owner";
+import { requireUser } from "@/server/auth/require-user";
+import { isOwnerUserId } from "@/server/auth/require-owner";
 import { listSitesForUser } from "@/server/sites/list-sites";
 import { WorkspaceSites } from "@/features/sites/workspace-sites";
 
