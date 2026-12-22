@@ -48,6 +48,8 @@ describe("Billing Centre", () => {
     expect(html).toContain("30 days");
     expect(html).toContain("₹199");
     expect(html).toContain("Publishing price");
+    expect(html).toContain("Storage");
+    expect(html).not.toContain("Traffic");
     expect(html).toContain("There is no automatic first-purchase discount");
     expect(html).not.toContain("First-purchase offer");
     expect(html).not.toContain("Save ₹100");
