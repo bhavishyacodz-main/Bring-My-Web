@@ -67,7 +67,10 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
   if (!isSameOriginRequest(request)) return privateJson({ error: "This request origin is not allowed." }, { status: 403 });
   const supabase = await createClient();
   const { data: auth, error } = await supabase.auth.getUser();
-  if (error || !auth.user) return privateJson({ error: "Authentication required." }, { status: 401 });
+  if (error || !auth.user) {
+    const failure = classifySupabaseAuthFailure(error);
+    return privateJson({ code: failure.code, error: failure.message }, { status: failure.status });
+  }
   if (!request.headers.get("content-type")?.toLowerCase().startsWith("multipart/form-data;")) {
     return privateJson({ error: "A multipart image upload is required." }, { status: 415 });
   }
