@@ -30,7 +30,7 @@ export default async function PublicSitePage({ params }: PageProps) {
 
   const assetUrls = Object.fromEntries(publication.assetIds.map((assetId) => [
     assetId,
-    "/api/public/sites/" + publication.siteId + "/assets/" + assetId,
+    "/api/public/sites/" + encodeURIComponent(publication.siteId) + "/assets/" + encodeURIComponent(assetId),
   ]));
 
   return (
