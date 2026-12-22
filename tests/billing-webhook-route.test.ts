@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { createServiceClientMock, fetchRazorpayOrderMock, fetchRazorpayOrderPaymentsMock, fetchRazorpayRefundMock, testKeyMock, verifySignatureMock } = vi.hoisted(() => ({
+const { createServiceClientMock, fetchRazorpayOrderMock, fetchRazorpayOrderPaymentsMock, fetchRazorpayPaymentMock, fetchRazorpayRefundMock, testKeyMock, verifySignatureMock } = vi.hoisted(() => ({
   createServiceClientMock: vi.fn(),
   fetchRazorpayOrderMock: vi.fn(),
   fetchRazorpayOrderPaymentsMock: vi.fn(),
+  fetchRazorpayPaymentMock: vi.fn(),
   fetchRazorpayRefundMock: vi.fn(),
   testKeyMock: vi.fn(),
   verifySignatureMock: vi.fn(),
@@ -13,6 +14,7 @@ vi.mock("@/lib/supabase/service", () => ({ createServiceClient: createServiceCli
 vi.mock("@/server/billing/razorpay", () => ({
   fetchRazorpayOrder: fetchRazorpayOrderMock,
   fetchRazorpayOrderPayments: fetchRazorpayOrderPaymentsMock,
+  fetchRazorpayPayment: fetchRazorpayPaymentMock,
   fetchRazorpayRefund: fetchRazorpayRefundMock,
   isRazorpayKeyId: testKeyMock,
   verifyRazorpayWebhookSignature: verifySignatureMock,
@@ -81,6 +83,13 @@ beforeEach(() => {
     currency:"INR",
     status:"captured",
   }]);
+  fetchRazorpayPaymentMock.mockResolvedValue({
+    id:"pay_1234567890abcdef",
+    order_id:"order_1234567890abcdef",
+    amount:19900,
+    currency:"INR",
+    status:"refunded",
+  });
   fetchRazorpayRefundMock.mockResolvedValue({
     id: "rfnd_1234567890abcdef",
     payment_id: "pay_1234567890abcdef",
@@ -197,11 +206,19 @@ describe("Razorpay captured-payment webhook", () => {
   });
 
   it("reconciles only a provider-verified full refund for the matching approved request", async () => {
+    const attemptQuery = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({
+        data: { billing_order_id:"order-row-id",amount_inr:199,currency:"INR" },
+        error:null,
+      }),
+    };
     const orderQuery = {
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       maybeSingle: vi.fn().mockResolvedValue({
-        data: { id: "order-row-id", owner_id: "owner-id", amount_due_inr: 199, status: "paid" },
+        data: { id: "order-row-id", owner_id: "owner-id", amount_due_inr: 199, status: "paid", razorpay_payment_id:"pay_1234567890abcdef" },
         error: null,
       }),
     };
@@ -226,6 +243,7 @@ describe("Razorpay captured-payment webhook", () => {
       .mockResolvedValueOnce({data:"reconciled",error:null});
     const service = {
       from: vi.fn((table: string) => {
+        if (table === "billing_payment_attempts") return attemptQuery;
         if (table === "billing_orders") return orderQuery;
         if (table === "billing_refund_requests") return refundRequestQuery;
         return approvalAuditQuery;
@@ -237,6 +255,10 @@ describe("Razorpay captured-payment webhook", () => {
     const response = await POST(request(rawRefundEvent));
 
     expect(response.status).toBe(200);
+    expect(fetchRazorpayPaymentMock).toHaveBeenCalledWith({
+      credentials:{keyId:"rzp_test_example123",keySecret:"test-secret",mode:"test"},
+      paymentId:"pay_1234567890abcdef",
+    });
     expect(fetchRazorpayRefundMock).toHaveBeenCalledWith({
       credentials: { keyId: "rzp_test_example123", keySecret: "test-secret", mode: "test" },
       paymentId: "pay_1234567890abcdef",
@@ -251,6 +273,7 @@ describe("Razorpay captured-payment webhook", () => {
     expect(rpc).toHaveBeenCalledWith("record_provider_refund_event", {
       p_refund_id:"rfnd_1234567890abcdef",
       p_payment_id:"pay_1234567890abcdef",
+      p_razorpay_order_id:"order_1234567890abcdef",
       p_amount_paise:19900,
       p_currency:"INR",
       p_approved_in_app:true,
@@ -259,11 +282,19 @@ describe("Razorpay captured-payment webhook", () => {
   });
 
   it("reconciles a provider-confirmed full refund even when no approved request exists", async () => {
+    const attemptQuery={
+      select:vi.fn().mockReturnThis(),
+      eq:vi.fn().mockReturnThis(),
+      maybeSingle:vi.fn().mockResolvedValue({
+        data:{billing_order_id:"order-row-id",amount_inr:199,currency:"INR"},
+        error:null,
+      }),
+    };
     const orderQuery={
       select:vi.fn().mockReturnThis(),
       eq:vi.fn().mockReturnThis(),
       maybeSingle:vi.fn().mockResolvedValue({
-        data:{id:"order-row-id",owner_id:"owner-id",amount_due_inr:199,status:"paid"},
+        data:{id:"order-row-id",owner_id:"owner-id",amount_due_inr:199,status:"paid",razorpay_payment_id:"pay_1234567890abcdef"},
         error:null,
       }),
     };
@@ -277,7 +308,7 @@ describe("Razorpay captured-payment webhook", () => {
     };
     const rpc=vi.fn().mockResolvedValue({data:"manual_review_required",error:null});
     createServiceClientMock.mockReturnValue({
-      from:vi.fn((table:string)=>table==="billing_orders"?orderQuery:refundRequestQuery),
+      from:vi.fn((table:string)=>table==="billing_payment_attempts"?attemptQuery:table==="billing_orders"?orderQuery:refundRequestQuery),
       rpc,
     });
     const response=await POST(request(rawRefundEvent));
@@ -286,6 +317,50 @@ describe("Razorpay captured-payment webhook", () => {
     expect(rpc).toHaveBeenCalledWith("record_provider_refund_event",{
       p_refund_id:"rfnd_1234567890abcdef",
       p_payment_id:"pay_1234567890abcdef",
+      p_razorpay_order_id:"order_1234567890abcdef",
+      p_amount_paise:19900,
+      p_currency:"INR",
+      p_approved_in_app:false,
+    });
+    await expect(response.json()).resolves.toMatchObject({
+      received:true,reconciled:false,manualReviewRequired:true,disposition:"manual_review_required",
+    });
+  });
+
+  it("maps a refund to its attempt when it arrives before capture attaches the payment ID", async () => {
+    const attemptQuery={
+      select:vi.fn().mockReturnThis(),
+      eq:vi.fn().mockReturnThis(),
+      maybeSingle:vi.fn().mockResolvedValue({
+        data:{billing_order_id:"order-row-id",amount_inr:199,currency:"INR"},
+        error:null,
+      }),
+    };
+    const orderQuery={
+      select:vi.fn().mockReturnThis(),
+      eq:vi.fn().mockReturnThis(),
+      maybeSingle:vi.fn().mockResolvedValue({
+        data:{id:"order-row-id",owner_id:"owner-id",amount_due_inr:199,status:"pending",razorpay_payment_id:null},
+        error:null,
+      }),
+    };
+    const refundRequestQuery={
+      select:vi.fn().mockReturnThis(),
+      eq:vi.fn().mockReturnThis(),
+      maybeSingle:vi.fn().mockResolvedValue({data:null,error:null}),
+    };
+    const rpc=vi.fn().mockResolvedValue({data:"manual_review_required",error:null});
+    createServiceClientMock.mockReturnValue({
+      from:vi.fn((table:string)=>table==="billing_payment_attempts"?attemptQuery:table==="billing_orders"?orderQuery:refundRequestQuery),
+      rpc,
+    });
+    const response=await POST(request(rawRefundEvent));
+    expect(response.status).toBe(200);
+    expect(fetchRazorpayPaymentMock).toHaveBeenCalledOnce();
+    expect(rpc).toHaveBeenCalledWith("record_provider_refund_event",{
+      p_refund_id:"rfnd_1234567890abcdef",
+      p_payment_id:"pay_1234567890abcdef",
+      p_razorpay_order_id:"order_1234567890abcdef",
       p_amount_paise:19900,
       p_currency:"INR",
       p_approved_in_app:false,
