@@ -22,5 +22,9 @@ describe("BringMyWeb product shell", () => {
     expect(css).toContain(".workspace-shell");
     expect(css).toContain("@media (max-width:640px)");
     expect(css).toContain(".workspace-rail");
+    expect(css).toContain("Final shared UI consistency layer.");
+    expect(css).toContain(".workspace-mobile-account");
+    expect(css).toContain(".bmw-editor--mobile-preview .bmw-editor-canvas-scroll");
+    expect(css).toContain("color: #11152b;");
   });
 });
