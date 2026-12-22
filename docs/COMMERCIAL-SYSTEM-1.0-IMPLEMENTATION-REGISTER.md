@@ -8,7 +8,7 @@ This register records source-code implementation status. A migration file in Git
 
 Only the following is required to open the first controlled launch:
 
-- Three customer templates: BioStudio, My SkillBridge and RentAnything.
+- Two customer templates: BioStudio and My SkillBridge. RentAnything remains registered but unpublished and excluded from customer creation, checkout and publication.
 - One unified editor with customer onboarding, template configuration, section editing, draft save/recovery and private preview.
 - Account authentication, tenant isolation and multiple websites per customer.
 - Central catalogue with the approved 7/30/90/180/365-day prices.
@@ -31,16 +31,16 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 
 | Area | Source status | Launch acceptance |
 |---|---|---|
-| Three-template pricing catalogue | Present: database-backed `commercial_plan_catalog`; 7/30/90/180/365-day price rows; RentAnything registry activation and entitlement-to-rental-expiry sync added in `20261222016000_rentanything_launch_activation.sql` | Pending migration and consolidated DB checks |
+| Two-template pricing catalogue | Present in source: database-backed `commercial_plan_catalog` with 7/30/90/180/365-day plans; RentAnything plan rows are retained but deactivated by the later paused-template gate | Pending approved-database migration and consolidated DB checks |
 | Plan feature snapshots | Present in billing orders and publishing entitlements | Pending |
-| Free account draft cap | Database function enforces 3 drafts | Pending |
+| Free account draft cap | Latest migration `20261222103000_raise_free_account_draft_cap_to_six.sql` changes the database function to enforce 6 drafts | Pending approved-database migration and consolidated DB checks |
 | Free draft storage | Database asset metadata function enforces shared 50 MiB free allowance | Pending |
 | Complimentary publishing | Owner-only grant function and owner-console 24-hour approval workflow with reasoned audit record are present | Pending acceptance |
 | Razorpay checkout | Authenticated, same-origin, bounded JSON order API; server-calculated price; explicit Test default and separately gated Live configuration; customer UI reports active mode | Pending provider sandbox acceptance |
 | Payment webhook | Bounded raw body, exact-body HMAC verification, captured INR payload validation, provider order status/amount/currency lookup, and idempotent database fulfilment | Pending duplicate/replay and provider acceptance |
 | Publishing entitlement | Grant/renewal/expiry foundation present; public snapshot and asset reads check active entitlement; RentAnything access expiry now follows site publishing entitlements | Pending expiry and public-route acceptance |
 | Storage quota | Backend enforcement present | Pending lifecycle/usage display acceptance |
-| Product/course/faculty/rental limits | Database triggers/functions enforce media, collection, fleet, driver, enquiry and booking limits; RentAnything is now activated by a follow-up registry migration | Pending edge-case acceptance |
+| Product/course/faculty limits | Database triggers/functions enforce active BioStudio and SkillBridge resource, enquiry and publication limits; RentAnything fleet, driver and booking functionality remains paused from customer launch | Pending edge-case acceptance |
 | Traffic allowance | Metering and enforcement not included in first-launch scope; must not be advertised | **Deferred** |
 | Customer billing | Billing workspace, server-priced checkout, private payment history, customer refund requests and refund status UI are present | Pending usability and server-data acceptance |
 | Refunds | Customer request, owner review, manual provider processing and completion workflow present; review/completion write owner audit records atomically; completed refunds shorten/remove entitlement rows and synchronize RentAnything access | Provider API verification now checks the exact refund against the original payment and requires processed status; manual provider initiation and owner acceptance remain |
@@ -88,7 +88,7 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 - Added owner-approved 24-hour complimentary access API and console section, guarded by owner authentication, site/customer ownership checks and one-per-account database policy. Added `20261222015000_atomic_complimentary_trial_audit.sql` so the grant and reasoned owner audit commit or roll back together. Acceptance tests remain pending.
 - Added `20261222014000_first_launch_refund_audit.sql`: owner review and manually confirmed refund completion now record audit entries atomically with their refund state changes. The owner-authenticated routes pass the acting owner ID to the service-only RPCs. Provider API verification remains deferred; tests are not yet run.
 - Added `20261222018000_atomic_owner_offer_audit.sql`: fixed-price and percentage offer grants now run through one service-only RPC that creates the offer and its owner audit record in the same transaction. The owner API no longer relies on a second audit insert plus best-effort deactivation rollback. Route and migration-contract coverage were updated; tests remain unrun. The owner offer POST route also requires JSON, rejects oversized declared and streamed bodies, and validates the full offer payload before calling the RPC.
-- Removed the `NEXT_PUBLIC_RENTAL_PILOT` app-manifest gate so RentAnything is a fixed Version 1.0 catalogue entry. Its database registry publication still depends on the explicit launch activation migration.
+- RentAnything remains registered as unpublished in the current application template registry. Do not reactivate its customer catalogue entry, commercial plans or publication access without a separate release decision.
 
 ## Editor flow source verification
 
@@ -126,9 +126,9 @@ This file is a register, not a claim that any listed item is complete. Update st
 
 ## Follow-up launch activation
 
-- Added `20261222016000_rentanything_launch_activation.sql` after identifying that the RentAnything app manifest could appear published while the database template registry still marked it unpublished. The migration publishes the exact registered 1.0.0 / schema-v1 package and adds an entitlement trigger that keeps `rental.access.valid_until` aligned with paid or complimentary site publishing access. It preserves owner control of `accepting`, self-drive and chauffeur settings.
-- Added migration contract coverage for the RentAnything registry activation, expiry synchronization and preservation of owner intake controls. These tests have not been run.
-- Removed the application-side `NEXT_PUBLIC_RENTAL_PILOT` publication gate: RentAnything is a fixed Version 1.0 catalogue entry and cannot disappear because of an optional environment flag. Database registry activation remains migration-gated; this source change does not apply migrations or configure hosting.
+- The earlier `20261222016000_rentanything_launch_activation.sql` activation was superseded for this launch by `20261222082704_enforce_paused_template_commercial_gates.sql`. The later migration deactivates RentAnything commercial plans and blocks publication while its database registry entry is unpublished. The application manifest also remains unpublished. Preserve historical rental code, drafts and records; do not enable customer access.
+- Rental migration contract tests remain useful for a future separately approved reactivation, but they do not make RentAnything part of the current customer launch.
+- The current source-of-truth launch catalogue is BioStudio and My SkillBridge only. RentAnything stays unpublished and must not be described as an available Version 1.0 customer template.
 
 
 ## Refund expiry synchronization hardening
