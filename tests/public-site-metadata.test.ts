@@ -55,7 +55,7 @@ describe("published website metadata", () => {
 
     const metadata = await generateMetadata({ params: Promise.resolve({ siteId }) });
     expect(metadata.alternates?.canonical).toBeUndefined();
-    expect(metadata.openGraph).not.toHaveProperty("images");
+    expect((metadata.openGraph as { images?: unknown } | undefined)?.images).toBeUndefined();
     expect(metadata.twitter).toEqual({ card: "summary" });
   });
 });
