@@ -53,6 +53,29 @@ function mapWriteResult(data: unknown, expectedSiteId: string, expectedVersion: 
   };
 }
 
+async function recoverCommittedPublication(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  input: { userId: string; siteId: string; expectedDraftRevision: number; expectedPublicationVersion: number | null },
+  templateId: string,
+): Promise<SitePublicationWriteResult | null> {
+  const expectedVersion = (input.expectedPublicationVersion ?? 0) + 1;
+  try {
+    const { data, error } = await supabase.from("site_publications")
+      .select("site_id, publication_version, source_draft_revision, snapshot_checksum, created_at, created_by, template_id")
+      .eq("site_id", input.siteId)
+      .eq("publication_version", expectedVersion)
+      .maybeSingle();
+    if (error || !data || data.created_by !== input.userId ||
+        data.template_id !== templateId ||
+        Number(data.source_draft_revision) !== input.expectedDraftRevision) {
+      return null;
+    }
+    return mapWriteResult([data], input.siteId, expectedVersion);
+  } catch {
+    return null;
+  }
+}
+
 export async function publishSiteSnapshot(input: {
   userId: string;
   siteId: string;
@@ -95,12 +118,26 @@ export async function publishSiteSnapshot(input: {
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("publish_site_snapshot", {
-    p_site_id: input.siteId,
-    p_expected_draft_revision: input.expectedDraftRevision,
-    p_expected_publication_version: input.expectedPublicationVersion,
-  });
+  let data: unknown;
+  let error: { code: string; message: string } | null = null;
+  try {
+    const result = await supabase.rpc("publish_site_snapshot", {
+      p_site_id: input.siteId,
+      p_expected_draft_revision: input.expectedDraftRevision,
+      p_expected_publication_version: input.expectedPublicationVersion,
+    });
+    data = result.data;
+    error = result.error;
+  } catch {
+    const recovered = await recoverCommittedPublication(supabase, input, draft.templateId);
+    if (recovered) return recovered;
+    throw new Error("The publication result could not be confirmed. Check publication history before retrying.");
+  }
   if (error) {
+    if (error.code === "40001" || !error.code) {
+      const recovered = await recoverCommittedPublication(supabase, input, draft.templateId);
+      if (recovered) return recovered;
+    }
     if (error.code === "P0001" && error.message === "PUBLISH_ENTITLEMENT_REQUIRED") {
       return { ok: false, reason: "entitlement-required", message: "Your complimentary publishing period has ended. Renew publishing access to make this website public again." };
     }
@@ -121,8 +158,10 @@ export async function listSitePublications(
   userId: string,
   siteId: string,
   limit = 25,
+  beforeVersion?: number,
 ): Promise<SitePublicationSummary[] | null> {
-  if (!UUID_PATTERN.test(siteId) || !Number.isSafeInteger(limit) || limit < 1 || limit > MAX_HISTORY_LIMIT) {
+  if (!UUID_PATTERN.test(siteId) || !Number.isSafeInteger(limit) || limit < 1 || limit > MAX_HISTORY_LIMIT ||
+      (beforeVersion !== undefined && (!Number.isSafeInteger(beforeVersion) || beforeVersion < 1))) {
     return null;
   }
   const supabase = await createClient();
@@ -131,9 +170,11 @@ export async function listSitePublications(
   if (siteError) throw new Error("Publication history could not be loaded.");
   if (!site) return null;
 
-  const { data, error } = await supabase.from("site_publications")
+  let historyQuery = supabase.from("site_publications")
     .select("site_id, publication_version, source_draft_revision, template_id, template_version, content_schema_version, snapshot_checksum, action, based_on_publication_version, created_by, created_at")
-    .eq("site_id", siteId)
+    .eq("site_id", siteId);
+  if (beforeVersion !== undefined) historyQuery = historyQuery.lt("publication_version", beforeVersion);
+  const { data, error } = await historyQuery
     .order("publication_version", { ascending: false })
     .limit(limit);
   if (error) throw new Error("Publication history could not be loaded.");
