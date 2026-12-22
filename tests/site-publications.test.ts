@@ -16,7 +16,7 @@ const userId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const assetId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const checksum = "a".repeat(32);
 
-function makeClient(options: { rpcData?: unknown; rpcError?: unknown; assetRows?: unknown[]; historyRows?: unknown[] } = {}) {
+function makeClient(options: { rpcData?: unknown; rpcError?: unknown; assetRows?: unknown[]; historyRows?: unknown[]; currentPublishedVersion?: number | null; currentPublication?: unknown } = {}) {
   const rpc = vi.fn().mockResolvedValue({ data: options.rpcData ?? [{
     site_id: siteId, publication_version: 2, source_draft_revision: 7,
     snapshot_checksum: checksum, created_at: "2026-12-21T00:00:00.000Z",
@@ -25,12 +25,13 @@ function makeClient(options: { rpcData?: unknown; rpcError?: unknown; assetRows?
   assetQuery.select.mockReturnValue(assetQuery);
   assetQuery.eq.mockReturnValue(assetQuery);
   assetQuery.in.mockResolvedValue({ data: options.assetRows ?? [{ id: assetId }], error: null });
-  const siteQuery = { select: vi.fn(), eq: vi.fn(), maybeSingle: vi.fn().mockResolvedValue({ data: { id: siteId }, error: null }) };
+  const siteQuery = { select: vi.fn(), eq: vi.fn(), maybeSingle: vi.fn().mockResolvedValue({ data: { id: siteId, published_version: options.currentPublishedVersion ?? null }, error: null }) };
   siteQuery.select.mockReturnValue(siteQuery);
   siteQuery.eq.mockReturnValue(siteQuery);
-  const historyQuery = { select: vi.fn(), eq: vi.fn(), order: vi.fn(), limit: vi.fn().mockResolvedValue({ data: options.historyRows ?? [], error: null }) };
+  const historyQuery = { select: vi.fn(), eq: vi.fn(), lt: vi.fn(), maybeSingle: vi.fn().mockResolvedValue({ data: options.currentPublication ?? null, error: null }), order: vi.fn(), limit: vi.fn().mockResolvedValue({ data: options.historyRows ?? [], error: null }) };
   historyQuery.select.mockReturnValue(historyQuery);
   historyQuery.eq.mockReturnValue(historyQuery);
+  historyQuery.lt.mockReturnValue(historyQuery);
   historyQuery.order.mockReturnValue(historyQuery);
   const from = vi.fn((table: string) => table === "sites" ? siteQuery : table === "site_assets" ? assetQuery : historyQuery);
   createClientMock.mockResolvedValue({ from, rpc });
@@ -40,7 +41,7 @@ function makeClient(options: { rpcData?: unknown; rpcError?: unknown; assetRows?
 beforeEach(() => {
   vi.clearAllMocks();
   getSiteDraftForUserMock.mockResolvedValue({
-    id: siteId, name: "Example", slug: "example", revision: 7,
+    id: siteId, name: "Example", slug: "example", templateId: "tpl", revision: 7,
     document: { sections: [{ props: { heroImageAssetId: assetId } }] },
   });
 });
@@ -120,6 +121,36 @@ describe("immutable site publication application contract", () => {
     expect(historyQuery.select).toHaveBeenCalledWith(expect.not.stringMatching(/(?:^|,\s*)snapshot(?:,|$)/));
     expect(historyQuery.order).toHaveBeenCalledWith("publication_version", { ascending: false });
     await expect(listSitePublications(userId, siteId, 101)).resolves.toBeNull();
+  });
+
+
+  it("recovers a publication that committed before its RPC response was lost", async () => {
+    const { rpc } = makeClient({
+      rpcError: { code: "40001", message: "serialization conflict" },
+      currentPublishedVersion: 2,
+      currentPublication: {
+        site_id: siteId,
+        publication_version: 2,
+        source_draft_revision: 7,
+        snapshot_checksum: checksum,
+        created_at: "2026-12-21T00:00:00.000Z",
+        created_by: userId,
+        template_id: "tpl",
+      },
+    });
+    await expect(publishSiteSnapshot({
+      userId, siteId, expectedDraftRevision: 7, expectedPublicationVersion: 1,
+    })).resolves.toMatchObject({
+      ok: true,
+      publication: { publication_version: 2, source_draft_revision: 7 },
+    });
+    expect(rpc).toHaveBeenCalledOnce();
+  });
+
+  it("paginates publication history using an exclusive version cursor", async () => {
+    const { historyQuery } = makeClient();
+    await expect(listSitePublications(userId, siteId, 25, 10)).resolves.toEqual([]);
+    expect(historyQuery.lt).toHaveBeenCalledWith("publication_version", 10);
   });
 
   it("rolls back by appending a new publication version while preserving earlier history", async () => {
