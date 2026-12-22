@@ -123,7 +123,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
                   {includedFeatures(template.id, selectedPlan).map((feature) => <li key={feature}>{feature}</li>)}
                 </ul>
 
-                <Link className="sites-primary-button" href={href}>{label} · ₹{selectedPlan.priceInr.toLocaleString("en-IN")}</Link>
+                <Link className="sites-primary-button" href={href}>{matchingSite ? `${label} · ₹${selectedPlan.priceInr.toLocaleString("en-IN")}` : label}</Link>
                 <p className="public-pricing-no-renewal">No automatic renewal. You decide whether to renew.</p>
               </article>
             );
