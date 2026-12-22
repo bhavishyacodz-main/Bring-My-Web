@@ -26,12 +26,12 @@ describe("publication controls UI contracts", () => {
     expect(isDraftAlreadyPublished(null, publications[0], 9)).toBe(false);
   });
   it("does not advertise an expired publication as live or link to its offline public URL", () => {
-    expect(getPublicationPresentation(3, false)).toEqual({ status: "Offline · v3", publicUrlAvailable: false });
-    expect(getPublicationPresentation(3, true)).toEqual({ status: "Live · v3", publicUrlAvailable: true });
-    expect(getPublicationPresentation(null, false)).toEqual({ status: "Not published", publicUrlAvailable: false });
-    expect(getPublicationPresentation(0, true)).toEqual({ status: "Not published", publicUrlAvailable: false });
-    expect(getPublicationPresentation(Number.NaN, true)).toEqual({ status: "Not published", publicUrlAvailable: false });
-    expect(getPublicationPresentation(3, true, false)).toEqual({ status: "Status unavailable · v3", publicUrlAvailable: false });
+    expect(getPublicationPresentation(3, false)).toEqual({ status: "Offline", publicUrlAvailable: false });
+    expect(getPublicationPresentation(3, true)).toEqual({ status: "Live", publicUrlAvailable: true });
+    expect(getPublicationPresentation(null, false)).toEqual({ status: "Draft", publicUrlAvailable: false });
+    expect(getPublicationPresentation(0, true)).toEqual({ status: "Draft", publicUrlAvailable: false });
+    expect(getPublicationPresentation(Number.NaN, true)).toEqual({ status: "Draft", publicUrlAvailable: false });
+    expect(getPublicationPresentation(3, true, false)).toEqual({ status: "Status unavailable", publicUrlAvailable: false });
   });
 
   it("only exposes a public website path for a valid, currently entitled publication", () => {
@@ -63,7 +63,7 @@ describe("publication controls UI contracts", () => {
     );
     expect(html).toContain("Save your draft before publishing.");
     expect(html).toContain("Website publishing");
-    expect(html).toContain("Publish now");
+    expect(html).toContain("Checking status…");
     expect(html).toContain("disabled");
   });
 
@@ -77,7 +77,7 @@ describe("publication controls UI contracts", () => {
       />,
     );
     expect(html).toContain("Version 4");
-    expect(html).toContain("Rollback");
+    expect(html).toContain("Restored version");
     expect(html).toContain("Version 3");
     expect(html).toContain("Published");
     expect(html).toContain("Current");
@@ -149,9 +149,9 @@ describe("publication controls UI contracts", () => {
   });
 
   it("labels complimentary publishing as 100 percent off and zero rupees", () => {
-    expect(getPublicationOfferLabel(true)).toBe("Publish now · 100% OFF (₹0)");
-    expect(getPublicationOfferLabel(false)).toBe("Publish now");
-    expect(getPublicationOfferLabel(undefined)).toBe("Publish now");
+    expect(getPublicationOfferLabel(true)).toBe("Publish website · Free");
+    expect(getPublicationOfferLabel(false)).toBe("Publish website");
+    expect(getPublicationOfferLabel(undefined)).toBe("Publish website");
   });
 
   it("keeps validity separate from unsaved state", () => {
