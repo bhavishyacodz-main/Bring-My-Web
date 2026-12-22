@@ -31,7 +31,10 @@ export default async function EnquiriesPage({ searchParams }: {
     : 1;
   const query = (typeof params.q === "string" ? params.q : "").trim().slice(0, 100);
   const sort = params.sort === "oldest" ? "oldest" : "newest";
-  const safeQuery = query.replace(/[^\p{L}\p{N}\s@+._-]/gu, " ").replace(/\s+/g, " ").trim();
+  const isEmailSearch = query.length <= 254 &&
+    /^[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?)+$/i.test(query);
+  const safeEmailSearch = isEmailSearch ? query.replace(/[\\%_]/g, "\\  const safeQuery = query.replace(/[^\p{L}\p{N}\s@+._-]/gu, " ").replace(/\s+/g, " ").trim();") : "";
+  const safeQuery = isEmailSearch ? "" : query.replace(/[^\p{L}\p{N}\s@+._-]/gu, " ").replace(/\s+/g, " ").trim();
   const supabase = await createClient();
 
   const { data: ownedSites, error: sitesError } = await supabase
@@ -51,7 +54,8 @@ export default async function EnquiriesPage({ searchParams }: {
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (requestedSite) enquiryQuery = enquiryQuery.eq("site_id", requestedSite);
   else if (invalidSiteFilter) enquiryQuery = enquiryQuery.eq("site_id", "00000000-0000-0000-0000-000000000000");
-  if (safeQuery) enquiryQuery = enquiryQuery.or(
+  if (isEmailSearch) enquiryQuery = enquiryQuery.ilike("email", safeEmailSearch);
+  else if (safeQuery) enquiryQuery = enquiryQuery.or(
     `name.ilike.%${safeQuery}%,email.ilike.%${safeQuery}%,phone.ilike.%${safeQuery}%,message.ilike.%${safeQuery}%`
   );
   let { data, error, count } = await enquiryQuery;
@@ -68,7 +72,8 @@ export default async function EnquiriesPage({ searchParams }: {
     let corrected = correctedQuery;
     if (requestedSite) corrected = corrected.eq("site_id", requestedSite);
     else if (invalidSiteFilter) corrected = corrected.eq("site_id", "00000000-0000-0000-0000-000000000000");
-    if (safeQuery) corrected = corrected.or(
+    if (isEmailSearch) corrected = corrected.ilike("email", safeEmailSearch);
+    else if (safeQuery) corrected = corrected.or(
       `name.ilike.%${safeQuery}%,email.ilike.%${safeQuery}%,phone.ilike.%${safeQuery}%,message.ilike.%${safeQuery}%`
     );
     const result = await corrected;
