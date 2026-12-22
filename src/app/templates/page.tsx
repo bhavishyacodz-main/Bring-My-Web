@@ -65,6 +65,12 @@ export default async function TemplatesPage({
         {(query || category) ? <Link className="secondary-button" href={"/templates" + (draftName || draftTemplate ? "?" + new URLSearchParams({ ...(draftName ? { draftName } : {}), ...(draftTemplate ? { draftTemplate } : {}) }).toString() : "")}>Clear filters</Link> : null}
       </form>
 
+      {!plans.length ? (
+        <section className="customer-catalogue-empty" role="status">
+          <p>Publishing prices could not be loaded. Template previews remain available; refresh this page to try again.</p>
+          <Link className="secondary-button" href={galleryReturnTo}>Retry pricing</Link>
+        </section>
+      ) : null}
       {templates.length ? (
         <ul className="customer-template-grid">
           {templates.map((template) => {
@@ -94,10 +100,10 @@ export default async function TemplatesPage({
         </ul>
       ) : (
         <section className="customer-catalogue-empty" aria-live="polite">
-          <h2>{query || category ? "No matching published templates" : "New templates are being prepared"}</h2>
+          <h2>{query || category ? "No matching published templates" : "No templates are currently available"}</h2>
           <p>{query || category
             ? "Try a different search or category. Only templates approved for release appear here."
-            : "Our first website designs are going through their final release checks. They will appear here once they are approved and published."}</p>
+            : "There are no published templates available at the moment. Please try again later."}</p>
           {(query || category) ? <Link className="secondary-button" href="/templates">View all published templates</Link> : null}
         </section>
       )}
