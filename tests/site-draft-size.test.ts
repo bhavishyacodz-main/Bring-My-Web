@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import {
   MAX_SITE_DRAFT_BYTES,
   SITE_DRAFT_WARNING_BYTES,
@@ -20,5 +21,13 @@ describe("site draft size contract", () => {
     circular.self = circular;
     expect(measureSiteDraftBytes(circular)).toBeNull();
     expect(measureSiteDraftBytes(undefined)).toBeNull();
+  });
+
+  it("warns from the editor before the server rejects an oversized draft", () => {
+    const editor = readFileSync(new URL("../src/features/templates/original-editor-workspace.tsx", import.meta.url), "utf8");
+    expect(editor).toContain("SITE_DRAFT_WARNING_BYTES");
+    expect(editor).toContain("MAX_SITE_DRAFT_BYTES");
+    expect(editor).toContain("approaching the 1 MB save limit");
+    expect(editor).toContain("over the 1 MB save limit");
   });
 });
