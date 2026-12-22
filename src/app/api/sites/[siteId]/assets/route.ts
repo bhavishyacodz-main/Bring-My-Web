@@ -44,6 +44,12 @@ export async function GET(_request: Request, context: { params: Promise<{ siteId
   if (error || !auth.user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   const { siteId } = await context.params;
   if (!UUID_PATTERN.test(siteId)) return NextResponse.json({ error: "The website identifier is invalid." }, { status: 400 });
+  const url = new URL(_request.url);
+  const rawOffset = url.searchParams.get("offset");
+  const offset = rawOffset === null ? 0 : Number(rawOffset);
+  if (!Number.isSafeInteger(offset) || offset < 0 || offset > 1_000_000) {
+    return NextResponse.json({ error: "The media library page is invalid." }, { status: 400 });
+  }
   try {
     if (!await ownsSite(supabase, siteId, auth.user.id)) return NextResponse.json({ error: "This website is unavailable." }, { status: 404 });
     const { data: reservations, error: reservationError } = await supabase.rpc("list_site_asset_deletion_reservations", {
@@ -51,12 +57,6 @@ export async function GET(_request: Request, context: { params: Promise<{ siteId
     });
     if (reservationError) throw new Error("Pending media cleanup could not be checked.");
     const cleanupPending = Array.isArray(reservations) ? reservations.length : 0;
-    const url = new URL(_request.url);
-    const rawOffset = url.searchParams.get("offset");
-    const offset = rawOffset === null ? 0 : Number(rawOffset);
-    if (!Number.isSafeInteger(offset) || offset < 0 || offset > 1_000_000) {
-      return NextResponse.json({ error: "The media library page is invalid." }, { status: 400 });
-    }
     const page = await listSiteAssets(supabase, siteId, offset, SITE_MEDIA_PAGE_SIZE);
     const { data: usageRows, error: usageError } = await supabase.rpc("get_site_storage_usage", {
       p_site_id: siteId,
