@@ -6,7 +6,7 @@ import { requestPasswordResetAction, type AuthFormState } from "./actions";
 
 const initialState: AuthFormState = {};
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({ defaultEmail = "" }: { defaultEmail?: string }) {
   const [state, formAction, pending] = useActionState(requestPasswordResetAction, initialState);
 
   return (
@@ -17,7 +17,7 @@ export function ForgotPasswordForm() {
 
       <form action={formAction} className="auth-form">
         <label htmlFor="email">Email address</label>
-        <input autoComplete="email" id="email" maxLength={254} name="email" required type="email" />
+        <input autoComplete="email" id="email" maxLength={254} name="email" defaultValue={defaultEmail} required type="email" />
         {state.error ? <p className="form-message form-error" role="alert">{state.error}</p> : null}
         {state.success ? <p className="form-message form-success" role="status">{state.success}</p> : null}
         <button className="primary-button" disabled={pending} type="submit">
