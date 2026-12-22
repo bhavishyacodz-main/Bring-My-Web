@@ -377,6 +377,11 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   }
 
   async function publishVerifiedSite(siteId: string): Promise<void> {
+    if (sites.find((site) => site.id === siteId)?.templateId === "tpl_gym_membership_manager_v1") {
+      setPublishedUrl("");
+      setPublicationMessage("Gym Manager access is active. Your membership dashboard is ready.");
+      return;
+    }
     setPublishedUrl("");
     setPublicationMessage("Payment is verified. Publishing your saved website…");
     try {
@@ -590,8 +595,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
           </header>
           <div className="workspace-content workspace-content-light billing-content">
             <div className="sites-page-heading">
-              <div><p className="sites-eyebrow">PUBLISHING & PAYMENTS</p><h1>Billing Centre</h1>
-                <p className="sites-subtitle">Purchase or renew publishing for each website independently.</p></div>
+              <div><p className="sites-eyebrow">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "GYM MANAGER SUBSCRIPTION" : "PUBLISHING & PAYMENTS"}</p><h1>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Gym Manager access" : "Billing Centre"}</h1>
+                <p className="sites-subtitle">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Choose how long your gym membership dashboard stays available." : "Purchase or renew publishing for each website independently."}</p></div>
               <div className="billing-heading-actions">{selectedSite ? <Link className="sites-secondary-button" href={"/dashboard/sites/" + encodeURIComponent(selectedSite.id) + "/edit"}>Back to website editor</Link> : null}<Link className="sites-secondary-button" href={"/pricing" + (siteId && selectedSite ? "?site=" + encodeURIComponent(siteId) + "&template=" + encodeURIComponent(selectedSite.templateId) + "&duration=" + durationDays : "")}>View all pricing</Link></div>
             </div>
 
@@ -619,8 +624,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
             </section> : complimentaryPublishing ? null : !availablePlans.length ? <p className="billing-notice" role="status">No publishing plans are currently available for this website. Please check again later.</p> : (
               <section className="billing-purchase-card" aria-labelledby="billing-purchase-title">
                 <div className="billing-purchase-heading">
-                  <div><p className="sites-eyebrow">PUBLISHING ACCESS</p><h2 id="billing-purchase-title">Choose your website</h2>
-                    <p className="billing-section-copy">Create and edit for free. Choose a publishing duration only when you are ready to go live.</p></div>
+                  <div><p className="sites-eyebrow">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "GYM MANAGER ACCESS" : "PUBLISHING ACCESS"}</p><h2 id="billing-purchase-title">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Choose your subscription" : "Choose your website"}</h2>
+                    <p className="billing-section-copy">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "One simple subscription for your gym membership manager. No member accounts or automatic renewals." : "Create and edit for free. Choose a publishing duration only when you are ready to go live."}</p></div>
                   <span className="billing-free-editing">Free editing</span>
                 </div>
                 <div className="billing-site-picker" role="group" aria-label="Choose a website">
@@ -646,7 +651,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     {loading ? "Recovering existing order…" : "Review existing " + existingPendingOrder.duration_days + "-day checkout"}
                   </button>
                 </section> : null}
-                <div className="billing-duration-heading"><div><p className="sites-eyebrow">PUBLISHING DURATION</p><h3>Choose how long to publish</h3></div><span>One-time payment · No auto-renewal</span></div>
+                <div className="billing-duration-heading"><div><p className="sites-eyebrow">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "SUBSCRIPTION DURATION" : "PUBLISHING DURATION"}</p><h3>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Choose your access period" : "Choose how long to publish"}</h3></div><span>One-time payment · No auto-renewal</span></div>
                 <div className="billing-duration-grid" role="group" aria-label="Publishing duration">
                   {[7, 30, 90, 180, 365].map((days) => {
                     const plan = availablePlans.find((item) => item.templateId === selectedSite?.templateId && item.durationDays === days);
@@ -671,7 +676,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     {selectedPlan.limits.bookingRequestsPer30Days !== null ? <div><span>Booking requests</span><strong>{selectedPlan.limits.bookingRequestsPer30Days} / 30 days</strong></div> : null}
                   </div>
                   
-                  <div className="billing-order-total"><span>Publishing price</span><strong>{money(selectedPlan.priceInr)}</strong></div>
+                  <div className="billing-order-total"><span>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Subscription price" : "Publishing price"}</span><strong>{money(selectedPlan.priceInr)}</strong></div>
                   <p>The published catalogue price applies to every customer. There is no automatic first-purchase discount; any separately issued personal discount is confirmed before payment.</p>
                 </div> : <p className="billing-notice">This plan is not currently available.</p>}
                 <button className="sites-primary-button billing-checkout-button" type="button"
@@ -690,7 +695,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <p className="sites-eyebrow">ORDER REVIEW · BEFORE PAYMENT</p>
                   <h3 id="billing-confirmation-title">Review your publishing order</h3>
                   <div><span>Website</span><strong>{pendingCheckout.siteName}</strong></div>
-                  <div><span>Publishing duration</span><strong>{pendingCheckout.durationDays} days</strong></div>
+                  <div><span>{pendingCheckout.templateId === "tpl_gym_membership_manager_v1" ? "Access duration" : "Publishing duration"}</span><strong>{pendingCheckout.templateId === "tpl_gym_membership_manager_v1" ? (pendingCheckout.durationDays === 30 ? "1 month" : pendingCheckout.durationDays === 90 ? "3 months" : pendingCheckout.durationDays === 180 ? "6 months" : pendingCheckout.durationDays + " days") : pendingCheckout.durationDays + " days"}</strong></div>
                   <div><span>Plan price</span><strong>{money(pendingCheckout.basePriceInr)}</strong></div>
                   {pendingCheckout.amountInr < pendingCheckout.basePriceInr ? <div><span>Personal offer savings</span><strong>Save {money(pendingCheckout.basePriceInr - pendingCheckout.amountInr)}{pendingCheckout.response.discountPercent > 0 ? " · " + pendingCheckout.response.discountPercent + "% off" : ""}</strong></div> : null}
                   <div className="billing-confirmation-total"><span>Payable now</span><strong>{money(pendingCheckout.amountInr)}</strong></div>
@@ -704,12 +709,17 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 {verifiedSiteId && verifiedPayment ? <section className="billing-confirmation billing-payment-success" role="status" aria-live="polite">
                   <p className="sites-eyebrow">PAYMENT SUCCESSFUL</p>
                   <h3>Payment verified · {money(verifiedPayment.amountInr)}</h3>
-                  <p>{sites.find((site) => site.id === verifiedPayment.siteId)?.name ?? "Your website"} · {verifiedPayment.durationDays}-day publishing plan</p>
+                  {sites.find((site) => site.id === verifiedPayment.siteId)?.templateId === "tpl_gym_membership_manager_v1"
+                    ? <p>{sites.find((site) => site.id === verifiedPayment.siteId)?.name ?? "Your gym"} · {verifiedPayment.durationDays === 30 ? "1 month" : verifiedPayment.durationDays === 90 ? "3 months" : verifiedPayment.durationDays === 180 ? "6 months" : verifiedPayment.durationDays + " days"} of Gym Manager access</p>
+                    : <p>{sites.find((site) => site.id === verifiedPayment.siteId)?.name ?? "Your website"} · {verifiedPayment.durationDays}-day publishing plan</p>}
                   <p>Order reference: {verifiedPayment.orderId}</p>
                   <p>Payment reference: {verifiedPayment.paymentId ?? "Available in payment history"}</p>
-                  <p>{sites.find((site) => site.id === verifiedPayment.siteId)?.status === "published" ? "Your saved publication is retained. Check the editor for its current public availability." : "Publishing access is active. Continue to publish your website; payment success and public availability are separate."}</p>
                   {publicationMessage ? <p role="status">{publicationMessage}</p> : null}
-                  {publishedUrl ? <div><a className="sites-primary-button billing-checkout-button" href={publishedUrl} target="_blank" rel="noopener noreferrer">View published website ↗</a><button className="sites-secondary-button" type="button" onClick={() => { void navigator.clipboard.writeText(publishedUrl).then(() => setPublicationMessage("Public link copied."), () => setPublicationMessage("Copy is unavailable in this browser.")); }}>Copy public link</button></div> : <Link className="sites-primary-button billing-checkout-button" href={returnTo === "/dashboard/sites/" + verifiedSiteId + "/edit" ? returnTo : "/dashboard/sites/" + encodeURIComponent(verifiedSiteId) + "/edit"}>Open editor to finish publication</Link>}
+                  {sites.find((site) => site.id === verifiedPayment.siteId)?.templateId === "tpl_gym_membership_manager_v1"
+                    ? <Link className="sites-primary-button billing-checkout-button" href={"/dashboard/sites/" + encodeURIComponent(verifiedPayment.siteId) + "/gym"}>Open Gym Manager</Link>
+                    : <><p>{sites.find((site) => site.id === verifiedPayment.siteId)?.status === "published" ? "Your saved publication is retained. Check the editor for its current public availability." : "Publishing access is active. Continue to publish your website; payment success and public availability are separate."}</p>
+                      {publishedUrl ? <div><a className="sites-primary-button billing-checkout-button" href={publishedUrl} target="_blank" rel="noopener noreferrer">View published website ↗</a><button className="sites-secondary-button" type="button" onClick={() => { void navigator.clipboard.writeText(publishedUrl).then(() => setPublicationMessage("Public link copied."), () => setPublicationMessage("Copy is unavailable in this browser.")); }}>Copy public link</button></div> : <Link className="sites-primary-button billing-checkout-button" href={returnTo === "/dashboard/sites/" + verifiedSiteId + "/edit" ? returnTo : "/dashboard/sites/" + encodeURIComponent(verifiedSiteId) + "/edit"}>Open editor to finish publication</Link>}
+                    </>}
                 </section> : null}
               </section>
             )}
