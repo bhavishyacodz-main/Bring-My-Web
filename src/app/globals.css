@@ -2720,3 +2720,39 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
   .workspace-shell-light .sites-sort { min-width:0; }
   .workspace-shell-light .billing-history-table-wrap { max-width:100%; }
 }
+\n
+/* Keep account actions reachable on mobile, where the desktop rail footer is hidden. */
+.workspace-mobile-account { display: none; }
+@media (max-width: 760px) {
+  .workspace-mobile-account {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    padding: 4px 2px 8px;
+  }
+  .workspace-mobile-account-label {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--ws-muted, #64748b);
+    font-size: 12px;
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .workspace-mobile-account .workspace-sign-out {
+    min-height: 40px;
+    flex: 0 0 auto;
+    border-color: var(--ws-border, #e2e8f0);
+    background: var(--ws-surface, #fff);
+    color: var(--ws-text, #0f172a);
+    padding: 8px 13px;
+    font-size: 13px;
+  }
+  .workspace-mobile-account .workspace-sign-out:focus-visible {
+    outline: 3px solid #6366f1;
+    outline-offset: 2px;
+  }
+}
