@@ -27,12 +27,12 @@ type Publication = {
 
 export function isDraftAlreadyPublished(
   currentVersion: number | null,
-  latestPublication: Pick<Publication, "publication_version" | "source_draft_revision"> | undefined,
+  latestPublication: { publication_version?: number; source_draft_revision?: number } | undefined,
   draftRevision: number,
 ) {
   return currentVersion !== null &&
     latestPublication?.publication_version === currentVersion &&
-    latestPublication.source_draft_revision === draftRevision;
+    latestPublication?.source_draft_revision === draftRevision;
 }
 
 export function getPublicationOfferLabel(complimentaryPublishing: boolean | undefined) {
