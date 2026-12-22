@@ -196,7 +196,6 @@ describe("customer billing order API", () => {
   });
 
   it("explains when a different publishing duration is already pending", async () => {
-    const client = await createClientMock.mock.results[0].value;
     customerRpcMock.mockResolvedValueOnce({ data: null, error: { code: "P0001" } });
     const response = await POST(request({ siteId, durationDays: 90, requestKey }));
     expect(response.status).toBe(409);
@@ -207,7 +206,6 @@ describe("customer billing order API", () => {
   });
 
   it("treats unexpected billing database errors as temporary service failures", async () => {
-    const client = await createClientMock.mock.results[0].value;
     customerRpcMock.mockResolvedValueOnce({ data: null, error: { code: "XX000" } });
     const response = await POST(request({ siteId, durationDays: 30, requestKey }));
     expect(response.status).toBe(503);
