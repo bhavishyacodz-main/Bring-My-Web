@@ -119,6 +119,24 @@ describe("authenticated billing order verification", () => {
     expect(createServiceClientMock).toHaveBeenCalledOnce();
     expect(createServiceClientMock.mock.results[0].value.rpc).not.toHaveBeenCalled();
   });
+  it("reports a provider-expired order immediately when no payment was attempted", async () => {
+    fetchOrderMock.mockResolvedValue({ id: providerOrderId, amount: 19900, currency: "INR", status: "expired", attempts: 0 });
+    fetchPaymentsMock.mockResolvedValue([]);
+    const response = await POST(request(), context());
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ status: "expired", orderId });
+    expect(createServiceClientMock.mock.results[0].value.rpc).not.toHaveBeenCalled();
+  });
+
+  it("reports a provider-expired order when every provider attempt is final-failed", async () => {
+    fetchOrderMock.mockResolvedValue({ id: providerOrderId, amount: 19900, currency: "INR", status: "expired", attempts: 1 });
+    fetchPaymentsMock.mockResolvedValue([{ id: paymentId, order_id: providerOrderId, amount: 19900, currency: "INR", status: "failed" }]);
+    const response = await POST(request(), context());
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ status: "expired", orderId });
+    expect(createServiceClientMock.mock.results[0].value.rpc).not.toHaveBeenCalled();
+  });
+
   it("reconciles a delayed capture from a rotated provider order after the active reference was cleared", async () => {
     const query = orderQuery({ id: orderId, owner_id: userId, site_id: siteId, status: "pending", amount_due_inr: 199, currency: "INR",
       razorpay_order_id: null, razorpay_payment_id: null, paid_at: null, expires_at: "2020-01-01T00:00:00.000Z" });
