@@ -51,20 +51,38 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
     }
 
     const credentials = { keyId, keySecret, mode };
+    for (const attempt of attempts) {
+      if (typeof attempt.razorpay_order_id !== "string" || !/^order_[A-Za-z0-9]{8,40}$/.test(attempt.razorpay_order_id) ||
+        attempt.amount_inr !== order.amount_due_inr || attempt.currency !== "INR") {
+        return NextResponse.json({ error: "A previous payment reference does not match this purchase. Do not pay again; manual reconciliation is required." }, { status: 409, headers: { "Cache-Control": "no-store" } });
+      }
+    }
+    const providerHistory = new Map<string,{
+      order:Awaited<ReturnType<typeof fetchRazorpayOrder>>;
+      payments:Awaited<ReturnType<typeof fetchRazorpayOrderPayments>>;
+    }>();
+    for(let offset=0;offset<attempts.length;offset+=4){
+      const batch=await Promise.all(attempts.slice(offset,offset+4).map(async attempt=>{
+        const orderId=attempt.razorpay_order_id as string;
+        const [providerOrder,payments]=await Promise.all([
+          fetchRazorpayOrder({credentials,orderId}),
+          fetchRazorpayOrderPayments({credentials,orderId}),
+        ]);
+        return {orderId,providerOrder,payments};
+      }));
+      for(const item of batch)providerHistory.set(item.orderId,{order:item.providerOrder,payments:item.payments});
+    }
+
     let activeProviderOrder: Awaited<ReturnType<typeof fetchRazorpayOrder>> | null = null;
     let activePayments: Awaited<ReturnType<typeof fetchRazorpayOrderPayments>> = [];
     let fulfilledPaymentId: string | null = null;
     let duplicateCaptureDetected = false;
 
     for (const attempt of attempts) {
-      if (typeof attempt.razorpay_order_id !== "string" || !/^order_[A-Za-z0-9]{8,40}$/.test(attempt.razorpay_order_id) ||
-        attempt.amount_inr !== order.amount_due_inr || attempt.currency !== "INR") {
-        return NextResponse.json({ error: "A previous payment reference does not match this purchase. Do not pay again; manual reconciliation is required." }, { status: 409, headers: { "Cache-Control": "no-store" } });
-      }
-      const [providerOrder,payments]=await Promise.all([
-        fetchRazorpayOrder({credentials,orderId:attempt.razorpay_order_id}),
-        fetchRazorpayOrderPayments({credentials,orderId:attempt.razorpay_order_id}),
-      ]);
+      const history=providerHistory.get(attempt.razorpay_order_id as string);
+      if(!history)return NextResponse.json({error:"A previous payment attempt could not be checked. Do not pay again."},{status:503,headers:{"Cache-Control":"no-store"}});
+      const providerOrder=history.order;
+      const payments=history.payments;
       if (providerOrder.id !== attempt.razorpay_order_id || providerOrder.amount !== order.amount_due_inr * 100 || providerOrder.currency !== "INR") {
         return NextResponse.json({ error: "A provider order does not match this billing order. Payment needs manual reconciliation." }, { status: 409, headers: { "Cache-Control": "no-store" } });
       }
