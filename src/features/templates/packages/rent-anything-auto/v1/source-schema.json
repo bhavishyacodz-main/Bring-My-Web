@@ -83,7 +83,7 @@
       },
       "editor": [
         {
-          "id": "businessName",
+          "id": "business_name",
           "path": "props.businessName",
           "control": "text",
           "label": "Business name"
@@ -187,7 +187,13 @@
       },
       "editor": [
         {
-          "id": "pickupPoint",
+          "id": "heading",
+          "path": "props.heading",
+          "control": "text",
+          "label": "Fleet heading"
+        },
+        {
+          "id": "pickup_point",
           "path": "props.pickupPoint",
           "control": "text",
           "label": "Pickup location"
@@ -223,6 +229,12 @@
         }
       },
       "editor": [
+        {
+          "id": "heading",
+          "path": "props.heading",
+          "control": "text",
+          "label": "Guide heading"
+        },
         {
           "id": "instructions",
           "path": "props.instructions",
