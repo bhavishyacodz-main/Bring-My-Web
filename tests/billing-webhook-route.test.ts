@@ -94,6 +94,20 @@ describe("Razorpay captured-payment webhook", () => {
     expect(verifySignatureMock).not.toHaveBeenCalled();
   });
 
+  it("rejects whitespace-padded provider and webhook secrets before signature verification", async () => {
+    vi.stubEnv("RAZORPAY_KEY_SECRET", " test-secret ");
+    const providerSecretResponse = await POST(request());
+    expect(providerSecretResponse.status).toBe(503);
+    expect(verifySignatureMock).not.toHaveBeenCalled();
+
+    vi.stubEnv("RAZORPAY_KEY_SECRET", "test-secret");
+    vi.stubEnv("RAZORPAY_WEBHOOK_SECRET", " webhook-secret ");
+    const webhookSecretResponse = await POST(request());
+    expect(webhookSecretResponse.status).toBe(503);
+    expect(verifySignatureMock).not.toHaveBeenCalled();
+    expect(createServiceClientMock).not.toHaveBeenCalled();
+  });
+
   it("accepts live webhook credentials only when Live Mode is explicitly selected", async () => {
     vi.stubEnv("RAZORPAY_MODE", "live");
     vi.stubEnv("RAZORPAY_KEY_ID", "rzp_live_example123");
