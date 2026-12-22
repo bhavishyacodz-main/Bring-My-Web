@@ -21,6 +21,12 @@ ALTER TABLE public.customer_plan_offers
     max_redemptions>0 AND redeemed_count>=0 AND reserved_count>=0
   );
 
+-- Retire any unused automatic fixed-price first-purchase offers. Existing
+-- pending billing orders keep their immutable amount and reservation snapshot.
+UPDATE public.customer_plan_offers
+SET active=false
+WHERE fixed_price_inr IS NOT NULL AND active;
+
 CREATE OR REPLACE FUNCTION public.create_billing_order(
   p_site_id uuid,p_duration_days integer,p_request_key uuid
 )
