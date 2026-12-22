@@ -630,7 +630,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <button className="billing-refund-cancel" type="button" disabled={checkoutActive || paymentVerifying} onClick={() => { setPendingCheckout(null); setMessage("Order review closed. If a payment was submitted, its status must be confirmed before another checkout."); }}>Cancel order review</button>
                 </section> : null}
                 {message ? <p className="billing-notice" role="status">{message}</p> : null}
-                {verifiedSiteId ? {verifiedPayment ? <section className="billing-confirmation billing-payment-success" role="status" aria-live="polite">
+                {verifiedSiteId && verifiedPayment ? <section className="billing-confirmation billing-payment-success" role="status" aria-live="polite">
                   <p className="sites-eyebrow">PAYMENT SUCCESSFUL</p>
                   <h3>Payment verified · {money(verifiedPayment.amountInr)}</h3>
                   <p>{sites.find((site) => site.id === verifiedPayment.siteId)?.name ?? "Your website"} · {verifiedPayment.durationDays}-day publishing plan</p>
@@ -638,7 +638,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <p>Payment reference: {verifiedPayment.paymentId ?? "Available in payment history"}</p>
                   <p>{sites.find((site) => site.id === verifiedPayment.siteId)?.status === "published" ? "Your saved publication is retained. Check the editor for its current public availability." : "Publishing access is active. Continue to publish your website; payment success and public availability are separate."}</p>
                   <Link className="sites-primary-button billing-checkout-button" href={returnTo === "/dashboard/sites/" + verifiedSiteId + "/edit" ? returnTo : "/dashboard/sites/" + encodeURIComponent(verifiedSiteId) + "/edit"}>Continue publishing this website</Link>
-                </section> : null} : null}
+                </section> : null}
               </section>
             )}
 
