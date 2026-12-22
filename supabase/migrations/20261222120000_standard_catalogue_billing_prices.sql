@@ -122,7 +122,7 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'The selected publishing plan is unavailable' USING ERRCODE='22023'; END IF;
 
   -- Automatic fixed-price first-purchase offers are disabled. Explicitly issued
-  -- percentage-based personal offers remain supported and are snapshotted.
+  -- separately issued personal offers remain supported and are snapshotted.
   SELECT o.* INTO v_offer FROM public.customer_plan_offers o
   WHERE o.owner_id=v_owner_id AND o.active
     AND o.starts_at<=pg_catalog.now() AND o.expires_at>pg_catalog.now()
