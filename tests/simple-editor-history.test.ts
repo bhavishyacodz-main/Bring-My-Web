@@ -16,6 +16,18 @@ describe("simple editor document history", () => {
     expect(history.getState().document.sections[0].enabled).toBe(false);
   });
 
+
+  it("isolates the live document when an updater mutates its input", () => {
+    const history = createSimpleEditorHistory(initial);
+    history.setDocument((current) => {
+      current.site.title = "Mutated safely";
+      return current;
+    });
+    expect(history.getState().document.site.title).toBe("Mutated safely");
+    expect(history.undo()).toBe(true);
+    expect(history.getState().document.site.title).toBe("Original");
+  });
+
   it("keeps edits made during an in-flight save dirty after the acknowledged snapshot", () => {
     const history = createSimpleEditorHistory(initial);
     const submitted = { ...initial, site: { ...initial.site, title: "Submitted title" } };
