@@ -50,6 +50,8 @@ describe("public commercial pricing page", () => {
     const html = renderToStaticMarkup(page);
     expect(html).toContain("₹199");
     expect(html).toContain("₹349");
+    expect(html).toContain("Create a free website");
+    expect(html).not.toContain("Create a free website · ₹");
     expect(html).not.toContain("Eligible first-purchase offer");
     expect(html).not.toContain("first-purchase offer is available");
   });
