@@ -44,10 +44,10 @@ export default async function EnquiriesPage({ searchParams }: {
      .from("sites").select("id, name, template_id").eq("user_id", user.id).order("name");
   const sites = ownedSites ?? [];
   const siteNames = new Map(sites.map((site) => [site.id, site.name]));
-  const skillBridgeSites = sites.filter((site) => site.template_id === "tpl_skillbridge_education_v1");
+  const enquirySites = sites.filter((site) => site.template_id === "tpl_skillbridge_education_v1" || site.template_id === "tpl_biostudio_v1");
   const { siteId: requestedSite, invalid: invalidSiteFilter } = resolveEnquirySiteFilter(
     params.site,
-    skillBridgeSites.map((site) => site.id),
+    enquirySites.map((site) => site.id),
   );
 
   let enquiryQuery = supabase.from("site_enquiries")
@@ -112,7 +112,7 @@ export default async function EnquiriesPage({ searchParams }: {
             <div>
               <p className="sites-eyebrow">CUSTOMER MESSAGES</p>
               <h1>Enquiries</h1>
-              <p className="sites-subtitle">Admission enquiries submitted through your published SkillBridge websites.</p>
+              <p className="sites-subtitle">Messages submitted through your published BioStudio and SkillBridge websites.</p>
             </div>
             <Link className="sites-secondary-button" href="/dashboard">Back to My Sites</Link>
           </div>
@@ -124,7 +124,7 @@ export default async function EnquiriesPage({ searchParams }: {
             </section>
           ) : null}
           {invalidSiteFilter ? (
-            <p className="form-message form-error" role="alert">That website filter is unavailable or is not one of your SkillBridge websites. No other website&apos;s enquiries have been substituted.</p>
+            <p className="form-message form-error" role="alert">That website filter is unavailable or is not one of your published websites. No other website&apos;s enquiries have been substituted.</p>
           ) : null}
           <form className="bmw-enquiries-toolbar" action="/dashboard/enquiries" method="get">
             <label>Search enquiries
@@ -132,8 +132,8 @@ export default async function EnquiriesPage({ searchParams }: {
             </label>
             <label>Website
               <select name="site" defaultValue={requestedSite}>
-                <option value="">All SkillBridge websites</option>
-                {skillBridgeSites.map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}
+                <option value="">All published websites</option>
+                {enquirySites.map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}
               </select>
             </label>
             <label>Sort by
@@ -182,7 +182,7 @@ export default async function EnquiriesPage({ searchParams }: {
               <h2>{query || requestedSite || invalidSiteFilter ? "No matching enquiries" : "No enquiries yet"}</h2>
               <p>{query || requestedSite || invalidSiteFilter
                 ? "Try a different search term or clear the website filter."
-                : "When someone submits an admission enquiry on your published SkillBridge website, their message will appear here. Check that your website is published and its enquiry form is enabled."}</p>
+                : "When someone submits an enquiry on your published BioStudio or SkillBridge website, their message will appear here. Check that your website is published and its enquiry form is enabled."}</p>
               {query || requestedSite || invalidSiteFilter
                 ? <Link className="sites-secondary-button" href="/dashboard/enquiries">Clear filters</Link>
                 : <Link className="sites-primary-button" href="/dashboard">Inspect your websites</Link>}

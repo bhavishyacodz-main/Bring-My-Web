@@ -157,3 +157,25 @@
 }
 
 @container(max-width:519px){.bio-studio[data-bio-products] [data-section-type="products"] .bio-grid{grid-template-columns:minmax(0,1fr)}.bio-studio[data-bio-products="featured"] [data-section-type="products"] .bio-card:first-child{display:flex;flex-direction:column;grid-column:auto}.bio-studio[data-bio-products="list"] [data-section-type="products"] .bio-card{display:flex;flex-direction:column;align-items:stretch}}
+
+
+/* Published BioStudio enquiry form */
+.bio-enquiry-card{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:28px;margin-top:32px;padding:clamp(20px,4vw,32px);border:1px solid var(--bio-border,var(--bio-border-subtle,#e9d9d3));border-radius:22px;background:var(--bio-surface,#fff);box-shadow:0 14px 36px rgba(53,37,42,.06)}
+.bio-enquiry-card>div>small{font-size:.72rem;font-weight:700;letter-spacing:.12em;color:var(--bio-primary,#854c52)}
+.bio-enquiry-card h3{margin:8px 0;font-size:clamp(1.35rem,3vw,1.8rem);color:var(--bio-text,#35252a)}
+.bio-enquiry-card p{color:var(--bio-text-secondary,#705e62)}
+.bio-enquiry-card form{display:grid;gap:14px;min-width:0}
+.bio-enquiry-card form>label:not(.bio-enquiry-consent){display:grid;gap:7px;font-size:.9rem;font-weight:600;color:var(--bio-text,#35252a)}
+.bio-enquiry-card label span{font-size:.8rem;font-weight:400;color:var(--bio-text-secondary,#705e62)}
+.bio-enquiry-card input:not([type=checkbox]),.bio-enquiry-card textarea{width:100%;min-width:0;padding:12px 14px;border:1px solid var(--bio-border,#e9d9d3);border-radius:10px;background:var(--bio-canvas,#fff8f4);color:var(--bio-text,#35252a);font:inherit}
+.bio-enquiry-card :is(input,textarea):focus-visible{outline:3px solid color-mix(in srgb,var(--bio-primary,#854c52) 30%,transparent);outline-offset:2px}
+.bio-enquiry-card :is(input,textarea,button):disabled{opacity:.65;cursor:wait}
+.bio-enquiry-consent{display:flex;align-items:flex-start;gap:10px;font-size:.82rem;line-height:1.5;color:var(--bio-text-secondary,#705e62)}
+.bio-enquiry-consent input{margin-top:3px;flex:0 0 auto}
+.bio-enquiry-card .bio-button{justify-self:start;border:0;cursor:pointer}
+.bio-enquiry-success{color:#246b4a!important;font-weight:600}
+.bio-enquiry-error{color:#b42332!important;font-weight:600}
+.bio-enquiry-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;opacity:0!important}
+@media(max-width:700px){.bio-enquiry-card{grid-template-columns:minmax(0,1fr);gap:18px;margin-top:22px;padding:20px;border-radius:16px}.bio-enquiry-card .bio-button{width:100%;justify-self:stretch}}
+
+.bio-enquiry-note{font-size:.78rem!important;font-style:italic;margin:0}

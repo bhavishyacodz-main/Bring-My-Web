@@ -3026,3 +3026,7 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
   background: #253249;
   color: #cbd5e1;
 }
+
+
+/* Enquiry inbox: readable stacked cards on narrow screens */
+@media(max-width:760px){.bmw-enquiries-page .sites-page-heading{align-items:flex-start;gap:14px;flex-wrap:wrap}.bmw-enquiries-toolbar{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.bmw-enquiries-toolbar label,.bmw-enquiries-toolbar input,.bmw-enquiries-toolbar select{width:100%;min-width:0}.bmw-enquiries-toolbar button,.bmw-enquiries-toolbar a{width:100%;justify-content:center}.bmw-enquiry-card{min-width:0;overflow-wrap:anywhere}.bmw-enquiry-card>header{gap:10px;flex-wrap:wrap}.bmw-enquiry-contact{display:grid;gap:8px}.bmw-enquiries-pagination{gap:10px;flex-wrap:wrap}.bmw-enquiries-pagination>*{min-width:0}}
