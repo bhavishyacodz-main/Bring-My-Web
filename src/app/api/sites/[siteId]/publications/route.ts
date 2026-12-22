@@ -63,7 +63,9 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
   }
 
   try {
-    const history = await listSitePublications(auth.user!.id, siteId, limit, beforeVersion);
+    const history = beforeVersion === undefined
+      ? await listSitePublications(auth.user!.id, siteId, limit)
+      : await listSitePublications(auth.user!.id, siteId, limit, beforeVersion);
     if (!history) {
       return privateJson({ code: "SITE_UNAVAILABLE", error: "This website is unavailable." }, requestId, 404);
     }
