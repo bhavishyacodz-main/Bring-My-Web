@@ -128,6 +128,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const verificationInFlight = useRef(false);
   const refundDialogRef = useRef<HTMLElement | null>(null);
   const refundTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const existingOrderReviewRef = useRef<HTMLElement | null>(null);
+  const [focusExistingOrderReview, setFocusExistingOrderReview] = useState(false);
   const previousRefundFocus = useRef<HTMLElement | null>(null);
   const selectedSite = sites.find((site) => site.id === siteId);
   const existingPendingOrder = orders.find((order) =>
@@ -176,6 +178,13 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     const timer = setTimeout(() => { void loadHistory(); }, 0);
     return () => clearTimeout(timer);
   }, [loadHistory]);
+
+  useEffect(() => {
+    if (!focusExistingOrderReview || !existingPendingOrder) return;
+    existingOrderReviewRef.current?.focus({ preventScroll: true });
+    existingOrderReviewRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setFocusExistingOrderReview(false);
+  }, [focusExistingOrderReview, existingPendingOrder?.id]);
 
   useEffect(() => {
     if (!refundOrderId) {
@@ -283,9 +292,13 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
           const existing = latestOrders?.find((order) =>
             order.site_id === selectedSite.id && order.status === "pending" && order.duration_days !== durationDays
           );
-          setMessage(existing
-            ? "An existing " + existing.duration_days + "-day checkout was found below. Review that order to continue."
-            : "A different checkout is already pending for this website. Refresh payment history and review its status before retrying.");
+          if (existing) {
+            setDurationDays(existing.duration_days);
+            setMessage("An existing " + existing.duration_days + "-day checkout is ready for review. We have brought its order details into view; continue with that order instead of creating another.");
+            setFocusExistingOrderReview(true);
+          } else {
+            setMessage("A different checkout is already pending for this website, but its details could not be loaded. Refresh payment history and do not start another payment until its status is confirmed.");
+          }
         } else {
           setMessage(result.error ?? "Checkout could not be started.");
         }
@@ -560,7 +573,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   </button>)}
                 </div>
                 <p className="billing-smallprint">“Published” means a saved publication exists; current public access is checked separately before publishing or renewal.</p>
-                {existingPendingOrder ? <section className="billing-confirmation" aria-labelledby="billing-existing-order-title">
+                {existingPendingOrder ? <section ref={existingOrderReviewRef} tabIndex={-1} className="billing-confirmation" aria-labelledby="billing-existing-order-title">
                   <p className="sites-eyebrow">EXISTING CHECKOUT · REVIEW REQUIRED</p>
                   <h3 id="billing-existing-order-title">You already have a pending publishing order</h3>
                   <div><span>Website</span><strong>{selectedSite?.name ?? "Selected website"}</strong></div>
