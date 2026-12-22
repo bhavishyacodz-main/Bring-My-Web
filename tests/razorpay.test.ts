@@ -31,7 +31,9 @@ describe("Razorpay Test Mode boundary",()=>{
     });
     expect(order.id).toBe("order_1234567890abcdef");
     const request=fetcher.mock.calls[0][1] as RequestInit;
-    expect(JSON.parse(String(request.body))).toMatchObject({amount:19900,currency:"INR"});
+    const requestBody = JSON.parse(String(request.body)) as Record<string, unknown>;
+    expect(requestBody).toMatchObject({amount:19900,currency:"INR"});
+    expect(requestBody).not.toHaveProperty("expire_by");
     expect(request.signal).toBeInstanceOf(AbortSignal);
     expect(request.signal?.aborted).toBe(false);
   });
