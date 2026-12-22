@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BillingWorkspace } from "@/features/billing/billing-workspace";
 import type { SiteSummary } from "@/features/sites/site-types";
