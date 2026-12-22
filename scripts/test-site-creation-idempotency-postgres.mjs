@@ -64,7 +64,7 @@ try {
   await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub',$1,false)", [owner]);
   await db.exec("SET ROLE authenticated");
 
-  const args = ["Example studio", "example-studio-" + firstKey.slice(0, 8), "tpl_biostudio_v1", "1.0.0", 1, firstKey];
+  const args = ["Example studio", "example-studio-" + firstKey.slice(0, 8), "tpl_biostudio_v1", "1.1.0", 2, firstKey];
   const first = await db.query(
     "SELECT * FROM public.create_site_draft_idempotent($1,$2,$3,$4,$5,$6::uuid)", args,
   );
