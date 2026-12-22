@@ -1,25 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getAppOrigin } from "@/server/auth/app-url";
+import { getSafeNextPath } from "@/server/auth/safe-next-path";
 
-function getSafeNextPath(value: string | null, appOrigin: string): string {
-  if (!value || !value.startsWith("/") || value.includes("\\") ||
-      Array.from(value).some((character) => {
-        const code = character.charCodeAt(0);
-        return code < 32 || code === 127;
-      })) {
-    return "/dashboard";
-  }
 
-  try {
-    const origin = new URL(appOrigin).origin;
-    const target = new URL(value, origin);
-    if (target.origin !== origin) return "/dashboard";
-    return target.pathname + target.search + target.hash;
-  } catch {
-    return "/dashboard";
-  }
-}
 
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
