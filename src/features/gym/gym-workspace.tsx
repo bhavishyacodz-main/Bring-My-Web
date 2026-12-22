@@ -203,6 +203,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       {(["overview","members","expiring","payments","settings"] as const).map((key) => <button key={key} type="button" disabled={!profile && key!=="settings"} className={tab===key?"active":""} onClick={() => setTab(key)}>
         {({overview:"Overview",members:"Members",expiring:"Expiring Soon",payments:"Payments",settings:"Settings"})[key]}
       </button>)}
+      <Link href={"/dashboard/enquiries?site="+encodeURIComponent(siteId)} className="gym-enquiries-link">Enquiries ↗</Link>
     </nav>
     {error?<p className="gym-alert gym-alert--error" role="alert">{error}</p>:null}
     {message?<p className="gym-alert gym-alert--success" role="status">{message}</p>:null}
