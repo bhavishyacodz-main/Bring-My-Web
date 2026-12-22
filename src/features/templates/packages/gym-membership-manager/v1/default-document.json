@@ -1,7 +1,7 @@
 {
   "site": {
     "title": "Peak Fitness",
-    "description": "Simple memberships, clear renewals and a stronger community."
+    "description": "A bold gym website with clear memberships, coaching and a stronger community."
   },
   "sections": [
     {
@@ -10,23 +10,33 @@
       "enabled": true,
       "props": {
         "brandName": "Peak Fitness",
-        "tagline": "Stronger every day",
+        "tagline": "TRAIN HARD. GROW STRONG.",
         "logoAssetId": "",
         "logoAltText": "Your business logo",
         "navItems": [
           {
-            "id": "nav_products",
+            "id": "nav_about",
+            "title": "About",
+            "url": "#gym-about"
+          },
+          {
+            "id": "nav_services",
+            "title": "Services",
+            "url": "#gym-services"
+          },
+          {
+            "id": "nav_plans",
             "title": "Memberships",
-            "url": "#sec_products"
+            "url": "#gym-plans"
           },
           {
             "id": "nav_contact",
             "title": "Contact",
-            "url": "#sec_contact_info"
+            "url": "#gym-contact"
           }
         ],
         "ctaLabel": "Join now",
-        "ctaHref": "#sec_products",
+        "ctaHref": "#gym-plans",
         "showCta": true
       }
     },
@@ -35,15 +45,15 @@
       "type": "hero",
       "enabled": true,
       "props": {
-        "eyebrow": "WELCOME TO PEAK FITNESS",
-        "headline": "Make your next chapter stronger.",
-        "subheadline": "A welcoming gym, simple membership options and a team that helps you stay consistent.",
-        "primaryCtaLabel": "View memberships",
-        "primaryCtaHref": "#sec_products",
-        "secondaryCtaLabel": "Contact us",
-        "secondaryCtaHref": "#sec_contact_info",
+        "eyebrow": "WELCOME TO YOUR NEXT LEVEL",
+        "headline": "Push Your Limits with Us",
+        "subheadline": "Build strength, confidence and consistency with training designed to help you move forward.",
+        "primaryCtaLabel": "Explore memberships",
+        "primaryCtaHref": "#gym-plans",
+        "secondaryCtaLabel": "Talk to our team",
+        "secondaryCtaHref": "#gym-contact",
         "heroImageAssetId": "",
-        "heroImageAlt": "Business introduction image",
+        "heroImageAlt": "Athlete training in a dark gym studio",
         "layoutVariant": "split"
       }
     },
@@ -94,40 +104,40 @@
     {
       "id": "sec_services",
       "type": "services",
-      "enabled": false,
+      "enabled": true,
       "props": {
-        "title": "What we do",
-        "subtitle": "Clear, useful solutions shaped around your needs.",
+        "title": "Train your way",
+        "subtitle": "Coaching, strength and movement — choose what helps you progress.",
         "items": [
           {
-            "id": "service_01",
-            "title": "Your main service",
-            "description": "Describe the outcome customers can expect from this service.",
-            "label": "Popular",
+            "id": "service_personal",
+            "title": "Personal Training",
+            "description": "Focused coaching and a training plan shaped around your goals.",
+            "label": "1-to-1 coaching",
             "assetId": "",
-            "altText": "",
+            "altText": "Personal training session",
             "priceOrMeta": "Enquire for details",
-            "ctaHref": "#sec_contact_info"
+            "ctaHref": "#gym-contact"
           },
           {
-            "id": "service_02",
-            "title": "Another service",
-            "description": "Explain what is included and who this service is for.",
-            "label": "Flexible",
+            "id": "service_strength",
+            "title": "Strength Training",
+            "description": "Build a consistent routine with strength equipment and guided sessions.",
+            "label": "Build strength",
             "assetId": "",
-            "altText": "",
-            "priceOrMeta": "Custom options",
-            "ctaHref": "#sec_contact_info"
+            "altText": "Strength training area",
+            "priceOrMeta": "Flexible access",
+            "ctaHref": "#gym-contact"
           },
           {
-            "id": "service_03",
-            "title": "Specialist support",
-            "description": "Highlight another way your business helps customers.",
-            "label": "Personalised",
+            "id": "service_group",
+            "title": "Group Classes",
+            "description": "Train with others, stay motivated and make every session count.",
+            "label": "Train together",
             "assetId": "",
-            "altText": "",
-            "priceOrMeta": "Get a quote",
-            "ctaHref": "#sec_contact_info"
+            "altText": "Group fitness class",
+            "priceOrMeta": "Ask for timetable",
+            "ctaHref": "#gym-contact"
           }
         ]
       }
@@ -138,8 +148,8 @@
       "enabled": true,
       "props": {
         "eyebrow": "OUR APPROACH",
-        "title": "A gym that keeps things simple.",
-        "body": "Train at your pace, get support from our team and focus on progress that fits your life.",
+        "title": "A stronger you starts here.",
+        "body": "Whether you are starting out or building on your progress, find the coaching, equipment and community to keep you moving.",
         "imageAssetId": "",
         "imageAlt": "About our business",
         "highlights": [
@@ -178,7 +188,7 @@
         "website": "",
         "businessHours": [],
         "noteTitle": "Ready to get started?",
-        "noteBody": "Contact our team to ask about memberships and your first visit."
+        "noteBody": "Tell us what you are looking for. Our team will help you choose a membership and arrange your first visit."
       }
     },
     {
