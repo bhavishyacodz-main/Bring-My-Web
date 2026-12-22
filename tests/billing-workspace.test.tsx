@@ -88,6 +88,15 @@ describe("Billing Centre", () => {
     expect(source).toContain('ref={existingOrderReviewRef} tabIndex={-1}');
   });
 
+  it("explains the server-checked refund window and identifies Razorpay payment references", () => {
+    const source = readFileSync("src/features/billing/billing-workspace.tsx", "utf8");
+    expect(source).toContain("refund_window_eligible?: boolean");
+    expect(source).toContain("Refund requests can be submitted within three days of successful payment.");
+    expect(source).toContain("Eligibility is checked again by the server when you submit.");
+    expect(source).toContain("Razorpay payment reference");
+    expect(source).not.toContain("Date.now() > refundDeadline");
+  });
+
   it("provides a dedicated retry instead of requiring a page reload when plans fail", () => {
     const html = renderToStaticMarkup(<BillingWorkspace sites={sites} plans={[]} plansError="Plans unavailable" />);
     expect(html).toContain("Retry loading plans");
