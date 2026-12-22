@@ -292,3 +292,24 @@ describe("billing readiness and refund event index", () => {
     expect(billingContractReadiness).toContain("ON public.billing_provider_refund_events(billing_order_id)");
   });
 });
+
+const billingSafeRetry = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222152036_reuse_razorpay_order_for_safe_retry.sql"), "utf8");
+const billingExternalRefundReview = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222152219_track_external_refund_review_status.sql"), "utf8");
+
+describe("safe provider retry and external refund review migrations", () => {
+  it("reuses a provider order rather than detaching it after a final failed attempt", () => {
+    expect(billingSafeRetry).toContain("CREATE OR REPLACE FUNCTION public.extend_billing_checkout_expiry");
+    expect(billingSafeRetry).toContain("SET expires_at=pg_catalog.now()+interval '20 minutes'");
+    expect(billingSafeRetry).not.toContain("SET razorpay_order_id=NULL");
+    expect(billingSafeRetry).toContain("REVOKE ALL ON FUNCTION public.replace_failed_razorpay_billing_order(uuid,text,text,integer,boolean)");
+    expect(billingSafeRetry).toContain("FROM PUBLIC,anon,authenticated,service_role");
+  });
+
+  it("records externally processed full refunds while requiring owner review", () => {
+    expect(billingExternalRefundReview).toContain("p_approved_in_app boolean");
+    expect(billingExternalRefundReview).toContain("Provider confirmed a full refund outside the in-app approval workflow; owner review is required.");
+    expect(billingExternalRefundReview).toContain("THEN 'reconciled' ELSE 'manual_review_required'");
+    expect(billingExternalRefundReview).toContain("SET status='completed'");
+    expect(billingExternalRefundReview).toContain("to_regprocedure('public.record_provider_refund_event(text,text,bigint,text,boolean)')");
+  });
+});
