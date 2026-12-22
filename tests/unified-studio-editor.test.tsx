@@ -236,8 +236,8 @@ it("keeps RentAnything inside the Unified Studio after guided setup", () => {
   expect(html).toContain("Smart Start");
   expect(html).toContain("Rental business name");
   expect(html).toContain("Pickup location");
-  expect(html).toContain("Save changes");
-  expect(html).toContain("Publish website");
+  expect(html).toContain("Save draft");
+  expect(html).toContain("Review &amp; publish");
 });
 
 it.each(["bio-studio", "skillbridge-education", "rent-anything-auto"])(
