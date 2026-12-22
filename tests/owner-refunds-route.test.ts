@@ -123,7 +123,7 @@ describe("owner refund review and completion routes", () => {
     });
     const response = await reviewPOST(request("/review", { decision: "approved" }), context);
     expect(response.status).toBe(409);
-    await expect(response.json()).resolves.toMatchObject({ reviewed: undefined, error: expect.any(String) });
+    await expect(response.json()).resolves.toMatchObject({ reviewed: false, error: expect.any(String) });
   });
 
   it("requires an approved request and records the provider reference with owner actor", async () => {
