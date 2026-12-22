@@ -55,6 +55,16 @@ export async function createSiteDraft(input: {
     if (error.code === "22023") {
       return { ok: false, reason: "unavailable", message: "This template version is no longer available. Refresh the template catalogue and try again." };
     }
+    // The database raises 42501 when a code-published template has not yet
+    // been approved in the authoritative customer-creation registry. This is
+    // a deployment/configuration mismatch, not an uncertain draft write.
+    if (error.code === "42501" && error.message.includes("Template is not approved for customer creation")) {
+      return {
+        ok: false,
+        reason: "unavailable",
+        message: "This template is not enabled in the connected database yet. Please try again after the template setup has been completed.",
+      };
+    }
     throw new Error("The website draft could not be created. Please try again.");
   }
   const created = Array.isArray(data) ? data[0] : null;
