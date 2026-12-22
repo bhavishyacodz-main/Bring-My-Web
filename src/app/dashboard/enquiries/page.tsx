@@ -32,7 +32,7 @@ export default async function EnquiriesPage({ searchParams }: {
   const query = (typeof params.q === "string" ? params.q : "").trim().slice(0, 100);
   const sort = params.sort === "oldest" ? "oldest" : "newest";
   const isEmailSearch = query.length <= 100 &&
-    /^[A-Z0-9.!#$%&'*+/=?^_\`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?)+$/i.test(query);
+    /^[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?)+$/i.test(query);
   const safeEmailSearch = isEmailSearch
     ? query.replace(/[\\%_]/g, (character) => "\\" + character)
     : "";
