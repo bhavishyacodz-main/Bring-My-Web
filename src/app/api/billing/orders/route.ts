@@ -102,7 +102,7 @@ export async function POST(request: Request) {
       return NextResponse.json({error:"We could not prepare this publishing order. Please refresh and try again."},{status,headers:{"Cache-Control":"no-store"}});
     }
     let order=Array.isArray(data)?data[0]:null;
-    if(!order||typeof order.order_id!=="string"||typeof order.amount_due_inr!=="number") {
+    if(!order||typeof order.order_id!=="string"||typeof order.amount_due_inr!=="number"||typeof order.base_price_inr!=="number"||!Number.isSafeInteger(order.amount_due_inr)||!Number.isSafeInteger(order.base_price_inr)) {
       return NextResponse.json({error:"The billing order could not be confirmed."},{status:503});
     }
     const attachedProviderOrder=typeof order.razorpay_order_id==="string";
@@ -256,11 +256,15 @@ export async function POST(request: Request) {
       }
     }
 
+    if(typeof expiresAt!=="string"||!Number.isFinite(Date.parse(expiresAt))){
+      return NextResponse.json({error:"The checkout expiry could not be confirmed. Do not pay again until the order is reviewed."},{status:503,headers:{"Cache-Control":"no-store"}});
+    }
     return NextResponse.json({
       orderId:order.order_id,
       razorpayOrderId,
       keyId,
       amount:order.amount_due_inr*100,
+      basePriceInr:order.base_price_inr,
       currency:"INR",
       discountPercent:order.discount_percent,
       expiresAt,
