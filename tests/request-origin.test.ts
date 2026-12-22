@@ -19,6 +19,26 @@ describe("cookie-authenticated mutation origin guard", () => {
     expect(isSameOriginRequest(request, "http://localhost:3000")).toBe(true);
   });
 
+  it("accepts the Render platform origin when APP_URL is not configured", () => {
+    vi.stubEnv("APP_URL", "");
+    vi.stubEnv("RENDER_EXTERNAL_URL", "https://bringmyweb-unified-staging.onrender.com");
+    const request = new Request("http://bringmyweb-unified-staging:10000/api/sites", {
+      method: "POST",
+      headers: { origin: "https://bringmyweb-unified-staging.onrender.com" },
+    });
+    expect(isSameOriginRequest(request)).toBe(true);
+  });
+
+  it("rejects a cross-origin request when using the Render platform origin", () => {
+    vi.stubEnv("APP_URL", "");
+    vi.stubEnv("RENDER_EXTERNAL_URL", "https://bringmyweb-unified-staging.onrender.com");
+    const request = new Request("https://attacker.example/api/sites", {
+      method: "POST",
+      headers: { origin: "https://attacker.example" },
+    });
+    expect(isSameOriginRequest(request)).toBe(false);
+  });
+
   it("accepts localhost:3001 during local development even when APP_URL names production", () => {
     vi.stubEnv("NODE_ENV", "development");
     const request = new Request("http://localhost:3001/api/sites", {
@@ -60,12 +80,11 @@ describe("cookie-authenticated mutation origin guard", () => {
       method: "PUT",
       headers: { origin: "http://localhost:3001" },
     });
-    const previous = process.env.NODE_ENV;
     vi.stubEnv("NODE_ENV", "production");
     try {
       expect(isSameOriginRequest(request, "https://bringmyweb.example")).toBe(false);
     } finally {
-      vi.stubEnv("NODE_ENV", previous ?? "test");
+      vi.stubEnv("NODE_ENV", "test");
     }
   });
 
@@ -109,7 +128,9 @@ describe("cookie-authenticated mutation origin guard", () => {
     expect(isSameOriginRequest(request, "https://bringmyweb.example/app")).toBe(false);
   });
 
-  it("falls back to the request URL only when APP_URL is not configured", () => {
+  it("falls back to the request URL only when no canonical application URL is configured", () => {
+    vi.stubEnv("APP_URL", "");
+    vi.stubEnv("RENDER_EXTERNAL_URL", "");
     const request = new Request(url, {
       method: "POST",
       headers: { origin: "https://bringmyweb.example" },
