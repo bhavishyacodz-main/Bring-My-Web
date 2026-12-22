@@ -15,6 +15,25 @@ const one = async (result) => (await result).rows[0];
 try {
   const site = (await one(customer("select id from public.create_site_draft_idempotent('Test studio','test-studio','tpl_biostudio_v1','1.1.0',2,$1)", [randomUUID()]))).id;
   const create = (days, key = randomUUID()) => one(customer("select * from public.create_billing_order($1,$2,$3)", [site, days, key]));
+  const skillSite = (await one(customer(
+    "select id from public.create_site_draft_idempotent('Test school','test-school','tpl_skillbridge_education_v1','1.1.0',2,$1)",
+    [randomUUID()],
+  ))).id;
+  const launchPrices = await db.query(
+    "select template_id,duration_days,price_inr from public.commercial_plan_catalog where is_active and template_id in ('tpl_biostudio_v1','tpl_skillbridge_education_v1') order by template_id,duration_days",
+  );
+  assert.equal(launchPrices.rows.length,10,"both launch templates must expose all five publishing durations");
+  for (const plan of launchPrices.rows) {
+    const matrixSite = plan.template_id === "tpl_biostudio_v1" ? site : skillSite;
+    const matrixOrder = await one(customer(
+      "select * from public.create_billing_order($1,$2,$3)",
+      [matrixSite,plan.duration_days,randomUUID()],
+    ));
+    assert.equal(matrixOrder.base_price_inr,plan.price_inr,plan.template_id+" "+plan.duration_days+"-day base price");
+    assert.equal(matrixOrder.amount_due_inr,plan.price_inr,plan.template_id+" "+plan.duration_days+"-day payable price");
+    assert.equal(matrixOrder.discount_percent,0,"no automatic first-purchase discount is applied");
+    await service("select public.fail_billing_order($1,'PRICE_MATRIX_TEST')",[matrixOrder.order_id]);
+  }
   await assert.rejects(asRole("authenticated", other, "select * from public.create_billing_order($1,30,$2)", [site, randomUUID()]), {code:"P0002"});
   const key = randomUUID();
   const order = await create(30, key);
