@@ -208,14 +208,6 @@
   "metadata": {
     "locale": "en-IN",
     "templateFamily": "gym-membership-manager",
-    "starterVersion": 1,
-    "bioDesign": {
-      "header": "compact",
-      "products": "grid",
-      "font": "editorial",
-      "button": "pill",
-      "contact": "card",
-      "footer": "split"
-    }
+    "starterVersion": 1
   }
 }
