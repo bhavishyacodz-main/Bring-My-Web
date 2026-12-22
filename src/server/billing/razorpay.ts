@@ -22,6 +22,8 @@ export class RazorpayApiError extends Error {
   readonly providerCode: string | null;
   readonly providerField: string | null;
   readonly providerReason: string | null;
+  readonly providerSource: string | null;
+  readonly providerStep: string | null;
   readonly providerDescription: string | null;
 
   constructor(
@@ -29,6 +31,8 @@ export class RazorpayApiError extends Error {
     providerCode: string | null,
     providerField: string | null,
     providerReason: string | null,
+    providerSource: string | null,
+    providerStep: string | null,
     providerDescription: string | null,
   ) {
     super("Razorpay rejected the API request.");
@@ -37,6 +41,8 @@ export class RazorpayApiError extends Error {
     this.providerCode = providerCode;
     this.providerField = providerField;
     this.providerReason = providerReason;
+    this.providerSource = providerSource;
+    this.providerStep = providerStep;
     this.providerDescription = providerDescription;
   }
 }
@@ -100,7 +106,7 @@ export async function createRazorpayOrder(input: {
     signal: AbortSignal.timeout(10_000),
   });
   const payload = await response.json().catch(() => null) as (Partial<RazorpayOrder> & {
-    error?: { code?: unknown; field?: unknown; reason?: unknown; description?: unknown };
+    error?: { code?: unknown; field?: unknown; reason?: unknown; source?: unknown; step?: unknown; description?: unknown };
   }) | null;
   if (!response.ok) {
     const providerError = payload?.error;
@@ -118,6 +124,8 @@ export async function createRazorpayOrder(input: {
       safeToken(providerError?.code),
       safeToken(providerError?.field),
       safeToken(providerError?.reason),
+      safeToken(providerError?.source),
+      safeToken(providerError?.step),
       safeDescription(providerError?.description),
     );
   }
