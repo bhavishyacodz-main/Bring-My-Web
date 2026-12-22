@@ -66,7 +66,7 @@ export default async function AccountSettingsPage() {
           <section className="auth-panel" aria-labelledby="security-heading">
             <h2 id="security-heading">Sign-in security</h2>
             <p className="dashboard-note">Request a secure password-reset link for your account.</p>
-            <Link className="sites-secondary-button" href={"/forgot-password" + (user.email ? "?email=" + encodeURIComponent(user.email) : "")}>Change password</Link>
+            <Link className="sites-secondary-button" href="/forgot-password">Change password</Link>
           </section>
           <p className="dashboard-note">Account deletion requests are not available yet. We will provide this only after the financial-record retention and customer-data deletion policy is published, so you can understand what is deleted and what must be retained.</p>
         </div>
