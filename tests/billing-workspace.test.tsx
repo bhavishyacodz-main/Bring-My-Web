@@ -111,6 +111,19 @@ describe("Billing Centre", () => {
     expect(source).toContain('ref={existingOrderReviewRef} tabIndex={-1}');
   });
 
+  it("runs the same automatic publication flow for Gym Manager after payment", () => {
+    const source = readFileSync("src/features/billing/billing-workspace.tsx", "utf8");
+    const publicationStart = source.indexOf("async function publishVerifiedSite");
+    const publicationEnd = source.indexOf("async function verifyPaymentOrder", publicationStart);
+    const publicationFlow = source.slice(publicationStart, publicationEnd);
+    expect(publicationFlow).toContain("/publication-readiness");
+    expect(publicationFlow).toContain('method: "POST"');
+    expect(publicationFlow).toContain("expectedDraftRevision");
+    expect(publicationFlow).not.toContain("tpl_gym_membership_manager_v1");
+    expect(source).toContain("Your website is now live.");
+    expect(source).toContain("Open Gym Manager");
+  });
+
   it("explains the server-checked refund window and identifies Razorpay payment references", () => {
     const source = readFileSync("src/features/billing/billing-workspace.tsx", "utf8");
     expect(source).toContain("refund_window_eligible?: boolean");
