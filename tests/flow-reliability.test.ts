@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { clearFlowContext, readFlowContext, writeFlowContext } from "@/site-studio/editor/flow-reliability.js";
 
 function memoryStorage() {
@@ -36,4 +37,10 @@ it("preserves tablet preview mode when restoring navigation context", () => {
   expect(readFlowContext(storage, "site-tablet", document)).toEqual({
     device: "tablet", section: "hero", panel: "hub", scroll: 120,
   });
+});
+
+it("warns before leaving the editor whenever saves, uploads or edits remain unconfirmed", () => {
+  const source = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
+  expect(source).toContain("if(!setupEnabled||(!uploading&&!saving&&!isDirty))return;");
+  expect(source).toContain("window.addEventListener(\"beforeunload\",warn)");
 });
