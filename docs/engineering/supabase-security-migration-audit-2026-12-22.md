@@ -1,57 +1,60 @@
 # BringMyWeb — Supabase security and migration audit
 
 **Audit date:** 2026-12-22  
-**Repository branch:** \`work/unified-studio-replacement\`  
-**Supabase project:** BringMyWeb Clean Slate (\`ap-south-1\`, PostgreSQL 17.12)  
-**Method:** read-only inspection through the connected GitHub and Supabase integrations. No hosted database writes were performed.
+**Repository branch:** `work/unified-studio-replacement`  
+**Verified connected Supabase project:** `noclvtkwkgyxatfjokra` (PostgreSQL 17.12, `eu-west-2`, `ACTIVE_HEALTHY`)  
+**Method:** read-only SQL, migration-history, project-metadata and advisor inspection, plus source review. No customer/payment records were changed.
+
+## Scope correction
+
+An earlier version of this audit labelled its target as “BringMyWeb Clean Slate” in `ap-south-1`. The currently connected Supabase account lists only project `noclvtkwkgyxatfjokra`, in `eu-west-2`, named “bhavishyacodz-main's Project”. The earlier project label/region therefore did not match the current connector's project metadata. Treat statements in the earlier audit that cannot be independently re-established below as unverified for this connected project. The separate Clean Slate project is not the target of this audit.
 
 ## Migration parity
 
-The repository contains 81 SQL migration files and the connected database reports 81 applied migration entries. Matching the migration name independently of its timestamp prefix resolves the one ledger naming difference. The latest applied migration is the revocation of direct client execution on \`public.is_public_site_asset(uuid, uuid)\`.
-
-No unapplied repository migration or database-only migration was found in this comparison.
+- The repository contains 81 SQL migration files under `supabase/migrations/`.
+- The connected rebuild database reports 81 applied migration entries.
+- The last source migration, `20261222160127_revoke_public_site_asset_helper_client_execute.sql`, was applied as hosted migration version `20261222161430`; this is a migration-ledger timestamp difference, not an extra repository migration.
+- Read-only privilege checks confirm `anon` and `authenticated` cannot execute `public.is_public_site_asset(uuid, uuid)`.
+- The approved public RPCs `public.get_public_site_asset(uuid, uuid)` and `public.get_public_site_snapshot(uuid)` remain executable by `anon`.
+- No customer/payment records were modified during this follow-up.
 
 ## Table access and RLS
 
-All 19 inspected ordinary tables in the \`public\` schema have row-level security enabled.
+The current read-only query found 9 public RLS-enabled tables without policies.
 
-- No \`anon\` table privileges were found on customer, billing, entitlement, publication, enquiry, profile or site-asset tables.
-- Anonymous reads are granted on \`commercial_plan_catalog\` only.
-- Internal tables without policies (including payment attempts/captures, refund events, plan versions, customer offers, owner audit logs, publication overrides and template registries) have no direct \`anon\` or \`authenticated\` table privileges in the inspected grant matrix.
-- Authenticated direct access is limited to the intended customer-facing reads and profile operations, with RLS enabled.
-
-RLS being enabled is not by itself proof of cross-customer isolation. A two-independent-user integration test remains necessary to verify the effective policy behavior end-to-end.
+- None of those 9 tables grants direct `SELECT` to `anon`.
+- None grants direct `SELECT` to `authenticated`.
+- 6 grant direct `SELECT` to `service_role`; the remaining 3 are not directly selectable by that role through ordinary table grants in the inspected privilege check.
+- This is a grant check, not a complete proof of cross-customer isolation. A two-independent-user integration test remains necessary across sites, drafts, assets, publications, enquiries and billing records.
 
 ## SECURITY DEFINER review
 
-The Supabase advisor reports:
-- 5 anonymous-executable SECURITY DEFINER functions.
-- 24 authenticated-executable SECURITY DEFINER functions.
-- 0 critical advisor findings in the retrieved critical-severity report.
+A current read-only query of public-schema functions found 68 `SECURITY DEFINER` functions:
 
-The five anonymous-executable functions correspond to intentional public-site behavior:
-- \`get_public_site_snapshot\` only returns the current publication when publication entitlement is active, deletion is not pending, and the snapshot checksum matches.
-- \`get_public_site_asset\` delegates asset visibility to the internal publication-asset predicate.
-- \`is_public_site_media_object\` is the public Storage-object visibility predicate.
-- \`get_rental_resource_photos\` requires an active rental access record and an eligible public site snapshot.
-- \`submit_public_site_enquiry\` accepts enquiries only for an entitled published SkillBridge site, validates consent and contact fields, uses a site row lock, and applies per-site/per-email hourly limits.
+- 5 are executable by `anon`.
+- 24 are executable by `authenticated`.
+- 18 are executable by `service_role`.
 
-The inspected functions set an empty \`search_path\`. The internal helper \`is_public_site_asset\` has a repository migration revoking direct execution by PUBLIC, anon and authenticated; the applied migration ledger contains that migration. The public endpoints above should not be blanket-revoked: doing so would break intended public website behavior. Their authorization predicates and rate-limiting behavior still need integration tests.
+The anonymous entry points and authenticated RPCs must be reviewed function by function. Do not revoke all execute grants: public website snapshot/asset/media/enquiry paths and authenticated customer-owned site, draft, publication, asset and billing workflows intentionally use privileged RPCs. The internal asset predicate is not a public endpoint and its direct client execution has been revoked.
 
-The authenticated-executable warnings are not automatically vulnerabilities: several are intended authenticated RPCs for customer-owned site, publication, asset and billing operations. The inspected examples use \`auth.uid()\`, ownership predicates, and row locks where state mutation requires them. A full per-function threat-model review and adversarial two-account tests are still outstanding; do not silence these warnings by revoking all authenticated RPC execution.
+The current advisor still reports leaked-password protection disabled. Enable it in Supabase Dashboard → Authentication → Settings → Password Security, then rerun the security advisor. The available connector did not expose a supported Auth-setting mutation.
 
-## Remaining platform verification
+## Performance and platform verification
 
-- The organization subscription reports the Free tier.
-- The project is currently \`ACTIVE_HEALTHY\`.
-- The available project metadata and SQL/advisor interfaces did not provide verifiable backup/PITR configuration or a restore rehearsal. Those controls remain **unverified**, not passed.
-- No hosted migration, DDL, data mutation, deployment or GitHub Actions run was triggered by this audit.
+- The performance advisor reports 22 unused-index notices. Do not drop indexes solely from this notice: the rebuild database has limited workload history and several indexes may serve infrequent but important billing, publication, or rental queries.
+- The connected project is `ACTIVE_HEALTHY`.
+- Backup/PITR configuration and a restore rehearsal could not be verified through the available project metadata and SQL/advisor interfaces. Those controls remain **unverified**, not passed.
+- A full local `npm run check:all`, browser-level publication/crop tests, and adversarial two-account integration tests have not been run at the current branch tip.
 
 ## Release gate
 
 Before calling the database launch-ready, complete:
-1. A two-user isolation test across sites, drafts, assets, publications, enquiries and billing records.
-2. Anonymous-publication tests for unentitled, deleted, unpublished and valid published sites.
-3. Rate-limit and abuse tests for the public enquiry endpoint.
-4. A documented backup and restore plan appropriate to the project's subscription tier, followed by a restore rehearsal.
-5. A full \`npm run check:all\` and browser-level publication/crop tests from a runnable checkout.
+
+1. Enable leaked-password protection and re-check the advisor.
+2. Complete function-by-function threat-model review of the 5 anon- and 24 authenticated-executable public-schema SECURITY DEFINER functions.
+3. Run two-user isolation tests across sites, drafts, assets, publications, enquiries and billing records.
+4. Run anonymous-publication tests for unentitled, deleted, unpublished and valid published sites.
+5. Run rate-limit and abuse tests for the public enquiry endpoint.
+6. Verify backup/PITR settings for the correct subscription tier and perform a restore rehearsal.
+7. Run the full `npm run check:all` and browser-level publication/crop tests from a runnable checkout.
+8. Reconcile the pending Razorpay references against the correct merchant account and Test/Live environment before changing any payment state.
