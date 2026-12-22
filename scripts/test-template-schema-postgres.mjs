@@ -976,7 +976,7 @@ try {
   );
   await expectRejected("authenticated direct site insert", () =>
     authenticatedQuery(
-      "INSERT INTO public.sites (user_id, name, slug, template_id, template_version, content_schema_version, draft_content) VALUES ($1::uuid, 'Direct', 'direct-insert', 'tpl_biostudio_v1', '1.0.0', 1, '{}'::jsonb)",
+      "INSERT INTO public.sites (user_id, name, slug, template_id, template_version, content_schema_version, draft_content) VALUES ($1::uuid, 'Direct', 'direct-insert', 'tpl_biostudio_v1', '1.1.0', 2, '{}'::jsonb)",
       [userId]
     )
   );
