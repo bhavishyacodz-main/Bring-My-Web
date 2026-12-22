@@ -22,9 +22,11 @@ export function createSimpleEditorHistory(initialDocument, options = {}) {
   });
 
   const setDocument = (nextValue) => {
-    const nextDocument = typeof nextValue === "function" ? nextValue(document) : nextValue;
-    const nextSnapshot = serialize(nextDocument);
+    // Updaters receive a detached snapshot so accidental in-place edits cannot
+    // mutate the live document before history captures its previous state.
     const currentSnapshot = serialize(document);
+    const nextDocument = typeof nextValue === "function" ? nextValue(cloneJson(document)) : nextValue;
+    const nextSnapshot = serialize(nextDocument);
     if (nextSnapshot === currentSnapshot) return false;
     // Reuse the JSON already produced for equality. Parse separate objects so
     // undo history and the live draft remain isolated, without caching stale state.
