@@ -37,7 +37,7 @@ describe("Billing Centre", () => {
     expect(html).toContain("Create and edit for free");
     expect(html).toContain("My Business Website");
     expect(html).toContain("My Coaching Website");
-    expect(html).toContain("Published");
+    expect(html).toContain("Publication saved");
     expect(html).toContain("Draft");
     expect(html).toContain('aria-pressed="true"');
   });
