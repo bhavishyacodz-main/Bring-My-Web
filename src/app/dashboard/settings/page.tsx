@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/server/auth/require-user";
 import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
 import { ProfileSettingsForm } from "@/features/auth/profile-settings-form";
+import { ResendConfirmationForm } from "@/features/auth/resend-confirmation-form";
 
 export const metadata: Metadata = { title: "Account settings" };
 export const dynamic = "force-dynamic";
@@ -17,9 +18,7 @@ export default async function AccountSettingsPage() {
     .eq("id", user.id)
     .maybeSingle();
 
-  if (error) {
-    throw new Error("Account settings could not be loaded.");
-  }
+  const profileLoadFailed = Boolean(error);
 
   return (
     <main className="workspace-shell workspace-shell-light">
@@ -48,12 +47,28 @@ export default async function AccountSettingsPage() {
                 Email status: {user.email_confirmed_at ? "Verified" : "Not yet verified"}
               </p>
             </div>
-            <ProfileSettingsForm displayName={profile?.display_name ?? ""} />
+            {profileLoadFailed ? (
+              <div className="form-message form-error" role="alert">
+                <p>Your profile details could not be loaded. Your saved profile has not been changed.</p>
+                <Link href="/dashboard/settings">Retry loading profile</Link>
+              </div>
+            ) : (
+              <ProfileSettingsForm displayName={profile?.display_name ?? ""} />
+            )}
             {!user.email_confirmed_at ? (
-              <p className="field-hint">Your email is not verified yet. <Link href="/login?message=check-email">Request another confirmation email</Link>.</p>
+              <section className="auth-panel" aria-labelledby="resend-confirmation-heading">
+                <h2 id="resend-confirmation-heading">Confirm your email</h2>
+                <p className="dashboard-note">Request a new confirmation link without leaving account settings.</p>
+                <ResendConfirmationForm nextPath="/dashboard/settings" defaultEmail={user.email ?? ""} />
+              </section>
             ) : null}
           </section>
-          <p className="dashboard-note">Password changes are available through the secure password-reset flow. Account deletion is not offered here because financial-record retention and customer-data handling still need a published policy.</p>
+          <section className="auth-panel" aria-labelledby="security-heading">
+            <h2 id="security-heading">Sign-in security</h2>
+            <p className="dashboard-note">Request a secure password-reset link for your account.</p>
+            <Link className="sites-secondary-button" href={"/forgot-password" + (user.email ? "?email=" + encodeURIComponent(user.email) : "")}>Change password</Link>
+          </section>
+          <p className="dashboard-note">Account deletion requests are not available yet. We will provide this only after the financial-record retention and customer-data deletion policy is published, so you can understand what is deleted and what must be retained.</p>
         </div>
       </section>
     </main>
