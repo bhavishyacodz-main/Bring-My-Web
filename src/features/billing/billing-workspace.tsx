@@ -450,7 +450,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         } else if (verification?.result.status === "refunded") {
           setPendingCheckout(null);
           setPaymentVerifying(false);
-          setMessage(verification.result.error ?? "This payment was refunded. Publishing access was not granted.");
+          setMessage(verification.result.error ?? (pending.templateId === "tpl_gym_membership_manager_v1" ? "This payment was refunded. Gym Manager access was not granted." : "This payment was refunded. Publishing access was not granted."));
           await loadHistory();
         } else if (verification?.result.status === "retryable" || verification?.result.status === "failed") {
           setPendingCheckout(null);
@@ -496,7 +496,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
               if (verification?.result.status === "refunded") {
                 setPendingCheckout(null);
                 setPaymentVerifying(false);
-                setMessage(verification.result.error ?? "This payment was refunded. Publishing access was not granted.");
+                setMessage(verification.result.error ?? (pendingCheckout.templateId === "tpl_gym_membership_manager_v1" ? "This payment was refunded. Gym Manager access was not granted." : "This payment was refunded. Publishing access was not granted."));
                 await loadHistory();
                 return;
               }
