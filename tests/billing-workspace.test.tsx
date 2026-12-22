@@ -73,6 +73,7 @@ describe("Billing Centre", () => {
     expect(source).toContain('result.error?.includes("different publishing duration")');
     expect(source).toContain('order.site_id === siteId && order.status === "pending" && order.duration_days !== durationDays');
     expect(source).toContain('onClick={() => void resumeExistingCheckout(existingPendingOrder)}');
+    expect(source).toContain('disabled={loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout)}');
     expect(source).toContain('!Number.isSafeInteger(result.amount) || result.amount <= 0 || result.currency !== "INR"');
     expect(source).toContain('Recovering the existing order securely…');
     expect(source).toContain('Recovering it will not open payment automatically.');
