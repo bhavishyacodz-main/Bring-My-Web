@@ -1,0 +1,78 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+
+const mocks = vi.hoisted(() => ({
+  listPlans: vi.fn(),
+  listTemplates: vi.fn(() => [
+    { id: "tpl_biostudio_v1", name: "BioStudio", useCases: ["Professionals", "Creators"], description: "A professional website for your work and business." },
+    { id: "tpl_skillbridge_education_v1", name: "My SkillBridge", useCases: ["Education", "Training"], description: "A website for courses, faculty and student enquiries." },
+  ]),
+  createClient: vi.fn(),
+}));
+
+vi.mock("@/server/billing/list-commercial-plans", () => ({ listPublicCommercialPlans: mocks.listPlans }));
+vi.mock("@/server/templates/customer-catalogue", () => ({ listCustomerTemplates: mocks.listTemplates }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.createClient }));
+
+import PricingPage, { metadata } from "@/app/pricing/page";
+
+const durations = [7, 30, 90, 180, 365] as const;
+const bioPrices = [79, 199, 499, 899, 1499];
+const skillPrices = [129, 349, 899, 1599, 2799];
+const planRows = [
+  ...durations.map((durationDays, index) => ({
+    templateId: "tpl_biostudio_v1", durationDays, priceInr: bioPrices[index],
+    limits: { storageMb: 100, trafficGbPer30Days: 5, productsOrServices: 50, courses: null, faculty: null, vehicles: null, drivers: null, enquiriesPer30Days: null, enquiriesMode: "whatsapp-based" as const, bookingRequestsPer30Days: null },
+    support: "standard" as const,
+  })),
+  ...durations.map((durationDays, index) => ({
+    templateId: "tpl_skillbridge_education_v1", durationDays, priceInr: skillPrices[index],
+    limits: { storageMb: 250, trafficGbPer30Days: 10, productsOrServices: null, courses: 30, faculty: 20, vehicles: null, drivers: null, enquiriesPer30Days: 500, enquiriesMode: "limited" as const, bookingRequestsPer30Days: null },
+    support: "standard" as const,
+  })),
+];
+
+describe("public commercial pricing page", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.listPlans.mockResolvedValue(planRows);
+    mocks.createClient.mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }) },
+    });
+  });
+
+  it("does not advertise paused RentAnything or automatic first-purchase discounts", () => {
+    expect(metadata.description).not.toContain("RentAnything");
+  });
+
+  it("shows standard catalogue prices for both launch templates", async () => {
+    const page = await PricingPage({ searchParams: Promise.resolve({ duration: "30" }) });
+    const html = renderToStaticMarkup(page);
+    expect(html).toContain("₹199");
+    expect(html).toContain("₹349");
+    expect(html).not.toContain("Eligible first-purchase offer");
+    expect(html).not.toContain("first-purchase offer is available");
+  });
+
+  it("uses one shared benefits list per template and a selectable publishing duration", async () => {
+    const page = await PricingPage({ searchParams: Promise.resolve({ duration: "30" }) });
+    const html = renderToStaticMarkup(page);
+    expect(html).toContain('name="duration"');
+    expect(html).toContain("Choose publishing duration");
+    expect(html.match(/Everything included/g)).toHaveLength(2);
+    expect(html).toContain("A public website with a shareable link while publishing access is active");
+    expect(html).toContain("Layouts designed for mobile phones, tablets and desktop screens");
+  });
+
+  it("discloses free account access and template-specific resource limits", async () => {
+    const page = await PricingPage({ searchParams: Promise.resolve({ duration: "30" }) });
+    const html = renderToStaticMarkup(page);
+    expect(html).toContain("six website drafts");
+    expect(html).toContain("50 MB of shared draft storage");
+    expect(html).toContain("Up to 50 products or services");
+    expect(html).toContain("Up to 30 courses");
+    expect(html).toContain("Up to 20 faculty profiles");
+    expect(html).toContain("500 in-app enquiries per 30 days");
+    expect(html).toContain("No automatic renewal");
+  });
+});
