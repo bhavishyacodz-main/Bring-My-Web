@@ -21,7 +21,7 @@ Configure the webhook URL for the same Razorpay mode:
 
 `https://<host>/api/billing/razorpay/webhook`
 
-Subscribe to `payment.captured` and configure the corresponding mode's webhook signing secret.
+Subscribe to `payment.captured` and `refund.processed`, and configure the corresponding mode's webhook signing secret. The refund event keeps an already-approved provider refund reconciled automatically; if it arrives before owner approval, the webhook defers it and the owner can still complete reconciliation from the refund console after approval.
 
 The webhook:
 1. Enforces a bounded request body.
