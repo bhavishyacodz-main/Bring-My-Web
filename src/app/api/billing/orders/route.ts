@@ -134,6 +134,8 @@ export async function POST(request: Request) {
       return NextResponse.json({error:"The active provider reference is missing from durable payment history. Do not pay again; manual reconciliation is required."},{status:409,headers:{"Cache-Control":"no-store"}});
     }
     let activeProviderExpired=false;
+    let activeProviderRetryable=false;
+    let activeProviderRetryableAttempts=0;
     let attemptReceiptCount=attempts.length;
     for(const attempt of attempts){
       if(typeof attempt.razorpay_order_id!=="string"||!/^order_[A-Za-z0-9]{8,40}$/.test(attempt.razorpay_order_id)||
@@ -166,14 +168,29 @@ export async function POST(request: Request) {
         }
         return NextResponse.json({error:"A previous payment was captured and has been reconciled. Refresh your billing page; do not pay again."},{status:409,headers:{"Cache-Control":"no-store"}});
       }
-      if(attempt.razorpay_order_id===order.razorpay_order_id&&historicalOrder.status==="expired"){
-        const noPaymentAttempts=historicalOrder.attempts===0&&historicalPayments.length===0;
-        const allAttemptsFailed=historicalOrder.attempts>0&&historicalPayments.length===historicalOrder.attempts&&
-          historicalPayments.every(payment=>payment.status==="failed"&&payment.amount===attempt.amount_inr*100&&payment.currency==="INR");
+      const noPaymentAttempts=historicalOrder.attempts===0&&historicalPayments.length===0;
+      const allAttemptsFailed=historicalOrder.attempts>0&&historicalPayments.length===historicalOrder.attempts&&
+        historicalOrder.amount===attempt.amount_inr*100&&historicalOrder.currency==="INR"&&
+        historicalPayments.every(payment=>payment.status==="failed"&&payment.amount===attempt.amount_inr*100&&payment.currency==="INR");
+      if(historicalOrder.status==="expired"){
         if(!noPaymentAttempts&&!allAttemptsFailed){
-          return NextResponse.json({error:"Razorpay has expired this checkout, but its payment attempts are not all confirmed as final failures. Do not pay again; support reconciliation is required."},{status:409,headers:{"Cache-Control":"no-store"}});
+          return NextResponse.json({error:"Razorpay has expired a checkout, but its payment attempts are not all confirmed as final failures. Do not pay again; support reconciliation is required."},{status:409,headers:{"Cache-Control":"no-store"}});
         }
-        activeProviderExpired=true;
+        if(attempt.razorpay_order_id===order.razorpay_order_id) activeProviderExpired=true;
+      }else if(historicalOrder.status==="attempted"){
+        if(!allAttemptsFailed){
+          return NextResponse.json({error:"A previous payment attempt is still unresolved. Do not start another payment until its final status is confirmed."},{status:409,headers:{"Cache-Control":"no-store"}});
+        }
+        if(attempt.razorpay_order_id===order.razorpay_order_id){
+          activeProviderRetryable=true;
+          activeProviderRetryableAttempts=historicalOrder.attempts;
+        }
+      }else if(historicalOrder.status==="created"){
+        if(!noPaymentAttempts){
+          return NextResponse.json({error:"The provider order has inconsistent attempt history. Do not pay again until it is reconciled."},{status:409,headers:{"Cache-Control":"no-store"}});
+        }
+      }else if(historicalOrder.status!=="paid"){
+        return NextResponse.json({error:"A previous provider order has an unknown status. Do not pay again until it is reconciled."},{status:409,headers:{"Cache-Control":"no-store"}});
       }
       if(historicalOrder.status==="paid"){
         return NextResponse.json({error:"The payment provider reports this order as paid, but its capture details are not yet available. Do not pay again."},{status:503,headers:{"Cache-Control":"no-store"}});
@@ -206,6 +223,21 @@ export async function POST(request: Request) {
 
     let razorpayOrderId=typeof order.razorpay_order_id==="string"?order.razorpay_order_id:null;
     let expiresAt=typeof order.expires_at==="string"?order.expires_at:null;
+    if(activeProviderRetryable&&razorpayOrderId){
+      checkoutStage="failed_provider_attempt_rotation";
+      const {data:rotatedExpiry,error:rotationError}=await service.rpc("replace_failed_razorpay_billing_order",{
+        p_order_id:order.order_id,
+        p_expected_razorpay_order_id:razorpayOrderId,
+        p_provider_order_status:"attempted",
+        p_provider_attempts:activeProviderRetryableAttempts,
+        p_all_attempts_failed:true,
+      });
+      if(rotationError||typeof rotatedExpiry!=="string"||!Number.isFinite(Date.parse(rotatedExpiry))){
+        return NextResponse.json({error:"The failed payment attempt could not be safely reset. Refresh Billing Centre before trying again."},{status:503,headers:{"Cache-Control":"no-store"}});
+      }
+      razorpayOrderId=null;
+      expiresAt=rotatedExpiry;
+    }
     const localCheckoutExpired=typeof expiresAt==="string"&&Number.isFinite(Date.parse(expiresAt))&&Date.parse(expiresAt)<=Date.now();
     if(razorpayOrderId && (order.status!=="pending" || localCheckoutExpired)){
       const service=createServiceClient();
