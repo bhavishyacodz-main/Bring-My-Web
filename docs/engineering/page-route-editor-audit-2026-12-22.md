@@ -90,3 +90,30 @@ This is a source-level implementation record. It is not a runtime test report or
 5. Keep public caching disabled across requests until expiry/revocation semantics are proven safe.
 
 No hosted Supabase schema/data mutation, deployment or GitHub Actions run was performed as part of this audit.
+
+
+## Follow-up hardening on the same branch
+
+The branch received additional implementation commits after the original audit record. The current branch head at this update is `3549f6b73e7d87adfc5c1cc5aa62c00536454515`.
+
+Source-reviewed additions include:
+
+- Draft API writes now require same-origin requests, authenticated users, JSON content, a bounded request body, validated revision/document envelope, private no-store responses and explicit conflict/size/timeout error codes.
+- `readBoundedRequestText` enforces a byte ceiling while streaming, rejects malformed UTF-8, cancels oversized/aborted/timed-out streams and has focused regression tests.
+- Supabase auth failures are classified into expired-session versus temporary-auth-unavailable responses instead of collapsing every failure into a generic response.
+- My Sites category, search, count and sort behavior is extracted into tested utility functions, including stable tie-breaking and handling unknown statuses.
+- Create-site recovery and public-enquiry payload validation have focused tests.
+- Publication writes attempt a narrowly scoped read-after-uncertain-write reconciliation before asking the customer to check publication history; publication history supports bounded version-cursor pagination.
+
+These are source-review observations, not executed test results. The draft-body reader and route were inspected directly; the new test files were inspected, but no test command was executed in this environment.
+
+## Current verification boundary
+
+The latest commit was fetched from GitHub and its patch reviewed. This environment still does not provide a checked-out repository/runtime suitable for running the project's Node 24.24.0 validation suite. Therefore the following remain unverified and must not be described as passing:
+
+- `npm run check:all`
+- browser tests and visual acceptance on mobile/tablet/desktop
+- local auth/media integration tests
+- representative enquiry-search query plans and benchmarks
+
+The account-deletion workflow remains intentionally blocked pending an approved retention/deletion policy. Public routes remain uncached across requests by design. No hosted Supabase mutation, deployment or GitHub Actions run was performed.
