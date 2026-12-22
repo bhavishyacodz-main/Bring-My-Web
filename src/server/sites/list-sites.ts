@@ -5,11 +5,14 @@ import { toSiteSummary, type SiteRecord, type SiteSummary } from "@/features/sit
 
 const WORKSPACE_SITE_PAGE_SIZE = 500;
 
-function hasPermanentAccountPublishingOverride(value: unknown): boolean {
+function hasAccountPublishingOverrideForUnentitledSite(value: unknown): boolean {
   const row = Array.isArray(value) ? value[0] : value;
   if (!row || typeof row !== "object" || Array.isArray(row)) return false;
-  const entitlement = row as { entitled?: unknown; expires_at?: unknown };
-  return entitlement.entitled === true && entitlement.expires_at === null;
+  const entitlement = row as { entitled?: unknown };
+  // The caller probes a site with no active site-level entitlement. If the
+  // owner-scoped RPC still reports access, it must come from the account-level
+  // override (permanent or time-limited).
+  return entitlement.entitled === true;
 }
 
 export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
@@ -59,31 +62,32 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
   let entitlementBySite: Map<string, boolean> | null = null;
   let accountComplimentaryAccess = false;
   if (hasPublishedVersionColumn) {
-    const [entitlementResult, accountEntitlementResult] = await Promise.all([
-      supabase
-        .from("site_publish_entitlements")
-        .select("site_id, starts_at, expires_at")
-        .eq("owner_id", userId),
-      // This owner-scoped RPC includes permanent account overrides as well as
-      // per-site entitlements. A single owned site is enough to detect the
-      // account-wide override without querying private override tables directly.
-      supabase.rpc("get_my_site_publication_entitlement", { p_site_id: records[0].id }),
-    ]);
-    if (!entitlementResult.error && Array.isArray(entitlementResult.data)) {
+    const { data: entitlements, error: entitlementError } = await supabase
+      .from("site_publish_entitlements")
+      .select("site_id, starts_at, expires_at")
+      .eq("owner_id", userId);
+    if (!entitlementError && Array.isArray(entitlements)) {
       const now = Date.now();
-      const activeSiteIds = new Set(entitlementResult.data
+      const activeSiteIds = new Set(entitlements
         .filter((item) => Date.parse(item.starts_at) <= now && Date.parse(item.expires_at) > now)
         .map((item) => item.site_id));
       entitlementBySite = new Map(records.map((record) => [record.id, activeSiteIds.has(record.id)]));
-    } else if (entitlementResult.error?.code !== "42P01" && entitlementResult.error?.code !== "PGRST205") {
-      throw new Error("Your publishing status could not be loaded. Please try again.");
-    }
 
-    if (!accountEntitlementResult.error) {
-      accountComplimentaryAccess = hasPermanentAccountPublishingOverride(accountEntitlementResult.data);
-    } else if (accountEntitlementResult.error.code !== "42883" &&
-               accountEntitlementResult.error.code !== "PGRST202") {
-      throw new Error("Your account publishing access could not be checked. Please try again.");
+      const overrideProbe = records.find((record) => !activeSiteIds.has(record.id));
+      if (overrideProbe) {
+        const { data: accountEntitlement, error: accountEntitlementError } = await supabase.rpc(
+          "get_my_site_publication_entitlement",
+          { p_site_id: overrideProbe.id },
+        );
+        if (!accountEntitlementError) {
+          accountComplimentaryAccess = hasAccountPublishingOverrideForUnentitledSite(accountEntitlement);
+        } else if (accountEntitlementError.code !== "42883" &&
+                   accountEntitlementError.code !== "PGRST202") {
+          throw new Error("Your account publishing access could not be checked. Please try again.");
+        }
+      }
+    } else if (entitlementError?.code !== "42P01" && entitlementError?.code !== "PGRST205") {
+      throw new Error("Your publishing status could not be loaded. Please try again.");
     }
   }
   return records.map((record) => {
