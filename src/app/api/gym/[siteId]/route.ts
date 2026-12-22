@@ -1,0 +1,117 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { isSameOriginRequest } from "@/lib/security/request-origin";
+import { readBoundedRequestText } from "@/lib/security/read-bounded-request-text";
+import { classifySupabaseAuthFailure } from "@/lib/supabase/auth-failure";
+export const dynamic = "force-dynamic";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const PHONE = /^\\+?[1-9][0-9]{7,14}$/;
+const DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
+const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
+const validText = (v: unknown, min: number, max: number): v is string => typeof v === "string" && v.trim().length >= min && v.length <= max;
+const validDate = (v: unknown) => typeof v === "string" && DATE.test(v) && new Date(v + "T00:00:00Z").toISOString().slice(0,10) === v;
+
+export async function POST(request: Request, context: { params: Promise<{ siteId: string }> }) {
+  if (!isSameOriginRequest(request)) return json({ error: "This request origin is not allowed." }, 403);
+  const supabase = await createClient();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user) { const failure = classifySupabaseAuthFailure(authError); return json({ error: failure.message }, failure.status); }
+  const { siteId } = await context.params;
+  if (!UUID.test(siteId)) return json({ error: "The gym identifier is invalid." }, 400);
+  if (!/^application\\/json(?:\\s*;|$)/i.test(request.headers.get("content-type") ?? "")) return json({ error: "A JSON request is required." }, 415);
+  const bounded = await readBoundedRequestText(request, 4096);
+  if (!bounded.ok) return json({ error: "A valid request under 4 KB is required." }, bounded.status);
+  let parsed: unknown; try { parsed = JSON.parse(bounded.text); } catch { return json({ error: "A valid JSON request is required." }, 400); }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return json({ error: "The request is invalid." }, 400);
+  const body = parsed as Record<string, unknown>;
+  if (typeof body.action !== "string") return json({ error: "Choose a valid action." }, 400);
+  const { data: site, error: siteError } = await supabase.from("sites").select("id")
+    .eq("id", siteId).eq("user_id", auth.user.id).eq("template_id", "tpl_gym_membership_manager_v1").maybeSingle();
+  if (siteError) return json({ error: "Gym access could not be checked." }, 503);
+  if (!site) return json({ error: "This gym workspace is unavailable." }, 404);
+  const now = new Date().toISOString();
+  const { data: entitlements, error: entitlementError } = await supabase.from("site_publish_entitlements").select("id")
+    .eq("site_id", siteId).eq("owner_id", auth.user.id).lte("starts_at", now).gt("expires_at", now).limit(1);
+  if (entitlementError) return json({ error: "Gym subscription status could not be checked." }, 503);
+  if (!entitlements?.length) return json({ error: "Your Gym Manager subscription has expired. Renew access to continue." }, 402);
+  try {
+    if (body.action === "save_profile") {
+      if (Object.keys(body).some(k => !["action","gymName","whatsappNumber","email","location"].includes(k)) ||
+        !validText(body.gymName,2,100) || !validText(body.whatsappNumber,8,16) || !PHONE.test(body.whatsappNumber) ||
+        !validText(body.email,3,254) || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(body.email) || !validText(body.location,2,160))
+        return json({ error: "Enter a gym name, valid WhatsApp number, email and location." },400);
+      const { data, error } = await supabase.from("gym_profiles").upsert({
+        site_id:siteId, owner_id:auth.user.id, gym_name:body.gymName.trim(), whatsapp_number:body.whatsappNumber,
+        email:body.email.trim().toLowerCase(), location:body.location.trim()
+      },{onConflict:"site_id"}).select("site_id,gym_name,whatsapp_number,email,location").single();
+      if(error) throw error;
+      const defaults=[
+        {site_id:siteId,owner_id:auth.user.id,name:"Monthly",duration_months:1,price_inr:1500,is_active:true},
+        {site_id:siteId,owner_id:auth.user.id,name:"Quarterly",duration_months:3,price_inr:4000,is_active:true},
+        {site_id:siteId,owner_id:auth.user.id,name:"Yearly",duration_months:12,price_inr:14000,is_active:true}
+      ];
+      const seeded=await supabase.from("gym_membership_plans").upsert(defaults,{onConflict:"site_id,name",ignoreDuplicates:true});
+      if(seeded.error) throw seeded.error;
+      return json({ok:true,profile:data});
+    }
+    if (body.action === "save_plan") {
+      if(Object.keys(body).some(k=>!["action","name","durationMonths","priceInr"].includes(k)) ||
+        !validText(body.name,2,60) || ![1,3,12].includes(Number(body.durationMonths)) ||
+        !Number.isSafeInteger(body.priceInr) || Number(body.priceInr)<1 || Number(body.priceInr)>10000000)
+        return json({error:"Enter a plan name, duration and valid price."},400);
+      const {data,error}=await supabase.from("gym_membership_plans").insert({
+        site_id:siteId,owner_id:auth.user.id,name:body.name.trim(),duration_months:Number(body.durationMonths),price_inr:Number(body.priceInr),is_active:true
+      }).select("id,name,duration_months,price_inr,is_active").single();
+      if(error) throw error; return json({ok:true,plan:data});
+    }
+    if (body.action === "toggle_plan") {
+      if(typeof body.planId!=="string"||!UUID.test(body.planId)||typeof body.active!=="boolean") return json({error:"The plan update is invalid."},400);
+      const {error}=await supabase.from("gym_membership_plans").update({is_active:body.active}).eq("id",body.planId).eq("site_id",siteId).eq("owner_id",auth.user.id);
+      if(error) throw error; return json({ok:true});
+    }
+    if (body.action === "add_member" || body.action === "update_member") {
+      const allowed=["action","memberId","name","whatsappNumber","email","location","whatsappConsent"];
+      if(Object.keys(body).some(k=>!allowed.includes(k)) || !validText(body.name,2,100) ||
+        !validText(body.whatsappNumber,8,16)||!PHONE.test(body.whatsappNumber)||!validText(body.email,3,254)||
+        !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(body.email)||!validText(body.location,2,160)||typeof body.whatsappConsent!=="boolean")
+        return json({error:"Complete all four member fields and choose WhatsApp consent."},400);
+      const values={name:body.name.trim(),whatsapp_number:body.whatsappNumber,email:body.email.trim().toLowerCase(),
+        location:body.location.trim(),whatsapp_consent:body.whatsappConsent,whatsapp_consent_at:body.whatsappConsent?now:null,updated_at:now};
+      if(body.action==="add_member"){
+        const {data,error}=await supabase.from("gym_members").insert({...values,site_id:siteId,owner_id:auth.user.id,created_at:now})
+          .select("id,name,whatsapp_number,email,location,whatsapp_consent,created_at").single();
+        if(error?.code==="23505") return json({error:"This WhatsApp number is already registered with this gym."},409);
+        if(error) throw error; return json({ok:true,member:data},201);
+      }
+      if(typeof body.memberId!=="string"||!UUID.test(body.memberId)) return json({error:"The member identifier is invalid."},400);
+      const {error}=await supabase.from("gym_members").update(values).eq("id",body.memberId).eq("site_id",siteId).eq("owner_id",auth.user.id);
+      if(error?.code==="23505") return json({error:"That WhatsApp number is already used by another member."},409);
+      if(error) throw error; return json({ok:true});
+    }
+    if(body.action==="record_payment"){
+      if(typeof body.memberId!=="string"||!UUID.test(body.memberId)||typeof body.planId!=="string"||!UUID.test(body.planId)||
+        !["cash","upi","bank","other"].includes(String(body.paymentMethod))||!["paid","pending"].includes(String(body.status))||
+        (body.startsOn!==null&&body.startsOn!==""&&!validDate(body.startsOn))||(body.note!==undefined&&(typeof body.note!=="string"||body.note.length>300)))
+        return json({error:"The payment details are invalid."},400);
+      const {data,error}=await supabase.rpc("gym_record_payment",{p_site_id:siteId,p_member_id:body.memberId,p_plan_id:body.planId,
+        p_payment_method:body.paymentMethod,p_status:body.status,p_starts_on:body.startsOn||null,p_note:body.note??""});
+      if(error) throw error; return json({ok:true,paymentId:data});
+    }
+    if(body.action==="confirm_payment"){
+      if(typeof body.paymentId!=="string"||!UUID.test(body.paymentId)||(body.startsOn!==null&&body.startsOn!==""&&!validDate(body.startsOn)))
+        return json({error:"The payment confirmation is invalid."},400);
+      const {data,error}=await supabase.rpc("gym_confirm_payment",{p_payment_id:body.paymentId,p_starts_on:body.startsOn||null});
+      if(error) throw error; return json({ok:true,membershipId:data});
+    }
+    if(body.action==="log_reminder"){
+      if(typeof body.memberId!=="string"||!UUID.test(body.memberId)||!["7_day","3_day","1_day","expired"].includes(String(body.reminderType)))
+        return json({error:"The reminder details are invalid."},400);
+      const {data,error}=await supabase.rpc("gym_log_reminder",{p_member_id:body.memberId,p_reminder_type:body.reminderType});
+      if(error) throw error; return json({ok:true,reminderId:data});
+    }
+    return json({error:"This Gym Manager action is not supported."},400);
+  } catch(error) {
+    console.error("[gym-manager] action failed",{siteId,userId:auth.user.id,action:body.action,code:(error as {code?:string})?.code});
+    return json({error:"That change could not be saved. Check the details and try again."},500);
+  }
+}
