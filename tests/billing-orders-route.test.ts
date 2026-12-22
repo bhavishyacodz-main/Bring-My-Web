@@ -112,6 +112,17 @@ describe("customer billing order API", () => {
     expect(client.rpc).not.toHaveBeenCalled();
   });
 
+  it("keeps Live Mode checkout disabled until commercial approval is explicit", async () => {
+    vi.stubEnv("RAZORPAY_MODE", "live");
+    vi.stubEnv("RAZORPAY_KEY_ID", "rzp_live_example123");
+    vi.stubEnv("BILLING_LIVE_COMMERCIAL_APPROVED", "false");
+    const response = await POST(request({ siteId, durationDays: 30, requestKey }));
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({ error: expect.stringContaining("authorised merchant") });
+    const client = await createClientMock.mock.results[0].value;
+    expect(client.rpc).not.toHaveBeenCalled();
+    expect(createRazorpayOrderMock).not.toHaveBeenCalled();
+  });
   it("requires the mode-matched webhook secret before creating a payable order", async () => {
     vi.stubEnv("RAZORPAY_WEBHOOK_SECRET", "");
     const response = await POST(request({ siteId, durationDays: 30, requestKey }));
