@@ -35,12 +35,6 @@ const dateLabel = (value: string) => {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en-IN", { month: "short", day: "numeric", year: "numeric" }).format(date);
 };
-const templateLabel = (templateId: string) => ({
-  biostudio: "BioStudio", tpl_biostudio_v1: "BioStudio",
-  skillbridge: "My SkillBridge", tpl_skillbridge_education_v1: "My SkillBridge",
-  tpl_rentanything_auto_v1: "RentAnything",
-} as Record<string, string>)[templateId] ?? "Website";
-
 const FILTER_LABELS: Record<WorkspaceSiteFilter, string> = {
   all: "all statuses",
   published: "published",
