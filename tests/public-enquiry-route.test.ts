@@ -22,10 +22,10 @@ const validPayload = {
   website: "",
 };
 
-function request(payload: unknown, origin = "https://bringmyweb.test") {
+function request(payload: unknown, origin = "https://bringmyweb.test", contentType = "application/json") {
   return new Request("https://bringmyweb.test/api/public/sites/" + siteId + "/enquiries", {
     method: "POST",
-    headers: { origin, "content-type": "application/json" },
+    headers: { origin, "content-type": contentType },
     body: JSON.stringify(payload),
   });
 }
@@ -50,6 +50,15 @@ describe("public SkillBridge enquiry route", () => {
       p_consent: true,
       p_honeypot: "",
     });
+  });
+
+  it("rejects JSONP and other non-JSON media types", async () => {
+    const response = await POST(
+      request(validPayload, "https://bringmyweb.test", "application/jsonp"),
+      { params: Promise.resolve({ siteId }) },
+    );
+    expect(response.status).toBe(415);
+    expect(rpcMock).not.toHaveBeenCalled();
   });
 
   it("rejects missing consent before calling the database", async () => {
