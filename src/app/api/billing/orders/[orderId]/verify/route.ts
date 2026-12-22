@@ -25,7 +25,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
   if (orderError) return NextResponse.json({ error: "Payment status is temporarily unavailable. Do not pay again while status is unknown." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   if (!order) return NextResponse.json({ error: "This billing order is unavailable." }, { status: 404 });
   if (order.status === "paid") {
-    return NextResponse.json({ status: "paid", orderId: order.id, siteId: order.site_id, amountInr: order.amount_due_inr, currency: order.currency, paidAt: order.paid_at }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ status: "paid", orderId: order.id, siteId: order.site_id, amountInr: order.amount_due_inr, currency: order.currency, paymentId: order.razorpay_payment_id, paidAt: order.paid_at }, { headers: { "Cache-Control": "no-store" } });
   }
   if (typeof order.razorpay_order_id !== "string" || !/^order_[A-Za-z0-9]{8,40}$/.test(order.razorpay_order_id)) {
     return NextResponse.json({ status: order.status === "failed" || order.status === "cancelled" ? "failed" : "order_prepared", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
@@ -65,7 +65,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
       if (fulfilError || !Array.isArray(fulfilled) || fulfilled.length === 0) {
         return NextResponse.json({ error: "Your captured payment is safe and is still being reconciled. Do not pay again." }, { status: 503, headers: { "Cache-Control": "no-store" } });
       }
-      return NextResponse.json({ status: "paid", orderId: order.id, siteId: order.site_id, amountInr: order.amount_due_inr, currency: "INR" }, { headers: { "Cache-Control": "no-store" } });
+      return NextResponse.json({ status: "paid", orderId: order.id, siteId: order.site_id, amountInr: order.amount_due_inr, currency: "INR", paymentId: payment.id }, { headers: { "Cache-Control": "no-store" } });
     }
 
     const localCheckoutExpired = typeof order.expires_at === "string" && Number.isFinite(Date.parse(order.expires_at)) && Date.parse(order.expires_at) <= Date.now();
