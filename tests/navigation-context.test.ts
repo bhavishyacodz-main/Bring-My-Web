@@ -65,7 +65,7 @@ describe("customer navigation context", () => {
 
   it("returns nested section editing to the panel that opened it", () => {
     const editor = source("src/site-studio/editor/EasyEditingTemplateEditor.jsx");
-    expect(editor).toContain('panelReturnModeRef.current = panelOpen ? panelMode : "sections"');
+    expect(editor).toContain('enterNestedPanel(panelOpen ? panelMode : "sections")');
     expect(editor).toContain("onClick={returnFromStack}");
     expect(editor).toContain('panelReturnModeRef.current === "settings"');
   });
@@ -91,7 +91,7 @@ describe("customer navigation context", () => {
     expect(editor).toContain("if (saving || uploading || operationRef.current)");
     expect(editor).toContain("restorePanelFocus()");
     expect(editor).toContain('aria-label="Close editing panel" disabled={flowBusy}');
-    expect(bioNavigation).toContain("if (busyRef.current && !pending.current)");
+    expect(bioNavigation).toContain("if (busyRef.current && !pending.current && state.current.panel)");
     expect(bioNavigation).toContain("busyRef.current = busy");
   });
 
