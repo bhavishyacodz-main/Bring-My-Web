@@ -377,7 +377,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       const readiness = await readinessResponse.json() as { canPublish?: boolean; draftRevision?: number; currentPublicationVersion?: number | null; blockers?: string[]; error?: string };
       if (!readinessResponse.ok || readiness.canPublish !== true || !Number.isSafeInteger(readiness.draftRevision) ||
           !(readiness.currentPublicationVersion === null || (Number.isSafeInteger(readiness.currentPublicationVersion) && Number(readiness.currentPublicationVersion) >= 0))) {
-        setPublicationMessage(readiness.blockers?.join(" ") || readiness.error || "Payment is verified, but publication readiness needs attention. Your paid access is محفوظ; open the editor to resolve the publication issue.");
+        setPublicationMessage(readiness.blockers?.join(" ") || readiness.error || "Payment is verified, but publication readiness needs attention. Your paid access is protected; open the editor to resolve the publication issue.");
         return;
       }
       const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publications", {
