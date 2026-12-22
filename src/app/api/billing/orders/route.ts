@@ -350,7 +350,7 @@ export async function POST(request: Request) {
               }
             : {}),
         });
-        const definitiveProviderRejection=providerError!==null&&providerError.status>=400&&providerError.status<500&&providerError.status!==408&&providerError.status!==429;
+        const definitiveProviderRejection=providerError!==null&&typeof providerError.status==="number"&&providerError.status>=400&&providerError.status<500&&providerError.status!==408&&providerError.status!==429;
         if(definitiveProviderRejection){
           await service.rpc("fail_billing_order",{p_order_id:order.order_id,p_failure_code:"RAZORPAY_ORDER_CREATE_REJECTED"});
         }
@@ -377,6 +377,7 @@ export async function POST(request: Request) {
           },{status:503,headers:{"Cache-Control":"no-store"}});
         }
       }
+    }
 
     if(typeof expiresAt!=="string"||!Number.isFinite(Date.parse(expiresAt))){
       return NextResponse.json({error:"The checkout expiry could not be confirmed. Do not pay again until the order is reviewed."},{status:503,headers:{"Cache-Control":"no-store"}});
