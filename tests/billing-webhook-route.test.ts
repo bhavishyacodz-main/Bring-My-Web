@@ -80,7 +80,7 @@ beforeEach(() => {
     status: "processed",
   });
   createServiceClientMock.mockReturnValue({
-    rpc: vi.fn().mockResolvedValue({ data: [{ order_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" }], error: null }),
+    rpc: vi.fn().mockResolvedValue({ data: [{ order_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", disposition: "fulfilled" }], error: null }),
   });
 });
 
@@ -169,6 +169,14 @@ describe("Razorpay captured-payment webhook", () => {
       p_amount_paise: 19900,
       p_currency: "INR",
     });
+  });
+
+  it("acknowledges a duplicate capture only after recording it for manual reconciliation", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: [{ order_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", disposition: "duplicate_capture" }], error: null });
+    createServiceClientMock.mockReturnValue({ rpc });
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ received: true, reconciled: false, manualReviewRequired: true, disposition: "duplicate_capture" });
   });
 
   it("does not acknowledge a captured payment when the fulfilment RPC returns no billing row", async () => {

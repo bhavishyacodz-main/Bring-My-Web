@@ -96,6 +96,51 @@ export async function POST(request: Request) {
     if(!order||typeof order.order_id!=="string"||typeof order.amount_due_inr!=="number"||typeof order.base_price_inr!=="number"||!Number.isSafeInteger(order.amount_due_inr)||!Number.isSafeInteger(order.base_price_inr)) {
       return NextResponse.json({error:"The billing order could not be confirmed."},{status:503});
     }
+    // Reconcile every historical provider order before exposing another payable checkout.
+    // A previous order may have been rotated locally after failed attempts; its provider
+    // reference remains authoritative for delayed captures.
+    const service=createServiceClient();
+    const {data:attempts,error:attemptsError}=await service.from("billing_payment_attempts")
+      .select("razorpay_order_id,amount_inr,currency")
+      .eq("billing_order_id",order.order_id);
+    if(attemptsError||!Array.isArray(attempts)){
+      return NextResponse.json({error:"Previous payment attempts could not be checked. Do not pay again until status is confirmed."},{status:503,headers:{"Cache-Control":"no-store"}});
+    }
+    for(const attempt of attempts){
+      if(typeof attempt.razorpay_order_id!=="string"||!/^order_[A-Za-z0-9]{8,40}$/.test(attempt.razorpay_order_id)||
+        attempt.amount_inr!==order.amount_due_inr||attempt.currency!=="INR"){
+        return NextResponse.json({error:"A previous payment reference needs manual reconciliation. Do not pay again."},{status:409,headers:{"Cache-Control":"no-store"}});
+      }
+      const historicalOrder=await fetchRazorpayOrder({credentials:{keyId,keySecret,mode},orderId:attempt.razorpay_order_id});
+      const historicalPayments=await fetchRazorpayOrderPayments({credentials:{keyId,keySecret,mode},orderId:attempt.razorpay_order_id});
+      const capturedPayments=historicalPayments.filter((payment)=>payment.order_id===attempt.razorpay_order_id&&payment.status==="captured");
+      if(capturedPayments.length>0){
+        if(historicalOrder.status!=="paid"||historicalOrder.amount!==order.amount_due_inr*100||historicalOrder.currency!=="INR"||
+          capturedPayments.some((payment)=>payment.amount!==order.amount_due_inr*100||payment.currency!=="INR")){
+          return NextResponse.json({error:"A captured payment does not match the purchase snapshot. Do not pay again; manual reconciliation is required."},{status:409,headers:{"Cache-Control":"no-store"}});
+        }
+        for(const payment of capturedPayments){
+          const {data:reconciled,error:reconcileError}=await service.rpc("complete_billing_order",{
+            p_razorpay_order_id:attempt.razorpay_order_id,
+            p_razorpay_payment_id:payment.id,
+            p_amount_paise:payment.amount,
+            p_currency:payment.currency,
+          });
+          const result=Array.isArray(reconciled)?reconciled[0] as Record<string,unknown>|undefined:undefined;
+          if(reconcileError||!result||!["fulfilled","already_fulfilled","duplicate_capture","refund_review_required"].includes(String(result.disposition))){
+            return NextResponse.json({error:"A captured payment is still being reconciled. Do not pay again."},{status:503,headers:{"Cache-Control":"no-store"}});
+          }
+          if(result.disposition==="duplicate_capture"||result.disposition==="refund_review_required"){
+            return NextResponse.json({error:"A second captured payment was detected and recorded for manual reconciliation. Do not pay again.",manualReviewRequired:true},{status:409,headers:{"Cache-Control":"no-store"}});
+          }
+        }
+        return NextResponse.json({error:"A previous payment was captured and has been reconciled. Refresh your billing page; do not pay again."},{status:409,headers:{"Cache-Control":"no-store"}});
+      }
+      if(historicalOrder.status==="paid"){
+        return NextResponse.json({error:"The payment provider reports this order as paid, but its capture details are not yet available. Do not pay again."},{status:503,headers:{"Cache-Control":"no-store"}});
+      }
+    }
+
     const attachedProviderOrder=typeof order.razorpay_order_id==="string";
     if(order.status!=="pending"&&!attachedProviderOrder) return NextResponse.json({error:"This payment attempt has expired or is no longer payable. Start a new checkout."},{status:409});
 
@@ -113,8 +158,12 @@ export async function POST(request: Request) {
           p_razorpay_order_id:razorpayOrderId,p_razorpay_payment_id:captured.id,
           p_amount_paise:captured.amount,p_currency:captured.currency,
         });
-        if(fulfilError||!Array.isArray(fulfilled)||fulfilled.length===0){
-          return NextResponse.json({error:"The captured payment is still being reconciled. Refresh your billing page shortly."},{status:503});
+        const completion=Array.isArray(fulfilled)?fulfilled[0] as Record<string,unknown>|undefined:undefined;
+        if(fulfilError||!completion||!["fulfilled","already_fulfilled","duplicate_capture","refund_review_required"].includes(String(completion.disposition))){
+          return NextResponse.json({error:"The captured payment is still being reconciled. Do not pay again; refresh your billing page shortly."},{status:503});
+        }
+        if(completion.disposition==="duplicate_capture"||completion.disposition==="refund_review_required"){
+          return NextResponse.json({error:"A captured payment needs manual reconciliation. Do not start another checkout.",manualReviewRequired:true},{status:409,headers:{"Cache-Control":"no-store"}});
         }
         return NextResponse.json({error:"Payment was already captured and has been reconciled. Refresh your billing page."},{status:409,headers:{"Cache-Control":"no-store"}});
       }

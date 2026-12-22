@@ -35,6 +35,24 @@ try {
   assert.equal((await capture()).paid_amount_inr, 99);
   assert.equal((await capture()).order_id, order.order_id);
   assert.equal((await db.query("select count(*)::int as n from public.site_publish_entitlements where payment_reference='pay_synthetic123'")).rows[0].n, 1);
+  // A rotated provider order remains linked and can fulfil a delayed capture.
+  const late = await create(90);
+  await service("select public.claim_billing_order_checkout($1)", [late.order_id]);
+  await service("select public.attach_razorpay_order($1,'order_latecapture1')", [late.order_id]);
+  await db.query("update public.billing_orders set expires_at=now()-interval '1 second' where id=$1", [late.order_id]);
+  await service("select public.replace_failed_razorpay_billing_order($1,'order_latecapture1','attempted',1,true)", [late.order_id]);
+  await service("select public.claim_billing_order_checkout($1)", [late.order_id]);
+  await service("select public.attach_razorpay_order($1,'order_latecapture2')", [late.order_id]);
+  const lateAmount = late.amount_due_inr * 100;
+  const delayed = await one(service("select * from public.complete_billing_order('order_latecapture1','pay_latecapture1',$1,'INR')", [lateAmount]));
+  assert.equal(delayed.disposition, "fulfilled");
+  const duplicate = await one(service("select * from public.complete_billing_order('order_latecapture2','pay_latecapture2',$1,'INR')", [lateAmount]));
+  assert.equal(duplicate.disposition, "duplicate_capture");
+  const replay = await one(service("select * from public.complete_billing_order('order_latecapture1','pay_latecapture1',$1,'INR')", [lateAmount]));
+  assert.equal(replay.disposition, "fulfilled");
+  assert.equal((await db.query("select count(*)::int as n from public.site_publish_entitlements where payment_reference in ('pay_latecapture1','pay_latecapture2')")).rows[0].n, 1);
+  assert.equal((await db.query("select count(*)::int as n from public.billing_payment_captures where billing_order_id=$1", [late.order_id])).rows[0].n, 2);
+
   await assert.rejects(customer("select * from public.request_billing_refund($1,$2,$3)", [order.order_id,"A valid customer refund reason","123"]), {code:"22023"});
   const refund = await one(customer("select * from public.request_billing_refund($1,$2,$3)", [order.order_id,"A valid customer refund reason","+91 9876543210"]));
   assert.equal(refund.status,"pending");

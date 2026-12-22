@@ -138,8 +138,14 @@ export async function POST(request:Request){
       p_amount_paise:captured.amount,
       p_currency:captured.currency,
     });
-    if(error||!Array.isArray(data)||data.length===0)return NextResponse.json({error:"Payment fulfilment is temporarily unavailable."},{status:503});
-    return NextResponse.json({received:true},{status:200,headers:{"Cache-Control":"no-store"}});
+    const completion=Array.isArray(data)?data[0] as Record<string,unknown>|undefined:undefined;
+    if(error||!completion||!["fulfilled","already_fulfilled","duplicate_capture","refund_review_required"].includes(String(completion.disposition))){
+      return NextResponse.json({error:"Payment fulfilment is temporarily unavailable."},{status:503});
+    }
+    if(completion.disposition==="duplicate_capture"||completion.disposition==="refund_review_required"){
+      return NextResponse.json({received:true,reconciled:false,manualReviewRequired:true,disposition:completion.disposition},{status:200,headers:{"Cache-Control":"no-store"}});
+    }
+    return NextResponse.json({received:true,reconciled:true},{status:200,headers:{"Cache-Control":"no-store"}});
   }catch{
     return NextResponse.json({error:"Payment fulfilment is temporarily unavailable."},{status:503});
   }

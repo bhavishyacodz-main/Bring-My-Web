@@ -56,7 +56,11 @@ beforeEach(() => {
   });
   fetchOrderMock.mockResolvedValue({ id: providerOrderId, amount: 19900, currency: "INR", status: "paid", attempts: 1 });
   fetchPaymentsMock.mockResolvedValue([{ id: paymentId, order_id: providerOrderId, amount: 19900, currency: "INR", status: "captured" }]);
-  createServiceClientMock.mockReturnValue({ rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId }], error: null }) });
+  const defaultAttemptQuery = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockResolvedValue({ data: [{ razorpay_order_id: providerOrderId, amount_inr: 199, currency: "INR" }], error: null }) };
+  createServiceClientMock.mockReturnValue({
+    from: vi.fn().mockReturnValue(defaultAttemptQuery),
+    rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, disposition: "fulfilled" }], error: null }),
+  });
 });
 
 afterEach(() => vi.unstubAllEnvs());
@@ -76,8 +80,9 @@ describe("authenticated billing order verification", () => {
   });
 
   it("fulfils only a provider-confirmed matching captured payment", async () => {
-    const rpc = vi.fn().mockResolvedValue({ data: [{ order_id: orderId }], error: null });
-    createServiceClientMock.mockReturnValue({ rpc });
+    const rpc = vi.fn().mockResolvedValue({ data: [{ order_id: orderId, disposition: "fulfilled" }], error: null });
+    const attemptQuery = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockResolvedValue({ data: [{ razorpay_order_id: providerOrderId, amount_inr: 199, currency: "INR" }], error: null }) };
+    createServiceClientMock.mockReturnValue({ from: vi.fn().mockReturnValue(attemptQuery), rpc });
     const response = await POST(request(), context());
     expect(response.status).toBe(200);
     expect(fetchOrderMock).toHaveBeenCalledWith({ credentials: { keyId: "rzp_test_example123", keySecret: "test-secret", mode: "test" }, orderId: providerOrderId });
@@ -91,7 +96,8 @@ describe("authenticated billing order verification", () => {
     fetchPaymentsMock.mockResolvedValue([{ id: paymentId, order_id: providerOrderId, amount: 20000, currency: "INR", status: "captured" }]);
     const response = await POST(request(), context());
     expect(response.status).toBe(503);
-    expect(createServiceClientMock).not.toHaveBeenCalled();
+    expect(createServiceClientMock).toHaveBeenCalledOnce();
+    expect(createServiceClientMock.mock.results[0].value.rpc).not.toHaveBeenCalled();
   });
 
   it("does not treat an unresolved provider attempt as a failed payment", async () => {
@@ -100,7 +106,8 @@ describe("authenticated billing order verification", () => {
     const response = await POST(request(), context());
     expect(response.status).toBe(202);
     await expect(response.json()).resolves.toMatchObject({ status: "awaiting_confirmation" });
-    expect(createServiceClientMock).not.toHaveBeenCalled();
+    expect(createServiceClientMock).toHaveBeenCalledOnce();
+    expect(createServiceClientMock.mock.results[0].value.rpc).not.toHaveBeenCalled();
   });
 
   it("marks an expired provider order with zero attempts as safely retryable", async () => {
@@ -109,8 +116,42 @@ describe("authenticated billing order verification", () => {
     const response = await POST(request(), context());
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({ status: "retryable", orderId });
-    expect(createServiceClientMock).not.toHaveBeenCalled();
+    expect(createServiceClientMock).toHaveBeenCalledOnce();
+    expect(createServiceClientMock.mock.results[0].value.rpc).not.toHaveBeenCalled();
   });
+  it("reconciles a delayed capture from a rotated provider order after the active reference was cleared", async () => {
+    const query = orderQuery({ id: orderId, owner_id: userId, site_id: siteId, status: "pending", amount_due_inr: 199, currency: "INR",
+      razorpay_order_id: null, razorpay_payment_id: null, paid_at: null, expires_at: "2020-01-01T00:00:00.000Z" });
+    createClientMock.mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId } }, error: null }) },
+      from: vi.fn().mockReturnValue(query),
+    });
+    const attempts = [{ razorpay_order_id: "order_previous123456", amount_inr: 199, currency: "INR" }];
+    const attemptQuery = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockResolvedValue({ data: attempts, error: null }) };
+    const rpc = vi.fn().mockResolvedValue({ data: [{ order_id: orderId, disposition: "fulfilled" }], error: null });
+    createServiceClientMock.mockReturnValue({ from: vi.fn().mockReturnValue(attemptQuery), rpc });
+    fetchOrderMock.mockResolvedValue({ id: "order_previous123456", amount: 19900, currency: "INR", status: "paid", attempts: 1 });
+    fetchPaymentsMock.mockResolvedValue([{ id: "pay_previous123456", order_id: "order_previous123456", amount: 19900, currency: "INR", status: "captured" }]);
+
+    const response = await POST(request(), context());
+
+    expect(response.status).toBe(200);
+    expect(rpc).toHaveBeenCalledWith("complete_billing_order", {
+      p_razorpay_order_id: "order_previous123456", p_razorpay_payment_id: "pay_previous123456",
+      p_amount_paise: 19900, p_currency: "INR",
+    });
+    await expect(response.json()).resolves.toMatchObject({ status: "paid", paymentId: "pay_previous123456" });
+  });
+
+  it("does not report a duplicate capture as a successful entitlement", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: [{ order_id: orderId, disposition: "duplicate_capture" }], error: null });
+    const attemptQuery = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockResolvedValue({ data: [{ razorpay_order_id: providerOrderId, amount_inr: 199, currency: "INR" }], error: null }) };
+    createServiceClientMock.mockReturnValue({ from: vi.fn().mockReturnValue(attemptQuery), rpc });
+    const response = await POST(request(), context());
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toMatchObject({ status: "manual_review", disposition: "duplicate_capture" });
+  });
+
   it("returns an already-paid order without creating another entitlement", async () => {
     const query = orderQuery({ id: orderId, site_id: siteId, status: "paid", amount_due_inr: 199, currency: "INR", paid_at: "2026-12-22T10:00:00Z" });
     createClientMock.mockResolvedValue({
