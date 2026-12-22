@@ -191,3 +191,29 @@ describe("provider-confirmed expiry reconciliation", () => {
     expect(providerExpiry).toContain("GRANT EXECUTE ON FUNCTION public.expire_unpaid_billing_order(uuid,text,boolean)");
   });
 });
+
+
+const pausedTemplateGates = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222040000_enforce_paused_template_commercial_gates.sql"), "utf8");
+
+describe("paused-template commercial launch gates", () => {
+  it("deactivates existing RentAnything plans without deleting their catalogue records", () => {
+    expect(pausedTemplateGates).toContain("UPDATE public.commercial_plan_catalog");
+    expect(pausedTemplateGates).toContain("SET is_active = false");
+    expect(pausedTemplateGates).toContain("WHERE template_id = 'tpl_rentanything_auto_v1'");
+    expect(pausedTemplateGates).not.toMatch(/DELETE\\s+FROM\\s+public\\.commercial_plan_catalog/i);
+  });
+
+  it("prevents plan reactivation while the authoritative template registry is unpublished", () => {
+    expect(pausedTemplateGates).toContain("enforce_commercial_plan_template_publication");
+    expect(pausedTemplateGates).toContain("registry.publication_status = 'published'");
+    expect(pausedTemplateGates).toContain("commercial_plan_catalog_require_published_template");
+    expect(pausedTemplateGates).toContain("TEMPLATE_NOT_AVAILABLE");
+  });
+
+  it("blocks publication and rollback for paused templates while preserving entitlement checks", () => {
+    expect(pausedTemplateGates).toContain("CREATE OR REPLACE FUNCTION public.enforce_site_publication_entitlement()");
+    expect(pausedTemplateGates).toContain("v_owner_id IS DISTINCT FROM NEW.created_by");
+    expect(pausedTemplateGates).toContain("registry.publication_status = 'published'");
+    expect(pausedTemplateGates).toContain("PUBLISH_ENTITLEMENT_REQUIRED");
+  });
+});
