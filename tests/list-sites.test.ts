@@ -82,6 +82,7 @@ describe("listSitesForUser publishing status", () => {
 
     expect(sites[0].status).toBe("published");
     expect(sites[0].publishingExpiresAt).toBe("2027-12-22T00:00:00.000Z");
+    expect(sites[0].publishingDaysRemaining).toBeGreaterThan(0);
   });
 
   it("marks a published site expired when neither account nor site-level access is active", async () => {
@@ -109,6 +110,7 @@ describe("listSitesForUser publishing status", () => {
 
     expect(sites[0].status).toBe("published");
     expect(sites[0].publishingExpiresAt).toBe("2027-12-22T00:00:00.000Z");
+    expect(sites[0].publishingDaysRemaining).toBeGreaterThan(0);
     expect(rpc).not.toHaveBeenCalled();
   });
 
