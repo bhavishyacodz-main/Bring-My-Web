@@ -142,6 +142,7 @@ export function useTask() {
 export function Dates() {
   const [pickup, setPickup] = useState("");
   const [dropoff, setDropoff] = useState("");
+  const minimum = formatIstDateTimeLocal(new Date(Date.now() + 5 * 60 * 1000));
   return (
     <div className="ra-pair">
       <label>
@@ -149,7 +150,7 @@ export function Dates() {
         <input
           type="datetime-local"
           name="pickup"
-          onFocus={(event) => { event.currentTarget.min = formatIstDateTimeLocal(new Date(Date.now() + 5 * 60 * 1000)); }}
+          min={minimum}
           value={pickup}
           onChange={(event) => {
             const next = event.target.value;
@@ -164,7 +165,7 @@ export function Dates() {
         <input
           type="datetime-local"
           name="dropoff"
-          onFocus={(event) => { event.currentTarget.min = pickup || formatIstDateTimeLocal(new Date(Date.now() + 5 * 60 * 1000)); }}
+          min={pickup || minimum}
           value={dropoff}
           onChange={(event) => setDropoff(event.target.value)}
           required
