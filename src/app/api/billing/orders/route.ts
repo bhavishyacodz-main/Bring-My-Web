@@ -106,6 +106,9 @@ export async function POST(request: Request) {
     if(attemptsError||!Array.isArray(attempts)){
       return NextResponse.json({error:"Previous payment attempts could not be checked. Do not pay again until status is confirmed."},{status:503,headers:{"Cache-Control":"no-store"}});
     }
+    if(typeof order.razorpay_order_id==="string"&&!attempts.some((attempt)=>attempt.razorpay_order_id===order.razorpay_order_id)){
+      return NextResponse.json({error:"The active provider reference is missing from durable payment history. Do not pay again; manual reconciliation is required."},{status:409,headers:{"Cache-Control":"no-store"}});
+    }
     for(const attempt of attempts){
       if(typeof attempt.razorpay_order_id!=="string"||!/^order_[A-Za-z0-9]{8,40}$/.test(attempt.razorpay_order_id)||
         attempt.amount_inr!==order.amount_due_inr||attempt.currency!=="INR"){
