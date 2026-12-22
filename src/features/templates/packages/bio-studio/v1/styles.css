@@ -155,3 +155,5 @@
     radial-gradient(ellipse at 50% 112%, var(--bio-accent) 0 39%, transparent 40%),
     var(--bio-surface);
 }
+
+@media(max-width:519px){.bio-studio[data-bio-products] [data-section-type="products"] .bio-grid{grid-template-columns:minmax(0,1fr)}.bio-studio[data-bio-products="featured"] [data-section-type="products"] .bio-card:first-child{display:flex;flex-direction:column;grid-column:auto}.bio-studio[data-bio-products="list"] [data-section-type="products"] .bio-card{display:flex;flex-direction:column;align-items:stretch}}
