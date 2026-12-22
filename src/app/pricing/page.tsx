@@ -142,7 +142,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
           <li>Hosting and HTTPS are included while publishing access is active.</li>
           <li>When access expires, public publishing is suspended. Your saved website data remains available in your account.</li>
           <li>Traffic allowances and custom domains are not included in these launch plans.</li>
-          <li>Standard customer support is included. The verified support contact channel will be published before Live payments are enabled; no 24/7 availability or response-time guarantee is promised.</li>
+          <li>A verified support contact channel will be published before live payments are enabled. No 24/7 availability or response-time guarantee is promised.</li>
         </ul>
         <p>Review the applicable terms and refund policy before purchasing. Your final amount is calculated from the current plan and any valid, separately issued offer, and is shown before Razorpay checkout opens.</p>
       </section>
