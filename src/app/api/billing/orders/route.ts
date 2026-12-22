@@ -118,7 +118,7 @@ export async function POST(request: Request) {
         errorCode:typeof error.code==="string"?error.code:"UNKNOWN",
       });
       if(error.code==="P0001"){
-        return NextResponse.json({error:"A different publishing duration already has a pending checkout for this website. Review that checkout in Billing Centre before starting another."},{status:409,headers:{"Cache-Control":"no-store"}});
+        return NextResponse.json({error:"A different publishing duration already has a pending checkout for this website. Razorpay's supported Orders API does not provide a cancellation operation, so starting another duration could leave two payable orders. Finish the existing checkout or contact support for manual reconciliation before switching."},{status:409,headers:{"Cache-Control":"no-store"}});
       }
       const status=error.code==="P0002"?404:error.code==="22023"?400:error.code==="42501"?401:503;
       return NextResponse.json({error:"We could not prepare this publishing order. Please refresh and try again."},{status,headers:{"Cache-Control":"no-store"}});
