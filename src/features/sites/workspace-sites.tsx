@@ -109,6 +109,12 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, isPlatformOwner = f
           {visibleSites.length ? <ul className={`workspace-site-cards workspace-site-cards--${view}`}>
             {visibleSites.map((site) => {
               const published = site.status === "published" || site.status === "live";
+              const daysRemaining = site.publishingExpiresAt
+                ? Math.max(0, Math.ceil((Date.parse(site.publishingExpiresAt) - Date.now()) / 86_400_000))
+                : null;
+              const expiryDate = site.publishingExpiresAt && Number.isFinite(Date.parse(site.publishingExpiresAt))
+                ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(site.publishingExpiresAt))
+                : null;
               return <li className="workspace-site-card" key={site.id}>
                 <div className={`workspace-site-art workspace-site-art--${templateArt(site.templateId)}`} aria-hidden="true"><span className="workspace-site-art-mark">{templateMark(site.templateId)}</span><span className="workspace-site-art-lines"><i/><i/><i/></span><span className="workspace-site-art-orb"/></div>
                 <div className="workspace-site-card-copy">
@@ -117,6 +123,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, isPlatformOwner = f
                   <SitePublicId publicId={site.publicId} compact />
                   <p className="workspace-site-updated">Updated {dateLabel(site.updatedAt)}</p>
                   {site.status === "expired" && !site.deletion ? <p className="workspace-site-expiry-note">Publishing access has expired. Your saved website remains in your account; renew publishing to make it public again.</p> : null}
+                  {published && expiryDate && daysRemaining !== null ? <p className="workspace-site-expiry-note">Publishing access ends {expiryDate} · {daysRemaining} {daysRemaining === 1 ? "day" : "days"} remaining.</p> : null}
                   {site.deletion ? <SiteDeletionRecovery compact siteId={site.id} ownerId={ownerId} ownerEmail={ownerEmail} requestedAt={site.deletion.requestedAt} graceUntil={site.deletion.graceUntil} /> : <div className="workspace-site-actions"><Link className={site.status === "expired" ? "sites-secondary-button sites-secondary-button--small" : "sites-primary-button sites-primary-button--small"} href={`/dashboard/sites/${site.id}/edit`}>Edit website <span aria-hidden="true">→</span></Link>{site.status === "expired" ? <Link className="sites-primary-button sites-primary-button--small" href={`/dashboard/billing?site=${encodeURIComponent(site.id)}`}>Renew publishing <span aria-hidden="true">→</span></Link> : null}{published ? <SitePublicLink siteId={site.id} /> : null}</div>}
                 </div>
               </li>;
