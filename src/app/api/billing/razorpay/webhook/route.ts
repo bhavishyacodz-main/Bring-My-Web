@@ -82,6 +82,15 @@ export async function POST(request:Request){
       if(requestRow.status!=="approved"&&requestRow.status!=="completed"){
         return NextResponse.json({error:"Refund request is not approved for reconciliation."},{status:409});
       }
+      const {data:approvalAudit,error:approvalAuditError}=await service.from("owner_audit_logs")
+        .select("actor_id")
+        .eq("action","billing_refund.approved")
+        .eq("target_type","billing_refund_request")
+        .eq("target_id",requestRow.id)
+        .maybeSingle();
+      if(approvalAuditError||!approvalAudit||typeof approvalAudit.actor_id!=="string"){
+        return NextResponse.json({error:"Refund approval audit is unavailable."},{status:503});
+      }
       const verified=await fetchRazorpayRefund({
         credentials:{keyId,keySecret,mode},paymentId:refund.payment_id,refundId:refund.id,
       });
@@ -93,6 +102,7 @@ export async function POST(request:Request){
         p_refund_request_id:requestRow.id,
         p_refund_reference:verified.id,
         p_amount_paise:verified.amount,
+        p_actor_id:approvalAudit.actor_id,
       });
       if(error||data!==true)return NextResponse.json({error:"Refund reconciliation is temporarily unavailable."},{status:503});
       return NextResponse.json({received:true,reconciled:true},{status:200,headers:{"Cache-Control":"no-store"}});
