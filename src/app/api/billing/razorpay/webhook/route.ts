@@ -110,6 +110,7 @@ export async function POST(request:Request){
         p_payment_id:verified.payment_id,
         p_amount_paise:verified.amount,
         p_currency:verified.currency,
+        p_approved_in_app:approvedRequestCompleted,
       });
       if(refundEventError||!["reconciled","manual_review_required"].includes(String(disposition))){
         return NextResponse.json({error:"Refund reconciliation is temporarily unavailable."},{status:503});
