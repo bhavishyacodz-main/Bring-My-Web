@@ -1,4 +1,6 @@
-import { afterEach, describe, expect, it, vi } from "vitest";\n\nafterEach(() => vi.unstubAllEnvs());
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+afterEach(() => vi.unstubAllEnvs());
 import { isSameOriginRequest } from "@/lib/security/request-origin";
 
 describe("cookie-authenticated mutation origin guard", () => {
