@@ -31,7 +31,7 @@ const statusLabel = (status: string) => {
 const statusPriority = (status: string) => status === "payment_pending" ? 0 : status === "expired" ? 1 : status === "draft" ? 2 : 3;
 const dateLabel = (value: string) => {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en-IN", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(date) + " UTC";
+  return Number.isNaN(date.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en-IN", { month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Kolkata" }).format(date);
 };
 const templateLabel = (templateId: string) => ({
   biostudio: "BioStudio", tpl_biostudio_v1: "BioStudio",
@@ -59,7 +59,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, isPlatformOwner = f
   }).sort((a, b) => {
     if (sort === "name") return a.name.localeCompare(b.name);
     if (sort === "status") return statusPriority(a.status) - statusPriority(b.status);
-    return (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0);
+    return ((Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0)) || a.id.localeCompare(b.id);
   }), [sites, filter, search, sort]);
 
   const reset = () => { setFilter("all"); setSearch(""); setSort("updated"); };
@@ -113,7 +113,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, isPlatformOwner = f
                 ? site.publishingDaysRemaining
                 : null;
               const expiryDate = site.publishingExpiresAt && Number.isFinite(Date.parse(site.publishingExpiresAt))
-                ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(site.publishingExpiresAt))
+                ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date(site.publishingExpiresAt))
                 : null;
               return <li className="workspace-site-card" key={site.id}>
                 <div className={`workspace-site-art workspace-site-art--${templateArt(site.templateId)}`} aria-hidden="true"><span className="workspace-site-art-mark">{templateMark(site.templateId)}</span><span className="workspace-site-art-lines"><i/><i/><i/></span><span className="workspace-site-art-orb"/></div>
