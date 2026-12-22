@@ -125,6 +125,9 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyError, setHistoryError] = useState("");
   const verificationInFlight = useRef(false);
+  const refundDialogRef = useRef<HTMLElement | null>(null);
+  const refundTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const previousRefundFocus = useRef<HTMLElement | null>(null);
   const selectedSite = sites.find((site) => site.id === siteId);
   const existingPendingOrder = orders.find((order) =>
     order.site_id === siteId && order.status === "pending"
@@ -172,6 +175,32 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     const timer = setTimeout(() => { void loadHistory(); }, 0);
     return () => clearTimeout(timer);
   }, [loadHistory]);
+
+  useEffect(() => {
+    if (!refundOrderId) {
+      const previous = previousRefundFocus.current;
+      if (previous?.isConnected) previous.focus();
+      previousRefundFocus.current = null;
+      return;
+    }
+    const dialog = refundDialogRef.current;
+    if (!dialog) return;
+    previousRefundFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const getFocusable = () => Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')).filter((element) => element.getAttribute("aria-hidden") !== "true");
+    const first = getFocusable()[0];
+    (first ?? dialog).focus();
+    const trapFocus = (event: KeyboardEvent) => {
+      if (event.key !== "Tab") return;
+      const focusable = getFocusable();
+      if (focusable.length === 0) { event.preventDefault(); dialog.focus(); return; }
+      const firstElement = focusable[0];
+      const lastElement = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === firstElement) { event.preventDefault(); lastElement.focus(); }
+      else if (!event.shiftKey && document.activeElement === lastElement) { event.preventDefault(); firstElement.focus(); }
+    };
+    dialog.addEventListener("keydown", trapFocus);
+    return () => dialog.removeEventListener("keydown", trapFocus);
+  }, [refundOrderId]);
 
   async function retryPlans() {
     if (plansLoading) return;
@@ -609,7 +638,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                         if (order.status !== "paid") return "—";
                         const refundDeadline = order.paid_at ? Date.parse(order.paid_at) + 3 * 24 * 60 * 60 * 1000 : Number.NaN;
                         if (!Number.isFinite(refundDeadline) || Date.now() > refundDeadline) return <span>Refund window expired</span>;
-                        if (refundOrderId !== order.id) return <button className="billing-refund-button" type="button" onClick={() => { setRefundOrderId(order.id); setRefundReason(""); setRefundMobile(""); setRefundMessage(""); }}>Request refund</button>;
+                        if (refundOrderId !== order.id) return <button className="billing-refund-button" type="button" ref={refundTriggerRef} onClick={() => { setRefundOrderId(order.id); setRefundReason(""); setRefundMobile(""); setRefundMessage(""); }}>Request refund</button>;
                         return <span>Refund form open</span>;
                       })()}
                     </td>
@@ -617,10 +646,10 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 </table>
               </div> : <p>No payment records yet.</p>}
               {refundOrderId ? <div className="billing-refund-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !refundSubmitting) { setRefundOrderId(""); setRefundReason(""); setRefundMobile(""); } }}>
-                <section className="billing-refund-dialog" role="dialog" aria-modal="true" aria-labelledby="billing-refund-dialog-title" onKeyDown={(event) => { if (event.key === "Escape" && !refundSubmitting) { setRefundOrderId(""); setRefundReason(""); setRefundMobile(""); } }}>
+                <section ref={refundDialogRef} tabIndex={-1} className="billing-refund-dialog" role="dialog" aria-modal="true" aria-labelledby="billing-refund-dialog-title" onKeyDown={(event) => { if (event.key === "Escape" && !refundSubmitting) { setRefundOrderId(""); setRefundReason(""); setRefundMobile(""); } }}>
                   <p className="sites-eyebrow">PAYMENT SUPPORT</p>
                   <h3 id="billing-refund-dialog-title">Request a refund</h3>
-                  <p>Order {refundOrderId.slice(0, 8)} · {money(orders.find((order) => order.id === refundOrderId)?.amount_due_inr ?? 0)}</p>
+                  <p>{sites.find((site) => site.id === orders.find((order) => order.id === refundOrderId)?.site_id)?.name ?? "Website"} · Order {refundOrderId.slice(0, 8)} · {money(orders.find((order) => order.id === refundOrderId)?.amount_due_inr ?? 0)}</p>
                   <form className="billing-refund-form" onSubmit={(event) => { event.preventDefault(); void submitRefund(refundOrderId); }}>
                     <label htmlFor="billing-refund-mobile">Mobile number</label>
                     <input id="billing-refund-mobile" type="tel" inputMode="tel" autoComplete="tel" maxLength={32} required value={refundMobile}
