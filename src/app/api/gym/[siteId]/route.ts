@@ -5,8 +5,8 @@ import { readBoundedRequestText } from "@/lib/security/read-bounded-request-text
 import { classifySupabaseAuthFailure } from "@/lib/supabase/auth-failure";
 export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const PHONE = /^\\+?[1-9][0-9]{7,14}$/;
-const DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
+const PHONE = /^\+?[1-9][0-9]{7,14}$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 const validText = (v: unknown, min: number, max: number): v is string => typeof v === "string" && v.trim().length >= min && v.length <= max;
 const validDate = (v: unknown) => { if (typeof v !== "string" || !DATE.test(v)) return false; const date = new Date(v + "T00:00:00Z"); return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === v; };
@@ -18,7 +18,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
   if (authError || !auth.user) { const failure = classifySupabaseAuthFailure(authError); return json({ error: failure.message }, failure.status); }
   const { siteId } = await context.params;
   if (!UUID.test(siteId)) return json({ error: "The gym identifier is invalid." }, 400);
-  if (!/^application\\/json(?:\\s*;|$)/i.test(request.headers.get("content-type") ?? "")) return json({ error: "A JSON request is required." }, 415);
+  if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get("content-type") ?? "")) return json({ error: "A JSON request is required." }, 415);
   const bounded = await readBoundedRequestText(request, 4096);
   if (!bounded.ok) return json({ error: "A valid request under 4 KB is required." }, bounded.status);
   let parsed: unknown; try { parsed = JSON.parse(bounded.text); } catch { return json({ error: "A valid JSON request is required." }, 400); }
@@ -38,7 +38,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     if (body.action === "save_profile") {
       if (Object.keys(body).some(k => !["action","gymName","whatsappNumber","email","location"].includes(k)) ||
         !validText(body.gymName,2,100) || !validText(body.whatsappNumber,8,16) || !PHONE.test(body.whatsappNumber) ||
-        !validText(body.email,3,254) || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(body.email) || !validText(body.location,2,160))
+        !validText(body.email,3,254) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email) || !validText(body.location,2,160))
         return json({ error: "Enter a gym name, valid WhatsApp number, email and location." },400);
       const { data, error } = await supabase.from("gym_profiles").upsert({
         site_id:siteId, owner_id:auth.user.id, gym_name:body.gymName.trim(), whatsapp_number:body.whatsappNumber,
@@ -73,7 +73,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       const allowed=["action","memberId","name","whatsappNumber","email","location","whatsappConsent"];
       if(Object.keys(body).some(k=>!allowed.includes(k)) || !validText(body.name,2,100) ||
         !validText(body.whatsappNumber,8,16)||!PHONE.test(body.whatsappNumber)||!validText(body.email,3,254)||
-        !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(body.email)||!validText(body.location,2,160)||typeof body.whatsappConsent!=="boolean")
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)||!validText(body.location,2,160)||typeof body.whatsappConsent!=="boolean")
         return json({error:"Complete all four member fields and choose WhatsApp consent."},400);
       const values={name:body.name.trim(),whatsapp_number:body.whatsappNumber,email:body.email.trim().toLowerCase(),
         location:body.location.trim(),whatsapp_consent:body.whatsappConsent,whatsapp_consent_at:body.whatsappConsent?now:null,updated_at:now};

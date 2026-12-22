@@ -159,7 +159,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     const sent = reminders.some((item) => item.member_id === member.id && item.membership_id === membership.id && item.reminder_type === type);
     const timing = days < 0 ? "has expired" : "expires on " + dateLabel(membership.expires_on);
     const text = "Hi " + member.name + ", your membership at " + (profile?.gym_name ?? siteName) + " " + timing + ". Please contact us to renew. Thank you!";
-    const href = "https://wa.me/" + member.whatsapp_number.replace(/\\D/g, "") + "?text=" + encodeURIComponent(text);
+    const href = "https://wa.me/" + member.whatsapp_number.replace(/\D/g, "") + "?text=" + encodeURIComponent(text);
     return <div className="gym-reminder-actions">
       <a className="gym-button gym-button--soft" href={href} target="_blank" rel="noopener noreferrer">Open WhatsApp</a>
       <button className="gym-button gym-button--plain" type="button" disabled={sent || busy || reminderBusy === member.id + type} onClick={() => void logReminder(member.id, type)}>

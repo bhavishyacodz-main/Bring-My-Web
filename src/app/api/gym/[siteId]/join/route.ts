@@ -4,12 +4,12 @@ import { isSameOriginRequest } from "@/lib/security/request-origin";
 import { readBoundedRequestText } from "@/lib/security/read-bounded-request-text";
 export const dynamic = "force-dynamic";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const PHONE=/^\\+?[1-9][0-9]{7,14}$/;
-const EMAIL=/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+const PHONE=/^\+?[1-9][0-9]{7,14}$/;
+const EMAIL=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const json=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{"Cache-Control":"no-store"}});
 export async function POST(request:Request,context:{params:Promise<{siteId:string}>}) {
   if(!isSameOriginRequest(request)) return json({error:"This request origin is not allowed."},403);
-  if(!/^application\\/json(?:\\s*;|$)/i.test(request.headers.get("content-type")??"")) return json({error:"A JSON request is required."},415);
+  if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get("content-type")??"")) return json({error:"A JSON request is required."},415);
   const {siteId}=await context.params;if(!UUID.test(siteId)) return json({error:"The registration link is invalid."},400);
   const bounded=await readBoundedRequestText(request,4096);if(!bounded.ok)return json({error:"A valid registration request is required."},bounded.status);
   let parsed:unknown;try{parsed=JSON.parse(bounded.text);}catch{return json({error:"A valid registration request is required."},400);}
