@@ -11,11 +11,15 @@
     "slides": [
       {
         "sectionType": "hero",
-        "label": "Profile"
+        "label": "Home"
+      },
+      {
+        "sectionType": "services",
+        "label": "Training"
       },
       {
         "sectionType": "products",
-        "label": "Shop"
+        "label": "Memberships"
       },
       {
         "sectionType": "contact_info",
@@ -89,7 +93,7 @@
       },
       {
         "sectionType": "products",
-        "label": "Products"
+        "label": "Memberships"
       },
       {
         "sectionType": "testimonials",
