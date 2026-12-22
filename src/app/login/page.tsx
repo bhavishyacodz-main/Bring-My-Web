@@ -36,7 +36,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         <AuthForm mode="login" nextPath={nextPath} />
         {message === "check-email" ? (
           <section className="auth-panel" aria-labelledby="resend-confirmation-heading">
-            <h2 id="resend-confirmation-heading">Didn't receive the email?</h2>
+            <h2 id="resend-confirmation-heading">Didn&apos;t receive the email?</h2>
             <p className="dashboard-note">You can request another confirmation email below.</p>
             <ResendConfirmationForm nextPath={nextPath} />
           </section>
