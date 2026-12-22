@@ -12,13 +12,21 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { siteId } = await params;
   const publication = await getPublicSitePublication(siteId);
   if (!publication) return { title: "Website unavailable", robots: { index: false, follow: false } };
+  const hero = publication.document.sections.find((section) => section.type === "hero" && section.enabled);
+  const heroImageAssetId = hero?.props.heroImageAssetId;
+  const hasApprovedHeroImage = typeof heroImageAssetId === "string" && publication.assetIds.includes(heroImageAssetId);
+  const imageUrl = hasApprovedHeroImage
+    ? "/api/public/sites/" + encodeURIComponent(publication.siteId) + "/assets/" + encodeURIComponent(heroImageAssetId)
+    : undefined;
   return {
     title: { absolute: publication.document.site.title },
     description: publication.document.site.description,
+    alternates: { canonical: "/s/" + encodeURIComponent(publication.siteId) },
     openGraph: {
       title: publication.document.site.title,
       description: publication.document.site.description,
       type: "website",
+      ...(imageUrl ? { images: [{ url: imageUrl }] } : {}),
     },
   };
 }
