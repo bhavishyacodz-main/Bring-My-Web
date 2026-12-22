@@ -27,6 +27,11 @@ try {
   await db.query(
     "update public.site_template_registry set publication_status='published' where template_id='tpl_rentanything_auto_v1'",
   );
+  // Restore its commercial plans only in this disposable database so the
+  // rental RPC workflow can exercise resource limits while launch remains paused.
+  await db.query(
+    "update public.commercial_plan_catalog set is_active=true where template_id='tpl_rentanything_auto_v1'",
+  );
   assert.deepEqual(template.default_document, read("default-document"));
   const source = read("source-schema");
   // The database intentionally stores only validation fields, not editor or renderer metadata.
