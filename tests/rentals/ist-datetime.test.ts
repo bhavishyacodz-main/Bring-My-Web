@@ -12,6 +12,6 @@ describe("RentAnything IST date inputs", () => {
     const source = readFileSync(new URL("../../src/features/rentals/operations.tsx", import.meta.url), "utf8");
     expect(source).toContain("min={minimum}");
     expect(source).toContain("min={pickup || minimum}");
-    expect(source).toContain("if (dropoff && dropoff <= next) setDropoff("")");
+    expect(source).toContain('if (dropoff && dropoff <= next) setDropoff("")');
   });
 });
