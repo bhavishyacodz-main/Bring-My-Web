@@ -48,8 +48,15 @@ describe("public commercial pricing page", () => {
   it("shows standard catalogue prices for both launch templates", async () => {
     const page = await PricingPage({ searchParams: Promise.resolve({ duration: "30" }) });
     const html = renderToStaticMarkup(page);
+    expect(html).toContain("₹79");
     expect(html).toContain("₹199");
     expect(html).toContain("₹349");
+    expect(html).toContain("₹129");
+    expect(html).toContain("₹1,499");
+    expect(html).toContain("₹2,799");
+    expect(html).not.toContain("RentAnything");
+    expect(html).not.toContain("5 GB");
+    expect(html).not.toContain("10 GB");
     expect(html).toContain("Create a free website");
     expect(html).not.toContain("Create a free website · ₹");
     expect(html).not.toContain("Eligible first-purchase offer");
