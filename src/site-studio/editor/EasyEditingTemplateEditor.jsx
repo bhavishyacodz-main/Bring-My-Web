@@ -467,7 +467,7 @@ export default function EasyEditingTemplateEditor({
     clearCanvasSelection();
     setSelection(null);
     setStackSectionType("");
-    setPanelMode(panelReturnModeRef.current || "sections");
+    setPanelMode(panelReturnModeRef.current === "settings" ? "settings" : panelReturnModeRef.current || "sections");
     setPanelOpen(true);
   };
   const closePanel = useCallback((restoreFocus = false) => {
