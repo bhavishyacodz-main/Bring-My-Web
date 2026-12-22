@@ -1,0 +1,436 @@
+{
+  "contractVersion": "1.0.0",
+  "formId": "quote-request",
+  "formVersion": "1.0.0",
+  "title": "Request a Quote",
+  "description": "Tell us a little about what you need and we will prepare a tailored price estimate.",
+  "category": "sales",
+  "disclosureNotice": "Estimates are tailored to your scope and are non-binding until confirmed.",
+  "visualTheme": {
+    "surface": "#FAF8F5",
+    "cardSurface": "#FFFFFF",
+    "accentPrimary": "#6366F1",
+    "accentSoft": "#EDE9FE",
+    "borderRadius": "16px"
+  },
+  "fields": [
+    {
+      "fieldId": "full_name",
+      "type": "text",
+      "label": "Full Name",
+      "placeholder": "e.g. Priya Nair",
+      "helperText": null,
+      "required": true,
+      "validation": {
+        "minLength": 2,
+        "maxLength": 100
+      },
+      "display": {
+        "width": "full",
+        "order": 1,
+        "autocomplete": "name"
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": false,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "email",
+      "type": "email",
+      "label": "Email Address",
+      "placeholder": "you@company.com",
+      "helperText": "Where we should send your estimate.",
+      "required": true,
+      "validation": {
+        "format": "email",
+        "maxLength": 254
+      },
+      "display": {
+        "width": "half",
+        "order": 2,
+        "autocomplete": "email"
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": false,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "phone",
+      "type": "phone",
+      "label": "Phone Number",
+      "placeholder": "+91 98765 43210",
+      "helperText": null,
+      "required": true,
+      "validation": {
+        "format": "e164_or_local_phone",
+        "minLength": 7,
+        "maxLength": 22
+      },
+      "display": {
+        "width": "half",
+        "order": 3,
+        "autocomplete": "tel"
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": true,
+        "canRemove": true,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "service_required",
+      "type": "select",
+      "label": "Service Required",
+      "placeholder": "Select a service",
+      "helperText": null,
+      "required": true,
+      "options": [
+        {
+          "value": "consultation",
+          "label": "Consultation & Planning"
+        },
+        {
+          "value": "standard_package",
+          "label": "Standard Service Package"
+        },
+        {
+          "value": "custom_project",
+          "label": "Custom Project / Build"
+        },
+        {
+          "value": "ongoing_maintenance",
+          "label": "Ongoing Support & Maintenance"
+        },
+        {
+          "value": "other",
+          "label": "Other (Specify Below)"
+        }
+      ],
+      "validation": {},
+      "display": {
+        "width": "half",
+        "order": 4,
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": true,
+        "canRemove": false,
+        "canEditOptions": true
+      }
+    },
+    {
+      "fieldId": "estimated_budget",
+      "type": "select",
+      "label": "Estimated Budget (Optional)",
+      "placeholder": "Select a budget range",
+      "helperText": "Helps us recommend the right scope.",
+      "required": false,
+      "options": [
+        {
+          "value": "undecided",
+          "label": "Not sure yet / Need guidance"
+        },
+        {
+          "value": "tier_1",
+          "label": "Starter / Small Scope"
+        },
+        {
+          "value": "tier_2",
+          "label": "Standard / Mid-Size Scope"
+        },
+        {
+          "value": "tier_3",
+          "label": "Comprehensive / Large Scope"
+        }
+      ],
+      "validation": {},
+      "display": {
+        "width": "half",
+        "order": 5,
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": true,
+        "canRemove": true,
+        "canEditOptions": true
+      }
+    },
+    {
+      "fieldId": "project_description",
+      "type": "textarea",
+      "label": "Project Description",
+      "placeholder": "Describe your goals, key deliverables, location, or preferred timeline...",
+      "helperText": null,
+      "required": true,
+      "validation": {
+        "minLength": 10,
+        "maxLength": 2500
+      },
+      "display": {
+        "width": "full",
+        "order": 6,
+        "rows": 5,
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": false,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    }
+  ],
+  "approvedFieldPool": [
+    {
+      "fieldId": "full_name",
+      "type": "text",
+      "label": "Full Name",
+      "placeholder": "e.g. Priya Nair",
+      "helperText": null,
+      "required": true,
+      "validation": {
+        "minLength": 2,
+        "maxLength": 100
+      },
+      "display": {
+        "width": "full",
+        "order": 1,
+        "autocomplete": "name"
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": false,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "email",
+      "type": "email",
+      "label": "Email Address",
+      "placeholder": "you@company.com",
+      "helperText": "Where we should send your estimate.",
+      "required": true,
+      "validation": {
+        "format": "email",
+        "maxLength": 254
+      },
+      "display": {
+        "width": "half",
+        "order": 2,
+        "autocomplete": "email"
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": false,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "phone",
+      "type": "phone",
+      "label": "Phone Number",
+      "placeholder": "+91 98765 43210",
+      "helperText": null,
+      "required": true,
+      "validation": {
+        "format": "e164_or_local_phone",
+        "minLength": 7,
+        "maxLength": 22
+      },
+      "display": {
+        "width": "half",
+        "order": 3,
+        "autocomplete": "tel"
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": true,
+        "canRemove": true,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "service_required",
+      "type": "select",
+      "label": "Service Required",
+      "placeholder": "Select a service",
+      "helperText": null,
+      "required": true,
+      "options": [
+        {
+          "value": "consultation",
+          "label": "Consultation & Planning"
+        },
+        {
+          "value": "standard_package",
+          "label": "Standard Service Package"
+        },
+        {
+          "value": "custom_project",
+          "label": "Custom Project / Build"
+        },
+        {
+          "value": "ongoing_maintenance",
+          "label": "Ongoing Support & Maintenance"
+        },
+        {
+          "value": "other",
+          "label": "Other (Specify Below)"
+        }
+      ],
+      "validation": {},
+      "display": {
+        "width": "half",
+        "order": 4,
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": true,
+        "canRemove": false,
+        "canEditOptions": true
+      }
+    },
+    {
+      "fieldId": "estimated_budget",
+      "type": "select",
+      "label": "Estimated Budget (Optional)",
+      "placeholder": "Select a budget range",
+      "helperText": "Helps us recommend the right scope.",
+      "required": false,
+      "options": [
+        {
+          "value": "undecided",
+          "label": "Not sure yet / Need guidance"
+        },
+        {
+          "value": "tier_1",
+          "label": "Starter / Small Scope"
+        },
+        {
+          "value": "tier_2",
+          "label": "Standard / Mid-Size Scope"
+        },
+        {
+          "value": "tier_3",
+          "label": "Comprehensive / Large Scope"
+        }
+      ],
+      "validation": {},
+      "display": {
+        "width": "half",
+        "order": 5,
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": true,
+        "canRemove": true,
+        "canEditOptions": true
+      }
+    },
+    {
+      "fieldId": "project_description",
+      "type": "textarea",
+      "label": "Project Description",
+      "placeholder": "Describe your goals, key deliverables, location, or preferred timeline...",
+      "helperText": null,
+      "required": true,
+      "validation": {
+        "minLength": 10,
+        "maxLength": 2500
+      },
+      "display": {
+        "width": "full",
+        "order": 6,
+        "rows": 5,
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": false,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "company_name",
+      "type": "text",
+      "label": "Company Name (Optional)",
+      "placeholder": "Business or organization name",
+      "helperText": null,
+      "required": false,
+      "validation": {
+        "minLength": 1,
+        "maxLength": 120
+      },
+      "display": {
+        "width": "full",
+        "order": 7,
+        "autocomplete": "organization"
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": true,
+        "canRemove": true,
+        "canEditOptions": false
+      }
+    }
+  ],
+  "editingPolicy": {
+    "allowTitleEdit": true,
+    "allowDescriptionEdit": true,
+    "allowSubmitLabelEdit": true,
+    "allowFieldReorder": true,
+    "allowAddFromPool": true,
+    "allowRemoveFields": true,
+    "minimumActiveFields": 4,
+    "lockedFieldIds": [
+      "full_name",
+      "email",
+      "service_required",
+      "project_description"
+    ],
+    "conditionalContactRequirement": null
+  },
+  "submitButtonLabel": "Request Estimate",
+  "submissionAdapter": {
+    "adapterId": "dimw.unified.submission",
+    "adapterVersion": "1.0.0",
+    "inboxRouting": {
+      "primarySubjectFieldId": "service_required",
+      "senderNameFieldId": "full_name",
+      "senderEmailFieldId": "email",
+      "senderPhoneFieldId": "phone"
+    },
+    "legacyFallbackMode": "dual_write_compatible"
+  },
+  "successMessage": {
+    "headline": "Quote request sent",
+    "body": "Thank you! We have received your project details and will prepare your estimate shortly."
+  }
+}

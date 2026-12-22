@@ -1,0 +1,285 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { renderToStaticMarkup } from "react-dom/server";
+import EasyEditingTemplateEditor from "@/site-studio/editor/EasyEditingTemplateEditor.jsx";
+import { getTemplatePackage } from "@/features/templates/template-registry";
+import type { SiteDocument } from "@/features/templates/template-types";
+import { guidedPalettes, guidedQuestions } from "@/site-studio/editor/guided-studio.js";
+import { validateSiteDocument } from "@/site-studio/schema/validate-site-document.js";
+import { createUniversalSimpleEditingManifest } from "@/site-studio/editor/simple-editor-manifest-adapter.js";
+
+describe("original Unified Studio editor", () => {
+  it("keeps every image upload path within the server's 3 MiB limit, including cropped output", () => {
+    const source = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
+    expect(source).toContain("const MAX_SITE_IMAGE_BYTES = 3 * 1024 * 1024;");
+    expect(source).toContain("file.size > MAX_SITE_IMAGE_BYTES");
+    expect(source.match(/adjusted image exceeds the 3 MiB site limit/g)).toHaveLength(3);
+    expect(source).not.toContain("isBio ? 20 : 5");
+  });
+
+  it("keeps RentAnything Design focused on palette and Settings focused on rental operations", () => {
+    const source = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
+    expect(source).toContain('panelMode==="design"&&rentalGuidedEnabled');
+    expect(source).toContain('guidedPalettes(manifest.packageId).map');
+    expect(source).toContain('rentalGuidedEnabled? /fleet|guide/i');
+    expect(source).toContain('Colour palette');
+    expect(source).toContain('Pickup &amp; booking');
+  });
+
+  it.each(["bio-studio", "skillbridge-education", "rent-anything-auto"])(
+    "passes the complete publication manifest contract for %s",
+    (templateId) => {
+      const template = getTemplatePackage(templateId)!;
+      const manifest: typeof template.schema = {
+        ...template.schema,
+        packageId: template.manifest.id,
+        name: template.manifest.name,
+      };
+
+      expect(manifest.rendererCompatibility).toBeDefined();
+      expect(manifest.themeTokens).toBeDefined();
+      expect(manifest.assetPurposes).toBeDefined();
+      expect(manifest.manifestFormatVersion).toBeDefined();
+      expect(validateSiteDocument(structuredClone(template.defaultDocument), manifest)).toEqual([]);
+    },
+  );
+
+  it.each(["bio-studio", "skillbridge-education"])(
+    "renders the unified Studio workspace for %s when reopening an existing draft",
+    (templateId) => {
+      const template = getTemplatePackage(templateId)!;
+      const manifest = {
+        ...template.schema,
+        packageId: template.manifest.id,
+        name: template.manifest.name,
+      };
+      const html = renderToStaticMarkup(
+        <EasyEditingTemplateEditor
+          manifest={manifest}
+          templateName={template.manifest.name}
+          initialDocument={structuredClone(template.defaultDocument)}
+          Renderer={() => <div>Website preview</div>}
+          onUploadImage={async () => ({ assetId: "ast_test", publicUrl: "/test-image" })}
+          onSave={async () => ({ revision: 1 })}
+          onPublish={async () => undefined}
+          onExit={() => undefined}
+          onDirtyChange={() => undefined}
+          onValidationChange={() => undefined}
+          recoveredDocument={undefined}
+          recoveryScope="unified-studio-regression"
+          recoveryRevision={1}
+          recoveryStatus="unavailable"
+        />,
+      );
+
+      expect(html).toContain('data-flow-edition="true"');
+      expect(html).toContain('aria-label="Creative Studio tools"');
+      expect(html).toContain("Content");
+      expect(html).toContain("Design");
+      expect(html).toContain("Sections");
+      expect(html).toContain("Settings");
+      expect(html).not.toContain('aria-label="Open Stack Mode"');
+      expect(html).not.toContain("Stack mode");
+      expect(html).toContain("Save draft");
+      expect(html).toContain("Review &amp; publish");
+      expect(html).toContain("Website preview");
+      expect(html).toContain('aria-label="Smart Start"');
+      expect(html.match(/class="flow-smart-start"/g)).toHaveLength(1);
+      expect(html).toContain("View all setup steps");
+      expect(html).toContain(templateId === "bio-studio" ? "Your first product" : "Your first course");
+      expect(html).not.toContain("Simple editing");
+      expect(html).not.toContain("Advanced visual editing");
+      expect(html).not.toContain("Professional operations");
+    },
+  );
+});
+
+it.each(["bio-studio", "skillbridge-education", "rent-anything-auto"])(
+  "starts first-time website creation in Guided Studio for %s",
+  (templateId) => {
+    const template = getTemplatePackage(templateId)!;
+    const manifest = {
+      ...template.schema,
+      packageId: template.manifest.id,
+      name: template.manifest.name,
+    };
+    const html = renderToStaticMarkup(
+      <EasyEditingTemplateEditor
+        manifest={manifest}
+        templateName={template.manifest.name}
+        initialDocument={structuredClone(template.defaultDocument)}
+        Renderer={() => <div>Website preview</div>}
+        onUploadImage={async () => ({ assetId: "ast_first_run", publicUrl: "/test-image" })}
+        onSave={async () => ({ revision: 1 })}
+        onPublish={async () => undefined}
+        onExit={() => undefined}
+        onDirtyChange={() => undefined}
+          onValidationChange={() => undefined}
+        recoveredDocument={undefined}
+        recoveryScope={"first-run-" + templateId}
+        recoveryRevision={1}
+        recoveryStatus="none"
+      />,
+    );
+    expect(html).toContain('aria-label="Website setup"');
+    expect(html).toContain("Guided experience");
+  },
+);
+
+it("opens the rental-specific Guided Studio before ordinary editing", () => {
+  const template = getTemplatePackage("rent-anything-auto")!;
+  const manifest = {
+    ...template.schema,
+    packageId: template.manifest.id,
+    name: template.manifest.name,
+  };
+  const html = renderToStaticMarkup(
+    <EasyEditingTemplateEditor
+      manifest={manifest}
+      templateName={template.manifest.name}
+      initialDocument={structuredClone(template.defaultDocument)}
+      Renderer={() => <div>Rental website preview</div>}
+      onUploadImage={async () => ({ assetId: "ast_rental_test", publicUrl: "/test-image" })}
+      onSave={async () => ({ revision: 1 })}
+      onPublish={async () => undefined}
+      onExit={() => undefined}
+      onDirtyChange={() => undefined}
+          onValidationChange={() => undefined}
+      recoveredDocument={undefined}
+      recoveryScope="rental-guided-studio-regression"
+      recoveryRevision={1}
+      recoveryStatus="none"
+    />,
+  );
+  expect(html).toContain('aria-label="Website setup"');
+  expect(html).toContain("Give your rental business a name.");
+  expect(html).toContain("Rental business name");
+  const questions = guidedQuestions(manifest.packageId, structuredClone(template.defaultDocument), manifest);
+  expect(questions.find((question) => question.id === "pickup")?.title).toBe("Choose your pickup location.");
+  expect(questions.find((question) => question.id === "pickup")?.prompt).toContain("meet you to collect a vehicle");
+  expect(guidedPalettes(manifest.packageId)).toHaveLength(3);
+});
+
+
+
+it("exposes all rental section fields through the Unified Studio content editor", () => {
+  const template = getTemplatePackage("rent-anything-auto")!;
+  const manifest = {
+    ...template.schema,
+    packageId: template.manifest.id,
+    name: template.manifest.name,
+  };
+  const editing = createUniversalSimpleEditingManifest(manifest, template.defaultDocument);
+  const fields = Object.fromEntries(editing.sections.map((section: { type: string; editor: Array<{ path: string }> }) => [
+    section.type,
+    section.editor.map((field: { path: string }) => field.path),
+  ]));
+  expect(fields.identity).toEqual(["props.businessName", "props.city", "props.palette"]);
+  expect(fields.hero).toEqual(["props.headline", "props.subtitle", "props.layoutVariant"]);
+  expect(fields.fleet).toEqual(["props.heading", "props.pickupPoint", "props.layoutVariant"]);
+  expect(fields.guide).toEqual(["props.heading", "props.instructions"]);
+});
+
+it("restores a rental draft recovery copy in Unified Studio", () => {
+  const template = getTemplatePackage("rent-anything-auto")!;
+  const manifest = {
+    ...template.schema,
+    packageId: template.manifest.id,
+    name: template.manifest.name,
+  };
+  const recovered = structuredClone(template.defaultDocument);
+  recovered.sections.find((section) => section.type === "identity")!.props.businessName = "Recovered Rental Name";
+  const html = renderToStaticMarkup(
+    <EasyEditingTemplateEditor
+      manifest={manifest}
+      templateName={template.manifest.name}
+      initialDocument={structuredClone(template.defaultDocument)}
+      recoveredDocument={recovered}
+      Renderer={({ document }: { document: SiteDocument }) => (
+        <div>{String(document.sections.find((section) => section.type === "identity")?.props.businessName)}</div>
+      )}
+      onUploadImage={async () => ({ assetId: "ast_rental_recovery", publicUrl: "/test-image" })}
+      onSave={async () => ({ revision: 2 })}
+      onPublish={async () => undefined}
+      onExit={() => undefined}
+      onDirtyChange={() => undefined}
+          onValidationChange={() => undefined}
+      recoveryScope="rental-recovery-regression"
+      recoveryRevision={1}
+      recoveryStatus="none"
+    />,
+  );
+  expect(html).toContain("Recovered Rental Name");
+});
+
+it("keeps RentAnything inside the Unified Studio after guided setup", () => {
+  const template = getTemplatePackage("rent-anything-auto")!;
+  const manifest = {
+    ...template.schema,
+    packageId: template.manifest.id,
+    name: template.manifest.name,
+  };
+  const document = structuredClone(template.defaultDocument);
+  document.sections.find((section) => section.type === "identity")!.props.businessName = "North Star Rentals";
+  const html = renderToStaticMarkup(
+    <EasyEditingTemplateEditor
+      manifest={manifest}
+      templateName={template.manifest.name}
+      initialDocument={document}
+      Renderer={() => <div>Rental website preview</div>}
+      onUploadImage={async () => ({ assetId: "ast_rental_test", publicUrl: "/test-image" })}
+      onSave={async () => ({ revision: 1 })}
+      onPublish={async () => undefined}
+      onExit={() => undefined}
+      onDirtyChange={() => undefined}
+          onValidationChange={() => undefined}
+      recoveredDocument={undefined}
+      recoveryScope="rental-unified-workspace-regression"
+      recoveryRevision={1}
+      recoveryStatus="none"
+    />,
+  );
+  expect(html).toContain('data-flow-edition="true"');
+  expect(html).toContain('aria-label="Creative Studio tools"');
+  expect(html).toContain("Smart Start");
+  expect(html).toContain("Rental business name");
+  expect(html).toContain("Pickup location");
+  expect(html).toContain("Save draft");
+  expect(html).toContain("Review &amp; publish");
+});
+
+it.each(["bio-studio", "skillbridge-education", "rent-anything-auto"])(
+  "shows exactly four primary editing tools for %s",
+  (templateId) => {
+    const template = getTemplatePackage(templateId)!;
+    const manifest = {
+      ...template.schema,
+      packageId: template.manifest.id,
+      name: template.manifest.name,
+    };
+    const html = renderToStaticMarkup(
+      <EasyEditingTemplateEditor
+        manifest={manifest}
+        templateName={template.manifest.name}
+        initialDocument={structuredClone(template.defaultDocument)}
+        Renderer={() => <div>Website preview</div>}
+        onUploadImage={async () => ({ assetId: "ast_four_tools", publicUrl: "/test-image" })}
+        onSave={async () => ({ revision: 1 })}
+        onPublish={async () => undefined}
+        onExit={() => undefined}
+        onDirtyChange={() => undefined}
+        onValidationChange={() => undefined}
+        recoveredDocument={structuredClone(template.defaultDocument)}
+        recoveryScope={"four-tools-" + templateId}
+        recoveryRevision={1}
+        recoveryStatus="none"
+      />,
+    );
+
+    for (const tool of ["Content", "Design", "Sections", "Settings"]) {
+      expect(html).toContain("<strong>" + tool + "</strong>");
+    }
+    expect(html).not.toContain("Stack mode");
+    expect(html).not.toContain('aria-label="Open Stack Mode"');
+  },
+);

@@ -1,0 +1,26 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+
+describe("website creation recovery contract", () => {
+  const source = readFileSync(new URL("../src/features/templates/create-site-form.tsx", import.meta.url), "utf8");
+
+  it("persists the same idempotency key before sending a creation request", () => {
+    expect(source).toContain("sessionStorage.setItem");
+    expect(source).toContain("requestKey, name");
+    expect(source).toContain("body: JSON.stringify({ templateId, name, requestKey })");
+  });
+
+  it("recovers uncertain attempts without rotating their request key", () => {
+    expect(source).toContain("sessionStorage.getItem");
+    expect(source).toContain("setRequestUncertain(true)");
+    expect(source).toContain("Retry creation check");
+    expect(source).toContain("disabled={busy || requestUncertain || !recoveryReady}");
+  });
+
+  it("bounds the client wait and parses malformed responses safely", () => {
+    expect(source).toContain("new AbortController()");
+    expect(source).toContain("20_000");
+    expect(source).toContain("await response.text()");
+    expect(source).toContain("JSON.parse(responseText)");
+  });
+});

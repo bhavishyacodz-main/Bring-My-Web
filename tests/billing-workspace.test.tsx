@@ -1,0 +1,107 @@
+import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { renderToStaticMarkup } from "react-dom/server";
+import { BillingWorkspace } from "@/features/billing/billing-workspace";
+import type { SiteSummary } from "@/features/sites/site-types";
+
+vi.mock("@/features/auth/sign-out-button", () => ({ SignOutButton: () => null }));
+
+const sites: SiteSummary[] = [
+  { id: "site-bio", publicId: "BMW-WEB-BIO", name: "My Business Website", slug: "my-business", templateId: "tpl_biostudio_v1", status: "published", updatedAt: "2026-12-20T00:00:00.000Z" },
+  { id: "site-skill", publicId: "BMW-WEB-SKILL", name: "My Coaching Website", slug: "my-coaching", templateId: "tpl_skillbridge_education_v1", status: "draft", updatedAt: "2026-12-20T00:00:00.000Z" },
+];
+
+const plan = {
+  templateId: "tpl_biostudio_v1",
+  durationDays: 30,
+  priceInr: 199,
+  limits: {
+    storageMb: 100,
+    trafficGbPer30Days: 10,
+    productsOrServices: 20,
+    courses: null,
+    faculty: null,
+    vehicles: null,
+    drivers: null,
+    enquiriesPer30Days: 50,
+    enquiriesMode: "limited" as const,
+    bookingRequestsPer30Days: null,
+  },
+  support: "standard" as const,
+};
+
+describe("Billing Centre", () => {
+  it("shows website cards and makes the free-editing rule clear", () => {
+    const html = renderToStaticMarkup(<BillingWorkspace sites={sites} plans={[plan]} initialSiteId="site-bio" />);
+    expect(html).toContain("Choose your website");
+    expect(html).toContain("Create and edit for free");
+    expect(html).toContain("My Business Website");
+    expect(html).toContain("My Coaching Website");
+    expect(html).toContain("Publication saved");
+    expect(html).toContain("Draft");
+    expect(html).toContain('aria-pressed="true"');
+  });
+
+  it("shows available publishing durations as selectable plan cards", () => {
+    const html = renderToStaticMarkup(<BillingWorkspace sites={sites} plans={[plan]} initialSiteId="site-bio" />);
+    expect(html).toContain("Choose how long to publish");
+    expect(html).toContain("30 days");
+    expect(html).toContain("₹199");
+    expect(html).toContain("Publishing price");
+    expect(html).toContain("Storage");
+    expect(html).not.toContain("Traffic");
+    expect(html).not.toContain("Priority");
+    expect(html).not.toContain("Standard");
+    expect(html).toContain("There is no automatic first-purchase discount");
+    expect(html).not.toContain("First-purchase offer");
+    expect(html).not.toContain("Save ₹100");
+    expect(html).toContain("One-time payment");
+    expect(html).not.toContain("<select");
+  });
+
+  it("restores the duration selected in the billing URL", () => {
+    const html = renderToStaticMarkup(<BillingWorkspace sites={sites} plans={[plan, { ...plan, durationDays: 90, priceInr: 499 }]} initialSiteId="site-bio" initialDurationDays={90} />);
+    expect(html).toContain('aria-label="Publishing duration"');
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain("Back to website editor");
+  });
+
+  it("prevents another checkout while the current order is awaiting review", () => {
+    const source = readFileSync("src/features/billing/billing-workspace.tsx", "utf8");
+    expect(source).toContain("paymentVerifying || pendingCheckout) return;");
+    expect(source).toContain("paymentVerifying || Boolean(pendingCheckout)} onClick={() => void startCheckout()}");
+    expect(source).toContain('pendingCheckout ? "Order ready · Review below"');
+  });
+
+  it("finds and safely resumes every pending checkout, including the selected duration", () => {
+    const source = readFileSync("src/features/billing/billing-workspace.tsx", "utf8");
+    expect(source).toContain('result.error?.includes("different publishing duration")');
+    expect(source).toContain('order.site_id === siteId && order.status === "pending"');
+    expect(source).toContain('onClick={() => void resumeExistingCheckout(existingPendingOrder)}');
+    expect(source).toContain('"/api/billing/orders/" + encodeURIComponent(orderId) + "/verify"');
+    expect(source).toContain("verificationInFlight.current");
+    expect(source).toContain('disabled={loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout)}');
+    expect(source).toContain('!Number.isSafeInteger(result.amount) || result.amount <= 0 || !Number.isSafeInteger(result.basePriceInr) || result.basePriceInr <= 0');
+    expect(source).toContain('Recovering the existing order securely…');
+    expect(source).toContain('Recovering it will not open payment automatically.');
+    expect(source).toContain('setDurationDays(existing.duration_days)');
+    expect(source).toContain('setFocusExistingOrderReview(true)');
+    expect(source).toContain('scrollIntoView({ behavior: "smooth", block: "center" })');
+    expect(source).toContain('ref={existingOrderReviewRef} tabIndex={-1}');
+  });
+
+  it("explains the server-checked refund window and identifies Razorpay payment references", () => {
+    const source = readFileSync("src/features/billing/billing-workspace.tsx", "utf8");
+    expect(source).toContain("refund_window_eligible?: boolean");
+    expect(source).toContain("Refund requests can be submitted within three days of successful payment.");
+    expect(source).toContain("Eligibility is checked again by the server when you submit.");
+    expect(source).toContain("Razorpay payment reference");
+    expect(source).not.toContain("Date.now() > refundDeadline");
+  });
+
+  it("provides a dedicated retry instead of requiring a page reload when plans fail", () => {
+    const html = renderToStaticMarkup(<BillingWorkspace sites={sites} plans={[]} plansError="Plans unavailable" />);
+    expect(html).toContain("Retry loading plans");
+    expect(html).not.toContain("window.location.reload");
+  });
+});

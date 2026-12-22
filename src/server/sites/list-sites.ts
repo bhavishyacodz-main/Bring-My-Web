@@ -1,0 +1,141 @@
+import "server-only";
+
+import { createClient } from "@/lib/supabase/server";
+import { toSiteSummary, type SiteRecord, type SiteSummary } from "@/features/sites/site-types";
+
+const WORKSPACE_SITE_PAGE_SIZE = 500;
+
+function readAccountPublishingOverride(value: unknown): { entitled: boolean; expiresAt: string | null } {
+  const row = Array.isArray(value) ? value[0] : value;
+  if (!row || typeof row !== "object" || Array.isArray(row)) return { entitled: false, expiresAt: null };
+  const entitlement = row as { entitled?: unknown; expires_at?: unknown };
+  // The caller probes a site with no active site-level entitlement. If the
+  // owner-scoped RPC still reports access, it must come from the account-level
+  // override (permanent or time-limited).
+  return {
+    entitled: entitlement.entitled === true,
+    expiresAt: typeof entitlement.expires_at === "string" ? entitlement.expires_at : null,
+  };
+}
+
+export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
+  const supabase = await createClient();
+  const records: SiteRecord[] = [];
+  let offset = 0;
+  let hasPublishedVersionColumn = true;
+
+  while (true) {
+    const primary = await supabase
+      .from("sites")
+      .select("id, public_id, name, slug, template_id, status, updated_at, published_version")
+      .eq("user_id", userId)
+      .order("updated_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(offset, offset + WORKSPACE_SITE_PAGE_SIZE - 1);
+
+    let data: unknown = primary.data;
+    let error = primary.error;
+    if (error?.code === "42703" || error?.code === "PGRST204") {
+      hasPublishedVersionColumn = false;
+      const fallback = await supabase
+        .from("sites")
+        .select("id, public_id, name, slug, template_id, status, updated_at")
+        .eq("user_id", userId)
+        .order("updated_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(offset, offset + WORKSPACE_SITE_PAGE_SIZE - 1);
+      data = fallback.data;
+      error = fallback.error;
+    }
+    if (error) throw new Error("Your websites could not be loaded. Please try again.");
+    const page = (data ?? []) as unknown as SiteRecord[];
+    records.push(...page);
+    if (page.length < WORKSPACE_SITE_PAGE_SIZE) break;
+    offset += WORKSPACE_SITE_PAGE_SIZE;
+  }
+
+  if (!records.length) return [];
+  const { data: requests, error: deletionError } = await supabase
+    .from("site_deletion_requests").select("site_id, requested_at, grace_until")
+    .eq("owner_id", userId).eq("status", "pending");
+  if (deletionError) throw new Error("Your website deletion status could not be loaded. Please try again.");
+  const deletionBySite = new Map((requests ?? []).map((request) => [request.site_id, {
+    requestedAt: request.requested_at, graceUntil: request.grace_until,
+  }]));
+  let entitlementBySite: Map<string, boolean> | null = null;
+  const activeExpiryBySite = new Map<string, string>();
+  let accountComplimentaryAccess = false;
+  if (hasPublishedVersionColumn) {
+    const { data: entitlements, error: entitlementError } = await supabase
+      .from("site_publish_entitlements")
+      .select("site_id, starts_at, expires_at")
+      .eq("owner_id", userId);
+    if (!entitlementError && Array.isArray(entitlements)) {
+      const now = Date.now();
+      const activeSiteIds = new Set<string>();
+      for (const item of entitlements) {
+        const startsAt = Date.parse(item.starts_at);
+        const expiresAt = Date.parse(item.expires_at);
+        if (Number.isFinite(startsAt) && Number.isFinite(expiresAt) && startsAt <= now && expiresAt > now) {
+          activeSiteIds.add(item.site_id);
+          const previous = activeExpiryBySite.get(item.site_id);
+          if (!previous || expiresAt > Date.parse(previous)) activeExpiryBySite.set(item.site_id, item.expires_at);
+        }
+      }
+      entitlementBySite = new Map(records.map((record) => [record.id, activeSiteIds.has(record.id)]));
+
+      const overrideProbe = records.find((record) => !activeSiteIds.has(record.id));
+      if (overrideProbe) {
+        const { data: accountEntitlement, error: accountEntitlementError } = await supabase.rpc(
+          "get_my_site_publication_entitlement",
+          { p_site_id: overrideProbe.id },
+        );
+        if (!accountEntitlementError) {
+          const override = readAccountPublishingOverride(accountEntitlement);
+          accountComplimentaryAccess = override.entitled;
+          if (override.entitled) {
+            if (!override.expiresAt) {
+              // A permanent account override has no expiry date to display.
+              activeExpiryBySite.clear();
+            } else {
+              const overrideExpiry = Date.parse(override.expiresAt);
+              if (Number.isFinite(overrideExpiry) && overrideExpiry > Date.now()) {
+                for (const record of records) {
+                  const currentExpiry = activeExpiryBySite.get(record.id);
+                  if (!currentExpiry || overrideExpiry > Date.parse(currentExpiry)) {
+                    activeExpiryBySite.set(record.id, override.expiresAt);
+                  }
+                }
+              }
+            }
+          }
+        } else if (accountEntitlementError.code !== "42883" &&
+                   accountEntitlementError.code !== "PGRST202") {
+          throw new Error("Your account publishing access could not be checked. Please try again.");
+        }
+      }
+    } else if (entitlementError?.code !== "42P01" && entitlementError?.code !== "PGRST205") {
+      throw new Error("Your publishing status could not be loaded. Please try again.");
+    }
+  }
+  return records.map((record) => {
+    const summary = toSiteSummary(hasPublishedVersionColumn ? record : { ...record, published_version: null });
+    if (summary.status === "published" && entitlementBySite &&
+        !entitlementBySite.get(record.id) && !accountComplimentaryAccess) {
+      summary.status = "expired";
+    }
+    const publishingExpiresAt = activeExpiryBySite.get(record.id);
+    const expiryTimestamp = publishingExpiresAt ? Date.parse(publishingExpiresAt) : Number.NaN;
+    const publishingDaysRemaining = Number.isFinite(expiryTimestamp)
+      ? Math.max(0, Math.ceil((expiryTimestamp - Date.now()) / 86_400_000))
+      : undefined;
+    return {
+      ...summary,
+      // The expiry map contains the latest active site or time-limited account
+      // entitlement. Permanent account overrides intentionally have no countdown.
+      publishingExpiresAt,
+      publishingDaysRemaining,
+      deletion: deletionBySite.get(record.id),
+    };
+  });
+}

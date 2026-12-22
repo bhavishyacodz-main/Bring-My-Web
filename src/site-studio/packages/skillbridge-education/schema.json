@@ -1,0 +1,3144 @@
+{
+  "packageId": "tpl_skillbridge_education_v1",
+  "packageVersion": "1.0.0",
+  "documentSchemaVersion": 1,
+  "rendererCompatibility": {
+    "minimum": "1.0.0"
+  },
+  "manifestFormatVersion": 1,
+  "showcase": {
+    "contractVersion": 1,
+    "slides": [
+      {
+        "sectionType": "hero",
+        "label": "Home"
+      },
+      {
+        "sectionType": "services",
+        "label": "Courses"
+      },
+      {
+        "sectionType": "about",
+        "label": "About"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "label": "Admissions"
+      }
+    ],
+    "actions": []
+  },
+  "professionalEditing": {
+    "contractVersion": 1,
+    "capabilities": {
+      "sectionOrdering": true,
+      "sectionVisibility": true,
+      "elementSelection": true,
+      "elementGeometry": "read-only"
+    }
+  },
+  "themeTokens": {
+    "color": {
+      "canvas": "#F8FAFC",
+      "surface": "#FFFFFF",
+      "subtle": "#EFF6FF",
+      "accentMuted": "#DBEAFE",
+      "primary": "#2563EB",
+      "primaryHover": "#1D4ED8",
+      "secondary": "#FBBF24",
+      "textPrimary": "#0F172A",
+      "textSecondary": "#475569",
+      "borderSubtle": "#E2E8F0",
+      "error": "#b42318",
+      "success": "#15803d"
+    },
+    "font": {
+      "heading": "'Plus Jakarta Sans', sans-serif",
+      "body": "Inter, sans-serif"
+    },
+    "radius": {
+      "small": "10px",
+      "medium": "18px",
+      "large": "28px",
+      "pill": "9999px"
+    },
+    "layout": {
+      "containerMax": "1200px",
+      "sectionPaddingDesktop": "88px",
+      "sectionPaddingMobile": "58px",
+      "mobileBreakpoint": "768px"
+    }
+  },
+  "simpleEditing": {
+    "contractVersion": 1,
+    "capabilities": {
+      "sectionOrdering": true
+    },
+    "sections": [
+      {
+        "sectionType": "header",
+        "label": "Brand"
+      },
+      {
+        "sectionType": "hero",
+        "label": "Home"
+      },
+      {
+        "sectionType": "trust_bar",
+        "label": "Learning benefits"
+      },
+      {
+        "sectionType": "services",
+        "label": "Courses"
+      },
+      {
+        "sectionType": "about",
+        "label": "About"
+      },
+      {
+        "sectionType": "portfolio",
+        "label": "Faculty"
+      },
+      {
+        "sectionType": "why_choose_us",
+        "label": "Why choose us"
+      },
+      {
+        "sectionType": "testimonials",
+        "label": "Testimonials"
+      },
+      {
+        "sectionType": "pricing",
+        "label": "Course fees"
+      },
+      {
+        "sectionType": "faq",
+        "label": "FAQ"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "label": "Admission enquiry"
+      },
+      {
+        "sectionType": "universal_form",
+        "label": "Form library",
+        "description": "Reusable forms inserted from Stack Mode Browse."
+      },
+      {
+        "sectionType": "contact_info",
+        "label": "Contact"
+      },
+      {
+        "sectionType": "final_cta",
+        "label": "Admission call to action"
+      },
+      {
+        "sectionType": "footer",
+        "label": "Footer"
+      }
+    ],
+    "rendererBindings": [
+      {
+        "sectionType": "header",
+        "fieldId": "brand_name",
+        "path": "props.brandName"
+      },
+      {
+        "sectionType": "header",
+        "fieldId": "tagline",
+        "path": "props.tagline"
+      },
+      {
+        "sectionType": "header",
+        "fieldId": "logo",
+        "path": "props.logoAssetId"
+      },
+      {
+        "sectionType": "header",
+        "fieldId": "logo_alt",
+        "path": "props.logoAltText"
+      },
+      {
+        "sectionType": "header",
+        "fieldId": "navigation_items",
+        "path": "props.navItems.@{itemId}.title"
+      },
+      {
+        "sectionType": "header",
+        "fieldId": "navigation_items",
+        "path": "props.navItems.@{itemId}.url"
+      },
+      {
+        "sectionType": "header",
+        "fieldId": "cta_label",
+        "path": "props.ctaLabel"
+      },
+      {
+        "sectionType": "header",
+        "fieldId": "cta_link",
+        "path": "props.ctaHref"
+      },
+      {
+        "sectionType": "header",
+        "fieldId": "show_cta",
+        "path": "props.showCta"
+      },
+      {
+        "sectionType": "header",
+        "fieldId": "layout_variant",
+        "path": "props.layoutVariant"
+      },
+      {
+        "sectionType": "hero",
+        "fieldId": "eyebrow",
+        "path": "props.eyebrow"
+      },
+      {
+        "sectionType": "hero",
+        "fieldId": "headline",
+        "path": "props.headline"
+      },
+      {
+        "sectionType": "hero",
+        "fieldId": "subheadline",
+        "path": "props.subheadline"
+      },
+      {
+        "sectionType": "hero",
+        "fieldId": "primary_cta",
+        "path": "props.primaryCtaLabel"
+      },
+      {
+        "sectionType": "hero",
+        "fieldId": "primary_cta_link",
+        "path": "props.primaryCtaHref"
+      },
+      {
+        "sectionType": "hero",
+        "fieldId": "secondary_cta",
+        "path": "props.secondaryCtaLabel"
+      },
+      {
+        "sectionType": "hero",
+        "fieldId": "secondary_cta_link",
+        "path": "props.secondaryCtaHref"
+      },
+      {
+        "sectionType": "hero",
+        "fieldId": "hero_image",
+        "path": "props.heroImageAssetId"
+      },
+      {
+        "sectionType": "hero",
+        "fieldId": "hero_image_alt",
+        "path": "props.heroImageAlt"
+      },
+      {
+        "sectionType": "hero",
+        "fieldId": "layout_variant",
+        "path": "props.layoutVariant"
+      },
+      {
+        "sectionType": "about",
+        "fieldId": "eyebrow",
+        "path": "props.eyebrow"
+      },
+      {
+        "sectionType": "about",
+        "fieldId": "title",
+        "path": "props.title"
+      },
+      {
+        "sectionType": "about",
+        "fieldId": "body",
+        "path": "props.body"
+      },
+      {
+        "sectionType": "about",
+        "fieldId": "image",
+        "path": "props.imageAssetId"
+      },
+      {
+        "sectionType": "about",
+        "fieldId": "image_alt",
+        "path": "props.imageAlt"
+      },
+      {
+        "sectionType": "about",
+        "fieldId": "highlights",
+        "path": "props.highlights.@{itemId}.value"
+      },
+      {
+        "sectionType": "about",
+        "fieldId": "highlights",
+        "path": "props.highlights.@{itemId}.label"
+      },
+      {
+        "sectionType": "about",
+        "fieldId": "layout_variant",
+        "path": "props.layoutVariant"
+      },
+      {
+        "sectionType": "services",
+        "fieldId": "title",
+        "path": "props.title"
+      },
+      {
+        "sectionType": "services",
+        "fieldId": "subtitle",
+        "path": "props.subtitle"
+      },
+      {
+        "sectionType": "services",
+        "fieldId": "services",
+        "path": "props.items.@{itemId}.title"
+      },
+      {
+        "sectionType": "services",
+        "fieldId": "services",
+        "path": "props.items.@{itemId}.description"
+      },
+      {
+        "sectionType": "services",
+        "fieldId": "services",
+        "path": "props.items.@{itemId}.label"
+      },
+      {
+        "sectionType": "services",
+        "fieldId": "services",
+        "path": "props.items.@{itemId}.assetId"
+      },
+      {
+        "sectionType": "services",
+        "fieldId": "services",
+        "path": "props.items.@{itemId}.altText"
+      },
+      {
+        "sectionType": "services",
+        "fieldId": "services",
+        "path": "props.items.@{itemId}.priceOrMeta"
+      },
+      {
+        "sectionType": "services",
+        "fieldId": "services",
+        "path": "props.items.@{itemId}.ctaHref"
+      },
+      {
+        "sectionType": "services",
+        "fieldId": "layout_variant",
+        "path": "props.layoutVariant"
+      },
+      {
+        "sectionType": "pricing",
+        "fieldId": "title",
+        "path": "props.title"
+      },
+      {
+        "sectionType": "pricing",
+        "fieldId": "subtitle",
+        "path": "props.subtitle"
+      },
+      {
+        "sectionType": "pricing",
+        "fieldId": "plans",
+        "path": "props.items.@{itemId}.title"
+      },
+      {
+        "sectionType": "pricing",
+        "fieldId": "plans",
+        "path": "props.items.@{itemId}.price"
+      },
+      {
+        "sectionType": "pricing",
+        "fieldId": "plans",
+        "path": "props.items.@{itemId}.period"
+      },
+      {
+        "sectionType": "pricing",
+        "fieldId": "plans",
+        "path": "props.items.@{itemId}.description"
+      },
+      {
+        "sectionType": "pricing",
+        "fieldId": "plans",
+        "path": "props.items.@{itemId}.features"
+      },
+      {
+        "sectionType": "pricing",
+        "fieldId": "plans",
+        "path": "props.items.@{itemId}.ctaLabel"
+      },
+      {
+        "sectionType": "pricing",
+        "fieldId": "plans",
+        "path": "props.items.@{itemId}.ctaHref"
+      },
+      {
+        "sectionType": "pricing",
+        "fieldId": "plans",
+        "path": "props.items.@{itemId}.featured"
+      },
+      {
+        "sectionType": "pricing",
+        "fieldId": "layout_variant",
+        "path": "props.layoutVariant"
+      },
+      {
+        "sectionType": "portfolio",
+        "fieldId": "title",
+        "path": "props.title"
+      },
+      {
+        "sectionType": "portfolio",
+        "fieldId": "subtitle",
+        "path": "props.subtitle"
+      },
+      {
+        "sectionType": "portfolio",
+        "fieldId": "projects",
+        "path": "props.items.@{itemId}.title"
+      },
+      {
+        "sectionType": "portfolio",
+        "fieldId": "projects",
+        "path": "props.items.@{itemId}.description"
+      },
+      {
+        "sectionType": "portfolio",
+        "fieldId": "projects",
+        "path": "props.items.@{itemId}.category"
+      },
+      {
+        "sectionType": "portfolio",
+        "fieldId": "projects",
+        "path": "props.items.@{itemId}.assetId"
+      },
+      {
+        "sectionType": "portfolio",
+        "fieldId": "projects",
+        "path": "props.items.@{itemId}.altText"
+      },
+      {
+        "sectionType": "portfolio",
+        "fieldId": "projects",
+        "path": "props.items.@{itemId}.url"
+      },
+      {
+        "sectionType": "portfolio",
+        "fieldId": "layout_variant",
+        "path": "props.layoutVariant"
+      },
+      {
+        "sectionType": "testimonials",
+        "fieldId": "title",
+        "path": "props.title"
+      },
+      {
+        "sectionType": "testimonials",
+        "fieldId": "testimonials",
+        "path": "props.items.@{itemId}.quote"
+      },
+      {
+        "sectionType": "testimonials",
+        "fieldId": "testimonials",
+        "path": "props.items.@{itemId}.authorName"
+      },
+      {
+        "sectionType": "testimonials",
+        "fieldId": "testimonials",
+        "path": "props.items.@{itemId}.authorRole"
+      },
+      {
+        "sectionType": "testimonials",
+        "fieldId": "layout_variant",
+        "path": "props.layoutVariant"
+      },
+      {
+        "sectionType": "faq",
+        "fieldId": "title",
+        "path": "props.title"
+      },
+      {
+        "sectionType": "faq",
+        "fieldId": "questions",
+        "path": "props.items.@{itemId}.question"
+      },
+      {
+        "sectionType": "faq",
+        "fieldId": "questions",
+        "path": "props.items.@{itemId}.answer"
+      },
+      {
+        "sectionType": "faq",
+        "fieldId": "layout_variant",
+        "path": "props.layoutVariant"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "title",
+        "path": "props.title"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "address",
+        "path": "props.addressLine"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "phone",
+        "path": "props.phone"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "email",
+        "path": "props.email"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "whatsapp",
+        "path": "props.whatsapp"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "website",
+        "path": "props.website"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "hours",
+        "path": "props.businessHours.@{itemId}.days"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "hours",
+        "path": "props.businessHours.@{itemId}.hours"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "note_title",
+        "path": "props.noteTitle"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "note_body",
+        "path": "props.noteBody"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "title",
+        "path": "props.title"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "description",
+        "path": "props.description"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "form_style",
+        "path": "props.formStyle"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "submit_label",
+        "path": "props.submitButtonLabel"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "success_message",
+        "path": "props.successMessage"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "name_label",
+        "path": "props.nameLabel"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "email_label",
+        "path": "props.emailLabel"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "phone_label",
+        "path": "props.phoneLabel"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "message_label",
+        "path": "props.messageLabel"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "name_placeholder",
+        "path": "props.namePlaceholder"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "email_placeholder",
+        "path": "props.emailPlaceholder"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "phone_placeholder",
+        "path": "props.phonePlaceholder"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "message_placeholder",
+        "path": "props.messagePlaceholder"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "show_email",
+        "path": "props.showEmail"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "show_phone",
+        "path": "props.showPhone"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "name_required",
+        "path": "props.nameRequired"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "message_required",
+        "path": "props.messageRequired"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "layout_variant",
+        "path": "props.layoutVariant"
+      },
+      {
+        "sectionType": "footer",
+        "fieldId": "tagline",
+        "path": "props.tagline"
+      },
+      {
+        "sectionType": "footer",
+        "fieldId": "copyright",
+        "path": "props.copyrightText"
+      },
+      {
+        "sectionType": "footer",
+        "fieldId": "social_links",
+        "path": "props.socialLinks.@{itemId}.title"
+      },
+      {
+        "sectionType": "footer",
+        "fieldId": "social_links",
+        "path": "props.socialLinks.@{itemId}.url"
+      },
+      {
+        "sectionType": "footer",
+        "fieldId": "layout_variant",
+        "path": "props.layoutVariant"
+      },
+      {
+        "sectionType": "trust_bar",
+        "fieldId": "eyebrow",
+        "path": "props.eyebrow"
+      },
+      {
+        "sectionType": "trust_bar",
+        "fieldId": "title",
+        "path": "props.title"
+      },
+      {
+        "sectionType": "trust_bar",
+        "fieldId": "items",
+        "path": "props.items.@{itemId}.label"
+      },
+      {
+        "sectionType": "trust_bar",
+        "fieldId": "items",
+        "path": "props.items.@{itemId}.detail"
+      },
+      {
+        "sectionType": "trust_bar",
+        "fieldId": "layout_variant",
+        "path": "props.layoutVariant"
+      },
+      {
+        "sectionType": "why_choose_us",
+        "fieldId": "title",
+        "path": "props.title"
+      },
+      {
+        "sectionType": "why_choose_us",
+        "fieldId": "subtitle",
+        "path": "props.subtitle"
+      },
+      {
+        "sectionType": "why_choose_us",
+        "fieldId": "items",
+        "path": "props.items.@{itemId}.title"
+      },
+      {
+        "sectionType": "why_choose_us",
+        "fieldId": "items",
+        "path": "props.items.@{itemId}.description"
+      },
+      {
+        "sectionType": "why_choose_us",
+        "fieldId": "layout_variant",
+        "path": "props.layoutVariant"
+      },
+      {
+        "sectionType": "final_cta",
+        "fieldId": "eyebrow",
+        "path": "props.eyebrow"
+      },
+      {
+        "sectionType": "final_cta",
+        "fieldId": "title",
+        "path": "props.title"
+      },
+      {
+        "sectionType": "final_cta",
+        "fieldId": "description",
+        "path": "props.description"
+      },
+      {
+        "sectionType": "final_cta",
+        "fieldId": "button_label",
+        "path": "props.buttonLabel"
+      },
+      {
+        "sectionType": "final_cta",
+        "fieldId": "button_href",
+        "path": "props.buttonHref"
+      },
+      {
+        "sectionType": "final_cta",
+        "fieldId": "layout_variant",
+        "path": "props.layoutVariant"
+      }
+    ]
+  },
+  "assetPurposes": [
+    "logo",
+    "hero",
+    "about",
+    "service",
+    "product",
+    "gallery",
+    "portfolio",
+    "template-preview"
+  ],
+  "registration": {
+    "maxFields": 8,
+    "fieldTypes": [
+      "text",
+      "email",
+      "number",
+      "tel",
+      "date",
+      "textarea",
+      "select"
+    ]
+  },
+  "sections": [
+    {
+      "type": "header",
+      "required": true,
+      "singleton": true,
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "brandName": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "tagline": {
+            "type": "string",
+            "maxLength": 180
+          },
+          "logoAssetId": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "logoAltText": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "navItems": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "url": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          },
+          "ctaLabel": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "ctaHref": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "showCta": {
+            "type": "boolean"
+          },
+          "layoutVariant": {
+            "type": "string",
+            "enum": [
+              "solid-split",
+              "transparent-float",
+              "cta-forward",
+              "minimal-drawer"
+            ]
+          }
+        },
+        "required": [
+          "brandName",
+          "tagline",
+          "logoAssetId",
+          "logoAltText",
+          "navItems",
+          "ctaLabel",
+          "ctaHref",
+          "showCta",
+          "layoutVariant"
+        ]
+      },
+      "defaultProps": {
+        "brandName": "SkillBridge Academy",
+        "tagline": "Learn today. Lead tomorrow.",
+        "logoAssetId": "",
+        "logoAltText": "Your business logo",
+        "navItems": [
+          {
+            "id": "nav_courses",
+            "title": "Courses",
+            "url": "#sec_services"
+          },
+          {
+            "id": "nav_about",
+            "title": "About",
+            "url": "#sec_about"
+          },
+          {
+            "id": "nav_faq",
+            "title": "FAQ",
+            "url": "#sec_faq"
+          }
+        ],
+        "ctaLabel": "Enquire now",
+        "ctaHref": "#sec_enquiry",
+        "showCta": true,
+        "layoutVariant": "solid-split"
+      },
+      "editor": [
+        {
+          "id": "brand_name",
+          "path": "props.brandName",
+          "control": "text",
+          "label": "Business name"
+        },
+        {
+          "id": "tagline",
+          "path": "props.tagline",
+          "control": "text",
+          "label": "Short tagline"
+        },
+        {
+          "id": "logo",
+          "path": "props.logoAssetId",
+          "control": "image-asset",
+          "label": "Logo"
+        },
+        {
+          "id": "logo_alt",
+          "path": "props.logoAltText",
+          "control": "text",
+          "label": "Logo description"
+        },
+        {
+          "id": "navigation_items",
+          "path": "props.navItems",
+          "control": "collection",
+          "label": "Navigation link",
+          "collection": {
+            "idKey": "id",
+            "itemLabel": "Navigation link",
+            "titleField": "title",
+            "minItems": 0,
+            "maxItems": 8,
+            "itemDefaults": {
+              "title": "About",
+              "url": "#sec_about"
+            },
+            "itemFields": [
+              {
+                "id": "title",
+                "path": "title",
+                "control": "text",
+                "label": "title"
+              },
+              {
+                "id": "url",
+                "path": "url",
+                "control": "text",
+                "label": "url"
+              }
+            ]
+          }
+        },
+        {
+          "id": "cta_label",
+          "path": "props.ctaLabel",
+          "control": "text",
+          "label": "Header button label"
+        },
+        {
+          "id": "cta_link",
+          "path": "props.ctaHref",
+          "control": "link",
+          "label": "Header button link"
+        },
+        {
+          "id": "show_cta",
+          "path": "props.showCta",
+          "control": "toggle",
+          "label": "Show header button"
+        },
+        {
+          "id": "layout_variant",
+          "path": "props.layoutVariant",
+          "control": "select",
+          "label": "Section design",
+          "options": [
+            "solid-split",
+            "transparent-float",
+            "cta-forward",
+            "minimal-drawer"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "hero",
+      "required": true,
+      "singleton": true,
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "eyebrow": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "headline": {
+            "type": "string",
+            "maxLength": 180
+          },
+          "subheadline": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "primaryCtaLabel": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "primaryCtaHref": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "secondaryCtaLabel": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "secondaryCtaHref": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "heroImageAssetId": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "heroImageAlt": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "layoutVariant": {
+            "type": "string",
+            "enum": [
+              "split-screen",
+              "centered-editorial",
+              "image-left",
+              "dark-panel",
+              "visual-showcase"
+            ]
+          }
+        },
+        "required": [
+          "eyebrow",
+          "headline",
+          "subheadline",
+          "primaryCtaLabel",
+          "primaryCtaHref",
+          "secondaryCtaLabel",
+          "secondaryCtaHref",
+          "heroImageAssetId",
+          "heroImageAlt",
+          "layoutVariant"
+        ]
+      },
+      "defaultProps": {
+        "eyebrow": "YOUR FUTURE STARTS HERE",
+        "headline": "Learn today. Lead tomorrow.",
+        "subheadline": "Build strong foundations, prepare with confidence and develop practical skills with guidance at every step.",
+        "primaryCtaLabel": "Explore courses",
+        "primaryCtaHref": "#sec_services",
+        "secondaryCtaLabel": "Admission enquiry",
+        "secondaryCtaHref": "#sec_enquiry",
+        "heroImageAssetId": "",
+        "heroImageAlt": "Learning materials and study resources",
+        "layoutVariant": "split-screen"
+      },
+      "editor": [
+        {
+          "id": "eyebrow",
+          "path": "props.eyebrow",
+          "control": "text",
+          "label": "eyebrow"
+        },
+        {
+          "id": "headline",
+          "path": "props.headline",
+          "control": "textarea",
+          "label": "Main headline"
+        },
+        {
+          "id": "subheadline",
+          "path": "props.subheadline",
+          "control": "textarea",
+          "label": "Supporting text"
+        },
+        {
+          "id": "primary_cta",
+          "path": "props.primaryCtaLabel",
+          "control": "text",
+          "label": "Main button"
+        },
+        {
+          "id": "primary_cta_link",
+          "path": "props.primaryCtaHref",
+          "control": "link",
+          "label": "Main button link"
+        },
+        {
+          "id": "secondary_cta",
+          "path": "props.secondaryCtaLabel",
+          "control": "text",
+          "label": "Second button"
+        },
+        {
+          "id": "secondary_cta_link",
+          "path": "props.secondaryCtaHref",
+          "control": "link",
+          "label": "Second button link"
+        },
+        {
+          "id": "hero_image",
+          "path": "props.heroImageAssetId",
+          "control": "image-asset",
+          "label": "Hero image"
+        },
+        {
+          "id": "hero_image_alt",
+          "path": "props.heroImageAlt",
+          "control": "text",
+          "label": "Hero image description"
+        },
+        {
+          "id": "layout_variant",
+          "path": "props.layoutVariant",
+          "control": "select",
+          "label": "Section design",
+          "options": [
+            "split-screen",
+            "centered-editorial",
+            "image-left",
+            "dark-panel",
+            "visual-showcase"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "trust_bar",
+      "required": false,
+      "singleton": true,
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "eyebrow": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 180
+          },
+          "items": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "label": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "detail": {
+                  "type": "string",
+                  "maxLength": 220
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          },
+          "layoutVariant": {
+            "type": "string",
+            "enum": [
+              "capability-strip",
+              "workflow-cards",
+              "editorial-proof"
+            ]
+          }
+        },
+        "required": [
+          "eyebrow",
+          "title",
+          "items",
+          "layoutVariant"
+        ]
+      },
+      "defaultProps": {
+        "eyebrow": "LEARN WITH PURPOSE",
+        "title": "Support for every stage of your learning journey",
+        "items": [
+          {
+            "id": "proof_01",
+            "label": "Mentor guidance",
+            "detail": "Ask questions and build understanding."
+          },
+          {
+            "id": "proof_02",
+            "label": "Flexible batches",
+            "detail": "Discuss a schedule that fits your needs."
+          },
+          {
+            "id": "proof_03",
+            "label": "Structured practice",
+            "detail": "Develop skills through consistent practice."
+          },
+          {
+            "id": "proof_04",
+            "label": "Personal attention",
+            "detail": "Identify areas where you need support."
+          }
+        ],
+        "layoutVariant": "capability-strip"
+      },
+      "editor": [
+        {
+          "id": "eyebrow",
+          "path": "props.eyebrow",
+          "control": "text",
+          "label": "Eyebrow"
+        },
+        {
+          "id": "title",
+          "path": "props.title",
+          "control": "text",
+          "label": "Heading"
+        },
+        {
+          "id": "items",
+          "path": "props.items",
+          "control": "collection",
+          "label": "Proof point",
+          "collection": {
+            "idKey": "id",
+            "itemLabel": "Proof point",
+            "titleField": "label",
+            "minItems": 0,
+            "maxItems": 8,
+            "itemDefaults": {
+              "label": "New capability",
+              "detail": "Describe this capability."
+            },
+            "itemFields": [
+              {
+                "id": "label",
+                "path": "label",
+                "control": "text",
+                "label": "Label"
+              },
+              {
+                "id": "detail",
+                "path": "detail",
+                "control": "textarea",
+                "label": "Description"
+              }
+            ]
+          }
+        },
+        {
+          "id": "layout_variant",
+          "path": "props.layoutVariant",
+          "control": "select",
+          "label": "Section design",
+          "options": [
+            "capability-strip",
+            "workflow-cards",
+            "editorial-proof"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "services",
+      "required": true,
+      "singleton": true,
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 140
+          },
+          "subtitle": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "items": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "label": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "assetId": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "altText": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "priceOrMeta": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "ctaHref": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          },
+          "layoutVariant": {
+            "type": "string",
+            "enum": [
+              "three-col-cards",
+              "four-col-compact",
+              "featured-grid",
+              "horizontal-editorial",
+              "image-led-grid"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "subtitle",
+          "items",
+          "layoutVariant"
+        ]
+      },
+      "defaultProps": {
+        "title": "Find your perfect course",
+        "subtitle": "Explore our example programmes and enquire about the right learning path.",
+        "items": [
+          {
+            "id": "course_1",
+            "title": "Foundation",
+            "description": "Build confidence in core subjects through guided practice.",
+            "label": "School learning",
+            "priceOrMeta": "Concepts · Practice",
+            "assetId": "",
+            "altText": "",
+            "ctaHref": "#sec_enquiry"
+          },
+          {
+            "id": "course_2",
+            "title": "Exam preparation",
+            "description": "Develop a structured study plan and practise exam-style questions.",
+            "label": "Competitive exams",
+            "priceOrMeta": "Revision · Mock practice",
+            "assetId": "",
+            "altText": "",
+            "ctaHref": "#sec_enquiry"
+          },
+          {
+            "id": "course_3",
+            "title": "Skill development",
+            "description": "Learn practical skills through guided activities and projects.",
+            "label": "Practical learning",
+            "priceOrMeta": "Projects · Skills",
+            "assetId": "",
+            "altText": "",
+            "ctaHref": "#sec_enquiry"
+          }
+        ],
+        "layoutVariant": "three-col-cards"
+      },
+      "editor": [
+        {
+          "id": "title",
+          "path": "props.title",
+          "control": "text",
+          "label": "title"
+        },
+        {
+          "id": "subtitle",
+          "path": "props.subtitle",
+          "control": "textarea",
+          "label": "Supporting text"
+        },
+        {
+          "id": "services",
+          "path": "props.items",
+          "control": "collection",
+          "label": "Service",
+          "collection": {
+            "idKey": "id",
+            "itemLabel": "Service",
+            "titleField": "title",
+            "minItems": 0,
+            "maxItems": 12,
+            "itemDefaults": {
+              "title": "New service",
+              "description": "Describe this service.",
+              "label": "",
+              "assetId": "",
+              "altText": "",
+              "priceOrMeta": "",
+              "ctaHref": "#sec_contact_info"
+            },
+            "itemFields": [
+              {
+                "id": "title",
+                "path": "title",
+                "control": "text",
+                "label": "title"
+              },
+              {
+                "id": "description",
+                "path": "description",
+                "control": "textarea",
+                "label": "description"
+              },
+              {
+                "id": "label",
+                "path": "label",
+                "control": "text",
+                "label": "label"
+              },
+              {
+                "id": "asset_id",
+                "path": "assetId",
+                "control": "image-asset",
+                "label": "asset Id"
+              },
+              {
+                "id": "alt_text",
+                "path": "altText",
+                "control": "text",
+                "label": "alt Text"
+              },
+              {
+                "id": "price_or_meta",
+                "path": "priceOrMeta",
+                "control": "text",
+                "label": "price Or Meta"
+              },
+              {
+                "id": "cta_href",
+                "path": "ctaHref",
+                "control": "text",
+                "label": "cta Href"
+              }
+            ]
+          }
+        },
+        {
+          "id": "layout_variant",
+          "path": "props.layoutVariant",
+          "control": "select",
+          "label": "Section design",
+          "options": [
+            "three-col-cards",
+            "four-col-compact",
+            "featured-grid",
+            "horizontal-editorial",
+            "image-led-grid"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "about",
+      "required": false,
+      "singleton": true,
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "eyebrow": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 140
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 1200
+          },
+          "imageAssetId": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "imageAlt": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "highlights": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "value": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "label": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          },
+          "layoutVariant": {
+            "type": "string",
+            "enum": [
+              "asymmetric-story",
+              "manifesto-metrics",
+              "founder-spotlight"
+            ]
+          }
+        },
+        "required": [
+          "eyebrow",
+          "title",
+          "body",
+          "imageAssetId",
+          "imageAlt",
+          "highlights",
+          "layoutVariant"
+        ]
+      },
+      "defaultProps": {
+        "eyebrow": "ABOUT OUR ACADEMY",
+        "title": "Make learning feel achievable.",
+        "body": "Our approach puts understanding first. We help learners identify their goals, build a realistic study routine and develop confidence through regular practice.",
+        "imageAssetId": "",
+        "imageAlt": "Academy learning environment",
+        "highlights": [
+          {
+            "id": "highlight_1",
+            "value": "Understand",
+            "label": "Build strong foundations"
+          },
+          {
+            "id": "highlight_2",
+            "value": "Practise",
+            "label": "Improve step by step"
+          },
+          {
+            "id": "highlight_3",
+            "value": "Grow",
+            "label": "Reflect on your progress"
+          }
+        ],
+        "layoutVariant": "asymmetric-story"
+      },
+      "editor": [
+        {
+          "id": "eyebrow",
+          "path": "props.eyebrow",
+          "control": "text",
+          "label": "eyebrow"
+        },
+        {
+          "id": "title",
+          "path": "props.title",
+          "control": "text",
+          "label": "title"
+        },
+        {
+          "id": "body",
+          "path": "props.body",
+          "control": "textarea",
+          "label": "About text"
+        },
+        {
+          "id": "image",
+          "path": "props.imageAssetId",
+          "control": "image-asset",
+          "label": "About image"
+        },
+        {
+          "id": "image_alt",
+          "path": "props.imageAlt",
+          "control": "text",
+          "label": "Image description"
+        },
+        {
+          "id": "highlights",
+          "path": "props.highlights",
+          "control": "collection",
+          "label": "Highlight",
+          "collection": {
+            "idKey": "id",
+            "itemLabel": "Highlight",
+            "titleField": "label",
+            "minItems": 0,
+            "maxItems": 8,
+            "itemDefaults": {
+              "value": "01",
+              "label": "Your advantage"
+            },
+            "itemFields": [
+              {
+                "id": "value",
+                "path": "value",
+                "control": "text",
+                "label": "value"
+              },
+              {
+                "id": "label",
+                "path": "label",
+                "control": "text",
+                "label": "label"
+              }
+            ]
+          }
+        },
+        {
+          "id": "layout_variant",
+          "path": "props.layoutVariant",
+          "control": "select",
+          "label": "Section design",
+          "options": [
+            "asymmetric-story",
+            "manifesto-metrics",
+            "founder-spotlight"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "portfolio",
+      "required": false,
+      "singleton": true,
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 140
+          },
+          "subtitle": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "items": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "category": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "assetId": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "altText": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "url": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          },
+          "layoutVariant": {
+            "type": "string",
+            "enum": [
+              "bento-masonry",
+              "case-study-deep",
+              "minimal-grid",
+              "horizontal-rail"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "subtitle",
+          "items",
+          "layoutVariant"
+        ]
+      },
+      "defaultProps": {
+        "title": "Meet your mentors",
+        "subtitle": "Introduce your actual faculty members and their qualifications.",
+        "items": [],
+        "layoutVariant": "bento-masonry"
+      },
+      "editor": [
+        {
+          "id": "title",
+          "path": "props.title",
+          "control": "text",
+          "label": "title"
+        },
+        {
+          "id": "subtitle",
+          "path": "props.subtitle",
+          "control": "textarea",
+          "label": "Supporting text"
+        },
+        {
+          "id": "projects",
+          "path": "props.items",
+          "control": "collection",
+          "label": "Project",
+          "collection": {
+            "idKey": "id",
+            "itemLabel": "Project",
+            "titleField": "title",
+            "minItems": 0,
+            "maxItems": 12,
+            "itemDefaults": {
+              "title": "New project",
+              "description": "Describe the work.",
+              "category": "",
+              "assetId": "",
+              "altText": "",
+              "url": ""
+            },
+            "itemFields": [
+              {
+                "id": "title",
+                "path": "title",
+                "control": "text",
+                "label": "title"
+              },
+              {
+                "id": "description",
+                "path": "description",
+                "control": "textarea",
+                "label": "description"
+              },
+              {
+                "id": "category",
+                "path": "category",
+                "control": "text",
+                "label": "category"
+              },
+              {
+                "id": "asset_id",
+                "path": "assetId",
+                "control": "image-asset",
+                "label": "asset Id"
+              },
+              {
+                "id": "alt_text",
+                "path": "altText",
+                "control": "text",
+                "label": "alt Text"
+              },
+              {
+                "id": "url",
+                "path": "url",
+                "control": "text",
+                "label": "url"
+              }
+            ]
+          }
+        },
+        {
+          "id": "layout_variant",
+          "path": "props.layoutVariant",
+          "control": "select",
+          "label": "Section design",
+          "options": [
+            "bento-masonry",
+            "case-study-deep",
+            "minimal-grid",
+            "horizontal-rail"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "why_choose_us",
+      "required": false,
+      "singleton": true,
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 180
+          },
+          "subtitle": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "items": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 140
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          },
+          "layoutVariant": {
+            "type": "string",
+            "enum": [
+              "dark-cards",
+              "numbered-pillars",
+              "featured-principle"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "subtitle",
+          "items",
+          "layoutVariant"
+        ]
+      },
+      "defaultProps": {
+        "title": "A thoughtful approach to education",
+        "subtitle": "Learning designed around understanding, practice and progress.",
+        "items": [
+          {
+            "id": "pillar_01",
+            "title": "Concept-first learning",
+            "description": "Understand the why before memorising the how."
+          },
+          {
+            "id": "pillar_02",
+            "title": "Guided practice",
+            "description": "Work through examples and develop independent problem-solving skills."
+          },
+          {
+            "id": "pillar_03",
+            "title": "Progress conversations",
+            "description": "Discuss your learning goals and areas for improvement."
+          }
+        ],
+        "layoutVariant": "dark-cards"
+      },
+      "editor": [
+        {
+          "id": "title",
+          "path": "props.title",
+          "control": "text",
+          "label": "Heading"
+        },
+        {
+          "id": "subtitle",
+          "path": "props.subtitle",
+          "control": "textarea",
+          "label": "Supporting text"
+        },
+        {
+          "id": "items",
+          "path": "props.items",
+          "control": "collection",
+          "label": "Pillar",
+          "collection": {
+            "idKey": "id",
+            "itemLabel": "Pillar",
+            "titleField": "title",
+            "minItems": 0,
+            "maxItems": 8,
+            "itemDefaults": {
+              "title": "New principle",
+              "description": "Explain this principle."
+            },
+            "itemFields": [
+              {
+                "id": "title",
+                "path": "title",
+                "control": "text",
+                "label": "Title"
+              },
+              {
+                "id": "description",
+                "path": "description",
+                "control": "textarea",
+                "label": "Description"
+              }
+            ]
+          }
+        },
+        {
+          "id": "layout_variant",
+          "path": "props.layoutVariant",
+          "control": "select",
+          "label": "Section design",
+          "options": [
+            "dark-cards",
+            "numbered-pillars",
+            "featured-principle"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "testimonials",
+      "required": false,
+      "singleton": true,
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 140
+          },
+          "items": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "quote": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "authorName": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "authorRole": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          },
+          "layoutVariant": {
+            "type": "string",
+            "enum": [
+              "featured-spotlight",
+              "three-col-grid",
+              "horizontal-rail",
+              "compact-wall"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "items",
+          "layoutVariant"
+        ]
+      },
+      "defaultProps": {
+        "title": "Student and parent feedback",
+        "items": [],
+        "layoutVariant": "featured-spotlight"
+      },
+      "editor": [
+        {
+          "id": "title",
+          "path": "props.title",
+          "control": "text",
+          "label": "title"
+        },
+        {
+          "id": "testimonials",
+          "path": "props.items",
+          "control": "collection",
+          "label": "Testimonial",
+          "collection": {
+            "idKey": "id",
+            "itemLabel": "Testimonial",
+            "titleField": "author_name",
+            "minItems": 0,
+            "maxItems": 12,
+            "itemDefaults": {
+              "quote": "Add a customer review only after receiving their permission.",
+              "authorName": "Customer name",
+              "authorRole": "Customer"
+            },
+            "itemFields": [
+              {
+                "id": "quote",
+                "path": "quote",
+                "control": "textarea",
+                "label": "quote"
+              },
+              {
+                "id": "author_name",
+                "path": "authorName",
+                "control": "text",
+                "label": "author Name"
+              },
+              {
+                "id": "author_role",
+                "path": "authorRole",
+                "control": "text",
+                "label": "author Role"
+              }
+            ]
+          }
+        },
+        {
+          "id": "layout_variant",
+          "path": "props.layoutVariant",
+          "control": "select",
+          "label": "Section design",
+          "options": [
+            "featured-spotlight",
+            "three-col-grid",
+            "horizontal-rail",
+            "compact-wall"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "pricing",
+      "required": false,
+      "singleton": true,
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 140
+          },
+          "subtitle": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "items": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "price": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "period": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "features": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "ctaLabel": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "ctaHref": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "featured": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          },
+          "layoutVariant": {
+            "type": "string",
+            "enum": [
+              "three-tier-cards",
+              "featured-retainer",
+              "scope-comparison-table"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "subtitle",
+          "items",
+          "layoutVariant"
+        ]
+      },
+      "defaultProps": {
+        "title": "Course fees and learning options",
+        "subtitle": "Ask about current fees, batch schedules and course availability.",
+        "items": [
+          {
+            "id": "plan_1",
+            "title": "Foundation",
+            "description": "Core subject support",
+            "price": "Enquire",
+            "period": "per course",
+            "features": "Guided learning\nPractice activities\nProgress guidance",
+            "ctaLabel": "Ask about fees",
+            "ctaHref": "#sec_enquiry",
+            "featured": false
+          },
+          {
+            "id": "plan_2",
+            "title": "Exam preparation",
+            "description": "Focused revision and practice",
+            "price": "Enquire",
+            "period": "per course",
+            "features": "Guided learning\nPractice activities\nProgress guidance",
+            "ctaLabel": "Ask about fees",
+            "ctaHref": "#sec_enquiry",
+            "featured": true
+          },
+          {
+            "id": "plan_3",
+            "title": "Skill development",
+            "description": "Practical guided learning",
+            "price": "Enquire",
+            "period": "per course",
+            "features": "Guided learning\nPractice activities\nProgress guidance",
+            "ctaLabel": "Ask about fees",
+            "ctaHref": "#sec_enquiry",
+            "featured": false
+          }
+        ],
+        "layoutVariant": "three-tier-cards"
+      },
+      "editor": [
+        {
+          "id": "title",
+          "path": "props.title",
+          "control": "text",
+          "label": "title"
+        },
+        {
+          "id": "subtitle",
+          "path": "props.subtitle",
+          "control": "textarea",
+          "label": "Supporting text"
+        },
+        {
+          "id": "plans",
+          "path": "props.items",
+          "control": "collection",
+          "label": "Pricing plan",
+          "collection": {
+            "idKey": "id",
+            "itemLabel": "Pricing plan",
+            "titleField": "title",
+            "minItems": 0,
+            "maxItems": 8,
+            "itemDefaults": {
+              "title": "New plan",
+              "price": "",
+              "period": "",
+              "description": "",
+              "features": "Feature one\nFeature two",
+              "ctaLabel": "Choose plan",
+              "ctaHref": "#sec_contact_info",
+              "featured": false
+            },
+            "itemFields": [
+              {
+                "id": "title",
+                "path": "title",
+                "control": "text",
+                "label": "title"
+              },
+              {
+                "id": "price",
+                "path": "price",
+                "control": "text",
+                "label": "price"
+              },
+              {
+                "id": "period",
+                "path": "period",
+                "control": "text",
+                "label": "period"
+              },
+              {
+                "id": "description",
+                "path": "description",
+                "control": "textarea",
+                "label": "description"
+              },
+              {
+                "id": "features",
+                "path": "features",
+                "control": "textarea",
+                "label": "features"
+              },
+              {
+                "id": "cta_label",
+                "path": "ctaLabel",
+                "control": "text",
+                "label": "cta Label"
+              },
+              {
+                "id": "cta_href",
+                "path": "ctaHref",
+                "control": "text",
+                "label": "cta Href"
+              },
+              {
+                "id": "featured",
+                "path": "featured",
+                "control": "toggle",
+                "label": "featured"
+              }
+            ]
+          }
+        },
+        {
+          "id": "layout_variant",
+          "path": "props.layoutVariant",
+          "control": "select",
+          "label": "Section design",
+          "options": [
+            "three-tier-cards",
+            "featured-retainer",
+            "scope-comparison-table"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "faq",
+      "required": false,
+      "singleton": true,
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 140
+          },
+          "items": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "question": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "answer": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          },
+          "layoutVariant": {
+            "type": "string",
+            "enum": [
+              "split-accordion",
+              "two-col-grid",
+              "compact-accordion"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "items",
+          "layoutVariant"
+        ]
+      },
+      "defaultProps": {
+        "title": "Questions before enrolling?",
+        "items": [
+          {
+            "id": "faq_1",
+            "question": "How do I choose a course?",
+            "answer": "Send an enquiry with your learning goals and current level."
+          },
+          {
+            "id": "faq_2",
+            "question": "What are the batch timings?",
+            "answer": "Contact the institute to confirm available batches and timings."
+          },
+          {
+            "id": "faq_3",
+            "question": "How much does a course cost?",
+            "answer": "Ask for the current fee and what is included before enrolling."
+          },
+          {
+            "id": "faq_4",
+            "question": "Do you guarantee exam results?",
+            "answer": "No particular result is guaranteed; progress depends on many factors including practice and participation."
+          }
+        ],
+        "layoutVariant": "split-accordion"
+      },
+      "editor": [
+        {
+          "id": "title",
+          "path": "props.title",
+          "control": "text",
+          "label": "title"
+        },
+        {
+          "id": "questions",
+          "path": "props.items",
+          "control": "collection",
+          "label": "Question",
+          "collection": {
+            "idKey": "id",
+            "itemLabel": "Question",
+            "titleField": "question",
+            "minItems": 0,
+            "maxItems": 12,
+            "itemDefaults": {
+              "question": "Add a question",
+              "answer": "Add a clear answer."
+            },
+            "itemFields": [
+              {
+                "id": "question",
+                "path": "question",
+                "control": "text",
+                "label": "question"
+              },
+              {
+                "id": "answer",
+                "path": "answer",
+                "control": "textarea",
+                "label": "answer"
+              }
+            ]
+          }
+        },
+        {
+          "id": "layout_variant",
+          "path": "props.layoutVariant",
+          "control": "select",
+          "label": "Section design",
+          "options": [
+            "split-accordion",
+            "two-col-grid",
+            "compact-accordion"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "enquiry_form",
+      "required": true,
+      "singleton": true,
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 140
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "formStyle": {
+            "type": "string",
+            "enum": [
+              "minimal",
+              "modern",
+              "elegant",
+              "creative",
+              "corporate"
+            ]
+          },
+          "submitButtonLabel": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "successMessage": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "nameLabel": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "emailLabel": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "phoneLabel": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "messageLabel": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "namePlaceholder": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "emailPlaceholder": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "phonePlaceholder": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "messagePlaceholder": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "showEmail": {
+            "type": "boolean"
+          },
+          "showPhone": {
+            "type": "boolean"
+          },
+          "nameRequired": {
+            "type": "boolean"
+          },
+          "messageRequired": {
+            "type": "boolean"
+          },
+          "layoutVariant": {
+            "type": "string",
+            "enum": [
+              "split-consultation",
+              "centered-card",
+              "guided-form-card",
+              "compact-inline-bar"
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "formStyle",
+          "submitButtonLabel",
+          "successMessage",
+          "nameLabel",
+          "emailLabel",
+          "phoneLabel",
+          "messageLabel",
+          "namePlaceholder",
+          "emailPlaceholder",
+          "phonePlaceholder",
+          "messagePlaceholder",
+          "showEmail",
+          "showPhone",
+          "nameRequired",
+          "messageRequired",
+          "layoutVariant"
+        ]
+      },
+      "defaultProps": {
+        "title": "Start your learning journey",
+        "description": "Tell us which course interests you and how we can reach you.",
+        "formStyle": "modern",
+        "submitButtonLabel": "Send admission enquiry",
+        "successMessage": "Thank you. Your enquiry has been received.",
+        "nameLabel": "Your name",
+        "emailLabel": "Email address",
+        "phoneLabel": "Phone number",
+        "messageLabel": "Course or learning goals",
+        "namePlaceholder": "Enter your name",
+        "emailPlaceholder": "you@example.com",
+        "phonePlaceholder": "+91",
+        "messagePlaceholder": "Tell us your preferred course, level or batch...",
+        "showEmail": true,
+        "showPhone": true,
+        "nameRequired": true,
+        "messageRequired": true,
+        "layoutVariant": "split-consultation"
+      },
+      "editor": [
+        {
+          "id": "title",
+          "path": "props.title",
+          "control": "text",
+          "label": "title"
+        },
+        {
+          "id": "description",
+          "path": "props.description",
+          "control": "textarea",
+          "label": "description"
+        },
+        {
+          "id": "form_style",
+          "path": "props.formStyle",
+          "control": "select",
+          "label": "Form design",
+          "options": [
+            "minimal",
+            "modern",
+            "elegant",
+            "creative",
+            "corporate"
+          ]
+        },
+        {
+          "id": "submit_label",
+          "path": "props.submitButtonLabel",
+          "control": "text",
+          "label": "Submit button"
+        },
+        {
+          "id": "success_message",
+          "path": "props.successMessage",
+          "control": "textarea",
+          "label": "Success message"
+        },
+        {
+          "id": "name_label",
+          "path": "props.nameLabel",
+          "control": "text",
+          "label": "name_label"
+        },
+        {
+          "id": "email_label",
+          "path": "props.emailLabel",
+          "control": "text",
+          "label": "email_label"
+        },
+        {
+          "id": "phone_label",
+          "path": "props.phoneLabel",
+          "control": "text",
+          "label": "phone_label"
+        },
+        {
+          "id": "message_label",
+          "path": "props.messageLabel",
+          "control": "text",
+          "label": "message_label"
+        },
+        {
+          "id": "name_placeholder",
+          "path": "props.namePlaceholder",
+          "control": "text",
+          "label": "name_placeholder"
+        },
+        {
+          "id": "email_placeholder",
+          "path": "props.emailPlaceholder",
+          "control": "text",
+          "label": "email_placeholder"
+        },
+        {
+          "id": "phone_placeholder",
+          "path": "props.phonePlaceholder",
+          "control": "text",
+          "label": "phone_placeholder"
+        },
+        {
+          "id": "message_placeholder",
+          "path": "props.messagePlaceholder",
+          "control": "text",
+          "label": "message_placeholder"
+        },
+        {
+          "id": "show_email",
+          "path": "props.showEmail",
+          "control": "toggle",
+          "label": "Show email field"
+        },
+        {
+          "id": "show_phone",
+          "path": "props.showPhone",
+          "control": "toggle",
+          "label": "Show phone field"
+        },
+        {
+          "id": "name_required",
+          "path": "props.nameRequired",
+          "control": "toggle",
+          "label": "Require name"
+        },
+        {
+          "id": "message_required",
+          "path": "props.messageRequired",
+          "control": "toggle",
+          "label": "Require message"
+        },
+        {
+          "id": "layout_variant",
+          "path": "props.layoutVariant",
+          "control": "select",
+          "label": "Section design",
+          "options": [
+            "split-consultation",
+            "centered-card",
+            "guided-form-card",
+            "compact-inline-bar"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "contact_info",
+      "required": true,
+      "singleton": true,
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 140
+          },
+          "addressLine": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "whatsapp": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "website": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "businessHours": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "days": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "hours": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          },
+          "noteTitle": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "noteBody": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "title",
+          "addressLine",
+          "phone",
+          "email",
+          "whatsapp",
+          "website",
+          "businessHours",
+          "noteTitle",
+          "noteBody"
+        ]
+      },
+      "defaultProps": {
+        "title": "Talk to our admissions team",
+        "addressLine": "Add your institute address",
+        "phone": "",
+        "email": "",
+        "whatsapp": "",
+        "website": "",
+        "businessHours": [],
+        "noteTitle": "Have a question?",
+        "noteBody": "Send an enquiry to discuss courses and admission details."
+      },
+      "editor": [
+        {
+          "id": "title",
+          "path": "props.title",
+          "control": "text",
+          "label": "title"
+        },
+        {
+          "id": "address",
+          "path": "props.addressLine",
+          "control": "textarea",
+          "label": "Address"
+        },
+        {
+          "id": "phone",
+          "path": "props.phone",
+          "control": "text",
+          "label": "phone"
+        },
+        {
+          "id": "email",
+          "path": "props.email",
+          "control": "text",
+          "label": "email"
+        },
+        {
+          "id": "whatsapp",
+          "path": "props.whatsapp",
+          "control": "text",
+          "label": "WhatsApp number"
+        },
+        {
+          "id": "website",
+          "path": "props.website",
+          "control": "link",
+          "label": "Website"
+        },
+        {
+          "id": "hours",
+          "path": "props.businessHours",
+          "control": "collection",
+          "label": "Business hours",
+          "collection": {
+            "idKey": "id",
+            "itemLabel": "Business hours",
+            "titleField": "days",
+            "minItems": 0,
+            "maxItems": 8,
+            "itemDefaults": {
+              "days": "Monday – Friday",
+              "hours": "9:00 AM – 6:00 PM"
+            },
+            "itemFields": [
+              {
+                "id": "days",
+                "path": "days",
+                "control": "text",
+                "label": "days"
+              },
+              {
+                "id": "hours",
+                "path": "hours",
+                "control": "text",
+                "label": "hours"
+              }
+            ]
+          }
+        },
+        {
+          "id": "note_title",
+          "path": "props.noteTitle",
+          "control": "text",
+          "label": "note_title"
+        },
+        {
+          "id": "note_body",
+          "path": "props.noteBody",
+          "control": "textarea",
+          "label": "Contact note"
+        }
+      ]
+    },
+    {
+      "type": "final_cta",
+      "required": false,
+      "singleton": true,
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "eyebrow": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 180
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "buttonLabel": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "buttonHref": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "layoutVariant": {
+            "type": "string",
+            "enum": [
+              "emerald-banner",
+              "dark-editorial-card",
+              "split-cta"
+            ]
+          }
+        },
+        "required": [
+          "eyebrow",
+          "title",
+          "description",
+          "buttonLabel",
+          "buttonHref",
+          "layoutVariant"
+        ]
+      },
+      "defaultProps": {
+        "eyebrow": "TAKE YOUR NEXT STEP",
+        "title": "Ready to start learning?",
+        "description": "Get in touch to find the course and schedule that suit your goals.",
+        "buttonLabel": "Enquire about admission",
+        "buttonHref": "#sec_enquiry",
+        "layoutVariant": "emerald-banner"
+      },
+      "editor": [
+        {
+          "id": "eyebrow",
+          "path": "props.eyebrow",
+          "control": "text",
+          "label": "Eyebrow"
+        },
+        {
+          "id": "title",
+          "path": "props.title",
+          "control": "text",
+          "label": "Heading"
+        },
+        {
+          "id": "description",
+          "path": "props.description",
+          "control": "textarea",
+          "label": "Supporting text"
+        },
+        {
+          "id": "button_label",
+          "path": "props.buttonLabel",
+          "control": "text",
+          "label": "Button label"
+        },
+        {
+          "id": "button_href",
+          "path": "props.buttonHref",
+          "control": "link",
+          "label": "Button link"
+        },
+        {
+          "id": "layout_variant",
+          "path": "props.layoutVariant",
+          "control": "select",
+          "label": "Section design",
+          "options": [
+            "emerald-banner",
+            "dark-editorial-card",
+            "split-cta"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "universal_form",
+      "required": false,
+      "singleton": false,
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "formId": {
+            "type": "string",
+            "enum": [
+              "contact.basic",
+              "inquiry.general",
+              "contact-form",
+              "customer-feedback",
+              "quote-request",
+              "appointment-request",
+              "product-inquiry",
+              "service-request"
+            ],
+            "maxLength": 80
+          },
+          "formVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1
+          },
+          "layoutId": {
+            "type": "string",
+            "enum": [
+              "form.card",
+              "form.minimal"
+            ],
+            "maxLength": 80
+          },
+          "layoutVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1
+          },
+          "titleOverride": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "descriptionOverride": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "submitLabelOverride": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "formConfig": {
+            "type": "string",
+            "maxLength": 50000
+          }
+        },
+        "required": [
+          "formId",
+          "formVersion"
+        ]
+      },
+      "defaultProps": {
+        "formId": "contact.basic",
+        "formVersion": 1,
+        "layoutId": "form.card",
+        "layoutVersion": 1,
+        "titleOverride": "",
+        "descriptionOverride": "",
+        "submitLabelOverride": ""
+      },
+      "editor": [],
+      "stackModeOnly": true
+    },
+    {
+      "type": "footer",
+      "required": true,
+      "singleton": true,
+      "propsSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tagline": {
+            "type": "string",
+            "maxLength": 180
+          },
+          "copyrightText": {
+            "type": "string",
+            "maxLength": 180
+          },
+          "socialLinks": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "url": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          },
+          "layoutVariant": {
+            "type": "string",
+            "enum": [
+              "multi-column",
+              "minimal-editorial",
+              "dark-agency-grid"
+            ]
+          }
+        },
+        "required": [
+          "tagline",
+          "copyrightText",
+          "socialLinks",
+          "layoutVariant"
+        ]
+      },
+      "defaultProps": {
+        "tagline": "Learn today. Lead tomorrow.",
+        "copyrightText": "© 2026 SkillBridge Academy. Replace demo details before publishing.",
+        "socialLinks": [],
+        "layoutVariant": "multi-column"
+      },
+      "editor": [
+        {
+          "id": "tagline",
+          "path": "props.tagline",
+          "control": "text",
+          "label": "tagline"
+        },
+        {
+          "id": "copyright",
+          "path": "props.copyrightText",
+          "control": "text",
+          "label": "Copyright text"
+        },
+        {
+          "id": "social_links",
+          "path": "props.socialLinks",
+          "control": "collection",
+          "label": "Social link",
+          "collection": {
+            "idKey": "id",
+            "itemLabel": "Social link",
+            "titleField": "title",
+            "minItems": 0,
+            "maxItems": 8,
+            "itemDefaults": {
+              "title": "Instagram",
+              "url": "https://instagram.com/"
+            },
+            "itemFields": [
+              {
+                "id": "title",
+                "path": "title",
+                "control": "text",
+                "label": "title"
+              },
+              {
+                "id": "url",
+                "path": "url",
+                "control": "text",
+                "label": "url"
+              }
+            ]
+          }
+        },
+        {
+          "id": "layout_variant",
+          "path": "props.layoutVariant",
+          "control": "select",
+          "label": "Section design",
+          "options": [
+            "multi-column",
+            "minimal-editorial",
+            "dark-agency-grid"
+          ]
+        }
+      ]
+    }
+  ],
+  "ownerDashboard": {
+    "contractVersion": 1,
+    "type": "custom-enquiry",
+    "title": "Admission enquiries",
+    "description": "Messages sent through the admission enquiry form.",
+    "messageFields": [
+      {
+        "id": "name",
+        "label": "Name",
+        "messageLabel": "Name"
+      },
+      {
+        "id": "email",
+        "label": "Email",
+        "messageLabel": "Email"
+      },
+      {
+        "id": "phone",
+        "label": "Phone",
+        "messageLabel": "Phone"
+      },
+      {
+        "id": "message",
+        "label": "Message",
+        "messageLabel": "Message",
+        "multiline": true
+      }
+    ]
+  }
+}

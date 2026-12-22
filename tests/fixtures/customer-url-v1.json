@@ -1,0 +1,207 @@
+{
+  "contract": "bringmyweb.customer-url",
+  "version": 1,
+  "description": "Portable URL acceptance contract shared by TypeScript and PostgreSQL. Values are preserved, not normalized.",
+  "accepted": [
+    {
+      "name": "empty optional value",
+      "value": "",
+      "valid": true
+    },
+    {
+      "name": "section anchor",
+      "value": "#sec_contact_info",
+      "valid": true
+    },
+    {
+      "name": "case-insensitive section anchor",
+      "value": "#SEC_Contact-Info",
+      "valid": true
+    },
+    {
+      "name": "HTTPS origin",
+      "value": "https://example.com",
+      "valid": true
+    },
+    {
+      "name": "HTTPS subdomain and path",
+      "value": "https://www.example.com/contact",
+      "valid": true
+    },
+    {
+      "name": "HTTPS query and fragment",
+      "value": "https://example.com/path?q=a%20b#top",
+      "valid": true
+    },
+    {
+      "name": "HTTPS explicit valid port",
+      "value": "https://example.com:443/path",
+      "valid": true
+    },
+    {
+      "name": "uppercase HTTPS scheme",
+      "value": "HTTPS://example.com/path",
+      "valid": true
+    },
+    {
+      "name": "mailto address",
+      "value": "mailto:hello@example.com",
+      "valid": true
+    },
+    {
+      "name": "mailto plus tag",
+      "value": "mailto:hello+site@example.co.in",
+      "valid": true
+    },
+    {
+      "name": "telephone international",
+      "value": "tel:+911234567890",
+      "valid": true
+    },
+    {
+      "name": "telephone formatted",
+      "value": "tel:+1 (555) 123-4567",
+      "valid": true
+    },
+    {
+      "name": "HTTP is not permitted",
+      "value": "http://example.com",
+      "valid": false
+    },
+    {
+      "name": "JavaScript scheme",
+      "value": "javascript:alert(1)",
+      "valid": false
+    },
+    {
+      "name": "data scheme",
+      "value": "data:text/html,hello",
+      "valid": false
+    },
+    {
+      "name": "protocol relative URL",
+      "value": "//example.com/path",
+      "valid": false
+    },
+    {
+      "name": "root relative URL",
+      "value": "/contact",
+      "valid": false
+    },
+    {
+      "name": "dot relative URL",
+      "value": "../contact",
+      "valid": false
+    },
+    {
+      "name": "bare relative URL",
+      "value": "contact",
+      "valid": false
+    },
+    {
+      "name": "credentials in authority",
+      "value": "https://user:pass@example.com",
+      "valid": false
+    },
+    {
+      "name": "missing host",
+      "value": "https:///path",
+      "valid": false
+    },
+    {
+      "name": "single-label host",
+      "value": "https://localhost/path",
+      "valid": false
+    },
+    {
+      "name": "IPv4 host",
+      "value": "https://127.0.0.1/path",
+      "valid": false
+    },
+    {
+      "name": "short numeric IP host",
+      "value": "https://127.1",
+      "valid": false
+    },
+    {
+      "name": "numeric dotted host",
+      "value": "https://1.2.3",
+      "valid": false
+    },
+    {
+      "name": "invalid DNS label",
+      "value": "https://-bad.example.com",
+      "valid": false
+    },
+    {
+      "name": "invalid port zero",
+      "value": "https://example.com:0",
+      "valid": false
+    },
+    {
+      "name": "invalid port overflow",
+      "value": "https://example.com:65536",
+      "valid": false
+    },
+    {
+      "name": "invalid port text",
+      "value": "https://example.com:abc",
+      "valid": false
+    },
+    {
+      "name": "malformed percent escape",
+      "value": "https://example.com/%zz",
+      "valid": false
+    },
+    {
+      "name": "whitespace padding",
+      "value": " https://example.com",
+      "valid": false
+    },
+    {
+      "name": "embedded whitespace",
+      "value": "https://example.com/a b",
+      "valid": false
+    },
+    {
+      "name": "backslash",
+      "value": "https://example.com\\@evil.test",
+      "valid": false
+    },
+    {
+      "name": "control character",
+      "value": "https://example.com/\n",
+      "valid": false
+    },
+    {
+      "name": "malformed mailto",
+      "value": "mailto:not-an-email",
+      "valid": false
+    },
+    {
+      "name": "mailto query parameters",
+      "value": "mailto:hello@example.com?subject=Hi",
+      "valid": false
+    },
+    {
+      "name": "malformed telephone",
+      "value": "tel:call-me",
+      "valid": false
+    },
+    {
+      "name": "telephone too short",
+      "value": "tel:1234",
+      "valid": false
+    },
+    {
+      "name": "non-section fragment",
+      "value": "#contact",
+      "valid": false
+    },
+    {
+      "name": "Unicode hostname",
+      "value": "https://münich.example",
+      "valid": false
+    }
+  ]
+}

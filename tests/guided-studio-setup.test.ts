@@ -1,0 +1,174 @@
+import { describe, expect, it } from "vitest";
+import {
+  applyGuidedAnswer,
+  applyGuidedPalette,
+  guidedAnswerValid,
+  guidedCurrentPalette,
+  guidedPalettes,
+  guidedQuestions,
+  shouldStartGuided,
+} from "../src/site-studio/editor/guided-studio.js";
+import { getTemplatePackage } from "../src/features/templates/template-registry";
+import type { SiteDocument } from "../src/features/templates/template-types";
+import { getSmartStartSteps } from "../src/site-studio/editor/smart-start.js";
+import { publishReview } from "../src/site-studio/editor/flow-publishing.js";
+import { contentShortcuts, updateFlowBrand } from "../src/site-studio/editor/flow-content.js";
+import { createUniversalSimpleEditingManifest } from "../src/site-studio/editor/simple-editor-manifest-adapter.js";
+import { readFlowContext, writeFlowContext } from "../src/site-studio/editor/flow-reliability.js";
+
+const cases = [
+  { id: "bio-studio", packageId: "tpl_biostudio_v1", contact: "+919876543210", name: "North Star Studio" },
+  { id: "skillbridge-education", packageId: "tpl_skillbridge_education_v1", contact: "+919876543210", name: "North Star Academy" },
+  { id: "rent-anything-auto", packageId: "tpl_rentanything_auto_v1", contact: "", name: "North Star Rentals" },
+] as const;
+
+describe("Guided Studio customer setup", () => {
+  it.each(cases)("provides the correct setup questions and palettes for $id", ({ id, packageId }) => {
+    const template = getTemplatePackage(id)!;
+    const manifest = { ...template.schema, packageId: template.manifest.id, name: template.manifest.name };
+    const questions = guidedQuestions(packageId, structuredClone(template.defaultDocument), manifest);
+
+    expect(questions.map((question) => question.id)).toEqual(id === "rent-anything-auto" ? ["name", "city", "pickup", "policy"] : ["name", "story", "contact"]);
+    expect(questions[0]!.title).toContain(id === "bio-studio" ? "business" : id === "rent-anything-auto" ? "rental business" : "academy");
+    if (id !== "rent-anything-auto") expect(questions[2]!.key).toBe(id === "bio-studio" ? "whatsapp" : "phone");
+    else expect(questions[2]!.key).toBe("pickupPoint");
+    expect(guidedPalettes(packageId)).toHaveLength(3);
+  });
+
+  it.each(cases)("validates and applies customer answers for $id", ({ id, packageId, contact, name }) => {
+    const template = getTemplatePackage(id)!;
+    const manifest = { ...template.schema, packageId: template.manifest.id, name: template.manifest.name };
+    const document = structuredClone(template.defaultDocument);
+    const questions = guidedQuestions(packageId, document, manifest);
+    const contactQuestion = questions.find((question) => question.id === (id === "rent-anything-auto" ? "pickup" : "contact"))!;
+
+    expect(guidedAnswerValid(packageId, contactQuestion, "")).toBe(false);
+    expect(guidedAnswerValid(packageId, contactQuestion, id === "rent-anything-auto" ? "Railway Station" : contact)).toBe(true);
+
+    const updated = applyGuidedAnswer(packageId, document, manifest, "name", name);
+    expect(updated).not.toBe(document);
+    expect(guidedQuestions(packageId, updated, manifest)[0]!.value).toBe(name);
+    expect(updated.site.title).toBe(name);
+  });
+
+  it.each(cases)("applies a supported visual palette for $id", ({ id, packageId }) => {
+    const template = getTemplatePackage(id)!;
+    const document = structuredClone(template.defaultDocument);
+    const palette = guidedPalettes(packageId)[1]!;
+    expect(guidedPalettes(packageId).some((item) => item.id === guidedCurrentPalette(packageId, document))).toBe(true);
+
+    const updated = applyGuidedPalette(packageId, document, palette.id);
+    expect(guidedCurrentPalette(packageId, updated)).toBe(palette.id);
+
+    expect(updated).not.toBe(document);
+    expect(JSON.stringify(updated.metadata)).toContain(palette.id);
+    if (id === "rent-anything-auto") expect(updated.sections.find((section: SiteDocument["sections"][number]) => section.type === "identity")?.props.palette).toBe(palette.id);
+  });
+});
+
+
+it.each(cases)("keeps website metadata in sync when the business name changes for $id", ({ id, packageId, name }) => {
+  const template = getTemplatePackage(id)!;
+  const document = structuredClone(template.defaultDocument);
+  const updated = updateFlowBrand(packageId, document, name);
+  expect(updated.site.title).toBe(name);
+  const sectionType = id === "rent-anything-auto" ? "identity" : "header";
+  const field = id === "rent-anything-auto" ? "businessName" : "brandName";
+  expect(updated.sections.find((section: SiteDocument["sections"][number]) => section.type === sectionType)?.props[field]).toBe(name);
+});
+
+
+  it("reapplies a rental palette when the document palette differs from stale metadata", () => {
+    const template = getTemplatePackage("rent-anything-auto")!;
+    const document = structuredClone(template.defaultDocument);
+    const sunset = applyGuidedPalette(template.manifest.id, document, "Sunset");
+    const editedAway = {
+      ...sunset,
+      sections: sunset.sections.map((section: SiteDocument["sections"][number]) =>
+        section.type === "identity" ? { ...section, props: { ...section.props, palette: "Orchid" } } : section
+      ),
+    };
+    expect((editedAway.metadata.theme as Record<string, unknown> | undefined)?.preset).toBe("Sunset");
+    expect(guidedCurrentPalette(template.manifest.id, editedAway)).toBe("Orchid");
+    const restored = applyGuidedPalette(template.manifest.id, editedAway, "Sunset");
+    expect(guidedCurrentPalette(template.manifest.id, restored)).toBe("Sunset");
+    expect(restored.sections.find((section: SiteDocument["sections"][number]) => section.type === "identity")?.props.palette).toBe("Sunset");
+  });
+
+  it("exposes rental-specific Content shortcuts for all editable public business details", () => {
+    const template = getTemplatePackage("rent-anything-auto")!;
+    const editing = createUniversalSimpleEditingManifest(template.schema, template.defaultDocument);
+    const shortcuts = contentShortcuts(template.manifest.id, template.defaultDocument, editing.sections);
+    expect(shortcuts.map((entry) => entry.label)).toEqual([
+      "Business name", "Operating city", "Main headline", "Introduction", "Pickup location", "Booking instructions",
+    ]);
+    expect(shortcuts.every((entry) => Boolean(entry.sectionId && entry.fieldId))).toBe(true);
+  });
+
+  it("does not require a deliberately hidden rental guide in Smart Start", () => {
+    const template = getTemplatePackage("rent-anything-auto")!;
+    const document = structuredClone(template.defaultDocument);
+    const hidden = {
+      ...document,
+      sections: document.sections.map((section: SiteDocument["sections"][number]) =>
+        section.type === "guide" ? { ...section, enabled: false } : section
+      ),
+    };
+    expect(getSmartStartSteps(template.manifest.id, hidden, template.schema.sections).map((step) => step.id))
+      .toEqual(["brand", "city", "pickup"]);
+    const manifest = { ...template.schema, packageId: template.manifest.id, name: template.manifest.name };
+    expect(shouldStartGuided(template.manifest.id, hidden, manifest)).toBe(true);
+  });
+
+describe("RentAnything Smart Start", () => {
+  it("tracks the rental identity, operating city, pickup point and customer instructions", () => {
+    const template = getTemplatePackage("rent-anything-auto")!;
+    const manifest = { ...template.schema, packageId: template.manifest.id, name: template.manifest.name };
+    const document = structuredClone(template.defaultDocument);
+    expect(shouldStartGuided(template.manifest.id, document, manifest)).toBe(true);
+    expect(getSmartStartSteps(template.manifest.id, document, manifest.sections).map((step) => step.id))
+      .toEqual(["brand", "city", "pickup", "policy"]);
+    const updated = applyGuidedAnswer(template.manifest.id, document, manifest, "pickup", "Railway Station");
+    const steps = getSmartStartSteps(template.manifest.id, updated, manifest.sections);
+    expect(steps.find((step) => step.id === "pickup")?.complete).toBe(true);
+  });
+});
+
+it("includes rental setup gaps in the publishing review", () => {
+  const template = getTemplatePackage("rent-anything-auto")!;
+  const document = structuredClone(template.defaultDocument);
+  const review = publishReview({
+    packageId: template.manifest.id,
+    document,
+    definitions: template.schema.sections,
+  });
+  expect(review.suggestions.map((item) => item.id)).toEqual(["brand", "city", "pickup", "policy"]);
+  expect(review.canContinue).toBe(true);
+});
+
+
+describe("returning editor context", () => {
+  it.each(cases)("restores the last editor device, section and scroll position for $id", ({ id }) => {
+    const template = getTemplatePackage(id)!;
+    const document = structuredClone(template.defaultDocument);
+    const values = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value); },
+    };
+    const section = document.sections[0]!.type;
+    expect(writeFlowContext(storage, "returning-" + id, {
+      device: "mobile",
+      section,
+      panel: "",
+      scroll: 420,
+    }, document)).toBe(true);
+    expect(readFlowContext(storage, "returning-" + id, document)).toEqual({
+      device: "mobile",
+      section,
+      panel: "",
+      scroll: 420,
+    });
+  });
+});
+

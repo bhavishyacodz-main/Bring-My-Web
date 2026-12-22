@@ -1,0 +1,16 @@
+/* Private settings UI only. No selectors for customer websites or their renderer. */
+.site-privacy-settings-page.studio-app {background:#F8FAFC;color:#0F172A;}
+.site-privacy-settings-page .site-privacy-settings {font-family:Inter,system-ui,sans-serif;}
+.site-privacy-settings-page .site-privacy-settings :is(h1,h2,h3) {font-family:Inter,system-ui,sans-serif;color:#0F172A;}
+.site-privacy-settings-page .site-privacy-settings__section-title>span {background:#EEF2FF;color:#4338CA;}
+.site-privacy-settings-page .site-privacy-settings__field :is(input,textarea,select) {background:#F8FAFC;border-color:#CBD5E1;color:#0F172A;}
+.site-privacy-settings-page .site-privacy-settings__field-details {color:#4338CA;}
+.site-privacy-settings-page .site-privacy-settings__field-chips span {background:#EEF2FF;color:#0F172A;}
+.site-privacy-settings-page .site-privacy-settings__check input {accent-color:#4338CA;}
+.site-privacy-settings-page .site-privacy-settings__notice {background:#FFF7ED;color:#92400E;}
+.site-privacy-settings-page .site-privacy-settings__actions .studio-primary:not(:disabled) {background:#4338CA;color:white;}
+.site-privacy-settings-page :is(button,input,textarea,select,summary):focus-visible {outline:2px solid #4338CA;outline-offset:3px;}
+.site-privacy-settings-page .site-privacy-settings__card fieldset:disabled {opacity:.72;}
+.site-privacy-settings-page .site-privacy-settings__actions {bottom:max(10px,env(safe-area-inset-bottom));}
+.site-privacy-settings-page .site-privacy-settings__card {overflow-wrap:anywhere;}
+@media(max-width:640px){.site-privacy-settings-page .site-privacy-settings{padding-bottom:12px;}}

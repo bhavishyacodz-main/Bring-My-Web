@@ -1,0 +1,160 @@
+/* Unified Studio review and private customer-preview surfaces. The iframe website owns its own visual design. */
+.flow-publish-review,
+.flow-customer-view {
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: Inter, system-ui, sans-serif;
+}
+.flow-publish-review {
+  display: grid;
+  width: min(100%, 920px);
+  gap: 16px;
+  margin: 0 auto;
+  padding: clamp(16px, 3vw, 32px);
+}
+.flow-publish-review > header,
+.flow-customer-view > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0 0 16px;
+}
+.flow-publish-review > header > div,
+.flow-customer-view > header > div:first-child {
+  display: grid;
+  gap: 3px;
+}
+.flow-publish-review > header strong,
+.flow-customer-view > header strong { font-size: 18px; letter-spacing: -.02em; }
+.flow-publish-review > header small,
+.flow-customer-view > header small { color: #64748b; font-size: 12px; }
+.flow-publish-review > header button,
+.flow-publish-review button,
+.flow-customer-view button {
+  min-height: 44px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 8px 13px;
+  background: #fff;
+  color: #0f172a;
+  font: 650 13px/1.35 Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+.flow-publish-review button:disabled,
+.flow-customer-view button:disabled { cursor: not-allowed; opacity: .55; }
+.flow-publish-review button:focus-visible,
+.flow-customer-view button:focus-visible { outline: 3px solid #6366f1; outline-offset: 3px; }
+.flow-publish-review > section {
+  min-width: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: clamp(14px, 2.5vw, 22px);
+  background: #fff;
+}
+.flow-publish-review > section > small,
+.flow-publish-review > section > p { color: #475569; line-height: 1.55; }
+.flow-publish-review h1 { margin: 5px 0 10px; font-size: clamp(1.8rem, 5vw, 2.6rem); letter-spacing: -.05em; }
+.flow-publish-review h2 { margin: 0 0 10px; font-size: 1.05rem; letter-spacing: -.02em; }
+.flow-publish-private-note { border-left: 3px solid #6366f1; padding: 9px 12px; background: #eef2ff; color: #3730a3 !important; border-radius: 0 9px 9px 0; }
+.flow-publish-validation[data-validation="ready"] { border-color: #86efac; }
+.flow-publish-validation[data-validation="blocked"] { border-color: #fbbf24; }
+.flow-publish-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid #e2e8f0; }
+.flow-publish-row > div { display: grid; gap: 4px; min-width: 0; }
+.flow-publish-row strong { overflow-wrap: anywhere; }
+.flow-publish-row small { color: #64748b; line-height: 1.45; overflow-wrap: anywhere; }
+.flow-publish-summary { width: 100%; text-align: left; }
+.flow-publish-access .flow-publish-primary { border-color: #4338ca; background: #4338ca; color: #fff; }
+.flow-publish-access [role="alert"] { color: #991b1b; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 10px 12px; }
+.flow-customer-view { display: flex; flex-direction: column; padding: 0 0 24px; }
+.flow-customer-view > header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 12px clamp(12px, 3vw, 28px);
+  background: #fff;
+  box-shadow: 0 1px 0 #e2e8f0;
+}
+.flow-customer-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.flow-customer-controls button[aria-pressed="true"] { border-color: #6366f1; background: #eef2ff; color: #3730a3; }
+.flow-customer-controls .flow-customer-done { border-color: #4338ca; background: #4338ca; color: #fff; }
+.flow-customer-safety,
+.flow-customer-result,
+.flow-customer-checks {
+  width: min(calc(100% - 24px), 1024px);
+  margin: 12px auto 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #fff;
+  color: #334155;
+  line-height: 1.5;
+}
+.flow-customer-safety { border-color: #fbbf24; background: #fffbeb; color: #854d0e; }
+.flow-customer-frame-scroll {
+  width: 100%;
+  overflow: auto;
+  padding: 18px 12px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+.flow-customer-frame-scroll iframe {
+  display: block;
+  flex: 0 0 auto;
+  min-height: min(78vh, 900px);
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 36px rgb(15 23 42 / 12%);
+}
+.flow-customer-result { display: grid; gap: 4px; }
+.flow-customer-result small,
+.flow-customer-checks small { color: #64748b; }
+.flow-customer-checks { display: grid; gap: 8px; }
+.flow-customer-checks > p { margin: 0; }
+:root[data-theme="dark"] .flow-publish-review,
+:root[data-theme="dark"] .flow-customer-view { background: #101828; color: #f8fafc; }
+:root[data-theme="dark"] .flow-publish-review > header,
+:root[data-theme="dark"] .flow-customer-view > header { border-color: #344054; background: #182230; }
+:root[data-theme="dark"] .flow-publish-review > header small,
+:root[data-theme="dark"] .flow-customer-view > header small,
+:root[data-theme="dark"] .flow-publish-review > section > small,
+:root[data-theme="dark"] .flow-publish-review > section > p,
+:root[data-theme="dark"] .flow-publish-row small,
+:root[data-theme="dark"] .flow-customer-result small,
+:root[data-theme="dark"] .flow-customer-checks small { color: #b5c0d0; }
+:root[data-theme="dark"] .flow-publish-review > section,
+:root[data-theme="dark"] .flow-customer-result,
+:root[data-theme="dark"] .flow-customer-checks { border-color: #344054; background: #182230; color: #f8fafc; }
+:root[data-theme="dark"] .flow-publish-review button,
+:root[data-theme="dark"] .flow-customer-view button { border-color: #536176; background: #101828; color: #f8fafc; }
+:root[data-theme="dark"] .flow-publish-review .flow-publish-primary,
+:root[data-theme="dark"] .flow-customer-controls .flow-customer-done { border-color: #536fc0; background: #536fc0; color: #fff; }
+:root[data-theme="dark"] .flow-customer-controls button[aria-pressed="true"] { border-color: #718bd4; background: #26364d; color: #dbeafe; }
+:root[data-theme="dark"] .flow-publish-private-note { border-color: #9dbaff; background: #26364d; color: #dbeafe !important; }
+:root[data-theme="dark"] .flow-publish-validation[data-validation="ready"] { border-color: #166534; }
+:root[data-theme="dark"] .flow-publish-validation[data-validation="blocked"] { border-color: #a16207; }
+:root[data-theme="dark"] .flow-publish-row { border-color: #344054; }
+:root[data-theme="dark"] .flow-customer-safety { border-color: #a16207; background: #332713; color: #fde68a; }
+:root[data-theme="dark"] .flow-customer-frame-scroll iframe { border-color: #536176; }
+:root[data-theme="dark"] .flow-publish-access [role="alert"] { border-color: #85434b; background: #3b2028; color: #fecdd3; }
+@media (max-width: 640px) {
+  .flow-publish-review { gap: 10px; padding: 12px; }
+  .flow-publish-review > header { align-items: flex-start; }
+  .flow-publish-row { align-items: stretch; flex-direction: column; }
+  .flow-publish-row > button { width: 100%; }
+  .flow-customer-view > header { align-items: flex-start; }
+  .flow-customer-controls { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .flow-customer-controls button { min-width: 0; }
+  .flow-customer-frame-scroll { justify-content: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-publish-review *,
+  .flow-customer-view * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}

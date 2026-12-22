@@ -1,0 +1,471 @@
+{
+  "contractVersion": "1.0.0",
+  "formId": "appointment-request",
+  "formVersion": "1.0.0",
+  "title": "Request an Appointment",
+  "description": "Choose your preferred date and time window below. Our team will contact you to confirm your appointment.",
+  "category": "scheduling",
+  "disclosureNotice": "This is a booking request, not an instant confirmation. We will reach out by phone or email to confirm availability.",
+  "visualTheme": {
+    "surface": "#FAF8F5",
+    "cardSurface": "#FFFFFF",
+    "accentPrimary": "#6366F1",
+    "accentSoft": "#EDE9FE",
+    "borderRadius": "16px"
+  },
+  "fields": [
+    {
+      "fieldId": "full_name",
+      "type": "text",
+      "label": "Full Name",
+      "placeholder": "e.g. Rohan Mehta",
+      "helperText": null,
+      "required": true,
+      "validation": {
+        "minLength": 2,
+        "maxLength": 100
+      },
+      "display": {
+        "width": "full",
+        "order": 1,
+        "autocomplete": "name"
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": false,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "email",
+      "type": "email",
+      "label": "Email Address",
+      "placeholder": "you@example.com",
+      "helperText": null,
+      "required": true,
+      "validation": {
+        "format": "email",
+        "maxLength": 254
+      },
+      "display": {
+        "width": "half",
+        "order": 2,
+        "autocomplete": "email"
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": false,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "phone",
+      "type": "phone",
+      "label": "Phone Number",
+      "placeholder": "+91 98765 43210",
+      "helperText": "Used to confirm your appointment time.",
+      "required": true,
+      "validation": {
+        "format": "e164_or_local_phone",
+        "minLength": 7,
+        "maxLength": 22
+      },
+      "display": {
+        "width": "half",
+        "order": 3,
+        "autocomplete": "tel"
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": true,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "service_required",
+      "type": "select",
+      "label": "Service Required",
+      "placeholder": "Select appointment type",
+      "helperText": null,
+      "required": true,
+      "options": [
+        {
+          "value": "initial_consultation",
+          "label": "Initial Consultation"
+        },
+        {
+          "value": "standard_session",
+          "label": "Standard Appointment"
+        },
+        {
+          "value": "follow_up",
+          "label": "Follow-Up Visit"
+        },
+        {
+          "value": "on_site_visit",
+          "label": "On-Site / In-Person Visit"
+        },
+        {
+          "value": "other",
+          "label": "Other"
+        }
+      ],
+      "validation": {},
+      "display": {
+        "width": "full",
+        "order": 4,
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": true,
+        "canRemove": false,
+        "canEditOptions": true
+      }
+    },
+    {
+      "fieldId": "preferred_date",
+      "type": "date",
+      "label": "Preferred Date",
+      "placeholder": null,
+      "helperText": "Subject to availability.",
+      "required": true,
+      "validation": {
+        "format": "iso_date",
+        "allowPastDates": false,
+        "maxFutureDays": 180
+      },
+      "display": {
+        "width": "half",
+        "order": 5,
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": false,
+        "canToggleRequired": false,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "preferred_time",
+      "type": "select",
+      "label": "Preferred Time Window",
+      "placeholder": "Select time of day",
+      "helperText": null,
+      "required": true,
+      "options": [
+        {
+          "value": "morning_9_12",
+          "label": "Morning (9:00 AM – 12:00 PM)"
+        },
+        {
+          "value": "afternoon_12_3",
+          "label": "Early Afternoon (12:00 PM – 3:00 PM)"
+        },
+        {
+          "value": "late_afternoon_3_6",
+          "label": "Late Afternoon (3:00 PM – 6:00 PM)"
+        },
+        {
+          "value": "evening_after_6",
+          "label": "Evening (After 6:00 PM)"
+        },
+        {
+          "value": "flexible",
+          "label": "Flexible / Any Time"
+        }
+      ],
+      "validation": {},
+      "display": {
+        "width": "half",
+        "order": 6,
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": true,
+        "canRemove": false,
+        "canEditOptions": true
+      }
+    },
+    {
+      "fieldId": "additional_message",
+      "type": "textarea",
+      "label": "Additional Notes (Optional)",
+      "placeholder": "Share any preferences, alternate dates, or helpful details...",
+      "helperText": null,
+      "required": false,
+      "validation": {
+        "minLength": 0,
+        "maxLength": 1500
+      },
+      "display": {
+        "width": "full",
+        "order": 7,
+        "rows": 3,
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": true,
+        "canRemove": true,
+        "canEditOptions": false
+      }
+    }
+  ],
+  "approvedFieldPool": [
+    {
+      "fieldId": "full_name",
+      "type": "text",
+      "label": "Full Name",
+      "placeholder": "e.g. Rohan Mehta",
+      "helperText": null,
+      "required": true,
+      "validation": {
+        "minLength": 2,
+        "maxLength": 100
+      },
+      "display": {
+        "width": "full",
+        "order": 1,
+        "autocomplete": "name"
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": false,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "email",
+      "type": "email",
+      "label": "Email Address",
+      "placeholder": "you@example.com",
+      "helperText": null,
+      "required": true,
+      "validation": {
+        "format": "email",
+        "maxLength": 254
+      },
+      "display": {
+        "width": "half",
+        "order": 2,
+        "autocomplete": "email"
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": false,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "phone",
+      "type": "phone",
+      "label": "Phone Number",
+      "placeholder": "+91 98765 43210",
+      "helperText": "Used to confirm your appointment time.",
+      "required": true,
+      "validation": {
+        "format": "e164_or_local_phone",
+        "minLength": 7,
+        "maxLength": 22
+      },
+      "display": {
+        "width": "half",
+        "order": 3,
+        "autocomplete": "tel"
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": true,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "service_required",
+      "type": "select",
+      "label": "Service Required",
+      "placeholder": "Select appointment type",
+      "helperText": null,
+      "required": true,
+      "options": [
+        {
+          "value": "initial_consultation",
+          "label": "Initial Consultation"
+        },
+        {
+          "value": "standard_session",
+          "label": "Standard Appointment"
+        },
+        {
+          "value": "follow_up",
+          "label": "Follow-Up Visit"
+        },
+        {
+          "value": "on_site_visit",
+          "label": "On-Site / In-Person Visit"
+        },
+        {
+          "value": "other",
+          "label": "Other"
+        }
+      ],
+      "validation": {},
+      "display": {
+        "width": "full",
+        "order": 4,
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": true,
+        "canRemove": false,
+        "canEditOptions": true
+      }
+    },
+    {
+      "fieldId": "preferred_date",
+      "type": "date",
+      "label": "Preferred Date",
+      "placeholder": null,
+      "helperText": "Subject to availability.",
+      "required": true,
+      "validation": {
+        "format": "iso_date",
+        "allowPastDates": false,
+        "maxFutureDays": 180
+      },
+      "display": {
+        "width": "half",
+        "order": 5,
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": false,
+        "canToggleRequired": false,
+        "canRemove": false,
+        "canEditOptions": false
+      }
+    },
+    {
+      "fieldId": "preferred_time",
+      "type": "select",
+      "label": "Preferred Time Window",
+      "placeholder": "Select time of day",
+      "helperText": null,
+      "required": true,
+      "options": [
+        {
+          "value": "morning_9_12",
+          "label": "Morning (9:00 AM – 12:00 PM)"
+        },
+        {
+          "value": "afternoon_12_3",
+          "label": "Early Afternoon (12:00 PM – 3:00 PM)"
+        },
+        {
+          "value": "late_afternoon_3_6",
+          "label": "Late Afternoon (3:00 PM – 6:00 PM)"
+        },
+        {
+          "value": "evening_after_6",
+          "label": "Evening (After 6:00 PM)"
+        },
+        {
+          "value": "flexible",
+          "label": "Flexible / Any Time"
+        }
+      ],
+      "validation": {},
+      "display": {
+        "width": "half",
+        "order": 6,
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": true,
+        "canRemove": false,
+        "canEditOptions": true
+      }
+    },
+    {
+      "fieldId": "additional_message",
+      "type": "textarea",
+      "label": "Additional Notes (Optional)",
+      "placeholder": "Share any preferences, alternate dates, or helpful details...",
+      "helperText": null,
+      "required": false,
+      "validation": {
+        "minLength": 0,
+        "maxLength": 1500
+      },
+      "display": {
+        "width": "full",
+        "order": 7,
+        "rows": 3,
+        "autocomplete": null
+      },
+      "editing": {
+        "canEditLabel": true,
+        "canEditPlaceholder": true,
+        "canToggleRequired": true,
+        "canRemove": true,
+        "canEditOptions": false
+      }
+    }
+  ],
+  "editingPolicy": {
+    "allowTitleEdit": true,
+    "allowDescriptionEdit": true,
+    "allowSubmitLabelEdit": true,
+    "allowFieldReorder": true,
+    "allowAddFromPool": true,
+    "allowRemoveFields": true,
+    "minimumActiveFields": 5,
+    "lockedFieldIds": [
+      "full_name",
+      "email",
+      "phone",
+      "service_required",
+      "preferred_date"
+    ],
+    "conditionalContactRequirement": null
+  },
+  "submitButtonLabel": "Request Appointment",
+  "submissionAdapter": {
+    "adapterId": "dimw.unified.submission",
+    "adapterVersion": "1.0.0",
+    "inboxRouting": {
+      "primarySubjectFieldId": "service_required",
+      "senderNameFieldId": "full_name",
+      "senderEmailFieldId": "email",
+      "senderPhoneFieldId": "phone"
+    },
+    "legacyFallbackMode": "dual_write_compatible"
+  },
+  "successMessage": {
+    "headline": "Appointment request received",
+    "body": "Your preferred date and time have been logged. We will contact you shortly to confirm your appointment."
+  }
+}

@@ -1,0 +1,28 @@
+.ss-sample-review{margin:6px 12px;padding:8px 12px;border:1px solid #d8ba82;border-radius:10px;background:#fff8e8;color:#714b12;font:500 12px/1.45 system-ui}.ss-sample-review summary{cursor:pointer}.ss-sample-review summary small{font-weight:400}.ss-sample-review p{margin:6px 0}.ss-sample-review__items{display:flex;flex-wrap:wrap;gap:6px}.ss-sample-review__items button{border:1px solid #dfc28b;border-radius:8px;background:#fff;color:#714b12;padding:6px 8px;cursor:pointer;text-align:left;font:600 12px system-ui}.ss-sample-review__items button small{display:block;font-weight:400}.bio-publishing-guide progress{width:100%;height:8px;accent-color:#4169c9}.bio-publishing-guide ul{list-style:none;padding:0;margin:8px 0}.bio-publishing-guide li{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid #dce4ef;padding:9px 0}.bio-publishing-guide li small{display:block;color:#536581}.bio-publishing-guide li p{margin:3px 0;font-size:12px}.bio-product-complete{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 10px}.bio-product-complete small{font-size:12px;color:#536581}.bio-ps5 .bio-product-complete button{min-height:44px;padding:10px 20px;background:#4338CA;color:white;border:1px solid #4338CA;border-radius:12px;font:700 14px system-ui;cursor:pointer}.bio-ps5 .bio-product-complete button:disabled{opacity:.55;cursor:not-allowed}@media(max-width:760px){.ss-sample-review{margin:4px 8px;padding:6px 9px}.bio-product-complete{flex-wrap:wrap}.bio-product-complete button{flex:1;min-width:100px}}
+
+/* Editor-only visual roles: action, mode, navigation, destructive action. */
+.ss-preview-mode{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 12px;padding:8px 12px;background:#F8FAFC;color:#0F172A;border:1px solid #CBD5E1;border-radius:14px;font:500 12px/1.4 system-ui}
+.ss-preview-mode__label{display:flex;align-items:center;gap:8px;min-width:0}.ss-preview-mode__label span{display:grid;gap:1px}.ss-preview-mode__label small{color:#475569;font-size:11px}
+.ss-preview-mode__switch{display:flex;gap:3px;background:#E2E8F0;padding:3px;border-radius:11px;flex:0 0 auto}
+.ss-preview-mode__switch button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;border:1px solid transparent;border-radius:8px;padding:6px 11px;background:transparent;color:#0F172A;font:650 12px system-ui;cursor:pointer}
+.ss-preview-mode__switch button[aria-pressed=true]{background:white;border-color:#64748B;box-shadow:0 1px 3px #0F172A18}
+.ss-preview-mode__switch .ss-preview-mode__sample[aria-pressed=true]{background:#FFF4D9;color:#714B12;border-color:#D8BA82}
+.ss-preview-mode__switch button:focus-visible,.ss-tool-finish button:focus-visible,.bio-product-complete button:focus-visible{outline:2px solid #4338CA;outline-offset:2px}
+.ss-preview-mode__switch button:disabled,.ss-tool-finish button:disabled{opacity:.55;cursor:not-allowed}
+.ss-editor-preview-tools{position:relative;z-index:13;flex:0 0 auto;min-width:0;background:#F8FAFC;color:#0F172A}
+.ss-editor-preview-tools .ss-sample-review{max-height:112px;overflow:auto;margin-top:0}
+.ss-direct-workspace.bio-ps5:has(>.ss-editor-preview-tools)>.ss-direct-page{position:relative;inset:auto;flex:1 1 0;height:auto;min-height:0}
+.ss-direct-workspace.bio-ps5:has(>.ss-editor-preview-tools) .ss-direct-canvas{position:absolute;inset:0;height:100%;min-height:0}
+.easy-editing .easy-editing__actions>button{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.easy-editing .easy-editing__actions>.ss-editor-layout-action{border-color:#64748B;background:#E2E8F0;color:#0F172A;font-weight:750}
+.easy-editing .easy-editing__actions>.easy-editing__save[data-dirty=true]{border:2px solid #4338CA;color:#294C9A;background:#EEF4FF}
+.easy-editing .easy-editing__actions>.is-primary{background:#4338CA;border-color:#4338CA;color:#fff;font-weight:750}
+.ss-field-guide,.ss-section-manage-hint{font:500 12px/1.45 system-ui;color:#475569;margin:4px 0 10px}
+.ss-section-manage-hint{flex-basis:100%;color:inherit}
+.ss-tool-finish,.bio-product-complete{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;bottom:0;z-index:2;padding:8px 0;background:#F8FAFC;border-top:1px solid #CBD5E1;margin:8px 0 0}
+.ss-tool-finish small{font:500 12px/1.4 system-ui;color:#475569}
+.bio-ps5 .ss-tool-finish button,.bio-ps5 .ss-direct-context-menu .ss-section-manage-done{min-height:44px;min-width:80px;padding:8px 18px;border:1px solid #4338CA;border-radius:12px;background:#4338CA;color:white;font:700 14px system-ui;cursor:pointer}
+.bio-ps5 .ss-direct-context-tools button:not(.ss-section-manage-done):nth-last-child(2){color:#9B392F;border-color:#E6B9B5;background:#FFF7F6}
+.bio-ps5-dock>button[data-tool="styles"] svg{color:#4338CA}.bio-ps5-dock>button[data-tool="products"] svg{color:#516F56}.bio-ps5-dock>button[data-tool="settings"] svg{color:#526581}
+@media(max-width:760px){.ss-preview-mode{margin:4px 8px;padding:5px 8px;gap:6px}.ss-preview-mode__switch button{min-height:38px;padding:5px 8px;font-size:11px;gap:4px}.ss-preview-mode__label{gap:4px}.ss-preview-mode__label>svg{display:none}.ss-preview-mode__label small{font-size:10px}.ss-tool-finish button{flex:0 0 auto}.easy-editing .easy-editing__actions>button{gap:4px}.easy-editing .easy-editing__actions>button svg{flex:0 0 auto;width:13px;height:13px}}
+@media(max-width:360px){.ss-preview-mode{flex-wrap:wrap}.ss-preview-mode__switch{flex:1}.ss-preview-mode__switch button{flex:1}}

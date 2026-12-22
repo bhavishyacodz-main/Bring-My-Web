@@ -1,0 +1,14 @@
+/* Shared discovery controls and private response disclosure only. */
+.studio-inbox-page .qc-inbox-discovery {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;align-items:end;padding:14px;background:#fff;border:1px solid #E2E8F0;border-radius:14px;min-width:0}
+.studio-inbox-page .qc-inbox-discovery > label {display:grid;gap:6px;min-width:0;color:#0F172A;font-size:13px;font-weight:600}
+.studio-inbox-page .qc-inbox-discovery :is(input,select) {box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:8px 10px;border:1px solid #CBD5E1;border-radius:10px;background:#F8FAFC;color:#0F172A;font:400 16px/1.4 Inter,system-ui,sans-serif}
+.studio-inbox-page .qc-inbox-filter-summary {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;color:#475569}
+.studio-inbox-page .qc-inbox-filter-summary > button {min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.studio-inbox-page .qc-response-details :is(dd,p,a) {overflow-wrap:anywhere;white-space:pre-wrap}
+.studio-inbox-page .qc-response-details .studio-enquiry-contact {display:flex;gap:8px;flex-wrap:wrap}
+.studio-inbox-page .qc-response-details .studio-enquiry-contact a {min-height:44px;max-width:100%;box-sizing:border-box}
+.studio-inbox-page .qc-inbox-discovery :is(button,input,select):focus-visible {outline:3px solid #2563EB;outline-offset:2px}
+@media(max-width:540px){
+ .studio-inbox-page .qc-inbox-discovery {grid-template-columns:minmax(0,1fr);padding:12px}
+ .studio-inbox-page .qc-inbox-filter-summary > button {width:100%}
+}
