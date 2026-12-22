@@ -4,12 +4,12 @@ import { createClient } from "@/lib/supabase/server";
 import { getTemplatePackage } from "@/features/templates/template-registry";
 import { validateTemplateDocument } from "@/features/templates/validate-template-document";
 import { collectSiteAssetIds } from "@/server/media/asset-references";
+import { MAX_SITE_DRAFT_BYTES, measureSiteDraftBytes } from "@/features/sites/draft-size";
 
 export type SaveSiteDraftResult =
   | { ok: true; siteId: string; revision: number; updatedAt: string }
   | { ok: false; reason: "not-found" | "conflict" | "invalid" | "too-large"; currentRevision?: number; message: string };
 
-const MAX_DRAFT_BYTES = 1_000_000;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function saveSiteDraft(input: {
@@ -25,16 +25,11 @@ export async function saveSiteDraft(input: {
     return { ok: false, reason: "invalid", message: "The draft revision is invalid." };
   }
 
-  let encoded: string;
-  try {
-    encoded = JSON.stringify(input.document);
-  } catch {
+  const draftBytes = measureSiteDraftBytes(input.document);
+  if (draftBytes === null) {
     return { ok: false, reason: "invalid", message: "The draft document must be valid JSON." };
   }
-  if (typeof encoded !== "string") {
-    return { ok: false, reason: "invalid", message: "The draft document must be valid JSON." };
-  }
-  if (new TextEncoder().encode(encoded).byteLength > MAX_DRAFT_BYTES) {
+  if (draftBytes > MAX_SITE_DRAFT_BYTES) {
     return { ok: false, reason: "too-large", message: "The draft document exceeds the 1 MB save limit." };
   }
 
