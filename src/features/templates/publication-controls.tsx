@@ -338,7 +338,8 @@ export default function PublicationControls({
           <PublicationHistory
             publications={publications}
             currentVersion={currentVersion}
-            working={isPublicationRestoreDisabled(working || disabled, readiness?.publishingEntitled)}
+            working={working}
+            restoreDisabled={disabled || readiness?.publishingEntitled !== true}
             onRollback={(version) => void rollback(version)}
             nextBeforeVersion={nextBeforeVersion}
             loadingOlder={loadingOlder}
@@ -358,6 +359,7 @@ export function PublicationHistory({
   nextBeforeVersion = null,
   loadingOlder = false,
   onLoadOlder,
+  restoreDisabled = false,
 }: {
   publications: Publication[];
   currentVersion: number | null;
@@ -366,6 +368,7 @@ export function PublicationHistory({
   nextBeforeVersion?: number | null;
   loadingOlder?: boolean;
   onLoadOlder?: () => void;
+  restoreDisabled?: boolean;
 }) {
   if (!publications.length) return <p>No publication versions yet.</p>;
   return (
@@ -378,7 +381,7 @@ export function PublicationHistory({
             <time dateTime={publication.created_at}>{new Date(publication.created_at).toLocaleString()}</time>
           </div>
           {publication.publication_version === currentVersion ? <span className="bmw-publication-current">Current</span> : (
-            <button type="button" disabled={working} onClick={() => onRollback(publication.publication_version)}>Restore this version</button>
+            <button type="button" disabled={working || restoreDisabled} onClick={() => onRollback(publication.publication_version)}>Restore this version</button>
           )}
         </li>
       ))}
