@@ -75,7 +75,7 @@ try {
   await db.query("INSERT INTO auth.users (id) VALUES ($1::uuid), ($2::uuid)", [ownerA, ownerB]);
   const document = { site: { title: "Owner A" }, heroAssetId: assetA };
   await db.query(
-    "INSERT INTO public.sites (id,user_id,name,slug,template_id,template_version,content_schema_version,revision,draft_content) VALUES ($1::uuid,$2::uuid,'Owner A','owner-a','tpl_biostudio_v1','1.0.0',1,7,$3::jsonb),($4::uuid,$5::uuid,'Owner B','owner-b','tpl_biostudio_v1','1.0.0',1,4,'{}'::jsonb)",
+    "INSERT INTO public.sites (id,user_id,name,slug,template_id,template_version,content_schema_version,revision,draft_content) VALUES ($1::uuid,$2::uuid,'Owner A','owner-a','tpl_biostudio_v1','1.1.0',2,7,$3::jsonb),($4::uuid,$5::uuid,'Owner B','owner-b','tpl_biostudio_v1','1.0.0',1,4,'{}'::jsonb)",
     [siteA, ownerA, JSON.stringify(document), siteB, ownerB]
   );
   await db.query(
