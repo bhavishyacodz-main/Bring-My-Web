@@ -64,7 +64,8 @@ BEGIN
   WHERE b.owner_id=v_owner_id AND b.site_id=p_site_id AND b.status='pending'
     -- A provider-attached checkout remains recoverable after local expiry. The
     -- API must reconcile it with Razorpay before another billing order is made.
-    AND (b.expires_at>pg_catalog.now() OR b.razorpay_order_id IS NOT NULL)
+    AND (b.expires_at>pg_catalog.now() OR b.razorpay_order_id IS NOT NULL
+      OR b.checkout_claimed_until>pg_catalog.now())
   ORDER BY b.created_at DESC LIMIT 1 FOR UPDATE;
   IF FOUND THEN
     IF v_order.duration_days IS DISTINCT FROM p_duration_days THEN
