@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireUser } from "@/server/auth/require-user";
 import { createClient } from "@/lib/supabase/server";
 import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
+import { resolveEnquirySiteFilter } from "@/features/sites/enquiry-query";
 
 export const metadata: Metadata = { title: "Enquiries" };
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ const formatDate = (value: string) => {
 };
 
 export default async function EnquiriesPage({ searchParams }: {
-  searchParams: Promise<{ page?: string; site?: string; q?: string; sort?: string }>;
+  searchParams: Promise<{ page?: string | string[]; site?: string | string[]; q?: string | string[]; sort?: string | string[] }>;
 }) {
   const user = await requireUser();
   const params = await searchParams;
@@ -44,9 +45,10 @@ export default async function EnquiriesPage({ searchParams }: {
   const sites = ownedSites ?? [];
   const siteNames = new Map(sites.map((site) => [site.id, site.name]));
   const skillBridgeSites = sites.filter((site) => site.template_id === "tpl_skillbridge_education_v1");
-  const invalidSiteFilter = typeof params.site === "string" && Boolean(params.site) &&
-    !skillBridgeSites.some((site) => site.id === params.site);
-  const requestedSite = typeof params.site === "string" && skillBridgeSites.some((site) => site.id === params.site) ? params.site : "";
+  const { siteId: requestedSite, invalid: invalidSiteFilter } = resolveEnquirySiteFilter(
+    params.site,
+    skillBridgeSites.map((site) => site.id),
+  );
 
   let enquiryQuery = supabase.from("site_enquiries")
     .select("id, site_id, name, email, phone, message, created_at, consent_at", { count: "exact" })
@@ -87,7 +89,8 @@ export default async function EnquiriesPage({ searchParams }: {
   const displayPage = effectivePage;
   const displayTotal = count ?? total;
   const base = new URLSearchParams();
-  if (requestedSite) base.set("site", requestedSite);
+  if (typeof params.site === "string" && params.site) base.set("site", params.site);
+  else if (Array.isArray(params.site)) params.site.forEach((siteId) => base.append("site", siteId));
   if (query) base.set("q", query);
   if (sort !== "newest") base.set("sort", sort);
   const pageHref = (nextPage: number) => {
@@ -140,7 +143,7 @@ export default async function EnquiriesPage({ searchParams }: {
               </select>
             </label>
             <button className="sites-secondary-button" type="submit">Apply filters</button>
-            {query || requestedSite ? <Link className="sites-secondary-button" href="/dashboard/enquiries">Clear</Link> : null}
+            {query || requestedSite || invalidSiteFilter ? <Link className="sites-secondary-button" href="/dashboard/enquiries">Clear</Link> : null}
           </form>
           {error ? (
             <section className="bmw-enquiries-empty" role="alert">
@@ -176,11 +179,11 @@ export default async function EnquiriesPage({ searchParams }: {
             </>
           ) : (
             <section className="bmw-enquiries-empty">
-              <h2>{query || requestedSite ? "No matching enquiries" : "No enquiries yet"}</h2>
-              <p>{query || requestedSite
+              <h2>{query || requestedSite || invalidSiteFilter ? "No matching enquiries" : "No enquiries yet"}</h2>
+              <p>{query || requestedSite || invalidSiteFilter
                 ? "Try a different search term or clear the website filter."
                 : "When someone submits an admission enquiry on your published SkillBridge website, their message will appear here. Check that your website is published and its enquiry form is enabled."}</p>
-              {query || requestedSite
+              {query || requestedSite || invalidSiteFilter
                 ? <Link className="sites-secondary-button" href="/dashboard/enquiries">Clear filters</Link>
                 : <Link className="sites-primary-button" href="/dashboard">Inspect your websites</Link>}
             </section>
