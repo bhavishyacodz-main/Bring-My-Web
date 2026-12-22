@@ -42,7 +42,13 @@ export default async function CustomerTemplatePreviewPage({
   } catch {
     // Keep the safe gallery fallback.
   }
-  const plans = await listPublicCommercialPlans().catch(() => []);
+  let plans: Awaited<ReturnType<typeof listPublicCommercialPlans>> = [];
+  let plansUnavailable = false;
+  try {
+    plans = await listPublicCommercialPlans();
+  } catch {
+    plansUnavailable = true;
+  }
   const startingPlan = plans
     .filter((plan) => plan.templateId === template.manifest.id)
     .sort((a, b) => a.priceInr - b.priceInr)[0] ?? null;
@@ -65,7 +71,7 @@ export default async function CustomerTemplatePreviewPage({
       <TemplatePreviewFrame templateId={template.manifest.id} document={template.defaultDocument} />
       <section className="customer-template-create" aria-labelledby="create-site-title">
         <h2 id="create-site-title">Make this template yours</h2>
-        <p>Start with a private, editable website draft. Publishing is optional and starts at {startingPlan ? "₹" + startingPlan.priceInr.toLocaleString("en-IN") + " for " + startingPlan.durationDays + " days" : "the current price shown in the publishing plans"}.</p>
+        <p>Start with a private, editable website draft. Publishing is optional and starts at {startingPlan ? "₹" + startingPlan.priceInr.toLocaleString("en-IN") + " for " + startingPlan.durationDays + " days" : plansUnavailable ? "unavailable while publishing plans are being checked" : "not currently available"}.</p>
         <CreateSiteForm templateId={template.manifest.id} templateName={template.manifest.name} nextPath={returnTo} initialName={query.draftTemplate === template.manifest.id && typeof query.draftName === "string" ? query.draftName.slice(0, 80) : undefined} />
       </section>
       <p className="customer-catalogue-note">This is a read-only preview. Choosing this template creates a private, editable website draft in your workspace.</p>
