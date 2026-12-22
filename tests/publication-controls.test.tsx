@@ -29,6 +29,17 @@ describe("publication controls UI contracts", () => {
     expect(getPublicationPresentation(3, false)).toEqual({ status: "Offline · v3", publicUrlAvailable: false });
     expect(getPublicationPresentation(3, true)).toEqual({ status: "Live · v3", publicUrlAvailable: true });
     expect(getPublicationPresentation(null, false)).toEqual({ status: "Not published", publicUrlAvailable: false });
+    expect(getPublicationPresentation(0, true)).toEqual({ status: "Not published", publicUrlAvailable: false });
+    expect(getPublicationPresentation(Number.NaN, true)).toEqual({ status: "Not published", publicUrlAvailable: false });
+  });
+
+  it("only exposes a public website path for a valid, currently entitled publication", () => {
+    const siteId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    expect(getPublicSitePath(siteId, 2, true)).toBe("/s/" + siteId);
+    expect(getPublicSitePath(siteId, null, true)).toBeNull();
+    expect(getPublicSitePath(siteId, 2, false)).toBeNull();
+    expect(getPublicSitePath(siteId, 0, true)).toBeNull();
+    expect(getPublicSitePath("site/id", 2, true)).toBe("/s/site%2Fid");
   });
 
   it("blocks version restoration when publishing entitlement is inactive", () => {
