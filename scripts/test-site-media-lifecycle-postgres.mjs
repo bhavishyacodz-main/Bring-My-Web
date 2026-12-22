@@ -394,7 +394,7 @@ try {
       "SELECT * FROM public.create_site_asset_metadata($1::uuid,$2::uuid,$3,'image/webp',64,'Blocked image')",
       ["ffffffff-ffff-4fff-8fff-ffffffffffff",siteA,pathFor(siteA,"ffffffff-ffff-4fff-8fff-ffffffffffff")]),"55000");
   await rejected("pending deletion blocks draft writes", () =>
-    asUser(ownerA,"SELECT * FROM public.save_site_draft($1::uuid,8,$2::jsonb,1)",
+    asUser(ownerA,"SELECT * FROM public.save_site_draft($1::uuid,8,$2::jsonb,2)",
       [siteA,JSON.stringify({site:{title:"blocked"}})]),"55000");
   await rejected("pending deletion blocks publication writes", () =>
     asUser(ownerA,"SELECT * FROM public.publish_site_snapshot($1::uuid,8,5)",[siteA]),"55000");
