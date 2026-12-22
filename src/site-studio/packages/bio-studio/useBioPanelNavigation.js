@@ -151,7 +151,7 @@ export function useBioPanelNavigation(enabled, scope = "", document, busy = fals
       state.current = { panel: "", crop: null, depth: null };
       setPanel("");
     }
-  }, [beginHistoryTraversal, scope]);
+  }, [beginHistoryTraversal, enabled, scope]);
 
   // Home and Done traverse only this editor's own entries; applied document history is independent.
   const jump = useCallback((target) => {
