@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { createServiceClientMock, fetchRazorpayOrderMock, fetchRazorpayRefundMock, testKeyMock, verifySignatureMock } = vi.hoisted(() => ({
+const { createServiceClientMock, fetchRazorpayOrderMock, fetchRazorpayOrderPaymentsMock, fetchRazorpayRefundMock, testKeyMock, verifySignatureMock } = vi.hoisted(() => ({
   createServiceClientMock: vi.fn(),
   fetchRazorpayOrderMock: vi.fn(),
+  fetchRazorpayOrderPaymentsMock: vi.fn(),
   fetchRazorpayRefundMock: vi.fn(),
   testKeyMock: vi.fn(),
   verifySignatureMock: vi.fn(),
@@ -11,6 +12,7 @@ const { createServiceClientMock, fetchRazorpayOrderMock, fetchRazorpayRefundMock
 vi.mock("@/lib/supabase/service", () => ({ createServiceClient: createServiceClientMock }));
 vi.mock("@/server/billing/razorpay", () => ({
   fetchRazorpayOrder: fetchRazorpayOrderMock,
+  fetchRazorpayOrderPayments: fetchRazorpayOrderPaymentsMock,
   fetchRazorpayRefund: fetchRazorpayRefundMock,
   isRazorpayKeyId: testKeyMock,
   verifyRazorpayWebhookSignature: verifySignatureMock,
@@ -72,6 +74,13 @@ beforeEach(() => {
     currency: "INR",
     status: "paid",
   });
+  fetchRazorpayOrderPaymentsMock.mockResolvedValue([{
+    id:"pay_1234567890abcdef",
+    order_id:"order_1234567890abcdef",
+    amount:19900,
+    currency:"INR",
+    status:"captured",
+  }]);
   fetchRazorpayRefundMock.mockResolvedValue({
     id: "rfnd_1234567890abcdef",
     payment_id: "pay_1234567890abcdef",
@@ -284,6 +293,22 @@ describe("Razorpay captured-payment webhook", () => {
     await expect(response.json()).resolves.toMatchObject({
       received:true,reconciled:false,manualReviewRequired:true,disposition:"manual_review_required",
     });
+  });
+
+  it("does not fulfil a captured-payment webhook after the provider reports a refund", async () => {
+    fetchRazorpayOrderPaymentsMock.mockResolvedValue([{
+      id:"pay_1234567890abcdef",
+      order_id:"order_1234567890abcdef",
+      amount:19900,
+      currency:"INR",
+      status:"refunded",
+    }]);
+    const response=await POST(request());
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      received:true,reconciled:false,manualReviewRequired:true,disposition:"refund_already_processed",
+    });
+    expect(createServiceClientMock).not.toHaveBeenCalled();
   });
 
   it("rejects an oversized webhook before provider or database work", async () => {
