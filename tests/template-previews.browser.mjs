@@ -997,7 +997,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
 
     assert.deepEqual(pageErrors, [], "Template preview browser raised an uncaught runtime error");
     await context.close();
-    console.log("PASS: real Chromium mounted the development-only catalogue and three approved published template cards");
+    console.log("PASS: real Chromium mounted two approved customer templates and the unpublished internal rental preview");
     console.log("PASS: BioStudio and SkillBridge previews rendered their migrated package content inside the shared editor");
     console.log("PASS: both previews expose one Easy Editor with guided template areas and responsive preview");
     console.log("PASS: previews exposed no Save draft action and issued no site mutation requests");
