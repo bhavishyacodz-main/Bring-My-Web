@@ -17,22 +17,22 @@
           {
             "id": "nav_about",
             "title": "About",
-            "url": "#gym-about"
+            "url": "#sec_about"
           },
           {
             "id": "nav_services",
             "title": "Services",
-            "url": "#gym-services"
+            "url": "#sec_services"
           },
           {
             "id": "nav_plans",
             "title": "Memberships",
-            "url": "#gym-plans"
+            "url": "#sec_products"
           },
           {
             "id": "nav_contact",
             "title": "Contact",
-            "url": "#gym-contact"
+            "url": "#sec_contact_info"
           }
         ],
         "ctaLabel": "Join now",
