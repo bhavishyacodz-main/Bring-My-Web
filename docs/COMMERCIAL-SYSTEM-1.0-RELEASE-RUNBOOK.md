@@ -9,7 +9,7 @@ This runbook separates repository implementation from external acceptance. Compl
 - [ ] Apply the complete migration set to a disposable PostgreSQL/PGlite environment and run all commercial and template database assertions.
 - [ ] Run `npm run check:all` once after implementation is frozen.
 - [ ] Review the resulting test, typecheck, lint, PostgreSQL and production-build output. Record failures without weakening tests or suppressing errors.
-- [ ] Confirm the customer catalogue shows BioStudio, My SkillBridge and RentAnything.
+- [ ] Confirm the customer catalogue shows only the two approved launch templates: BioStudio and My SkillBridge. RentAnything remains unpublished and excluded from customer creation, checkout and publication until a separate release approval.
 - [ ] Publish customer-readable Terms of Service, Privacy Policy, Refund/Cancellation Policy and support contact details; have the responsible business owner review the factual and legal terms before accepting payment.
 - [ ] Ensure signup, checkout and the public footer link to the applicable policies before a customer pays.
 - [ ] Confirm the owner console is inaccessible to non-owner accounts.
@@ -66,7 +66,7 @@ The hosting owner must verify:
 - Service-role key is configured only as a server secret.
 - Owner user UUID allowlist is explicit and limited to authorized owners.
 - Razorpay production credentials are not configured or enabled until separate commercial approval.
-- RentAnything is now an unconditional Version 1.0 app-catalogue entry; verify the database registry migration is applied before enabling customer publication.
+- RentAnything remains paused and unpublished for this launch. Its historical drafts and records must be preserved; do not reactivate its catalogue entry, commercial plans or publication access without separate approval.
 - Authentication redirect URLs, email templates, cookie/security settings and storage CORS/origin policy match the production domain.
 - Logs and monitoring do not expose secrets, payment credentials, customer content or private booking capabilities.
 
