@@ -13,7 +13,7 @@ Only the following is required to open the first controlled launch:
 - Account authentication, tenant isolation and multiple websites per customer.
 - Central catalogue with the approved 7/30/90/180/365-day prices.
 - Owner-approved 24-hour complimentary access only; no automatic trial.
-- First qualifying 30-day launch offer (₹99 / ₹199 / ₹399), calculated and reserved server-side.
+- No automatic first-purchase discount. Standard catalogue prices apply unless a valid, individually owner-issued offer is explicitly attached to the customer/site and reserved server-side.
 - Razorpay checkout with explicit Test Mode default and separately gated Live Mode configuration; server-side payment verification, signed/idempotent webhook fulfilment and delayed-capture reconciliation.
 - Per-site publishing entitlement, renewal and expiry; expiry suspends public publishing without deleting customer data.
 - Essential template resource limits that are actually enforced.
@@ -76,7 +76,7 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 - RentAnything / Business Pro: ₹199, ₹599, ₹1,499, ₹2,699, ₹4,999.
 - The 24-hour trial is ₹0 and must be individually owner-approved.
 - No automatic renewal.
-- The first-purchase launch offers are ₹99 / ₹199 / ₹399 for 30 days and must be account-limited, auditable and calculated server-side.
+- No automatic first-purchase offer is active. Owner-issued offers remain optional and must be account-limited, auditable and calculated server-side.
 - All monetary persistence and provider amounts must use integer paise or integer INR with explicit conversion at the provider boundary.
 
 ## Implementation notes
@@ -84,7 +84,7 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 - Added `20261222012000_commercial_plan_versions_and_owner_audit.sql`, an owner-only pricing API, a Pricing Centre UI and route tests. Price changes create a new version snapshot and an owner audit record; existing billing orders retain their own purchase snapshot.
 - Corrected a malformed Razorpay order-ID validation expression in `20261222010000_billing_orders_and_offers.sql`. The previous expression was missing its closing regex delimiter and `THEN`, which would prevent the migration from parsing. The correction has not yet been applied to any database.
 - The owner pricing feature, immutable plan-version migration and exact fixed-price offer migration have not been run through consolidated checks or applied to the approved development database.
-- Added `20261222013000_exact_launch_price_offers.sql`: fixed-price offer fields are snapshotted separately from percentage discounts; first qualifying 30-day checkout can receive ₹99 / ₹199 / ₹399; account-level advisory locking prevents concurrent first-purchase eligibility races; reservations are redeemed by the existing signed-webhook fulfilment path. No provider or database activation occurred. Fixed-price offers are now excluded from non-30-day checkouts, and owner-granted fixed prices must be below the current active 30-day catalogue price so they cannot block otherwise valid purchases.\n- Added the owner Customer Offer Centre API and UI: owner-authenticated fixed-price and percentage grants, optional site scoping, validity windows, redemption caps and reasoned owner-audit records. Added route contract tests; tests remain unrun by request.
+- Historical fixed-price offer support remains available for individually issued owner offers. Automatic first-purchase pricing was removed from standard checkout; current standard prices are the source of truth. Per-order reservation tracking protects delayed capture and prevents one order from releasing another order's offer reservation.\n- Added the owner Customer Offer Centre API and UI: owner-authenticated fixed-price and percentage grants, optional site scoping, validity windows, redemption caps and reasoned owner-audit records. Added route contract tests; tests remain unrun by request.
 - Added owner-approved 24-hour complimentary access API and console section, guarded by owner authentication, site/customer ownership checks and one-per-account database policy. Added `20261222015000_atomic_complimentary_trial_audit.sql` so the grant and reasoned owner audit commit or roll back together. Acceptance tests remain pending.
 - Added `20261222014000_first_launch_refund_audit.sql`: owner review and manually confirmed refund completion now record audit entries atomically with their refund state changes. The owner-authenticated routes pass the acting owner ID to the service-only RPCs. Provider API verification remains deferred; tests are not yet run.
 - Added `20261222018000_atomic_owner_offer_audit.sql`: fixed-price and percentage offer grants now run through one service-only RPC that creates the offer and its owner audit record in the same transaction. The owner API no longer relies on a second audit insert plus best-effort deactivation rollback. Route and migration-contract coverage were updated; tests remain unrun. The owner offer POST route also requires JSON, rejects oversized declared and streamed bodies, and validates the full offer payload before calling the RPC.
