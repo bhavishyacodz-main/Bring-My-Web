@@ -211,8 +211,8 @@ describe("migrated launch template renderers", () => {
     const html = renderToStaticMarkup(
       <TemplatePreviewRenderer templateId={template.manifest.id} document={document} />
     );
-    expect(html).toContain("@media (max-width: 900px)");
-    expect(html).toContain("@media (max-width: 600px)");
+    expect(html).toContain("@container (max-width: 900px) {");
+    expect(html).toContain("@container (max-width: 600px) {");
     expect(html).toContain("grid-template-columns:repeat(2,minmax(0,1fr))");
     expect(html).toContain('data-av-path="props.title"');
     expect(html).toContain("translate:4px 8px");
