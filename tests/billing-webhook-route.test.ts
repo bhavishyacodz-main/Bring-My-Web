@@ -155,7 +155,7 @@ describe("Razorpay captured-payment webhook", () => {
   });
 
   it("fulfils only after signature and provider order checks succeed", async () => {
-    const rpc = vi.fn().mockResolvedValue({ data: [{ order_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" }], error: null });
+    const rpc = vi.fn().mockResolvedValue({ data: [{ order_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", disposition: "fulfilled" }], error: null });
     createServiceClientMock.mockReturnValue({ rpc });
     const response = await POST(request());
     expect(response.status).toBe(200);
