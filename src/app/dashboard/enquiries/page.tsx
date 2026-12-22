@@ -25,9 +25,11 @@ export default async function EnquiriesPage({ searchParams }: {
 }) {
   const user = await requireUser();
   const params = await searchParams;
-  const requestedPage = Number(params.page ?? "1");
-  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
-  const query = (params.q ?? "").trim().slice(0, 100);
+  const requestedPage = Number(typeof params.page === "string" ? params.page : "1");
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0
+    ? Math.min(requestedPage, 1000)
+    : 1;
+  const query = (typeof params.q === "string" ? params.q : "").trim().slice(0, 100);
   const sort = params.sort === "oldest" ? "oldest" : "newest";
   const safeQuery = query.replace(/[^\p{L}\p{N}\s@+-]/gu, " ").replace(/\s+/g, " ").trim();
   const supabase = await createClient();
@@ -43,6 +45,7 @@ export default async function EnquiriesPage({ searchParams }: {
     .select("id, site_id, name, email, phone, message, created_at, consent_at", { count: "exact" })
     .eq("owner_id", user.id)
      .order("created_at", { ascending: sort === "oldest" })
+    .order("id", { ascending: true })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (requestedSite) enquiryQuery = enquiryQuery.eq("site_id", requestedSite);
   if (safeQuery) enquiryQuery = enquiryQuery.or(
@@ -57,6 +60,7 @@ export default async function EnquiriesPage({ searchParams }: {
       .select("id, site_id, name, email, phone, message, created_at, consent_at", { count: "exact" })
       .eq("owner_id", user.id)
       .order("created_at", { ascending: sort === "oldest" })
+      .order("id", { ascending: true })
       .range((effectivePage - 1) * PAGE_SIZE, effectivePage * PAGE_SIZE - 1);
     let corrected = correctedQuery;
     if (requestedSite) corrected = corrected.eq("site_id", requestedSite);
