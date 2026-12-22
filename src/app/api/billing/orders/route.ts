@@ -167,7 +167,13 @@ export async function POST(request: Request) {
         });
       } catch (cause) {
         const providerError = cause instanceof Error && cause.name === "RazorpayApiError"
-          ? cause as Error & { status?: unknown; providerCode?: unknown }
+          ? cause as Error & {
+              status?: unknown;
+              providerCode?: unknown;
+              providerField?: unknown;
+              providerReason?: unknown;
+              providerDescription?: unknown;
+            }
           : null;
         console.error("[billing.checkout] Razorpay order creation failed", {
           stage: "razorpay_order_create",
@@ -175,9 +181,18 @@ export async function POST(request: Request) {
           ...(providerError
             ? {
                 providerStatus: typeof providerError.status === "number" && Number.isInteger(providerError.status) ? providerError.status : "UNKNOWN",
-                providerCode: typeof providerError.providerCode === "string" && /^[A-Z0-9_]{1,80}$/.test(providerError.providerCode)
+                providerCode: typeof providerError.providerCode === "string" && /^[A-Z0-9_]{1,80}$/i.test(providerError.providerCode)
                   ? providerError.providerCode
                   : "UNKNOWN",
+                providerField: typeof providerError.providerField === "string" && /^[A-Z0-9_]{1,80}$/i.test(providerError.providerField)
+                  ? providerError.providerField
+                  : "UNKNOWN",
+                providerReason: typeof providerError.providerReason === "string" && /^[A-Z0-9_]{1,80}$/i.test(providerError.providerReason)
+                  ? providerError.providerReason
+                  : "UNKNOWN",
+                ...(typeof providerError.providerDescription === "string"
+                  ? { providerDescription: providerError.providerDescription }
+                  : {}),
               }
             : {}),
         });
