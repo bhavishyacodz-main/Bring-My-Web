@@ -29,7 +29,7 @@ describe("migrated launch template renderers", () => {
     );
     expect(html).toContain('data-gym-template="ffl"');
     expect(html).toContain("Explore memberships");
-    expect(html).toContain("Flexible plans. Real progress.");
+    expect(html).toContain("Choose your membership");
   });
 
 
