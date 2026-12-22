@@ -58,8 +58,9 @@ try{
  const first=await asRole("authenticated",owner,
   "SELECT * FROM public.create_billing_order($1::uuid,30,$2::uuid)",[site,requestOne]);
  assert.equal(first.rows[0].base_price_inr,199);
- assert.equal(first.rows[0].discount_percent,90);
- assert.equal(first.rows[0].amount_due_inr,20);
+ assert.equal(first.rows[0].discount_percent,0,"launch checkout must not apply an unapproved personalized discount");
+ assert.equal(first.rows[0].amount_due_inr,199,"checkout must snapshot the active catalogue price");
+ assert.equal(first.rows[0].offer_id,null,"offers are not automatically attached under the launch pricing policy");
  const duplicate=await asRole("authenticated",owner,
   "SELECT * FROM public.create_billing_order($1::uuid,30,$2::uuid)",[site,requestOne]);
  assert.equal(first.rows[0].order_id,duplicate.rows[0].order_id,"same request key must be idempotent");
@@ -67,7 +68,7 @@ try{
   "SELECT * FROM public.create_billing_order($1::uuid,30,$2::uuid)",[site,requestTwo]);
  assert.equal(first.rows[0].order_id,pending.rows[0].order_id,"one pending checkout per website must be reused");
  const reserved=await db.query("SELECT reserved_count,redeemed_count FROM public.customer_plan_offers WHERE id=$1::uuid",[offerId]);
- assert.equal(reserved.rows[0].reserved_count,1,"one pending checkout reserves one personalized offer");
+ assert.equal(reserved.rows[0].reserved_count,0,"launch checkout must not reserve an unused personalized offer");
 
  let differentDuration;
  try{await asRole("authenticated",owner,"SELECT * FROM public.create_billing_order($1::uuid,90,$2::uuid)",[site,"20000000-0000-4000-8000-000000000003"]);}catch(e){differentDuration=e;}
@@ -80,20 +81,20 @@ try{
  await asRole("service_role",null,"SELECT public.attach_razorpay_order($1::uuid,$2)",[first.rows[0].order_id,"order_1234567890abcdef"]);
  let mismatch;
  try{await asRole("service_role",null,"SELECT * FROM public.complete_billing_order($1,$2,$3,'INR')",
-  ["order_1234567890abcdef","pay_1234567890abcdef",1999]);}catch(e){mismatch=e;}
+  ["order_1234567890abcdef","pay_1234567890abcdef",19999]);}catch(e){mismatch=e;}
  assert.ok(mismatch?.code==="22023","captured amount must match the server-created order");
 
  // Catalogue edits after checkout must not change the purchased snapshot.
  await db.query("UPDATE public.commercial_plan_catalog SET price_inr=999,storage_mb=999 WHERE template_id='tpl_biostudio_v1' AND duration_days=30");
  const completed=await asRole("service_role",null,
   "SELECT * FROM public.complete_billing_order($1,$2,$3,'INR')",
-  ["order_1234567890abcdef","pay_1234567890abcdef",2000]);
- assert.equal(completed.rows[0].paid_amount_inr,20);
+  ["order_1234567890abcdef","pay_1234567890abcdef",19900]);
+ assert.equal(completed.rows[0].paid_amount_inr,199);
  const entitlement=await db.query(
   "SELECT source,price_paid_inr,storage_limit_mb,plan_duration_days FROM public.site_publish_entitlements WHERE payment_reference='pay_1234567890abcdef'");
  assert.equal(entitlement.rows.length,1);
  assert.equal(entitlement.rows[0].source,"payment");
- assert.equal(entitlement.rows[0].price_paid_inr,20);
+ assert.equal(entitlement.rows[0].price_paid_inr,199);
  assert.equal(entitlement.rows[0].storage_limit_mb,100,"purchased storage snapshot must survive catalogue edits");
  assert.equal(entitlement.rows[0].plan_duration_days,30);
 
@@ -103,7 +104,7 @@ try{
  assert.equal(replay.rows[0].order_id,completed.rows[0].order_id,"duplicate webhook fulfilment must be idempotent");
  const offerState=await db.query("SELECT reserved_count,redeemed_count FROM public.customer_plan_offers WHERE id=$1::uuid",[offerId]);
  assert.equal(offerState.rows[0].reserved_count,0);
- assert.equal(offerState.rows[0].redeemed_count,1);
+ assert.equal(offerState.rows[0].redeemed_count,0,"unused personalized offer must remain unredeemed");
 
  const refund=await asRole("authenticated",owner,
   "SELECT * FROM public.request_billing_refund($1::uuid,$2)",
@@ -114,7 +115,7 @@ try{
   [refund.rows[0].refund_request_id,"Approved for manual Test Mode refund processing."]);
  await asRole("service_role",null,
   "SELECT public.complete_billing_refund($1::uuid,$2,$3)",
-  [refund.rows[0].refund_request_id,"rfnd_1234567890abcdef",2000]);
+  [refund.rows[0].refund_request_id,"rfnd_1234567890abcdef",19900]);
  const refunded=await db.query(
   "SELECT status FROM public.billing_orders WHERE id=$1::uuid",[completed.rows[0].order_id]);
  assert.equal(refunded.rows[0].status,"refunded");
@@ -123,7 +124,7 @@ try{
  assert.equal(expired.rows[0].expired,true,"completed full refund must end the refunded publishing entitlement");
  const refundReplay=await asRole("service_role",null,
   "SELECT public.complete_billing_refund($1::uuid,$2,$3)",
-  [refund.rows[0].refund_request_id,"rfnd_1234567890abcdef",2000]);
+  [refund.rows[0].refund_request_id,"rfnd_1234567890abcdef",19900]);
  assert.equal(refundReplay.rows[0].complete_billing_refund,true,"refund fulfilment must be idempotent");
 
  const retryOrder=await asRole("authenticated",owner,
