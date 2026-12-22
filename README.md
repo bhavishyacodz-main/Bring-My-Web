@@ -82,7 +82,7 @@ Rental browser checks additionally require `BMW_BROWSER_BASE_URL` to point to an
 - `tests/` and `scripts/` — unit, integration, browser and database contract checks.
 - `docs/` — architecture, launch decisions and project reports.
 
-The launch editor is the guided Easy Editor. The current launch template set includes BioStudio and SkillBridge Education; RentAnything has separate rental functionality and acceptance tests. Template publication and customer data access are controlled by database-backed registry and authorization rules.
+The launch editor is the guided Easy Editor. The current launch template set includes BioStudio and SkillBridge Education only. RentAnything remains registered but unpublished and is excluded from customer creation, checkout and publication; its separate rental functionality and acceptance tests are retained for a future, separately approved release. Template publication and customer data access are controlled by database-backed registry and authorization rules.
 
 ## Release and security policy
 
