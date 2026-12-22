@@ -377,11 +377,6 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   }
 
   async function publishVerifiedSite(siteId: string): Promise<void> {
-    if (sites.find((site) => site.id === siteId)?.templateId === "tpl_gym_membership_manager_v1") {
-      setPublishedUrl("");
-      setPublicationMessage("Gym Manager access is active. Your membership dashboard is ready.");
-      return;
-    }
     setPublishedUrl("");
     setPublicationMessage("Payment is verified. Publishing your saved website…");
     try {
@@ -715,11 +710,11 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <p>Order reference: {verifiedPayment.orderId}</p>
                   <p>Payment reference: {verifiedPayment.paymentId ?? "Available in payment history"}</p>
                   {publicationMessage ? <p role="status">{publicationMessage}</p> : null}
+                  <p>{publishedUrl ? "Your website is now live." : "Your payment is confirmed and publishing access is active. Publication is being checked separately."}</p>
+                  {publishedUrl ? <div><a className="sites-primary-button billing-checkout-button" href={publishedUrl} target="_blank" rel="noopener noreferrer">View published website ↗</a><button className="sites-secondary-button" type="button" onClick={() => { void navigator.clipboard.writeText(publishedUrl).then(() => setPublicationMessage("Public link copied."), () => setPublicationMessage("Copy is unavailable in this browser.")); }}>Copy public link</button></div> : <Link className="sites-primary-button billing-checkout-button" href={returnTo === "/dashboard/sites/" + verifiedSiteId + "/edit" ? returnTo : "/dashboard/sites/" + encodeURIComponent(verifiedSiteId) + "/edit"}>Open editor to resolve publication</Link>}
                   {sites.find((site) => site.id === verifiedPayment.siteId)?.templateId === "tpl_gym_membership_manager_v1"
-                    ? <Link className="sites-primary-button billing-checkout-button" href={"/dashboard/sites/" + encodeURIComponent(verifiedPayment.siteId) + "/gym"}>Open Gym Manager</Link>
-                    : <><p>{sites.find((site) => site.id === verifiedPayment.siteId)?.status === "published" ? "Your saved publication is retained. Check the editor for its current public availability." : "Publishing access is active. Continue to publish your website; payment success and public availability are separate."}</p>
-                      {publishedUrl ? <div><a className="sites-primary-button billing-checkout-button" href={publishedUrl} target="_blank" rel="noopener noreferrer">View published website ↗</a><button className="sites-secondary-button" type="button" onClick={() => { void navigator.clipboard.writeText(publishedUrl).then(() => setPublicationMessage("Public link copied."), () => setPublicationMessage("Copy is unavailable in this browser.")); }}>Copy public link</button></div> : <Link className="sites-primary-button billing-checkout-button" href={returnTo === "/dashboard/sites/" + verifiedSiteId + "/edit" ? returnTo : "/dashboard/sites/" + encodeURIComponent(verifiedSiteId) + "/edit"}>Open editor to finish publication</Link>}
-                    </>}
+                    ? <Link className="sites-secondary-button" href={"/dashboard/sites/" + encodeURIComponent(verifiedPayment.siteId) + "/gym"}>Open Gym Manager</Link>
+                    : null}
                 </section> : null}
               </section>
             )}
