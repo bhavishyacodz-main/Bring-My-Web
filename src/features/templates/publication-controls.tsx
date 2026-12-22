@@ -372,24 +372,26 @@ export function PublicationHistory({
 }) {
   if (!publications.length) return <p>No publication versions yet.</p>;
   return (
-    <ol>
-      {publications.map((publication) => (
-        <li key={publication.publication_version}>
-          <div>
-            <strong>Version {publication.publication_version}</strong>
-            <span>{publication.action === "rollback" ? "Rollback" : "Published"} · draft revision {publication.source_draft_revision}</span>
-            <time dateTime={publication.created_at}>{new Date(publication.created_at).toLocaleString()}</time>
-          </div>
-          {publication.publication_version === currentVersion ? <span className="bmw-publication-current">Current</span> : (
-            <button type="button" disabled={working || restoreDisabled} onClick={() => onRollback(publication.publication_version)}>Restore this version</button>
-          )}
-        </li>
-      ))}
-    </ol>
+    <>
+      <ol>
+        {publications.map((publication) => (
+          <li key={publication.publication_version}>
+            <div>
+              <strong>Version {publication.publication_version}</strong>
+              <span>{publication.action === "rollback" ? "Rollback" : "Published"} · draft revision {publication.source_draft_revision}</span>
+              <time dateTime={publication.created_at}>{new Date(publication.created_at).toLocaleString()}</time>
+            </div>
+            {publication.publication_version === currentVersion ? <span className="bmw-publication-current">Current</span> : (
+              <button type="button" disabled={working || restoreDisabled} onClick={() => onRollback(publication.publication_version)}>Restore this version</button>
+            )}
+          </li>
+        ))}
+      </ol>
       {nextBeforeVersion !== null && onLoadOlder ? (
         <button type="button" disabled={working || loadingOlder} onClick={onLoadOlder}>
           {loadingOlder ? "Loading older versions…" : "Load older versions"}
         </button>
       ) : null}
+    </>
   );
 }
