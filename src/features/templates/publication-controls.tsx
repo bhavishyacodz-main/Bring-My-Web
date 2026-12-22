@@ -232,7 +232,7 @@ export default function PublicationControls({
         <p className="bmw-publication-blocker">Publishing is temporarily unavailable. Your saved website and draft have not been changed.</p>
       ) : null}
       {readiness?.complimentaryPublishing ? <div className="bmw-publication-success" role="status"><strong>100% OFF — Publishing is completely free.</strong><span>Publishing fee: ₹0 · No payment required for this access.</span></div> : null}
-      {readiness && !readiness.complimentaryPublishing ? getPublicationBlockers(readiness.blockers, false).map((blocker) => <p className="bmw-publication-blocker" key={blocker}>{blocker}</p>) : null}
+      {readiness ? getPublicationBlockers(readiness.blockers, readiness.complimentaryPublishing).map((blocker) => <p className="bmw-publication-blocker" key={blocker}>{blocker}</p>) : null}
       {readiness?.status === "published" && !readiness.publishingEntitled ? <p className="bmw-publication-blocker">This website has a saved publication, but visitors cannot open it until publishing access is renewed.</p> : null}
       {hasUnsavedChanges ? <p className="bmw-publication-blocker">Save your draft before publishing. Unsaved editor changes are never published.</p> : null}
       {!documentValid ? <p className="bmw-publication-blocker">Fix document validation issues before publishing.</p> : null}
