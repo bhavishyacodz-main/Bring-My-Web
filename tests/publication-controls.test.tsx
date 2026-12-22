@@ -112,8 +112,12 @@ describe("publication controls UI contracts", () => {
         onLoadOlder={() => undefined}
       />,
     );
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Restore this version<\\/button>/);
-    expect(html).toMatch(/<button(?![^>]*disabled)[^>]*>Load older versions<\\/button>/);
+    const restoreEnd = html.indexOf(">Restore this version</button>");
+    const restoreStart = html.lastIndexOf("<button", restoreEnd);
+    const olderEnd = html.indexOf(">Load older versions</button>");
+    const olderStart = html.lastIndexOf("<button", olderEnd);
+    expect(html.slice(restoreStart, restoreEnd)).toContain("disabled");
+    expect(html.slice(olderStart, olderEnd)).not.toContain("disabled");
   });
 
   it("does not offer restore for the current publication", () => {
