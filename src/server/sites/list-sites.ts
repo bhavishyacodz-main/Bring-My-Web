@@ -5,14 +5,17 @@ import { toSiteSummary, type SiteRecord, type SiteSummary } from "@/features/sit
 
 const WORKSPACE_SITE_PAGE_SIZE = 500;
 
-function hasAccountPublishingOverrideForUnentitledSite(value: unknown): boolean {
+function readAccountPublishingOverride(value: unknown): { entitled: boolean; expiresAt: string | null } {
   const row = Array.isArray(value) ? value[0] : value;
-  if (!row || typeof row !== "object" || Array.isArray(row)) return false;
-  const entitlement = row as { entitled?: unknown };
+  if (!row || typeof row !== "object" || Array.isArray(row)) return { entitled: false, expiresAt: null };
+  const entitlement = row as { entitled?: unknown; expires_at?: unknown };
   // The caller probes a site with no active site-level entitlement. If the
   // owner-scoped RPC still reports access, it must come from the account-level
   // override (permanent or time-limited).
-  return entitlement.entitled === true;
+  return {
+    entitled: entitlement.entitled === true,
+    expiresAt: typeof entitlement.expires_at === "string" ? entitlement.expires_at : null,
+  };
 }
 
 export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
@@ -88,7 +91,24 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
           { p_site_id: overrideProbe.id },
         );
         if (!accountEntitlementError) {
-          accountComplimentaryAccess = hasAccountPublishingOverrideForUnentitledSite(accountEntitlement);
+          const override = readAccountPublishingOverride(accountEntitlement);
+          accountComplimentaryAccess = override.entitled;
+          if (override.entitled) {
+            if (!override.expiresAt) {
+              // A permanent account override has no expiry date to display.
+              activeExpiryBySite.clear();
+            } else {
+              const overrideExpiry = Date.parse(override.expiresAt);
+              if (Number.isFinite(overrideExpiry) && overrideExpiry > Date.now()) {
+                for (const record of records) {
+                  const currentExpiry = activeExpiryBySite.get(record.id);
+                  if (!currentExpiry || overrideExpiry > Date.parse(currentExpiry)) {
+                    activeExpiryBySite.set(record.id, override.expiresAt);
+                  }
+                }
+              }
+            }
+          }
         } else if (accountEntitlementError.code !== "42883" &&
                    accountEntitlementError.code !== "PGRST202") {
           throw new Error("Your account publishing access could not be checked. Please try again.");
@@ -108,7 +128,7 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
       ...summary,
       // An account-level complimentary override can outlive a site entitlement,
       // so only show a site-specific expiry when no account override is active.
-      publishingExpiresAt: accountComplimentaryAccess ? undefined : activeExpiryBySite.get(record.id),
+      publishingExpiresAt: activeExpiryBySite.get(record.id),
       deletion: deletionBySite.get(record.id),
     };
   });
