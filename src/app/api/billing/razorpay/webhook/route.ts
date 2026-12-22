@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/service";
-import { fetchRazorpayOrder, isRazorpayKeyId, verifyRazorpayWebhookSignature } from "@/server/billing/razorpay";
+import { fetchRazorpayOrder, fetchRazorpayRefund, isRazorpayKeyId, verifyRazorpayWebhookSignature } from "@/server/billing/razorpay";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -47,8 +47,54 @@ export async function POST(request:Request){
   try{event=JSON.parse(rawBody) as unknown;}catch{return NextResponse.json({error:"Invalid webhook payload."},{status:400});}
   if(!event||typeof event!=="object"||Array.isArray(event))return NextResponse.json({error:"Invalid webhook payload."},{status:400});
   const root=event as Record<string,unknown>;
-  if(root.event!=="payment.captured")return NextResponse.json({received:true,ignored:true},{status:200});
   const payload=root.payload;
+  if(root.event==="refund.processed"){
+    if(!payload||typeof payload!=="object"||Array.isArray(payload))return NextResponse.json({error:"Invalid refund event."},{status:400});
+    const refundNode=(payload as Record<string,unknown>).refund;
+    if(!refundNode||typeof refundNode!=="object"||Array.isArray(refundNode))return NextResponse.json({error:"Invalid refund event."},{status:400});
+    const refundEntity=(refundNode as Record<string,unknown>).entity;
+    if(!refundEntity||typeof refundEntity!=="object"||Array.isArray(refundEntity))return NextResponse.json({error:"Invalid refund event."},{status:400});
+    const refund=refundEntity as Record<string,unknown>;
+    if(typeof refund.id!=="string"||!/^rfnd_[A-Za-z0-9]{8,40}$/.test(refund.id)||
+      typeof refund.payment_id!=="string"||!/^pay_[A-Za-z0-9]{8,40}$/.test(refund.payment_id)||
+      typeof refund.amount!=="number"||!Number.isSafeInteger(refund.amount)||refund.amount<=0||
+      refund.currency!=="INR"||refund.status!=="processed"){
+      return NextResponse.json({error:"Invalid processed refund details."},{status:400});
+    }
+    try{
+      const service=createServiceClient();
+      const {data:order,error:orderError}=await service.from("billing_orders")
+        .select("id,owner_id,amount_due_inr,status")
+        .eq("razorpay_payment_id",refund.payment_id).maybeSingle();
+      if(orderError)return NextResponse.json({error:"Refund reconciliation is temporarily unavailable."},{status:503});
+      if(!order)return NextResponse.json({error:"Refund payment is not recognised."},{status:404});
+      const {data:requestRow,error:requestError}=await service.from("billing_refund_requests")
+        .select("id,owner_id,amount_inr,status")
+        .eq("billing_order_id",order.id).maybeSingle();
+      if(requestError)return NextResponse.json({error:"Refund reconciliation is temporarily unavailable."},{status:503});
+      if(!requestRow||requestRow.owner_id!==order.owner_id||requestRow.amount_inr!==order.amount_due_inr||
+        refund.amount!==requestRow.amount_inr*100){
+        return NextResponse.json({error:"Provider refund does not match an approved refund request."},{status:409});
+      }
+      const verified=await fetchRazorpayRefund({
+        credentials:{keyId,keySecret,mode},paymentId:refund.payment_id,refundId:refund.id,
+      });
+      if(verified.status!=="processed"||verified.payment_id!==refund.payment_id||
+        verified.amount!==refund.amount||verified.currency!=="INR"){
+        return NextResponse.json({error:"Razorpay refund verification did not match the webhook."},{status:409});
+      }
+      const {data,error}=await service.rpc("complete_billing_refund",{
+        p_refund_request_id:requestRow.id,
+        p_refund_reference:verified.id,
+        p_amount_paise:verified.amount,
+      });
+      if(error||data!==true)return NextResponse.json({error:"Refund reconciliation is temporarily unavailable."},{status:503});
+      return NextResponse.json({received:true,reconciled:true},{status:200,headers:{"Cache-Control":"no-store"}});
+    }catch{
+      return NextResponse.json({error:"Refund reconciliation is temporarily unavailable."},{status:503});
+    }
+  }
+  if(root.event!=="payment.captured")return NextResponse.json({received:true,ignored:true},{status:200});
   if(!payload||typeof payload!=="object"||Array.isArray(payload))return NextResponse.json({error:"Invalid payment event."},{status:400});
   const paymentNode=(payload as Record<string,unknown>).payment;
   if(!paymentNode||typeof paymentNode!=="object"||Array.isArray(paymentNode))return NextResponse.json({error:"Invalid payment event."},{status:400});
