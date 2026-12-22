@@ -182,6 +182,23 @@ describe("billing checkout and payment recovery contracts", () => {
 });
 
 const providerExpiry = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222021000_reconcile_expired_unpaid_provider_orders.sql"), "utf8");
+const retireUnsupportedExpiry = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222153603_retire_unsupported_provider_expiry_rpc.sql"), "utf8");
+const checkoutRouteSource = readFileSync(resolve(process.cwd(), "src/app/api/billing/orders/route.ts"), "utf8");
+
+describe("unsupported provider expiry retirement", () => {
+  it("revokes the legacy expiry RPC because Razorpay exposes no expired order status", () => {
+    expect(retireUnsupportedExpiry).toContain("REVOKE ALL ON FUNCTION public.expire_unpaid_billing_order(uuid,text,boolean)");
+    expect(retireUnsupportedExpiry).toContain("FROM PUBLIC,anon,authenticated,service_role");
+  });
+
+  it("reconciles only documented provider order states in the active checkout route", () => {
+    expect(checkoutRouteSource).not.toContain("expire_unpaid_billing_order");
+    expect(checkoutRouteSource).toContain("historicalOrder.status===\"created\"");
+    expect(checkoutRouteSource).toContain("historicalOrder.status===\"attempted\"");
+    expect(checkoutRouteSource).toContain("historicalOrder.status===\"paid\"");
+  });
+});
+
 
 describe("provider-confirmed expiry reconciliation", () => {
   it("releases an attached order only after provider expiry and no-capture confirmation", () => {
