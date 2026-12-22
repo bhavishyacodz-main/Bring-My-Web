@@ -54,7 +54,7 @@ describe("Guided Studio customer setup", () => {
   it.each(cases)("applies a supported visual palette for $id", ({ id, packageId }) => {
     const template = getTemplatePackage(id)!;
     const document = structuredClone(template.defaultDocument);
-    const palette = guidedPalettes(packageId)[0]!;
+    const palette = guidedPalettes(packageId)[1]!;
     expect(guidedPalettes(packageId).some((item) => item.id === guidedCurrentPalette(packageId, document))).toBe(true);
 
     const updated = applyGuidedPalette(packageId, document, palette.id);
