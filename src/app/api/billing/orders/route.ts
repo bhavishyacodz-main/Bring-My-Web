@@ -66,6 +66,7 @@ export async function POST(request: Request) {
     return NextResponse.json({error:"Live checkout is disabled until customer policies, merchant identity and support details are approved by the authorised merchant."},{status:503,headers:{"Cache-Control":"no-store"}});
   }
 
+  let checkoutStage = "publication_readiness";
   try {
     // Always preflight the saved draft before returning a payable provider order.
     // Payment verification is a separate endpoint and remains available even if
@@ -80,6 +81,21 @@ export async function POST(request: Request) {
         blockers:readiness.blockers.filter((blocker)=>!blocker.includes("Choose a publishing plan")&&!blocker.includes("Publishing access has expired")),
       },{status:409,headers:{"Cache-Control":"no-store"}});
     }
+    // Check the durable payment-attempt ledger before creating a local billing order.
+    // If its migration is missing, fail without leaving another pending checkout behind.
+    checkoutStage = "payment_attempt_schema";
+    const service = createServiceClient();
+    const {error:attemptSchemaError}=await service.from("billing_payment_attempts").select("id").limit(1);
+    if(attemptSchemaError){
+      console.error("[billing.checkout] payment-attempt schema is unavailable",{
+        stage:checkoutStage,
+        errorCode:typeof attemptSchemaError.code==="string"?attemptSchemaError.code:"UNKNOWN",
+      });
+      return NextResponse.json({
+        error:"Payment reconciliation is not ready because the required billing database migration is not available. No new checkout was created. Ask the site administrator to apply the committed billing migrations before retrying.",
+      },{status:503,headers:{"Cache-Control":"no-store"}});
+    }
+    checkoutStage = "billing_order_create";
     const {data,error}=await supabase.rpc("create_billing_order",{
       p_site_id:payload.siteId,
       p_duration_days:payload.durationDays,
@@ -99,7 +115,7 @@ export async function POST(request: Request) {
     // Reconcile every historical provider order before exposing another payable checkout.
     // A previous order may have been rotated locally after failed attempts; its provider
     // reference remains authoritative for delayed captures.
-    const service=createServiceClient();
+    checkoutStage = "payment_attempt_history";
     const {data:attempts,error:attemptsError}=await service.from("billing_payment_attempts")
       .select("razorpay_order_id,amount_inr,currency")
       .eq("billing_order_id",order.order_id);
@@ -114,6 +130,7 @@ export async function POST(request: Request) {
         attempt.amount_inr!==order.amount_due_inr||attempt.currency!=="INR"){
         return NextResponse.json({error:"A previous payment reference needs manual reconciliation. Do not pay again."},{status:409,headers:{"Cache-Control":"no-store"}});
       }
+      checkoutStage = "historical_provider_reconciliation";
       const historicalOrder=await fetchRazorpayOrder({credentials:{keyId,keySecret,mode},orderId:attempt.razorpay_order_id});
       const historicalPayments=await fetchRazorpayOrderPayments({credentials:{keyId,keySecret,mode},orderId:attempt.razorpay_order_id});
       const capturedPayments=historicalPayments.filter((payment)=>payment.order_id===attempt.razorpay_order_id&&payment.status==="captured");
@@ -152,6 +169,7 @@ export async function POST(request: Request) {
     const localCheckoutExpired=typeof expiresAt==="string"&&Number.isFinite(Date.parse(expiresAt))&&Date.parse(expiresAt)<=Date.now();
     if(razorpayOrderId && (order.status!=="pending" || localCheckoutExpired)){
       const service=createServiceClient();
+      checkoutStage = "active_provider_reconciliation";
       const providerOrder=await fetchRazorpayOrder({credentials:{keyId,keySecret,mode},orderId:razorpayOrderId});
       const payments=await fetchRazorpayOrderPayments({credentials:{keyId,keySecret,mode},orderId:razorpayOrderId});
       const orderPayments=payments.filter((payment)=>payment.order_id===razorpayOrderId);
@@ -226,12 +244,14 @@ export async function POST(request: Request) {
     }
     if(!razorpayOrderId){
       const service=createServiceClient();
+      checkoutStage = "checkout_claim";
       const {data:claimed,error:claimError}=await service.rpc("claim_billing_order_checkout",{p_order_id:order.order_id});
       if(claimError||claimed!==true){
         return NextResponse.json({error:"Another checkout request is preparing this payment. Please retry shortly."},{status:409});
       }
       let providerOrder: Awaited<ReturnType<typeof createRazorpayOrder>>;
       try {
+        checkoutStage = "razorpay_order_create";
         providerOrder = await createRazorpayOrder({
           credentials:{keyId,keySecret,mode},
           amountInr:order.amount_due_inr,
@@ -283,6 +303,7 @@ export async function POST(request: Request) {
       }
 
       razorpayOrderId=providerOrder.id;
+      checkoutStage = "provider_order_attach";
       const {error:attachError}=await service.rpc("attach_razorpay_order",{
         p_order_id:order.order_id,p_razorpay_order_id:razorpayOrderId,
       });
@@ -302,6 +323,7 @@ export async function POST(request: Request) {
     if(typeof expiresAt!=="string"||!Number.isFinite(Date.parse(expiresAt))){
       return NextResponse.json({error:"The checkout expiry could not be confirmed. Do not pay again until the order is reviewed."},{status:503,headers:{"Cache-Control":"no-store"}});
     }
+    checkoutStage = "checkout_response";
     return NextResponse.json({
       orderId:order.order_id,
       razorpayOrderId,
@@ -314,7 +336,11 @@ export async function POST(request: Request) {
       customerEmail:auth.user.email??null,
       mode,
     },{status:201,headers:{"Cache-Control":"no-store"}});
-  }catch{
+  }catch(cause){
+    console.error("[billing.checkout] checkout reconciliation failed",{
+      stage:checkoutStage,
+      errorName:cause instanceof Error?cause.name:"UnknownError",
+    });
     return NextResponse.json({error:"Checkout status could not be confirmed. Check Billing Centre before trying again; do not start another payment while the previous status is unknown."},{status:503,headers:{"Cache-Control":"no-store"}});
   }
 }
