@@ -144,7 +144,10 @@ export function Dates() {
   const [dropoff, setDropoff] = useState("");
   const [minimum, setMinimum] = useState("");
   useEffect(() => {
-    setMinimum(formatIstDateTimeLocal(new Date(Date.now() + 5 * 60 * 1000)));
+    const timer = window.setTimeout(() => {
+      setMinimum(formatIstDateTimeLocal(new Date(Date.now() + 5 * 60 * 1000)));
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
   return (
     <div className="ra-pair">
