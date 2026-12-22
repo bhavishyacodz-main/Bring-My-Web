@@ -442,7 +442,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
           setPaymentVerifying(false);
           setMessage(verification.result.error ?? "This payment was refunded. Publishing access was not granted.");
           await loadHistory();
-        } else if (verification?.result.status === "retryable" || verification?.result.status === "failed" || verification?.result.status === "expired") {
+        } else if (verification?.result.status === "retryable" || verification?.result.status === "failed") {
           setPendingCheckout(null);
           setPaymentVerifying(false);
           setMessage("Razorpay confirms that no payment was captured for the expired checkout. Review the existing order to prepare a safe retry.");
@@ -490,7 +490,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 await loadHistory();
                 return;
               }
-              if (verification?.result.status === "retryable" || verification?.result.status === "failed" || verification?.result.status === "expired") {
+              if (verification?.result.status === "retryable" || verification?.result.status === "failed") {
                 setPendingCheckout(null);
                 setPaymentVerifying(false);
                 setMessage("Razorpay confirms that this checkout has no captured payment. You can review a new checkout.");
@@ -521,7 +521,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 setPaymentVerifying(false);
                 setMessage(verification.result.error ?? "This payment was refunded. Publishing access was not granted.");
                 await loadHistory();
-              } else if (verification?.result.status === "retryable" || verification?.result.status === "failed" || verification?.result.status === "expired") {
+              } else if (verification?.result.status === "retryable" || verification?.result.status === "failed") {
                 setPendingCheckout(null);
                 setPaymentVerifying(false);
                 setMessage("Razorpay confirms that this checkout has no captured payment. You can review a new checkout.");
@@ -561,7 +561,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       setPaymentVerifying(false);
       setMessage(verification.result.error ?? "This payment was refunded. Publishing access was not granted.");
       await loadHistory();
-    } else if (verification.result.status === "retryable" || verification.result.status === "failed" || verification.result.status === "expired") {
+    } else if (verification.result.status === "retryable" || verification.result.status === "failed") {
       setPendingCheckout(null);
       setPaymentVerifying(false);
       setMessage("Razorpay confirms that this checkout has no captured payment. You can review a new checkout.");
