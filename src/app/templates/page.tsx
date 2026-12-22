@@ -83,7 +83,18 @@ export default async function TemplatesPage({
         <ul className="customer-template-grid">
           {templates.map((template) => {
             const templatePackage = getTemplatePackage(template.id);
-            if (!templatePackage) return null;
+            if (!templatePackage) {
+              return (
+                <li className="customer-template-card" key={template.id}>
+                  <div className="customer-template-card-copy" role="status">
+                    <p className="template-dev-meta">Temporarily unavailable</p>
+                    <h2>{template.name}</h2>
+                    <p>This template is listed as published, but its approved content package could not be loaded. You can refresh the gallery later; no draft has been created.</p>
+                    <Link className="secondary-button" href={galleryReturnTo}>Retry template catalogue</Link>
+                  </div>
+                </li>
+              );
+            }
             return (
               <li className="customer-template-card" key={template.id}>
                 <TemplatePreviewFrame templateId={template.id} document={templatePackage.defaultDocument} compact />
