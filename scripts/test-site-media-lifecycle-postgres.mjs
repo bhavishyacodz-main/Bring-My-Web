@@ -12,6 +12,7 @@ const entitlementMigration = readFileSync(resolve(root, "supabase/migrations/202
 const trialPolicyMigration = readFileSync(resolve(root, "supabase/migrations/20261222004000_account_trial_and_commercial_policy.sql"), "utf8");
 const hardeningMigration = readFileSync(resolve(root, "supabase/migrations/20261222000000_harden_media_metadata_and_privileges.sql"), "utf8");
 const assetDeletionMigration = readFileSync(resolve(root, "supabase/migrations/20261222001000_complete_site_asset_deletion.sql"), "utf8");
+const deletionDraftGateMigration = readFileSync(resolve(root, "supabase/migrations/20261222162700_block_draft_writes_during_site_deletion.sql"), "utf8");
 const pendingDeletionDraftGuardMigration = readFileSync(resolve(root, "supabase/migrations/20261222036000_block_draft_writes_during_site_deletion.sql"), "utf8");
 let PGlite;
 try {
@@ -94,6 +95,7 @@ try {
   await db.exec(trialPolicyMigration);
   await db.exec(hardeningMigration);
   await db.exec(assetDeletionMigration);
+  await db.exec(deletionDraftGateMigration);
   await db.exec(pendingDeletionDraftGuardMigration);
 
   await db.query("INSERT INTO auth.users (id) VALUES ($1::uuid),($2::uuid),($3::uuid)", [ownerA, ownerB, ownerC]);
@@ -255,6 +257,9 @@ try {
   const interrupted = await asUser(ownerA,
     "SELECT * FROM public.prepare_site_asset_deletion($1::uuid,$2::uuid)",[siteA,assetD]);
   assert(interrupted.rows.length === 1, "interrupted cleanup should retain its reservation");
+  await rejected("draft cannot acquire media reserved for deletion", () =>
+    asUser(ownerA,"SELECT * FROM public.save_site_draft($1::uuid,8,$2::jsonb,2)",
+      [siteA,JSON.stringify({site:{},heroAssetId:assetD})]),"22023");
   const retryList = await asUser(ownerA,
     "SELECT * FROM public.list_site_asset_deletion_reservations($1::uuid)",[siteA]);
   const retryEntry = retryList.rows.find((row) => row.asset_id === assetD);
@@ -296,7 +301,7 @@ try {
   // The draft RPC verifies both metadata and object existence while holding the site row.
   await rejected("draft cannot acquire a reference to a deleted object", () =>
     asUser(ownerA,"SELECT * FROM public.save_site_draft($1::uuid,8,$2::jsonb,2)",
-      [siteA,JSON.stringify({site:{},heroAssetId:assetB})]),"23514");
+      [siteA,JSON.stringify({site:{},heroAssetId:assetB})]),"22023");
 
   // A new publication and rollback retain the original asset across every version.
   const fourth = await asUser(ownerA,
