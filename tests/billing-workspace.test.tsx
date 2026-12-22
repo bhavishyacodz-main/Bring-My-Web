@@ -46,6 +46,9 @@ describe("Billing Centre", () => {
     expect(html).toContain("Choose how long to publish");
     expect(html).toContain("30 days");
     expect(html).toContain("₹199");
+    expect(html).toContain("First-purchase offer (eligibility checked at checkout)");
+    expect(html).toContain("₹99");
+    expect(html).toContain("Save ₹100");
     expect(html).toContain("One-time payment");
     expect(html).not.toContain("<select");
   });
