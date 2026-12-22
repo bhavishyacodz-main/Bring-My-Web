@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 const schemaSql = readFileSync(new URL("../supabase/migrations/20261223100000_gym_membership_manager.sql", import.meta.url), "utf8");
 const pricingSql = readFileSync(new URL("../supabase/migrations/20261223110000_gym_template_registry_and_pricing.sql", import.meta.url), "utf8");
+const enquirySql = readFileSync(new URL("../supabase/migrations/20261223120000_gym_public_enquiries.sql", import.meta.url), "utf8");
 
 describe("Gym Membership Manager database contract", () => {
   it("keeps the first-release data model limited to gym operations", () => {
@@ -39,6 +40,16 @@ describe("Gym Membership Manager database contract", () => {
     expect(schemaSql).toContain("duration_months BETWEEN 1 AND 36");
     expect(schemaSql).toContain("UNIQUE (membership_id, reminder_type)");
     expect(schemaSql).toContain("v_payment.requested_starts_on");
+  });
+
+  it("allows secure public Gym Manager enquiries through the existing owner inbox", () => {
+    expect(enquirySql).toContain("'tpl_gym_membership_manager_v1'");
+    expect(enquirySql).toContain("public.is_site_publication_entitled(s.id)");
+    expect(enquirySql).toContain("NOT public.is_site_deletion_pending(s.id)");
+    expect(enquirySql).toContain("INSERT INTO public.site_enquiries");
+    expect(enquirySql).toContain("v_email = '' AND v_phone = ''");
+    expect(enquirySql).toContain("interval '1 hour'");
+    expect(enquirySql).toContain("GRANT EXECUTE ON FUNCTION public.submit_public_site_enquiry");
   });
 
   it("uses the approved separate Gym Manager access prices", () => {
