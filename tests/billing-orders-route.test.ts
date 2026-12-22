@@ -336,6 +336,49 @@ describe("customer billing order API", () => {
     });
   });
 
+  it("marks the billing attempt failed only when Razorpay order creation itself fails", async () => {
+    const serviceRpc = vi.fn().mockResolvedValue({ data: true, error: null });
+    createServiceClientMock.mockReturnValue({ rpc: serviceRpc });
+    createRazorpayOrderMock.mockRejectedValue(new Error("provider unavailable"));
+
+    const response = await POST(request({ siteId, durationDays: 30, requestKey }));
+
+    expect(response.status).toBe(502);
+    expect(serviceRpc).toHaveBeenCalledWith("fail_billing_order", {
+      p_order_id: orderId,
+      p_failure_code: "RAZORPAY_ORDER_CREATE_FAILED",
+    });
+    expect(serviceRpc).not.toHaveBeenCalledWith("attach_razorpay_order", expect.anything());
+  });
+
+  it("does not mark a provider-created order failed when Supabase attachment fails", async () => {
+    const serviceRpc = vi.fn(async (name: string) => {
+      if (name === "attach_razorpay_order") return { data: null, error: { code: "XX000" } };
+      return { data: true, error: null };
+    });
+    createServiceClientMock.mockReturnValue({ rpc: serviceRpc });
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      const response = await POST(request({ siteId, durationDays: 30, requestKey }));
+      expect(response.status).toBe(503);
+      await expect(response.json()).resolves.toMatchObject({
+        error: expect.stringContaining("reconciliation"),
+      });
+      expect(createRazorpayOrderMock).toHaveBeenCalledOnce();
+      expect(serviceRpc).toHaveBeenCalledWith("attach_razorpay_order", {
+        p_order_id: orderId,
+        p_razorpay_order_id: "order_1234567890abcdef",
+      });
+      expect(serviceRpc).not.toHaveBeenCalledWith("fail_billing_order", expect.anything());
+      const logged = JSON.stringify(errorSpy.mock.calls);
+      expect(logged).not.toContain("test-secret");
+      expect(logged).not.toContain("customer@example.test");
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
   it("rejects a streamed oversized body before the billing RPC", async () => {
     const response = await POST(request({ siteId, durationDays: 30, requestKey, extra: "x".repeat(5000) }));
     expect(response.status).toBe(413);
