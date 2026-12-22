@@ -47,7 +47,7 @@ export async function PUT(
   }
 
   const contentType = request.headers.get("content-type")?.trim() ?? "";
-  if (!/^application\\/json(?:\\s*;|$)/i.test(contentType)) {
+  if (!/^application\/json(?:\s*;|$)/i.test(contentType)) {
     return privateJson({ code: "JSON_REQUIRED", error: "A JSON request is required." }, requestId, 415);
   }
 
