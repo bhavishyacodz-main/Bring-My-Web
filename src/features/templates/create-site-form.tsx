@@ -1,8 +1,10 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
+
+const REQUEST_KEY_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function newRequestKey() {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
@@ -25,32 +27,102 @@ export default function CreateSiteForm({ templateId, templateName, nextPath = "/
   const [requestKey, setRequestKey] = useState(newRequestKey);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [requestUncertain, setRequestUncertain] = useState(false);
+  const [recoveryReady, setRecoveryReady] = useState(false);
+  const recoveryStorageKey = "bringmyweb:create-site:" + templateId;
+
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(recoveryStorageKey);
+      if (saved) {
+        const value: unknown = JSON.parse(saved);
+        if (value && typeof value === "object" && !Array.isArray(value)) {
+          const pending = value as { requestKey?: unknown; name?: unknown };
+          if (typeof pending.requestKey === "string" && REQUEST_KEY_PATTERN.test(pending.requestKey) &&
+              typeof pending.name === "string" && pending.name.trim().length >= 1 && pending.name.length <= 80) {
+            setRequestKey(pending.requestKey);
+            setName(pending.name);
+            setRequestUncertain(true);
+            setError("A previous attempt may already have created this draft. Retry to safely confirm the original request.");
+          } else {
+            sessionStorage.removeItem(recoveryStorageKey);
+          }
+        } else {
+          sessionStorage.removeItem(recoveryStorageKey);
+        }
+      }
+    } catch {
+      // Storage can be unavailable in private browsing. The in-memory request key
+      // still makes retries safe while this form remains open.
+    } finally {
+      setRecoveryReady(true);
+    }
+  }, [recoveryStorageKey]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || !recoveryReady || !name.trim()) return;
     setBusy(true);
     setError("");
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 20_000);
     try {
+      try {
+        sessionStorage.setItem(recoveryStorageKey, JSON.stringify({ requestKey, name }));
+      } catch {
+        // The server-side idempotency key remains stable for retries in this tab.
+      }
+
       const response = await fetch("/api/sites", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ templateId, name, requestKey }),
+        signal: controller.signal,
       });
-      const result = await response.json() as { siteId?: string; error?: string };
+      const responseText = await response.text();
+      let result: { siteId?: string; error?: string };
+      try {
+        result = JSON.parse(responseText) as { siteId?: string; error?: string };
+      } catch {
+        setRequestUncertain(true);
+        setError("We couldn't confirm the creation response. Retry to check the same request; don't start another website yet.");
+        return;
+      }
+
       if (response.status === 401) {
+        setRequestUncertain(true);
         const returnPath = nextPath + (nextPath.includes("?") ? "&" : "?") + "draftName=" + encodeURIComponent(name) + "&draftTemplate=" + encodeURIComponent(templateId);
         router.push("/login?next=" + encodeURIComponent(returnPath));
         return;
       }
-      if (!response.ok || !result.siteId) {
-        setError(result.error ?? "The website draft could not be created. Please try again.");
+
+      if (!response.ok) {
+        if (response.status >= 500) {
+          setRequestUncertain(true);
+          setError(result.error ?? "The server could not confirm whether the draft was created. Retry to safely check the same request.");
+        } else {
+          setRequestUncertain(false);
+          try { sessionStorage.removeItem(recoveryStorageKey); } catch { /* ignore unavailable storage */ }
+          setError(result.error ?? "The website draft could not be created. Review the details and try again.");
+        }
         return;
       }
+
+      if (typeof result.siteId !== "string" || !REQUEST_KEY_PATTERN.test(result.siteId)) {
+        setRequestUncertain(true);
+        setError("The server response did not confirm the new draft. Retry to safely check the same request.");
+        return;
+      }
+
+      setRequestUncertain(false);
+      try { sessionStorage.removeItem(recoveryStorageKey); } catch { /* ignore unavailable storage */ }
       router.push("/dashboard/sites/" + encodeURIComponent(result.siteId) + "/edit?returnTo=" + encodeURIComponent(nextPath));
     } catch {
-      setError("The website draft could not be created. Check your connection and try again.");
+      setRequestUncertain(true);
+      setError("The connection ended before creation could be confirmed. Retry to safely check the original request; it won't create a duplicate.");
     } finally {
+      window.clearTimeout(timeoutId);
       setBusy(false);
     }
   }
@@ -62,15 +134,22 @@ export default function CreateSiteForm({ templateId, templateName, nextPath = "/
         id={nameInputId}
         name="name"
         value={name}
-        onChange={(event) => { setName(event.target.value); setRequestKey(newRequestKey()); }}
-        disabled={busy}
+        onChange={(event) => {
+          if (requestUncertain) return;
+          setName(event.target.value);
+          setRequestKey(newRequestKey());
+          setError("");
+          try { sessionStorage.removeItem(recoveryStorageKey); } catch { /* ignore unavailable storage */ }
+        }}
+        disabled={busy || requestUncertain || !recoveryReady}
         maxLength={80}
         required
         autoComplete="off"
       />
-      <button className="primary-button" type="submit" disabled={busy || !name.trim()}>
-        {busy ? "Creating draft…" : "Use this template"}
+      <button className="primary-button" type="submit" disabled={busy || !recoveryReady || !name.trim()}>
+        {busy ? "Creating draft…" : requestUncertain ? "Retry creation check" : "Use this template"}
       </button>
+      {requestUncertain ? <p role="status">This attempt is protected by the same request key. Retrying checks for the original draft before creating anything new.</p> : null}
       {error ? <p role="alert">{error}</p> : null}
       <p className="customer-catalogue-note">This creates a private, unpublished draft. It does not publish a website or connect a domain.</p>
     </form>
