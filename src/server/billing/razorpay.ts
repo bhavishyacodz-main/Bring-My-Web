@@ -211,6 +211,42 @@ export async function fetchRazorpayOrder(input: {
 }
 
 
+export type RazorpayPayment = {
+  id: string;
+  order_id: string;
+  amount: number;
+  currency: string;
+  status: string;
+};
+
+export async function fetchRazorpayPayment(input: {
+  credentials: RazorpayCredentials;
+  paymentId: string;
+  fetcher?: typeof fetch;
+}): Promise<RazorpayPayment> {
+  if (!/^pay_[A-Za-z0-9]{8,40}$/.test(input.paymentId)) {
+    throw new Error("Invalid Razorpay payment reference.");
+  }
+  const fetcher = input.fetcher ?? fetch;
+  const response = await fetcher(
+    "https://api.razorpay.com/v1/payments/" + encodeURIComponent(input.paymentId),
+    {
+      method: "GET",
+      headers: { Authorization: basicAuthorization(input.credentials) },
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    },
+  );
+  const payment = await response.json().catch(() => null) as Partial<RazorpayPayment> | null;
+  if (!response.ok || !payment || payment.id !== input.paymentId ||
+      typeof payment.order_id !== "string" || !/^order_[A-Za-z0-9]{8,40}$/.test(payment.order_id) ||
+      !Number.isSafeInteger(payment.amount) || payment.amount < 1 ||
+      payment.currency !== "INR" || typeof payment.status !== "string") {
+    throw new Error("The payment could not be verified against Razorpay.");
+  }
+  return payment as RazorpayPayment;
+}
+
 export type RazorpayRefund = {
   id: string;
   payment_id: string;
