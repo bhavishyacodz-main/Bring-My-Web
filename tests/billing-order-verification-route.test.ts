@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { createClientMock, createServiceClientMock, sameOriginMock, fetchOrderMock, fetchPaymentsMock, keyIdMock } = vi.hoisted(() => ({
   createClientMock: vi.fn(),
@@ -58,6 +58,8 @@ beforeEach(() => {
   fetchPaymentsMock.mockResolvedValue([{ id: paymentId, order_id: providerOrderId, amount: 19900, currency: "INR", status: "captured" }]);
   createServiceClientMock.mockReturnValue({ rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId }], error: null }) });
 });
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe("authenticated billing order verification", () => {
   it("rejects cross-origin requests before reading the order", async () => {
