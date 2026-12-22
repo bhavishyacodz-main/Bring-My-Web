@@ -7,6 +7,10 @@ describe("BringMyWeb public landing page", () => {
     const html = renderToStaticMarkup(<LandingPage />);
     expect(html).toContain("Create your website for free.");
     expect(html).toContain("Get customer enquiries.");
+    expect(html).toContain("Pay once only when you want to publish");
+    expect(html).toContain("One-time publishing payment");
+    expect(html).toContain("No automatic renewal");
+    expect(html).toContain("Saved drafts retained after expiry");
     expect(html).toContain('id="demo"');
     expect(html).toContain("SAMPLE DASHBOARD");
     expect(html).toContain('id="why-us"');
