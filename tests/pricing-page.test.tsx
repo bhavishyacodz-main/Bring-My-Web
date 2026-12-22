@@ -94,5 +94,7 @@ describe("public commercial pricing page", () => {
     expect(html).toContain("Up to 20 faculty profiles");
     expect(html).toContain("500 in-app enquiries per 30 days");
     expect(html).toContain("No automatic renewal");
+    expect(html).not.toContain("Standard customer support");
+    expect(html).not.toContain("Priority support");
   });
 });
