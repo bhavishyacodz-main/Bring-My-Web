@@ -38,6 +38,9 @@ const publishLaunchTemplatesMigration = readFileSync(resolve(root, "supabase/mig
 const refreshLaunchTemplateRegistryMigration = readFileSync(resolve(root, "supabase/migrations/20261222023000_refresh_launch_template_registry.sql"), "utf8");
 const alignLaunchTemplateSchemasMigration = readFileSync(resolve(root, "supabase/migrations/20261222024000_align_launch_template_validation_schemas.sql"), "utf8");
 const validateDraftRpcSchemaMigration = readFileSync(resolve(root, "supabase/migrations/20261222033000_validate_site_draft_rpc_schema.sql"), "utf8");
+const immutablePublicationsMigration = readFileSync(resolve(root, "supabase/migrations/20261221210000_immutable_site_publications.sql"), "utf8");
+const snapshotAssetIdsFunction = immutablePublicationsMigration.match(/CREATE OR REPLACE FUNCTION public\\.site_snapshot_asset_ids\\(p_document jsonb\\)[\\s\\S]*?\\n\\$\\$;/)?.[0];
+if (!snapshotAssetIdsFunction) throw new Error("Could not extract the production site_snapshot_asset_ids function for the draft RPC contract.");
 
 let PGlite;
 try {
@@ -223,6 +226,7 @@ try {
   await database.exec(readFileSync(resolve(root, "supabase/migrations/20261222008000_template_collection_limits.sql"), "utf8"));
   await database.exec(refreshLaunchTemplateRegistryMigration);
   await database.exec(alignLaunchTemplateSchemasMigration);
+  await database.exec(snapshotAssetIdsFunction);
   await database.exec(validateDraftRpcSchemaMigration);
 
   const foreignUserId = "99999999-9999-4999-8999-999999999999";
