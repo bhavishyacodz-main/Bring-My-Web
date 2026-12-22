@@ -1,0 +1,110 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { createClientMock } = vi.hoisted(() => ({
+  createClientMock: vi.fn(),
+}));
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
+
+import { listSitesForUser } from "@/server/sites/list-sites";
+
+const userId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const siteId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+
+function makeQuery(result: { data: unknown; error: unknown }) {
+  const query: Record<string, unknown> = {};
+  for (const method of ["select", "eq", "order", "range"]) {
+    query[method] = vi.fn(() => query);
+  }
+  query.then = (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
+    Promise.resolve(result).then(resolve, reject);
+  return query;
+}
+
+function configureClient(options: {
+  sites?: unknown[];
+  siteEntitlements?: unknown[];
+  accountEntitlement?: unknown;
+  accountEntitlementError?: unknown;
+} = {}) {
+  const siteQuery = makeQuery({ data: options.sites ?? [{
+    id: siteId,
+    public_id: "BMW-WEB-BBBB",
+    name: "Example site",
+    slug: "example-site",
+    template_id: "tpl_biostudio_v1",
+    status: "draft",
+    updated_at: "2026-12-22T00:00:00.000Z",
+    published_version: 1,
+  }], error: null });
+  const deletionQuery = makeQuery({ data: [], error: null });
+  const siteEntitlementQuery = makeQuery({ data: options.siteEntitlements ?? [], error: null });
+  const from = vi.fn((table: string) => {
+    if (table === "sites") return siteQuery;
+    if (table === "site_deletion_requests") return deletionQuery;
+    if (table === "site_publish_entitlements") return siteEntitlementQuery;
+    throw new Error("Unexpected table: " + table);
+  });
+  const rpc = vi.fn().mockResolvedValue({
+    data: options.accountEntitlement ?? [{ entitled: false, expires_at: null }],
+    error: options.accountEntitlementError ?? null,
+  });
+  createClientMock.mockResolvedValue({ from, rpc });
+  return { from, rpc, siteQuery };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("listSitesForUser publishing status", () => {
+  it("keeps a published site active when the owner has a permanent account-level complimentary override", async () => {
+    const { rpc } = configureClient({
+      accountEntitlement: [{ entitled: true, expires_at: null }],
+    });
+
+    const sites = await listSitesForUser(userId);
+
+    expect(rpc).toHaveBeenCalledWith("get_my_site_publication_entitlement", { p_site_id: siteId });
+    expect(sites).toHaveLength(1);
+    expect(sites[0].status).toBe("published");
+  });
+
+  it("marks a published site expired when neither account nor site-level access is active", async () => {
+    configureClient({
+      accountEntitlement: [{ entitled: false, expires_at: null }],
+      siteEntitlements: [],
+    });
+
+    const sites = await listSitesForUser(userId);
+
+    expect(sites[0].status).toBe("expired");
+  });
+
+  it("keeps a published site active when its own publishing entitlement is current", async () => {
+    configureClient({
+      accountEntitlement: [{ entitled: true, expires_at: "2027-12-22T00:00:00.000Z" }],
+      siteEntitlements: [{
+        site_id: siteId,
+        starts_at: "2026-12-20T00:00:00.000Z",
+        expires_at: "2027-12-22T00:00:00.000Z",
+      }],
+    });
+
+    const sites = await listSitesForUser(userId);
+
+    expect(sites[0].status).toBe("published");
+  });
+
+  it("does not treat an expiring per-site entitlement as a permanent account override", async () => {
+    configureClient({
+      accountEntitlement: [{ entitled: true, expires_at: "2027-12-22T00:00:00.000Z" }],
+      siteEntitlements: [],
+    });
+
+    const sites = await listSitesForUser(userId);
+
+    expect(sites[0].status).toBe("expired");
+  });
+});
