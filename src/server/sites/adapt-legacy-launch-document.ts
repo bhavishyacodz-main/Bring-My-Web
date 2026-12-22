@@ -51,7 +51,18 @@ export function adaptLegacyLaunchDocument(
 
     const currentProps = isRecord(current.props) ? current.props : {};
     const defaultProps = isRecord(defaultSection.props) ? defaultSection.props : {};
-    current.props = { ...JSON.parse(JSON.stringify(defaultProps)), ...currentProps };
+    const mergedProps: JsonRecord = { ...JSON.parse(JSON.stringify(defaultProps)), ...currentProps };
+    for (const [key, defaultValue] of Object.entries(defaultProps)) {
+      const currentValue = currentProps[key];
+      if (!Array.isArray(defaultValue) || !Array.isArray(currentValue)) continue;
+      const defaultsById = new Map(defaultValue.filter(isRecord).map((item) => [item.id, item]));
+      mergedProps[key] = currentValue.map((item) => {
+        if (!isRecord(item) || typeof item.id !== "string") return item;
+        const fallback = defaultsById.get(item.id);
+        return fallback ? { ...JSON.parse(JSON.stringify(fallback)), ...item } : item;
+      });
+    }
+    current.props = mergedProps;
   }
 
   for (const key of ["site", "registration", "metadata"] as const) {
