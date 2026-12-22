@@ -61,7 +61,7 @@ This is a source-level implementation record. It is not a runtime test report or
 - Server draft writes use revision-based optimistic concurrency; a 409 conflict blocks further save/publish until the newer version is reviewed.
 - BioStudio and SkillBridge use the flow autosave gate with a four-second quiet period. Autosave pauses while offline, invalid, busy, in a panel/customization flow, previewing or conflicted. Local recovery is separate from server persistence.
 - Undo/redo is bounded to 50 snapshots by default.
-- The mobile editor provides focused edit/preview modes; desktop retains its preview/editor workspace.
+- The editor provides focused mobile edit/preview modes and desktop preview/editor layout; tablet preview selection is also retained when navigation recovery restores editor context.
 - The editor upload limit was inconsistent with the server's 3 MiB limit. All three upload paths now enforce 3 MiB before upload and again after crop processing.
 
 ### Template renderers, crop and themes
@@ -77,6 +77,7 @@ This is a source-level implementation record. It is not a runtime test report or
 - `tests/auth-flows.test.ts`: sign-in and callback control-character return-path regressions.
 - `tests/unified-studio-editor.test.tsx`: editor upload/server 3 MiB limit parity, including cropped output.
 - `tests/public-site-metadata.test.ts`: absolute canonical URL and approved social image metadata.
+- `tests/flow-reliability.test.ts` and `tests/simple-editor-history.test.ts`: tablet preview restoration, bounded undo/redo and in-flight-save history behavior.
 
 **Execution status:** these tests have been added but were not executed in this source-edit session. `npm run check:all`, browser preview tests, mobile/desktop visual acceptance, and the full local auth/media integration tests remain unverified. Do not treat source review as a passing test run.
 
