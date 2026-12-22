@@ -35,7 +35,7 @@ describe("public website metadata", () => {
     const metadata = await generateMetadata({ params: Promise.resolve({ siteId }) });
     expect(metadata.alternates?.canonical).toBe("/s/" + siteId);
     expect(metadata.openGraph?.images).toEqual([
-      { url: "/api/public/sites/" + siteId + "/assets/" + assetId },
+      { url: "/api/public/sites/" + siteId + "/assets/" + assetId, alt: "Sample website" },
     ]);
   });
 
