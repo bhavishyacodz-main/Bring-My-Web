@@ -106,7 +106,15 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
     const localCheckoutExpired = typeof order.expires_at === "string" && Number.isFinite(Date.parse(order.expires_at)) && Date.parse(order.expires_at) <= Date.now();
     const allAttemptsFailed = activeProviderOrder.attempts > 0 && activePayments.length === activeProviderOrder.attempts &&
       activePayments.every((payment) => payment.status === "failed" && payment.amount === order.amount_due_inr * 100 && payment.currency === "INR");
-    if (localCheckoutExpired && activeProviderOrder.status === "expired") return NextResponse.json({ status: "expired", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
+    const noProviderPaymentAttempts = activeProviderOrder.status === "expired" &&
+      activeProviderOrder.attempts === 0 && activePayments.length === 0;
+    const providerAttemptsFinalFailed = activeProviderOrder.status === "expired" &&
+      activeProviderOrder.attempts > 0 && activePayments.length === activeProviderOrder.attempts &&
+      activePayments.every((payment) => payment.status === "failed" &&
+        payment.amount === order.amount_due_inr * 100 && payment.currency === "INR");
+    if (noProviderPaymentAttempts || providerAttemptsFinalFailed) {
+      return NextResponse.json({ status: "expired", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
+    }
     if (localCheckoutExpired && allAttemptsFailed) return NextResponse.json({ status: "failed", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
     if (localCheckoutExpired && activeProviderOrder.status === "created" && activeProviderOrder.attempts === 0 && activePayments.length === 0) {
       return NextResponse.json({ status: "retryable", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
