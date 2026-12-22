@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
-import { createRazorpayOrder, fetchRazorpayOrder, fetchRazorpayOrderPayments, isRazorpayKeyId, RazorpayApiError } from "@/server/billing/razorpay";
+import { createRazorpayOrder, fetchRazorpayOrder, fetchRazorpayOrderPayments, isRazorpayKeyId } from "@/server/billing/razorpay";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -166,11 +166,19 @@ export async function POST(request: Request) {
           siteId:order.site_id,
         });
       } catch (cause) {
+        const providerError = cause instanceof Error && cause.name === "RazorpayApiError"
+          ? cause as Error & { status?: unknown; providerCode?: unknown }
+          : null;
         console.error("[billing.checkout] Razorpay order creation failed", {
           stage: "razorpay_order_create",
           errorName: cause instanceof Error ? cause.name : "UnknownError",
-          ...(cause instanceof RazorpayApiError
-            ? { providerStatus: cause.status, providerCode: cause.providerCode ?? "UNKNOWN" }
+          ...(providerError
+            ? {
+                providerStatus: Number.isInteger(providerError.status) ? providerError.status : "UNKNOWN",
+                providerCode: typeof providerError.providerCode === "string" && /^[A-Z0-9_]{1,80}$/.test(providerError.providerCode)
+                  ? providerError.providerCode
+                  : "UNKNOWN",
+              }
             : {}),
         });
         await service.rpc("fail_billing_order",{p_order_id:order.order_id,p_failure_code:"RAZORPAY_ORDER_CREATE_FAILED"});
