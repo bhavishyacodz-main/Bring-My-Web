@@ -7,6 +7,8 @@ CREATE TABLE public.gym_profiles (
   whatsapp_number text NOT NULL CHECK (whatsapp_number ~ '^\\+?[1-9][0-9]{7,14}$'),
   email text NOT NULL DEFAULT '' CHECK (char_length(email) <= 254),
   location text NOT NULL DEFAULT '' CHECK (char_length(location) <= 160),
+  public_registration_day date,
+  public_registration_count integer NOT NULL DEFAULT 0 CHECK (public_registration_count BETWEEN 0 AND 50),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT gym_profiles_site_owner_unique UNIQUE (site_id, owner_id)
@@ -87,6 +89,7 @@ CREATE TABLE public.gym_reminder_logs (
   FOREIGN KEY (membership_id) REFERENCES public.gym_memberships(id)
 );
 
+CREATE UNIQUE INDEX gym_members_site_phone_unique ON public.gym_members(site_id, whatsapp_number);
 CREATE INDEX gym_members_site_created_idx ON public.gym_members(site_id, created_at DESC);
 CREATE INDEX gym_payments_site_status_created_idx ON public.gym_payments(site_id, status, created_at DESC);
 CREATE INDEX gym_memberships_site_expiry_idx ON public.gym_memberships(site_id, expires_on DESC);
@@ -296,3 +299,69 @@ REVOKE ALL ON FUNCTION public.gym_log_reminder(uuid,text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.gym_record_payment(uuid,uuid,uuid,text,text,date,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.gym_confirm_payment(uuid,date) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.gym_log_reminder(uuid,text) TO authenticated;
+
+-- Public QR registration exposes only a safe gym name/location projection and
+-- inserts a member after explicit WhatsApp consent. A per-gym daily cap limits abuse.
+CREATE OR REPLACE FUNCTION public.gym_get_public_profile(p_site_id uuid)
+RETURNS TABLE(gym_name text, location text)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$
+  SELECT p.gym_name, p.location
+  FROM public.gym_profiles p
+  JOIN public.sites s ON s.id = p.site_id AND s.user_id = p.owner_id
+  JOIN public.site_publish_entitlements e ON e.site_id = s.id AND e.owner_id = s.user_id
+  WHERE p.site_id = p_site_id AND s.template_id = 'tpl_gym_membership_manager_v1'
+    AND e.starts_at <= pg_catalog.now() AND e.expires_at > pg_catalog.now()
+  LIMIT 1;
+$$;
+
+CREATE OR REPLACE FUNCTION public.gym_public_register_member(
+  p_site_id uuid, p_name text, p_whatsapp text, p_email text, p_location text, p_whatsapp_consent boolean
+)
+RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $$
+DECLARE v_profile public.gym_profiles%ROWTYPE; v_inserted integer;
+BEGIN
+  IF p_site_id IS NULL OR p_name IS NULL OR char_length(btrim(p_name)) NOT BETWEEN 2 AND 100
+    OR p_whatsapp IS NULL OR p_whatsapp !~ '^\\+?[1-9][0-9]{7,14}$'
+    OR p_email IS NULL OR char_length(btrim(p_email)) NOT BETWEEN 3 AND 254
+    OR p_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$'
+    OR p_location IS NULL OR char_length(btrim(p_location)) NOT BETWEEN 2 AND 160
+    OR p_whatsapp_consent IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'Complete all required fields and consent to WhatsApp reminders' USING ERRCODE = '22023';
+  END IF;
+  SELECT p.* INTO v_profile
+  FROM public.gym_profiles p
+  JOIN public.sites s ON s.id = p.site_id AND s.user_id = p.owner_id
+  JOIN public.site_publish_entitlements e ON e.site_id = s.id AND e.owner_id = s.user_id
+  WHERE p.site_id = p_site_id AND s.template_id = 'tpl_gym_membership_manager_v1'
+    AND e.starts_at <= pg_catalog.now() AND e.expires_at > pg_catalog.now()
+  FOR UPDATE OF p;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Gym registration is unavailable' USING ERRCODE = 'P0002'; END IF;
+
+  IF v_profile.public_registration_day = CURRENT_DATE AND v_profile.public_registration_count >= 50 THEN
+    RAISE EXCEPTION 'Registration is temporarily full for today. Please contact the gym.' USING ERRCODE = 'P0001';
+  END IF;
+
+  INSERT INTO public.gym_members(site_id, owner_id, name, whatsapp_number, email, location, whatsapp_consent, whatsapp_consent_at)
+  VALUES (p_site_id, v_profile.owner_id, btrim(p_name), p_whatsapp, lower(btrim(p_email)), btrim(p_location), true, pg_catalog.now())
+  ON CONFLICT (site_id, whatsapp_number) DO NOTHING;
+  GET DIAGNOSTICS v_inserted = ROW_COUNT;
+  IF v_inserted = 0 THEN
+    RAISE EXCEPTION 'This WhatsApp number is already registered with this gym' USING ERRCODE = '23505';
+  END IF;
+
+  UPDATE public.gym_profiles SET
+    public_registration_day = CURRENT_DATE,
+    public_registration_count = CASE WHEN public_registration_day = CURRENT_DATE THEN public_registration_count + 1 ELSE 1 END,
+    updated_at = pg_catalog.now()
+  WHERE site_id = p_site_id;
+  RETURN true;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.gym_get_public_profile(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.gym_public_register_member(uuid,text,text,text,text,boolean) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.gym_get_public_profile(uuid) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.gym_public_register_member(uuid,text,text,text,text,boolean) TO anon, authenticated;
