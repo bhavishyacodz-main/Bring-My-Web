@@ -53,8 +53,8 @@ function legacyEditorLayoutCss(document: SiteDocument): string {
   const rules: string[] = [];
   const viewportQueries = [
     { key: "desktop", query: "" },
-    { key: "tablet", query: "@media (max-width: 900px) {" },
-    { key: "mobile", query: "@media (max-width: 600px) {" }
+    { key: "tablet", query: "@container (max-width: 900px) {" },
+    { key: "mobile", query: "@container (max-width: 600px) {" }
   ] as const;
   for (const viewport of viewportQueries) {
     const scoped: string[] = [];

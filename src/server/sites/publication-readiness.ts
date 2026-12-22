@@ -6,6 +6,8 @@ import { getSiteDraftForUser } from "./get-site-draft";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+export type PublicationBlockerCode = "MEDIA_REFERENCES_INVALID" | "PUBLICATION_SCHEMA_UNAVAILABLE" | "PUBLISHING_ENTITLEMENT_REQUIRED";
+
 export type SitePublicationReadiness = {
   siteId: string;
   draftRevision: number;
@@ -24,6 +26,7 @@ export type SitePublicationReadiness = {
     publicationSchemaAvailable: boolean;
   };
   blockers: string[];
+  blockerCodes: PublicationBlockerCode[];
 };
 
 /**
@@ -95,12 +98,16 @@ export async function getSitePublicationReadiness(
   }
 
   const blockers: string[] = [];
+  const blockerCodes: PublicationBlockerCode[] = [];
   if (!mediaReferencesValid) {
+    blockerCodes.push("MEDIA_REFERENCES_INVALID");
     blockers.push("One or more draft images are missing, inaccessible or do not belong to this website.");
   }
   if (!publicationSchemaAvailable) {
+    blockerCodes.push("PUBLICATION_SCHEMA_UNAVAILABLE");
     blockers.push("Publishing remains disabled until the publication and entitlement database contracts are deployed.");
   } else if (!publishingEntitled) {
+    blockerCodes.push("PUBLISHING_ENTITLEMENT_REQUIRED");
     blockers.push(publishedVersion === null
       ? "Choose a publishing plan or request owner-approved complimentary access before publishing this website."
       : "Publishing access has expired. Renew publishing access before publishing or restoring this website.");
@@ -124,5 +131,6 @@ export async function getSitePublicationReadiness(
       publicationSchemaAvailable,
     },
     blockers,
+    blockerCodes,
   };
 }

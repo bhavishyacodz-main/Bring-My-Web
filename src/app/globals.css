@@ -703,6 +703,8 @@ h1 {
   min-height: 600px; margin: 0 auto; overflow: hidden; background: #fff; color: #101828;
   box-shadow: 0 8px 30px rgb(0 0 0 / 22%);
 }
+.customer-template-preview-stage { position: relative; margin: 0 auto; }
+.customer-template-preview-stage > .customer-template-preview-document { position: absolute; inset: 0 auto auto 0; margin: 0; }
 .customer-template-preview-document--compact {
   min-height: 720px; max-width: none; transform: scale(.36); transform-origin: top left;
   pointer-events: none;
@@ -3000,27 +3002,3 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
 :root[data-theme="dark"] .public-pricing-selected-price span,:root[data-theme="dark"] .public-pricing-selected-price small,:root[data-theme="dark"] .public-pricing-no-renewal,:root[data-theme="dark"] .public-pricing-terms p,:root[data-theme="dark"] .public-pricing-terms ul { color:#aab7ca; }
 @media(max-width:900px){.public-pricing-grid{grid-template-columns:minmax(0,1fr);max-width:620px}}
 @media(max-width:520px){.public-pricing-duration-form{grid-template-columns:minmax(0,1fr)}.public-pricing-duration-form label{grid-column:auto}.public-pricing-duration-form button{width:100%}.public-pricing-card>p:not(.sites-eyebrow){min-height:0}}
-
-/* Additional states used by the accessible My Sites filters. */
-.sites-filter-context {
-  margin: 10px 0 0;
-  color: var(--ws-muted, #64748b);
-  font-size: 12px;
-  line-height: 1.5;
-}
-.create-site-help {
-  margin: 6px 0 12px;
-  color: var(--ui-muted, #64748b);
-  font-size: 12px;
-  line-height: 1.5;
-}
-.workspace-site-status--unknown {
-  border: 1px solid #cbd5e1;
-  background: #f1f5f9;
-  color: #475569;
-}
-:root[data-theme="dark"] .workspace-shell-light .workspace-site-status--unknown {
-  border-color: #40516d;
-  background: #253249;
-  color: #cbd5e1;
-}

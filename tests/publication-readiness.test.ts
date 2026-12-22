@@ -108,6 +108,7 @@ describe("read-only site publication readiness", () => {
         publicationSchemaAvailable: true,
       },
       blockers: [],
+      blockerCodes: [],
     });
   });
 
@@ -135,6 +136,7 @@ describe("read-only site publication readiness", () => {
     expect(result?.canPublish).toBe(false);
     expect(result?.checks.mediaReferencesValid).toBe(false);
     expect(result?.blockers).toContain("One or more draft images are missing, inaccessible or do not belong to this website.");
+    expect(result?.blockerCodes).toContain("MEDIA_REFERENCES_INVALID");
   });
 
   it("keeps publishing disabled when the publication schema is not deployed", async () => {
@@ -146,6 +148,7 @@ describe("read-only site publication readiness", () => {
     expect(result?.canPublish).toBe(false);
     expect(result?.checks.publicationSchemaAvailable).toBe(false);
     expect(result?.blockers).toContain("Publishing remains disabled until the publication and entitlement database contracts are deployed.");
+    expect(result?.blockerCodes).toContain("PUBLICATION_SCHEMA_UNAVAILABLE");
     expect(from).not.toHaveBeenCalledWith("site_publications");
   });
 
@@ -207,6 +210,7 @@ describe("read-only site publication readiness", () => {
     expect(result?.publishingEntitled).toBe(false);
     expect(result?.canPublish).toBe(false);
     expect(result?.blockers).toContain("Publishing access has expired. Renew publishing access before publishing or restoring this website.");
+    expect(result?.blockerCodes).toContain("PUBLISHING_ENTITLEMENT_REQUIRED");
   });
 
   it("keeps publishing disabled when the public snapshot RPC is unavailable", async () => {

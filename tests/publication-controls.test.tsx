@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import PublicationControls, { PublicationHistory, getPublicationBlockers, getPublicationOfferLabel, getPublicationPresentation, isDraftAlreadyPublished, isPublicationRestoreDisabled } from "@/features/templates/publication-controls";
+import PublicationControls, { PublicationHistory, getPublicationBlockers, getPublicationOfferLabel, getPublicationPresentation, getPublicSitePath, isDraftAlreadyPublished, isPublicationRestoreDisabled } from "@/features/templates/publication-controls";
 
 const publications = [
   {
@@ -31,6 +31,7 @@ describe("publication controls UI contracts", () => {
     expect(getPublicationPresentation(null, false)).toEqual({ status: "Not published", publicUrlAvailable: false });
     expect(getPublicationPresentation(0, true)).toEqual({ status: "Not published", publicUrlAvailable: false });
     expect(getPublicationPresentation(Number.NaN, true)).toEqual({ status: "Not published", publicUrlAvailable: false });
+    expect(getPublicationPresentation(3, true, false)).toEqual({ status: "Status unavailable · v3", publicUrlAvailable: false });
   });
 
   it("only exposes a public website path for a valid, currently entitled publication", () => {
@@ -40,6 +41,7 @@ describe("publication controls UI contracts", () => {
     expect(getPublicSitePath(siteId, 2, false)).toBeNull();
     expect(getPublicSitePath(siteId, 0, true)).toBeNull();
     expect(getPublicSitePath("site/id", 2, true)).toBe("/s/site%2Fid");
+    expect(getPublicSitePath(siteId, 2, true, false)).toBeNull();
   });
 
   it("blocks version restoration when publishing entitlement is inactive", () => {
@@ -138,10 +140,13 @@ describe("publication controls UI contracts", () => {
       "Your complimentary publishing period has ended. Renew publishing access to make this website public again.",
       "One or more draft images are missing, inaccessible or do not belong to this website.",
     ];
-    expect(getPublicationBlockers(blockers, true)).toEqual([
+    const codes = ["PUBLISHING_ENTITLEMENT_REQUIRED", "MEDIA_REFERENCES_INVALID"] as const;
+    expect(getPublicationBlockers(blockers, true, [...codes])).toEqual([
       "One or more draft images are missing, inaccessible or do not belong to this website.",
     ]);
-    expect(getPublicationBlockers(blockers, false)).toEqual(blockers);
+    expect(getPublicationBlockers(blockers, false, [...codes])).toEqual(blockers);
+    expect(getPublicationBlockers(blockers, true, ["MEDIA_REFERENCES_INVALID", "MEDIA_REFERENCES_INVALID"])).toEqual(blockers,
+      "A different blocker code must never be suppressed based on its message text.");
   });
 
   it("labels complimentary publishing as 100 percent off and zero rupees", () => {
