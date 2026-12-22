@@ -54,19 +54,26 @@ try {
   assert.equal((await capture()).paid_amount_inr, 199);
   assert.equal((await capture()).order_id, order.order_id);
   assert.equal((await db.query("select count(*)::int as n from public.site_publish_entitlements where payment_reference='pay_synthetic123'")).rows[0].n, 1);
-  // A rotated provider order remains linked and can fulfil a delayed capture.
+  // A failed attempt is retried on the same provider order; a second
+  // unexpected capture is still recorded as a duplicate without extra access.
   const late = await create(90);
   await service("select public.claim_billing_order_checkout($1)", [late.order_id]);
   await service("select public.attach_razorpay_order($1,'order_latecapture1')", [late.order_id]);
   await db.query("update public.billing_orders set expires_at=now()-interval '1 second' where id=$1", [late.order_id]);
-  await service("select public.replace_failed_razorpay_billing_order($1,'order_latecapture1','attempted',1,true)", [late.order_id]);
-  await service("select public.claim_billing_order_checkout($1)", [late.order_id]);
-  await service("select public.attach_razorpay_order($1,'order_latecapture2')", [late.order_id]);
+  const retryExpiry = await one(service(
+    "select public.extend_billing_checkout_expiry($1,'order_latecapture1','attempted',1,true) as expires_at",
+    [late.order_id],
+  ));
+  assert.ok(Date.parse(retryExpiry.expires_at)>Date.now());
+  await assert.rejects(service(
+    "select public.replace_failed_razorpay_billing_order($1,'order_latecapture1','attempted',1,true)",
+    [late.order_id],
+  ), {code:"42501"});
   const lateAmount = late.amount_due_inr * 100;
   const delayed = await one(service("select * from public.complete_billing_order('order_latecapture1','pay_latecapture1',$1,'INR')", [lateAmount]));
   assert.equal(delayed.disposition, "fulfilled");
   assert.equal((await db.query("select razorpay_order_id from public.billing_orders where id=$1", [late.order_id])).rows[0].razorpay_order_id, "order_latecapture1");
-  const duplicate = await one(service("select * from public.complete_billing_order('order_latecapture2','pay_latecapture2',$1,'INR')", [lateAmount]));
+  const duplicate = await one(service("select * from public.complete_billing_order('order_latecapture1','pay_latecapture2',$1,'INR')", [lateAmount]));
   assert.equal(duplicate.disposition, "duplicate_capture");
   const replay = await one(service("select * from public.complete_billing_order('order_latecapture1','pay_latecapture1',$1,'INR')", [lateAmount]));
   assert.equal(replay.disposition, "fulfilled");
@@ -99,25 +106,59 @@ try {
   await service("select public.claim_billing_order_checkout($1)",[renewal.order_id]);
   await service("select public.attach_razorpay_order($1,'order_synthetic456')",[renewal.order_id]);
   await db.query("update public.billing_orders set expires_at=now()-interval '1 second' where id=$1",[renewal.order_id]);
-  await assert.rejects(service("select public.expire_unpaid_billing_order($1,'expired',false)",[renewal.order_id]), {code:"22023"});
-  assert.equal((await one(service("select public.expire_unpaid_billing_order($1,'expired',true) as released",[renewal.order_id]))).released,true);
-  const next = await create(30);
-  assert.notEqual(next.order_id,renewal.order_id);
-  await service("select public.claim_billing_order_checkout($1)",[next.order_id]);
-  await service("select public.attach_razorpay_order($1,'order_synthetic789')",[next.order_id]);
-  await service("select * from public.complete_billing_order('order_synthetic789','pay_synthetic789',19900,'INR')");
-  await db.query("update public.billing_orders set paid_at=now()-interval '4 days' where id=$1",[next.order_id]);
-  await assert.rejects(customer("select * from public.request_billing_refund($1,$2,$3)",[next.order_id,"A valid customer refund reason","+919876543210"]), {code:"P0001"});
-  // A delayed capture after offer release must not decrement another order's reservation.
+  const renewedExpiry = await one(service(
+    "select public.extend_billing_checkout_expiry($1,'order_synthetic456','created',0,true) as expires_at",
+    [renewal.order_id],
+  ));
+  assert.ok(Date.parse(renewedExpiry.expires_at)>Date.now());
+  assert.equal((await create(30)).order_id,renewal.order_id,"a provider-attached checkout is extended, not detached");
+  await assert.rejects(service("select public.expire_unpaid_billing_order($1,'expired',true)",[renewal.order_id]), {code:"42501"});
+  await service("select * from public.complete_billing_order('order_synthetic456','pay_synthetic456',19900,'INR')");
+  await db.query("update public.billing_orders set paid_at=now()-interval '4 days' where id=$1",[renewal.order_id]);
+  await assert.rejects(customer("select * from public.request_billing_refund($1,$2,$3)",[renewal.order_id,"A valid customer refund reason","+919876543210"]), {code:"P0001"});
+
+  // A full refund webhook can arrive before the capture webhook attaches the payment ID.
+  const earlyRefundOrder=await create(90);
+  await service("select public.claim_billing_order_checkout($1)",[earlyRefundOrder.order_id]);
+  await service("select public.attach_razorpay_order($1,'order_earlyrefund123')",[earlyRefundOrder.order_id]);
+  const earlyRefundAmount=earlyRefundOrder.amount_due_inr*100;
+  const earlyRefund=await one(service(
+    "select public.record_provider_refund_event($1,$2,$3,$4,'INR',false) as disposition",
+    ["rfnd_earlyrefund123","pay_earlyrefund123","order_earlyrefund123",earlyRefundAmount],
+  ));
+  assert.equal(earlyRefund.disposition,"manual_review_required");
+  const earlyRefundState=(await db.query(
+    "select status,razorpay_payment_id from public.billing_orders where id=$1",
+    [earlyRefundOrder.order_id],
+  )).rows[0];
+  assert.deepEqual(earlyRefundState,{status:"refunded",razorpay_payment_id:"pay_earlyrefund123"});
+  const lateCaptureAfterEarlyRefund=await one(service(
+    "select * from public.complete_billing_order('order_earlyrefund123','pay_earlyrefund123',$1,'INR')",
+    [earlyRefundAmount],
+  ));
+  assert.equal(lateCaptureAfterEarlyRefund.disposition,"refund_review_required");
+  assert.equal((await db.query(
+    "select count(*)::int as n from public.site_publish_entitlements where payment_reference='pay_earlyrefund123'",
+  )).rows[0].n,0);
+  assert.equal((await db.query(
+    "select disposition from public.billing_payment_captures where payment_id='pay_earlyrefund123'",
+  )).rows[0].disposition,"refund_review_required");
+  // An attached provider checkout keeps its offer reservation while safely retried.
   const offer = await one(service(
     "select public.grant_customer_plan_offer($1,NULL,'tpl_biostudio_v1',10,pg_catalog.now(),pg_catalog.now()+interval '1 day',1) as id",
     [owner],
   ));
-  const releasedOfferOrder = await create(30);
-  assert.equal(releasedOfferOrder.amount_due_inr,180);
-  await service("select public.claim_billing_order_checkout($1)",[releasedOfferOrder.order_id]);
-  await service("select public.attach_razorpay_order($1,'order_offerlate123')",[releasedOfferOrder.order_id]);
-  await service("select public.expire_unpaid_billing_order($1,'expired',true)",[releasedOfferOrder.order_id]);
+  const reservedOfferOrder = await create(30);
+  assert.equal(reservedOfferOrder.amount_due_inr,180);
+  await service("select public.claim_billing_order_checkout($1)",[reservedOfferOrder.order_id]);
+  await service("select public.attach_razorpay_order($1,'order_offerlate123')",[reservedOfferOrder.order_id]);
+  await db.query("update public.billing_orders set expires_at=now()-interval '1 second' where id=$1",[reservedOfferOrder.order_id]);
+  await service("select public.extend_billing_checkout_expiry($1,'order_offerlate123','created',0,true)",[reservedOfferOrder.order_id]);
+  assert.equal((await db.query("select offer_reserved from public.billing_orders where id=$1",[reservedOfferOrder.order_id])).rows[0].offer_reserved,true);
+  assert.deepEqual((await db.query(
+    "select redeemed_count,reserved_count from public.customer_plan_offers where id=$1",[offer.id],
+  )).rows[0],{redeemed_count:0,reserved_count:1});
+
   const secondSite = (await one(customer(
     "select id from public.create_site_draft_idempotent('Test studio two','test-studio-two','tpl_biostudio_v1','1.1.0',2,$1)",
     [randomUUID()],
@@ -126,8 +167,9 @@ try {
     "select * from public.create_billing_order($1,30,$2)",
     [secondSite,randomUUID()],
   ));
-  assert.equal(secondOfferOrder.amount_due_inr,180);
-  assert.equal((await db.query("select offer_reserved from public.billing_orders where id=$1",[secondOfferOrder.order_id])).rows[0].offer_reserved,true);
+  assert.equal(secondOfferOrder.amount_due_inr,199,"a reserved personal offer cannot be promised twice");
+  assert.equal((await db.query("select offer_reserved from public.billing_orders where id=$1",[secondOfferOrder.order_id])).rows[0].offer_reserved,false);
+
   const delayedOfferCapture = await one(service(
     "select * from public.complete_billing_order('order_offerlate123','pay_offerlate123',18000,'INR')",
   ));
@@ -136,7 +178,7 @@ try {
     "select redeemed_count,reserved_count from public.customer_plan_offers where id=$1",
     [offer.id],
   )).rows[0];
-  assert.deepEqual(offerCountsAfterLateCapture,{redeemed_count:1,reserved_count:1});
+  assert.deepEqual(offerCountsAfterLateCapture,{redeemed_count:1,reserved_count:0});
   await service("select public.fail_billing_order($1,'TEST_RELEASE')",[secondOfferOrder.order_id]);
   const offerCountsAfterSecondRelease = (await db.query(
     "select redeemed_count,reserved_count from public.customer_plan_offers where id=$1",
@@ -144,5 +186,5 @@ try {
   )).rows[0];
   assert.deepEqual(offerCountsAfterSecondRelease,{redeemed_count:1,reserved_count:0});
 
-  console.log("PASS full-migration launch pricing, tenant isolation, checkout lease, delayed capture, replay, audited refund, expiry reconciliation and 3-day refund cutoff");
+  console.log("PASS full-migration launch pricing, tenant isolation, checkout lease, same-order retries, duplicate captures, refund-before-capture, entitlement protection, offer reservations and refund cutoff");
 } finally { await db.close(); }
