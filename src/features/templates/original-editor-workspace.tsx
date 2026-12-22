@@ -103,7 +103,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
     const serialized = JSON.stringify(editorDocument);
     if (serialized === lastSavedEditorDocument.current) return { revision: revisionRef.current };
     setSaving(true);
-    let saveTimeout: ReturnType<typeof window.setTimeout> | undefined;
+    let saveTimeout: number | undefined;
     try {
       const storageDocument = mapSiteAssetReferences(editorDocument, "storage");
       const draftBytes = measureSiteDraftBytes(storageDocument);
