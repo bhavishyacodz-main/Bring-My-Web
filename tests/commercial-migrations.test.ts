@@ -193,7 +193,7 @@ describe("provider-confirmed expiry reconciliation", () => {
 });
 
 
-const pausedTemplateGates = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222040000_enforce_paused_template_commercial_gates.sql"), "utf8");
+const pausedTemplateGates = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222082704_enforce_paused_template_commercial_gates.sql"), "utf8");
 
 describe("paused-template commercial launch gates", () => {
   it("deactivates existing RentAnything plans without deleting their catalogue records", () => {
@@ -219,7 +219,7 @@ describe("paused-template commercial launch gates", () => {
 });
 
 
-const pausedCheckout = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222041000_block_checkout_for_unpublished_templates.sql"), "utf8");
+const pausedCheckout = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222082709_block_checkout_for_unpublished_templates.sql"), "utf8");
 
 describe("unpublished-template checkout enforcement", () => {
   it("checks site ownership and template publication before idempotent or pending-order reuse", () => {
