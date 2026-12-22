@@ -18,6 +18,7 @@ export type SiteSummary = {
   status: string;
   updatedAt: string;
   publishingExpiresAt?: string;
+  publishingDaysRemaining?: number;
   deletion?: { requestedAt: string; graceUntil: string };
 };
 
