@@ -15,7 +15,7 @@ describe("getSafeNextPath", () => {
 
   it("rejects protocol-relative and backslash destinations", () => {
     expect(getSafeNextPath("//attacker.example/steal", origin)).toBe("/dashboard");
-    expect(getSafeNextPath("/\\\\attacker.example/steal", origin)).toBe("/dashboard");
+    expect(getSafeNextPath("/" + String.fromCharCode(92) + "attacker.example/steal", origin)).toBe("/dashboard");
   });
 
   it("rejects embedded tabs, newlines and other control characters", () => {
