@@ -70,6 +70,7 @@ describe("listSitesForUser publishing status", () => {
     expect(rpc).toHaveBeenCalledWith("get_my_site_publication_entitlement", { p_site_id: siteId });
     expect(sites).toHaveLength(1);
     expect(sites[0].status).toBe("published");
+    expect(sites[0].publishingExpiresAt).toBeUndefined();
   });
 
   it("keeps a published site active when the owner has a time-limited account-level override", async () => {
