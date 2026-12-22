@@ -1,7 +1,7 @@
 /* eslint @next/next/no-img-element: "off" -- dynamic user-upload and preview URLs require native img rendering. */
 import {CustomerPreviewLink} from "../../editor/CustomerPreviewLink.jsx";
 import React, { useEffect, useRef, useState } from "react";
-import { recoverSampleImage, sampleImageFallback } from "../sample-preview.js";
+import { recoverSampleImage, sampleImageFallback } from "../../../features/templates/sample-preview.js";
 import UniversalFormSection from "../../forms/UniversalFormSection.jsx";
 import { getSkillFormFields,skillFormPayload } from "./flow-form.js";
 import {skillThemeVariables,skillPalette} from "./design-presets.js";
