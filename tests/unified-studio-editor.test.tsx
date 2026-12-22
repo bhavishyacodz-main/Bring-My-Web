@@ -9,6 +9,14 @@ import { validateSiteDocument } from "@/site-studio/schema/validate-site-documen
 import { createUniversalSimpleEditingManifest } from "@/site-studio/editor/simple-editor-manifest-adapter.js";
 
 describe("original Unified Studio editor", () => {
+  it("keeps every image upload path within the server's 3 MiB limit, including cropped output", () => {
+    const source = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
+    expect(source).toContain("const MAX_SITE_IMAGE_BYTES = 3 * 1024 * 1024;");
+    expect(source).toContain("file.size > MAX_SITE_IMAGE_BYTES");
+    expect(source.match(/adjusted image exceeds the 3 MiB site limit/g)).toHaveLength(3);
+    expect(source).not.toContain("isBio ? 20 : 5");
+  });
+
   it("keeps RentAnything Design focused on palette and Settings focused on rental operations", () => {
     const source = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
     expect(source).toContain('panelMode==="design"&&rentalGuidedEnabled');
