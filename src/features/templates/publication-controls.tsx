@@ -54,11 +54,19 @@ export function isPublicationRestoreDisabled(working: boolean, publishingEntitle
 }
 
 export function getPublicationPresentation(currentVersion: number | null, publishingEntitled: boolean | undefined) {
-  if (currentVersion === null) return { status: "Not published", publicUrlAvailable: false };
+  if (currentVersion === null || !Number.isSafeInteger(currentVersion) || currentVersion < 1) {
+    return { status: "Not published", publicUrlAvailable: false };
+  }
   return {
     status: publishingEntitled ? "Live · v" + currentVersion : "Offline · v" + currentVersion,
     publicUrlAvailable: publishingEntitled === true,
   };
+}
+
+export function getPublicSitePath(siteId: string, currentVersion: number | null, publishingEntitled: boolean | undefined) {
+  return getPublicationPresentation(currentVersion, publishingEntitled).publicUrlAvailable
+    ? "/s/" + encodeURIComponent(siteId)
+    : null;
 }
 
 type Props = {
@@ -86,6 +94,7 @@ export default function PublicationControls({
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [linkCopied, setLinkCopied] = useState(false);
   const [currentVersion, setCurrentVersion] = useState<number | null>(null);
   const [rollbackTarget, setRollbackTarget] = useState<number | null>(null);
   const refreshSequence = useRef(0);
@@ -260,7 +269,20 @@ export default function PublicationControls({
   };
 
   const presentation = getPublicationPresentation(currentVersion, readiness?.publishingEntitled);
-  const publicUrl = presentation.publicUrlAvailable ? "/s/" + siteId : null;
+  const publicUrl = getPublicSitePath(siteId, currentVersion, readiness?.publishingEntitled);
+
+  const copyPublicLink = async () => {
+    if (!publicUrl) return;
+    try {
+      await navigator.clipboard.writeText(new URL(publicUrl, window.location.origin).toString());
+      setLinkCopied(true);
+      setError("");
+      setMessage("Public website link copied.");
+    } catch {
+      setLinkCopied(false);
+      setError("Could not copy the link automatically. Open the public website and copy its address from your browser.");
+    }
+  };
 
   return (
     <section id="bmw-publication-controls" className="bmw-publication-panel" aria-label="Website publishing">
@@ -289,7 +311,14 @@ export default function PublicationControls({
           {working ? "Working…" : getPublicationOfferLabel(readiness?.complimentaryPublishing)}
         </button>
         {readiness?.publicationEnabled && !readiness.publishingEntitled && !disabled ? (hasUnsavedChanges || saving ? <button type="button" disabled>Save your draft before choosing a plan</button> : <Link href={"/dashboard/billing?site=" + encodeURIComponent(siteId) + "&returnTo=" + encodeURIComponent("/dashboard/sites/" + siteId + "/edit")}>Choose publishing plan</Link>) : null}
-        {publicUrl ? <a href={publicUrl} target="_blank" rel="noreferrer">Open public website ↗</a> : null}
+        {publicUrl ? (
+          <>
+            <button type="button" onClick={() => void copyPublicLink()} disabled={working}>
+              {linkCopied ? "Link copied" : "Copy public link"}
+            </button>
+            <a href={publicUrl} target="_blank" rel="noreferrer">Open public website ↗</a>
+          </>
+        ) : null}
       </div>
       {message ? <p className="bmw-publication-success" role="status">{message}</p> : null}
       {rollbackTarget !== null ? <div className="ss-exit-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !working) setRollbackTarget(null); }}>
