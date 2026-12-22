@@ -549,8 +549,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
               if (!isEditablePrimitive(value)) return null;
               if (/AssetId$/i.test(key)) {
                 const altKey = altTextKeyForAsset(key);
-                return <MediaPicker key={key} siteId={siteId} label={labelFor(key)} assetId={String(value)} previewUrl={assetUrls[String(value)]} protectedAssetIds={protectedAssetIds} altText={String(selectedSection.props[altKey] ?? "")}>
-                  onChange={(assetId, altText, signedUrl) => updateMediaField(path, "props." + altKey, assetId, altText, signedUrl)} />;
+                return <MediaPicker key={key} siteId={siteId} label={labelFor(key)} assetId={String(value)} previewUrl={assetUrls[String(value)]} protectedAssetIds={protectedAssetIds} altText={String(selectedSection.props[altKey] ?? "")} onChange={(assetId, altText, signedUrl) => updateMediaField(path, "props." + altKey, assetId, altText, signedUrl)} />
               }
               return <label className="bmw-editor-field" key={key} htmlFor={fieldId}>
                 <span>{labelFor(key)}</span>
@@ -596,14 +595,13 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
                       const id = "bmw-collection-" + collectionKey + "-" + itemId + "-" + fieldKey;
                       if (!isEditablePrimitive(value)) return null;
                       if (/assetId$/i.test(fieldKey)) {
-                        return <MediaPicker key={fieldKey} siteId={siteId} label={labelFor(title) + " image"} assetId={String(value)} previewUrl={assetUrls[String(value)]} protectedAssetIds={protectedAssetIds} altText={String(record.altText ?? "")}>
-                          onChange={(assetId, altText, signedUrl) => {
+                        return <MediaPicker key={fieldKey} siteId={siteId} label={labelFor(title) + " image"} assetId={String(value)} previewUrl={assetUrls[String(value)]} protectedAssetIds={protectedAssetIds} altText={String(record.altText ?? "")} onChange={(assetId, altText, signedUrl) => {
                             if (assetId && signedUrl) setAssetState((current) => ({ siteId: siteId ?? "", urls: { ...(current && current.siteId === siteId ? current.urls : {}), [assetId]: signedUrl } }));
                             const sectionIndex = document.sections.findIndex((section) => section.id === selectedSection.id);
                             const base = "sections." + sectionIndex + ".props." + collectionKey + ".@" + itemId + ".";
                             const next = writePath(writePath(document, base + fieldKey, assetId), base + "altText", altText);
                             commit(next, assetId ? "Image selected for this item" : "Image removed from this item");
-                          }} />;
+                          }} />
                       }
                       return <label className="bmw-editor-field" key={fieldKey} htmlFor={id}>
                         <span>{labelFor(fieldKey)}</span>
@@ -620,7 +618,7 @@ export default function TemplateEditorWorkspace({ templateId, initialDocument, s
                               onChange={(event) => updateNumericDraft(numericPath, event.target.value)}
                               onBlur={(event) => finishNumericDraft(numericPath, event.currentTarget.value, fieldSchema, Number(value), (next) => updateCollectionField(collectionKey, itemId, fieldKey, next))} />;
                           })() : <input id={id} type="text" maxLength={fieldSchema.maxLength} value={String(value)} onChange={(event) => updateCollectionField(collectionKey, itemId, fieldKey, event.target.value)} />}
-                      </label>;;
+                      </label>;
                     })}
                   </details>;
                 })}
