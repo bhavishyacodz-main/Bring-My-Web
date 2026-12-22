@@ -118,8 +118,6 @@ DECLARE
   v_owner_id uuid:=auth.uid();
   v_template_id text;
   v_plan public.commercial_plan_catalog%ROWTYPE;
-  v_offer public.customer_plan_offers%ROWTYPE;
-  v_offer_id uuid;
   v_discount integer:=0;
   v_amount integer;
   v_order public.billing_orders%ROWTYPE;
@@ -182,22 +180,9 @@ BEGIN
   WHERE p.template_id=v_template_id AND p.duration_days=p_duration_days AND p.is_active;
   IF NOT FOUND THEN RAISE EXCEPTION 'The selected publishing plan is unavailable' USING ERRCODE='22023'; END IF;
 
-  SELECT o.* INTO v_offer FROM public.customer_plan_offers o
-  WHERE o.owner_id=v_owner_id AND o.active
-    AND o.starts_at<=pg_catalog.now() AND o.expires_at>pg_catalog.now()
-    AND o.redeemed_count+o.reserved_count<o.max_redemptions
-    AND (o.site_id IS NULL OR o.site_id=p_site_id)
-    AND (o.template_id IS NULL OR o.template_id=v_template_id)
-  ORDER BY (o.site_id IS NOT NULL) DESC,(o.template_id IS NOT NULL) DESC,
-    o.discount_percent DESC,o.created_at
-  LIMIT 1 FOR UPDATE;
-  IF FOUND THEN
-    v_offer_id:=v_offer.id;
-    v_discount:=v_offer.discount_percent;
-    UPDATE public.customer_plan_offers SET reserved_count=reserved_count+1 WHERE id=v_offer_id;
-  END IF;
-
-  v_amount:=pg_catalog.ceil(v_plan.price_inr*(100-v_discount)/100.0)::integer;
+  -- Launch pricing is the published catalogue price; no first-purchase offer is applied.
+  v_discount:=0;
+  v_amount:=v_plan.price_inr;
   INSERT INTO public.billing_orders(
     owner_id,site_id,template_id,duration_days,base_price_inr,discount_percent,amount_due_inr,
     offer_id,request_key,expires_at,storage_limit_mb,traffic_gb_per_30_days,
