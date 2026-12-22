@@ -190,7 +190,7 @@ BEGIN
     enquiries_per_30_days,enquiries_mode,booking_requests_per_30_days,support_tier
   ) VALUES(
     v_owner_id,p_site_id,v_template_id,p_duration_days,v_plan.price_inr,v_discount,v_amount,
-    v_offer_id,p_request_key,pg_catalog.now()+interval '20 minutes',v_plan.storage_mb,
+    NULL,p_request_key,pg_catalog.now()+interval '20 minutes',v_plan.storage_mb,
     v_plan.traffic_gb_per_30_days,v_plan.products_or_services_limit,v_plan.courses_limit,
     v_plan.faculty_limit,v_plan.vehicles_limit,v_plan.drivers_limit,
     v_plan.enquiries_per_30_days,v_plan.enquiries_mode,v_plan.booking_requests_per_30_days,v_plan.support_tier
