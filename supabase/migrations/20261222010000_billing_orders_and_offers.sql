@@ -136,6 +136,7 @@ BEGIN
   WITH expired AS (
     UPDATE public.billing_orders b SET status='cancelled',updated_at=pg_catalog.now(),failure_code='ORDER_EXPIRED'
     WHERE b.owner_id=v_owner_id AND b.status='pending' AND b.expires_at<=pg_catalog.now()
+      AND b.razorpay_order_id IS NULL
     RETURNING b.offer_id
   ), released AS (
     SELECT offer_id,pg_catalog.count(*)::integer AS amount
@@ -163,7 +164,9 @@ BEGIN
 
   SELECT b.* INTO v_order FROM public.billing_orders b
   WHERE b.owner_id=v_owner_id AND b.site_id=p_site_id AND b.status='pending'
-    AND b.expires_at>pg_catalog.now()
+    -- A provider-attached checkout remains recoverable after local expiry. The
+    -- API must reconcile it with Razorpay before another billing order is made.
+    AND (b.expires_at>pg_catalog.now() OR b.razorpay_order_id IS NOT NULL)
   ORDER BY b.created_at DESC LIMIT 1 FOR UPDATE;
   IF FOUND THEN
     IF v_order.duration_days IS DISTINCT FROM p_duration_days THEN
