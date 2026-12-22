@@ -172,7 +172,7 @@ GRANT EXECUTE ON FUNCTION public.create_billing_order(uuid,integer,uuid) TO auth
 -- Release only the reservation owned by the failed billing order.
 CREATE OR REPLACE FUNCTION public.fail_billing_order(p_order_id uuid,p_failure_code text)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
-AS $
+AS $$
 DECLARE
   v_offer_id uuid;
   v_offer_reserved boolean;
@@ -194,7 +194,7 @@ BEGIN
   END IF;
   RETURN true;
 END;
-$;
+$$;
 REVOKE ALL ON FUNCTION public.fail_billing_order(uuid,text) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.fail_billing_order(uuid,text) TO service_role;
 
