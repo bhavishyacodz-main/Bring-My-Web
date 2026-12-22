@@ -58,19 +58,26 @@ async function recoverCommittedPublication(
   input: { userId: string; siteId: string; expectedDraftRevision: number; expectedPublicationVersion: number | null },
   templateId: string,
 ): Promise<SitePublicationWriteResult | null> {
-  const expectedVersion = (input.expectedPublicationVersion ?? 0) + 1;
   try {
+    const { data: site, error: siteError } = await supabase.from("sites")
+      .select("published_version")
+      .eq("id", input.siteId)
+      .eq("user_id", input.userId)
+      .maybeSingle();
+    const currentVersion = Number(site?.published_version);
+    if (siteError || !site || !Number.isSafeInteger(currentVersion) || currentVersion < 1) return null;
+
     const { data, error } = await supabase.from("site_publications")
       .select("site_id, publication_version, source_draft_revision, snapshot_checksum, created_at, created_by, template_id")
       .eq("site_id", input.siteId)
-      .eq("publication_version", expectedVersion)
+      .eq("publication_version", currentVersion)
       .maybeSingle();
     if (error || !data || data.created_by !== input.userId ||
         data.template_id !== templateId ||
         Number(data.source_draft_revision) !== input.expectedDraftRevision) {
       return null;
     }
-    return mapWriteResult([data], input.siteId, expectedVersion);
+    return mapWriteResult([data], input.siteId, currentVersion);
   } catch {
     return null;
   }
