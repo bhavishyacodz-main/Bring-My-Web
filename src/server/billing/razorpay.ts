@@ -83,6 +83,7 @@ export async function createRazorpayOrder(input: {
   fetcher?: typeof fetch;
 }): Promise<RazorpayOrder> {
   if (!Number.isSafeInteger(input.amountInr) || input.amountInr < 1 ||
+      !Number.isSafeInteger(input.amountInr * 100) ||
       !/^[0-9a-f-]{36}$/i.test(input.receipt) ||
       !/^[0-9a-f-]{36}$/i.test(input.siteId) ||
       !/^[0-9a-f-]{36}$/i.test(input.billingOrderId)) {
