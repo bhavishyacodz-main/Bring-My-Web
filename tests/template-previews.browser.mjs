@@ -14,6 +14,7 @@ let appUrl = "";
 const packages = [
   { slug: "bio-studio", heading: "BioStudio — Instagram Storefront", root: ".bio-studio", sample: "Your Little Shop" },
   { slug: "skillbridge-education", heading: "SkillBridge — Education & Coaching", root: ".skillbridge-template", sample: "SkillBridge Academy" },
+  { slug: "gym-membership-manager", heading: "Gym Membership Manager", root: ".bio-studio", sample: "Peak Fitness" },
 ];
 
 async function reserveLoopbackPort() {
