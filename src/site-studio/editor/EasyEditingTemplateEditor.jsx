@@ -383,7 +383,7 @@ export default function EasyEditingTemplateEditor({
     operationRef.current = true;
     setSaving(true); setError(""); setNotice("");
     try { const receipt=await onSave(document); if(flowEnabled&&Number.isSafeInteger(receipt?.revision))revisionRef.current=receipt.revision; markSaved(document); setFlowSaveFailed(false); setNotice("Draft saved just now"); return true; }
-    catch (reason) { if(flowEnabled){setFlowSaveFailed(true);if(isDraftRevisionConflict(reason)){conflictRef.current="current";setFlowConflict("current");setError("A newer draft exists. Your edits have not been uploaded. Review or export your recovery copy before reopening.");return false;}} setError(isBio?(reason.message||"Could not save your changes.")+" Your edits are still in this editor. Try saving again.":reason.message||"Could not save your changes."); return false; }
+    catch (reason) { if(flowEnabled){setFlowSaveFailed(true);if(isDraftRevisionConflict(reason)){conflictRef.current="current";setFlowConflict("current");setError("A newer draft exists. Your edits have not been uploaded. Review or export your recovery copy before reopening.");return false;}} const message=typeof reason?.message==="string"&&reason.message?reason.message:"Could not save your changes."; setError(isBio&&!/still in this editor/i.test(message)?message+" Your edits are still in this editor. Try saving again.":message); return false; }
     finally { operationRef.current = false; setSaving(false); }
   }, [saving, uploading, flowEnabled, flowOnline, issues.length, isBio, document, onSave, markSaved]);
   const publish = async () => {
