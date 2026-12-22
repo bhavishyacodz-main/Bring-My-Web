@@ -217,3 +217,22 @@ describe("paused-template commercial launch gates", () => {
     expect(pausedTemplateGates).toContain("PUBLISH_ENTITLEMENT_REQUIRED");
   });
 });
+
+
+const pausedCheckout = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222041000_block_checkout_for_unpublished_templates.sql"), "utf8");
+
+describe("unpublished-template checkout enforcement", () => {
+  it("checks site ownership and template publication before idempotent or pending-order reuse", () => {
+    const guard = pausedCheckout.indexOf("registry.publication_status='published'");
+    const idempotency = pausedCheckout.indexOf("WHERE b.owner_id=v_owner_id AND b.request_key=p_request_key");
+    expect(guard).toBeGreaterThan(-1);
+    expect(idempotency).toBeGreaterThan(guard);
+    expect(pausedCheckout).toContain("TEMPLATE_NOT_AVAILABLE");
+    expect(pausedCheckout).toContain("WHERE s.id=p_site_id AND s.user_id=v_owner_id");
+  });
+
+  it("preserves service-role webhook reconciliation permissions", () => {
+    expect(pausedCheckout).toContain("GRANT EXECUTE ON FUNCTION public.create_billing_order(uuid,integer,uuid) TO authenticated");
+    expect(pausedCheckout).not.toContain("REVOKE ALL ON FUNCTION public.complete_billing_order");
+  });
+});
