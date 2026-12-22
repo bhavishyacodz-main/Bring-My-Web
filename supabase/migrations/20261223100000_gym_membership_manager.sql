@@ -360,7 +360,7 @@ BEGIN
     OR p_email IS NULL OR char_length(btrim(p_email)) NOT BETWEEN 3 AND 254
     OR p_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$'
     OR p_location IS NULL OR char_length(btrim(p_location)) NOT BETWEEN 2 AND 160
-    OR p_whatsapp_consent IS DISTINCT FROM true THEN
+    OR p_whatsapp_consent IS NULL THEN
     RAISE EXCEPTION 'Complete all required fields and consent to WhatsApp reminders' USING ERRCODE = '22023';
   END IF;
   SELECT p.* INTO v_profile
@@ -377,7 +377,7 @@ BEGIN
   END IF;
 
   INSERT INTO public.gym_members(site_id, owner_id, name, whatsapp_number, email, location, whatsapp_consent, whatsapp_consent_at)
-  VALUES (p_site_id, v_profile.owner_id, btrim(p_name), p_whatsapp, lower(btrim(p_email)), btrim(p_location), true, pg_catalog.now())
+  VALUES (p_site_id, v_profile.owner_id, btrim(p_name), p_whatsapp, lower(btrim(p_email)), btrim(p_location), p_whatsapp_consent, CASE WHEN p_whatsapp_consent THEN pg_catalog.now() ELSE NULL END)
   ON CONFLICT (site_id, whatsapp_number) DO NOTHING;
   GET DIAGNOSTICS v_inserted = ROW_COUNT;
   IF v_inserted = 0 THEN

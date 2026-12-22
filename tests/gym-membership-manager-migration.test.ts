@@ -27,7 +27,7 @@ describe("Gym Membership Manager database contract", () => {
     expect(schemaSql).toContain("whatsapp_consent_at");
     expect(schemaSql).toContain("NOT v_member.whatsapp_consent");
     expect(schemaSql).toContain("gym_public_register_member");
-    expect(schemaSql).toContain("p_whatsapp_consent IS DISTINCT FROM true");
+    expect(schemaSql).toContain("CASE WHEN p_whatsapp_consent THEN pg_catalog.now() ELSE NULL END");
   });
 
   it("uses Indian calendar dates and preserves pending payment start dates", () => {
