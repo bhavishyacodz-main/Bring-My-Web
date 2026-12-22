@@ -6,6 +6,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const initialProfilesSitesMigration = readFileSync(resolve(root, "supabase/migrations/20261218203646_initial_profiles_sites.sql"), "utf8");
 const authProfileLifecycleMigration = readFileSync(resolve(root, "supabase/migrations/20261218211058_auth_profile_lifecycle.sql"), "utf8");
 const versionedSiteDraftsMigration = readFileSync(resolve(root, "supabase/migrations/20261219070000_versioned_site_drafts.sql"), "utf8");
+const siteScopedPrivateMediaMigration = readFileSync(resolve(root, "supabase/migrations/20261220200000_site_scoped_private_media.sql"), "utf8");
 const readJson = (path) => JSON.parse(readFileSync(resolve(root, path), "utf8"));
 const packages = [
   {
@@ -202,6 +203,9 @@ try {
         SELECT NULLIF(pg_catalog.current_setting('request.jwt.claim.sub', true), '')::uuid
       $auth_uid$;
     GRANT USAGE ON SCHEMA auth TO authenticated, supabase_auth_admin;
+    CREATE SCHEMA storage;
+    CREATE TABLE storage.buckets (id text PRIMARY KEY, name text NOT NULL, public boolean NOT NULL DEFAULT false, file_size_limit bigint, allowed_mime_types text[]);
+    CREATE TABLE storage.objects (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), bucket_id text NOT NULL, name text NOT NULL, owner_id text, UNIQUE(bucket_id, name));
   `);
 
   // Exercise the relevant site/template persistence migration subset against
@@ -211,6 +215,7 @@ try {
   await database.exec(initialProfilesSitesMigration);
   await database.exec(authProfileLifecycleMigration);
   await database.exec(versionedSiteDraftsMigration);
+  await database.exec(siteScopedPrivateMediaMigration);
 
   await database.exec(secureDraftWritesMigration);
   await database.exec(secureSiteCreationMigration);
