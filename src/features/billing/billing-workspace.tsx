@@ -51,6 +51,8 @@ type BillingOrder = {
   created_at: string;
   paid_at: string | null;
   failure_code: string | null;
+  refund_window_eligible?: boolean;
+  refund_window_reason?: string | null;
 };
 type CheckoutResponse = {
   orderId: string;
@@ -712,21 +714,20 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
               <h2 id="billing-history-title">Payment history</h2>
               {historyLoading ? <p>Loading payment history…</p> : historyError ? <p className="billing-notice" role="status">{historyError}</p> : orders.length ? <div className="billing-history-table-wrap">
                 <table className="billing-history-table">
-                  <thead><tr><th>Website</th><th>Plan</th><th>Amount</th><th>Status</th><th>Payment date</th><th>Reference</th><th>Refund</th></tr></thead>
+                  <thead><tr><th>Website</th><th>Plan</th><th>Amount</th><th>Status</th><th>Payment date</th><th>Razorpay payment reference</th><th>Refund eligibility</th></tr></thead>
                   <tbody>{orders.map((order) => <tr key={order.id}>
                     <td data-label="Website">{sites.find((site) => site.id === order.site_id)?.name ?? "Website"}</td>
                     <td data-label="Plan">{templateNames[order.template_id] ?? "Website"} · {order.duration_days} days</td>
                     <td data-label="Amount">{money(order.amount_due_inr)}</td>
                     <td data-label="Status"><span className={"billing-status billing-status--" + order.status}>{statusLabel(order.status)}</span></td>
                     <td data-label="Payment date">{order.paid_at ? date(order.paid_at) : "Not paid"}</td>
-                    <td data-label="Payment reference">{order.razorpay_payment_id ?? "—"}</td>
+                    <td data-label="Razorpay payment reference">{order.razorpay_payment_id ?? "Not available"}</td>
                     <td data-label="Refund">
                       {(() => {
                         const refund = refunds.find((item) => item.billing_order_id === order.id);
                         if (refund) return <span className={"billing-status billing-status--" + refund.status}>{statusLabel(refund.status)}</span>;
                         if (order.status !== "paid") return "—";
-                        const refundDeadline = order.paid_at ? Date.parse(order.paid_at) + 3 * 24 * 60 * 60 * 1000 : Number.NaN;
-                        if (!Number.isFinite(refundDeadline) || Date.now() > refundDeadline) return <span>Refund window expired</span>;
+                        if (!order.refund_window_eligible) return <span title={order.refund_window_reason ?? "Refund eligibility is determined by the payment record."}>Refund window unavailable</span>;
                         if (refundOrderId !== order.id) return <button className="billing-refund-button" type="button" ref={refundTriggerRef} onClick={() => { setRefundOrderId(order.id); setRefundReason(""); setRefundMobile(""); setRefundMessage(""); }}>Request refund</button>;
                         return <span>Refund form open</span>;
                       })()}
@@ -773,7 +774,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
               </section>
               {refundsNextOffset !== null ? <button className="sites-secondary-button" type="button" disabled={refundsLoadingMore} onClick={() => void loadMoreRefunds()}>{refundsLoadingMore ? "Loading…" : "Load more refund history"}</button> : null}
               {refundMessage ? <p className="billing-notice" role="status">{refundMessage}</p> : null}
-              <p className="billing-smallprint">Refund requests are reviewed by the BringMyWeb owner. Approved refunds are processed manually; publishing access ends after the refund is recorded as completed.</p>
+              <p className="billing-smallprint">Refund requests can be submitted within three days of successful payment. Eligibility is checked again by the server when you submit. Requests are reviewed by the BringMyWeb owner; approval is not automatic. Approved refunds are processed manually, and publishing access ends only after the refund is recorded as completed.</p>
             </section>
           </div>
         </section>
