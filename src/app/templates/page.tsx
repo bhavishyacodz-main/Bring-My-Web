@@ -59,8 +59,10 @@ export default async function TemplatesPage({
             <option value="education">Education</option>
           </select>
         </label>
+        {draftName ? <input type="hidden" name="draftName" value={draftName} /> : null}
+        {draftTemplate ? <input type="hidden" name="draftTemplate" value={draftTemplate} /> : null}
         <button className="primary-button" type="submit">Search</button>
-        {(query || category) ? <Link className="secondary-button" href="/templates">Clear filters</Link> : null}
+        {(query || category) ? <Link className="secondary-button" href={"/templates" + (draftName || draftTemplate ? "?" + new URLSearchParams({ ...(draftName ? { draftName } : {}), ...(draftTemplate ? { draftTemplate } : {}) }).toString() : "")}>Clear filters</Link> : null}
       </form>
 
       {templates.length ? (
@@ -72,17 +74,17 @@ export default async function TemplatesPage({
               <li className="customer-template-card" key={template.id}>
                 <TemplatePreviewFrame templateId={template.id} document={templatePackage.defaultDocument} compact />
                 <div className="customer-template-card-copy">
-                  <p className="template-dev-meta">{template.category} · version {template.version}</p>
+                  <p className="template-dev-meta">{template.category === "education" ? "Education" : "Business"} website</p>
                   <h2>{template.name}</h2>
                   <p>{template.description}</p>
                   {(() => {
-                    const prices = plans.filter((plan) => plan.templateId === template.id).map((plan) => plan.priceInr);
-                    const startingPrice = prices.length ? Math.min(...prices) : null;
+                    const templatePlans = plans.filter((plan) => plan.templateId === template.id);
+                    const startingPlan = templatePlans.sort((a, b) => a.priceInr - b.priceInr)[0] ?? null;
                     return <p className="customer-template-publishing">
-                      Free to customize · {startingPrice === null ? "Publishing price currently unavailable" : "Publishing from ₹" + startingPrice.toLocaleString("en-IN")}
+                      Free to customize · {startingPlan === null ? "Publishing price currently unavailable" : "Publishing from ₹" + startingPlan.priceInr.toLocaleString("en-IN") + " for " + startingPlan.durationDays + " days"}
                     </p>;
                   })()}
-                  <ul className="customer-template-tags">{template.tags.slice(0, 5).map((tag) => <li key={tag}>{tag}</li>)}</ul>
+                  <ul className="customer-template-tags">{template.useCases.slice(0, 5).map((useCase) => <li key={useCase}>{useCase}</li>)}</ul>
                   <Link className="secondary-button" href={"/templates/" + template.slug + "?returnTo=" + encodeURIComponent(galleryReturnTo)}>Preview template</Link>
                   <CreateSiteForm templateId={template.id} templateName={template.name} nextPath={galleryReturnTo} initialName={draftTemplate === template.id ? draftName : undefined} />
                 </div>
