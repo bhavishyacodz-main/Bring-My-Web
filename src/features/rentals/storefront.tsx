@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Panorama, Vehicle } from "../templates/packages/rent-anything-auto/v1/Vehicle";
 import type { SiteDocument } from "../templates/template-types";
@@ -359,7 +360,7 @@ export default function Storefront({ site, document }: { site: string; document:
                           <div className="ra-picture">
                             <span className="ra-tag">{search.service}</span>
                             {car.photo_asset_id
-                              ? <img className="ra-real-photo" src={"/api/public/sites/" + encodeURIComponent(site) + "/assets/" + encodeURIComponent(car.photo_asset_id)} alt={car.photo_alt || car.label + " rental vehicle"} loading="lazy" />
+                              ? <Image className="ra-real-photo" src={"/api/public/sites/" + encodeURIComponent(site) + "/assets/" + encodeURIComponent(car.photo_asset_id)} alt={car.photo_alt || car.label + " rental vehicle"} width={960} height={640} unoptimized />
                               : <div className="ra-photo-placeholder" role="img" aria-label={car.label + " photo not provided"}><span>Vehicle photo not provided</span></div>}
                           </div>
                           <div className="ra-info">
