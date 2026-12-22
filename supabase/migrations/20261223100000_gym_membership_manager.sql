@@ -176,6 +176,7 @@ DECLARE
 BEGIN
   SELECT * INTO v_payment FROM public.gym_payments WHERE id = p_payment_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Payment not found' USING ERRCODE = 'P0002'; END IF;
+  IF v_payment.status <> 'paid' THEN RAISE EXCEPTION 'Payment must be confirmed before activation' USING ERRCODE = '42501'; END IF;
   PERFORM public.gym_assert_owner_access(v_payment.site_id);
   IF v_payment.owner_id IS DISTINCT FROM auth.uid() THEN
     RAISE EXCEPTION 'Payment not found' USING ERRCODE = 'P0002';
@@ -201,6 +202,8 @@ BEGIN
   RETURN v_membership_id;
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public.gym_apply_paid_payment(uuid,date) FROM PUBLIC, anon, authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION public.gym_record_payment(
   p_site_id uuid,
