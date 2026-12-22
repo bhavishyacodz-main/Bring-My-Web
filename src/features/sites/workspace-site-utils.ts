@@ -51,6 +51,7 @@ export function matchesWorkspaceSiteSearch(site: SiteSummary, rawQuery: string):
     skillbridge: "My SkillBridge",
     tpl_skillbridge_education_v1: "My SkillBridge",
     tpl_rentanything_auto_v1: "RentAnything",
+    tpl_gym_membership_manager_v1: "Gym Membership Manager",
   } as Record<string, string>)[site.templateId] ?? "Website";
   return [
     site.name,
