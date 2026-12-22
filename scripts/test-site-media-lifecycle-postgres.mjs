@@ -98,8 +98,8 @@ try {
   await db.query("INSERT INTO public.profiles (id,display_name) VALUES ($1::uuid,$2)", [ownerC,"Disposable account"]);
   await db.query(
     "INSERT INTO public.sites (id,user_id,name,slug,template_id,template_version,content_schema_version,revision,draft_content) " +
-    "VALUES ($1::uuid,$2::uuid,'Owner A','owner-a','tpl_biostudio_v1','1.0.0',1,7,$3::jsonb), " +
-    "($4::uuid,$5::uuid,'Owner B','owner-b','tpl_biostudio_v1','1.0.0',1,3,'{}'::jsonb)",
+    "VALUES ($1::uuid,$2::uuid,'Owner A','owner-a','tpl_biostudio_v1','1.1.0',2,7,$3::jsonb), " +
+    "($4::uuid,$5::uuid,'Owner B','owner-b','tpl_biostudio_v1','1.1.0',2,3,'{}'::jsonb)",
     [siteA, ownerA, JSON.stringify({ site: { title: "A" }, heroAssetId: assetA }), siteB, ownerB]
   );
 
