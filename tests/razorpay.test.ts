@@ -1,6 +1,6 @@
 import { describe,expect,it,vi } from "vitest";
 import { createHmac } from "node:crypto";
-import { createRazorpayOrder,fetchRazorpayOrdersByReceipt,fetchRazorpayRefund,isRazorpayKeyId,isRazorpayLiveKeyId,isRazorpayTestKeyId,verifyRazorpayWebhookSignature } from "@/server/billing/razorpay";
+import { createRazorpayOrder,fetchRazorpayOrdersByReceipt,fetchRazorpayPayment,fetchRazorpayRefund,isRazorpayKeyId,isRazorpayLiveKeyId,isRazorpayTestKeyId,verifyRazorpayWebhookSignature } from "@/server/billing/razorpay";
 
 describe("Razorpay Test Mode boundary",()=>{
   it("accepts only Test Mode key identifiers",()=>{
@@ -131,6 +131,26 @@ describe("Razorpay Test Mode boundary",()=>{
   it("supports live credentials only when Live Mode is explicitly selected",async()=>{
     const fetcher=vi.fn().mockResolvedValue(new Response(JSON.stringify({id:"order_1234567890abcdef",amount:19900,currency:"INR",status:"created",attempts:0}),{status:200}));
     await expect(createRazorpayOrder({credentials:{keyId:"rzp_live_123abc",keySecret:"live-secret",mode:"live"},amountInr:199,receipt:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",siteId:"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",billingOrderId:"cccccccc-cccc-4ccc-8ccc-cccccccccccc",fetcher})).resolves.toMatchObject({id:"order_1234567890abcdef"});
+  });
+  it("fetches a payment by ID and validates its order, amount, currency and state",async()=>{
+    const fetcher=vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      id:"pay_123456789",order_id:"order_123456789",amount:19900,currency:"INR",status:"refunded",
+    }),{status:200}));
+    const payment=await fetchRazorpayPayment({
+      credentials:{keyId:"rzp_test_123abc",keySecret:"test-secret",mode:"test"},
+      paymentId:"pay_123456789",fetcher,
+    });
+    expect(payment).toMatchObject({id:"pay_123456789",order_id:"order_123456789",amount:19900,currency:"INR",status:"refunded"});
+    expect(fetcher.mock.calls[0][0]).toBe("https://api.razorpay.com/v1/payments/pay_123456789");
+  });
+  it("rejects a provider payment response with an invalid order reference",async()=>{
+    const fetcher=vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      id:"pay_123456789",order_id:"not-an-order",amount:19900,currency:"INR",status:"refunded",
+    }),{status:200}));
+    await expect(fetchRazorpayPayment({
+      credentials:{keyId:"rzp_test_123abc",keySecret:"test-secret",mode:"test"},
+      paymentId:"pay_123456789",fetcher,
+    })).rejects.toThrow("could not be verified");
   });
   it("verifies a refund against the original Razorpay payment and INR currency",async()=>{
     const fetcher=vi.fn().mockResolvedValue(new Response(JSON.stringify({id:"rfnd_123456789",payment_id:"pay_123456789",amount:19900,currency:"INR",status:"processed"}),{status:200}));
