@@ -174,7 +174,7 @@ export async function POST(request: Request) {
           errorName: cause instanceof Error ? cause.name : "UnknownError",
           ...(providerError
             ? {
-                providerStatus: Number.isInteger(providerError.status) ? providerError.status : "UNKNOWN",
+                providerStatus: typeof providerError.status === "number" && Number.isInteger(providerError.status) ? providerError.status : "UNKNOWN",
                 providerCode: typeof providerError.providerCode === "string" && /^[A-Z0-9_]{1,80}$/.test(providerError.providerCode)
                   ? providerError.providerCode
                   : "UNKNOWN",
