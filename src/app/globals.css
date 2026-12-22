@@ -2786,3 +2786,177 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
   background: #102b22;
   color: #d1fae5;
 }
+
+
+/* Final shared UI consistency layer.
+   Keep marketing, account, workspace and billing controls on the same semantic tokens. */
+:root {
+  --ui-radius-sm: 9px;
+  --ui-radius-md: 14px;
+  --ui-radius-lg: 20px;
+  --ui-control-height: 44px;
+}
+.primary-button,
+.auth-form button,
+.create-site-form button {
+  color: #fff;
+}
+.primary-button:hover,
+.auth-form button:hover,
+.create-site-form button:hover {
+  filter: brightness(.96);
+}
+.primary-button:focus-visible,
+.secondary-button:focus-visible,
+.auth-form button:focus-visible,
+.create-site-form button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 42%, transparent);
+  outline-offset: 3px;
+}
+.auth-panel {
+  border-radius: var(--ui-radius-lg);
+}
+.auth-form input,
+.auth-form button,
+.primary-button,
+.secondary-button {
+  min-height: var(--ui-control-height);
+  border-radius: var(--ui-radius-sm);
+}
+.workspace-shell-light .workspace-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  min-height: 58px;
+  backdrop-filter: blur(14px);
+}
+.workspace-shell-light .workspace-rail {
+  z-index: 21;
+}
+.workspace-shell-light .workspace-rail-links .rail-link {
+  min-height: 42px;
+}
+.workspace-shell-light .sites-primary-button,
+.workspace-shell-light .sites-secondary-button {
+  min-height: var(--ui-control-height);
+  border-radius: var(--ui-radius-sm);
+}
+.workspace-shell-light .workspace-site-card,
+.workspace-shell-light .customer-template-card,
+.workspace-shell-light .billing-purchase-card,
+.workspace-shell-light .billing-history-section,
+.workspace-shell-light .public-pricing-card {
+  border-radius: var(--ui-radius-md);
+}
+.workspace-shell-light :is(input,select,textarea,button):focus-visible {
+  outline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .workspace-shell-light .workspace-topbar {
+    position: relative;
+    top: auto;
+  }
+  .workspace-shell-light .workspace-rail {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .workspace-shell-light .workspace-mobile-account {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .workspace-shell-light .workspace-mobile-account-label {
+    overflow: hidden;
+    color: var(--ws-muted);
+    font-size: .72rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .workspace-shell-light .workspace-mobile-account .workspace-sign-out {
+    min-height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--ws-border);
+    border-radius: 8px;
+    background: var(--ws-surface);
+    color: var(--ws-text);
+    font-size: .75rem;
+    font-weight: 700;
+  }
+  .workspace-shell-light .workspace-main {
+    padding-bottom: calc(82px + env(safe-area-inset-bottom));
+  }
+  .workspace-shell-light .workspace-rail-links {
+    padding-bottom: calc(7px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 520px) {
+  .workspace-shell-light .workspace-rail {
+    flex-wrap: nowrap;
+    min-height: 58px;
+    padding: 8px 12px;
+  }
+  .workspace-shell-light .workspace-rail .brand-lockup {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding: 0;
+    font-size: .86rem;
+  }
+  .workspace-shell-light .workspace-mobile-account {
+    flex: 0 0 auto;
+  }
+  .workspace-shell-light .workspace-mobile-account-label {
+    display: none;
+  }
+  .workspace-content-light,
+  .customer-workspace-shell .customer-catalogue-shell,
+  .customer-workspace-shell .customer-template-detail-shell {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+  .sites-heading-actions {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+  }
+  .sites-heading-actions > * {
+    width: 100%;
+  }
+  .workspace-site-card-copy {
+    min-width: 0;
+  }
+  .workspace-site-title-row {
+    flex-wrap: wrap;
+  }
+}
+/* Mobile editor remains a focused Edit/Preview workspace; no stacked side panels. */
+@media (max-width: 650px) {
+  .bmw-editor--mobile-edit .bmw-editor-sidebar {
+    display: block;
+  }
+  .bmw-editor--mobile-edit .bmw-editor-inspector {
+    display: block;
+  }
+  .bmw-editor--mobile-preview .bmw-editor-canvas-area {
+    display: block;
+  }
+  .bmw-editor--mobile-preview .bmw-editor-canvas-scroll {
+    min-height: calc(100svh - 190px);
+  }
+  .bmw-editor--mobile-preview .bmw-editor-canvas {
+    min-height: calc(100svh - 220px);
+  }
+  .bmw-editor--mobile-edit .bmw-editor-canvas-area {
+    display: none;
+  }
+  .bmw-editor--mobile-edit .bmw-editor-layout {
+    grid-template-columns: minmax(0,1fr);
+  }
+  .bmw-editor--mobile-edit .bmw-editor-sidebar,
+  .bmw-editor--mobile-edit .bmw-editor-inspector {
+    border-right: 0;
+    border-left: 0;
+  }
+}
