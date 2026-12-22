@@ -38,7 +38,7 @@ const templateLabel = (templateId: string) => ({
   tpl_rentanything_auto_v1: "RentAnything",
 } as Record<string, string>)[templateId] ?? "Website";
 
-export function WorkspaceSites({ sites, ownerId, ownerEmail }: { sites: SiteSummary[]; ownerId: string; ownerEmail: string }) {
+export function WorkspaceSites({ sites, ownerId, ownerEmail, isPlatformOwner = false }: { sites: SiteSummary[]; ownerId: string; ownerEmail: string; isPlatformOwner?: boolean }) {
   const router = useRouter();
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
@@ -82,6 +82,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail }: { sites: SiteSumm
             <div className="sites-heading-actions">
               <button className="sites-secondary-button" type="button" onClick={() => router.refresh()}>Refresh</button>
               <Link className="sites-primary-button" href="/templates"><span aria-hidden="true">＋</span> Create website</Link>
+              {isPlatformOwner ? <Link className="sites-secondary-button" href="/dashboard/owner">Owner Console</Link> : null}
             </div>
           </div>
 
