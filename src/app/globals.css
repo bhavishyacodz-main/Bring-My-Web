@@ -3135,3 +3135,6 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
   .gym-plan-create label:first-child { grid-column:1/-1; }
   .gym-footer { align-items:flex-start; flex-direction:column; }
 }
+
+.workspace-site-art--gym { background:linear-gradient(135deg,#1e293b,#334155 58%,#4f46e5); }
+.workspace-site-art--gym .workspace-site-art-orb { background:#a5b4fc; }

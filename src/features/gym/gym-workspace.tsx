@@ -51,7 +51,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const memberById = useMemo(() => new Map(members.map((member) => [member.id, member])), [members]);
   const latestMembershipByMember = useMemo(() => {
     const latest = new Map<string, Membership>();
-    [...memberships].sort((a, b) => b.created_at.localeCompare(a.created_at))
+    [...memberships].sort((a, b) => b.expires_on.localeCompare(a.expires_on) || b.created_at.localeCompare(a.created_at))
       .forEach((item) => { if (!latest.has(item.member_id)) latest.set(item.member_id, item); });
     return latest;
   }, [memberships]);

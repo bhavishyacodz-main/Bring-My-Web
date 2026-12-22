@@ -1,0 +1,42 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const schemaSql = readFileSync(new URL("../supabase/migrations/20261223100000_gym_membership_manager.sql", import.meta.url), "utf8");
+const pricingSql = readFileSync(new URL("../supabase/migrations/20261223110000_gym_template_registry_and_pricing.sql", import.meta.url), "utf8");
+
+describe("Gym Membership Manager database contract", () => {
+  it("keeps the first-release data model limited to gym operations", () => {
+    for (const table of ["gym_profiles", "gym_membership_plans", "gym_members", "gym_payments", "gym_memberships", "gym_reminder_logs"]) {
+      expect(schemaSql).toContain("CREATE TABLE public." + table);
+      expect(schemaSql).toContain("ALTER TABLE public." + table + " ENABLE ROW LEVEL SECURITY");
+    }
+    expect(schemaSql).not.toMatch(/CREATE TABLE public\.gym_(attendance|trainers|workouts|diets|payroll)/i);
+  });
+
+  it("requires an active site entitlement for owner mutations and payment activation", () => {
+    expect(schemaSql).toContain("e.starts_at <= pg_catalog.now() AND e.expires_at > pg_catalog.now()");
+    expect(schemaSql).toContain("REVOKE ALL ON FUNCTION public.gym_apply_paid_payment(uuid,date) FROM PUBLIC, anon, authenticated, service_role");
+    expect(schemaSql).toContain("Payment must be confirmed before activation");
+    expect(schemaSql).toContain("GRANT EXECUTE ON FUNCTION public.gym_confirm_payment(uuid,date) TO authenticated");
+  });
+
+  it("records explicit WhatsApp consent and prevents reminders after opt-out", () => {
+    expect(schemaSql).toContain("whatsapp_consent_at");
+    expect(schemaSql).toContain("NOT v_member.whatsapp_consent");
+    expect(schemaSql).toContain("gym_public_register_member");
+    expect(schemaSql).toContain("p_whatsapp_consent IS DISTINCT FROM true");
+  });
+
+  it("uses Indian calendar dates and preserves pending payment start dates", () => {
+    expect(schemaSql).toContain("AT TIME ZONE 'Asia/Kolkata'");
+    expect(schemaSql).toContain("requested_starts_on");
+    expect(schemaSql).toContain("v_payment.requested_starts_on");
+  });
+
+  it("uses the approved separate Gym Manager access prices", () => {
+    expect(pricingSql).toContain("'tpl_gym_membership_manager_v1',30,299");
+    expect(pricingSql).toContain("'tpl_gym_membership_manager_v1',90,499");
+    expect(pricingSql).toContain("'tpl_gym_membership_manager_v1',180,749");
+    expect(pricingSql).toContain("site_publish_entitlements");
+  });
+});
