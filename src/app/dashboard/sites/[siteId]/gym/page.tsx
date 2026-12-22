@@ -30,5 +30,5 @@ export default async function GymManagerPage({params}:{params:Promise<{siteId:st
   if([profile,plans,members,payments,memberships,reminders,summary].some(x=>x.error)) throw new Error("Gym membership data could not be loaded.");
   return <GymWorkspace siteId={siteId} siteName={site.name} initialProfile={profile.data} initialPlans={plans.data??[]}
     initialMembers={members.data??[]} initialPayments={payments.data??[]} initialMemberships={memberships.data??[]}
-    initialReminders={reminders.data??[]} initialSummary={summary.data?.[0]??{total_members:0,active_members:0,expiring_soon:0,expired:0}} subscriptionExpiresAt={entitlements[0].expires_at}/>;
+    initialReminders={reminders.data??[]} initialSummary={{total_members:Number(summary.data?.[0]?.total_members??0),active_members:Number(summary.data?.[0]?.active_members??0),expiring_soon:Number(summary.data?.[0]?.expiring_soon??0),expired:Number(summary.data?.[0]?.expired??0)}} subscriptionExpiresAt={entitlements[0].expires_at}/>;
 }
