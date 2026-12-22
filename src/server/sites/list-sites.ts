@@ -68,9 +68,17 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
       .eq("owner_id", userId);
     if (!entitlementError && Array.isArray(entitlements)) {
       const now = Date.now();
-      const activeSiteIds = new Set(entitlements
-        .filter((item) => Date.parse(item.starts_at) <= now && Date.parse(item.expires_at) > now)
-        .map((item) => item.site_id));
+      const activeSiteIds = new Set<string>();
+      const activeExpiryBySite = new Map<string, string>();
+      for (const item of entitlements) {
+        const startsAt = Date.parse(item.starts_at);
+        const expiresAt = Date.parse(item.expires_at);
+        if (Number.isFinite(startsAt) && Number.isFinite(expiresAt) && startsAt <= now && expiresAt > now) {
+          activeSiteIds.add(item.site_id);
+          const previous = activeExpiryBySite.get(item.site_id);
+          if (!previous || expiresAt > Date.parse(previous)) activeExpiryBySite.set(item.site_id, item.expires_at);
+        }
+      }
       entitlementBySite = new Map(records.map((record) => [record.id, activeSiteIds.has(record.id)]));
 
       const overrideProbe = records.find((record) => !activeSiteIds.has(record.id));
@@ -96,6 +104,12 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
         !entitlementBySite.get(record.id) && !accountComplimentaryAccess) {
       summary.status = "expired";
     }
-    return { ...summary, deletion: deletionBySite.get(record.id) };
+    return {
+      ...summary,
+      // An account-level complimentary override can outlive a site entitlement,
+      // so only show a site-specific expiry when no account override is active.
+      publishingExpiresAt: accountComplimentaryAccess ? undefined : activeExpiryBySite.get(record.id),
+      deletion: deletionBySite.get(record.id),
+    };
   });
 }
