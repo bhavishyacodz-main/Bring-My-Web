@@ -117,7 +117,7 @@ export async function PUT(
     });
     return privateJson({
       code: "DRAFT_SAVE_UNCONFIRMED",
-      error: "The draft could not be saved or confirmed. Your edits remain in this editor. Retry the save; if it continues, contact support with this reference.",
+      error: "The draft could not be saved or confirmed. Reopen this website to check the latest server-saved revision before retrying. Contact support with this reference if the issue continues.",
       supportReference: requestId,
     }, requestId, 503);
   }
