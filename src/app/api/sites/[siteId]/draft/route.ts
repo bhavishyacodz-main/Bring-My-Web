@@ -110,9 +110,17 @@ export async function PUT(
     if (result.ok) return NextResponse.json(result, { headers: { "Cache-Control": "private, no-store" } });
     const status = result.reason === "not-found" ? 404 : result.reason === "conflict" ? 409 : result.reason === "too-large" ? 413 : result.reason === "invalid" ? 400 : 422;
     return NextResponse.json(result, { status, headers: { "Cache-Control": "private, no-store" } });
-  } catch {
+  } catch (cause) {
+    const failure = cause && typeof cause === "object"
+      ? cause as { name?: unknown; code?: unknown }
+      : null;
+    console.error("[draft-save] persistence failed", {
+      siteId,
+      errorName: typeof failure?.name === "string" ? failure.name : "UnknownError",
+      errorCode: typeof failure?.code === "string" ? failure.code : undefined,
+    });
     return NextResponse.json(
-      { error: "The draft could not be saved or confirmed. Reload the latest version before retrying." },
+      { error: "The draft could not be saved or confirmed. Your edits are still in this editor. Please retry; if it continues, contact support with the time of this error." },
       { status: 503, headers: { "Cache-Control": "private, no-store" } },
     );
   }

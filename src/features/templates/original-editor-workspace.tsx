@@ -12,7 +12,7 @@ import { mapSiteAssetReferences, toEditorAssetReference } from "./original-edito
 type RecoveryStatus = "none" | "conflict" | "invalid" | "unavailable";
 type AssetRecord = { id: string; signedUrl: string | null };
 type AssetListResponse = { assets?: AssetRecord[]; nextOffset?: number | null; error?: string };
-type SaveResponse = { revision?: number; updatedAt?: string; currentRevision?: number; message?: string };
+type SaveResponse = { revision?: number; updatedAt?: string; currentRevision?: number; message?: string; error?: string };
 type PublishReadiness = { canPublish: boolean; publicationEnabled: boolean; currentPublicationVersion: number | null; blockers: string[] };
 export interface OriginalEditorWorkspaceProps {
   templateId: string; initialDocument: SiteDocument; siteId: string; initialRevision: number; deletionPending?: boolean; returnTo?: string;
@@ -108,7 +108,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
         const conflict = new Error(result.message ?? "This draft changed elsewhere. Reload the latest version before saving.");
         Object.assign(conflict, { status: 409, currentRevision: result.currentRevision }); throw conflict;
       }
-      if (!response.ok || typeof result.revision !== "number") throw new Error(result.message ?? "The draft could not be saved. Your changes are still in this editor.");
+      if (!response.ok || typeof result.revision !== "number") throw new Error(result.message ?? result.error ?? "The draft could not be saved. Please try again.");
       revisionRef.current = result.revision; lastSavedEditorDocument.current = serialized; setRevision(result.revision);
       return result;
     } finally { setSaving(false); }

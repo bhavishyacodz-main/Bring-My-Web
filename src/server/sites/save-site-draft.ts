@@ -51,10 +51,21 @@ export async function saveSiteDraft(input: {
 
   const template = getTemplatePackage(site.template_id);
   const storedSchemaVersion = Number(site.content_schema_version);
-  if (!template || site.template_version !== template.manifest.version ||
-      !Number.isSafeInteger(storedSchemaVersion) ||
-      storedSchemaVersion !== template.manifest.documentSchemaVersion) {
+  if (!template || !Number.isSafeInteger(storedSchemaVersion)) {
     return { ok: false, reason: "invalid", message: "This draft's template or document schema version is not available for editing." };
+  }
+
+  const isCurrentVersion =
+    site.template_version === template.manifest.version &&
+    storedSchemaVersion === template.manifest.documentSchemaVersion;
+  const isSupportedLegacyLaunchVersion =
+    (site.template_id === "tpl_biostudio_v1" || site.template_id === "tpl_skillbridge_education_v1") &&
+    site.template_version === "1.0.0" &&
+    storedSchemaVersion === 1 &&
+    template.manifest.version === "1.1.0" &&
+    template.manifest.documentSchemaVersion === 2;
+  if (!isCurrentVersion && !isSupportedLegacyLaunchVersion) {
+    return { ok: false, reason: "invalid", message: "This draft uses a template version that cannot be upgraded safely. Your saved draft has not been changed." };
   }
 
   const validation = validateTemplateDocument(input.document, template);
@@ -94,6 +105,13 @@ export async function saveSiteDraft(input: {
     return {
       ok: false, reason: "conflict",
       message: "This website has a pending deletion request. Cancel it before editing.",
+    };
+  }
+  if (saveError?.code === "22023") {
+    return {
+      ok: false,
+      reason: "invalid",
+      message: "The draft no longer matches the published template. Your changes are still in this editor; reload the latest draft before trying again.",
     };
   }
   if (saveError) throw new Error("The draft could not be saved. Please try again.");

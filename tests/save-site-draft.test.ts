@@ -75,8 +75,25 @@ describe("saveSiteDraft version and revision contract", () => {
     expect(createClientMock).not.toHaveBeenCalled();
   });
 
-  it("rejects a stored document schema version that differs from the bundled package before RPC", async () => {
-    const { query, rpc } = configureClient(siteRecord({ content_schema_version: 1 }));
+  it("upgrades a supported legacy launch site on its first successful save", async () => {
+    const { rpc } = configureClient(siteRecord({ template_version: "1.0.0", content_schema_version: 1 }));
+    const result = await saveSiteDraft({
+      userId: "synthetic-user",
+      siteId,
+      expectedRevision: 3,
+      document: cloneTemplateDefaultDocument(template),
+    });
+
+    expect(rpc).toHaveBeenCalledWith("save_site_draft", expect.objectContaining({
+      p_site_id: siteId,
+      p_expected_revision: 3,
+      p_content_schema_version: 2,
+    }));
+    expect(result).toEqual({ ok: true, siteId, revision: 4, updatedAt });
+  });
+
+  it("rejects unsupported legacy template versions before RPC", async () => {
+    const { rpc } = configureClient(siteRecord({ template_version: "0.9.0", content_schema_version: 1 }));
     const result = await saveSiteDraft({
       userId: "synthetic-user",
       siteId,
@@ -85,7 +102,6 @@ describe("saveSiteDraft version and revision contract", () => {
     });
 
     expect(result).toMatchObject({ ok: false, reason: "invalid" });
-    expect(query.select).toHaveBeenCalledWith("id, template_id, template_version, content_schema_version, revision");
     expect(rpc).not.toHaveBeenCalled();
   });
 

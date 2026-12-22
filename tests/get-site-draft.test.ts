@@ -79,8 +79,21 @@ describe("getSiteDraftForUser persisted revision contract", () => {
     await expect(getSiteDraftForUser("synthetic-user", siteId)).resolves.toBeNull();
   });
 
-  it("does not return a draft whose stored template schema version differs", async () => {
-    configureClient({ content_schema_version: 1 });
+  it("adapts a supported legacy launch draft for editing without mutating storage", async () => {
+    const query = configureClient({ template_version: "1.0.0", content_schema_version: 1 });
+
+    await expect(getSiteDraftForUser("synthetic-user", siteId)).resolves.toMatchObject({
+      id: siteId,
+      templateId: template.manifest.id,
+      revision: 3,
+    });
+    expect(query.select).toHaveBeenCalledWith(
+      "id, public_id, name, slug, template_id, template_version, content_schema_version, draft_content, revision, updated_at",
+    );
+  });
+
+  it("rejects an unsupported legacy template version", async () => {
+    configureClient({ template_version: "0.9.0", content_schema_version: 1 });
 
     await expect(getSiteDraftForUser("synthetic-user", siteId)).resolves.toBeNull();
   });
