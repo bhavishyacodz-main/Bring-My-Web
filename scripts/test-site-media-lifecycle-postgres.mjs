@@ -324,7 +324,7 @@ try {
   await db.query("UPDATE public.sites SET draft_content=$2::jsonb WHERE id=$1::uuid",
     [siteA,JSON.stringify({site:{},heroAssetId:assetB})]);
   await rejected("publish rejects metadata whose Storage object is missing", () =>
-    asUser(ownerA,"SELECT * FROM public.publish_site_snapshot($1::uuid,8,5)",[siteA]),"22023");
+    asUser(ownerA,"SELECT * FROM public.publish_site_snapshot($1::uuid,$2,5)",[siteA,deletionGateRevision]),"22023");
 
 
   const unusedAsset = "11111111-1111-4111-8111-111111111111";
@@ -389,13 +389,19 @@ try {
     [pathFor(siteA,unusedAsset)]);
   assert(blockedMediaDelete.rows.length === 0,
     "pending deletion must block authenticated media deletion as well as upload/read");
+  const deletionGateRevisionResult = await db.query(
+    "SELECT revision FROM public.sites WHERE id=$1::uuid", [siteA]);
+  const deletionGateRevision = Number(deletionGateRevisionResult.rows[0].revision);
+  assert(Number.isInteger(deletionGateRevision) && deletionGateRevision > 0,
+    "deletion-gate checks must use the current site revision after publication rollback");
+
   await rejected("pending deletion blocks new asset metadata", () =>
     asUser(ownerA,
       "SELECT * FROM public.create_site_asset_metadata($1::uuid,$2::uuid,$3,'image/webp',64,'Blocked image')",
       ["ffffffff-ffff-4fff-8fff-ffffffffffff",siteA,pathFor(siteA,"ffffffff-ffff-4fff-8fff-ffffffffffff")]),"55000");
   await rejected("pending deletion blocks draft writes", () =>
-    asUser(ownerA,"SELECT * FROM public.save_site_draft($1::uuid,8,$2::jsonb,2)",
-      [siteA,JSON.stringify({site:{title:"blocked"}})]),"55000");
+    asUser(ownerA,"SELECT * FROM public.save_site_draft($1::uuid,$2,$3::jsonb,2)",
+      [siteA,deletionGateRevision,JSON.stringify({site:{title:"blocked"}})]),"55000");
   await rejected("pending deletion blocks publication writes", () =>
     asUser(ownerA,"SELECT * FROM public.publish_site_snapshot($1::uuid,8,5)",[siteA]),"55000");
   await rejected("pending deletion blocks rollback writes", () =>
