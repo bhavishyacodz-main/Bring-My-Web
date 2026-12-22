@@ -1,10 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import TemplatePreviewRenderer from "./template-renderers";
 import type { SiteDocument } from "./template-types";
 
 type Viewport = "desktop" | "tablet" | "mobile";
+
+const MOBILE_VIEWPORT_QUERY = "(max-width: 760px)";
+
+function subscribeToMobileViewport(onChange: () => void) {
+  const media = window.matchMedia(MOBILE_VIEWPORT_QUERY);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+function getMobileViewportSnapshot() {
+  return window.matchMedia(MOBILE_VIEWPORT_QUERY).matches;
+}
+
+function getServerMobileViewportSnapshot() {
+  return false;
+}
 
 export default function TemplatePreviewFrame({
   templateId,
@@ -15,16 +31,18 @@ export default function TemplatePreviewFrame({
   document: SiteDocument;
   compact?: boolean;
 }) {
-  const [viewport, setViewport] = useState<Viewport>("desktop");
+  const isMobileViewport = useSyncExternalStore(
+    subscribeToMobileViewport,
+    getMobileViewportSnapshot,
+    getServerMobileViewportSnapshot,
+  );
+  const [selectedViewport, setSelectedViewport] = useState<Viewport | null>(null);
+  const viewport = selectedViewport ?? (isMobileViewport ? "mobile" : "desktop");
   const [scale, setScale] = useState(1);
   const [documentHeight, setDocumentHeight] = useState(600);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const documentRef = useRef<HTMLDivElement | null>(null);
   const width = viewport === "mobile" ? 390 : viewport === "tablet" ? 768 : 1200;
-
-  useEffect(() => {
-    if (window.matchMedia("(max-width: 760px)").matches) setViewport("mobile");
-  }, []);
 
   useEffect(() => {
     if (compact) return undefined;
@@ -52,7 +70,7 @@ export default function TemplatePreviewFrame({
           <div role="group" aria-label="Preview size">
             {(["desktop", "tablet", "mobile"] as const).map((item) => (
               <button key={item} type="button" aria-pressed={viewport === item}
-                onClick={() => setViewport(item)}>{item[0].toUpperCase() + item.slice(1)}</button>
+                onClick={() => setSelectedViewport(item)}>{item[0].toUpperCase() + item.slice(1)}</button>
             ))}
           </div>
         </div>
