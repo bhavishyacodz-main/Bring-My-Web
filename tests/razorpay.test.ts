@@ -1,6 +1,6 @@
 import { describe,expect,it,vi } from "vitest";
 import { createHmac } from "node:crypto";
-import { createRazorpayOrder,fetchRazorpayRefund,isRazorpayKeyId,isRazorpayLiveKeyId,isRazorpayTestKeyId,verifyRazorpayWebhookSignature } from "@/server/billing/razorpay";
+import { createRazorpayOrder,fetchRazorpayOrdersByReceipt,fetchRazorpayRefund,isRazorpayKeyId,isRazorpayLiveKeyId,isRazorpayTestKeyId,verifyRazorpayWebhookSignature } from "@/server/billing/razorpay";
 
 describe("Razorpay Test Mode boundary",()=>{
   it("accepts only Test Mode key identifiers",()=>{
@@ -90,6 +90,20 @@ describe("Razorpay Test Mode boundary",()=>{
       name:"RazorpayApiError",
       providerDescription:null,
     });
+  });
+  it("recovers provider orders by unique receipt and validates their billing metadata",async()=>{
+    const fetcher=vi.fn().mockResolvedValue(new Response(JSON.stringify({items:[{
+      id:"order_1234567890abcdef",amount:19900,currency:"INR",status:"created",attempts:0,
+      receipt:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      notes:{billing_order_id:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",site_id:"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"},
+    }]}),{status:200}));
+    const orders=await fetchRazorpayOrdersByReceipt({
+      credentials:{keyId:"rzp_test_123abc",keySecret:"test-secret",mode:"test"},
+      receipt:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",fetcher,
+    });
+    expect(orders).toHaveLength(1);
+    expect(orders[0]).toMatchObject({id:"order_1234567890abcdef",receipt:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"});
+    expect(String(fetcher.mock.calls[0][0])).toContain("receipt=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
   });
   it("fetches and validates the provider order before webhook fulfilment",async()=>{
     const fetcher=vi.fn().mockResolvedValue(new Response(JSON.stringify({
