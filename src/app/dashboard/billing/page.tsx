@@ -37,7 +37,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       p_site_id: entitlementSite.id,
     });
     const entitlement = Array.isArray(data) ? data[0] as { entitled?: unknown; expires_at?: unknown } | undefined : undefined;
-    complimentaryPublishing = !error && entitlement?.entitled === true && entitlement.expires_at === null;
+    complimentaryPublishing = entitlementSite?.templateId !== "tpl_gym_membership_manager_v1" && !error && entitlement?.entitled === true && entitlement.expires_at === null;
   }
   return <BillingWorkspace
     sites={sites}

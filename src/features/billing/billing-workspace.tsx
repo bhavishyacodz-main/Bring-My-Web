@@ -632,7 +632,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   {sites.map((site) => <button key={site.id} type="button"
                     className={"billing-site-choice" + (site.id === siteId ? " is-selected" : "")}
                     disabled={loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout)} aria-pressed={site.id === siteId} onClick={() => { setSiteId(site.id); setMessage(""); const url = new URL(window.location.href); url.searchParams.set("site", site.id); window.history.replaceState(window.history.state, "", url); }}>
-                    <span className="billing-site-choice__icon" aria-hidden="true">{site.templateId === "tpl_biostudio_v1" ? "B" : site.templateId === "tpl_skillbridge_education_v1" ? "S" : "R"}</span>
+                    <span className="billing-site-choice__icon" aria-hidden="true">{site.templateId === "tpl_biostudio_v1" ? "B" : site.templateId === "tpl_skillbridge_education_v1" ? "S" : site.templateId === "tpl_gym_membership_manager_v1" ? "G" : "R"}</span>
                     <span className="billing-site-choice__body"><strong>{site.name}</strong><small>{templateNames[site.templateId] ?? "Website"}</small></span>
                     <span className={"billing-site-state " + (site.status === "published" ? "is-published" : "is-draft")}>{site.status === "published" ? "Publication saved" : "Draft"}</span>
                   </button>)}
@@ -683,7 +683,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   disabled={!selectedPlan || !checkoutReady || loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout)} onClick={() => void startCheckout()}>
                   {loading ? "Preparing secure checkout…" : checkoutActive ? "Checkout is open…" : paymentVerifying ? "Verifying payment…" : pendingCheckout ? "Order ready · Review below" : checkoutReady && selectedPlan ? "Continue · " + money(selectedPlan.priceInr) : "Loading secure checkout…"}
                 </button>
-                <p className="billing-smallprint">Your website and saved content remain yours after publishing access expires. Payment is verified securely before access changes.</p>
+                <p className="billing-smallprint">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Your member and payment records remain private to your gym. Payment is verified securely before access changes." : "Your website and saved content remain yours after publishing access expires. Payment is verified securely before access changes."}</p>
                 {!checkoutReady ? <button className="billing-refund-button" type="button" onClick={() => { setCheckoutReady(false); setCheckoutScriptAttempt((attempt) => attempt + 1); setMessage("Retrying secure checkout…"); }}>Retry secure checkout</button> : null}
                 {paymentVerifying && pendingCheckout ? <section className="billing-payment-processing" role="status" aria-live="polite">
                   <span className="billing-payment-processing__mark" aria-hidden="true">…</span>

@@ -106,7 +106,7 @@ export default async function TemplatesPage({
                     const templatePlans = plans.filter((plan) => plan.templateId === template.id);
                     const startingPlan = templatePlans.sort((a, b) => a.priceInr - b.priceInr)[0] ?? null;
                     return <p className="customer-template-publishing">
-                      Free to customize · {startingPlan === null ? "Publishing price currently unavailable" : (template.id === "tpl_gym_membership_manager_v1" ? "Manager access from ₹" : "Publishing from ₹") + startingPlan.priceInr.toLocaleString("en-IN") + " for " + startingPlan.durationDays + " days"}
+                      Free to customize · {startingPlan === null ? "Publishing price currently unavailable" : (template.id === "tpl_gym_membership_manager_v1" ? "Manager access from ₹" : "Publishing from ₹") + startingPlan.priceInr.toLocaleString("en-IN") + " for " + (template.id === "tpl_gym_membership_manager_v1" ? (startingPlan.durationDays === 30 ? "1 month" : startingPlan.durationDays === 90 ? "3 months" : "6 months") : startingPlan.durationDays + " days")}
                     </p>;
                   })()}
                   <ul className="customer-template-tags">{template.useCases.slice(0, 5).map((useCase) => <li key={useCase}>{useCase}</li>)}</ul>
