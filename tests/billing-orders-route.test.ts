@@ -29,7 +29,7 @@ const userId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const siteId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const requestKey = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const orderId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
-function serviceClient(rpc: ReturnType<typeof vi.fn> = vi.fn().mockResolvedValue({ data: true, error: null }), attempts: unknown[] = [{ razorpay_order_id: "order_1234567890abcdef", amount_inr: 199, currency: "INR" }]) {
+function serviceClient(rpc: (name: string, args?: unknown) => Promise<unknown> = async () => ({ data: true, error: null }), attempts: unknown[] = [{ razorpay_order_id: "order_1234567890abcdef", amount_inr: 199, currency: "INR" }]) {
   const query = {
     select: vi.fn().mockReturnThis(),
     limit: vi.fn().mockResolvedValue({ data: attempts, error: null }),
