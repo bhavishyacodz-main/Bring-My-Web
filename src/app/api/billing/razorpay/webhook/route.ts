@@ -72,25 +72,7 @@ export async function POST(request:Request){
         .select("id,owner_id,amount_inr,status")
         .eq("billing_order_id",order.id).maybeSingle();
       if(requestError)return NextResponse.json({error:"Refund reconciliation is temporarily unavailable."},{status:503});
-      if(!requestRow||requestRow.owner_id!==order.owner_id||requestRow.amount_inr!==order.amount_due_inr||
-        refund.amount!==requestRow.amount_inr*100){
-        return NextResponse.json({error:"Provider refund does not match an approved refund request."},{status:409});
-      }
-      if(requestRow.status==="pending"){
-        return NextResponse.json({error:"Refund request review is still pending."},{status:503});
-      }
-      if(requestRow.status!=="approved"&&requestRow.status!=="completed"){
-        return NextResponse.json({error:"Refund request is not approved for reconciliation."},{status:409});
-      }
-      const {data:approvalAudit,error:approvalAuditError}=await service.from("owner_audit_logs")
-        .select("actor_id")
-        .eq("action","billing_refund.approved")
-        .eq("target_type","billing_refund_request")
-        .eq("target_id",requestRow.id)
-        .maybeSingle();
-      if(approvalAuditError||!approvalAudit||typeof approvalAudit.actor_id!=="string"){
-        return NextResponse.json({error:"Refund approval audit is unavailable."},{status:503});
-      }
+
       const verified=await fetchRazorpayRefund({
         credentials:{keyId,keySecret,mode},paymentId:refund.payment_id,refundId:refund.id,
       });
@@ -98,14 +80,48 @@ export async function POST(request:Request){
         verified.amount!==refund.amount||verified.currency!=="INR"){
         return NextResponse.json({error:"Razorpay refund verification did not match the webhook."},{status:409});
       }
-      const {data,error}=await service.rpc("complete_billing_refund",{
-        p_refund_request_id:requestRow.id,
-        p_refund_reference:verified.id,
+
+      let approvedRequestCompleted=false;
+      if(requestRow&&requestRow.owner_id===order.owner_id&&
+        requestRow.amount_inr===order.amount_due_inr&&refund.amount===requestRow.amount_inr*100&&
+        (requestRow.status==="approved"||requestRow.status==="completed")){
+        const {data:approvalAudit,error:approvalAuditError}=await service.from("owner_audit_logs")
+          .select("actor_id")
+          .eq("action","billing_refund.approved")
+          .eq("target_type","billing_refund_request")
+          .eq("target_id",requestRow.id)
+          .maybeSingle();
+        if(!approvalAuditError&&approvalAudit&&typeof approvalAudit.actor_id==="string"){
+          const {data,error}=await service.rpc("complete_billing_refund",{
+            p_refund_request_id:requestRow.id,
+            p_refund_reference:verified.id,
+            p_amount_paise:verified.amount,
+            p_actor_id:approvalAudit.actor_id,
+          });
+          approvedRequestCompleted=!error&&data===true;
+        }
+      }
+
+      // A provider-confirmed full refund must revoke the matching entitlement even
+      // when it was initiated outside the customer refund-request workflow.
+      // The database records unmatched/partial refunds for manual review.
+      const {data:disposition,error:refundEventError}=await service.rpc("record_provider_refund_event",{
+        p_refund_id:verified.id,
+        p_payment_id:verified.payment_id,
         p_amount_paise:verified.amount,
-        p_actor_id:approvalAudit.actor_id,
+        p_currency:verified.currency,
       });
-      if(error||data!==true)return NextResponse.json({error:"Refund reconciliation is temporarily unavailable."},{status:503});
-      return NextResponse.json({received:true,reconciled:true},{status:200,headers:{"Cache-Control":"no-store"}});
+      if(refundEventError||!["reconciled","manual_review_required"].includes(String(disposition))){
+        return NextResponse.json({error:"Refund reconciliation is temporarily unavailable."},{status:503});
+      }
+      const reconciled=disposition==="reconciled";
+      return NextResponse.json({
+        received:true,
+        reconciled,
+        manualReviewRequired:!reconciled,
+        ...(approvedRequestCompleted?{refundRequestCompleted:true}:{}),
+        disposition,
+      },{status:200,headers:{"Cache-Control":"no-store"}});
     }catch{
       return NextResponse.json({error:"Refund reconciliation is temporarily unavailable."},{status:503});
     }
