@@ -67,8 +67,11 @@ export async function POST(request: Request) {
       p_request_key:payload.requestKey,
     });
     if(error){
-      const status=error.code==="P0002"?404:error.code==="22023"?400:error.code==="42501"?401:409;
-      return NextResponse.json({error:"We could not prepare this publishing order. Please refresh and try again."},{status});
+      if(error.code==="P0001"){
+        return NextResponse.json({error:"A different publishing duration already has a pending checkout for this website. Review that checkout in Billing Centre before starting another."},{status:409,headers:{"Cache-Control":"no-store"}});
+      }
+      const status=error.code==="P0002"?404:error.code==="22023"?400:error.code==="42501"?401:503;
+      return NextResponse.json({error:"We could not prepare this publishing order. Please refresh and try again."},{status,headers:{"Cache-Control":"no-store"}});
     }
     let order=Array.isArray(data)?data[0]:null;
     if(!order||typeof order.order_id!=="string"||typeof order.amount_due_inr!=="number") {
