@@ -188,10 +188,10 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     </header>
     <section className="gym-heading">
       <div><p className="gym-eyebrow">GYM MEMBERSHIP MANAGER</p><h1>{profile?.gym_name ?? siteName}</h1><p>Members, renewals and payments — without complicated gym software.</p></div>
-      <div className="gym-heading-actions"><Link className="gym-button gym-button--soft" href="/dashboard">My Sites</Link><button className="gym-button gym-button--primary" type="button" onClick={() => setTab("members")}>＋ Add member</button></div>
+      <div className="gym-heading-actions"><Link className="gym-button gym-button--soft" href="/dashboard">My Sites</Link><button className="gym-button gym-button--primary" type="button" disabled={!profile} onClick={() => setTab("members")}>＋ Add member</button></div>
     </section>
     <nav className="gym-tabs" aria-label="Gym Manager sections">
-      {(["overview","members","expiring","payments","settings"] as const).map((key) => <button key={key} type="button" className={tab===key?"active":""} onClick={() => setTab(key)}>
+      {(["overview","members","expiring","payments","settings"] as const).map((key) => <button key={key} type="button" disabled={!profile && key!=="settings"} className={tab===key?"active":""} onClick={() => setTab(key)}>
         {({overview:"Overview",members:"Members",expiring:"Expiring Soon",payments:"Payments",settings:"Settings"})[key]}
       </button>)}
     </nav>
