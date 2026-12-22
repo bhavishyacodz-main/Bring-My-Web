@@ -3,12 +3,12 @@ import { getTemplatePackage, listPublishedTemplates, listTemplatePackages, valid
 import { cloneTemplateDefaultDocument, validateTemplateDocument } from "@/features/templates/validate-template-document";
 
 describe("trusted template package registry", () => {
-  it("bundles the approved rental gallery pilot alongside the two launch packages", () => {
-    expect(listTemplatePackages().map((item) => item.manifest.slug)).toEqual(["bio-studio", "skillbridge-education", "rent-anything-auto"]);
-    expect(listPublishedTemplates().map((item) => item.manifest.slug)).toEqual(["bio-studio", "skillbridge-education"]);
+  it("bundles the approved rental gallery pilot alongside the three launch packages", () => {
+    expect(listTemplatePackages().map((item) => item.manifest.slug)).toEqual(["bio-studio", "skillbridge-education", "rent-anything-auto", "gym-membership-manager"]);
+    expect(listPublishedTemplates().map((item) => item.manifest.slug)).toEqual(["bio-studio", "skillbridge-education", "gym-membership-manager"]);
   });
 
-  it.each(["bio-studio", "skillbridge-education", "rent-anything-auto"])("bundled %s document validates against its exact package schema", (slug) => {
+  it.each(["bio-studio", "skillbridge-education", "rent-anything-auto", "gym-membership-manager"])("bundled %s document validates against its exact package schema", (slug) => {
     const template = getTemplatePackage(slug);
     expect(template).toBeDefined();
     expect(validateDocumentForTemplate(slug, template!.defaultDocument)).toEqual({ valid: true, issues: [] });
@@ -16,6 +16,7 @@ describe("trusted template package registry", () => {
 
   it("resolves stable package IDs and slugs but rejects unknown packages", () => {
     expect(getTemplatePackage("tpl_biostudio_v1")?.manifest.slug).toBe("bio-studio");
+    expect(getTemplatePackage("tpl_gym_membership_manager_v1")?.manifest.slug).toBe("gym-membership-manager");
     expect(getTemplatePackage("not-a-template")).toBeUndefined();
     expect(validateDocumentForTemplate("not-a-template", {})).toMatchObject({ valid: false });
   });
