@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BillingWorkspace } from "@/features/billing/billing-workspace";
 import type { SiteSummary } from "@/features/sites/site-types";
@@ -58,6 +59,13 @@ describe("Billing Centre", () => {
     expect(html).toContain('aria-label="Publishing duration"');
     expect(html).toContain('aria-pressed="true"');
     expect(html).toContain("Back to website editor");
+  });
+
+  it("prevents another checkout while the current order is awaiting review", () => {
+    const source = readFileSync("src/features/billing/billing-workspace.tsx", "utf8");
+    expect(source).toContain("paymentVerifying || pendingCheckout) return;");
+    expect(source).toContain("paymentVerifying || Boolean(pendingCheckout)} onClick={() => void startCheckout()}");
+    expect(source).toContain('pendingCheckout ? "Order ready · Review below"');
   });
 
   it("provides a dedicated retry instead of requiring a page reload when plans fail", () => {
