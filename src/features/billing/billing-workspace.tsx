@@ -226,7 +226,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   }
 
   async function startCheckout() {
-    if (!selectedSite || !selectedPlan || !checkoutReady || loading || checkoutActive || paymentVerifying) return;
+    if (!selectedSite || !selectedPlan || !checkoutReady || loading || checkoutActive || paymentVerifying || pendingCheckout) return;
     setLoading(true);
     setMessage("");
     setPendingCheckout(null);
@@ -423,8 +423,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <p>Any eligible personal offer is checked by the server when you continue. The confirmed discount and final amount are shown before Razorpay opens.</p>
                 </div> : <p className="billing-notice">This plan is not currently available.</p>}
                 <button className="sites-primary-button billing-checkout-button" type="button"
-                  disabled={!selectedPlan || !checkoutReady || loading || checkoutActive || paymentVerifying} onClick={() => void startCheckout()}>
-                  {loading ? "Preparing secure checkout…" : checkoutActive ? "Checkout is open…" : paymentVerifying ? "Verifying payment…" : checkoutReady && selectedPlan ? "Continue · " + money(selectedPlan.priceInr) : "Loading secure checkout…"}
+                  disabled={!selectedPlan || !checkoutReady || loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout)} onClick={() => void startCheckout()}>
+                  {loading ? "Preparing secure checkout…" : checkoutActive ? "Checkout is open…" : paymentVerifying ? "Verifying payment…" : pendingCheckout ? "Order ready · Review below" : checkoutReady && selectedPlan ? "Continue · " + money(selectedPlan.priceInr) : "Loading secure checkout…"}
                 </button>
                 <p className="billing-smallprint">Your website and saved content remain yours after publishing access expires. Payment is verified securely before access changes.</p>
                 {!checkoutReady ? <button className="billing-refund-button" type="button" onClick={() => { setCheckoutReady(false); setCheckoutScriptAttempt((attempt) => attempt + 1); setMessage("Retrying secure checkout…"); }}>Retry secure checkout</button> : null}
