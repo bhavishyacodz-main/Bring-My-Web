@@ -29,8 +29,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const imagePath = approvedHeroAssetId
     ? "/api/public/sites/" + encodeURIComponent(publication.siteId) + "/assets/" + encodeURIComponent(approvedHeroAssetId)
     : undefined;
-  const imageUrl = imagePath
-    ? appOrigin ? new URL(imagePath, appOrigin).toString() : imagePath
+  // Social metadata must use absolute URLs. If the deployment origin is
+  // unavailable, omit the image rather than emitting a relative URL.
+  const imageUrl = imagePath && appOrigin
+    ? new URL(imagePath, appOrigin).toString()
     : undefined;
   return {
     title: { absolute: publication.document.site.title },
@@ -41,7 +43,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       description: publication.document.site.description,
       type: "website",
       ...(canonicalUrl ? { url: canonicalUrl } : {}),
-      images: imageUrl ? [{ url: imageUrl, alt: publication.document.site.title }] : undefined,
+      ...(imageUrl ? { images: [{ url: imageUrl, alt: publication.document.site.title }] } : {}),
     },
     twitter: imageUrl
       ? { card: "summary_large_image", images: [imageUrl] }
