@@ -114,19 +114,27 @@ try {
     try { await db.query("SELECT * FROM public.grant_customer_complimentary_trial($1::uuid,$2::uuid)", [ownerA, siteA]); }
     finally { await db.exec("RESET ROLE"); }
   }, "P0001");
+  await rejected("stale competing publish", () =>
+    asUser(ownerA, "SELECT * FROM public.publish_site_snapshot($1::uuid,7,NULL)", [siteA]), "40001");
+  await db.query("UPDATE public.sites SET revision=8 WHERE id=$1::uuid", [siteA]);
+  const secondPublish = await asUser(ownerA, "SELECT * FROM public.publish_site_snapshot($1::uuid,8,1)", [siteA]);
+  assert(Number(secondPublish.rows[0]?.publication_version) === 2, "second publish must append version 2");
   await db.query("UPDATE public.site_publish_entitlements SET starts_at=pg_catalog.now()-interval '2 seconds', expires_at=pg_catalog.now()-interval '1 second' WHERE site_id=$1::uuid", [siteA]);
   const expiredSnapshot = await asAnon("SELECT * FROM public.get_public_site_snapshot($1::uuid)", [siteA]);
   assert(expiredSnapshot.rows.length === 0, "expired entitlement must hide the public site");
   const expiredAsset = await asAnon("SELECT public.is_public_site_asset($1::uuid,$2::uuid) AS allowed", [siteA, assetA]);
   assert(expiredAsset.rows[0]?.allowed === false, "expired entitlement must hide published media");
   await rejected("rollback without active entitlement", () =>
-    asUser(ownerA, "SELECT * FROM public.rollback_site_publication($1::uuid,1,1)", [siteA]), "P0001");
+    asUser(ownerA, "SELECT * FROM public.rollback_site_publication($1::uuid,1,2)", [siteA]), "P0001");
   await db.exec("SET ROLE service_role");
   try {
     await db.query("SELECT * FROM public.grant_site_publish_entitlement($1::uuid,$2::uuid,'pay_test_002',2592000)", [siteA, ownerA]);
   } finally { await db.exec("RESET ROLE"); }
+  const rollback = await asUser(ownerA, "SELECT * FROM public.rollback_site_publication($1::uuid,1,2)", [siteA]);
+  assert(Number(rollback.rows[0]?.publication_version) === 3, "rollback after entitlement renewal must append version 3");
   const renewedSnapshot = await asAnon("SELECT * FROM public.get_public_site_snapshot($1::uuid)", [siteA]);
-  assert(renewedSnapshot.rows.length === 1, "verified paid entitlement must restore public access");
+  assert(renewedSnapshot.rows.length === 1 && Number(renewedSnapshot.rows[0].publication_version) === 3,
+    "verified paid entitlement must restore public access using the new rollback version");
   const ownerHistory = await asUser(ownerA, "SELECT publication_version FROM public.site_publications WHERE site_id=$1::uuid", [siteA]);
   assert(ownerHistory.rows.length === 1, "owner must read their publication history");
   const foreignHistory = await asUser(ownerB, "SELECT publication_version FROM public.site_publications WHERE site_id=$1::uuid", [siteA]);
@@ -144,12 +152,6 @@ try {
   await rejected("site deletion cannot cascade through immutable history", () => db.query("DELETE FROM public.sites WHERE id=$1::uuid", [siteA]));
   await rejected("account deletion cannot cascade through immutable history", () => db.query("DELETE FROM auth.users WHERE id=$1::uuid", [ownerA]));
 
-  await rejected("stale competing publish", () => asUser(ownerA, "SELECT * FROM public.publish_site_snapshot($1::uuid,7,NULL)", [siteA]), "40001");
-  await db.query("UPDATE public.sites SET revision=8 WHERE id=$1::uuid", [siteA]);
-  const secondPublish = await asUser(ownerA, "SELECT * FROM public.publish_site_snapshot($1::uuid,8,1)", [siteA]);
-  assert(Number(secondPublish.rows[0]?.publication_version) === 2, "second publish must append version 2");
-  const rollback = await asUser(ownerA, "SELECT * FROM public.rollback_site_publication($1::uuid,1,2)", [siteA]);
-  assert(Number(rollback.rows[0]?.publication_version) === 3, "rollback must append version 3");
   const historyAfterRollback = await asUser(ownerA,
     "SELECT publication_version, action, based_on_publication_version FROM public.site_publications WHERE site_id=$1::uuid ORDER BY publication_version DESC", [siteA]);
   assert(historyAfterRollback.rows.length === 3, "rollback must preserve all earlier history");
