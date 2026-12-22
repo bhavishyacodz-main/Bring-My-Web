@@ -60,7 +60,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
       <p className="sites-eyebrow">CREATE FREE · EDIT FREE · PUBLISH WHEN READY</p>
       <h1>Your website starts free. Publishing is your choice.</h1>
       <p>Create your website, edit every detail and preview it on different devices without paying. Choose a publishing plan only when you want your website to go live.</p>
-      <p>Free accounts can keep up to three drafts with 50 MB total draft storage. An owner-approved 24-hour publishing trial is available once per customer account.</p>
+      <p>Free accounts can keep up to six drafts with 50 MB total draft storage. An owner-approved 24-hour publishing trial is available once per customer account.</p>
     </section>
     {plans.length ? <section className="public-pricing-grid">
       {templates.filter((template) => plans.some((plan) => plan.templateId === template.id)).map((template) => {
