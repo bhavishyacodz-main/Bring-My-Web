@@ -236,3 +236,44 @@ describe("unpublished-template checkout enforcement", () => {
     expect(pausedCheckout).not.toContain("REVOKE ALL ON FUNCTION public.complete_billing_order");
   });
 });
+
+
+const billingReconciliation = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222151554_billing_reconciliation_contract_and_provider_refunds.sql"), "utf8");
+
+describe("billing reconciliation contract and provider refund recovery", () => {
+  it("allows safe provider-confirmed retry without requiring local checkout expiry", () => {
+    const rotation = billingReconciliation.slice(
+      billingReconciliation.indexOf("CREATE OR REPLACE FUNCTION public.replace_failed_razorpay_billing_order"),
+      billingReconciliation.indexOf("$function$;", billingReconciliation.indexOf("CREATE OR REPLACE FUNCTION public.replace_failed_razorpay_billing_order")),
+    );
+    expect(rotation).toContain("p_provider_order_status NOT IN ('created','attempted')");
+    expect(rotation).toContain("p_all_attempts_failed IS DISTINCT FROM true");
+    expect(rotation).toContain("AND b.razorpay_order_id=p_expected_razorpay_order_id");
+    expect(rotation).not.toContain("expires_at<=pg_catalog.now()");
+  });
+
+  it("provides a service-only commercial schema contract check", () => {
+    expect(billingReconciliation).toContain("CREATE OR REPLACE FUNCTION public.billing_commercial_schema_status()");
+    expect(billingReconciliation).toContain("to_regprocedure('public.complete_billing_order(text,text,bigint,text)')");
+    expect(billingReconciliation).toContain("to_regprocedure('public.complete_billing_refund(uuid,text,bigint,uuid)')");
+    expect(billingReconciliation).toContain("REVOKE ALL ON FUNCTION public.billing_commercial_schema_status() FROM PUBLIC,anon,authenticated");
+    expect(billingReconciliation).toContain("GRANT EXECUTE ON FUNCTION public.billing_commercial_schema_status() TO service_role");
+  });
+
+  it("records provider refunds privately and idempotently", () => {
+    expect(billingReconciliation).toContain("CREATE TABLE IF NOT EXISTS public.billing_provider_refund_events");
+    expect(billingReconciliation).toContain("ALTER TABLE public.billing_provider_refund_events ENABLE ROW LEVEL SECURITY");
+    expect(billingReconciliation).toContain("REVOKE ALL ON public.billing_provider_refund_events FROM PUBLIC,anon,authenticated,service_role");
+    expect(billingReconciliation).toContain("CREATE OR REPLACE FUNCTION public.record_provider_refund_event");
+    expect(billingReconciliation).toContain("RETURN v_existing.disposition");
+    expect(billingReconciliation).toContain("v_disposition:='reconciled'");
+    expect(billingReconciliation).toContain("GRANT EXECUTE ON FUNCTION public.record_provider_refund_event(text,text,bigint,text)");
+  });
+
+  it("rebuilds later paid entitlement dates when an earlier purchase is refunded", () => {
+    expect(billingReconciliation).toContain("CREATE OR REPLACE FUNCTION public.rebuild_site_publish_entitlement_schedule_after_refund()");
+    expect(billingReconciliation).toContain("CREATE TRIGGER billing_orders_rebuild_entitlements_after_refund");
+    expect(billingReconciliation).toContain("b.status='paid'");
+    expect(billingReconciliation).toContain("SET starts_at=v_cursor,expires_at=v_cursor+v_duration");
+  });
+});
