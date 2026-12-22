@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Gym Membership Manager" };
 export default async function GymManagerPage({params}:{params:Promise<{siteId:string}>}) {
   const {siteId}=await params;
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(siteId)) notFound();
   const user=await requireUser("/dashboard/sites/"+encodeURIComponent(siteId)+"/gym");
   const supabase=await createClient();
   const {data:site,error:siteError}=await supabase.from("sites").select("id,name")
