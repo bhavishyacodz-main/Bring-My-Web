@@ -79,6 +79,10 @@ describe("Billing Centre", () => {
     expect(source).toContain('!Number.isSafeInteger(result.amount) || result.amount <= 0 || !Number.isSafeInteger(result.basePriceInr) || result.basePriceInr <= 0');
     expect(source).toContain('Recovering the existing order securely…');
     expect(source).toContain('Recovering it will not open payment automatically.');
+    expect(source).toContain('setDurationDays(existing.duration_days)');
+    expect(source).toContain('setFocusExistingOrderReview(true)');
+    expect(source).toContain('scrollIntoView({ behavior: "smooth", block: "center" })');
+    expect(source).toContain('ref={existingOrderReviewRef} tabIndex={-1}');
   });
 
   it("provides a dedicated retry instead of requiring a page reload when plans fail", () => {
