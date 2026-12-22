@@ -102,6 +102,10 @@ export async function POST(request: Request) {
       p_request_key:payload.requestKey,
     });
     if(error){
+      console.error("[billing.checkout] billing order RPC failed",{
+        stage:"billing_order_create",
+        errorCode:typeof error.code==="string"?error.code:"UNKNOWN",
+      });
       if(error.code==="P0001"){
         return NextResponse.json({error:"A different publishing duration already has a pending checkout for this website. Review that checkout in Billing Centre before starting another."},{status:409,headers:{"Cache-Control":"no-store"}});
       }
@@ -120,6 +124,10 @@ export async function POST(request: Request) {
       .select("razorpay_order_id,amount_inr,currency")
       .eq("billing_order_id",order.order_id);
     if(attemptsError||!Array.isArray(attempts)){
+      console.error("[billing.checkout] payment attempt history query failed",{
+        stage:"payment_attempt_history",
+        errorCode:typeof attemptsError?.code==="string"?attemptsError.code:"UNKNOWN",
+      });
       return NextResponse.json({error:"Previous payment attempts could not be checked. Do not pay again until status is confirmed."},{status:503,headers:{"Cache-Control":"no-store"}});
     }
     if(typeof order.razorpay_order_id==="string"&&!attempts.some((attempt)=>attempt.razorpay_order_id===order.razorpay_order_id)){
