@@ -149,6 +149,7 @@ export async function POST(request: Request) {
     let historicalCaptureDetected=false;
     let historicalDuplicateCaptureDetected=false;
     let historicalPaidWithoutCapture=false;
+    const historicalReusableProviderOrders:Array<{orderId:string;status:"created"|"attempted";attempts:number}>=[];
     let attemptReceiptCount=attempts.length;
     for(const attempt of attempts){
       if(typeof attempt.razorpay_order_id!=="string"||!/^order_[A-Za-z0-9]{8,40}$/.test(attempt.razorpay_order_id)||
@@ -198,10 +199,15 @@ export async function POST(request: Request) {
         if(attempt.razorpay_order_id===order.razorpay_order_id){
           activeProviderRetryable=true;
           activeProviderRetryableAttempts=historicalOrder.attempts;
+        }else{
+          historicalReusableProviderOrders.push({orderId:attempt.razorpay_order_id,status:"attempted",attempts:historicalOrder.attempts});
         }
       }else if(historicalOrder.status==="created"){
         if(!noPaymentAttempts){
           return NextResponse.json({error:"The provider order has inconsistent attempt history. Do not pay again until it is reconciled."},{status:409,headers:{"Cache-Control":"no-store"}});
+        }
+        if(attempt.razorpay_order_id!==order.razorpay_order_id){
+          historicalReusableProviderOrders.push({orderId:attempt.razorpay_order_id,status:"created",attempts:0});
         }
       }else if(historicalOrder.status==="paid"){
         historicalPaidWithoutCapture=true;
@@ -221,6 +227,26 @@ export async function POST(request: Request) {
     if(historicalPaidWithoutCapture){
       return NextResponse.json({error:"The payment provider reports a previous order as paid, but capture details are not yet available. Do not pay again."},{status:503,headers:{"Cache-Control":"no-store"}});
     }
+    if(historicalReusableProviderOrders.length>0){
+      if(order.razorpay_order_id||historicalReusableProviderOrders.length!==1){
+        return NextResponse.json({
+          error:"More than one earlier Razorpay order may still accept payment. New checkout is paused to prevent duplicate charges; support reconciliation is required.",
+          manualReviewRequired:true,
+        },{status:409,headers:{"Cache-Control":"no-store"}});
+      }
+      const reusable=historicalReusableProviderOrders[0];
+      const {data:attached,error:attachError}=await service.rpc("attach_razorpay_order",{
+        p_order_id:order.order_id,p_razorpay_order_id:reusable.orderId,
+      });
+      if(attachError||attached!==true){
+        return NextResponse.json({error:"The earlier provider order could not be safely restored. New checkout is paused for reconciliation."},{status:503,headers:{"Cache-Control":"no-store"}});
+      }
+      order.razorpay_order_id=reusable.orderId;
+      if(reusable.status==="attempted"){
+        activeProviderRetryable=true;
+        activeProviderRetryableAttempts=reusable.attempts;
+      }
+    }
 
     const attachedProviderOrder=typeof order.razorpay_order_id==="string";
     if(order.status!=="pending"&&!attachedProviderOrder) return NextResponse.json({error:"This payment attempt has expired or is no longer payable. Start a new checkout."},{status:409});
@@ -228,19 +254,18 @@ export async function POST(request: Request) {
     let razorpayOrderId=typeof order.razorpay_order_id==="string"?order.razorpay_order_id:null;
     let expiresAt=typeof order.expires_at==="string"?order.expires_at:null;
     if(activeProviderRetryable&&razorpayOrderId){
-      checkoutStage="failed_provider_attempt_rotation";
-      const {data:rotatedExpiry,error:rotationError}=await service.rpc("replace_failed_razorpay_billing_order",{
+      checkoutStage="failed_provider_attempt_retry";
+      const {data:extendedExpiry,error:extensionError}=await service.rpc("extend_billing_checkout_expiry",{
         p_order_id:order.order_id,
         p_expected_razorpay_order_id:razorpayOrderId,
         p_provider_order_status:"attempted",
         p_provider_attempts:activeProviderRetryableAttempts,
         p_all_attempts_failed:true,
       });
-      if(rotationError||typeof rotatedExpiry!=="string"||!Number.isFinite(Date.parse(rotatedExpiry))){
-        return NextResponse.json({error:"The failed payment attempt could not be safely reset. Refresh Billing Centre before trying again."},{status:503,headers:{"Cache-Control":"no-store"}});
+      if(extensionError||typeof extendedExpiry!=="string"||!Number.isFinite(Date.parse(extendedExpiry))){
+        return NextResponse.json({error:"The failed payment attempt could not be safely retried on its existing provider order. Refresh Billing Centre before trying again."},{status:503,headers:{"Cache-Control":"no-store"}});
       }
-      razorpayOrderId=null;
-      expiresAt=rotatedExpiry;
+      expiresAt=extendedExpiry;
     }
     const localCheckoutExpired=typeof expiresAt==="string"&&Number.isFinite(Date.parse(expiresAt))&&Date.parse(expiresAt)<=Date.now();
     if(razorpayOrderId && (order.status!=="pending" || localCheckoutExpired)){
@@ -274,7 +299,7 @@ export async function POST(request: Request) {
       const allAttemptsFailed=providerOrder.status==="attempted"&&providerOrder.attempts>0&&
         orderPayments.length===providerOrder.attempts&&allRecordedPaymentsFailedAndMatch;
       if(localCheckoutExpired&&providerOrderMatchesLocalPrice&&(noPaymentAttempts||allAttemptsFailed)){
-        const {data:replacementExpiry,error:replaceError}=await service.rpc("replace_failed_razorpay_billing_order",{
+        const {data:replacementExpiry,error:replaceError}=await service.rpc("extend_billing_checkout_expiry",{
           p_order_id:order.order_id,
           p_expected_razorpay_order_id:razorpayOrderId,
           p_provider_order_status:providerOrder.status,
@@ -282,13 +307,12 @@ export async function POST(request: Request) {
           p_all_attempts_failed:true,
         });
         if(replaceError){
-          return NextResponse.json({error:"The previous checkout could not be safely released. Its payment status is being reconciled."},{status:503});
+          return NextResponse.json({error:"The existing checkout could not be safely extended. Its payment status is being reconciled."},{status:503});
         }
         if(typeof replacementExpiry!=="string"||!Number.isFinite(Date.parse(replacementExpiry))){
-          return NextResponse.json({error:"The previous checkout is still active or being reconciled. Please refresh shortly."},{status:409});
+          return NextResponse.json({error:"The existing checkout is still active or being reconciled. Please refresh shortly."},{status:409});
         }
         expiresAt=replacementExpiry;
-        razorpayOrderId=null;
       }else{
         return NextResponse.json({error:"The previous payment is not confirmed as safely retryable. Please refresh your billing page while its status is checked."},{status:409});
       }
