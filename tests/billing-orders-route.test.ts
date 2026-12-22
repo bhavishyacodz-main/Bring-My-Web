@@ -48,6 +48,7 @@ beforeEach(() => {
       order_id: orderId,
       site_id: siteId,
       amount_due_inr: 199,
+      base_price_inr: 199,
       status: "pending",
       razorpay_order_id: null,
       discount_percent: 0,
@@ -190,7 +191,8 @@ describe("customer billing order API", () => {
     createClientMock.mockResolvedValue({
       from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) }),
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
-      rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
+      rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199,
+      base_price_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
     });
     const serviceRpc = vi.fn()
       .mockResolvedValueOnce({ data: "2099-12-21T12:20:00.000Z", error: null })
@@ -218,7 +220,8 @@ describe("customer billing order API", () => {
     createClientMock.mockResolvedValue({
       from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) }),
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
-      rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
+      rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199,
+      base_price_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
     });
     const serviceRpc = vi.fn();
     createServiceClientMock.mockReturnValue({ rpc: serviceRpc });
@@ -234,7 +237,8 @@ describe("customer billing order API", () => {
     createClientMock.mockResolvedValue({
       from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) }),
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
-      rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
+      rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199,
+      base_price_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
     });
     createServiceClientMock.mockReturnValue({
       rpc: vi.fn().mockResolvedValue({ data: null, error: { message: "database unavailable" } }),
@@ -251,7 +255,8 @@ describe("customer billing order API", () => {
     createClientMock.mockResolvedValue({
       from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) }),
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
-      rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
+      rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199,
+      base_price_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
     });
     const serviceRpc = vi.fn()
       .mockResolvedValueOnce({ data: "2099-12-21T12:20:00.000Z", error: null })
@@ -272,11 +277,13 @@ describe("customer billing order API", () => {
     const replacementOrderId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
     const clientRpc = vi.fn()
       .mockResolvedValueOnce({
-        data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }],
+        data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199,
+      base_price_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }],
         error: null,
       })
       .mockResolvedValueOnce({
-        data: [{ order_id: replacementOrderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: null, discount_percent: 0, expires_at: "2099-12-21T12:20:00.000Z" }],
+        data: [{ order_id: replacementOrderId, site_id: siteId, amount_due_inr: 199,
+      base_price_inr: 199, status: "pending", razorpay_order_id: null, discount_percent: 0, expires_at: "2099-12-21T12:20:00.000Z" }],
         error: null,
       });
     createClientMock.mockResolvedValue({
@@ -321,7 +328,8 @@ describe("customer billing order API", () => {
     createClientMock.mockResolvedValue({
       from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) }),
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
-      rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
+      rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199,
+      base_price_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
     });
     const serviceRpc = vi.fn();
     createServiceClientMock.mockReturnValue({ rpc: serviceRpc });
@@ -339,7 +347,8 @@ describe("customer billing order API", () => {
     createClientMock.mockResolvedValue({
       from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) }),
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
-      rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
+      rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199,
+      base_price_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
     });
     const serviceRpc = vi.fn();
     createServiceClientMock.mockReturnValue({ rpc: serviceRpc });
@@ -357,7 +366,8 @@ describe("customer billing order API", () => {
     createClientMock.mockResolvedValue({
       from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) }),
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
-      rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
+      rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199,
+      base_price_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
     });
     const serviceRpc = vi.fn();
     createServiceClientMock.mockReturnValue({ rpc: serviceRpc });
@@ -375,7 +385,8 @@ describe("customer billing order API", () => {
     createClientMock.mockResolvedValue({
       from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) }),
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
-      rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
+      rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, site_id: siteId, amount_due_inr: 199,
+      base_price_inr: 199, status: "pending", razorpay_order_id: "order_1234567890abcdef", discount_percent: 0, expires_at: "2020-01-01T00:00:00.000Z" }], error: null }),
     });
     fetchOrderMock.mockResolvedValue({ id: "order_1234567890abcdef", amount: 19900, currency: "INR", status: "paid", attempts: 1 });
     fetchPaymentsMock.mockResolvedValue([{ id: "pay_1234567890abcdef", order_id: "order_1234567890abcdef", amount: 19900, currency: "INR", status: "captured" }]);
