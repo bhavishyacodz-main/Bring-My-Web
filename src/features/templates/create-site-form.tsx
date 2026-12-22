@@ -117,7 +117,8 @@ export default function CreateSiteForm({ templateId, templateName, nextPath = "/
       }
 
       setRequestUncertain(false);
-      try { sessionStorage.removeItem(recoveryStorageKey); } catch { /* ignore unavailable storage */ }
+      // Keep the key until the destination editor mounts. If navigation is
+      // interrupted, retrying this form still resolves to the same draft.
       router.push("/dashboard/sites/" + encodeURIComponent(result.siteId) + "/edit?returnTo=" + encodeURIComponent(nextPath));
     } catch {
       setRequestUncertain(true);
