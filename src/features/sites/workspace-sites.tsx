@@ -29,8 +29,9 @@ const templateArt = (templateId: string) => ({
   skillbridge: "skillbridge",
   tpl_skillbridge_education_v1: "skillbridge",
   tpl_rentanything_auto_v1: "rentanything",
+  tpl_gym_membership_manager_v1: "gym",
 } as Record<string, string>)[templateId] ?? "default";
-const templateMark = (templateId: string) => templateId === "tpl_skillbridge_education_v1" || templateId === "skillbridge" ? "S" : templateId === "tpl_rentanything_auto_v1" ? "R" : "B";
+const templateMark = (templateId: string) => templateId === "tpl_skillbridge_education_v1" || templateId === "skillbridge" ? "S" : templateId === "tpl_rentanything_auto_v1" ? "R" : templateId === "tpl_gym_membership_manager_v1" ? "G" : "B";
 const dateLabel = (value: string) => {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en-IN", { month: "short", day: "numeric", year: "numeric" }).format(date);
@@ -129,7 +130,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, isPlatformOwner = f
                   <p className="workspace-site-updated">Updated {dateLabel(site.updatedAt)}</p>
                   {site.status === "expired" && !site.deletion ? <p className="workspace-site-expiry-note">Publishing access has expired. Your saved website remains in your account; renew publishing to make it public again.</p> : null}
                   {published && expiryDate && daysRemaining !== null ? <p className="workspace-site-expiry-note">Publishing access ends {expiryDate} · {daysRemaining} {daysRemaining === 1 ? "day" : "days"} remaining.</p> : null}
-                  {site.deletion ? <SiteDeletionRecovery compact siteId={site.id} ownerId={ownerId} ownerEmail={ownerEmail} requestedAt={site.deletion.requestedAt} graceUntil={site.deletion.graceUntil} /> : <div className="workspace-site-actions"><Link className={site.status === "expired" ? "sites-secondary-button sites-secondary-button--small" : "sites-primary-button sites-primary-button--small"} href={`/dashboard/sites/${site.id}/edit`}>Edit website <span aria-hidden="true">→</span></Link>{site.status === "expired" ? <Link className="sites-primary-button sites-primary-button--small" href={`/dashboard/billing?site=${encodeURIComponent(site.id)}`}>Renew publishing <span aria-hidden="true">→</span></Link> : null}{published ? <SitePublicLink siteId={site.id} /> : null}</div>}
+                  {site.deletion ? <SiteDeletionRecovery compact siteId={site.id} ownerId={ownerId} ownerEmail={ownerEmail} requestedAt={site.deletion.requestedAt} graceUntil={site.deletion.graceUntil} /> : <div className="workspace-site-actions"><Link className={site.status === "expired" ? "sites-secondary-button sites-secondary-button--small" : "sites-primary-button sites-primary-button--small"} href={site.templateId === "tpl_gym_membership_manager_v1" ? `/dashboard/sites/${site.id}/gym` : `/dashboard/sites/${site.id}/edit`}>{site.templateId === "tpl_gym_membership_manager_v1" ? "Open Gym Manager" : "Edit website"} <span aria-hidden="true">→</span></Link>{site.status === "expired" ? <Link className="sites-primary-button sites-primary-button--small" href={`/dashboard/billing?site=${encodeURIComponent(site.id)}`}>Renew publishing <span aria-hidden="true">→</span></Link> : null}{published ? <SitePublicLink siteId={site.id} /> : null}</div>}
                 </div>
               </li>;
             })}

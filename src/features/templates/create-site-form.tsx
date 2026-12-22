@@ -122,7 +122,10 @@ export default function CreateSiteForm({ templateId, templateName, nextPath = "/
       setRequestUncertain(false);
       // Keep the key until the destination editor mounts. If navigation is
       // interrupted, retrying this form still resolves to the same draft.
-      router.push("/dashboard/sites/" + encodeURIComponent(result.siteId) + "/edit?returnTo=" + encodeURIComponent(nextPath));
+      const destination = templateId === "tpl_gym_membership_manager_v1"
+        ? "/dashboard/sites/" + encodeURIComponent(result.siteId) + "/gym"
+        : "/dashboard/sites/" + encodeURIComponent(result.siteId) + "/edit?returnTo=" + encodeURIComponent(nextPath);
+      router.push(destination);
     } catch {
       setRequestUncertain(true);
       setError("The connection ended before creation could be confirmed. Retry to safely check the original request; it won't create a duplicate.");

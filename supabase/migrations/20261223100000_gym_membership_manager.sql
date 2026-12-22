@@ -24,7 +24,8 @@ CREATE TABLE public.gym_membership_plans (
   is_active boolean NOT NULL DEFAULT true,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (id, site_id, owner_id)
+  UNIQUE (id, site_id, owner_id),
+  UNIQUE (site_id, name)
 );
 
 CREATE TABLE public.gym_members (

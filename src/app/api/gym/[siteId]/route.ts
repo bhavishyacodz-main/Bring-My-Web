@@ -9,7 +9,7 @@ const PHONE = /^\\+?[1-9][0-9]{7,14}$/;
 const DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 const validText = (v: unknown, min: number, max: number): v is string => typeof v === "string" && v.trim().length >= min && v.length <= max;
-const validDate = (v: unknown) => typeof v === "string" && DATE.test(v) && new Date(v + "T00:00:00Z").toISOString().slice(0,10) === v;
+const validDate = (v: unknown) => { if (typeof v !== "string" || !DATE.test(v)) return false; const date = new Date(v + "T00:00:00Z"); return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === v; };
 
 export async function POST(request: Request, context: { params: Promise<{ siteId: string }> }) {
   if (!isSameOriginRequest(request)) return json({ error: "This request origin is not allowed." }, 403);

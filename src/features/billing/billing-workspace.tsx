@@ -86,6 +86,7 @@ const templateNames: Record<string, string> = {
   tpl_biostudio_v1: "BioStudio",
   tpl_skillbridge_education_v1: "My SkillBridge",
   tpl_rentanything_auto_v1: "RentAnything",
+  tpl_gym_membership_manager_v1: "Gym Membership Manager",
 };
 const money = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 }).format(value);
 const billingStatusLabels: Record<string, string> = { paid: "Paid", pending: "Awaiting payment", created: "Order prepared", failed: "Payment failed", cancelled: "Cancelled", refunded: "Refunded", approved: "Approved", rejected: "Not approved", completed: "Refund completed" };
