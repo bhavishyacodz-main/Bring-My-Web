@@ -82,7 +82,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
               {templatePlans.map((plan) => <tr key={plan.durationDays}>
                 <td>{plan.durationDays === 365 ? "1 year" : plan.durationDays + " days"}</td>
                 <td>{plan.durationDays === 30 && firstPurchaseOffers[template.id] && firstPurchaseOffers[template.id] < plan.priceInr ? <><strong>₹{firstPurchaseOffers[template.id].toLocaleString("en-IN")}</strong>{" "}<del>₹{plan.priceInr.toLocaleString("en-IN")}</del><small className="public-pricing-offer">First-purchase offer · Save ₹{(plan.priceInr - firstPurchaseOffers[template.id]).toLocaleString("en-IN")}</small></> : <>₹{plan.priceInr.toLocaleString("en-IN")}</>}</td>
-                <td>₹{(plan.priceInr / plan.durationDays).toFixed(2)}</td>
+                <td>₹{((plan.durationDays === 30 && firstPurchaseOffers[template.id] && firstPurchaseOffers[template.id] < plan.priceInr ? firstPurchaseOffers[template.id] : plan.priceInr) / plan.durationDays).toFixed(2)}</td>
               </tr>)}
             </tbody>
           </table>
