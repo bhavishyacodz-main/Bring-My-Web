@@ -314,7 +314,7 @@ describe("safe provider retry and external refund review migrations", () => {
   });
 });
 
-const refundBeforeCapture = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222153000_reconcile_refund_before_capture.sql"), "utf8");
+const refundBeforeCapture = readFileSync(resolve(process.cwd(), "supabase/migrations/20261222153255_reconcile_refund_before_capture.sql"), "utf8");
 
 describe("refund webhook before capture reconciliation", () => {
   it("maps provider refunds to a durable attempt before payment ID attachment", () => {
