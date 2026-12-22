@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     ? heroImageAssetId
     : null;
   const imagePath = approvedHeroAssetId
-    ? "/api/public/sites/" + encodeURIComponent(publication.siteId) + "/assets/" + encodeURIComponent(preferredAssetId)
+    ? "/api/public/sites/" + encodeURIComponent(publication.siteId) + "/assets/" + encodeURIComponent(approvedHeroAssetId)
     : undefined;
   const imageUrl = imagePath
     ? appOrigin ? new URL(imagePath, appOrigin).toString() : imagePath
