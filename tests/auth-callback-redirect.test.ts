@@ -15,13 +15,13 @@ describe("getSafeNextPath", () => {
 
   it("rejects protocol-relative and backslash destinations", () => {
     expect(getSafeNextPath("//attacker.example/steal", origin)).toBe("/dashboard");
-    expect(getSafeNextPath("/\\\\attacker.example/steal", origin)).toBe("/dashboard");
+    expect(getSafeNextPath("/" + String.fromCharCode(92) + "attacker.example/steal", origin)).toBe("/dashboard");
   });
 
   it("rejects embedded tabs, newlines and other control characters", () => {
-    expect(getSafeNextPath("/dashboard/\\tsettings", origin)).toBe("/dashboard");
-    expect(getSafeNextPath("/dashboard/\\nsettings", origin)).toBe("/dashboard");
-    expect(getSafeNextPath("/dashboard/\\u0001settings", origin)).toBe("/dashboard");
+    expect(getSafeNextPath("/dashboard/" + String.fromCharCode(9) + "settings", origin)).toBe("/dashboard");
+    expect(getSafeNextPath("/dashboard/" + String.fromCharCode(10) + "settings", origin)).toBe("/dashboard");
+    expect(getSafeNextPath("/dashboard/" + String.fromCharCode(1) + "settings", origin)).toBe("/dashboard");
   });
 
   it("rejects malformed values and invalid application origins", () => {
