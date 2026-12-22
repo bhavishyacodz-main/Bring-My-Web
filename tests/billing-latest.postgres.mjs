@@ -62,7 +62,7 @@ try {
   await assert.rejects(customer("select public.review_billing_refund($1,'approved','Approved',$2)",[refund.refund_request_id,other]), {code:"42501"});
   await service("select public.review_billing_refund($1,'approved','Approved synthetic refund',$2)",[refund.refund_request_id,other]);
   await service("select public.complete_billing_refund($1,'rfnd_synthetic123',19900,$2)",[refund.refund_request_id,other]);
-  await service("select public.complete_billing_refund($1,'rfnd_synthetic123',9900,$2)",[refund.refund_request_id,other]);
+  await service("select public.complete_billing_refund($1,'rfnd_synthetic123',19900,$2)",[refund.refund_request_id,other]);
   assert.equal((await db.query("select count(*)::int as n from public.owner_audit_logs where target_id=$1",[refund.refund_request_id])).rows[0].n,2);
   assert.equal((await db.query("select status from public.billing_orders where id=$1",[order.order_id])).rows[0].status,"refunded");
   const renewal = await create(30);
