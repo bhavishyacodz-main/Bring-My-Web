@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { createClientMock, createServiceClientMock, sameOriginMock, createRazorpayOrderMock, fetchOrderMock, fetchPaymentsMock, readinessMock } = vi.hoisted(() => ({
+const { createClientMock, createServiceClientMock, sameOriginMock, createRazorpayOrderMock, fetchOrderMock, fetchPaymentsMock, fetchOrdersByReceiptMock, readinessMock } = vi.hoisted(() => ({
   createClientMock: vi.fn(),
   createServiceClientMock: vi.fn(),
   sameOriginMock: vi.fn(),
   createRazorpayOrderMock: vi.fn(),
   fetchOrderMock: vi.fn(),
   fetchPaymentsMock: vi.fn(),
+  fetchOrdersByReceiptMock: vi.fn(),
   readinessMock: vi.fn(),
 }));
 
@@ -18,6 +19,7 @@ vi.mock("@/server/billing/razorpay", () => ({
   createRazorpayOrder: createRazorpayOrderMock,
   fetchRazorpayOrder: fetchOrderMock,
   fetchRazorpayOrderPayments: fetchPaymentsMock,
+  fetchRazorpayOrdersByReceipt: fetchOrdersByReceiptMock,
   isRazorpayKeyId: (value: string | undefined, mode: "test" | "live") => typeof value === "string" && new RegExp("^rzp_" + mode + "_[A-Za-z0-9]+$").test(value),
 }));
 
@@ -73,6 +75,7 @@ beforeEach(() => {
   createRazorpayOrderMock.mockResolvedValue({ id: "order_1234567890abcdef" });
   fetchOrderMock.mockResolvedValue({ id: "order_1234567890abcdef", amount: 19900, currency: "INR", status: "created", attempts: 0 });
   fetchPaymentsMock.mockResolvedValue([]);
+  fetchOrdersByReceiptMock.mockResolvedValue([]);
   createServiceClientMock.mockReturnValue(serviceClient());
 });
 
@@ -226,7 +229,52 @@ describe("customer billing order API", () => {
     expect(createRazorpayOrderMock).not.toHaveBeenCalled();
   });
 
+  it("recovers an unattached Razorpay order by its deterministic receipt", async () => {
+    const serviceRpc = vi.fn().mockResolvedValue({ data: true, error: null });
+    createServiceClientMock.mockReturnValue(serviceClient(serviceRpc, []));
+    fetchOrdersByReceiptMock.mockResolvedValue([{
+      id: "order_1234567890abcdef",
+      amount: 19900,
+      currency: "INR",
+      status: "created",
+      attempts: 0,
+      receipt: orderId,
+      notes: { billing_order_id: orderId, site_id: siteId },
+    }]);
+    const response = await POST(request({ siteId, durationDays: 30, requestKey }));
+    expect(response.status).toBe(201);
+    expect(createRazorpayOrderMock).not.toHaveBeenCalled();
+    expect(serviceRpc).toHaveBeenCalledWith("attach_razorpay_order", {
+      p_order_id: orderId,
+      p_razorpay_order_id: "order_1234567890abcdef",
+    });
+    await expect(response.json()).resolves.toMatchObject({
+      orderId,
+      razorpayOrderId: "order_1234567890abcdef",
+      amount: 19900,
+    });
+  });
+
+  it("refuses to reuse a provider receipt whose order metadata does not match", async () => {
+    const serviceRpc = vi.fn().mockResolvedValue({ data: true, error: null });
+    createServiceClientMock.mockReturnValue(serviceClient(serviceRpc, []));
+    fetchOrdersByReceiptMock.mockResolvedValue([{
+      id: "order_1234567890abcdef",
+      amount: 19900,
+      currency: "INR",
+      status: "created",
+      attempts: 0,
+      receipt: orderId,
+      notes: { billing_order_id: "ffffffff-ffff-4fff-8fff-ffffffffffff", site_id: siteId },
+    }]);
+    const response = await POST(request({ siteId, durationDays: 30, requestKey }));
+    expect(response.status).toBe(409);
+    expect(createRazorpayOrderMock).not.toHaveBeenCalled();
+    expect(serviceRpc).not.toHaveBeenCalledWith("attach_razorpay_order", expect.anything());
+  });
+
   it("creates a provider order from the server-priced local billing order", async () => {
+    createServiceClientMock.mockReturnValue(serviceClient(vi.fn().mockResolvedValue({ data: true, error: null }), []));
     const response = await POST(request({ siteId, durationDays: 30, requestKey }));
     expect(response.status).toBe(201);
     expect(createRazorpayOrderMock).toHaveBeenCalledWith(expect.objectContaining({
@@ -485,18 +533,15 @@ describe("customer billing order API", () => {
     }
   });
 
-  it("marks the billing attempt failed only when Razorpay order creation itself fails", async () => {
+  it("preserves the local order after an ambiguous provider network failure", async () => {
     const serviceRpc = vi.fn().mockResolvedValue({ data: true, error: null });
     createServiceClientMock.mockReturnValue(serviceClient(serviceRpc));
-    createRazorpayOrderMock.mockRejectedValue(new Error("provider unavailable"));
+    createRazorpayOrderMock.mockRejectedValue(new TypeError("network unavailable"));
 
     const response = await POST(request({ siteId, durationDays: 30, requestKey }));
 
-    expect(response.status).toBe(502);
-    expect(serviceRpc).toHaveBeenCalledWith("fail_billing_order", {
-      p_order_id: orderId,
-      p_failure_code: "RAZORPAY_ORDER_CREATE_FAILED",
-    });
+    expect(response.status).toBe(503);
+    expect(serviceRpc).not.toHaveBeenCalledWith("fail_billing_order", expect.anything());
     expect(serviceRpc).not.toHaveBeenCalledWith("attach_razorpay_order", expect.anything());
   });
 
