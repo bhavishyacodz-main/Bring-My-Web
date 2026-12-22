@@ -111,6 +111,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [checkoutActive, setCheckoutActive] = useState(false);
   const [paymentVerifying, setPaymentVerifying] = useState(false);
   const [verifiedSiteId, setVerifiedSiteId] = useState("");
+  const [verifiedPayment, setVerifiedPayment] = useState<{ orderId: string; paymentId: string | null; amountInr: number; durationDays: number; siteId: string } | null>(null);
   const [pendingCheckout, setPendingCheckout] = useState<{ response: CheckoutResponse; amountInr: number; basePriceInr: number; siteName: string; templateId: string; siteId: string; durationDays: number } | null>(null);
   const [message, setMessage] = useState("");
   const [orders, setOrders] = useState<BillingOrder[]>([]);
@@ -359,12 +360,12 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     }
   }
 
-  async function verifyPaymentOrder(orderId: string): Promise<{ ok: boolean; status: number; result: { status?: string; error?: string } } | null> {
+  async function verifyPaymentOrder(orderId: string): Promise<{ ok: boolean; status: number; result: { status?: string; error?: string; paymentId?: string } } | null> {
     if (verificationInFlight.current) return null;
     verificationInFlight.current = true;
     try {
       const response = await fetch("/api/billing/orders/" + encodeURIComponent(orderId) + "/verify", { method: "POST", cache: "no-store" });
-      const result = await response.json().catch(() => null) as { status?: string; error?: string } | null;
+      const result = await response.json().catch(() => null) as { status?: string; error?: string; paymentId?: string } | null;
       return { ok: response.ok, status: response.status, result: result ?? {} };
     } catch {
       return null;
@@ -391,6 +392,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
           setPendingCheckout(null);
           setPaymentVerifying(false);
           setVerifiedSiteId(pending.siteId);
+                setVerifiedPayment({ orderId: pending.response.orderId, paymentId: verification.result.paymentId ?? null, amountInr: pending.amountInr, durationDays: pending.durationDays, siteId: pending.siteId });
           setMessage("Payment verified. Publishing access has been updated.");
         } else if (verification?.result.status === "retryable" || verification?.result.status === "retryable" || verification?.result.status === "failed" || verification?.result.status === "expired") {
           setPendingCheckout(null);
@@ -427,6 +429,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 setPendingCheckout(null);
                 setPaymentVerifying(false);
                 setVerifiedSiteId(pending.siteId);
+                setVerifiedPayment({ orderId: pending.response.orderId, paymentId: verification.result.paymentId ?? null, amountInr: pending.amountInr, durationDays: pending.durationDays, siteId: pending.siteId });
                 setMessage("Payment verified. Publishing access has been updated. Continue to publication to confirm whether the website is live.");
                 await loadHistory();
                 return;
@@ -453,6 +456,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 setPendingCheckout(null);
                 setPaymentVerifying(false);
                 setVerifiedSiteId(pending.siteId);
+                setVerifiedPayment({ orderId: pending.response.orderId, paymentId: verification.result.paymentId ?? null, amountInr: pending.amountInr, durationDays: pending.durationDays, siteId: pending.siteId });
                 setMessage("Payment verified. Publishing access has been updated.");
                 await loadHistory();
               } else if (verification?.result.status === "retryable" || verification?.result.status === "failed" || verification?.result.status === "expired") {
@@ -486,6 +490,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       setPendingCheckout(null);
       setPaymentVerifying(false);
       setVerifiedSiteId(pendingCheckout.siteId);
+      setVerifiedPayment({ orderId: pendingCheckout.response.orderId, paymentId: verification.result.paymentId ?? null, amountInr: pendingCheckout.amountInr, durationDays: pendingCheckout.durationDays, siteId: pendingCheckout.siteId });
       setMessage("Payment verified. Publishing access has been updated. Continue to publication to confirm whether the website is live.");
       await loadHistory();
     } else if (verification.result.status === "retryable" || verification.result.status === "failed" || verification.result.status === "expired") {
@@ -625,7 +630,15 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <button className="billing-refund-cancel" type="button" disabled={checkoutActive || paymentVerifying} onClick={() => { setPendingCheckout(null); setMessage("Order review closed. If a payment was submitted, its status must be confirmed before another checkout."); }}>Cancel order review</button>
                 </section> : null}
                 {message ? <p className="billing-notice" role="status">{message}</p> : null}
-                {verifiedSiteId ? <Link className="sites-primary-button billing-checkout-button" href={returnTo === "/dashboard/sites/" + verifiedSiteId + "/edit" ? returnTo : "/dashboard/sites/" + encodeURIComponent(verifiedSiteId) + "/edit"}>Continue publishing this website</Link> : null}
+                {verifiedSiteId ? {verifiedPayment ? <section className="billing-confirmation billing-payment-success" role="status" aria-live="polite">
+                  <p className="sites-eyebrow">PAYMENT SUCCESSFUL</p>
+                  <h3>Payment verified · {money(verifiedPayment.amountInr)}</h3>
+                  <p>{sites.find((site) => site.id === verifiedPayment.siteId)?.name ?? "Your website"} · {verifiedPayment.durationDays}-day publishing plan</p>
+                  <p>Order reference: {verifiedPayment.orderId}</p>
+                  <p>Payment reference: {verifiedPayment.paymentId ?? "Available in payment history"}</p>
+                  <p>{sites.find((site) => site.id === verifiedPayment.siteId)?.status === "published" ? "Your saved publication is retained. Check the editor for its current public availability." : "Publishing access is active. Continue to publish your website; payment success and public availability are separate."}</p>
+                  <Link className="sites-primary-button billing-checkout-button" href={returnTo === "/dashboard/sites/" + verifiedSiteId + "/edit" ? returnTo : "/dashboard/sites/" + encodeURIComponent(verifiedSiteId) + "/edit"}>Continue publishing this website</Link>
+                </section> : null} : null}
               </section>
             )}
 
