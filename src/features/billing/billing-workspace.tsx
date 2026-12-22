@@ -124,9 +124,11 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [refundMessage, setRefundMessage] = useState("");
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyError, setHistoryError] = useState("");
+  const [focusExistingOrderReview, setFocusExistingOrderReview] = useState(false);
   const verificationInFlight = useRef(false);
   const refundDialogRef = useRef<HTMLElement | null>(null);
   const refundTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const existingOrderReviewRef = useRef<HTMLElement | null>(null);
   const previousRefundFocus = useRef<HTMLElement | null>(null);
   const selectedSite = sites.find((site) => site.id === siteId);
   const existingPendingOrder = orders.find((order) =>
@@ -175,6 +177,17 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     const timer = setTimeout(() => { void loadHistory(); }, 0);
     return () => clearTimeout(timer);
   }, [loadHistory]);
+
+  useEffect(() => {
+    if (!focusExistingOrderReview || !existingPendingOrder) return;
+    const frame = window.requestAnimationFrame(() => {
+      const review = existingOrderReviewRef.current;
+      review?.scrollIntoView({ behavior: "smooth", block: "center" });
+      review?.focus();
+      setFocusExistingOrderReview(false);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [focusExistingOrderReview, existingPendingOrder]);
 
   useEffect(() => {
     if (!refundOrderId) {
@@ -619,7 +632,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   </button>)}
                 </div>
                 <p className="billing-smallprint">“Published” means a saved publication exists; current public access is checked separately before publishing or renewal.</p>
-                {existingPendingOrder ? <section  tabIndex={-1} className="billing-confirmation" aria-labelledby="billing-existing-order-title">
+                {existingPendingOrder ? <section ref={existingOrderReviewRef} tabIndex={-1} className="billing-confirmation" aria-labelledby="billing-existing-order-title">
                   <p className="sites-eyebrow">EXISTING CHECKOUT · REVIEW REQUIRED</p>
                   <h3 id="billing-existing-order-title">You already have a pending publishing order</h3>
                   <div><span>Website</span><strong>{selectedSite?.name ?? "Selected website"}</strong></div>
