@@ -38,8 +38,9 @@ export function isDraftAlreadyPublished(
     latestPublication?.source_draft_revision === draftRevision;
 }
 
-export function getPublicationOfferLabel(complimentaryPublishing: boolean | undefined) {
-  return complimentaryPublishing ? "Publish now · 100% OFF (₹0)" : "Publish now";
+export function getPublicationOfferLabel(complimentaryPublishing: boolean | undefined, hasPublishedVersion = false) {
+  if (hasPublishedVersion) return "Update website";
+  return complimentaryPublishing ? "Publish now · Free" : "Publish website";
 }
 
 export function getPublicationBlockers(
@@ -63,13 +64,13 @@ export function getPublicationPresentation(
   publicationEnabled = true,
 ) {
   if (currentVersion === null || !Number.isSafeInteger(currentVersion) || currentVersion < 1) {
-    return { status: publicationEnabled ? "Not published" : "Publishing unavailable", publicUrlAvailable: false };
+    return { status: publicationEnabled ? "Draft" : "Status unavailable", publicUrlAvailable: false };
   }
   if (!publicationEnabled) {
-    return { status: "Status unavailable · v" + currentVersion, publicUrlAvailable: false };
+    return { status: "Status unavailable", publicUrlAvailable: false };
   }
   return {
-    status: publishingEntitled === true ? "Live · v" + currentVersion : "Offline · v" + currentVersion,
+    status: publishingEntitled === true ? "Live" : "Offline",
     publicUrlAvailable: publishingEntitled === true,
   };
 }
@@ -104,6 +105,7 @@ export default function PublicationControls({
 }: Props) {
   const [readiness, setReadiness] = useState<Readiness | null>(null);
   const [publications, setPublications] = useState<Publication[]>([]);
+  const [latestPublication, setLatestPublication] = useState<Publication>();
   const [nextBeforeVersion, setNextBeforeVersion] = useState<number | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -131,6 +133,21 @@ export default function PublicationControls({
     if (!response.ok) throw new Error(result.error ?? "Publication readiness could not be checked.");
     setReadiness(result);
     setCurrentVersion(result.currentPublicationVersion);
+    // Keep duplicate-publication detection independent of the expandable history.
+    try {
+      const latestResponse = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publications?limit=1", {
+        cache: "no-store",
+        signal,
+      });
+      const latestResult = await latestResponse.json() as { publications?: Publication[] };
+      if (isCurrent()) {
+        setLatestPublication(latestResponse.ok && Array.isArray(latestResult.publications)
+          ? latestResult.publications[0]
+          : undefined);
+      }
+    } catch {
+      if (isCurrent()) setLatestPublication(undefined);
+    }
     if (!result.publicationEnabled) {
       setPublications([]);
       setNextBeforeVersion(null);
@@ -156,6 +173,7 @@ export default function PublicationControls({
       throw new Error(historyResult.error ?? "Publication history could not be loaded.");
     }
     setPublications(historyResult.publications);
+    setLatestPublication(historyResult.publications[0]);
     setNextBeforeVersion(historyResult.nextBeforeVersion ?? null);
     setHistoryError("");
     return true;
@@ -178,6 +196,7 @@ export default function PublicationControls({
             setReadiness(null);
             setCurrentVersion(null);
             setPublications([]);
+            setLatestPublication(undefined);
             setNextBeforeVersion(null);
             setError(cause instanceof Error ? cause.message : "Publication status is unavailable.");
             setLoading(false);
@@ -228,6 +247,7 @@ export default function PublicationControls({
       setReadiness(null);
       setCurrentVersion(null);
       setPublications([]);
+      setLatestPublication(undefined);
       setNextBeforeVersion(null);
       setError(cause instanceof Error ? cause.message : "Publication status could not be refreshed.");
     } finally {
@@ -266,8 +286,8 @@ export default function PublicationControls({
 
   const publish = async () => {
     if (disabled || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid || working) return;
-    if (isDraftAlreadyPublished(currentVersion, publications[0], draftRevision)) {
-      setMessage("This draft is already included in published version " + currentVersion + ".");
+    if (isDraftAlreadyPublished(currentVersion, latestPublication, draftRevision)) {
+      setMessage("Your latest saved changes are already live.");
       return;
     }
     setWorking(true);
@@ -285,7 +305,7 @@ export default function PublicationControls({
       const result = await response.json() as {
         ok?: boolean;
         publicUrl?: string;
-        publication?: { publication_version?: number };
+        publication?: { publication_version?: number; source_draft_revision?: number };
         message?: string;
         error?: string;
       };
@@ -293,15 +313,17 @@ export default function PublicationControls({
         throw new Error(result.message ?? result.error ?? "The publication could not be created.");
       }
       setCurrentVersion(result.publication.publication_version);
-      setMessage("Published version " + result.publication.publication_version + ".");
+      setLatestPublication(undefined);
+      setMessage("Your website is live!");
       try {
         await refresh();
       } catch {
         setReadiness(null);
         setCurrentVersion(null);
         setPublications([]);
+        setLatestPublication(undefined);
         setNextBeforeVersion(null);
-        setError("The website was published, but its latest status could not be refreshed. Use Check status to verify it.");
+        setError("Your website was published, but its latest status could not be refreshed. Check status to verify it.");
       }
       if (historyOpen) {
         try { await refreshHistory(); } catch (cause) {
@@ -392,6 +414,8 @@ export default function PublicationControls({
   };
 
   const presentation = getPublicationPresentation(currentVersion, readiness?.publishingEntitled, readiness?.publicationEnabled);
+  const alreadyPublished = isDraftAlreadyPublished(currentVersion, latestPublication, draftRevision);
+  const visibleStatus = loading ? "Checking status…" : error && !readiness ? "Status unavailable" : presentation.status;
   const publicUrl = getPublicSitePath(siteId, currentVersion, readiness?.publishingEntitled, readiness?.publicationEnabled);
 
   const copyPublicLink = async () => {
@@ -411,35 +435,35 @@ export default function PublicationControls({
     <section id="bmw-publication-controls" className="bmw-publication-panel" aria-label="Website publishing">
       <div className="bmw-publication-heading">
         <div>
-          <p className="bmw-editor-kicker">PUBLISHING</p>
-          <h2>Website publishing</h2>
-          <p>Make your saved website available to visitors. Earlier versions can be restored without deleting history.</p>
+          <h2>Website status</h2>
+          <p>Manage your public website and restore an earlier version when needed.</p>
         </div>
-        <span className="bmw-publication-version">{presentation.status}</span>
+        <span className="bmw-publication-version" aria-live="polite">{visibleStatus}</span>
       </div>
       {disabled ? <p className="bmw-publication-blocker">Publishing and version restoration are paused until the deletion request is cancelled.</p> : null}
-      {loading ? <p role="status">Checking publication readiness…</p> : null}
+      {loading ? <p role="status">Checking your website status…</p> : null}
       {error ? <p className="bmw-publication-error" role="alert">{error}</p> : null}
       {readiness && !readiness.publicationEnabled ? (
         <p className="bmw-publication-blocker">Publishing is temporarily unavailable. Your saved website and draft have not been changed.</p>
       ) : null}
-      {readiness?.complimentaryPublishing ? <div className="bmw-publication-success" role="status"><strong>100% OFF — Publishing is completely free.</strong><span>Publishing fee: ₹0 · No payment required for this access.</span></div> : null}
+      {readiness?.complimentaryPublishing ? <div className="bmw-publication-success" role="status"><strong>Free publishing — No payment required.</strong></div> : null}
       {readiness ? getPublicationBlockers(readiness.blockers, readiness.complimentaryPublishing, readiness.blockerCodes).map((blocker) => <p className="bmw-publication-blocker" key={blocker}>{blocker}</p>) : null}
       {readiness?.status === "published" && !readiness.publishingEntitled ? <p className="bmw-publication-blocker">This website has a saved publication, but visitors cannot open it until publishing access is renewed.</p> : null}
       {hasUnsavedChanges ? <p className="bmw-publication-blocker">Save your draft before publishing. Unsaved editor changes are never published.</p> : null}
       {!documentValid ? <p className="bmw-publication-blocker">Fix document validation issues before publishing.</p> : null}
       <div className="bmw-publication-actions">
-        <button type="button" onClick={() => void refreshStatus()} disabled={loading || working}>Check status</button>
-        <button type="button" onClick={publish} disabled={disabled || loading || working || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid}>
-          {working ? "Working…" : getPublicationOfferLabel(readiness?.complimentaryPublishing)}
+        <button type="button" onClick={() => void refreshStatus()} disabled={loading || working}>Refresh status</button>
+        <button type="button" onClick={publish} disabled={disabled || loading || working || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid || alreadyPublished}>
+          {working ? (currentVersion === null ? "Publishing…" : "Updating website…") : alreadyPublished ? "Website is up to date" : getPublicationOfferLabel(readiness?.complimentaryPublishing, currentVersion !== null)}
         </button>
         {readiness?.publicationEnabled && !readiness.publishingEntitled && !disabled ? (hasUnsavedChanges || saving ? <button type="button" disabled>Save your draft before choosing a plan</button> : <Link href={"/dashboard/billing?site=" + encodeURIComponent(siteId) + "&returnTo=" + encodeURIComponent("/dashboard/sites/" + siteId + "/edit")}>Choose publishing plan</Link>) : null}
         {publicUrl ? (
           <>
+            <span className="bmw-publication-url">{new URL(publicUrl, "https://bringmyweb.invalid").pathname}</span>
             <button type="button" onClick={() => void copyPublicLink()} disabled={working}>
-              {linkCopied ? "Link copied" : "Copy public link"}
+              {linkCopied ? "Link copied" : "Copy website link"}
             </button>
-            <a href={publicUrl} target="_blank" rel="noreferrer">Open public website ↗</a>
+            <a href={publicUrl} target="_blank" rel="noreferrer">Visit website ↗</a>
           </>
         ) : null}
       </div>
@@ -448,7 +472,7 @@ export default function PublicationControls({
         <section className="ss-exit-dialog" role="dialog" aria-modal="true" tabIndex={-1} autoFocus aria-labelledby="bmw-rollback-title" aria-describedby="bmw-rollback-description" onKeyDown={(event) => { if (event.key === "Escape" && !working) setRollbackTarget(null); }}>
           <p className="ss-exit-dialog-kicker">PUBLICATION HISTORY</p>
           <h2 id="bmw-rollback-title">Restore version {rollbackTarget}?</h2>
-          <p id="bmw-rollback-description">This creates a new publication version from the selected snapshot. Existing publication history is preserved.</p>
+          <p id="bmw-rollback-description">Your live website will be restored to the selected version. The current version will remain in your history.</p>
           <div className="ss-exit-dialog-actions">
             <button type="button" disabled={working} onClick={() => setRollbackTarget(null)}>Cancel</button>
             <button type="button" className="ss-exit-dialog-primary" disabled={working} onClick={() => void confirmRollback()}>{working ? "Restoring…" : "Restore version"}</button>
@@ -503,7 +527,7 @@ export function PublicationHistory({
           <li key={publication.publication_version}>
             <div>
               <strong>Version {publication.publication_version}</strong>
-              <span>{publication.action === "rollback" ? "Rollback" : "Published"} · draft revision {publication.source_draft_revision}</span>
+              <span>{publication.action === "rollback" ? "Restored version" : "Published"}</span>
               <time dateTime={publication.created_at}>{new Date(publication.created_at).toLocaleString()}</time>
             </div>
             {publication.publication_version === currentVersion ? <span className="bmw-publication-current">Current</span> : (
