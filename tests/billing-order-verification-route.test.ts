@@ -128,21 +128,12 @@ describe("authenticated billing order verification", () => {
     expect(createServiceClientMock.mock.results[0].value.rpc).not.toHaveBeenCalled();
   });
 
-  it("reports a provider-expired order immediately when no payment was attempted", async () => {
+  it("does not trust a provider order state outside the documented lifecycle", async () => {
     fetchOrderMock.mockResolvedValue({ id: providerOrderId, amount: 19900, currency: "INR", status: "expired", attempts: 0 });
     fetchPaymentsMock.mockResolvedValue([]);
     const response = await POST(request(), context());
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toMatchObject({ status: "expired", orderId });
-    expect(createServiceClientMock.mock.results[0].value.rpc).not.toHaveBeenCalled();
-  });
-
-  it("reports a provider-expired order when every provider attempt is final-failed", async () => {
-    fetchOrderMock.mockResolvedValue({ id: providerOrderId, amount: 19900, currency: "INR", status: "expired", attempts: 1 });
-    fetchPaymentsMock.mockResolvedValue([{ id: paymentId, order_id: providerOrderId, amount: 19900, currency: "INR", status: "failed" }]);
-    const response = await POST(request(), context());
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toMatchObject({ status: "expired", orderId });
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toMatchObject({ status: "manual_review" });
     expect(createServiceClientMock.mock.results[0].value.rpc).not.toHaveBeenCalled();
   });
 
