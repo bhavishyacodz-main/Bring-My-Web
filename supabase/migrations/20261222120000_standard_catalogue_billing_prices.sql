@@ -50,15 +50,23 @@ BEGIN
     pg_catalog.hashtextextended('billing-request:'||v_owner_id::text||':'||p_request_key::text,0)
   );
 
-  WITH expired AS (
-    UPDATE public.billing_orders b SET status='cancelled',updated_at=pg_catalog.now(),failure_code='ORDER_EXPIRED'
+  WITH expired_reserved AS (
+    UPDATE public.billing_orders b
+    SET status='cancelled',offer_reserved=false,updated_at=pg_catalog.now(),failure_code='ORDER_EXPIRED'
     WHERE b.owner_id=v_owner_id AND b.status='pending' AND b.expires_at<=pg_catalog.now()
-      AND b.razorpay_order_id IS NULL
+      AND b.razorpay_order_id IS NULL AND b.offer_reserved
       AND (b.checkout_claimed_until IS NULL OR b.checkout_claimed_until<=pg_catalog.now())
     RETURNING b.offer_id
+  ), expired_unreserved AS (
+    UPDATE public.billing_orders b
+    SET status='cancelled',updated_at=pg_catalog.now(),failure_code='ORDER_EXPIRED'
+    WHERE b.owner_id=v_owner_id AND b.status='pending' AND b.expires_at<=pg_catalog.now()
+      AND b.razorpay_order_id IS NULL AND NOT b.offer_reserved
+      AND (b.checkout_claimed_until IS NULL OR b.checkout_claimed_until<=pg_catalog.now())
+    RETURNING b.id
   ), released AS (
     SELECT offer_id,pg_catalog.count(*)::integer AS amount
-    FROM expired WHERE offer_id IS NOT NULL GROUP BY offer_id
+    FROM expired_reserved WHERE offer_id IS NOT NULL GROUP BY offer_id
   )
   UPDATE public.customer_plan_offers o
   SET reserved_count=GREATEST(0,o.reserved_count-released.amount)
