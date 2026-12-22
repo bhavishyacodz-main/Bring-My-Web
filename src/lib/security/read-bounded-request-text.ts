@@ -32,14 +32,14 @@ export async function readBoundedRequestBytes(
   const timeoutPromise = new Promise<never>((_resolve, reject) => {
     timeoutId = setTimeout(() => {
       timedOut = true;
-      void reader.cancel().catch(() => undefined);
       reject(new Error("REQUEST_BODY_TIMEOUT"));
+      void reader.cancel().catch(() => undefined);
     }, timeoutMs);
   });
   const abortPromise = new Promise<never>((_resolve, reject) => {
     abortHandler = () => {
-      void reader.cancel().catch(() => undefined);
       reject(new Error("REQUEST_BODY_ABORTED"));
+      void reader.cancel().catch(() => undefined);
     };
     if (request.signal.aborted) abortHandler();
     else request.signal.addEventListener("abort", abortHandler, { once: true });
