@@ -19,9 +19,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   } catch {
     // Keep local preview metadata usable when APP_URL is not configured.
   }
-  const canonicalUrl = appOrigin
-    ? new URL("/s/" + encodeURIComponent(publication.siteId), appOrigin).toString()
-    : undefined;
+  const canonicalPath = "/s/" + encodeURIComponent(publication.siteId);
+  const canonicalUrl = appOrigin ? new URL(canonicalPath, appOrigin).toString() : canonicalPath;
   const hero = publication.document.sections.find((section) => section.type === "hero" && section.enabled);
   const header = publication.document.sections.find((section) => section.type === "header" && section.enabled);
   const heroImageAssetId = hero?.props.heroImageAssetId;
@@ -31,11 +30,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     : typeof logoAssetId === "string" && publication.assetIds.includes(logoAssetId)
       ? logoAssetId
       : null;
-  const imageUrl = appOrigin && preferredAssetId
-    ? new URL(
-        "/api/public/sites/" + encodeURIComponent(publication.siteId) + "/assets/" + encodeURIComponent(preferredAssetId),
-        appOrigin,
-      ).toString()
+  const imagePath = preferredAssetId
+    ? "/api/public/sites/" + encodeURIComponent(publication.siteId) + "/assets/" + encodeURIComponent(preferredAssetId)
+    : undefined;
+  const imageUrl = imagePath
+    ? appOrigin ? new URL(imagePath, appOrigin).toString() : imagePath
     : undefined;
   return {
     title: { absolute: publication.document.site.title },
