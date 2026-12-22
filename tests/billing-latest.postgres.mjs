@@ -84,6 +84,16 @@ try {
   await service("select public.complete_billing_refund($1,'rfnd_synthetic123',19900,$2)",[refund.refund_request_id,other]);
   assert.equal((await db.query("select count(*)::int as n from public.owner_audit_logs where target_id=$1",[refund.refund_request_id])).rows[0].n,2);
   assert.equal((await db.query("select status from public.billing_orders where id=$1",[order.order_id])).rows[0].status,"refunded");
+  const lateCaptureAfterRefund = await one(service(
+    "select * from public.complete_billing_order('order_synthetic123','pay_synthetic124',19900,'INR')",
+  ));
+  assert.equal(lateCaptureAfterRefund.disposition,"refund_review_required");
+  assert.equal((await db.query(
+    "select count(*)::int as n from public.site_publish_entitlements where payment_reference='pay_synthetic124'",
+  )).rows[0].n,0,"a late capture after refund must never restore publishing entitlement");
+  assert.equal((await db.query(
+    "select disposition from public.billing_payment_captures where payment_id='pay_synthetic124'",
+  )).rows[0].disposition,"refund_review_required");
   const renewal = await create(30);
   assert.equal(renewal.amount_due_inr,199,"catalogue price remains unchanged after refund");
   await service("select public.claim_billing_order_checkout($1)",[renewal.order_id]);
