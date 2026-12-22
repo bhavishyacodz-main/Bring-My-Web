@@ -70,6 +70,8 @@ export default function PublicationControls({
 }: Props) {
   const [readiness, setReadiness] = useState<Readiness | null>(null);
   const [publications, setPublications] = useState<Publication[]>([]);
+  const [nextBeforeVersion, setNextBeforeVersion] = useState<number | null>(null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState("");
@@ -98,12 +100,13 @@ export default function PublicationControls({
       cache: "no-store",
       signal,
     });
-    const historyResult = await historyResponse.json() as { publications?: Publication[]; error?: string };
+    const historyResult = await historyResponse.json() as { publications?: Publication[]; nextBeforeVersion?: number | null; error?: string };
     if (!isCurrent()) return false;
     if (!historyResponse.ok || !Array.isArray(historyResult.publications)) {
       throw new Error(historyResult.error ?? "Publication history could not be loaded.");
     }
     setPublications(historyResult.publications);
+    setNextBeforeVersion(historyResult.nextBeforeVersion ?? null);
     return true;
   }, [siteId]);
 
@@ -131,6 +134,35 @@ export default function PublicationControls({
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Publication status could not be refreshed.");
       setLoading(false);
+    }
+  };
+
+  const loadOlder = async () => {
+    if (nextBeforeVersion === null || loadingOlder || working) return;
+    setLoadingOlder(true);
+    try {
+      const response = await fetch(
+        "/api/sites/" + encodeURIComponent(siteId) + "/publications?limit=25&beforeVersion=" + encodeURIComponent(String(nextBeforeVersion)),
+        { cache: "no-store" },
+      );
+      const result = await response.json() as {
+        publications?: Publication[];
+        nextBeforeVersion?: number | null;
+        error?: string;
+      };
+      if (!response.ok || !Array.isArray(result.publications)) {
+        throw new Error(result.error ?? "Older publication versions could not be loaded.");
+      }
+      const olderPublications = result.publications;
+      setPublications((current) => {
+        const knownVersions = new Set(current.map((item) => item.publication_version));
+        return [...current, ...olderPublications.filter((item) => !knownVersions.has(item.publication_version))];
+      });
+      setNextBeforeVersion(result.nextBeforeVersion ?? null);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Older publication versions could not be loaded.");
+    } finally {
+      setLoadingOlder(false);
     }
   };
 
@@ -264,6 +296,9 @@ export default function PublicationControls({
             currentVersion={currentVersion}
             working={isPublicationRestoreDisabled(working || disabled, readiness?.publishingEntitled)}
             onRollback={(version) => void rollback(version)}
+            nextBeforeVersion={nextBeforeVersion}
+            loadingOlder={loadingOlder}
+            onLoadOlder={loadOlder}
           />
         </details>
       ) : null}
@@ -276,11 +311,17 @@ export function PublicationHistory({
   currentVersion,
   working,
   onRollback,
+  nextBeforeVersion = null,
+  loadingOlder = false,
+  onLoadOlder,
 }: {
   publications: Publication[];
   currentVersion: number | null;
   working: boolean;
   onRollback: (version: number) => void;
+  nextBeforeVersion?: number | null;
+  loadingOlder?: boolean;
+  onLoadOlder?: () => void;
 }) {
   if (!publications.length) return <p>No publication versions yet.</p>;
   return (
@@ -298,5 +339,10 @@ export function PublicationHistory({
         </li>
       ))}
     </ol>
+      {nextBeforeVersion !== null && onLoadOlder ? (
+        <button type="button" disabled={working || loadingOlder} onClick={onLoadOlder}>
+          {loadingOlder ? "Loading older versions…" : "Load older versions"}
+        </button>
+      ) : null}
   );
 }
