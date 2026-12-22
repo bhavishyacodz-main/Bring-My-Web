@@ -27,6 +27,13 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
   if (order.status === "paid") {
     return NextResponse.json({ status: "paid", orderId: order.id, siteId: order.site_id, amountInr: order.amount_due_inr, currency: order.currency, paymentId: order.razorpay_payment_id, paidAt: order.paid_at }, { headers: { "Cache-Control": "no-store" } });
   }
+  if (order.status === "refunded") {
+    return NextResponse.json({
+      status: "refunded",
+      orderId: order.id,
+      error: "The provider confirms this payment was refunded. Publishing access was not granted; contact support if you need help with the refund.",
+    }, { headers: { "Cache-Control": "no-store" } });
+  }
   if (typeof order.razorpay_order_id !== "string" || !/^order_[A-Za-z0-9]{8,40}$/.test(order.razorpay_order_id)) {
     return NextResponse.json({ status: order.status === "failed" || order.status === "cancelled" ? "failed" : "order_prepared", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
   }
