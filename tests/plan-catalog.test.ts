@@ -8,7 +8,7 @@ import {
 } from "@/features/billing/plan-catalog";
 
 describe("BringMyWeb Version 1.0 plan catalogue", () => {
-  it("contains exactly five durations for each of the three launch templates", () => {
+  it("contains five durations for each registered template, including the paused template", () => {
     expect(COMMERCIAL_PLANS).toHaveLength(15);
     for (const templateId of Object.values(COMMERCIAL_TEMPLATE_IDS)) {
       expect(listCommercialPlansForTemplate(templateId)).toHaveLength(5);
@@ -36,7 +36,7 @@ describe("BringMyWeb Version 1.0 plan catalogue", () => {
 
   it("defines free account limits separately from paid website limits", () => {
     expect(FREE_ACCOUNT_LIMITS).toMatchObject({
-      draftWebsites: 3,
+      draftWebsites: 6,
       totalDraftStorageMb: 50,
       complimentaryTrialDays: 1,
       complimentaryTrialPerAccount: 1,
