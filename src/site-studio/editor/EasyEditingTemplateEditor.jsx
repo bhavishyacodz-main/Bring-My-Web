@@ -76,6 +76,7 @@ class StackModeErrorBoundary extends React.Component {
 }
 
 const FORBIDDEN = new Set(["__proto__", "prototype", "constructor"]);
+const MAX_SITE_IMAGE_BYTES = 3 * 1024 * 1024;
 
 function writePath(value, path, nextValue) {
   const parts = String(path || "").replace(/^props\./, "").split(".");
@@ -322,7 +323,7 @@ export default function EasyEditingTemplateEditor({
     const file = input.files?.[0];
     if (!file) return;
     if (typeof onUploadImage !== "function") { setError("Image upload is unavailable."); input.value = ""; return; }
-    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > 3 * 1024 * 1024) {
+    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > MAX_SITE_IMAGE_BYTES) {
       setError("Choose a JPG, PNG, WebP or AVIF image within the 3 MiB upload limit."); input.value = ""; return;
     }
     const key = sectionType + ":" + path;
@@ -332,6 +333,7 @@ export default function EasyEditingTemplateEditor({
     try {
       const prepared = isSkill ? await bioNav.requestCrop(file,creativeCropRatio(document,sectionType,path)) : isBio ? await bioNav.requestCrop(file, bioFrameRatio(document,sectionType,path)) : file;
       if (!prepared) return;
+      if (prepared.size > MAX_SITE_IMAGE_BYTES) throw new Error("The adjusted image exceeds the 3 MiB site limit. Choose a smaller photo and try again.");
       const result = await onUploadImage(prepared);
       if (!result?.assetId || !result?.publicUrl) throw new Error("The image service returned an invalid asset.");
       updateField(sectionType, path, result.assetId);
@@ -351,7 +353,7 @@ export default function EasyEditingTemplateEditor({
     const file = input.files?.[0];
     if (!file) return;
     if (typeof onUploadImage !== "function") { setError("Image upload is unavailable."); input.value = ""; return; }
-    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > 3 * 1024 * 1024) { setError("Choose a JPG, PNG, WebP or AVIF image within the 3 MiB upload limit."); input.value = ""; return; }
+    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > MAX_SITE_IMAGE_BYTES) { setError("Choose a JPG, PNG, WebP or AVIF image within the 3 MiB upload limit."); input.value = ""; return; }
     const target=collectionUploadTarget(sectionType,path,itemId,itemFieldId);
     if(!target){setError("This image field is no longer available.");input.value="";return;}
     const {field,imagePath}=target;
@@ -362,6 +364,7 @@ export default function EasyEditingTemplateEditor({
     try {
       const prepared = isSkill ? await bioNav.requestCrop(file,creativeCropRatio(document,sectionType,imagePath)) : isBio ? await bioNav.requestCrop(file, bioFrameRatio(document,sectionType,imagePath)) : file;
       if (!prepared) return;
+      if (prepared.size > MAX_SITE_IMAGE_BYTES) throw new Error("The adjusted image exceeds the 3 MiB site limit. Choose a smaller photo and try again.");
       const result = await onUploadImage(prepared);
       if (!result?.assetId || !result?.publicUrl) throw new Error("The image service returned an invalid asset.");
       updateCollectionField(sectionType, path, field, itemId, itemFieldId, result.assetId);
@@ -374,7 +377,8 @@ export default function EasyEditingTemplateEditor({
     if (operationRef.current || saving) return;
     if (typeof onUploadImage !== "function") { setError("Image upload is unavailable."); return; }
     operationRef.current=true;setUploading("bio-product");setError("");
-    try { const prepared=await bioNav.requestCrop(file,ratio);if(!prepared)return;const result=await onUploadImage(prepared);if(!result?.assetId||!result?.publicUrl)throw Error("Image upload failed.");setAssetUrls(current=>({...current,[result.assetId]:result.publicUrl}));apply(result); }
+    try { const prepared=await bioNav.requestCrop(file,ratio);if(!prepared)return;if (prepared.size > MAX_SITE_IMAGE_BYTES) throw new Error("The adjusted image exceeds the 3 MiB site limit. Choose a smaller photo and try again.");
+      const result=await onUploadImage(prepared);if(!result?.assetId||!result?.publicUrl)throw Error("Image upload failed.");setAssetUrls(current=>({...current,[result.assetId]:result.publicUrl}));apply(result); }
     catch(reason){setError((reason.message||"Could not upload photo.")+" Your previous photo is unchanged. Choose the photo again to retry.");}
     finally{operationRef.current=false;setUploading("");}
   };
