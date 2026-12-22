@@ -35,7 +35,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
       error: "The provider confirms this payment was refunded. Publishing access was not granted; contact support if you need help with the refund.",
     }, { headers: { "Cache-Control": "no-store" } });
   }
-  if (typeof order.razorpay_order_id !== "string" || !/^order_[A-Za-z0-9]{8,40}$/.test(order.razorpay_order_id)) {
+  if (order.razorpay_order_id !== null && (typeof order.razorpay_order_id !== "string" || !/^order_[A-Za-z0-9]{8,40}$/.test(order.razorpay_order_id))) {
     return NextResponse.json({ status: order.status === "failed" || order.status === "cancelled" ? "failed" : "order_prepared", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
   }
 
@@ -70,6 +70,10 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
         return NextResponse.json({ error: "A previous payment reference does not match this purchase. Do not pay again; manual reconciliation is required." }, { status: 409, headers: { "Cache-Control": "no-store" } });
       }
     }
+    if (attempts.length === 0) {
+      return NextResponse.json({ status: order.status === "failed" || order.status === "cancelled" ? "failed" : "order_prepared", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
+    }
+
     const providerHistory = new Map<string,{
       order:Awaited<ReturnType<typeof fetchRazorpayOrder>>;
       payments:Awaited<ReturnType<typeof fetchRazorpayOrderPayments>>;
@@ -137,7 +141,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
     if (fulfilledPaymentId) {
       return NextResponse.json({ status: "paid", orderId: order.id, siteId: order.site_id, amountInr: order.amount_due_inr, currency: "INR", paymentId: fulfilledPaymentId }, { headers: { "Cache-Control": "no-store" } });
     }
-    if (!order.razorpay_order_id || !activeProviderOrder) {
+    if (order.razorpay_order_id === null || !activeProviderOrder) {
       return NextResponse.json({ status: order.status === "failed" || order.status === "cancelled" ? "failed" : "order_prepared", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
     }
 
