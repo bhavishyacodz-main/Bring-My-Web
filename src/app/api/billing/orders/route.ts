@@ -64,30 +64,18 @@ export async function POST(request: Request) {
   }
 
   try {
-    const {data:existingPending,error:pendingLookupError}=await supabase.from("billing_orders")
-      .select("id,razorpay_order_id")
-      .eq("owner_id",auth.user.id)
-      .eq("site_id",payload.siteId)
-      .eq("status","pending")
-      .limit(1)
-      .maybeSingle();
-    if(pendingLookupError){
-      return NextResponse.json({error:"We could not safely check the existing checkout. No new payment was started."},{status:503,headers:{"Cache-Control":"no-store"}});
+    // Always preflight the saved draft before returning a payable provider order.
+    // Payment verification is a separate endpoint and remains available even if
+    // the customer edits or removes media after a payment has already been submitted.
+    const readiness=await getSitePublicationReadiness(auth.user.id,payload.siteId);
+    if(!readiness){
+      return NextResponse.json({error:"This website is unavailable. Select one of your own saved websites."},{status:404});
     }
-    // A new payable order must pass the saved-draft and media preflight. Existing
-    // provider-attached checkouts remain recoverable even if the draft changes
-    // after checkout was created or payment is awaiting reconciliation.
-    if(!existingPending?.razorpay_order_id){
-      const readiness=await getSitePublicationReadiness(auth.user.id,payload.siteId);
-      if(!readiness){
-        return NextResponse.json({error:"This website is unavailable. Select one of your own saved websites."},{status:404});
-      }
-      if(!readiness.checks.savedDraftValid||!readiness.checks.mediaReferencesValid||!readiness.checks.publicationSchemaAvailable){
-        return NextResponse.json({
-          error:"This website is not ready for publishing checkout. Fix the listed issues before paying.",
-          blockers:readiness.blockers.filter((blocker)=>!blocker.includes("Choose a publishing plan")&&!blocker.includes("Publishing access has expired")),
-        },{status:409,headers:{"Cache-Control":"no-store"}});
-      }
+    if(!readiness.checks.savedDraftValid||!readiness.checks.mediaReferencesValid||!readiness.checks.publicationSchemaAvailable){
+      return NextResponse.json({
+        error:"This website is not ready for publishing checkout. Fix the listed issues before paying.",
+        blockers:readiness.blockers.filter((blocker)=>!blocker.includes("Choose a publishing plan")&&!blocker.includes("Publishing access has expired")),
+      },{status:409,headers:{"Cache-Control":"no-store"}});
     }
     const {data,error}=await supabase.rpc("create_billing_order",{
       p_site_id:payload.siteId,
