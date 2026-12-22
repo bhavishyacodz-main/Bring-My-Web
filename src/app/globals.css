@@ -2969,3 +2969,34 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
     border-left: 0;
   }
 }
+
+/* Launch pricing: one shared feature list and one selected duration per template. */
+.public-pricing-grid { grid-template-columns: repeat(2,minmax(0,1fr)); max-width:1040px; align-items:start; }
+.public-pricing-card { min-width:0; padding:clamp(20px,3vw,30px); box-shadow:0 14px 38px rgb(15 23 42 / 5%); }
+.public-pricing-card>p:not(.sites-eyebrow) { min-height:3.2em; }
+.public-pricing-duration-form { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:9px; margin:18px 0 12px; }
+.public-pricing-duration-form label { grid-column:1/-1; color:#334155; font-size:13px; font-weight:700; }
+.public-pricing-duration-form select { width:100%; min-width:0; min-height:44px; border:1px solid #cbd5e1; border-radius:9px; padding:0 11px; background:#fff; color:#0f172a; font:inherit; }
+.public-pricing-duration-form button { min-height:44px; border:1px solid #c7d2fe; border-radius:9px; padding:0 14px; background:#eef2ff; color:#3730a3; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+.public-pricing-duration-form select:focus-visible,.public-pricing-duration-form button:focus-visible { outline:3px solid rgb(79 70 229 / 28%); outline-offset:2px; }
+.public-pricing-selected-price { display:grid; gap:3px; margin:12px 0 8px; padding:17px; border:1px solid #c7d2fe; border-radius:13px; background:#f5f7ff; }
+.public-pricing-selected-price span { color:#475569; font-size:12px; font-weight:700; }
+.public-pricing-selected-price strong { color:#1e1b4b; font-size:clamp(30px,4vw,38px); letter-spacing:-.04em; line-height:1.15; }
+.public-pricing-selected-price small { color:#64748b; font-size:12px; }
+.public-pricing-card>h3 { margin-top:18px; color:#0f172a; font-size:16px; }
+.public-pricing-feature-list { display:grid; gap:8px; margin:0 0 18px; padding:0; list-style:none; color:#334155; font-size:13px; line-height:1.5; }
+.public-pricing-feature-list li { position:relative; padding-left:22px; }
+.public-pricing-feature-list li::before { content:"✓"; position:absolute; left:0; color:#4f46e5; font-weight:800; }
+.public-pricing-card .sites-primary-button { align-self:stretch; display:flex; min-height:48px; align-items:center; justify-content:center; text-align:center; }
+.public-pricing-no-renewal { margin:9px 0 0; color:#64748b; font-size:12px; text-align:center; }
+.public-pricing-free-note { margin-top:18px; border:1px solid #c7d2fe; border-radius:12px; padding:14px 16px; background:#eef2ff; color:#3730a3 !important; font-size:14px; }
+:root[data-theme="dark"] .public-pricing-page { background:#0b1220; color:#f8fafc; }
+:root[data-theme="dark"] .public-pricing-header { border-color:#344054; }
+:root[data-theme="dark"] .public-pricing-brand,:root[data-theme="dark"] .public-pricing-card h2,:root[data-theme="dark"] .public-pricing-card>h3,:root[data-theme="dark"] .public-pricing-selected-price strong { color:#f8fafc; }
+:root[data-theme="dark"] .public-pricing-header nav a,:root[data-theme="dark"] .public-pricing-card>p:not(.sites-eyebrow),:root[data-theme="dark"] .public-pricing-duration-form label,:root[data-theme="dark"] .public-pricing-feature-list { color:#cbd5e1; }
+:root[data-theme="dark"] .public-pricing-card,:root[data-theme="dark"] .public-pricing-terms { border-color:#344054; background:#111927; color:#f8fafc; }
+:root[data-theme="dark"] .public-pricing-duration-form select { border-color:#475467; background:#182230; color:#f8fafc; }
+:root[data-theme="dark"] .public-pricing-selected-price,:root[data-theme="dark"] .public-pricing-free-note { border-color:#3b4a79; background:#1b2544; color:#dbe4ff !important; }
+:root[data-theme="dark"] .public-pricing-selected-price span,:root[data-theme="dark"] .public-pricing-selected-price small,:root[data-theme="dark"] .public-pricing-no-renewal,:root[data-theme="dark"] .public-pricing-terms p,:root[data-theme="dark"] .public-pricing-terms ul { color:#aab7ca; }
+@media(max-width:900px){.public-pricing-grid{grid-template-columns:minmax(0,1fr);max-width:620px}}
+@media(max-width:520px){.public-pricing-duration-form{grid-template-columns:minmax(0,1fr)}.public-pricing-duration-form label{grid-column:auto}.public-pricing-duration-form button{width:100%}.public-pricing-card>p:not(.sites-eyebrow){min-height:0}}
