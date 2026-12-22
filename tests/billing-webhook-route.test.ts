@@ -189,6 +189,36 @@ describe("Razorpay captured-payment webhook", () => {
     expect(await response.json()).toEqual({ received: true, reconciled: true });
   });
 
+  it("defers a processed refund webhook while its refund request is pending review", async () => {
+    const orderQuery = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({
+        data: { id: "order-row-id", owner_id: "owner-id", amount_due_inr: 199, status: "paid" },
+        error: null,
+      }),
+    };
+    const refundRequestQuery = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({
+        data: { id: "refund-request-id", owner_id: "owner-id", amount_inr: 199, status: "pending" },
+        error: null,
+      }),
+    };
+    const rpc = vi.fn();
+    createServiceClientMock.mockReturnValue({
+      from: vi.fn((table: string) => table === "billing_orders" ? orderQuery : refundRequestQuery),
+      rpc,
+    });
+
+    const response = await POST(request(rawRefundEvent));
+
+    expect(response.status).toBe(503);
+    expect(fetchRazorpayRefundMock).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it("rejects an oversized webhook before provider or database work", async () => {
     const response = await POST(request(JSON.stringify({ event: "payment.captured", extra: "x".repeat(130 * 1024) })));
     expect(response.status).toBe(413);
