@@ -79,6 +79,11 @@ type RazorpayOptions = {
 type RazorpayInstance = { open: () => void };
 type RazorpayWindow = Window & { Razorpay?: new (options: RazorpayOptions) => RazorpayInstance };
 
+const firstPurchaseOffers: Record<string, number> = {
+  tpl_biostudio_v1: 99,
+  tpl_skillbridge_education_v1: 199,
+  tpl_rentanything_auto_v1: 399,
+};
 const templateNames: Record<string, string> = {
   tpl_biostudio_v1: "BioStudio",
   tpl_skillbridge_education_v1: "My SkillBridge",
@@ -412,8 +417,9 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 </div>
                 {selectedPlan ? <div className="billing-order-review">
                   <div><span>Selected plan</span><strong>{templateNames[selectedPlan.templateId]} · {durationDays} days</strong></div>
-                  <div><span>Plan price</span><strong>{money(selectedPlan.priceInr)}</strong></div>
-                  <div className="billing-order-total"><span>Final payable amount</span><strong>{money(selectedPlan.priceInr)}</strong></div>
+                  <div><span>Regular plan price</span><strong>{money(selectedPlan.priceInr)}</strong></div>
+                  {durationDays === 30 && firstPurchaseOffers[selectedPlan.templateId] && firstPurchaseOffers[selectedPlan.templateId] < selectedPlan.priceInr ? <div className="billing-first-purchase-offer"><span>First-purchase offer (eligibility checked at checkout)</span><strong>{money(firstPurchaseOffers[selectedPlan.templateId])}</strong><small>Save {money(selectedPlan.priceInr - firstPurchaseOffers[selectedPlan.templateId])} on your first qualifying 30-day purchase.</small></div> : null}
+                  <div className="billing-order-total"><span>Estimated amount before eligibility check</span><strong>{money(selectedPlan.priceInr)}</strong></div>
                   <p>Any eligible personal offer is checked by the server when you continue. The confirmed discount and final amount are shown before Razorpay opens.</p>
                 </div> : <p className="billing-notice">This plan is not currently available.</p>}
                 <button className="sites-primary-button billing-checkout-button" type="button"
@@ -434,7 +440,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <div><span>Website</span><strong>{pendingCheckout.siteName}</strong></div>
                   <div><span>Publishing duration</span><strong>{pendingCheckout.durationDays} days</strong></div>
                   <div><span>Plan price</span><strong>{money(pendingCheckout.basePriceInr)}</strong></div>
-                  {pendingCheckout.response.discountPercent > 0 ? <div><span>Confirmed personal offer</span><strong>{pendingCheckout.response.discountPercent}% off</strong></div> : null}
+                  {pendingCheckout.amountInr < pendingCheckout.basePriceInr ? <div><span>Confirmed offer savings</span><strong>Save {money(pendingCheckout.basePriceInr - pendingCheckout.amountInr)}{pendingCheckout.response.discountPercent > 0 ? " · " + pendingCheckout.response.discountPercent + "% off" : " · First-purchase offer"}</strong></div> : null}
                   <div className="billing-confirmation-total"><span>Payable now</span><strong>{money(pendingCheckout.amountInr)}</strong></div>
                   <p>One-time payment. No automatic renewal. Payment success and website publication are separate steps.</p>
                   <button className="sites-primary-button billing-checkout-button" type="button" disabled={checkoutActive || paymentVerifying} onClick={confirmCheckout}>
