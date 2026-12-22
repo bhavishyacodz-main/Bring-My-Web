@@ -62,6 +62,9 @@ export async function POST(request: Request) {
     typeof webhookSecret!=="string"||webhookSecret.length===0||webhookSecret.trim()!==webhookSecret){
     return NextResponse.json({error:`Razorpay ${mode==="live"?"Live":"Test"} Mode checkout and webhook credentials are not configured correctly.`},{status:503});
   }
+  if(mode==="live"&&process.env.BILLING_LIVE_COMMERCIAL_APPROVED!=="true"){
+    return NextResponse.json({error:"Live checkout is disabled until customer policies, merchant identity and support details are approved by the authorised merchant."},{status:503,headers:{"Cache-Control":"no-store"}});
+  }
 
   try {
     // Always preflight the saved draft before returning a payable provider order.
