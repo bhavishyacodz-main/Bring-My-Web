@@ -101,7 +101,7 @@ export default function TemplatePreviewRenderer({ templateId, document, assetUrl
   if (templateId === "tpl_rentanything_auto_v1" || templateId === "rent-anything-auto") {
     return <RentalPreview document={document} preview={preview || cataloguePreview} />;
   }
-  const packageId = templateId === "bio-studio" ? "tpl_biostudio_v1" : templateId === "skillbridge-education" ? "tpl_skillbridge_education_v1" : templateId;
+  const packageId = templateId === "bio-studio" ? "tpl_biostudio_v1" : templateId === "skillbridge-education" ? "tpl_skillbridge_education_v1" : templateId === "gym-membership-manager" ? "tpl_gym_membership_manager_v1" : templateId;
   const effectiveDocument = applyLegacyEditorVisibility(document);
   const sample = cataloguePreview
     ? buildCatalogueSamplePreview(packageId, effectiveDocument, assetUrls, true)
@@ -110,6 +110,8 @@ export default function TemplatePreviewRenderer({ templateId, document, assetUrl
   const styles = legacyLayoutCss ? <style>{legacyLayoutCss}</style> : null;
   switch (templateId) {
     case "tpl_biostudio_v1":
+    case "tpl_gym_membership_manager_v1":
+    case "gym-membership-manager":
     case "bio-studio":
       return <>{styles}<BioStudioTemplate document={sample.document} assetUrls={sample.assetUrls} preview previewContextDocument={undefined} /></>;
     case "tpl_skillbridge_education_v1":

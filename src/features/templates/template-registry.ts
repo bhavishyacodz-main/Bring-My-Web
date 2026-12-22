@@ -4,6 +4,8 @@ import bioSchemaJson from "./packages/bio-studio/v1/source-schema.json";
 import bioDefaultJson from "./packages/bio-studio/v1/default-document.json";
 import skillSchemaJson from "./packages/skillbridge-education/v1/source-schema.json";
 import skillDefaultJson from "./packages/skillbridge-education/v1/default-document.json";
+import gymSchemaJson from "./packages/gym-membership-manager/v1/source-schema.json";
+import gymDefaultJson from "./packages/gym-membership-manager/v1/default-document.json";
 import type { LegacyTemplateSchema, SiteDocument, TemplatePackage, TemplatePackageManifest } from "./template-types";
 import { validateTemplateDocument } from "./validate-template-document";
 
@@ -53,6 +55,22 @@ const skillManifest: TemplatePackageManifest = {
   }
 };
 
+const gymManifest: TemplatePackageManifest = {
+  id: "tpl_gym_membership_manager_v1",
+  slug: "gym-membership-manager",
+  version: "1.0.0",
+  documentSchemaVersion: 2,
+  name: "Gym Membership Manager",
+  description: "A simple gym website with an owner dashboard for members, membership renewals, payments and WhatsApp reminders.",
+  category: "business",
+  tags: ["gym", "fitness", "membership", "renewals", "payments", "whatsapp"],
+  useCases: ["Gyms", "Fitness studios", "Local fitness clubs"],
+  sourceStatus: "active",
+  publicationStatus: "published",
+  editorMode: "easy",
+  source: { kind: "native", directory: "packages/gym-membership-manager/v1" }
+};
+
 function deepFreeze<T>(value: T): T {
   if (value && typeof value === "object" && !Object.isFrozen(value)) {
     Object.freeze(value);
@@ -95,7 +113,8 @@ const rentalManifest: TemplatePackageManifest = {
 const packages = [
   makePackage(bioManifest, bioSchemaJson, bioDefaultJson),
   makePackage(skillManifest, skillSchemaJson, skillDefaultJson),
-  makePackage(rentalManifest, rentalSchema, rentalDocument)
+  makePackage(rentalManifest, rentalSchema, rentalDocument),
+  makePackage(gymManifest, gymSchemaJson, gymDefaultJson)
 ] as const;
 
 const byId = new Map(packages.map((template) => [template.manifest.id, template]));
