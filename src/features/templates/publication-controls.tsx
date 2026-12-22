@@ -119,7 +119,7 @@ export default function PublicationControls({
   const refreshSequence = useRef(0);
   const historySequence = useRef(0);
 
-  const refresh = useCallback(async (signal?: AbortSignal): Promise<boolean> => {
+  const refresh = useCallback(async (signal?: AbortSignal): Promise<Readiness | null> => {
     const sequence = ++refreshSequence.current;
     const isCurrent = () => !signal?.aborted && sequence === refreshSequence.current;
     const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publication-readiness", {
@@ -127,7 +127,7 @@ export default function PublicationControls({
       signal,
     });
     const result = await response.json() as Readiness & { error?: string };
-    if (!isCurrent()) return false;
+    if (!isCurrent()) return null;
     if (!response.ok) throw new Error(result.error ?? "Publication readiness could not be checked.");
     setReadiness(result);
     setCurrentVersion(result.currentPublicationVersion);
@@ -136,7 +136,7 @@ export default function PublicationControls({
       setNextBeforeVersion(null);
       setHistoryError("");
     }
-    return true;
+    return result;
   }, [siteId]);
 
   const refreshHistory = useCallback(async (signal?: AbortSignal): Promise<boolean> => {
@@ -213,7 +213,7 @@ export default function PublicationControls({
     setError("");
     try {
       const refreshed = await refresh();
-      if (refreshed && historyOpen && readiness?.publicationEnabled) {
+      if (refreshed && historyOpen && refreshed.publicationEnabled) {
         setHistoryLoading(true);
         try { await refreshHistory(); } catch (cause) {
           setHistoryError(cause instanceof Error ? cause.message : "Publication history could not be refreshed.");
