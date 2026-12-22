@@ -163,9 +163,10 @@ export default function PublicationControls({
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError("");
     const timeout = window.setTimeout(() => {
+      if (controller.signal.aborted) return;
+      setLoading(true);
+      setError("");
       Promise.resolve().then(() => refresh(controller.signal))
         .then((refreshed) => {
           if (refreshed && !controller.signal.aborted) setLoading(false);
@@ -192,8 +193,11 @@ export default function PublicationControls({
   useEffect(() => {
     if (!historyOpen || !readiness?.publicationEnabled) return undefined;
     const controller = new AbortController();
-    setHistoryLoading(true);
-    Promise.resolve().then(() => refreshHistory(controller.signal))
+    Promise.resolve().then(() => {
+      if (controller.signal.aborted) return false;
+      setHistoryLoading(true);
+      return refreshHistory(controller.signal);
+    })
       .catch((cause: unknown) => {
         if (!controller.signal.aborted) {
           setHistoryError(cause instanceof Error ? cause.message : "Publication history could not be loaded.");
@@ -204,7 +208,6 @@ export default function PublicationControls({
       });
     return () => {
       controller.abort();
-      setHistoryLoading(false);
     };
   }, [historyOpen, readiness?.publicationEnabled, refreshHistory]);
 
