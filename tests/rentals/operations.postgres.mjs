@@ -19,7 +19,14 @@ try {
       "select publication_status, default_document, validation_schema from public.site_template_registry join public.site_template_schema_registry using(template_id,template_version,content_schema_version) where template_id='tpl_rentanything_auto_v1'",
     )
   ).rows[0];
-  assert.equal(template.publication_status, "published");
+  assert.equal(template.publication_status, "unpublished");
+  // The initial-launch migration intentionally pauses RentAnything. Verify that
+  // state above, then temporarily publish it only inside this disposable PGlite
+  // database so the independent rental workflow regression suite can exercise
+  // its existing RPC behavior. No hosted registry is changed.
+  await db.query(
+    "update public.site_template_registry set publication_status='published' where template_id='tpl_rentanything_auto_v1'",
+  );
   assert.deepEqual(template.default_document, read("default-document"));
   const source = read("source-schema");
   // The database intentionally stores only validation fields, not editor or renderer metadata.
