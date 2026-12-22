@@ -79,5 +79,41 @@ try {
   await service("select * from public.complete_billing_order('order_synthetic789','pay_synthetic789',19900,'INR')");
   await db.query("update public.billing_orders set paid_at=now()-interval '4 days' where id=$1",[next.order_id]);
   await assert.rejects(customer("select * from public.request_billing_refund($1,$2,$3)",[next.order_id,"A valid customer refund reason","+919876543210"]), {code:"P0001"});
+  // A delayed capture after offer release must not decrement another order's reservation.
+  const offer = await one(service(
+    "select public.grant_customer_plan_offer($1,NULL,'tpl_biostudio_v1',10,pg_catalog.now(),pg_catalog.now()+interval '1 day',1) as id",
+    [owner],
+  ));
+  const releasedOfferOrder = await create(30);
+  assert.equal(releasedOfferOrder.amount_due_inr,180);
+  await service("select public.claim_billing_order_checkout($1)",[releasedOfferOrder.order_id]);
+  await service("select public.attach_razorpay_order($1,'order_offerlate123')",[releasedOfferOrder.order_id]);
+  await service("select public.expire_unpaid_billing_order($1,'expired',true)",[releasedOfferOrder.order_id]);
+  const secondSite = (await one(customer(
+    "select id from public.create_site_draft_idempotent('Test studio two','test-studio-two','tpl_biostudio_v1','1.1.0',2,$1)",
+    [randomUUID()],
+  ))).id;
+  const secondOfferOrder = await one(customer(
+    "select * from public.create_billing_order($1,30,$2)",
+    [secondSite,randomUUID()],
+  ));
+  assert.equal(secondOfferOrder.amount_due_inr,180);
+  assert.equal((await db.query("select offer_reserved from public.billing_orders where id=$1",[secondOfferOrder.order_id])).rows[0].offer_reserved,true);
+  const delayedOfferCapture = await one(service(
+    "select * from public.complete_billing_order('order_offerlate123','pay_offerlate123',18000,'INR')",
+  ));
+  assert.equal(delayedOfferCapture.disposition,"fulfilled");
+  const offerCountsAfterLateCapture = (await db.query(
+    "select redeemed_count,reserved_count from public.customer_plan_offers where id=$1",
+    [offer.id],
+  )).rows[0];
+  assert.deepEqual(offerCountsAfterLateCapture,{redeemed_count:1,reserved_count:1});
+  await service("select public.fail_billing_order($1,'TEST_RELEASE')",[secondOfferOrder.order_id]);
+  const offerCountsAfterSecondRelease = (await db.query(
+    "select redeemed_count,reserved_count from public.customer_plan_offers where id=$1",
+    [offer.id],
+  )).rows[0];
+  assert.deepEqual(offerCountsAfterSecondRelease,{redeemed_count:1,reserved_count:0});
+
   console.log("PASS full-migration launch pricing, tenant isolation, checkout lease, delayed capture, replay, audited refund, expiry reconciliation and 3-day refund cutoff");
 } finally { await db.close(); }
