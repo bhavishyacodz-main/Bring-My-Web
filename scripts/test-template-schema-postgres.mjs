@@ -39,7 +39,7 @@ const refreshLaunchTemplateRegistryMigration = readFileSync(resolve(root, "supab
 const alignLaunchTemplateSchemasMigration = readFileSync(resolve(root, "supabase/migrations/20261222024000_align_launch_template_validation_schemas.sql"), "utf8");
 const validateDraftRpcSchemaMigration = readFileSync(resolve(root, "supabase/migrations/20261222033000_validate_site_draft_rpc_schema.sql"), "utf8");
 const immutablePublicationsMigration = readFileSync(resolve(root, "supabase/migrations/20261221210000_immutable_site_publications.sql"), "utf8");
-const snapshotAssetIdsFunction = immutablePublicationsMigration.match(/CREATE OR REPLACE FUNCTION public\\.site_snapshot_asset_ids\\(p_document jsonb\\)[\\s\\S]*?\\n\\$\\$;/)?.[0];
+const snapshotAssetIdsFunction = immutablePublicationsMigration.match(/CREATE OR REPLACE FUNCTION public\.site_snapshot_asset_ids\(p_document jsonb\)[\s\S]*?\n\$\$;/)?.[0];
 if (!snapshotAssetIdsFunction) throw new Error("Could not extract the production site_snapshot_asset_ids function for the draft RPC contract.");
 
 let PGlite;
