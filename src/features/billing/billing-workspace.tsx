@@ -667,7 +667,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <div><span>Plan price</span><strong>{money(pendingCheckout.basePriceInr)}</strong></div>
                   {pendingCheckout.amountInr < pendingCheckout.basePriceInr ? <div><span>Personal offer savings</span><strong>Save {money(pendingCheckout.basePriceInr - pendingCheckout.amountInr)}{pendingCheckout.response.discountPercent > 0 ? " · " + pendingCheckout.response.discountPercent + "% off" : ""}</strong></div> : null}
                   <div className="billing-confirmation-total"><span>Payable now</span><strong>{money(pendingCheckout.amountInr)}</strong></div>
-                  <p>One-time payment. No automatic renewal. Your payment is verified. Publication is being confirmed now.</p>
+                  <p>One-time payment. No automatic renewal. Your order amount is confirmed; payment is verified only after you complete secure checkout.</p>
                   <button className="sites-primary-button billing-checkout-button" type="button" disabled={checkoutActive || paymentVerifying} onClick={confirmCheckout}>
                     {checkoutActive ? "Secure checkout is open…" : paymentVerifying ? "Payment verification in progress…" : "Continue to secure payment · " + money(pendingCheckout.amountInr)}
                   </button>
