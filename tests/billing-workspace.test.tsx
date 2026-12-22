@@ -68,11 +68,13 @@ describe("Billing Centre", () => {
     expect(source).toContain('pendingCheckout ? "Order ready · Review below"');
   });
 
-  it("finds and safely resumes a different-duration pending checkout from payment history", () => {
+  it("finds and safely resumes every pending checkout, including the selected duration", () => {
     const source = readFileSync("src/features/billing/billing-workspace.tsx", "utf8");
     expect(source).toContain('result.error?.includes("different publishing duration")');
-    expect(source).toContain('order.site_id === siteId && order.status === "pending" && order.duration_days !== durationDays');
+    expect(source).toContain('order.site_id === siteId && order.status === "pending"');
     expect(source).toContain('onClick={() => void resumeExistingCheckout(existingPendingOrder)}');
+    expect(source).toContain('"/api/billing/orders/" + encodeURIComponent(orderId) + "/verify"');
+    expect(source).toContain("verificationInFlight.current");
     expect(source).toContain('disabled={loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout)}');
     expect(source).toContain('!Number.isSafeInteger(result.amount) || result.amount <= 0 || result.currency !== "INR"');
     expect(source).toContain('Recovering the existing order securely…');
