@@ -30,7 +30,7 @@ Record project reference, migration head, test date, operator, and evidence link
 
 ## Backup and disaster recovery
 
-Backup configuration cannot be proven from application source. The Supabase project owner must verify the plan's actual backup/PITR entitlement and settings in the Supabase dashboard.
+Backup configuration cannot be proven from application source. Supabase documents automatic daily database backups for Pro, Team and Enterprise projects (with plan-dependent retention); Free projects need regular off-site logical exports. PITR is an add-on for eligible plans. The project owner must verify the actual plan, current retention and latest successful restore point in **Database → Backups** and **Point in Time**. Database backups do not include Storage objects, so the private `site-media` bucket needs a separate backup/replication strategy.
 
 Before launch, record:
 - backup method and provider-documented retention window;
@@ -91,7 +91,7 @@ This is a function-level permission/body review, not a formal penetration test. 
 
 ### Auth and operational settings still requiring dashboard evidence
 
-- Leaked-password protection remains reported as disabled. Enable it in **Supabase Dashboard → Authentication → Settings → Password Security → Leaked password protection**, save the change, then re-run the Security Advisor. This setting is managed by Supabase Auth configuration, not by a SQL migration; the connected project-management actions available during this review do not expose an Auth password-security update operation.
+- Leaked-password protection remains reported as disabled. Supabase documents this feature as available on Pro plans and above. On an eligible plan, open **Supabase Dashboard → Authentication → Sign In / Providers → Email**, enable **Prevent use of leaked passwords**, save, and rerun the Security Advisor. If the project is on Free, this warning cannot be cleared without a plan change; retain strong minimum password length/character requirements as a fallback. This is a Supabase Auth setting, not a SQL migration, and the connected project-management actions available during this review do not expose an Auth password-security update operation.
 - Production owner MFA enrollment at AAL2 is not confirmed.
 - Backup/PITR entitlement, retention and latest successful backup timestamp are not exposed by the connected project readout used in this review.
 - Storage object backup/replication and an isolated restore rehearsal remain unverified.
