@@ -4,6 +4,17 @@ Branch: `work/unified-studio-replacement`
 
 This register records source-code implementation status. A migration file in Git does not prove that it has been applied to a database. A source implementation does not count as accepted until the consolidated local/database checks and owner review pass.
 
+## Hosted database verification — 2026-12-22
+
+- Connected Supabase project: `noclvtkwkgyxatfjokra` (`bhavishyacodz-main's Project`), PostgreSQL 17.12, status `ACTIVE_HEALTHY`.
+- Compared the repository's 78 migration filenames with the hosted migration history: all 78 migration names match; there are no repository-only or database-only migration names. The free-draft-cap migration has a timestamp-only version difference (`20261222103000` in Git versus `20261222103017` in hosted history); its migration name matches.
+- `public.billing_commercial_schema_status()` returned `true`.
+- BioStudio and My SkillBridge registry entries are `published`; RentAnything is `unpublished`.
+- The active commercial catalogue contains five standard prices for each launch template, with the expected storage, product/course/faculty and enquiry limits. All five RentAnything rows are inactive.
+- No schema mutation or migration application was performed during this verification.
+- Supabase advisors report 15 informational RLS-without-policy findings on intentionally restricted tables and SECURITY DEFINER execution warnings. The inspected owner-scoped functions check `auth.uid()` and expose only authenticated execution; public snapshot, public asset and enquiry functions are deliberately public and contain publication/entitlement or input checks. These findings require continued review, not blanket grant changes.
+- The connected tool session does not provide the repository's Node 24.24.0 runtime or a local checkout. The consolidated `npm run check:all` has not been executed in this session. Do not represent source-contract tests as passing until run on the required toolchain.
+
 ## First-launch scope (Version 1.0)
 
 Only the following is required to open the first controlled launch:
@@ -31,9 +42,9 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 
 | Area | Source status | Launch acceptance |
 |---|---|---|
-| Two-template pricing catalogue | Present in source: database-backed `commercial_plan_catalog` with 7/30/90/180/365-day plans; RentAnything plan rows are retained but deactivated by the later paused-template gate | Pending approved-database migration and consolidated DB checks |
+| Two-template pricing catalogue | Present in source: database-backed `commercial_plan_catalog` with 7/30/90/180/365-day plans; RentAnything plan rows are retained but deactivated by the later paused-template gate | Hosted migrations verified on the connected project; consolidated runtime acceptance pending |
 | Plan feature snapshots | Present in billing orders and publishing entitlements | Pending |
-| Free account draft cap | Latest migration `20261222103000_raise_free_account_draft_cap_to_six.sql` changes the database function to enforce 6 drafts | Pending approved-database migration and consolidated DB checks |
+| Free account draft cap | Latest migration `20261222103000_raise_free_account_draft_cap_to_six.sql` changes the database function to enforce 6 drafts | Hosted migrations verified on the connected project; consolidated runtime acceptance pending |
 | Free draft storage | Database asset metadata function enforces shared 50 MiB free allowance | Pending |
 | Complimentary publishing | Owner-only grant function and owner-console 24-hour approval workflow with reasoned audit record are present | Pending acceptance |
 | Razorpay checkout | Authenticated, same-origin, bounded JSON order API; server-calculated price; explicit Test default and separately gated Live configuration; customer UI reports active mode | Pending provider sandbox acceptance |
@@ -46,7 +57,7 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 | Refunds | Customer request, owner review, manual provider processing and completion workflow present; review/completion write owner audit records atomically; completed refunds shorten/remove entitlement rows and synchronize RentAnything access | Provider API verification now checks the exact refund against the original payment and requires processed status; manual provider initiation and owner acceptance remain |
 | Owner administration | Owner-only Pricing Centre, Customer Offer Centre, complimentary-access approval and refund console are present | Pending acceptance of the minimal owner and refund workflows; CRM, advanced reconciliation and broad resource-grant tools deferred |
 | Automatic first-purchase discount | Removed from standard checkout. Standard catalogue prices apply to all five durations; individually issued owner offers remain optional and separately reserved/redeemed | Pending consolidated acceptance tests |
-| Immutable plan versions | Initial immutable catalogue snapshots and versioned owner price changes are now implemented in source; billing orders already retain price and feature snapshots | Pending migration reconciliation, version-link acceptance and tests |
+| Immutable plan versions | Initial immutable catalogue snapshots and versioned owner price changes are now implemented in source; billing orders already retain price and feature snapshots | Hosted migrations verified; plan-version runtime acceptance and tests pending |
 | Resource usage dashboard | Advanced measured usage centre is not required for first launch; existing enforced resource limits remain required | **Deferred** |
 | Affiliate programme | Not found | Post-launch |
 | Resource packs | Not found; must remain unavailable until measured enforcement exists | Post-launch |
@@ -82,12 +93,12 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 ## Implementation notes
 
 - Added `20261222012000_commercial_plan_versions_and_owner_audit.sql`, an owner-only pricing API, a Pricing Centre UI and route tests. Price changes create a new version snapshot and an owner audit record; existing billing orders retain their own purchase snapshot.
-- Corrected a malformed Razorpay order-ID validation expression in `20261222010000_billing_orders_and_offers.sql`. The previous expression was missing its closing regex delimiter and `THEN`, which would prevent the migration from parsing. The correction has not yet been applied to any database.
-- The owner pricing feature, immutable plan-version migration and exact fixed-price offer migration have not been run through consolidated checks or applied to the approved development database.
+- Corrected a malformed Razorpay order-ID validation expression in `20261222010000_billing_orders_and_offers.sql`. The previous expression was missing its closing regex delimiter and `THEN`, which would prevent the migration from parsing. The hosted migration history includes the billing migration; the current billing schema readiness RPC returns true. The migration was not re-applied during this read-only audit.
+- The owner pricing feature, immutable plan-version migration and exact fixed-price offer migration are present in hosted migration history. Consolidated automated acceptance and owner workflow acceptance remain pending.
 - Historical fixed-price offer support remains available for individually issued owner offers. Automatic first-purchase pricing was removed from standard checkout; current standard prices are the source of truth. Per-order reservation tracking protects delayed capture and prevents one order from releasing another order's offer reservation.
 - Added the owner Customer Offer Centre API and UI: owner-authenticated fixed-price and percentage grants, optional site scoping, validity windows, redemption caps and reasoned owner-audit records. Added route contract tests; tests remain unrun by request.
 - Added owner-approved 24-hour complimentary access API and console section, guarded by owner authentication, site/customer ownership checks and one-per-account database policy. Added `20261222015000_atomic_complimentary_trial_audit.sql` so the grant and reasoned owner audit commit or roll back together. Acceptance tests remain pending.
-- Added `20261222014000_first_launch_refund_audit.sql`: owner review and manually confirmed refund completion now record audit entries atomically with their refund state changes. The owner-authenticated routes pass the acting owner ID to the service-only RPCs. Provider API verification remains deferred; tests are not yet run.
+- Added `20261222014000_first_launch_refund_audit.sql`: owner review and manually confirmed refund completion now record audit entries atomically with their refund state changes. The owner-authenticated routes pass the acting owner ID to the service-only RPCs. Provider API verification is implemented in source and requires provider sandbox acceptance; automated tests remain unrun in this session.
 - Added `20261222018000_atomic_owner_offer_audit.sql`: fixed-price and percentage offer grants now run through one service-only RPC that creates the offer and its owner audit record in the same transaction. The owner API no longer relies on a second audit insert plus best-effort deactivation rollback. Route and migration-contract coverage were updated; tests remain unrun. The owner offer POST route also requires JSON, rejects oversized declared and streamed bodies, and validates the full offer payload before calling the RPC.
 - RentAnything remains registered as unpublished in the current application template registry. Do not reactivate its customer catalogue entry, commercial plans or publication access without a separate release decision.
 
