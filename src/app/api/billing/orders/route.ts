@@ -156,7 +156,7 @@ export async function POST(request: Request) {
       if(claimError||claimed!==true){
         return NextResponse.json({error:"Another checkout request is preparing this payment. Please retry shortly."},{status:409});
       }
-      let providerOrder;
+      let providerOrder: Awaited<ReturnType<typeof createRazorpayOrder>>;
       try {
         providerOrder = await createRazorpayOrder({
           credentials:{keyId,keySecret,mode},
