@@ -25,7 +25,7 @@ export function WorkspaceNavigation({ active }: { active: "sites" | "templates" 
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.6-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.6 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z"/></svg> Account settings
         </Link>
       </nav>
-      <div className="rail-bottom"><span className="rail-avatar">B</span><span className="rail-account">Your workspace</span><SignOutButton /></div>
+      <div className="workspace-mobile-account"><span className="workspace-mobile-account-label">Your workspace</span><SignOutButton /></div>\n      <div className="rail-bottom"><span className="rail-avatar">B</span><span className="rail-account">Your workspace</span><SignOutButton /></div>
     </aside>
   );
 }
