@@ -6,7 +6,7 @@
  */
 export function isSameOriginRequest(
   request: Request,
-  applicationUrl: string | undefined = process.env.APP_URL || process.env.RENDER_EXTERNAL_URL,
+  applicationUrl: string | undefined = process.env.APP_URL?.trim() || process.env.RENDER_EXTERNAL_URL?.trim() || undefined,
 ): boolean {
   const origin = request.headers.get("origin");
   if (!origin || origin === "null") return false;
