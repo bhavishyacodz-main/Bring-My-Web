@@ -1,17 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { createClientMock, createServiceClientMock, sameOriginMock, createRazorpayOrderMock, fetchOrderMock, fetchPaymentsMock } = vi.hoisted(() => ({
+const { createClientMock, createServiceClientMock, sameOriginMock, createRazorpayOrderMock, fetchOrderMock, fetchPaymentsMock, readinessMock } = vi.hoisted(() => ({
   createClientMock: vi.fn(),
   createServiceClientMock: vi.fn(),
   sameOriginMock: vi.fn(),
   createRazorpayOrderMock: vi.fn(),
   fetchOrderMock: vi.fn(),
   fetchPaymentsMock: vi.fn(),
+  readinessMock: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
 vi.mock("@/lib/supabase/service", () => ({ createServiceClient: createServiceClientMock }));
 vi.mock("@/lib/security/request-origin", () => ({ isSameOriginRequest: sameOriginMock }));
+vi.mock("@/server/sites/publication-readiness", () => ({ getSitePublicationReadiness: readinessMock }));
 vi.mock("@/server/billing/razorpay", () => ({
   createRazorpayOrder: createRazorpayOrderMock,
   fetchRazorpayOrder: fetchOrderMock,
@@ -38,7 +40,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("RAZORPAY_KEY_ID", "rzp_test_example123");
   vi.stubEnv("RAZORPAY_KEY_SECRET", "test-secret");
+  vi.stubEnv("RAZORPAY_WEBHOOK_SECRET", "webhook-secret");
   sameOriginMock.mockReturnValue(true);
+  readinessMock.mockResolvedValue({ checks: { savedDraftValid: true, mediaReferencesValid: true, publicationSchemaAvailable: true }, blockers: [] });
   const rpc = vi.fn().mockResolvedValue({
     data: [{
       order_id: orderId,
