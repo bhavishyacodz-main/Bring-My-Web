@@ -6,6 +6,7 @@ import CreateSiteForm from "@/features/templates/create-site-form";
 import { getCustomerTemplate } from "@/server/templates/customer-catalogue";
 import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
 import { listPublicCommercialPlans } from "@/server/billing/list-commercial-plans";
+import { getCustomerPlanBenefits } from "@/features/templates/customer-plan-benefits";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +55,7 @@ export default async function CustomerTemplatePreviewPage({
   const startingPlan = plans
     .filter((plan) => plan.templateId === template.manifest.id)
     .sort((a, b) => a.priceInr - b.priceInr)[0] ?? null;
+  const planBenefits = startingPlan ? getCustomerPlanBenefits(startingPlan, template.manifest.category) : [];
 
   return (
     <div className="workspace-shell workspace-shell-light customer-workspace-shell">
@@ -74,6 +76,12 @@ export default async function CustomerTemplatePreviewPage({
       <section className="customer-template-create" aria-labelledby="create-site-title">
         <h2 id="create-site-title">Make this template yours</h2>
         <p>Start with a private, editable website draft. Publishing is optional and starts at {startingPlan ? "₹" + startingPlan.priceInr.toLocaleString("en-IN") + " for " + startingPlan.durationDays + " days" : plansUnavailable ? "unavailable while publishing plans are being checked" : "not currently available"}.</p>
+        {startingPlan && planBenefits.length ? (
+          <div className="customer-template-plan-summary">
+            <h3>Included in the starting plan</h3>
+            <ul>{planBenefits.map((benefit) => <li key={benefit}>{benefit}</li>)}</ul>
+          </div>
+        ) : null}
         <CreateSiteForm templateId={template.manifest.id} templateName={template.manifest.name} nextPath={returnTo} initialName={query.draftTemplate === template.manifest.id && typeof query.draftName === "string" ? query.draftName.slice(0, 80) : undefined} />
       </section>
       <p className="customer-catalogue-note">This is a read-only preview. Choosing this template creates a private, editable website draft in your workspace.</p>
