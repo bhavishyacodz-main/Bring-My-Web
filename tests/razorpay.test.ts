@@ -37,6 +37,17 @@ describe("Razorpay Test Mode boundary",()=>{
     expect(request.signal).toBeInstanceOf(AbortSignal);
     expect(request.signal?.aborted).toBe(false);
   });
+  it("rejects INR amounts whose paise conversion is not a safe integer",async()=>{
+    const fetcher=vi.fn();
+    await expect(createRazorpayOrder({
+      credentials:{keyId:"rzp_test_123abc",keySecret:"test-secret",mode:"test"},
+      amountInr:Number.MAX_SAFE_INTEGER,receipt:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      siteId:"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      billingOrderId:"cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      fetcher:fetcher as unknown as typeof fetch,
+    })).rejects.toThrow("Invalid Razorpay order details.");
+    expect(fetcher).not.toHaveBeenCalled();
+  });
   it("preserves safe Razorpay validation details for rejected order requests",async()=>{
     const fetcher=vi.fn().mockResolvedValue(new Response(JSON.stringify({
       error:{
