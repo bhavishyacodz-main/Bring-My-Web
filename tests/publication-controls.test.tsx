@@ -97,7 +97,7 @@ describe("publication controls UI contracts", () => {
         onLoadOlder={() => undefined}
       />,
     );
-    expect(html).toContain("Load older versions");
+    expect(html).toContain("Loading older versions…");
     expect(html).toContain("disabled");
   });
 
