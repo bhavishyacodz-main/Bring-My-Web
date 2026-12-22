@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
-import { createRazorpayOrder, fetchRazorpayOrder, fetchRazorpayOrderPayments, isRazorpayKeyId } from "@/server/billing/razorpay";
+import { createRazorpayOrder, fetchRazorpayOrder, fetchRazorpayOrderPayments, fetchRazorpayOrdersByReceipt, isRazorpayKeyId } from "@/server/billing/razorpay";
 import { getSitePublicationReadiness } from "@/server/sites/publication-readiness";
 
 export const dynamic = "force-dynamic";
@@ -249,17 +249,69 @@ export async function POST(request: Request) {
       if(claimError||claimed!==true){
         return NextResponse.json({error:"Another checkout request is preparing this payment. Please retry shortly."},{status:409});
       }
-      let providerOrder: Awaited<ReturnType<typeof createRazorpayOrder>>;
-      try {
-        checkoutStage = "razorpay_order_create";
-        providerOrder = await createRazorpayOrder({
-          credentials:{keyId,keySecret,mode},
-          amountInr:order.amount_due_inr,
-          receipt:order.order_id,
-          billingOrderId:order.order_id,
-          siteId:order.site_id,
+      const attemptReceipt=order.order_id+(attempts.length>0?"-"+String(attempts.length+1):"");
+      checkoutStage = "orphan_order_recovery";
+      const receiptOrders=await fetchRazorpayOrdersByReceipt({
+        credentials:{keyId,keySecret,mode},
+        receipt:attemptReceipt,
+      });
+      if(receiptOrders.length>0){
+        const recovered=receiptOrders[0];
+        const exactMatch=receiptOrders.length===1&&recovered.receipt===attemptReceipt&&
+          recovered.amount===order.amount_due_inr*100&&recovered.currency==="INR"&&
+          recovered.notes.billing_order_id===order.order_id&&recovered.notes.site_id===order.site_id;
+        if(!exactMatch||!["created","attempted","paid"].includes(recovered.status)){
+          return NextResponse.json({
+            error:"A Razorpay order already exists for this checkout receipt, but it cannot be safely matched or resumed. Do not pay again; support reconciliation is required.",
+            manualReviewRequired:true,
+          },{status:409,headers:{"Cache-Control":"no-store"}});
+        }
+        const {error:recoveredAttachError}=await service.rpc("attach_razorpay_order",{
+          p_order_id:order.order_id,p_razorpay_order_id:recovered.id,
         });
-      } catch (cause) {
+        if(recoveredAttachError){
+          console.error("[billing.checkout] recovered Razorpay order could not be attached",{
+            stage:"provider_order_attach_recovery",
+            errorCode:typeof recoveredAttachError.code==="string"?recoveredAttachError.code:"UNKNOWN",
+          });
+          return NextResponse.json({
+            error:"A provider order was found and is being safely reconciled. Do not retry payment until Billing Centre refreshes.",
+          },{status:503,headers:{"Cache-Control":"no-store"}});
+        }
+        razorpayOrderId=recovered.id;
+        if(recovered.status==="paid"){
+          const recoveredPayments=await fetchRazorpayOrderPayments({credentials:{keyId,keySecret,mode},orderId:recovered.id});
+          const captured=recoveredPayments.filter(payment=>payment.order_id===recovered.id&&payment.status==="captured");
+          if(captured.length===0||captured.some(payment=>payment.amount!==order.amount_due_inr*100||payment.currency!=="INR")){
+            return NextResponse.json({error:"Razorpay reports this recovered order as paid, but its captured payment is not fully confirmed. Do not pay again."},{status:503,headers:{"Cache-Control":"no-store"}});
+          }
+          for(const payment of captured){
+            const {data:completionRows,error:completionError}=await service.rpc("complete_billing_order",{
+              p_razorpay_order_id:recovered.id,p_razorpay_payment_id:payment.id,
+              p_amount_paise:payment.amount,p_currency:payment.currency,
+            });
+            const completion=Array.isArray(completionRows)?completionRows[0] as Record<string,unknown>|undefined:undefined;
+            if(completionError||!completion||!["fulfilled","already_fulfilled","duplicate_capture","refund_review_required"].includes(String(completion.disposition))){
+              return NextResponse.json({error:"The recovered payment is captured and is still being reconciled. Do not pay again."},{status:503,headers:{"Cache-Control":"no-store"}});
+            }
+            if(completion.disposition==="duplicate_capture"||completion.disposition==="refund_review_required"){
+              return NextResponse.json({error:"A recovered payment needs manual reconciliation. Do not pay again.",manualReviewRequired:true},{status:409,headers:{"Cache-Control":"no-store"}});
+            }
+          }
+          return NextResponse.json({error:"A previous payment was recovered and reconciled. Refresh Billing Centre; do not pay again."},{status:409,headers:{"Cache-Control":"no-store"}});
+        }
+      }else{
+        let providerOrder: Awaited<ReturnType<typeof createRazorpayOrder>>;
+        try {
+          checkoutStage = "razorpay_order_create";
+          providerOrder = await createRazorpayOrder({
+            credentials:{keyId,keySecret,mode},
+            amountInr:order.amount_due_inr,
+            receipt:attemptReceipt,
+            billingOrderId:order.order_id,
+            siteId:order.site_id,
+          });
+        } catch (cause) {
         const providerError = cause instanceof Error && cause.name === "RazorpayApiError"
           ? cause as Error & {
               status?: unknown;
@@ -298,27 +350,33 @@ export async function POST(request: Request) {
               }
             : {}),
         });
-        await service.rpc("fail_billing_order",{p_order_id:order.order_id,p_failure_code:"RAZORPAY_ORDER_CREATE_FAILED"});
-        return NextResponse.json({error:"Secure checkout could not be started. No payment was taken."},{status:502});
-      }
-
-      razorpayOrderId=providerOrder.id;
-      checkoutStage = "provider_order_attach";
-      const {error:attachError}=await service.rpc("attach_razorpay_order",{
-        p_order_id:order.order_id,p_razorpay_order_id:razorpayOrderId,
-      });
-      if(attachError){
-        console.error("[billing.checkout] Razorpay order created but Supabase attachment failed", {
-          stage: "supabase_order_attach",
-          errorCode: typeof attachError.code === "string" ? attachError.code : "UNKNOWN",
-        });
-        // Do not mark this billing attempt as a provider-creation failure: Razorpay
-        // already has an order. It must be reconciled before another order is created.
+        const definitiveProviderRejection=providerError!==null&&providerError.status>=400&&providerError.status<500&&providerError.status!==408&&providerError.status!==429;
+        if(definitiveProviderRejection){
+          await service.rpc("fail_billing_order",{p_order_id:order.order_id,p_failure_code:"RAZORPAY_ORDER_CREATE_REJECTED"});
+        }
         return NextResponse.json({
-          error:"Checkout needs reconciliation before it can be retried. No payment has been confirmed; please contact support.",
-        },{status:503,headers:{"Cache-Control":"no-store"}});
+          error:definitiveProviderRejection
+            ?"Razorpay rejected the checkout request. No payment was taken; review the order details before retrying."
+            :"Razorpay's response could not be confirmed. The order is being preserved for safe receipt-based recovery; do not start a separate payment.",
+        },{status:definitiveProviderRejection?502:503,headers:{"Cache-Control":"no-store"}});
+        }
+
+        razorpayOrderId=providerOrder.id;
+        checkoutStage = "provider_order_attach";
+        const {error:attachError}=await service.rpc("attach_razorpay_order",{
+          p_order_id:order.order_id,p_razorpay_order_id:razorpayOrderId,
+        });
+        if(attachError){
+          console.error("[billing.checkout] Razorpay order created but Supabase attachment failed", {
+            stage: "supabase_order_attach",
+            errorCode: typeof attachError.code === "string" ? attachError.code : "UNKNOWN",
+          });
+          // The deterministic receipt is used to recover this provider order on retry.
+          return NextResponse.json({
+            error:"Razorpay created the order, but the payment record is still syncing. Do not pay again; refresh Billing Centre shortly.",
+          },{status:503,headers:{"Cache-Control":"no-store"}});
+        }
       }
-    }
 
     if(typeof expiresAt!=="string"||!Number.isFinite(Date.parse(expiresAt))){
       return NextResponse.json({error:"The checkout expiry could not be confirmed. Do not pay again until the order is reviewed."},{status:503,headers:{"Cache-Control":"no-store"}});
