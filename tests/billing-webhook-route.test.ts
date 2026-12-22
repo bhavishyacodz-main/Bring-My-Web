@@ -166,9 +166,21 @@ describe("Razorpay captured-payment webhook", () => {
         error: null,
       }),
     };
+    const approvalAuditQuery = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({
+        data: { actor_id: "operator-user-id" },
+        error: null,
+      }),
+    };
     const rpc = vi.fn().mockResolvedValue({ data: true, error: null });
     const service = {
-      from: vi.fn((table: string) => table === "billing_orders" ? orderQuery : refundRequestQuery),
+      from: vi.fn((table: string) => {
+        if (table === "billing_orders") return orderQuery;
+        if (table === "billing_refund_requests") return refundRequestQuery;
+        return approvalAuditQuery;
+      }),
       rpc,
     };
     createServiceClientMock.mockReturnValue(service);
@@ -185,6 +197,7 @@ describe("Razorpay captured-payment webhook", () => {
       p_refund_request_id: "refund-request-id",
       p_refund_reference: "rfnd_1234567890abcdef",
       p_amount_paise: 19900,
+      p_actor_id: "operator-user-id",
     });
     expect(await response.json()).toEqual({ received: true, reconciled: true });
   });
