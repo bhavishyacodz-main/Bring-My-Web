@@ -294,6 +294,10 @@ export default function PublicationControls({
       try {
         await refresh();
       } catch {
+        setReadiness(null);
+        setCurrentVersion(null);
+        setPublications([]);
+        setNextBeforeVersion(null);
         setError("The website was published, but its latest status could not be refreshed. Use Check status to verify it.");
       }
       if (historyOpen) {
@@ -328,7 +332,13 @@ export default function PublicationControls({
         { cache: "no-store" },
       );
       const latestReadiness = await readinessResponse.json() as Readiness & { error?: string };
-      if (!readinessResponse.ok) throw new Error(latestReadiness.error ?? "Publishing access could not be rechecked.");
+      if (!readinessResponse.ok) {
+        setReadiness(null);
+        setCurrentVersion(null);
+        setPublications([]);
+        setNextBeforeVersion(null);
+        throw new Error(latestReadiness.error ?? "Publishing access could not be rechecked.");
+      }
       setReadiness(latestReadiness);
       setCurrentVersion(latestReadiness.currentPublicationVersion);
       if (!latestReadiness.publicationEnabled || latestReadiness.publishingEntitled !== true) {
@@ -359,6 +369,10 @@ export default function PublicationControls({
       try {
         await refresh();
       } catch {
+        setReadiness(null);
+        setCurrentVersion(null);
+        setPublications([]);
+        setNextBeforeVersion(null);
         setError("The restore succeeded, but its latest status could not be refreshed. Use Check status to verify it.");
       }
       if (historyOpen) {
