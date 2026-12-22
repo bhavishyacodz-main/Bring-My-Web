@@ -25,8 +25,14 @@ export default async function TemplatesPage({
   const draftTemplate = typeof params.draftTemplate === "string" ? params.draftTemplate : "";
   const templates = listCustomerTemplates({ query, category });
   // Public starting prices come only from the active database-backed catalogue.
-  // If the catalogue is unavailable, omit the price instead of inventing a fallback. 
-  const plans = await listPublicCommercialPlans().catch(() => []);
+  // Distinguish a failed request from a valid but empty catalogue.
+  let plans: Awaited<ReturnType<typeof listPublicCommercialPlans>> = [];
+  let plansUnavailable = false;
+  try {
+    plans = await listPublicCommercialPlans();
+  } catch {
+    plansUnavailable = true;
+  }
   const galleryState = new URLSearchParams();
   if (query) galleryState.set("q", query);
   if (category) galleryState.set("category", category);
@@ -65,11 +71,13 @@ export default async function TemplatesPage({
         {(query || category) ? <Link className="secondary-button" href={"/templates" + (draftName || draftTemplate ? "?" + new URLSearchParams({ ...(draftName ? { draftName } : {}), ...(draftTemplate ? { draftTemplate } : {}) }).toString() : "")}>Clear filters</Link> : null}
       </form>
 
-      {!plans.length ? (
-        <section className="customer-catalogue-empty" role="status">
-          <p>Publishing prices could not be loaded. Template previews remain available; refresh this page to try again.</p>
+      {plansUnavailable ? (
+        <section className="customer-catalogue-empty" role="alert">
+          <p>Publishing prices could not be loaded. Template previews remain available.</p>
           <Link className="secondary-button" href={galleryReturnTo}>Retry pricing</Link>
         </section>
+      ) : !plans.length ? (
+        <p className="customer-catalogue-note">No publishing plans are currently available. You can still preview the templates.</p>
       ) : null}
       {templates.length ? (
         <ul className="customer-template-grid">
