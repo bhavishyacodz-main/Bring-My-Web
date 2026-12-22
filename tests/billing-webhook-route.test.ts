@@ -212,7 +212,9 @@ describe("Razorpay captured-payment webhook", () => {
         error: null,
       }),
     };
-    const rpc = vi.fn().mockResolvedValue({ data: true, error: null });
+    const rpc = vi.fn()
+      .mockResolvedValueOnce({data:true,error:null})
+      .mockResolvedValueOnce({data:"reconciled",error:null});
     const service = {
       from: vi.fn((table: string) => {
         if (table === "billing_orders") return orderQuery;
@@ -237,37 +239,49 @@ describe("Razorpay captured-payment webhook", () => {
       p_amount_paise: 19900,
       p_actor_id: "operator-user-id",
     });
-    expect(await response.json()).toEqual({ received: true, reconciled: true });
+    expect(rpc).toHaveBeenCalledWith("record_provider_refund_event", {
+      p_refund_id:"rfnd_1234567890abcdef",
+      p_payment_id:"pay_1234567890abcdef",
+      p_amount_paise:19900,
+      p_currency:"INR",
+    });
+    expect(await response.json()).toMatchObject({ received: true, reconciled: true, disposition:"reconciled" });
   });
 
-  it("defers a processed refund webhook while its refund request is pending review", async () => {
-    const orderQuery = {
-      select: vi.fn().mockReturnThis(),
-      eq: vi.fn().mockReturnThis(),
-      maybeSingle: vi.fn().mockResolvedValue({
-        data: { id: "order-row-id", owner_id: "owner-id", amount_due_inr: 199, status: "paid" },
-        error: null,
+  it("reconciles a provider-confirmed full refund even when no approved request exists", async () => {
+    const orderQuery={
+      select:vi.fn().mockReturnThis(),
+      eq:vi.fn().mockReturnThis(),
+      maybeSingle:vi.fn().mockResolvedValue({
+        data:{id:"order-row-id",owner_id:"owner-id",amount_due_inr:199,status:"paid"},
+        error:null,
       }),
     };
-    const refundRequestQuery = {
-      select: vi.fn().mockReturnThis(),
-      eq: vi.fn().mockReturnThis(),
-      maybeSingle: vi.fn().mockResolvedValue({
-        data: { id: "refund-request-id", owner_id: "owner-id", amount_inr: 199, status: "pending" },
-        error: null,
+    const refundRequestQuery={
+      select:vi.fn().mockReturnThis(),
+      eq:vi.fn().mockReturnThis(),
+      maybeSingle:vi.fn().mockResolvedValue({
+        data:{id:"refund-request-id",owner_id:"owner-id",amount_inr:199,status:"pending"},
+        error:null,
       }),
     };
-    const rpc = vi.fn();
+    const rpc=vi.fn().mockResolvedValue({data:"reconciled",error:null});
     createServiceClientMock.mockReturnValue({
-      from: vi.fn((table: string) => table === "billing_orders" ? orderQuery : refundRequestQuery),
+      from:vi.fn((table:string)=>table==="billing_orders"?orderQuery:refundRequestQuery),
       rpc,
     });
-
-    const response = await POST(request(rawRefundEvent));
-
-    expect(response.status).toBe(503);
-    expect(fetchRazorpayRefundMock).not.toHaveBeenCalled();
-    expect(rpc).not.toHaveBeenCalled();
+    const response=await POST(request(rawRefundEvent));
+    expect(response.status).toBe(200);
+    expect(fetchRazorpayRefundMock).toHaveBeenCalledOnce();
+    expect(rpc).toHaveBeenCalledWith("record_provider_refund_event",{
+      p_refund_id:"rfnd_1234567890abcdef",
+      p_payment_id:"pay_1234567890abcdef",
+      p_amount_paise:19900,
+      p_currency:"INR",
+    });
+    await expect(response.json()).resolves.toMatchObject({
+      received:true,reconciled:true,manualReviewRequired:false,disposition:"reconciled",
+    });
   });
 
   it("rejects an oversized webhook before provider or database work", async () => {
