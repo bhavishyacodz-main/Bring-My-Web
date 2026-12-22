@@ -17,6 +17,11 @@ export type RazorpayOrder = {
   attempts: number;
 };
 
+export type RazorpayOrderWithReceipt = RazorpayOrder & {
+  receipt: string;
+  notes: Record<string, unknown>;
+};
+
 export class RazorpayApiError extends Error {
   readonly status: number;
   readonly providerCode: string | null;
@@ -84,7 +89,7 @@ export async function createRazorpayOrder(input: {
 }): Promise<RazorpayOrder> {
   if (!Number.isSafeInteger(input.amountInr) || input.amountInr < 1 ||
       !Number.isSafeInteger(input.amountInr * 100) ||
-      !/^[0-9a-f-]{36}$/i.test(input.receipt) ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?:-[1-9][0-9]{0,2})?$/i.test(input.receipt) ||
       !/^[0-9a-f-]{36}$/i.test(input.siteId) ||
       !/^[0-9a-f-]{36}$/i.test(input.billingOrderId)) {
     throw new Error("Invalid Razorpay order details.");
@@ -136,6 +141,49 @@ export async function createRazorpayOrder(input: {
     throw new Error("Razorpay did not create a valid provider order.");
   }
   return payload as RazorpayOrder;
+}
+
+export async function fetchRazorpayOrdersByReceipt(input: {
+  credentials: RazorpayCredentials;
+  receipt: string;
+  fetcher?: typeof fetch;
+}): Promise<RazorpayOrderWithReceipt[]> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?:-[1-9][0-9]{0,2})?$/i.test(input.receipt)) {
+    throw new Error("Invalid Razorpay receipt reference.");
+  }
+  const fetcher = input.fetcher ?? fetch;
+  const query = new URLSearchParams({ receipt: input.receipt, count: "100" });
+  const response = await fetcher("https://api.razorpay.com/v1/orders?" + query.toString(), {
+    method: "GET",
+    headers: { Authorization: basicAuthorization(input.credentials) },
+    cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
+  });
+  const payload = await response.json().catch(() => null) as { items?: unknown } | null;
+  if (!response.ok || !payload || !Array.isArray(payload.items)) {
+    throw new Error("Razorpay receipt reconciliation failed.");
+  }
+  return payload.items.map((value) => {
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      throw new Error("Razorpay returned an invalid receipt lookup result.");
+    }
+    const item = value as Record<string, unknown>;
+    if (typeof item.id !== "string" || !/^order_[A-Za-z0-9]{8,40}$/.test(item.id) ||
+        !Number.isSafeInteger(item.amount) || item.currency !== "INR" ||
+        typeof item.status !== "string" || !Number.isSafeInteger(item.attempts) ||
+        typeof item.receipt !== "string" || !item.notes || typeof item.notes !== "object" || Array.isArray(item.notes)) {
+      throw new Error("Razorpay returned an invalid receipt lookup result.");
+    }
+    return {
+      id: item.id,
+      amount: item.amount as number,
+      currency: "INR",
+      status: item.status,
+      attempts: item.attempts as number,
+      receipt: item.receipt,
+      notes: item.notes as Record<string, unknown>,
+    };
+  });
 }
 
 export async function fetchRazorpayOrder(input: {
