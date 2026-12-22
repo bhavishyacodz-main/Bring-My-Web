@@ -8,6 +8,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 
 export type SitePublicationReadiness = {
   siteId: string;
+  draftRevision: number;
   name: string;
   slug: string;
   status: "draft" | "published";
@@ -107,6 +108,7 @@ export async function getSitePublicationReadiness(
 
   return {
     siteId: draft.id,
+    draftRevision: draft.revision,
     name: draft.name,
     slug: draft.slug,
     status: publishedVersion !== null && Number.isSafeInteger(publishedVersion) && publishedVersion > 0 ? "published" : "draft",
