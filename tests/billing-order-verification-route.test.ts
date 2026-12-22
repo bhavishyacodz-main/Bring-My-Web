@@ -1,0 +1,116 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { createClientMock, createServiceClientMock, sameOriginMock, fetchOrderMock, fetchPaymentsMock, keyIdMock } = vi.hoisted(() => ({
+  createClientMock: vi.fn(),
+  createServiceClientMock: vi.fn(),
+  sameOriginMock: vi.fn(),
+  fetchOrderMock: vi.fn(),
+  fetchPaymentsMock: vi.fn(),
+  keyIdMock: vi.fn((value: string | undefined, mode: "test" | "live") => typeof value === "string" && value.startsWith(`rzp_${mode}_`)),
+}));
+
+vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
+vi.mock("@/lib/supabase/service", () => ({ createServiceClient: createServiceClientMock }));
+vi.mock("@/lib/security/request-origin", () => ({ isSameOriginRequest: sameOriginMock }));
+vi.mock("@/server/billing/razorpay", () => ({
+  fetchRazorpayOrder: fetchOrderMock,
+  fetchRazorpayOrderPayments: fetchPaymentsMock,
+  isRazorpayKeyId: keyIdMock,
+}));
+
+import { POST } from "@/app/api/billing/orders/[orderId]/verify/route";
+
+const userId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const orderId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const siteId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const providerOrderId = "order_1234567890abcdef";
+const paymentId = "pay_1234567890abcdef";
+
+function request() {
+  return new Request(`https://example.test/api/billing/orders/${orderId}/verify`, { method: "POST" });
+}
+
+function context() { return { params: Promise.resolve({ orderId }) }; }
+
+function orderQuery(order: Record<string, unknown> | null = {
+  id: orderId, owner_id: userId, site_id: siteId, status: "pending", amount_due_inr: 199, currency: "INR",
+  razorpay_order_id: providerOrderId, razorpay_payment_id: null, paid_at: null,
+}) {
+  return {
+    select: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+    maybeSingle: vi.fn().mockResolvedValue({ data: order, error: null }),
+  };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubEnv("RAZORPAY_MODE", "test");
+  vi.stubEnv("RAZORPAY_KEY_ID", "rzp_test_example123");
+  vi.stubEnv("RAZORPAY_KEY_SECRET", "test-secret");
+  sameOriginMock.mockReturnValue(true);
+  const query = orderQuery();
+  createClientMock.mockResolvedValue({
+    auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId } }, error: null }) },
+    from: vi.fn().mockReturnValue(query),
+  });
+  fetchOrderMock.mockResolvedValue({ id: providerOrderId, amount: 19900, currency: "INR", status: "paid", attempts: 1 });
+  fetchPaymentsMock.mockResolvedValue([{ id: paymentId, order_id: providerOrderId, amount: 19900, currency: "INR", status: "captured" }]);
+  createServiceClientMock.mockReturnValue({ rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId }], error: null }) });
+});
+
+describe("authenticated billing order verification", () => {
+  it("rejects cross-origin requests before reading the order", async () => {
+    sameOriginMock.mockReturnValue(false);
+    const response = await POST(request(), context());
+    expect(response.status).toBe(403);
+    expect(createClientMock).not.toHaveBeenCalled();
+  });
+
+  it("requires an authenticated customer", async () => {
+    createClientMock.mockResolvedValue({ auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }) } });
+    const response = await POST(request(), context());
+    expect(response.status).toBe(401);
+  });
+
+  it("fulfils only a provider-confirmed matching captured payment", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: [{ order_id: orderId }], error: null });
+    createServiceClientMock.mockReturnValue({ rpc });
+    const response = await POST(request(), context());
+    expect(response.status).toBe(200);
+    expect(fetchOrderMock).toHaveBeenCalledWith({ credentials: { keyId: "rzp_test_example123", keySecret: "test-secret", mode: "test" }, orderId: providerOrderId });
+    expect(rpc).toHaveBeenCalledWith("complete_billing_order", {
+      p_razorpay_order_id: providerOrderId, p_razorpay_payment_id: paymentId, p_amount_paise: 19900, p_currency: "INR",
+    });
+    await expect(response.json()).resolves.toMatchObject({ status: "paid", orderId, siteId, amountInr: 199 });
+  });
+
+  it("does not fulfil a captured payment with a mismatched amount", async () => {
+    fetchPaymentsMock.mockResolvedValue([{ id: paymentId, order_id: providerOrderId, amount: 20000, currency: "INR", status: "captured" }]);
+    const response = await POST(request(), context());
+    expect(response.status).toBe(503);
+    expect(createServiceClientMock).not.toHaveBeenCalled();
+  });
+
+  it("does not treat an unresolved provider attempt as a failed payment", async () => {
+    fetchOrderMock.mockResolvedValue({ id: providerOrderId, amount: 19900, currency: "INR", status: "attempted", attempts: 1 });
+    fetchPaymentsMock.mockResolvedValue([{ id: paymentId, order_id: providerOrderId, amount: 19900, currency: "INR", status: "authorized" }]);
+    const response = await POST(request(), context());
+    expect(response.status).toBe(202);
+    await expect(response.json()).resolves.toMatchObject({ status: "awaiting_confirmation" });
+    expect(createServiceClientMock).not.toHaveBeenCalled();
+  });
+
+  it("returns an already-paid order without creating another entitlement", async () => {
+    const query = orderQuery({ id: orderId, site_id: siteId, status: "paid", amount_due_inr: 199, currency: "INR", paid_at: "2026-12-22T10:00:00Z" });
+    createClientMock.mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId } }, error: null }) },
+      from: vi.fn().mockReturnValue(query),
+    });
+    const response = await POST(request(), context());
+    expect(response.status).toBe(200);
+    expect(fetchOrderMock).not.toHaveBeenCalled();
+    expect(createServiceClientMock).not.toHaveBeenCalled();
+    await expect(response.json()).resolves.toMatchObject({ status: "paid", orderId, siteId });
+  });
+});
