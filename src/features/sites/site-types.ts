@@ -17,6 +17,7 @@ export type SiteSummary = {
   templateId: string;
   status: string;
   updatedAt: string;
+  publishingExpiresAt?: string;
   deletion?: { requestedAt: string; graceUntil: string };
 };
 
