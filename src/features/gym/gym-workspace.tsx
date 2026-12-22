@@ -43,7 +43,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     email: initialProfile?.email ?? "", location: initialProfile?.location ?? "",
   });
   const [memberDraft, setMemberDraft] = useState({ name: "", whatsappNumber: "", email: "", location: "", whatsappConsent: false });
-  const [paymentDraft, setPaymentDraft] = useState({ paymentMethod: "cash", status: "paid", startsOn: "", note: "" });
+  const [paymentDraft, setPaymentDraft] = useState({ paymentMethod: "cash", status: "pending", startsOn: "", note: "" });
   const currentDay = today();
 
   useEffect(() => { setJoinUrl(window.location.origin + "/gym/" + siteId + "/join"); }, [siteId]);
@@ -126,6 +126,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     if (result) window.location.reload();
   }
   async function confirmPayment(paymentId: string) {
+    if (!window.confirm("Confirm that you have received this payment and activate the membership?")) return;
     const result = await sendAction({ action: "confirm_payment", paymentId, startsOn: null });
     if (result) window.location.reload();
   }
@@ -198,7 +199,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
           {!expiringMembers.length?<p className="gym-empty">No memberships are expiring in the next 7 days.</p>:null}
         </section>
         <section className="gym-quick-card"><h2>Member registration QR</h2><p>Members scan this code to submit their details. You activate their membership after confirming payment.</p>
-          {joinUrl?<><div className="gym-qr"><QRCodeSVG value={joinUrl} size={148} includeMargin/></div><a className="gym-text-link" href={joinUrl} target="_blank" rel="noopener noreferrer">Open registration page ↗</a></>:<p className="gym-muted">Preparing registration QR…</p>}
+          {joinUrl?<><div className="gym-qr"><QRCodeSVG value={joinUrl} size={148} includeMargin title="Scan to register as a gym member"/></div><a className="gym-text-link" href={joinUrl} target="_blank" rel="noopener noreferrer">Open registration page ↗</a></>:<p className="gym-muted">Preparing registration QR…</p>}
         </section>
       </div>
     </section>:null}
@@ -271,7 +272,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
         <label>Email<input required type="email" value={profileDraft.email} onChange={e=>setProfileDraft({...profileDraft,email:e.target.value})}/></label>
         <label>Location<input required maxLength={160} value={profileDraft.location} onChange={e=>setProfileDraft({...profileDraft,location:e.target.value})}/></label>
       </div><button className="gym-button gym-button--primary" disabled={busy}>Save gym details</button></form>
-      <section className="gym-form"><h3>Membership plans</h3><p className="gym-muted">Starter plans: Monthly ₹1,500 · Quarterly ₹4,000 · Yearly ₹14,000. You can change prices or add plans.</p>
+      <section className="gym-form"><h3>Membership plans</h3><p className="gym-muted">Starter plans: Monthly ₹1,500 · Quarterly ₹4,000 · Yearly ₹14,000. To change a plan price, disable it and add a replacement; past membership records keep their original plan.</p>
         {plans.map(plan=><div className="gym-plan-row" key={plan.id}><div><strong>{plan.name}</strong><span>{plan.duration_months} month{plan.duration_months===1?"":"s"} · {money(plan.price_inr)}</span></div>
           <button className="gym-text-button" type="button" disabled={busy} onClick={()=>void sendAction({action:"toggle_plan",planId:plan.id,active:!plan.is_active}).then(result=>{if(result)setPlans(items=>items.map(item=>item.id===plan.id?{...item,is_active:!item.is_active}:item));})}>{plan.is_active?"Disable":"Enable"}</button></div>)}
         <form className="gym-plan-create" onSubmit={addPlan}><label>Plan name<input required minLength={2} maxLength={60} value={planDraft.name} onChange={e=>setPlanDraft({...planDraft,name:e.target.value})}/></label>
@@ -280,7 +281,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
           <button className="gym-button gym-button--primary" disabled={busy}>Add plan</button></form>
       </section>
       <section className="gym-quick-card gym-settings-qr"><h3>Member registration QR</h3><p>Share this code or link. New members do not get a login, and their membership is not activated until you confirm payment.</p>
-        {joinUrl?<><QRCodeSVG value={joinUrl} size={132} includeMargin/><a className="gym-text-link" href={joinUrl} target="_blank" rel="noopener noreferrer">Open registration page ↗</a></>:null}</section>
+        {joinUrl?<><QRCodeSVG value={joinUrl} size={132} includeMargin title="Scan to register as a gym member"/><a className="gym-text-link" href={joinUrl} target="_blank" rel="noopener noreferrer">Open registration page ↗</a></>:null}</section>
     </section>:null}
     <footer className="gym-footer"><span>Simple membership management by BringMyWeb</span><Link href="/dashboard">Back to My Sites</Link></footer>
   </main>;
