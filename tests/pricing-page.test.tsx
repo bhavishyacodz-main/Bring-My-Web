@@ -96,5 +96,7 @@ describe("public commercial pricing page", () => {
     expect(html).toContain("No automatic renewal");
     expect(html).not.toContain("Standard customer support");
     expect(html).not.toContain("Priority support");
+    expect(html).toContain("Refund requests may be submitted within three days of successful payment.");
+    expect(html).toContain('href="/login?next=%2Fdashboard%2Fbilling"');
   });
 });
