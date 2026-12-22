@@ -5,6 +5,7 @@ const { getPublicationMock, getAppOriginMock } = vi.hoisted(() => ({
   getAppOriginMock: vi.fn(),
 }));
 
+vi.mock("server-only", () => ({}));
 vi.mock("@/server/sites/public-site", () => ({
   getPublicSitePublication: getPublicationMock,
 }));
