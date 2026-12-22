@@ -400,7 +400,7 @@ describe("PKCE callback Route Handler", () => {
 
   it("rejects control characters in callback return paths", async () => {
     const response = await authCallback(
-      new NextRequest("http://localhost:3000/auth/callback?code=invalid&next=%2Fdashboard%2509settings"),
+      new NextRequest("http://localhost:3000/auth/callback?code=invalid&next=%2Fdashboard%09settings"),
     );
     expect(response.headers.get("location")).toBe(
       "http://localhost:3000/login?error=auth_callback_failed&next=%2Fdashboard",
