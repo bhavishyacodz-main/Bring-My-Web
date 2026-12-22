@@ -477,6 +477,37 @@ async function main() {
   });
   assert.equal(signedInDashboard.status, 200, "Password sign-in did not unlock protected dashboard");
 
+  // Simulate a browser restart: construct a completely new SSR client and cookie
+  // adapter from only the cookies that the browser persisted after sign-in.
+  const restartedBrowserCookies = new Map(cookieJar);
+  const restartedBrowserCookieAdapter = {
+    getAll() {
+      return [...restartedBrowserCookies.entries()].map(([name, value]) => ({ name, value }));
+    },
+    setAll(cookies) {
+      for (const cookie of cookies) {
+        if (cookie.options?.maxAge === 0) restartedBrowserCookies.delete(cookie.name);
+        else restartedBrowserCookies.set(cookie.name, cookie.value);
+      }
+    },
+  };
+  const restartedBrowserClient = createServerClient(supabaseUrl, publishableKey, {
+    cookies: restartedBrowserCookieAdapter,
+    auth: { autoRefreshToken: false, detectSessionInUrl: false, persistSession: true },
+  });
+  const restoredSessionUser = await restartedBrowserClient.auth.getUser();
+  assert.ifError(restoredSessionUser.error);
+  assert.equal(restoredSessionUser.data.user.id, signup.data.user.id,
+    "A fresh browser client could not restore the cookie-persisted login session");
+  const restartedBrowserCookieHeader = [...restartedBrowserCookies.entries()]
+    .map(([name, value]) => `${name}=${value}`).join("; ");
+  const restartedBrowserDashboard = await fetch(`${appUrl}/dashboard`, {
+    headers: { cookie: restartedBrowserCookieHeader },
+    redirect: "manual",
+  });
+  assert.equal(restartedBrowserDashboard.status, 200,
+    "A fresh browser session could not reopen the protected dashboard from persisted cookies");
+
 
   const productionPreviewIndex = await fetch(`${appUrl}/dev/template-previews`, { redirect: "manual" });
   assert.equal(productionPreviewIndex.status, 404,
@@ -512,6 +543,7 @@ async function main() {
   console.log("PASS: concurrent same-revision writers produced exactly one save and one conflict");
   console.log("PASS: protected dashboard listed the owner's RLS-protected site and rejected access after sign-out");
   console.log("PASS: password sign-in persisted a cookie-backed session and unlocked the dashboard");
+  console.log("PASS: a fresh SSR client restored the cookie-persisted session and reopened the protected dashboard (browser-restart simulation)");
   console.log("Synthetic user ID:", signup.data.user.id);
   } finally {
     const cleanupErrors = [];
