@@ -2285,8 +2285,10 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
   border-color: #818cf8;
   background: color-mix(in srgb, #4338ca 20%, var(--ui-surface));
 }
-:root[data-theme] .billing-site-choice__icon { background: var(--ui-surface); color: #a5b4fc; }
+:root[data-theme] .billing-site-choice__icon { background: var(--ui-surface); color: var(--ui-accent); }
 :root[data-theme] .billing-site-state.is-draft { background: var(--ui-surface); color: var(--ui-muted); }
+:root[data-theme="light"] .billing-site-choice__icon { color: #4338ca; }
+:root[data-theme="dark"] .billing-site-choice__icon { color: #a5b4fc; }
 
 :root[data-theme] .billing-duration-choice small { color: var(--ui-muted); }
 :root[data-theme] .billing-refund-button,
@@ -2301,8 +2303,10 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
 :root[data-theme] .billing-confirmation>div { color: var(--ui-muted); }
 :root[data-theme] .billing-order-review .billing-order-total,
 :root[data-theme] .billing-confirmation .billing-confirmation-total { border-color: var(--ui-border); color: var(--ui-text); }
-:root[data-theme] .billing-order-review .billing-order-total strong,
-:root[data-theme] .billing-confirmation-total strong { color: #a5b4fc !important; }
+:root[data-theme="light"] .billing-order-review .billing-order-total strong,
+:root[data-theme="light"] .billing-confirmation-total strong { color: #4338ca !important; }
+:root[data-theme="dark"] .billing-order-review .billing-order-total strong,
+:root[data-theme="dark"] .billing-confirmation-total strong { color: #a5b4fc !important; }
 :root[data-theme] .billing-notice { border: 1px solid var(--ui-border); background: var(--ui-surface-raised); color: var(--ui-text); }
 :root[data-theme] .billing-history-table th,
 :root[data-theme] .billing-history-table td { border-color: var(--ui-border); color: var(--ui-text); }
@@ -2323,8 +2327,11 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
 }
 :root[data-theme] .billing-payment-processing h3 { color: var(--ui-text); }
 :root[data-theme] .billing-payment-processing p:not(.sites-eyebrow) { color: var(--ui-muted); }
-:root[data-theme] .billing-payment-processing__mark { background: var(--ui-surface-raised); color: #a5b4fc; }
-:root[data-theme] .billing-free-editing { border-color: #166534; background: #143323; color: #bbf7d0; }
+:root[data-theme] .billing-payment-processing__mark { background: var(--ui-surface-raised); color: var(--ui-accent); }
+:root[data-theme="light"] .billing-payment-processing__mark { color: #4338ca; }
+:root[data-theme="dark"] .billing-payment-processing__mark { color: #a5b4fc; }
+:root[data-theme="light"] .billing-free-editing { border-color: #86efac; background: #f0fdf4; color: #166534; }
+:root[data-theme="dark"] .billing-free-editing { border-color: #166534; background: #143323; color: #bbf7d0; }
 
 /* Editor panels inherit platform appearance; website preview renderers remain isolated. */
 :root[data-theme] .easy-editing {
