@@ -8,8 +8,8 @@ import { BillingWorkspace } from "@/features/billing/billing-workspace";
 export const metadata: Metadata = { title: "Billing & Plans" };
 export const dynamic = "force-dynamic";
 
-export default async function BillingPage({ searchParams }: { searchParams: Promise<{ site?: string | string[]; duration?: string | string[] }> }) {
-  const { site, duration } = await searchParams;
+export default async function BillingPage({ searchParams }: { searchParams: Promise<{ site?: string | string[]; duration?: string | string[]; returnTo?: string | string[] }> }) {
+  const { site, duration, returnTo } = await searchParams;
   const requestedSiteId = typeof site === "string" ? site : "";
   const requestedDuration = typeof duration === "string" ? Number(duration) : 30;
   const safeDuration = [7, 30, 90, 180, 365].includes(requestedDuration) ? requestedDuration : 30;
@@ -26,7 +26,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   ]);
   const initialDurationDays = [7, 30, 90, 180, 365].includes(requestedDuration) ? requestedDuration : 30;
   const validSite = sites.find((item) => item.id === requestedSiteId);
-  const entitlementSite = validSite ?? sites[0];
+  const requestedReturnTo = typeof returnTo === "string" ? returnTo : "";
+  const safeReturnTo = requestedSiteId && requestedReturnTo === "/dashboard/sites/" + requestedSiteId + "/edit" ? requestedReturnTo : "";
+  const entitlementSite = validSite ?? (!requestedSiteId ? sites[0] : undefined);
   let complimentaryPublishing = false;
   if (entitlementSite) {
     const supabase = await createClient();
@@ -41,7 +43,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     complimentaryPublishing={complimentaryPublishing}
     plans={plansResult.plans}
     plansError={plansResult.error}
-    initialSiteId={validSite?.id ?? sites[0]?.id}
+    initialSiteId={requestedSiteId ? validSite?.id ?? "" : sites[0]?.id}
+    returnTo={safeReturnTo}
     initialDurationDays={initialDurationDays}
     siteSelectionNotice={requestedSiteId && !validSite ? "The requested website is unavailable in this workspace. Select one of your websites below." : ""}
   />;
