@@ -14,7 +14,7 @@ describe("website creation recovery contract", () => {
     expect(source).toContain("sessionStorage.getItem");
     expect(source).toContain("setRequestUncertain(true)");
     expect(source).toContain("Retry creation check");
-    expect(source).toContain("disabled={busy || requestUncertain}");
+    expect(source).toContain("disabled={busy || requestUncertain || !recoveryReady}");
   });
 
   it("bounds the client wait and parses malformed responses safely", () => {
