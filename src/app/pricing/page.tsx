@@ -144,7 +144,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
           <li>Traffic allowances and custom domains are not included in these launch plans.</li>
           <li>A verified support contact channel will be published before live payments are enabled. No 24/7 availability or response-time guarantee is promised.</li>
         </ul>
-        <p>Review the applicable terms and refund policy before purchasing. Your final amount is calculated from the current plan and any valid, separately issued offer, and is shown before Razorpay checkout opens.</p>
+        <p>Refund requests may be submitted within three days of successful payment. Every request is reviewed by BringMyWeb; submitting a request does not guarantee approval. Approved refunds are processed manually, and publishing access ends only after the refund is recorded as completed. After signing in, you can request and track refunds in <Link href="/login?next=%2Fdashboard%2Fbilling">Billing &amp; Plans</Link>. Your final amount is calculated from the current plan and any valid, separately issued offer, and is shown before Razorpay checkout opens.</p>
       </section>
     </main>
   );
