@@ -119,6 +119,11 @@ try {
   await db.query("UPDATE public.sites SET revision=8 WHERE id=$1::uuid", [siteA]);
   const secondPublish = await asUser(ownerA, "SELECT * FROM public.publish_site_snapshot($1::uuid,8,1)", [siteA]);
   assert(Number(secondPublish.rows[0]?.publication_version) === 2, "second publish must append version 2");
+  const currentAfterSecondPublish = await db.query(
+    "SELECT published_version FROM public.sites WHERE id=$1::uuid", [siteA]
+  );
+  assert(Number(currentAfterSecondPublish.rows[0]?.published_version) === 2,
+    "second publish must advance the site's current publication pointer to version 2");
   await db.query("UPDATE public.site_publish_entitlements SET starts_at=pg_catalog.now()-interval '2 seconds', expires_at=pg_catalog.now()-interval '1 second' WHERE site_id=$1::uuid", [siteA]);
   const expiredSnapshot = await asAnon("SELECT * FROM public.get_public_site_snapshot($1::uuid)", [siteA]);
   assert(expiredSnapshot.rows.length === 0, "expired entitlement must hide the public site");
@@ -136,7 +141,7 @@ try {
   assert(renewedSnapshot.rows.length === 1 && Number(renewedSnapshot.rows[0].publication_version) === 3,
     "verified paid entitlement must restore public access using the new rollback version");
   const ownerHistory = await asUser(ownerA, "SELECT publication_version FROM public.site_publications WHERE site_id=$1::uuid", [siteA]);
-  assert(ownerHistory.rows.length === 1, "owner must read their publication history");
+  assert(ownerHistory.rows.length === 3, "owner must read all three immutable publication history entries");
   const foreignHistory = await asUser(ownerB, "SELECT publication_version FROM public.site_publications WHERE site_id=$1::uuid", [siteA]);
   assert(foreignHistory.rows.length === 0, "another owner must not read foreign publication history");
   await rejected("foreign-site publish", () => asUser(ownerB, "SELECT * FROM public.publish_site_snapshot($1::uuid,7,NULL)", [siteA]), "P0002");
