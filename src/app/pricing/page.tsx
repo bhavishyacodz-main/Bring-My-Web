@@ -42,7 +42,8 @@ function includedFeatures(templateId: string, plan: PublicCommercialPlan): strin
     }
   }
 
-  features.push(plan.support === "priority" ? "Priority support" : "Standard customer support");
+  // Support tiers are configured in the catalogue, but no verified customer
+  // contact channel is published yet. Do not sell an unserviceable promise.
   return features;
 }
 
