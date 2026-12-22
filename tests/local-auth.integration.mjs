@@ -214,13 +214,13 @@ async function main() {
     const schemaRow = registeredSchemas.data.find((row) => row.template_id === template.id);
     assert.ok(registryRow, `Missing authoritative publication row for ${template.id}`);
     assert.ok(schemaRow, `Missing immutable validation schema for ${template.id}`);
-    assert.equal(registryRow.template_version, "1.0.0");
-    assert.equal(registryRow.content_schema_version, 1);
+    assert.equal(registryRow.template_version, template.schema.packageVersion);
+    assert.equal(registryRow.content_schema_version, template.schema.documentSchemaVersion);
     assert.equal(registryRow.publication_status, "published");
     assert.deepEqual(registryRow.default_document, template.document,
       `Database starter snapshot differs from the bundled document for ${template.id}`);
-    assert.equal(schemaRow.template_version, "1.0.0");
-    assert.equal(schemaRow.content_schema_version, 1);
+    assert.equal(schemaRow.template_version, template.schema.packageVersion);
+    assert.equal(schemaRow.content_schema_version, template.schema.documentSchemaVersion);
     const expectedValidationSchema = {
       sections: template.schema.sections.map(({ type, required, singleton, propsSchema }) => ({
         type, required, singleton, propsSchema,
@@ -260,8 +260,8 @@ async function main() {
     assert.equal(persisted.data.name, template.name);
     assert.equal(persisted.data.slug, createResult.slug);
     assert.equal(persisted.data.template_id, template.id);
-    assert.equal(persisted.data.template_version, "1.0.0");
-    assert.equal(persisted.data.content_schema_version, 1);
+    assert.equal(persisted.data.template_version, template.schema.packageVersion);
+    assert.equal(persisted.data.content_schema_version, template.schema.documentSchemaVersion);
     assert.equal(Number(persisted.data.revision), 0);
     assert.deepEqual(persisted.data.draft_content, template.document,
       `Created site did not receive the authoritative starter snapshot for ${template.id}`);
@@ -309,8 +309,8 @@ async function main() {
     name: "Synthetic foreign-owner website",
     slug: `foreign-${randomUUID().slice(0, 8)}`,
     template_id: "tpl_biostudio_v1",
-    template_version: "1.0.0",
-    content_schema_version: 1,
+    template_version: bioStudioSchema.packageVersion,
+    content_schema_version: bioStudioSchema.documentSchemaVersion,
     draft_content: bioStudioDocument,
   }).select("id").single();
   assert.ifError(foreignSite.error);
@@ -349,8 +349,8 @@ async function main() {
     .eq("id", createdSite.data.id).single();
   assert.ifError(persistedDraft.error);
   assert.equal(Number(persistedDraft.data.revision), 1);
-  assert.equal(persistedDraft.data.template_version, "1.0.0");
-  assert.equal(persistedDraft.data.content_schema_version, 1);
+  assert.equal(persistedDraft.data.template_version, bioStudioSchema.packageVersion);
+  assert.equal(persistedDraft.data.content_schema_version, bioStudioSchema.documentSchemaVersion);
   assert.equal(persistedDraft.data.draft_content.site.title, "Synthetic saved draft snapshot");
 
   const oversizedSnapshot = structuredClone(firstSnapshot);
@@ -467,6 +467,16 @@ async function main() {
   assert.equal(signOutResponse.status, 303, "Same-origin sign-out route did not redirect after signing out");
   assert.equal(new URL(signOutResponse.headers.get("location"), appUrl).pathname, "/login");
   absorbResponseCookies(signOutResponse);
+  assert.equal(
+    [...cookieJar.keys()].some((name) => name.includes("auth-token")),
+    false,
+    "Successful sign-out did not clear the persisted SSR session cookies",
+  );
+  const signedOutClient = createSsrClient();
+  const signedOutUser = await signedOutClient.auth.getUser();
+  assert.ok(signedOutUser.error, "A fresh SSR client still authenticated after sign-out");
+  assert.equal(signedOutUser.data.user, null, "A fresh SSR client retained the signed-out user");
+
   const afterSignOut = await fetch(`${appUrl}/dashboard`, {
     headers: { cookie: cookieHeader() },
     redirect: "manual",
@@ -552,7 +562,7 @@ async function main() {
   console.log("PASS: stale draft revision returned 409 and could not overwrite the latest snapshot");
   console.log("PASS: concurrent same-revision writers produced exactly one save and one conflict");
   console.log("PASS: protected dashboard listed the owner's RLS-protected site and rejected access after sign-out");
-  console.log("PASS: same-origin sign-out route revoked the session, cleared response cookies and rejected cross-origin sign-out");
+  console.log("PASS: same-origin sign-out checked the Supabase result, cleared persisted session cookies, and rejected cross-origin sign-out");
   console.log("PASS: password sign-in persisted a cookie-backed session and unlocked the dashboard");
   console.log("PASS: a fresh SSR client restored the cookie-persisted session and reopened the protected dashboard (browser-restart simulation)");
   console.log("Synthetic user ID:", signup.data.user.id);
