@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
@@ -123,7 +122,7 @@ export async function POST(request: Request) {
       const status=error.code==="P0002"?404:error.code==="22023"?400:error.code==="42501"?401:503;
       return NextResponse.json({error:"We could not prepare this publishing order. Please refresh and try again."},{status,headers:{"Cache-Control":"no-store"}});
     }
-    let order=Array.isArray(data)?data[0]:null;
+    const order=Array.isArray(data)?data[0]:null;
     if(!order||typeof order.order_id!=="string"||typeof order.amount_due_inr!=="number"||typeof order.base_price_inr!=="number"||!Number.isSafeInteger(order.amount_due_inr)||!Number.isSafeInteger(order.base_price_inr)) {
       return NextResponse.json({error:"The billing order could not be confirmed."},{status:503});
     }
@@ -150,7 +149,7 @@ export async function POST(request: Request) {
     let historicalDuplicateCaptureDetected=false;
     let historicalPaidWithoutCapture=false;
     const historicalReusableProviderOrders:Array<{orderId:string;status:"created"|"attempted";attempts:number}>=[];
-    let attemptReceiptCount=attempts.length;
+    const attemptReceiptCount=attempts.length;
     for(const attempt of attempts){
       if(typeof attempt.razorpay_order_id!=="string"||!/^order_[A-Za-z0-9]{8,40}$/.test(attempt.razorpay_order_id)||
         attempt.amount_inr!==order.amount_due_inr||attempt.currency!=="INR"){
