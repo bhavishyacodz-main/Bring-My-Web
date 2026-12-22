@@ -214,6 +214,8 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
         <article><span>Active members</span><strong>{summary.active_members}</strong></article>
         <article><span>Expiring soon</span><strong>{summary.expiring_soon}</strong></article>
         <article><span>Expired</span><strong>{summary.expired}</strong></article>
+        <article><span>Payments collected</span><strong>{money(payments.filter((item) => item.status === "paid").reduce((total, item) => total + item.amount_inr, 0))}</strong></article>
+        <article><span>Pending payments</span><strong>{payments.filter((item) => item.status === "pending").length}</strong></article>
       </div>
       <div className="gym-overview-grid">
         <section><div className="gym-section-heading"><div><h2>Needs attention</h2><p>Memberships expiring in the next 7 days.</p></div><button className="gym-text-button" type="button" onClick={() => setTab("expiring")}>View all →</button></div>
