@@ -4,7 +4,7 @@ CREATE TABLE public.gym_profiles (
   site_id uuid PRIMARY KEY REFERENCES public.sites(id) ON DELETE CASCADE,
   owner_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   gym_name text NOT NULL CHECK (char_length(btrim(gym_name)) BETWEEN 2 AND 100),
-  whatsapp_number text NOT NULL CHECK (whatsapp_number ~ '^\\+?[1-9][0-9]{7,14}$'),
+  whatsapp_number text NOT NULL CHECK (whatsapp_number ~ '^\+?[1-9][0-9]{7,14}$'),
   email text NOT NULL DEFAULT '' CHECK (char_length(email) <= 254),
   location text NOT NULL DEFAULT '' CHECK (char_length(location) <= 160),
   public_registration_day date,
@@ -32,7 +32,7 @@ CREATE TABLE public.gym_members (
   site_id uuid NOT NULL REFERENCES public.sites(id) ON DELETE CASCADE,
   owner_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   name text NOT NULL CHECK (char_length(btrim(name)) BETWEEN 2 AND 100),
-  whatsapp_number text NOT NULL CHECK (whatsapp_number ~ '^\\+?[1-9][0-9]{7,14}$'),
+  whatsapp_number text NOT NULL CHECK (whatsapp_number ~ '^\+?[1-9][0-9]{7,14}$'),
   email text NOT NULL DEFAULT '' CHECK (char_length(email) <= 254),
   location text NOT NULL DEFAULT '' CHECK (char_length(location) <= 160),
   whatsapp_consent boolean NOT NULL DEFAULT false,
@@ -324,9 +324,9 @@ AS $$
 DECLARE v_profile public.gym_profiles%ROWTYPE; v_inserted integer;
 BEGIN
   IF p_site_id IS NULL OR p_name IS NULL OR char_length(btrim(p_name)) NOT BETWEEN 2 AND 100
-    OR p_whatsapp IS NULL OR p_whatsapp !~ '^\\+?[1-9][0-9]{7,14}$'
+    OR p_whatsapp IS NULL OR p_whatsapp !~ '^\+?[1-9][0-9]{7,14}$'
     OR p_email IS NULL OR char_length(btrim(p_email)) NOT BETWEEN 3 AND 254
-    OR p_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$'
+    OR p_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$'
     OR p_location IS NULL OR char_length(btrim(p_location)) NOT BETWEEN 2 AND 160
     OR p_whatsapp_consent IS DISTINCT FROM true THEN
     RAISE EXCEPTION 'Complete all required fields and consent to WhatsApp reminders' USING ERRCODE = '22023';
