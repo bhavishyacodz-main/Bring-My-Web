@@ -1,0 +1,287 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
+import { QRCodeSVG } from "qrcode.react";
+
+type Profile = { site_id: string; gym_name: string; whatsapp_number: string; email: string; location: string };
+type Plan = { id: string; name: string; duration_months: number; price_inr: number; is_active: boolean };
+type Member = { id: string; name: string; whatsapp_number: string; email: string; location: string; whatsapp_consent: boolean; created_at: string };
+type Payment = { id: string; member_id: string; plan_id: string; amount_inr: number; payment_method: string; status: "paid" | "pending"; note: string; created_at: string; paid_at: string | null };
+type Membership = { id: string; member_id: string; plan_id: string; payment_id: string; starts_on: string; expires_on: string; created_at: string };
+type Reminder = { id: string; member_id: string; membership_id: string; reminder_type: string; recorded_at: string };
+type Tab = "overview" | "members" | "expiring" | "payments" | "settings";
+const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+const money = (amount: number) => "₹" + amount.toLocaleString("en-IN");
+const dateLabel = (value: string) => new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value + "T00:00:00Z"));
+const dayDiff = (value: string, base: string) => Math.round((Date.parse(value + "T00:00:00Z") - Date.parse(base + "T00:00:00Z")) / 86400000);
+
+export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, initialMembers, initialPayments, initialMemberships, initialReminders, subscriptionExpiresAt }: {
+  siteId: string; siteName: string; initialProfile: Profile | null; initialPlans: Plan[]; initialMembers: Member[];
+  initialPayments: Payment[]; initialMemberships: Membership[]; initialReminders: Reminder[]; subscriptionExpiresAt: string;
+}) {
+  const [tab, setTab] = useState<Tab>(initialProfile ? "overview" : "settings");
+  const [profile, setProfile] = useState<Profile | null>(initialProfile);
+  const [plans, setPlans] = useState(initialPlans);
+  const [members, setMembers] = useState(initialMembers);
+  const [payments, setPayments] = useState(initialPayments);
+  const [memberships, setMemberships] = useState(initialMemberships);
+  const [reminders, setReminders] = useState(initialReminders);
+  const [joinUrl, setJoinUrl] = useState("");
+  const [query, setQuery] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [selectedMember, setSelectedMember] = useState("");
+  const [selectedPlan, setSelectedPlan] = useState("");
+  const [editMember, setEditMember] = useState("");
+  const [reminderBusy, setReminderBusy] = useState("");
+  const [planDraft, setPlanDraft] = useState({ name: "", duration: "1", price: "" });
+  const [profileDraft, setProfileDraft] = useState({
+    gymName: initialProfile?.gym_name ?? siteName, whatsappNumber: initialProfile?.whatsapp_number ?? "",
+    email: initialProfile?.email ?? "", location: initialProfile?.location ?? "",
+  });
+  const [memberDraft, setMemberDraft] = useState({ name: "", whatsappNumber: "", email: "", location: "", whatsappConsent: false });
+  const [paymentDraft, setPaymentDraft] = useState({ paymentMethod: "cash", status: "paid", startsOn: "", note: "" });
+  const currentDay = today();
+
+  useEffect(() => { setJoinUrl(window.location.origin + "/gym/" + siteId + "/join"); }, [siteId]);
+  const planById = useMemo(() => new Map(plans.map((plan) => [plan.id, plan])), [plans]);
+  const memberById = useMemo(() => new Map(members.map((member) => [member.id, member])), [members]);
+  const latestMembershipByMember = useMemo(() => {
+    const latest = new Map<string, Membership>();
+    [...memberships].sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .forEach((item) => { if (!latest.has(item.member_id)) latest.set(item.member_id, item); });
+    return latest;
+  }, [memberships]);
+  const activeCount = members.filter((member) => {
+    const item = latestMembershipByMember.get(member.id);
+    return !!item && item.starts_on <= currentDay && item.expires_on >= currentDay;
+  }).length;
+  const expiredMembers = members.filter((member) => {
+    const item = latestMembershipByMember.get(member.id);
+    return !!item && item.expires_on < currentDay;
+  });
+  const expiringMembers = members.flatMap((member) => {
+    const item = latestMembershipByMember.get(member.id);
+    if (!item || item.starts_on > currentDay) return [];
+    const days = dayDiff(item.expires_on, currentDay);
+    return days >= 0 && days <= 7 ? [{ member, item, days }] : [];
+  }).sort((a, b) => a.days - b.days);
+  const filteredMembers = members.filter((member) => [member.name, member.whatsapp_number, member.email]
+    .some((value) => value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
+  const activePlans = plans.filter((plan) => plan.is_active);
+
+  async function sendAction(payload: Record<string, unknown>) {
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const response = await fetch("/api/gym/" + encodeURIComponent(siteId), {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload),
+      });
+      const result = await response.json() as Record<string, unknown>;
+      if (!response.ok) throw new Error(typeof result.error === "string" ? result.error : "The change could not be saved.");
+      setMessage("Saved successfully.");
+      return result;
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The change could not be saved.");
+      return null;
+    } finally { setBusy(false); }
+  }
+
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const result = await sendAction({ action: "save_profile", ...profileDraft });
+    if (result?.profile) {
+      setProfile(result.profile as Profile);
+      setMessage("Gym details saved. Your Monthly, Quarterly and Yearly plans are ready.");
+      window.location.reload();
+    }
+  }
+  async function addMember(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const result = await sendAction({ action: "add_member", ...memberDraft });
+    if (result?.member) {
+      setMembers((items) => [result.member as Member, ...items]);
+      setMemberDraft({ name: "", whatsappNumber: "", email: "", location: "", whatsappConsent: false });
+      setMessage("Member added. Record their payment to activate a membership.");
+    }
+  }
+  async function addPlan(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const result = await sendAction({ action: "save_plan", name: planDraft.name, durationMonths: Number(planDraft.duration), priceInr: Number(planDraft.price) });
+    if (result?.plan) {
+      setPlans((items) => [...items, result.plan as Plan].sort((a, b) => a.duration_months - b.duration_months));
+      setPlanDraft({ name: "", duration: "1", price: "" });
+    }
+  }
+  async function recordPayment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedMember || !selectedPlan) { setError("Choose a member and a plan first."); return; }
+    const result = await sendAction({
+      action: "record_payment", memberId: selectedMember, planId: selectedPlan,
+      paymentMethod: paymentDraft.paymentMethod, status: paymentDraft.status,
+      startsOn: paymentDraft.startsOn || null, note: paymentDraft.note,
+    });
+    if (result) window.location.reload();
+  }
+  async function confirmPayment(paymentId: string) {
+    const result = await sendAction({ action: "confirm_payment", paymentId, startsOn: null });
+    if (result) window.location.reload();
+  }
+  async function logReminder(memberId: string, reminderType: string) {
+    setReminderBusy(memberId + reminderType);
+    const result = await sendAction({ action: "log_reminder", memberId, reminderType });
+    setReminderBusy("");
+    if (result) window.location.reload();
+  }
+  async function updateMember(event: FormEvent<HTMLFormElement>, member: Member) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const result = await sendAction({
+      action: "update_member", memberId: member.id, name: form.get("name"),
+      whatsappNumber: form.get("whatsappNumber"), email: form.get("email"), location: form.get("location"),
+      whatsappConsent: form.get("whatsappConsent") === "on",
+    });
+    if (result) window.location.reload();
+  }
+  function dueType(days: number): string | null {
+    if (days < 0) return "expired";
+    if (days >= 6) return "7_day";
+    if (days >= 2 && days <= 3) return "3_day";
+    if (days <= 1) return "1_day";
+    return null;
+  }
+  function reminderControls(member: Member, membership: Membership, days: number) {
+    const type = dueType(days);
+    if (!member.whatsapp_consent) return <span className="gym-muted">WhatsApp consent not given</span>;
+    if (!type) return <span className="gym-muted">Next reminder at 3 days</span>;
+    const sent = reminders.some((item) => item.member_id === member.id && item.membership_id === membership.id && item.reminder_type === type);
+    const timing = days < 0 ? "has expired" : "expires on " + dateLabel(membership.expires_on);
+    const text = "Hi " + member.name + ", your membership at " + (profile?.gym_name ?? siteName) + " " + timing + ". Please contact us to renew. Thank you!";
+    const href = "https://wa.me/" + member.whatsapp_number.replace(/\\D/g, "") + "?text=" + encodeURIComponent(text);
+    return <div className="gym-reminder-actions">
+      <a className="gym-button gym-button--soft" href={href} target="_blank" rel="noopener noreferrer">Open WhatsApp</a>
+      <button className="gym-button gym-button--plain" type="button" disabled={sent || busy || reminderBusy === member.id + type} onClick={() => void logReminder(member.id, type)}>
+        {sent ? "Reminder logged" : reminderBusy === member.id + type ? "Saving…" : "Mark sent"}
+      </button>
+    </div>;
+  }
+
+  return <main className="gym-shell">
+    <header className="gym-header">
+      <Link href="/dashboard" className="gym-brand"><span className="gym-brand-mark">B</span> BringMyWeb <span>/</span> Gym Manager</Link>
+      <div><span className="gym-subscription">Access until {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(subscriptionExpiresAt))}</span><Link href={"/dashboard/billing?site=" + encodeURIComponent(siteId)} className="gym-top-link">Billing</Link></div>
+    </header>
+    <section className="gym-heading">
+      <div><p className="gym-eyebrow">GYM MEMBERSHIP MANAGER</p><h1>{profile?.gym_name ?? siteName}</h1><p>Members, renewals and payments — without complicated gym software.</p></div>
+      <div className="gym-heading-actions"><Link className="gym-button gym-button--soft" href="/dashboard">My Sites</Link><button className="gym-button gym-button--primary" type="button" onClick={() => setTab("members")}>＋ Add member</button></div>
+    </section>
+    <nav className="gym-tabs" aria-label="Gym Manager sections">
+      {(["overview","members","expiring","payments","settings"] as const).map((key) => <button key={key} type="button" className={tab===key?"active":""} onClick={() => setTab(key)}>
+        {({overview:"Overview",members:"Members",expiring:"Expiring Soon",payments:"Payments",settings:"Settings"})[key]}
+      </button>)}
+    </nav>
+    {error?<p className="gym-alert gym-alert--error" role="alert">{error}</p>:null}
+    {message?<p className="gym-alert gym-alert--success" role="status">{message}</p>:null}
+
+    {tab==="overview"?<section className="gym-panel">
+      <div className="gym-stat-grid">
+        <article><span>Total members</span><strong>{members.length}</strong></article>
+        <article><span>Active members</span><strong>{activeCount}</strong></article>
+        <article><span>Expiring soon</span><strong>{expiringMembers.length}</strong></article>
+        <article><span>Expired</span><strong>{expiredMembers.length}</strong></article>
+      </div>
+      <div className="gym-overview-grid">
+        <section><div className="gym-section-heading"><div><h2>Needs attention</h2><p>Memberships expiring in the next 7 days.</p></div><button className="gym-text-button" type="button" onClick={() => setTab("expiring")}>View all →</button></div>
+          {expiringMembers.slice(0,5).map(({member,item,days})=><article className="gym-row-card" key={item.id}><div><strong>{member.name}</strong><span>{days===0?"Expires today":"Expires in "+days+" days"} · {dateLabel(item.expires_on)}</span></div>{reminderControls(member,item,days)}</article>)}
+          {!expiringMembers.length?<p className="gym-empty">No memberships are expiring in the next 7 days.</p>:null}
+        </section>
+        <section className="gym-quick-card"><h2>Member registration QR</h2><p>Members scan this code to submit their details. You activate their membership after confirming payment.</p>
+          {joinUrl?<><div className="gym-qr"><QRCodeSVG value={joinUrl} size={148} includeMargin/></div><a className="gym-text-link" href={joinUrl} target="_blank" rel="noopener noreferrer">Open registration page ↗</a></>:<p className="gym-muted">Preparing registration QR…</p>}
+        </section>
+      </div>
+    </section>:null}
+
+    {tab==="members"?<section className="gym-panel">
+      <div className="gym-section-heading"><div><h2>Members</h2><p>Search members, update details and view their renewal status.</p></div><span className="gym-count">{members.length}</span></div>
+      <form className="gym-form gym-member-add" onSubmit={addMember}>
+        <h3>Add a member</h3><div className="gym-form-grid">
+          <label>Full name<input required minLength={2} maxLength={100} value={memberDraft.name} onChange={e=>setMemberDraft({...memberDraft,name:e.target.value})}/></label>
+          <label>WhatsApp number<input required type="tel" placeholder="+919876543210" value={memberDraft.whatsappNumber} onChange={e=>setMemberDraft({...memberDraft,whatsappNumber:e.target.value})}/></label>
+          <label>Email<input required type="email" value={memberDraft.email} onChange={e=>setMemberDraft({...memberDraft,email:e.target.value})}/></label>
+          <label>Location<input required maxLength={160} value={memberDraft.location} onChange={e=>setMemberDraft({...memberDraft,location:e.target.value})}/></label>
+        </div>
+        <label className="gym-consent"><input type="checkbox" checked={memberDraft.whatsappConsent} onChange={e=>setMemberDraft({...memberDraft,whatsappConsent:e.target.checked})}/> Member has agreed to receive membership reminders on WhatsApp.</label>
+        <button className="gym-button gym-button--primary" disabled={busy}>Add member</button>
+      </form>
+      <label className="gym-search">Search members<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Name, WhatsApp or email"/></label>
+      <div className="gym-member-list">{filteredMembers.map(member=>{
+        const item=latestMembershipByMember.get(member.id); const plan=item?planById.get(item.plan_id):null;
+        const active=!!item&&item.starts_on<=currentDay&&item.expires_on>=currentDay;
+        const history=memberships.filter(m=>m.member_id===member.id);
+        return <article className="gym-member-card" key={member.id}>
+          <div className="gym-member-main"><div className="gym-avatar">{member.name.slice(0,1).toUpperCase()}</div><div><strong>{member.name}</strong><span>{member.whatsapp_number} · {member.email}</span><small>{item?(plan?.name??"Membership")+" · "+(active?"Active":item.expires_on<currentDay?"Expired":"Not started")+" · expires "+dateLabel(item.expires_on):"No membership yet"}</small></div></div>
+          <div className="gym-member-actions"><button className="gym-text-button" type="button" onClick={()=>setEditMember(editMember===member.id?"":member.id)}>{editMember===member.id?"Close":"Edit"}</button><button className="gym-button gym-button--soft" type="button" onClick={()=>{setSelectedMember(member.id);setTab("payments");}}>Renew / add plan</button></div>
+          {history.length?<details className="gym-history"><summary>Renewal history ({history.length})</summary>{history.map(h=><p key={h.id}>{planById.get(h.plan_id)?.name??"Plan"} · {dateLabel(h.starts_on)} – {dateLabel(h.expires_on)}</p>)}</details>:null}
+          {editMember===member.id?<form className="gym-edit-form" onSubmit={event=>void updateMember(event,member)}>
+            <label>Name<input name="name" defaultValue={member.name} required/></label><label>WhatsApp<input name="whatsappNumber" defaultValue={member.whatsapp_number} required/></label>
+            <label>Email<input name="email" type="email" defaultValue={member.email} required/></label><label>Location<input name="location" defaultValue={member.location} required/></label>
+            <label className="gym-consent"><input name="whatsappConsent" type="checkbox" defaultChecked={member.whatsapp_consent}/> WhatsApp reminders consent</label>
+            <button className="gym-button gym-button--primary" disabled={busy}>Save member</button>
+          </form>:null}
+        </article>;
+      })}{!filteredMembers.length?<p className="gym-empty">No members found. Add your first member above.</p>:null}</div>
+    </section>:null}
+
+    {tab==="expiring"?<section className="gym-panel">
+      <div className="gym-section-heading"><div><h2>Expiring Soon</h2><p>Open WhatsApp, send the message yourself, then mark it sent.</p></div><span className="gym-count">{expiringMembers.length+expiredMembers.length}</span></div>
+      <h3 className="gym-group-title">Due in the next 7 days</h3>
+      {expiringMembers.map(({member,item,days})=><article className="gym-row-card" key={item.id}><div><strong>{member.name}</strong><span>{dateLabel(item.expires_on)} · {days===0?"Today":days+" days left"}</span></div>{reminderControls(member,item,days)}</article>)}
+      {!expiringMembers.length?<p className="gym-empty">No upcoming expiries.</p>:null}
+      <h3 className="gym-group-title">Expired memberships</h3>
+      {expiredMembers.map(member=>{const item=latestMembershipByMember.get(member.id)!;const days=dayDiff(item.expires_on,currentDay);return <article className="gym-row-card" key={item.id}><div><strong>{member.name}</strong><span>Expired {dateLabel(item.expires_on)}</span></div>{reminderControls(member,item,days)}</article>;})}
+      {!expiredMembers.length?<p className="gym-empty">No expired memberships.</p>:null}
+    </section>:null}
+
+    {tab==="payments"?<section className="gym-panel">
+      <div className="gym-section-heading"><div><h2>Payments & renewals</h2><p>Record the payment and activate only after confirming it is paid.</p></div></div>
+      <form className="gym-form" onSubmit={recordPayment}>
+        <h3>Record a membership payment</h3><div className="gym-form-grid">
+          <label>Member<select required value={selectedMember} onChange={e=>setSelectedMember(e.target.value)}><option value="">Choose member</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
+          <label>Plan<select required value={selectedPlan} onChange={e=>setSelectedPlan(e.target.value)}><option value="">Choose plan</option>{activePlans.map(p=><option key={p.id} value={p.id}>{p.name} · {money(p.price_inr)}</option>)}</select></label>
+          <label>Payment method<select value={paymentDraft.paymentMethod} onChange={e=>setPaymentDraft({...paymentDraft,paymentMethod:e.target.value})}><option value="cash">Cash</option><option value="upi">UPI</option><option value="bank">Bank transfer</option><option value="other">Other</option></select></label>
+          <label>Payment status<select value={paymentDraft.status} onChange={e=>setPaymentDraft({...paymentDraft,status:e.target.value})}><option value="paid">Paid — verified</option><option value="pending">Pending</option></select></label>
+          <label>Start date (optional)<input type="date" value={paymentDraft.startsOn} onChange={e=>setPaymentDraft({...paymentDraft,startsOn:e.target.value})}/></label>
+          <label>Note (optional)<input maxLength={300} value={paymentDraft.note} onChange={e=>setPaymentDraft({...paymentDraft,note:e.target.value})}/></label>
+        </div><p className="gym-muted">Leave the start date blank to continue an active membership from the following day, or start an expired membership today.</p>
+        <button className="gym-button gym-button--primary" disabled={busy||!members.length||!activePlans.length}>Save payment</button>
+      </form>
+      <h3 className="gym-group-title">Payment history</h3><div className="gym-table-wrap"><table className="gym-table"><thead><tr><th>Member</th><th>Plan</th><th>Amount</th><th>Method</th><th>Status</th><th>Action</th></tr></thead><tbody>
+        {payments.map(payment=><tr key={payment.id}><td>{memberById.get(payment.member_id)?.name??"Member"}</td><td>{planById.get(payment.plan_id)?.name??"Plan"}</td><td>{money(payment.amount_inr)}</td><td>{payment.payment_method.toUpperCase()}</td><td><span className={payment.status==="paid"?"gym-status gym-status--paid":"gym-status gym-status--pending"}>{payment.status==="paid"?"Paid":"Pending"}</span></td><td>{payment.status==="pending"?<button className="gym-text-button" type="button" disabled={busy} onClick={()=>void confirmPayment(payment.id)}>Confirm & activate</button>:<span className="gym-muted">Recorded</span>}</td></tr>)}
+        {!payments.length?<tr><td colSpan={6}>No payments recorded yet.</td></tr>:null}
+      </tbody></table></div>
+    </section>:null}
+
+    {tab==="settings"?<section className="gym-panel">
+      <div className="gym-section-heading"><div><h2>Settings</h2><p>Keep gym details and membership plans up to date.</p></div></div>
+      <form className="gym-form" onSubmit={saveProfile}><h3>Gym details</h3><div className="gym-form-grid">
+        <label>Gym name<input required minLength={2} maxLength={100} value={profileDraft.gymName} onChange={e=>setProfileDraft({...profileDraft,gymName:e.target.value})}/></label>
+        <label>WhatsApp number<input required type="tel" placeholder="+919876543210" value={profileDraft.whatsappNumber} onChange={e=>setProfileDraft({...profileDraft,whatsappNumber:e.target.value})}/></label>
+        <label>Email<input required type="email" value={profileDraft.email} onChange={e=>setProfileDraft({...profileDraft,email:e.target.value})}/></label>
+        <label>Location<input required maxLength={160} value={profileDraft.location} onChange={e=>setProfileDraft({...profileDraft,location:e.target.value})}/></label>
+      </div><button className="gym-button gym-button--primary" disabled={busy}>Save gym details</button></form>
+      <section className="gym-form"><h3>Membership plans</h3><p className="gym-muted">Starter plans: Monthly ₹1,500 · Quarterly ₹4,000 · Yearly ₹14,000. You can change prices or add plans.</p>
+        {plans.map(plan=><div className="gym-plan-row" key={plan.id}><div><strong>{plan.name}</strong><span>{plan.duration_months} month{plan.duration_months===1?"":"s"} · {money(plan.price_inr)}</span></div>
+          <button className="gym-text-button" type="button" disabled={busy} onClick={()=>void sendAction({action:"toggle_plan",planId:plan.id,active:!plan.is_active}).then(result=>{if(result)setPlans(items=>items.map(item=>item.id===plan.id?{...item,is_active:!item.is_active}:item));})}>{plan.is_active?"Disable":"Enable"}</button></div>)}
+        <form className="gym-plan-create" onSubmit={addPlan}><label>Plan name<input required minLength={2} maxLength={60} value={planDraft.name} onChange={e=>setPlanDraft({...planDraft,name:e.target.value})}/></label>
+          <label>Duration<select value={planDraft.duration} onChange={e=>setPlanDraft({...planDraft,duration:e.target.value})}><option value="1">1 month</option><option value="3">3 months</option><option value="12">12 months</option></select></label>
+          <label>Price (₹)<input required type="number" min="1" max="10000000" value={planDraft.price} onChange={e=>setPlanDraft({...planDraft,price:e.target.value})}/></label>
+          <button className="gym-button gym-button--primary" disabled={busy}>Add plan</button></form>
+      </section>
+      <section className="gym-quick-card gym-settings-qr"><h3>Member registration QR</h3><p>Share this code or link. New members do not get a login, and their membership is not activated until you confirm payment.</p>
+        {joinUrl?<><QRCodeSVG value={joinUrl} size={132} includeMargin/><a className="gym-text-link" href={joinUrl} target="_blank" rel="noopener noreferrer">Open registration page ↗</a></>:null}</section>
+    </section>:null}
+    <footer className="gym-footer"><span>Simple membership management by BringMyWeb</span><Link href="/dashboard">Back to My Sites</Link></footer>
+  </main>;
+}
