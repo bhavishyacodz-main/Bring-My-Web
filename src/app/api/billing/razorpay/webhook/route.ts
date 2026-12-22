@@ -29,7 +29,7 @@ export async function POST(request:Request){
   const keyId=process.env.RAZORPAY_KEY_ID;
   const keySecret=process.env.RAZORPAY_KEY_SECRET;
   const webhookSecret=process.env.RAZORPAY_WEBHOOK_SECRET;
-  if(!isRazorpayKeyId(keyId,mode)||!keySecret||!webhookSecret){
+  if(!isRazorpayKeyId(keyId,mode)||typeof keySecret!=="string"||keySecret.length===0||keySecret.trim()!==keySecret||typeof webhookSecret!=="string"||webhookSecret.length===0||webhookSecret.trim()!==webhookSecret){
     return NextResponse.json({error:"Payment webhook credentials do not match the configured mode."},{status:503});
   }
   const length=request.headers.get("content-length");
