@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import PublishedTemplateRenderer from "@/features/templates/published-template-renderer";
 import { getPublicSitePublication } from "@/server/sites/public-site";
 import { getAppOrigin } from "@/server/auth/app-url";
+import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -56,6 +57,13 @@ export default async function PublicSitePage({ params }: PageProps) {
   const publication = await getPublicSitePublication(siteId);
   if (!publication) notFound();
 
+  let membershipPlans: Array<{ id: string; name: string; duration_months: number; price_inr: number }> | null = null;
+  if (publication.templateId === "tpl_gym_membership_manager_v1") {
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("gym_get_public_membership_plans", { p_site_id: publication.siteId });
+    if (!error && Array.isArray(data)) membershipPlans = data;
+  }
+
   const assetUrls = Object.fromEntries(publication.assetIds.map((assetId) => [
     assetId,
     "/api/public/sites/" + encodeURIComponent(publication.siteId) + "/assets/" + encodeURIComponent(assetId),
@@ -68,6 +76,7 @@ export default async function PublicSitePage({ params }: PageProps) {
         templateId={publication.templateId}
         document={publication.document}
         assetUrls={assetUrls}
+        membershipPlans={membershipPlans}
       />
     </div>
   );
