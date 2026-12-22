@@ -1,10 +1,14 @@
 "use client";
 
-import RentalPreview from "./packages/rent-anything-auto/v1/Template";
-import BioStudioTemplate from "./packages/bio-studio/v1/Template.jsx";
-import SkillBridgeEducationTemplate from "./packages/skillbridge-education/v1/Template.jsx";
+import dynamic from "next/dynamic";
 import type { JsonValue, SiteDocument } from "./template-types";
 import { buildCatalogueSamplePreview, buildSamplePreview } from "./sample-preview.js";
+
+// Keep template packages out of the initial editor/dashboard bundle. The selected
+// template is loaded only when its renderer is actually mounted.
+const RentalPreview = dynamic(() => import("./packages/rent-anything-auto/v1/Template"));
+const BioStudioTemplate = dynamic(() => import("./packages/bio-studio/v1/Template.jsx"));
+const SkillBridgeEducationTemplate = dynamic(() => import("./packages/skillbridge-education/v1/Template.jsx"));
 
 export interface TemplatePreviewRendererProps {
   templateId: string;
