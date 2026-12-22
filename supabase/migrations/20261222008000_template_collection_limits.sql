@@ -16,7 +16,13 @@ transformed AS (
         SELECT pg_catalog.jsonb_agg(
           CASE
             WHEN source.template_id='tpl_biostudio_v1'
-              AND section.value->>'type' IN ('products','services')
+              AND section.value->>'type'='services'
+              THEN pg_catalog.jsonb_set(
+                pg_catalog.jsonb_set(section.value,'{propsSchema,properties,items,maxItems}','50'::jsonb,true),
+                '{propsSchema,properties,items,items,properties,title,maxLength}','120'::jsonb,true
+              )
+            WHEN source.template_id='tpl_biostudio_v1'
+              AND section.value->>'type'='products'
               THEN pg_catalog.jsonb_set(section.value,'{propsSchema,properties,items,maxItems}','50'::jsonb,true)
             WHEN source.template_id='tpl_skillbridge_education_v1'
               AND section.value->>'type'='services'
