@@ -52,7 +52,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     return NextResponse.json({ error: "The enquiry is too large." }, { status: 413 });
   }
 
-  if (!/^application\\/json(?:\\s*;|$)/i.test(request.headers.get("content-type")?.trim() ?? "")) {
+  if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get("content-type")?.trim() ?? "")) {
     return NextResponse.json({ error: "A JSON enquiry is required." }, { status: 415 });
   }
   const rawBody = await readBoundedBody(request);
