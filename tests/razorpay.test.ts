@@ -35,6 +35,45 @@ describe("Razorpay Test Mode boundary",()=>{
     expect(request.signal).toBeInstanceOf(AbortSignal);
     expect(request.signal?.aborted).toBe(false);
   });
+  it("preserves safe Razorpay validation details for rejected order requests",async()=>{
+    const fetcher=vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      error:{
+        code:"BAD_REQUEST_ERROR",
+        field:"amount",
+        reason:"input_validation_failed",
+        description:"The amount must be at least the minimum permitted value.",
+      },
+    }),{status:400,headers:{"content-type":"application/json"}}));
+    await expect(createRazorpayOrder({
+      credentials:{keyId:"rzp_test_123abc",keySecret:"test-secret",mode:"test"},
+      amountInr:199,receipt:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      siteId:"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      billingOrderId:"cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      fetcher,
+    })).rejects.toMatchObject({
+      name:"RazorpayApiError",
+      status:400,
+      providerCode:"BAD_REQUEST_ERROR",
+      providerField:"amount",
+      providerReason:"input_validation_failed",
+      providerDescription:"The amount must be at least the minimum permitted value.",
+    });
+  });
+  it("does not retain provider descriptions that may expose credential material",async()=>{
+    const fetcher=vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      error:{code:"BAD_REQUEST_ERROR",description:"Authorization secret rzp_test_123abc"},
+    }),{status:400}));
+    await expect(createRazorpayOrder({
+      credentials:{keyId:"rzp_test_123abc",keySecret:"test-secret",mode:"test"},
+      amountInr:199,receipt:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      siteId:"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      billingOrderId:"cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      fetcher,
+    })).rejects.toMatchObject({
+      name:"RazorpayApiError",
+      providerDescription:null,
+    });
+  });
   it("fetches and validates the provider order before webhook fulfilment",async()=>{
     const fetcher=vi.fn().mockResolvedValue(new Response(JSON.stringify({
       id:"order_1234567890abcdef",amount:19900,currency:"INR",status:"paid",attempts:1,
