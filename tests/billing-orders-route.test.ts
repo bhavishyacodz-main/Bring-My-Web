@@ -268,6 +268,25 @@ describe("customer billing order API", () => {
     expect(createRazorpayOrderMock).not.toHaveBeenCalled();
   });
 
+  it("reattaches one historical failed provider order instead of creating another payable order", async () => {
+    const historicalOrderId="order_previous123456";
+    const attempts=[{razorpay_order_id:historicalOrderId,amount_inr:199,currency:"INR"}];
+    const serviceRpc=vi.fn()
+      .mockResolvedValueOnce({data:true,error:null})
+      .mockResolvedValueOnce({data:"2099-12-21T12:20:00.000Z",error:null});
+    createServiceClientMock.mockReturnValue(serviceClient(serviceRpc,attempts));
+    fetchOrderMock.mockResolvedValue({id:historicalOrderId,amount:19900,currency:"INR",status:"attempted",attempts:1});
+    fetchPaymentsMock.mockResolvedValue([{id:"pay_failed12345678",order_id:historicalOrderId,amount:19900,currency:"INR",status:"failed"}]);
+    const response=await POST(request({siteId,durationDays:30,requestKey}));
+    expect(response.status).toBe(201);
+    expect(serviceRpc).toHaveBeenCalledWith("attach_razorpay_order",{p_order_id:orderId,p_razorpay_order_id:historicalOrderId});
+    expect(serviceRpc).toHaveBeenCalledWith("extend_billing_checkout_expiry",expect.objectContaining({
+      p_expected_razorpay_order_id:historicalOrderId,p_provider_order_status:"attempted",
+    }));
+    expect(createRazorpayOrderMock).not.toHaveBeenCalled();
+    await expect(response.json()).resolves.toMatchObject({orderId,razorpayOrderId:historicalOrderId});
+  });
+
   it("recovers an unattached Razorpay order by its deterministic receipt", async () => {
     const serviceRpc = vi.fn().mockResolvedValue({ data: true, error: null });
     createServiceClientMock.mockReturnValue(serviceClient(serviceRpc, []));
@@ -331,7 +350,7 @@ describe("customer billing order API", () => {
     });
   });
 
-  it("rotates a locally expired, never-attempted provider order before creating a fresh payment order", async () => {
+  it("extends a locally expired, never-attempted checkout and reuses the same provider order", async () => {
     createClientMock.mockResolvedValue({
       from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) }),
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
@@ -348,14 +367,13 @@ describe("customer billing order API", () => {
     createRazorpayOrderMock.mockResolvedValue({ id: "order_abcdef1234567890" });
     const response = await POST(request({ siteId, durationDays: 30, requestKey }));
     expect(response.status).toBe(201);
-    expect(serviceRpc).toHaveBeenNthCalledWith(1, "replace_failed_razorpay_billing_order", {
+    expect(serviceRpc).toHaveBeenCalledWith("extend_billing_checkout_expiry", {
       p_order_id: orderId, p_expected_razorpay_order_id: "order_1234567890abcdef",
       p_provider_order_status: "created", p_provider_attempts: 0, p_all_attempts_failed: true,
     });
-    expect(serviceRpc).toHaveBeenNthCalledWith(2, "claim_billing_order_checkout", { p_order_id: orderId });
-    expect(createRazorpayOrderMock).toHaveBeenCalledTimes(1);
+    expect(createRazorpayOrderMock).not.toHaveBeenCalled();
     await expect(response.json()).resolves.toMatchObject({
-      razorpayOrderId: "order_abcdef1234567890",
+      razorpayOrderId: "order_1234567890abcdef",
       expiresAt: "2099-12-21T12:20:00.000Z",
     });
   });
@@ -389,11 +407,11 @@ describe("customer billing order API", () => {
     fetchPaymentsMock.mockResolvedValue([]);
     const response = await POST(request({ siteId, durationDays: 30, requestKey }));
     expect(response.status).toBe(503);
-    await expect(response.json()).resolves.toMatchObject({ error: expect.stringContaining("could not be safely released") });
+    await expect(response.json()).resolves.toMatchObject({ error: expect.stringContaining("existing checkout could not be safely extended") });
     expect(createRazorpayOrderMock).not.toHaveBeenCalled();
   });
 
-  it("rotates a locally expired order only when every provider payment attempt is failed", async () => {
+  it("extends the same provider order only when every payment attempt is final-failed", async () => {
     createClientMock.mockResolvedValue({
       from: vi.fn().mockReturnValue({ select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) }),
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId, email: "customer@example.test" } }, error: null }) },
@@ -410,12 +428,13 @@ describe("customer billing order API", () => {
     createRazorpayOrderMock.mockResolvedValue({ id: "order_abcdef1234567890" });
     const response = await POST(request({ siteId, durationDays: 30, requestKey }));
     expect(response.status).toBe(201);
-    expect(serviceRpc).toHaveBeenCalledWith("replace_failed_razorpay_billing_order", expect.objectContaining({
+    expect(serviceRpc).toHaveBeenCalledWith("extend_billing_checkout_expiry", expect.objectContaining({
       p_provider_order_status: "attempted", p_provider_attempts: 1, p_all_attempts_failed: true,
     }));
+    expect(createRazorpayOrderMock).not.toHaveBeenCalled();
   });
 
-  it("rotates a provider order immediately when every payment attempt has final-failed", async () => {
+  it("reuses the existing provider order immediately when every payment attempt has final-failed", async () => {
     const clientRpc = vi.fn().mockResolvedValue({
       data: [{
         order_id: orderId, site_id: siteId, amount_due_inr: 199, base_price_inr: 199,
@@ -441,20 +460,19 @@ describe("customer billing order API", () => {
     const response = await POST(request({ siteId, durationDays: 30, requestKey }));
 
     expect(response.status).toBe(201);
-    expect(serviceRpc).toHaveBeenNthCalledWith(1, "replace_failed_razorpay_billing_order", {
+    expect(serviceRpc).toHaveBeenCalledWith("extend_billing_checkout_expiry", {
       p_order_id: orderId,
       p_expected_razorpay_order_id: "order_1234567890abcdef",
       p_provider_order_status: "attempted",
       p_provider_attempts: 1,
       p_all_attempts_failed: true,
     });
-    expect(fetchOrdersByReceiptMock).toHaveBeenCalledWith(expect.objectContaining({
-      receipt: orderId + "-2",
-    }));
-    expect(createRazorpayOrderMock).toHaveBeenCalledWith(expect.objectContaining({
-      receipt: orderId + "-2",
-      billingOrderId: orderId,
-    }));
+    expect(fetchOrdersByReceiptMock).not.toHaveBeenCalled();
+    expect(createRazorpayOrderMock).not.toHaveBeenCalled();
+    await expect(response.json()).resolves.toMatchObject({
+      orderId,
+      razorpayOrderId:"order_1234567890abcdef",
+    });
   });
 
   it("does not trust an unsupported provider expiry status", async () => {
