@@ -76,7 +76,7 @@ describe("Billing Centre", () => {
     expect(source).toContain('"/api/billing/orders/" + encodeURIComponent(orderId) + "/verify"');
     expect(source).toContain("verificationInFlight.current");
     expect(source).toContain('disabled={loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout)}');
-    expect(source).toContain('!Number.isSafeInteger(result.amount) || result.amount <= 0 || result.currency !== "INR"');
+    expect(source).toContain('!Number.isSafeInteger(result.amount) || result.amount <= 0 || !Number.isSafeInteger(result.basePriceInr) || result.basePriceInr <= 0');
     expect(source).toContain('Recovering the existing order securely…');
     expect(source).toContain('Recovering it will not open payment automatically.');
   });
