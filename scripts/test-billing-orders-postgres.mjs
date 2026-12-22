@@ -100,7 +100,7 @@ try{
 
  const replay=await asRole("service_role",null,
   "SELECT * FROM public.complete_billing_order($1,$2,$3,'INR')",
-  ["order_1234567890abcdef","pay_1234567890abcdef",2000]);
+  ["order_1234567890abcdef","pay_1234567890abcdef",19900]);
  assert.equal(replay.rows[0].order_id,completed.rows[0].order_id,"duplicate webhook fulfilment must be idempotent");
  const offerState=await db.query("SELECT reserved_count,redeemed_count FROM public.customer_plan_offers WHERE id=$1::uuid",[offerId]);
  assert.equal(offerState.rows[0].reserved_count,0);
