@@ -377,7 +377,19 @@ describe("PKCE callback Route Handler", () => {
       new NextRequest("http://localhost:3000/auth/callback?code=invalid"),
     );
 
-    expect(response.headers.get("location")).toBe("http://localhost:3000/login?error=auth_callback_failed");
+    expect(response.headers.get("location")).toBe("http://localhost:3000/login?error=auth_callback_failed&next=%2Fdashboard");
+  });
+
+  it("preserves a validated return path when code exchange fails", async () => {
+    createClientMock.mockResolvedValue(
+      authClient({ exchangeCodeForSession: vi.fn().mockResolvedValue({ error: new Error("invalid code") }) }),
+    );
+    const response = await authCallback(
+      new NextRequest("http://localhost:3000/auth/callback?code=invalid&next=%2Fdashboard%2Fsites%3Ftab%3Ddrafts"),
+    );
+    expect(response.headers.get("location")).toBe(
+      "http://localhost:3000/login?error=auth_callback_failed&next=%2Fdashboard%2Fsites%3Ftab%3Ddrafts",
+    );
   });
 
   it("redirects safely when the PKCE provider throws unexpectedly", async () => {
@@ -394,7 +406,7 @@ describe("PKCE callback Route Handler", () => {
     );
 
     expect(response.status).toBe(307);
-    expect(response.headers.get("location")).toBe("http://localhost:3000/login?error=auth_callback_failed");
+    expect(response.headers.get("location")).toBe("http://localhost:3000/login?error=auth_callback_failed&next=%2Fdashboard");
   });
 
   it("redirects safely when callback client initialization throws", async () => {
@@ -405,7 +417,7 @@ describe("PKCE callback Route Handler", () => {
     );
 
     expect(response.status).toBe(307);
-    expect(response.headers.get("location")).toBe("http://localhost:3000/login?error=auth_callback_failed");
+    expect(response.headers.get("location")).toBe("http://localhost:3000/login?error=auth_callback_failed&next=%2Fdashboard");
   });
 
   it.each(["//evil.example/path", "/\\\\evil.example/path"])(
