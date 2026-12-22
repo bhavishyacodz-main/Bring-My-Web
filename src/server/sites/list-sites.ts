@@ -60,6 +60,7 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
     requestedAt: request.requested_at, graceUntil: request.grace_until,
   }]));
   let entitlementBySite: Map<string, boolean> | null = null;
+  const activeExpiryBySite = new Map<string, string>();
   let accountComplimentaryAccess = false;
   if (hasPublishedVersionColumn) {
     const { data: entitlements, error: entitlementError } = await supabase
@@ -69,7 +70,6 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
     if (!entitlementError && Array.isArray(entitlements)) {
       const now = Date.now();
       const activeSiteIds = new Set<string>();
-      const activeExpiryBySite = new Map<string, string>();
       for (const item of entitlements) {
         const startsAt = Date.parse(item.starts_at);
         const expiresAt = Date.parse(item.expires_at);
