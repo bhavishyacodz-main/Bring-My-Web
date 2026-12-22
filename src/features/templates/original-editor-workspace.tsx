@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import EasyEditingTemplateEditor from "@/site-studio/editor/EasyEditingTemplateEditor.jsx";
 import { bioTabStorage, readBioRecovery } from "@/site-studio/packages/bio-studio/draft-recovery.js";
 import { validateSiteDocument } from "@/site-studio/schema/validate-site-document.js";
-import PublicationControls from "./publication-controls";
+import PublicationControls, { isDraftAlreadyPublished } from "./publication-controls";
 import TemplatePreviewRenderer from "./template-renderers";
 import { getTemplatePackage } from "./template-registry";
 import type { SiteDocument } from "./template-types";
@@ -133,7 +133,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
       const historyResponse = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publications?limit=1", { cache: "no-store" });
       const history = await historyResponse.json() as { publications?: Array<{ source_draft_revision?: number }>; error?: string };
       if (historyResponse.ok && Array.isArray(history.publications) &&
-          history.publications[0]?.source_draft_revision === expectedDraftRevision) {
+          isDraftAlreadyPublished(readiness.currentPublicationVersion, history.publications[0], expectedDraftRevision)) {
         // A previous publish request may have committed even if its response was
         // lost. The current immutable snapshot already contains this exact draft.
         setPublicationRefreshKey((value) => value + 1);
