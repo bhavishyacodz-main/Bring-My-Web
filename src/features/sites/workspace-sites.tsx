@@ -109,11 +109,11 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, isPlatformOwner = f
           {visibleSites.length ? <ul className={`workspace-site-cards workspace-site-cards--${view}`}>
             {visibleSites.map((site) => {
               const published = site.status === "published" || site.status === "live";
-              const daysRemaining = site.publishingExpiresAt
-                ? Math.max(0, Math.ceil((Date.parse(site.publishingExpiresAt) - Date.now()) / 86_400_000))
+              const daysRemaining = typeof site.publishingDaysRemaining === "number"
+                ? site.publishingDaysRemaining
                 : null;
               const expiryDate = site.publishingExpiresAt && Number.isFinite(Date.parse(site.publishingExpiresAt))
-                ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(site.publishingExpiresAt))
+                ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(site.publishingExpiresAt))
                 : null;
               return <li className="workspace-site-card" key={site.id}>
                 <div className={`workspace-site-art workspace-site-art--${templateArt(site.templateId)}`} aria-hidden="true"><span className="workspace-site-art-mark">{templateMark(site.templateId)}</span><span className="workspace-site-art-lines"><i/><i/><i/></span><span className="workspace-site-art-orb"/></div>
