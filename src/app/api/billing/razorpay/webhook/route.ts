@@ -76,6 +76,12 @@ export async function POST(request:Request){
         refund.amount!==requestRow.amount_inr*100){
         return NextResponse.json({error:"Provider refund does not match an approved refund request."},{status:409});
       }
+      if(requestRow.status==="pending"){
+        return NextResponse.json({error:"Refund request review is still pending."},{status:503});
+      }
+      if(requestRow.status!=="approved"&&requestRow.status!=="completed"){
+        return NextResponse.json({error:"Refund request is not approved for reconciliation."},{status:409});
+      }
       const verified=await fetchRazorpayRefund({
         credentials:{keyId,keySecret,mode},paymentId:refund.payment_id,refundId:refund.id,
       });
