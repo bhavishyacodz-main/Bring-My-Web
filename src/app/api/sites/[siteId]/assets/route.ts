@@ -1,57 +1,37 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
+import { readBoundedRequestBytes } from "@/lib/security/read-bounded-request-text";
+import { classifySupabaseAuthFailure } from "@/lib/supabase/auth-failure";
 import { createSiteAsset, listSiteAssets, ownsSite, SITE_MEDIA_MAX_BYTES, SITE_MEDIA_PAGE_SIZE, SITE_MEDIA_TYPES } from "@/server/media/site-assets";
 
 export const dynamic = "force-dynamic";
 const MAX_MULTIPART_BYTES = SITE_MEDIA_MAX_BYTES + 64 * 1024;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-async function readBoundedUpload(request: Request): Promise<Uint8Array | null> {
-  if (!request.body) return null;
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > MAX_MULTIPART_BYTES) {
-        await reader.cancel();
-        return null;
-      }
-      chunks.push(value);
-    }
-  } catch {
-    return null;
-  } finally {
-    reader.releaseLock();
-  }
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return bytes;
+function privateJson(body: unknown, init: ResponseInit = {}) {
+  const headers = new Headers(init.headers);
+  headers.set("Cache-Control", "private, no-store");
+  return NextResponse.json(body, { ...init, headers });
 }
-
 
 export async function GET(_request: Request, context: { params: Promise<{ siteId: string }> }) {
   const supabase = await createClient();
   const { data: auth, error } = await supabase.auth.getUser();
-  if (error || !auth.user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  if (error || !auth.user) {
+    const failure = classifySupabaseAuthFailure(error);
+    return privateJson({ code: failure.code, error: failure.message }, { status: failure.status });
+  }
   const { siteId } = await context.params;
-  if (!UUID_PATTERN.test(siteId)) return NextResponse.json({ error: "The website identifier is invalid." }, { status: 400 });
+  if (!UUID_PATTERN.test(siteId)) return privateJson({ error: "The website identifier is invalid." }, { status: 400 });
   const url = new URL(_request.url);
   const rawOffset = url.searchParams.get("offset");
   const offset = rawOffset === null ? 0 : Number(rawOffset);
   if (!Number.isSafeInteger(offset) || offset < 0 || offset > 1_000_000) {
-    return NextResponse.json({ error: "The media library page is invalid." }, { status: 400 });
+    return privateJson({ error: "The media library page is invalid." }, { status: 400 });
   }
   try {
-    if (!await ownsSite(supabase, siteId, auth.user.id)) return NextResponse.json({ error: "This website is unavailable." }, { status: 404 });
+    if (!await ownsSite(supabase, siteId, auth.user.id)) return privateJson({ error: "This website is unavailable." }, { status: 404 });
     const { data: reservations, error: reservationError } = await supabase.rpc("list_site_asset_deletion_reservations", {
       p_site_id: siteId,
     });
@@ -79,27 +59,31 @@ export async function GET(_request: Request, context: { params: Promise<{ siteId
       // A same-origin route refreshes the private Storage URL on demand.
       return { ...asset, signedUrl: "/api/sites/" + encodeURIComponent(siteId) + "/assets/" + encodeURIComponent(asset.id) + "/image" };
     });
-    return NextResponse.json({ assets, nextOffset: page.nextOffset, cleanupPending, storageUsage }, { headers: { "Cache-Control": "private, no-store" } });
-  } catch { return NextResponse.json({ error: "The media library could not be loaded." }, { status: 500 }); }
+    return privateJson({ assets, nextOffset: page.nextOffset, cleanupPending, storageUsage }, { headers: { "Cache-Control": "private, no-store" } });
+  } catch { return privateJson({ error: "The media library could not be loaded." }, { status: 500 }); }
 }
 
 export async function POST(request: Request, context: { params: Promise<{ siteId: string }> }) {
-  if (!isSameOriginRequest(request)) return NextResponse.json({ error: "This request origin is not allowed." }, { status: 403 });
+  if (!isSameOriginRequest(request)) return privateJson({ error: "This request origin is not allowed." }, { status: 403 });
   const supabase = await createClient();
   const { data: auth, error } = await supabase.auth.getUser();
-  if (error || !auth.user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
-  const length = request.headers.get("content-length");
-  if (length !== null && !/^\d+$/.test(length)) return NextResponse.json({ error: "The upload size header is invalid." }, { status: 400 });
-  if (length !== null && Number(length) > MAX_MULTIPART_BYTES) return NextResponse.json({ error: "The image exceeds the 3 MiB upload limit." }, { status: 413 });
+  if (error || !auth.user) return privateJson({ error: "Authentication required." }, { status: 401 });
   if (!request.headers.get("content-type")?.toLowerCase().startsWith("multipart/form-data;")) {
-    return NextResponse.json({ error: "A multipart image upload is required." }, { status: 415 });
+    return privateJson({ error: "A multipart image upload is required." }, { status: 415 });
   }
   const { siteId } = await context.params;
-  if (!UUID_PATTERN.test(siteId)) return NextResponse.json({ error: "The website identifier is invalid." }, { status: 400 });
+  if (!UUID_PATTERN.test(siteId)) return privateJson({ error: "The website identifier is invalid." }, { status: 400 });
   try {
-    if (!await ownsSite(supabase, siteId, auth.user.id)) return NextResponse.json({ error: "This website is unavailable." }, { status: 404 });
-    const body = await readBoundedUpload(request);
-    if (!body) return NextResponse.json({ error: "A valid upload under 3 MiB is required." }, { status: 400 });
+    if (!await ownsSite(supabase, siteId, auth.user.id)) return privateJson({ error: "This website is unavailable." }, { status: 404 });
+    const boundedUpload = await readBoundedRequestBytes(request, MAX_MULTIPART_BYTES);
+    if (!boundedUpload.ok) {
+      const status = boundedUpload.status;
+      const error = status === 413 ? "The image exceeds the 3 MiB upload limit."
+        : status === 408 ? "The image upload took too long. Retry the upload."
+        : "A valid upload under 3 MiB is required.";
+      return privateJson({ code: status === 408 ? "UPLOAD_TIMEOUT" : status === 413 ? "UPLOAD_TOO_LARGE" : "INVALID_UPLOAD_BODY", error }, { status });
+    }
+    const body = boundedUpload.bytes;
     const multipartBuffer = new ArrayBuffer(body.byteLength);
     new Uint8Array(multipartBuffer).set(body);
     const formRequest = new Request(request.url, {
@@ -110,21 +94,21 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     const form = await formRequest.formData();
     const entries = [...form.keys()];
     if (entries.some((key) => !["file", "altText"].includes(key)) || entries.filter((key) => key === "file").length !== 1) {
-      return NextResponse.json({ error: "The upload fields are invalid." }, { status: 400 });
+      return privateJson({ error: "The upload fields are invalid." }, { status: 400 });
     }
     const file = form.get("file");
     const altText = form.get("altText") ?? "";
     if (!(file instanceof File) || typeof altText !== "string" || altText.length > 500) {
-      return NextResponse.json({ error: "A valid image and optional alt text are required." }, { status: 400 });
+      return privateJson({ error: "A valid image and optional alt text are required." }, { status: 400 });
     }
-    if (file.size < 1 || file.size > SITE_MEDIA_MAX_BYTES) return NextResponse.json({ error: "The image must be between 1 byte and 3 MiB." }, { status: 413 });
+    if (file.size < 1 || file.size > SITE_MEDIA_MAX_BYTES) return privateJson({ error: "The image must be between 1 byte and 3 MiB." }, { status: 413 });
     if (!SITE_MEDIA_TYPES.includes(file.type as (typeof SITE_MEDIA_TYPES)[number])) {
-      return NextResponse.json({ error: "Use a JPEG, PNG, WebP or AVIF image." }, { status: 415 });
+      return privateJson({ error: "Use a JPEG, PNG, WebP or AVIF image." }, { status: 415 });
     }
     const bytes = new Uint8Array(await file.arrayBuffer());
     const uploaded = await createSiteAsset({ supabase, siteId, userId: auth.user.id, bytes, declaredType: file.type, altText });
     const asset = { ...uploaded, signedUrl: "/api/sites/" + encodeURIComponent(siteId) + "/assets/" + encodeURIComponent(uploaded.id) + "/image" };
-    return NextResponse.json({ asset }, { status: 201 });
+    return privateJson({ asset }, { status: 201 });
   } catch (cause) {
     const reason = cause instanceof Error ? cause.message : "";
     const status = reason === "site-deletion-pending" || reason === "site-storage-limit-exceeded" ||
@@ -138,6 +122,6 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       : reason === "free-account-storage-limit-exceeded" ? "Your free account has reached its 50 MB draft storage allowance across your websites. Remove unused media or purchase a publishing plan."
       : reason === "invalid-image" ? "The file contents do not match a supported image format."
       : "The image could not be uploaded.";
-    return NextResponse.json({ error: message }, { status });
+    return privateJson({ error: message }, { status });
   }
 }
