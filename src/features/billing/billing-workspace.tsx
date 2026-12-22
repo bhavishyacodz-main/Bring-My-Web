@@ -353,6 +353,27 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       return;
     }
     const pending = pendingCheckout;
+    if (Date.parse(pending.response.expiresAt) <= Date.now()) {
+      setPaymentVerifying(true);
+      setMessage("This checkout has expired. We are checking Razorpay before allowing another attempt.");
+      void (async () => {
+        const verification = await verifyPaymentOrder(pending.response.orderId);
+        if (verification?.result.status === "paid") {
+          setPendingCheckout(null);
+          setPaymentVerifying(false);
+          setVerifiedSiteId(pending.siteId);
+          setMessage("Payment verified. Publishing access has been updated.");
+        } else if (verification?.result.status === "retryable" || verification?.result.status === "failed" || verification?.result.status === "expired") {
+          setPendingCheckout(null);
+          setPaymentVerifying(false);
+          setMessage("Razorpay confirms that no payment was captured for the expired checkout. Review the existing order to prepare a safe retry.");
+          await loadHistory();
+        } else {
+          setMessage(verification?.result.error ?? "The previous payment status is not confirmed. Do not pay again while it is unknown.");
+        }
+      })();
+      return;
+    }
     setCheckoutActive(true);
     setMessage("Opening secure payment…");
     try {
