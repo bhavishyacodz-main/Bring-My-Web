@@ -1,13 +1,12 @@
 /**
  * Cookie-authenticated mutation routes must originate from this application.
- * APP_URL is the server-configured public application origin. Local loopback
- * origins are accepted only in development when both request and Origin match. Using it avoids
- * comparing a browser origin with an internal host rewritten by a dev server
- * or reverse proxy, while keeping the allowlist independent of request headers.
+ * APP_URL is the explicit public origin. On Render, RENDER_EXTERNAL_URL is the
+ * platform-provided canonical origin when APP_URL has not been configured.
+ * Local loopback origins are accepted only in development when both request and Origin match.
  */
 export function isSameOriginRequest(
   request: Request,
-  applicationUrl: string | undefined = process.env.APP_URL,
+  applicationUrl: string | undefined = process.env.APP_URL ?? process.env.RENDER_EXTERNAL_URL,
 ): boolean {
   const origin = request.headers.get("origin");
   if (!origin || origin === "null") return false;
@@ -33,7 +32,8 @@ export function isSameOriginRequest(
     }
 
     // Fall back to the request URL only when no canonical application URL is
-    // configured. A configured but invalid APP_URL must fail closed.
+    // configured by either the app or its hosting platform. A malformed
+    // configured URL must fail closed.
     let expectedOrigin: string;
     if (applicationUrl === undefined) {
       expectedOrigin = new URL(request.url).origin;
