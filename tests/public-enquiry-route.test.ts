@@ -37,7 +37,7 @@ beforeEach(() => {
   createPublicClientMock.mockReturnValue({ rpc: rpcMock });
 });
 
-describe("public SkillBridge enquiry route", () => {
+describe("public website enquiry route", () => {
   it("stores a validated, consented enquiry through the bounded database function", async () => {
     const response = await POST(request(validPayload), { params: Promise.resolve({ siteId }) });
     expect(response.status).toBe(201);
@@ -50,6 +50,25 @@ describe("public SkillBridge enquiry route", () => {
       p_consent: true,
       p_honeypot: "",
     });
+  });
+
+  it("accepts Gym Membership Manager enquiries through the shared route", async () => {
+    const gymPayload = {
+      name: "Gym Visitor",
+      email: "",
+      phone: "+919876543210",
+      message: "Membership enquiry: Monthly. Please contact me.",
+      consent: true,
+      website: "",
+    };
+    const response = await POST(request(gymPayload), { params: Promise.resolve({ siteId }) });
+    expect(response.status).toBe(201);
+    expect(rpcMock).toHaveBeenCalledWith("submit_public_site_enquiry", expect.objectContaining({
+      p_name: "Gym Visitor",
+      p_phone: "+919876543210",
+      p_message: "Membership enquiry: Monthly. Please contact me.",
+      p_consent: true,
+    }));
   });
 
   it("rejects JSONP and other non-JSON media types", async () => {
