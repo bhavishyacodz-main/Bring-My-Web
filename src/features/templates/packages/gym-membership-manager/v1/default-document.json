@@ -208,6 +208,15 @@
   "metadata": {
     "locale": "en-IN",
     "templateFamily": "gym-membership-manager",
-    "starterVersion": 1
+    "starterVersion": 1,
+    "themeTokens": {
+      "gym.palette": "midnight",
+      "gym.background": "#101114",
+      "gym.foreground": "#f8fafc",
+      "gym.accent": "#d9f43b",
+      "gym.surface": "#24272d",
+      "gym.muted": "#b5bac4",
+      "gym.accentText": "#17191f"
+    }
   }
 }
