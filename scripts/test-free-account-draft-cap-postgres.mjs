@@ -6,6 +6,7 @@ const migration = readFileSync(new URL("../supabase/migrations/20261222006000_fr
 const restoreSixDraftCapMigration = readFileSync(new URL("../supabase/migrations/20261223153400_restore_free_account_draft_cap_six.sql", import.meta.url), "utf8");
 const db = await PGlite.create({ dataDir: "memory://" });
 const owner = "10000000-0000-4000-8000-000000000001";
+const paidOwner = "10000000-0000-4000-8000-000000000002";
 
 try {
   await db.exec(`
@@ -115,6 +116,27 @@ try {
   await db.exec("RESET ROLE");
   const count = await db.query("SELECT pg_catalog.count(*)::integer AS count FROM public.sites");
   assert.equal(count.rows[0].count, 6, "the account must retain exactly six free drafts after rejecting the seventh");
+
+  // A customer with a paid publishing entitlement remains exempt from the free cap.
+  await db.query("INSERT INTO auth.users(id) VALUES ($1)", [paidOwner]);
+  await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub',$1,false)", [paidOwner]);
+  await db.exec("SET ROLE authenticated");
+  await create(1);
+  await db.exec("RESET ROLE");
+  const paidSite = await db.query("SELECT id FROM public.sites WHERE user_id=$1", [paidOwner]);
+  await db.query(
+    "INSERT INTO public.site_publish_entitlements(site_id,owner_id,source) VALUES ($1,$2,'payment')",
+    [paidSite.rows[0].id, paidOwner],
+  );
+  await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub',$1,false)", [paidOwner]);
+  await db.exec("SET ROLE authenticated");
+  const paidDrafts = [];
+  for (let index = 2; index <= 8; index += 1) paidDrafts.push(await create(index));
+  assert.equal(paidDrafts.length, 7);
+  assert.ok(paidDrafts.every((result) => result.rows[0]?.id), "paid accounts remain exempt from the six-draft free cap");
+  await db.exec("RESET ROLE");
+  const paidCount = await db.query("SELECT pg_catalog.count(*)::integer AS count FROM public.sites WHERE user_id=$1", [paidOwner]);
+  assert.equal(paidCount.rows[0].count, 8, "paid account should be allowed more than six drafts");
   console.log("PASS six-draft free-account limit, paid-account exemption and idempotent retries");
 } finally {
   await db.close();
