@@ -7,7 +7,6 @@ function canonicalJson(value){
  }catch{return null;}
 }
 const PREFIX="bringmyweb:bio-recovery:v1:";
-export function bioRecoveryScope(owner,project,draft){if(![owner,project,draft].every(v=>typeof v==="string"&&v.length&&v.length<=128))return "";return PREFIX+[owner,project,draft].map(encodeURIComponent).join(":");}
 export function readBioRecovery(storage,key,revision,savedDocument,validate=()=>true){
  if(!key||revision==null)return {status:"none"};
  try{const raw=storage.getItem(key);if(!raw)return {status:"none"};const record=JSON.parse(raw);
