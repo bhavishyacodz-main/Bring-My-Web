@@ -65,8 +65,8 @@ export default async function AccountSettingsPage() {
           </section>
           <section className="auth-panel" aria-labelledby="security-heading">
             <h2 id="security-heading">Sign-in security</h2>
-            <p className="dashboard-note">Request a secure password-reset link for your account.</p>
-            <Link className="sites-secondary-button" href="/forgot-password">Change password</Link>
+            <p className="dashboard-note">Set or change a BringMyWeb password using a secure email recovery link. This does not change your Google account password.</p>
+            <Link className="sites-secondary-button" href="/forgot-password">Set or change password</Link>
           </section>
           <p className="dashboard-note">Account deletion requests are not available yet. We will provide this only after the financial-record retention and customer-data deletion policy is published, so you can understand what is deleted and what must be retained.</p>
         </div>
