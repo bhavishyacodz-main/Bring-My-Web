@@ -91,7 +91,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       const active = items.filter((item) => item.starts_on <= currentDay && item.expires_on >= currentDay)
         .sort((a, b) => b.expires_on.localeCompare(a.expires_on) || b.created_at.localeCompare(a.created_at))[0];
       const future = items.filter((item) => item.starts_on > currentDay)
-        .sort((a, b) => a.starts_on.localeCompare(b.starts_on) || a.created_at.localeCompare(b.created_at))[0];
+        .sort((a, b) => a.starts_on.localeCompare(b.starts_on) || b.expires_on.localeCompare(a.expires_on) || b.created_at.localeCompare(a.created_at))[0];
       const expired = items.sort((a, b) => b.expires_on.localeCompare(a.expires_on) || b.created_at.localeCompare(a.created_at))[0];
       const selected = active ?? future ?? expired;
       if (selected) latest.set(memberId, selected);
