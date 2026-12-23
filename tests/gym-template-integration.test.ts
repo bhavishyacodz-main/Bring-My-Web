@@ -91,7 +91,7 @@ describe("Gym Membership Manager integration contract", () => {
     expect(integrityMigration).toContain("WhatsApp reminders are optional");
   });
 
-  it("rate-limits public registration by a hashed source identifier", () => {
+  it("rate-limits public registration by normalized phone", () => {
     expect(rateLimitMigration).toContain("rate_key_hash");
     expect(rateLimitMigration).toContain("attempt_count");
     expect(joinApi).toContain("normalizePhone");
