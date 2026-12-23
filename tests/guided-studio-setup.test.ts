@@ -153,6 +153,18 @@ describe("RentAnything Smart Start", () => {
   });
 });
 
+it("includes Gym setup gaps in the publishing review", () => {
+  const template = getTemplatePackage("gym-membership-manager")!;
+  const document = structuredClone(template.defaultDocument);
+  const review = publishReview({
+    packageId: template.manifest.id,
+    document,
+    definitions: template.schema.sections,
+  });
+  expect(review.suggestions.map((item) => item.id)).toEqual(["brand", "products", "services", "contact"]);
+  expect(review.canContinue).toBe(true);
+});
+
 it("includes rental setup gaps in the publishing review", () => {
   const template = getTemplatePackage("rent-anything-auto")!;
   const document = structuredClone(template.defaultDocument);
