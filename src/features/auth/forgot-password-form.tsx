@@ -1,13 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { TurnstileCaptcha } from "./turnstile-captcha";
 import { requestPasswordResetAction, type AuthFormState } from "./actions";
 
 const initialState: AuthFormState = {};
+const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
 
 export function ForgotPasswordForm() {
   const [state, formAction, pending] = useActionState(requestPasswordResetAction, initialState);
+  const [captchaToken, setCaptchaToken] = useState("");
+  useEffect(() => {
+    if (!pending) setCaptchaToken("");
+  }, [pending]);
 
   return (
     <section className="auth-panel" aria-labelledby="reset-title">
@@ -18,6 +24,16 @@ export function ForgotPasswordForm() {
       <form action={formAction} className="auth-form">
         <label htmlFor="email">Email address</label>
         <input autoComplete="email" id="email" maxLength={254} name="email" required type="email" />
+        {turnstileSiteKey ? (
+          <>
+            <TurnstileCaptcha
+              key={pending ? "captcha-pending" : "captcha-ready"}
+              siteKey={turnstileSiteKey}
+              onVerify={setCaptchaToken}
+            />
+            <input type="hidden" name="captchaToken" value={captchaToken} />
+          </>
+        ) : null}
         {state.error ? <p className="form-message form-error" role="alert">{state.error}</p> : null}
         {state.success ? <p className="form-message form-success" role="status">{state.success}</p> : null}
         <button className="primary-button" disabled={pending} type="submit">
