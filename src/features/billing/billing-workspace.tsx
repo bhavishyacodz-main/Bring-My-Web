@@ -58,6 +58,7 @@ type CheckoutResponse = {
   status?: "paid";
   siteId?: string;
   paymentId?: string | null;
+  amountInr?: number;
   publicationStatus?: string;
   manualReviewRequired?: boolean;
   orderId: string;
@@ -293,7 +294,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       if (response.ok && result.status === "paid" && result.siteId === selectedSite.id &&
           typeof result.orderId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(result.orderId)) {
         setVerifiedSiteId(selectedSite.id);
-        setVerifiedPayment({ orderId: result.orderId, paymentId: result.paymentId ?? null, amountInr: (result.amount ?? 0) / 100, durationDays, siteId: selectedSite.id });
+        setVerifiedPayment({ orderId: result.orderId, paymentId: result.paymentId ?? null, amountInr: result.amountInr ?? 0, durationDays, siteId: selectedSite.id });
         await completeVerifiedPayment(selectedSite.id, result.publicationStatus);
         setMessage(result.manualReviewRequired
           ? "Your original payment is confirmed and your purchase is being delivered. An additional charge is being reviewed separately. Do not pay again."
