@@ -3148,3 +3148,6 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
 .site-trial-countdown--expired{border-color:color-mix(in srgb,#dc2626 30%,var(--border,#dbe2ea))}
 .customer-template-trial-state{display:inline-flex;align-items:center;max-width:100%;margin:8px 0;padding:5px 9px;border-radius:999px;background:var(--surface-muted,#f1f5f9);color:var(--text,#172033);font-size:.78rem;font-weight:700}
 @media (prefers-color-scheme: dark){.site-trial-countdown{background:var(--surface,#171923);color:var(--text,#f8fafc)}.site-trial-countdown p{color:var(--muted,#a4a7b3)}.customer-template-trial-state{background:var(--surface-muted,#262a36);color:var(--text,#f8fafc)}}
+
+.workspace-site-trial-status{display:inline-flex;align-items:center;max-width:100%;margin:6px 0;padding:5px 9px;border:1px solid var(--border,#dbe2ea);border-radius:999px;color:var(--text,#172033);font-size:.78rem;font-weight:700}
+@media (prefers-color-scheme: dark){.workspace-site-trial-status{border-color:var(--border,#3b4050);color:var(--text,#f8fafc)}}
