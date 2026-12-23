@@ -27,6 +27,15 @@ const SHARED_FEATURES = [
   "Your saved website data is retained after expiry; public publishing pauses until renewal",
 ];
 
+function planDurationLabel(templateId: string, durationDays: number): string {
+  if (templateId === "tpl_gym_membership_manager_v1") {
+    const months: Record<number, number> = { 30: 1, 90: 3, 180: 6 };
+    const monthCount = months[durationDays];
+    return monthCount ? monthCount + (monthCount === 1 ? " month" : " months") : durationDays + " days";
+  }
+  return durationDays === 365 ? "1 year" : durationDays + " days";
+}
+
 function includedFeatures(templateId: string, plan: PublicCommercialPlan): string[] {
   const { limits } = plan;
   const features = [...SHARED_FEATURES, `${limits.storageMb} MB website storage`];
@@ -106,11 +115,11 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
                 <form action="/pricing" method="get" className="public-pricing-duration-form">
                   {siteId ? <input type="hidden" name="site" value={siteId} /> : null}
                   <input type="hidden" name="template" value={template.id} />
-                  <label htmlFor={`pricing-duration-${template.id}`}>Choose publishing duration</label>
+                  <label htmlFor={`pricing-duration-${template.id}`}>{template.id === "tpl_gym_membership_manager_v1" ? "Choose subscription duration" : "Choose publishing duration"}</label>
                   <select id={`pricing-duration-${template.id}`} name="duration" defaultValue={String(selectedPlan.durationDays)}>
                     {templatePlans.map((plan) => (
                       <option key={plan.durationDays} value={plan.durationDays}>
-                        {plan.durationDays === 365 ? "1 year" : `${plan.durationDays} days`} · ₹{plan.priceInr.toLocaleString("en-IN")}
+                        {planDurationLabel(template.id, plan.durationDays)} · ₹{plan.priceInr.toLocaleString("en-IN")}
                       </option>
                     ))}
                   </select>
@@ -120,7 +129,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
                 <div className="public-pricing-selected-price" aria-live="polite">
                   <span>One-time payment</span>
                   <strong>₹{selectedPlan.priceInr.toLocaleString("en-IN")}</strong>
-                  <small>₹{(selectedPlan.priceInr / selectedPlan.durationDays).toFixed(2)} per day · {selectedPlan.durationDays === 365 ? "1 year" : `${selectedPlan.durationDays} days`} of publishing</small>
+                  <small>{template.id === "tpl_gym_membership_manager_v1" ? planDurationLabel(template.id, selectedPlan.durationDays) + " of Gym Manager access" : "₹" + (selectedPlan.priceInr / selectedPlan.durationDays).toFixed(2) + " per day · " + planDurationLabel(template.id, selectedPlan.durationDays) + " of publishing"}</small>
                 </div>
 
                 <h3>Everything included</h3>
