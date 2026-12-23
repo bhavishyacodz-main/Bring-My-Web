@@ -386,6 +386,21 @@ describe("Razorpay captured-payment webhook", () => {
     expect(createServiceClientMock).not.toHaveBeenCalled();
   });
 
+  it("asks Razorpay to retry when publication returns a non-success disposition", async () => {
+    const rpc = vi.fn()
+      .mockResolvedValueOnce({ data: [{ order_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", site_id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", disposition: "fulfilled" }], error: null })
+      .mockResolvedValueOnce({ data: [{ disposition: "pending" }], error: null });
+    createServiceClientMock.mockReturnValue({ rpc });
+    const response = await POST(request());
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      error: expect.stringContaining("Website publication is being retried"),
+    });
+    expect(rpc).toHaveBeenCalledWith("publish_paid_site_snapshot", {
+      p_site_id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+    });
+  });
+
   it("rejects an oversized webhook before provider or database work", async () => {
     const response = await POST(request(JSON.stringify({ event: "payment.captured", extra: "x".repeat(130 * 1024) })));
     expect(response.status).toBe(413);
