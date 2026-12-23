@@ -12,6 +12,8 @@ const packageRegistry = readFileSync(new URL("../src/features/templates/template
 const packageSchema = readFileSync(new URL("../src/features/templates/packages/gym-membership-manager/v1/source-schema.json", import.meta.url), "utf8");
 const rateLimitMigration = readFileSync(new URL("../supabase/migrations/20261223071523_gym_registration_rate_limit.sql", import.meta.url), "utf8");
 const readOnlyMigration = readFileSync(new URL("../supabase/migrations/20261223071623_gym_read_only_expired_access.sql", import.meta.url), "utf8");
+const reminderMigration = readFileSync(new URL("../supabase/migrations/20261223071810_gym_reminder_membership_selection.sql", import.meta.url), "utf8");
+const cancellationMigration = readFileSync(new URL("../supabase/migrations/20261223072016_gym_pending_payment_cancellation.sql", import.meta.url), "utf8");
 const gymPage = readFileSync(new URL("../src/app/dashboard/sites/[siteId]/gym/page.tsx", import.meta.url), "utf8");
 const gymWorkspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx", import.meta.url), "utf8");
 const workspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx", import.meta.url), "utf8");
@@ -65,6 +67,18 @@ describe("Gym Membership Manager integration contract", () => {
     expect(rateLimitMigration).toContain("attempt_count");
     expect(api).toContain("createHash");
     expect(api).toContain("p_rate_key_hash:rateKeyHash");
+  });
+
+  it("does not send expiry reminders for future renewals", () => {
+    expect(reminderMigration).toContain("starts_on<=v_today");
+    expect(reminderMigration).toContain("A future renewal is already scheduled");
+  });
+
+  it("supports cancellation of pending manual payments without cancelling paid records", () => {
+    expect(cancellationMigration).toContain("status IN ('paid','pending','cancelled')");
+    expect(cancellationMigration).toContain("gym_cancel_pending_payment");
+    expect(cancellationMigration).toContain("v_payment.status<>'pending'");
+    expect(api).toContain("gym_cancel_pending_payment");
   });
 
   it("keeps expired gym owners read-only while preserving their records", () => {
