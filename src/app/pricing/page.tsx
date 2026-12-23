@@ -87,7 +87,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
         <p className="sites-eyebrow">CREATE FREE · EDIT FREE · PUBLISH WHEN READY</p>
         <h1>Your website starts free. Pay once to publish.</h1>
         <p>Create your website, customize it and preview it on different devices without paying. When it is ready, choose how long you want it published. Every duration includes the same template features and resource limits.</p>
-        <p className="public-pricing-free-note"><strong>Start free:</strong> create one website per available template. Editing, customization and preview are free. Each eligible template includes one 24-hour free publishing trial, activated on first publication. The offer is per template and account, and must be used before the first paid or complimentary publication.</p>
+        <p className="public-pricing-free-note"><strong>Start free:</strong> create one website per available template. Editing, customization and preview are free. Each eligible template includes one 24-hour free publishing trial, activated on first publication. The offer is per template and account, and must be used before the first paid or complimentary publication. Free accounts can keep up to six website drafts with 50 MB of shared draft storage.</p>
       </section>
 
       {plans.length ? (
