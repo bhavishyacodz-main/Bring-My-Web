@@ -485,6 +485,7 @@ DECLARE
   v_checksum text;
   v_publication_created_at timestamptz;
   v_first_source text;
+  v_trial_activated boolean := false;
 BEGIN
   IF v_user_id IS NULL THEN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
@@ -556,15 +557,19 @@ BEGIN
 
   IF NOT public.is_site_publication_entitled(v_site.id) THEN
     IF v_site.published_version IS NULL THEN
-      PERFORM public.activate_site_template_trial(v_site.id);
+      -- The activation RPC validates the owner/template eligibility and
+      -- inserts the 24-hour entitlement atomically. Its returned row is the
+      -- authoritative confirmation; a second entitlement query in this
+      -- statement can still use the caller's pre-insert snapshot in PGlite
+      -- and PostgreSQL function execution contexts.
+      SELECT activation.trial_id IS NOT NULL
+      INTO v_trial_activated
+      FROM public.activate_site_template_trial(v_site.id) AS activation;
     ELSE
       RAISE EXCEPTION 'PUBLISH_ENTITLEMENT_REQUIRED' USING ERRCODE = 'P0001';
     END IF;
   END IF;
-  -- The trial entitlement was inserted earlier in this same function call.
-  -- is_site_publication_entitled() is STABLE and therefore keeps the outer
-  -- statement snapshot; use a fresh PL/pgSQL query to observe the new row.
-  IF NOT EXISTS (
+  IF NOT v_trial_activated AND NOT EXISTS (
     SELECT 1 FROM public.site_publish_entitlements e
     WHERE e.site_id = v_site.id
       AND e.owner_id = v_user_id
