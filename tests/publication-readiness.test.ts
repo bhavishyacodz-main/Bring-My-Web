@@ -147,6 +147,18 @@ describe("read-only site publication readiness", () => {
     });
   });
 
+  it("does not reopen a trial for a recreated site after paid-first publication", async () => {
+    configureDatabase({ entitlementData: [{
+      entitled: false, expires_at: null, trial_eligible: false, trial_used: false,
+      trial_started_at: null, trial_expires_at: null, entitlement_source: null,
+    }] });
+    const result = await getSitePublicationReadiness(userId, siteId);
+    expect(result?.trialEligible).toBe(false);
+    expect(result?.trialUsed).toBe(false);
+    expect(result?.canPublish).toBe(false);
+    expect(result?.blockers.join(" ")).toContain("previously published on this account");
+  });
+
   it("keeps a used and expired trial blocked until a paid entitlement is active", async () => {
     configureDatabase({ entitlementData: [{
       entitled: false, expires_at: null, trial_eligible: false, trial_used: true,
