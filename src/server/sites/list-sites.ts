@@ -9,9 +9,9 @@ function readAccountPublishingOverride(value: unknown): { entitled: boolean; exp
   const row = Array.isArray(value) ? value[0] : value;
   if (!row || typeof row !== "object" || Array.isArray(row)) return { entitled: false, expiresAt: null };
   const entitlement = row as { entitled?: unknown; expires_at?: unknown };
-  // The caller probes a site with no active site-level entitlement. If the
-  // owner-scoped RPC still reports access, it must come from the account-level
-  // override (permanent or time-limited).
+  // The caller prefers a site without active site-level access. If every
+  // site is active, it probes the one expiring first and compares this expiry
+  // with the site entitlement to detect a permanent or later account override.
   return {
     entitled: entitlement.entitled === true,
     expiresAt: typeof entitlement.expires_at === "string" ? entitlement.expires_at : null,
