@@ -122,6 +122,15 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, isPlatformOwner = f
               const expiryDate = site.publishingExpiresAt && Number.isFinite(Date.parse(site.publishingExpiresAt))
                 ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(site.publishingExpiresAt))
                 : null;
+              const trialStatusLabel = site.publishingEntitlementSource === "payment"
+                ? "Paid plan active"
+                : site.publishingEntitlementSource === "trial"
+                  ? "Free trial active"
+                  : site.publishingEntitlementSource?.startsWith("complimentary")
+                    ? "Publishing access active"
+                    : site.trialUsed
+                      ? "Free trial used"
+                      : "Free trial available";
               return <li className="workspace-site-card" key={site.id}>
                 <div className={`workspace-site-art workspace-site-art--${templateArt(site.templateId)}`} aria-hidden="true"><span className="workspace-site-art-mark">{templateMark(site.templateId)}</span><span className="workspace-site-art-lines"><i/><i/><i/></span><span className="workspace-site-art-orb"/></div>
                 <div className="workspace-site-card-copy">
@@ -129,6 +138,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, isPlatformOwner = f
                   <p className="workspace-site-slug">/{site.slug}</p>
                   <SitePublicId publicId={site.publicId} compact />
                   <p className="workspace-site-updated">Updated {dateLabel(site.updatedAt)}</p>
+                  <p className="workspace-site-trial-status">Trial status: {trialStatusLabel}</p>
                   {site.status === "expired" && !site.deletion ? <p className="workspace-site-expiry-note">{site.templateId === "tpl_gym_membership_manager_v1" ? "Gym Manager access" : "Publishing access"} {expiryDate ? "expired on " + expiryDate : "has expired"}. {site.templateId === "tpl_gym_membership_manager_v1" ? "Your member, payment and renewal records remain saved. Renew access to continue managing the gym." : "Your saved website remains in your account. Editing stays free; renew publishing to make it public again."}</p> : null}
                   {published && expiryDate && daysRemaining !== null ? <p className="workspace-site-expiry-note">{site.templateId === "tpl_gym_membership_manager_v1" ? "Gym Manager access" : "Publishing access"} ends {expiryDate} · {daysRemaining} {daysRemaining === 1 ? "day" : "days"} remaining.</p> : null}
                   {site.trialUsed && site.trialStartedAt && site.trialExpiresAt && (site.publishingEntitlementSource === "trial" || site.status === "expired")
