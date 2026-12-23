@@ -22,6 +22,7 @@ try {
     CREATE ROLE anon;
     CREATE ROLE authenticated;
     CREATE ROLE supabase_auth_admin;
+    REVOKE USAGE ON SCHEMA public FROM PUBLIC;
   `);
   await database.exec(migration);
 
@@ -49,6 +50,16 @@ try {
   assert.equal(grants.rows[0].anon_execute, false, "anonymous clients must not execute the hook function");
   assert.equal(grants.rows[0].authenticated_execute, false, "signed-in clients must not execute the hook function");
   assert.equal(grants.rows[0].auth_admin_execute, true, "Supabase Auth must execute the hook function");
+
+  const schemaGrants = await database.query(`
+    SELECT
+      pg_catalog.has_schema_privilege('anon', 'public', 'USAGE') AS anon_usage,
+      pg_catalog.has_schema_privilege('authenticated', 'public', 'USAGE') AS authenticated_usage,
+      pg_catalog.has_schema_privilege('supabase_auth_admin', 'public', 'USAGE') AS auth_admin_usage
+  `);
+  assert.equal(schemaGrants.rows[0].anon_usage, false, "anonymous clients must not receive hook schema access");
+  assert.equal(schemaGrants.rows[0].authenticated_usage, false, "signed-in clients must not receive hook schema access");
+  assert.equal(schemaGrants.rows[0].auth_admin_usage, true, "Supabase Auth must access the hook schema");
 
   process.stdout.write("PostgreSQL Google-only signup policy: provider decisions and function grants passed in PGlite.\n");
 } finally {
