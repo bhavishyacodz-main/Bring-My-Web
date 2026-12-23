@@ -17,8 +17,18 @@ export type SiteSummary = {
   templateId: string;
   status: string;
   updatedAt: string;
+  /** End of the currently active entitlement segment. */
+  currentPublishingExpiresAt?: string;
+  currentPublishingDaysRemaining?: number;
+  /** Furthest expiry already purchased, including sequential future entitlements. */
   publishingExpiresAt?: string;
   publishingDaysRemaining?: number;
+  upcomingPublishingPlans?: Array<{
+    startsAt: string;
+    expiresAt: string;
+    durationDays: number | null;
+    amountInr: number | null;
+  }>;
   publishingEntitlementSource?: string;
   trialStartedAt?: string;
   trialExpiresAt?: string;
