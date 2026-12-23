@@ -72,6 +72,38 @@ export async function signInAction(
   redirect(safeNextPath(formData.get("next")));
 }
 
+export async function signInWithGoogleAction(
+  _previousState: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> {
+  const nextPath = safeNextPath(formData.get("next"));
+  let authorizationUrl: string | null = null;
+
+  try {
+    const supabase = await createClient();
+    const redirectTo = new URL(
+      "/auth/callback?next=" + encodeURIComponent(nextPath),
+      getAppOrigin(),
+    ).toString();
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo },
+    });
+
+    if (error || !data.url) {
+      return { error: "Google sign-in is unavailable right now. Please try again shortly." };
+    }
+    authorizationUrl = data.url;
+  } catch {
+    return { error: "Google sign-in is unavailable right now. Please try again shortly." };
+  }
+
+  if (!authorizationUrl) {
+    return { error: "Google sign-in is unavailable right now. Please try again shortly." };
+  }
+  redirect(authorizationUrl);
+}
+
 export async function requestPasswordResetAction(
   _previousState: AuthFormState,
   formData: FormData,
@@ -138,50 +170,6 @@ export async function updatePasswordAction(
   }
 
   redirect("/login?message=password-updated");
-}
-
-export async function signUpAction(
-  _previousState: AuthFormState,
-  formData: FormData,
-): Promise<AuthFormState> {
-  const credentials = readCredentials(formData);
-  const confirmation = formData.get("confirmPassword");
-
-  if (!credentials || typeof confirmation !== "string" || confirmation !== credentials.password) {
-    return { error: "Enter a valid email and matching passwords." };
-  }
-
-  if (credentials.password.length < 12) {
-    return { error: "Choose a password with at least 12 characters." };
-  }
-
-  let hasSession = false;
-  const nextPath = safeNextPath(formData.get("next"));
-  try {
-    const supabase = await createClient();
-    const emailRedirectTo = new URL(
-      "/auth/callback?next=" + encodeURIComponent(nextPath),
-      getAppOrigin(),
-    ).toString();
-
-    const { data, error } = await supabase.auth.signUp({
-      ...credentials,
-      options: { emailRedirectTo },
-    });
-
-    if (error) {
-      return { error: "We couldn't create the account. Check the details or try signing in." };
-    }
-    hasSession = Boolean(data.session);
-  } catch {
-    return { error: "We couldn't create the account. Check the details or try signing in." };
-  }
-
-  if (hasSession) {
-    redirect(safeNextPath(formData.get("next")));
-  }
-
-  redirect("/login?message=check-email&next=" + encodeURIComponent(nextPath));
 }
 
 export async function resendSignupConfirmationAction(
