@@ -78,8 +78,10 @@ describe("Gym Membership Manager integration contract", () => {
   it("rate-limits public registration by a hashed source identifier", () => {
     expect(rateLimitMigration).toContain("rate_key_hash");
     expect(rateLimitMigration).toContain("attempt_count");
-    expect(joinApi).toContain("createHash");
-    expect(joinApi).toContain("p_rate_key_hash:rateKeyHash");
+    expect(joinApi).toContain("normalizePhone");
+    expect(joinApi).not.toContain("p_rate_key_hash");
+    expect(phoneRateLimitMigration).toContain("v_rate_key_hash := pg_catalog.md5");
+    expect(removeUnsafeRegistrationOverloadMigration).toContain("DROP FUNCTION IF EXISTS public.gym_public_register_member");
   });
 
   it("classifies Gym prospects as in-app enquiries in checkout and the catalogue", () => {
