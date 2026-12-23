@@ -38,7 +38,9 @@ describe("customer-facing published template catalogue", () => {
   it("shows account-specific trial status and reopens existing websites", () => {
     const source = readFileSync("src/app/templates/page.tsx", "utf8");
     expect(source).toContain("Preview Website");
-    expect(source).toContain("Use this template");
+    // The gallery now renders the shared creation form; its button label is
+    // owned by CreateSiteForm rather than duplicated in this server page.
+    expect(source).toContain("<CreateSiteForm");
     expect(source).toContain("Free trial available");
     expect(source).toContain("Free trial active");
     expect(source).toContain("Free trial used");
