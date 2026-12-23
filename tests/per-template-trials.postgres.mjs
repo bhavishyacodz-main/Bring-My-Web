@@ -8,6 +8,7 @@ const db = await setup();
 const ownerC = "30000000-0000-4000-8000-000000000003";
 const ownerD = "40000000-0000-4000-8000-000000000004";
 const ownerE = "50000000-0000-4000-8000-000000000005";
+const ownerF = "60000000-0000-4000-8000-000000000006";
 const templates = [
   ["tpl_biostudio_v1", "1.1.0", 2, "Trial Bio"],
   ["tpl_skillbridge_education_v1", "1.1.0", 2, "Trial School"],
@@ -33,7 +34,7 @@ async function publish(subject, siteId, revision = 0, version = null) {
   return customer(subject, "select * from public.publish_site_snapshot($1::uuid,$2::bigint,$3::bigint)", [siteId, revision, version]);
 }
 try {
-  await db.query("insert into auth.users(id) values ($1::uuid),($2::uuid),($3::uuid)", [ownerC, ownerD, ownerE]);
+  await db.query("insert into auth.users(id) values ($1::uuid),($2::uuid),($3::uuid),($4::uuid)", [ownerC, ownerD, ownerE, ownerF]);
 
   // One account can own one site and redeem one independent trial per template.
   const created = [];
@@ -155,6 +156,19 @@ try {
     "select count(*)::integer as count from public.site_template_trial_redemptions where owner_id=$1::uuid and template_id='tpl_biostudio_v1'",
     [ownerD]
   )).rows[0].count === 1, "recreating a deleted website must not grant a second lifetime trial");
+
+  // Two overlapping first-publication requests for one site return one immutable publication and one trial.
+  const concurrentSite = await createSite(ownerF, "tpl_skillbridge_education_v1", "1.1.0", 2, "Concurrent Trial");
+  const concurrentResults = await Promise.all([
+    publish(ownerF, concurrentSite.id),
+    publish(ownerF, concurrentSite.id),
+  ]);
+  check(concurrentResults.every((result) => Number(result.rows[0]?.publication_version) === 1),
+    "concurrent publication retries must resolve to the same committed snapshot");
+  check((await db.query(
+    "select count(*)::integer as count from public.site_template_trial_redemptions where owner_id=$1::uuid",
+    [ownerF]
+  )).rows[0].count === 1, "concurrent publication retries must create only one lifetime trial redemption");
 
   // Direct paid purchase before a trial does not silently consume the free trial.
   const paidSite = await createSite(ownerE, "tpl_biostudio_v1", "1.1.0", 2, "Paid First");
