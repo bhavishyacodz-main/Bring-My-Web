@@ -109,28 +109,34 @@ try {
 
   const snapshot = { title: "Published gym" };
   const checksum = await db.query("SELECT pg_catalog.md5($1::jsonb::text) AS value", [JSON.stringify(snapshot)]);
-  await db.query(`
-    INSERT INTO public.site_template_registry VALUES ($1,'1.0.0',1,'published'),($1,'1.0.0',2,'unpublished');
-    INSERT INTO public.sites(id,user_id,slug,name,template_id,template_version,content_schema_version,published_version)
-    VALUES
-      ($2,$4,'live-gym','Live gym',$1,'1.0.0',1,1),
-      ($3,$4,'paused-gym','Paused gym',$1,'1.0.0',2,1);
-    INSERT INTO public.site_publications(site_id,publication_version,template_id,template_version,content_schema_version,snapshot,snapshot_checksum,asset_ids)
-    VALUES
-      ($2,1,$1,'1.0.0',1,$5::jsonb,$6,ARRAY[$7]::uuid[]),
-      ($3,1,$1,'1.0.0',2,$5::jsonb,$6,ARRAY[$8]::uuid[]);
-    INSERT INTO public.site_assets(id,site_id,owner_id,bucket_id,object_path,mime_type,alt_text)
-    VALUES
-      ($7,$2,$4,'site-media','live/image.png','image/png','Live image'),
-      ($8,$3,$4,'site-media','paused/image.png','image/png','Paused image');
-    INSERT INTO public.site_publish_entitlements(site_id,owner_id,starts_at,expires_at)
-    VALUES ($2,$4,pg_catalog.now()-interval '1 day',pg_catalog.now()+interval '30 days'),
-           ($3,$4,pg_catalog.now()-interval '1 day',pg_catalog.now()+interval '30 days');
-    INSERT INTO public.gym_membership_plans(id,site_id,name,duration_months,price_inr,is_active)
-    VALUES (gen_random_uuid(),$2,'Monthly',1,299,true),(gen_random_uuid(),$3,'Monthly',1,299,true);
-    INSERT INTO public.gym_profiles(site_id,owner_id,gym_name,location)
-    VALUES ($2,$4,'Live Gym','Jabalpur'),($3,$4,'Paused Gym','Jabalpur');
-  `, [template, liveSite, pausedSite, owner, JSON.stringify(snapshot), checksum.rows[0].value, liveAsset, pausedAsset]);
+  await db.query(
+    "INSERT INTO public.site_template_registry VALUES ($1,'1.0.0',1,'published'),($1,'1.0.0',2,'unpublished')",
+    [template],
+  );
+  await db.query(
+    "INSERT INTO public.sites(id,user_id,slug,name,template_id,template_version,content_schema_version,published_version) VALUES ($1,$3,'live-gym','Live gym',$5,'1.0.0',1,1),($2,$3,'paused-gym','Paused gym',$5,'1.0.0',2,1)",
+    [liveSite, pausedSite, owner, null, template],
+  );
+  await db.query(
+    "INSERT INTO public.site_publications(site_id,publication_version,template_id,template_version,content_schema_version,snapshot,snapshot_checksum,asset_ids) VALUES ($1,1,$3,'1.0.0',1,$4::jsonb,$5,ARRAY[$6]::uuid[]),($2,1,$3,'1.0.0',2,$4::jsonb,$5,ARRAY[$7]::uuid[])",
+    [liveSite, pausedSite, template, JSON.stringify(snapshot), checksum.rows[0].value, liveAsset, pausedAsset],
+  );
+  await db.query(
+    "INSERT INTO public.site_assets(id,site_id,owner_id,bucket_id,object_path,mime_type,alt_text) VALUES ($1,$3,$5,'site-media','live/image.png','image/png','Live image'),($2,$4,$5,'site-media','paused/image.png','image/png','Paused image')",
+    [liveAsset, pausedAsset, liveSite, pausedSite, owner],
+  );
+  await db.query(
+    "INSERT INTO public.site_publish_entitlements(site_id,owner_id,starts_at,expires_at) VALUES ($1,$3,pg_catalog.now()-interval '1 day',pg_catalog.now()+interval '30 days'),($2,$3,pg_catalog.now()-interval '1 day',pg_catalog.now()+interval '30 days')",
+    [liveSite, pausedSite, owner],
+  );
+  await db.query(
+    "INSERT INTO public.gym_membership_plans(id,site_id,name,duration_months,price_inr,is_active) VALUES (gen_random_uuid(),$1,'Monthly',1,299,true),(gen_random_uuid(),$2,'Monthly',1,299,true)",
+    [liveSite, pausedSite],
+  );
+  await db.query(
+    "INSERT INTO public.gym_profiles(site_id,owner_id,gym_name,location) VALUES ($1,$3,'Live Gym','Jabalpur'),($2,$3,'Paused Gym','Jabalpur')",
+    [liveSite, pausedSite, owner],
+  );
 
   const availability = await db.query(
     "SELECT public.is_site_template_publicly_available($1::uuid) AS live, public.is_site_template_publicly_available($2::uuid) AS paused",
