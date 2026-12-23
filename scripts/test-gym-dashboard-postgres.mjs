@@ -16,7 +16,7 @@ const reminderMigration = readFileSync(
   "utf8",
 );
 const reminderReconciliationMigration = readFileSync(
-  new URL("../supabase/migrations/20261224000400_reconcile_gym_reminder_rpc.sql", import.meta.url),
+  new URL("../supabase/migrations/20261223151756_reconcile_gym_reminder_rpc.sql", import.meta.url),
   "utf8",
 );
 const db = await PGlite.create({ dataDir: "memory://" });
