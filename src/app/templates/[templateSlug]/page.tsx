@@ -7,6 +7,8 @@ import { getCustomerTemplate } from "@/server/templates/customer-catalogue";
 import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
 import { listPublicCommercialPlans } from "@/server/billing/list-commercial-plans";
 import { getCustomerPlanBenefits } from "@/features/templates/customer-plan-benefits";
+import { createClient } from "@/lib/supabase/server";
+import { listSitesForUser } from "@/server/sites/list-sites";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +63,17 @@ export default async function CustomerTemplatePreviewPage({
       ? ({ 30: "1 month", 90: "3 months", 180: "6 months" } as Record<number, string>)[startingPlan.durationDays] ?? startingPlan.durationDays + " days"
       : startingPlan.durationDays === 365 ? "1 year" : startingPlan.durationDays + " days"
     : "";
+  let existingSites: Awaited<ReturnType<typeof listSitesForUser>> = [];
+  try {
+    const supabase = await createClient();
+    const { data: auth } = await supabase.auth.getUser();
+    if (auth.user) {
+      existingSites = (await listSitesForUser(auth.user.id))
+        .filter((site) => site.templateId === template.manifest.id);
+    }
+  } catch {
+    // Keep the public template preview available if account-specific site status is unavailable.
+  }
 
   return (
     <div className="workspace-shell workspace-shell-light customer-workspace-shell">
@@ -81,13 +94,30 @@ export default async function CustomerTemplatePreviewPage({
       <section className="customer-template-create" aria-labelledby="create-site-title">
         <h2 id="create-site-title">Make this template yours</h2>
         <p>Start with a private, editable website draft. {template.manifest.id === "tpl_gym_membership_manager_v1" ? "Gym Manager access starts at " : "Publishing is optional and starts at "}{startingPlan ? "₹" + startingPlan.priceInr.toLocaleString("en-IN") + " for " + startingPlanDuration : plansUnavailable ? "unavailable while publishing plans are being checked" : "not currently available"}.</p>
+        <p>Eligible accounts can activate one 24-hour free publishing trial for this template on its first successful publication. No payment or owner approval is required. The trial is per template and cannot be activated after a paid or complimentary first publication.</p>
         {startingPlan && planBenefits.length ? (
           <div className="customer-template-plan-summary">
             <h3>Included in the starting plan</h3>
             <ul>{planBenefits.map((benefit) => <li key={benefit}>{benefit}</li>)}</ul>
           </div>
         ) : null}
-        <CreateSiteForm templateId={template.manifest.id} templateName={template.manifest.name} nextPath={returnTo} initialName={query.draftTemplate === template.manifest.id && typeof query.draftName === "string" ? query.draftName.slice(0, 80) : undefined} />
+        {existingSites.length ? (
+          <div className="customer-template-existing-sites" aria-label="Existing websites using this template">
+            <h3>Open an existing website</h3>
+            {existingSites.map((site) => (
+              <p key={site.id}>
+                <Link className="sites-primary-button" href={site.templateId === "tpl_gym_membership_manager_v1"
+                  ? "/dashboard/sites/" + encodeURIComponent(site.id) + "/gym"
+                  : "/dashboard/sites/" + encodeURIComponent(site.id) + "/edit"}>
+                  Open {site.name}
+                </Link>
+              </p>
+            ))}
+            <p>You already have a website for this template. Open it instead of creating a duplicate.</p>
+          </div>
+        ) : (
+          <CreateSiteForm templateId={template.manifest.id} templateName={template.manifest.name} nextPath={returnTo} initialName={query.draftTemplate === template.manifest.id && typeof query.draftName === "string" ? query.draftName.slice(0, 80) : undefined} />
+        )}
       </section>
       <p className="customer-catalogue-note">This is a read-only preview. Choosing this template creates a private, editable website draft in your workspace.</p>
         </main>
