@@ -31,6 +31,8 @@ export type SiteSummary = {
     amountInr: number | null;
   }>;
   publishingEntitlementSource?: string;
+  /** True only for a permanent account-level complimentary publishing override. */
+  accountComplimentaryPermanent?: boolean;
   trialStartedAt?: string;
   trialExpiresAt?: string;
   trialUsed?: boolean;
