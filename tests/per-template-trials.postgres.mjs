@@ -204,7 +204,7 @@ try {
   const paidRecreated = await createSite(ownerE, "tpl_biostudio_v1", "1.1.0", 2, "Paid First Recreated");
   await assert.rejects(
     publish(ownerE, paidRecreated.id),
-    (error) => error.code === "P0001" && String(error.message).includes("TEMPLATE_TRIAL_ALREADY_USED"),
+    (error) => error.code === "P0001" && String(error.message).includes("TEMPLATE_FIRST_PUBLICATION_ALREADY_EXISTS"),
   );
   checks += 1;
   check((await db.query(
