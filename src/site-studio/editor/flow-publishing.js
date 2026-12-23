@@ -1,13 +1,13 @@
 import {sampleReview,bioPublishingGuide} from "../packages/editor-content-review.js";
 import {getSmartStartSteps} from "./smart-start.js";
 const supported=new Set(["tpl_biostudio_v1","tpl_skillbridge_education_v1","tpl_rentanything_auto_v1","tpl_gym_membership_manager_v1"]);
-export function publishReview({packageId,document,definitions,issues=[],online=true,conflict=false,busy=false}){
+export function publishReview({packageId,document,definitions,membershipPlans,issues=[],online=true,conflict=false,busy=false}){
  const blocking=issues.map((issue,index)=>({id:"validation-"+index,label:issue.message,path:issue.path,target:document?.sections?.[Number(/^\$?\.?sections\[(\d+)\]/.exec(issue.path||"")?.[1]??-1)]?.type}));
  if(!online)blocking.push({id:"offline",label:"Reconnect to the internet before continuing."});
  if(conflict)blocking.push({id:"conflict",label:"Review the newer saved draft before continuing."});
  const suggestions=[];
  if(supported.has(packageId)){
-  const steps=packageId==="tpl_biostudio_v1"?bioPublishingGuide(document):getSmartStartSteps(packageId,document,definitions);
+  const steps=packageId==="tpl_biostudio_v1"?bioPublishingGuide(document):getSmartStartSteps(packageId,document,definitions,{membershipPlans});
   for(const step of steps.filter(s=>!s.complete&&s.id!=="sample"))suggestions.push({id:step.id,label:step.label,detail:step.detail,target:step.target});
   for(const item of sampleReview(packageId,document))if(item.copy||item.images)suggestions.push({id:"sample-"+item.id,label:"Review starter content",detail:"Check example text or images in "+item.type.replace(/_/g," ")+". Keep appropriate content if you wish.",target:item.type});
  }
