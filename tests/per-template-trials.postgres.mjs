@@ -61,6 +61,12 @@ try {
     check(entitlement?.source === "trial" && entitlement.trial_template_id === templateId &&
       entitlement.starts_at === redemption.activated_at && entitlement.expires_at === redemption.expires_at,
       templateId + " must have one matching publishing entitlement");
+    const firstPublication = (await db.query(
+      "select site_id,entitlement_source from public.site_template_first_publications where owner_id=$1::uuid and template_id=$2",
+      [ownerC, templateId]
+    )).rows[0];
+    check(firstPublication?.site_id === site.id && firstPublication.entitlement_source === "trial",
+      templateId + " must record a first publication under the trial entitlement");
     const after = (await customer(ownerC,
       "select trial_eligible,trial_used,entitled,entitlement_source from public.get_my_site_publication_entitlement($1::uuid)", [site.id]
     )).rows[0];
