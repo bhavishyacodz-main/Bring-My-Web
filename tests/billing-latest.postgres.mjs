@@ -38,6 +38,53 @@ try {
     "select id from public.create_site_draft_idempotent('Test gym','test-gym','tpl_gym_membership_manager_v1','1.0.1',2,$1)",
     [randomUUID()],
   ))).id;
+
+  const gymCalendarMember = await one(customer(
+    "insert into public.gym_members(site_id,owner_id,name,whatsapp_number,email,location) values($1,$2,'Calendar Test','+919999000001','','') returning id",
+    [gymSite, owner],
+  ));
+  const gymOneMonthPlan = await one(customer(
+    "insert into public.gym_membership_plans(site_id,owner_id,name,duration_months,price_inr) values($1,$2,'Calendar One Month',1,299) returning id",
+    [gymSite, owner],
+  ));
+  const gymThreeMonthPlan = await one(customer(
+    "insert into public.gym_membership_plans(site_id,owner_id,name,duration_months,price_inr) values($1,$2,'Calendar Three Months',3,499) returning id",
+    [gymSite, owner],
+  ));
+  const januaryMonthEnd = await one(customer(
+    "select * from public.gym_preview_payment_period($1,$2,$3,$4)",
+    [gymSite, gymCalendarMember.id, gymOneMonthPlan.id, "2027-01-31"],
+  ));
+  assert.equal(januaryMonthEnd.expires_on, "2027-02-27",
+    "a one-month membership beginning on January 31 must clamp to February month-end and use inclusive expiry");
+  const leapYearMonthEnd = await one(customer(
+    "select * from public.gym_preview_payment_period($1,$2,$3,$4)",
+    [gymSite, gymCalendarMember.id, gymOneMonthPlan.id, "2028-01-31"],
+  ));
+  assert.equal(leapYearMonthEnd.expires_on, "2028-02-28",
+    "leap-year January 31 membership must expire on February 28");
+  const threeMonthMonthEnd = await one(customer(
+    "select * from public.gym_preview_payment_period($1,$2,$3,$4)",
+    [gymSite, gymCalendarMember.id, gymThreeMonthPlan.id, "2027-08-31"],
+  ));
+  assert.equal(threeMonthMonthEnd.expires_on, "2027-11-29",
+    "three-month August 31 membership must use inclusive November month-end expiry");
+  const firstCalendarPreview = await one(customer(
+    "select * from public.gym_preview_payment_period($1,$2,$3,null)",
+    [gymSite, gymCalendarMember.id, gymOneMonthPlan.id],
+  ));
+  await one(customer(
+    "select * from public.gym_record_payment_with_period($1,$2,$3,'cash',null,'',$4,$5,$6)",
+    [gymSite, gymCalendarMember.id, gymOneMonthPlan.id, randomUUID(), firstCalendarPreview.starts_on, firstCalendarPreview.expires_on],
+  ));
+  const renewalCalendarPreview = await one(customer(
+    "select * from public.gym_preview_payment_period($1,$2,$3,null)",
+    [gymSite, gymCalendarMember.id, gymOneMonthPlan.id],
+  ));
+  const expectedRenewalStart = new Date(firstCalendarPreview.expires_on + "T00:00:00.000Z");
+  expectedRenewalStart.setUTCDate(expectedRenewalStart.getUTCDate() + 1);
+  assert.equal(renewalCalendarPreview.starts_on, expectedRenewalStart.toISOString().slice(0, 10),
+    "a renewal must begin on the day after the latest current membership expires");
   const launchPrices = await db.query(
     "select template_id,duration_days,price_inr from public.commercial_plan_catalog where is_active and template_id in ('tpl_biostudio_v1','tpl_skillbridge_education_v1') order by template_id,duration_days",
   );
