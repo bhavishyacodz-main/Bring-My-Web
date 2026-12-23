@@ -113,13 +113,16 @@ export async function POST(request: Request) {
       p_request_key:payload.requestKey,
     });
     if(error){
+      // A different-duration pending checkout is an expected safety conflict,
+      // not an application failure. Keep it out of error logs while preserving
+      // the 409 response that prevents a second payable provider order.
+      if(error.code==="P0001"){
+        return NextResponse.json({error:"A different publishing duration already has a pending checkout for this website. Razorpay's supported Orders API does not provide a cancellation operation, so starting another duration could leave two payable orders. Finish the existing checkout or contact support for manual reconciliation before switching."},{status:409,headers:{"Cache-Control":"no-store"}});
+      }
       console.error("[billing.checkout] billing order RPC failed",{
         stage:"billing_order_create",
         errorCode:typeof error.code==="string"?error.code:"UNKNOWN",
       });
-      if(error.code==="P0001"){
-        return NextResponse.json({error:"A different publishing duration already has a pending checkout for this website. Razorpay's supported Orders API does not provide a cancellation operation, so starting another duration could leave two payable orders. Finish the existing checkout or contact support for manual reconciliation before switching."},{status:409,headers:{"Cache-Control":"no-store"}});
-      }
       const status=error.code==="P0002"?404:error.code==="22023"?400:error.code==="42501"?401:503;
       return NextResponse.json({error:"We could not prepare this publishing order. Please refresh and try again."},{status,headers:{"Cache-Control":"no-store"}});
     }
