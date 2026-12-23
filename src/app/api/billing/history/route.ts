@@ -41,15 +41,12 @@ export async function GET(){
     ? await supabase.from("sites").select("id,name").eq("user_id", auth.user.id).in("id", trialSiteIds)
     : { data: [] };
   const siteNames = new Map((trialSites ?? []).map((site) => [site.id, site.name]));
-  const { data: activeTrialSiteEntitlements } = trialSiteIds.length
-    ? await supabase.from("site_publish_entitlements")
-      .select("site_id,source,starts_at,expires_at")
-      .eq("owner_id", auth.user.id)
-      .in("site_id", trialSiteIds)
-      .lte("starts_at", new Date(now).toISOString())
-      .gt("expires_at", new Date(now).toISOString())
-    : { data: [] };
-  const activeSourceBySite = new Map((activeTrialSiteEntitlements ?? []).map((item) => [item.site_id, item.source]));
+  const entitlementChecks = await Promise.all(trialSiteIds.map(async (siteId) => {
+    const { data: entitlement } = await supabase.rpc("get_my_site_publication_entitlement", { p_site_id: siteId });
+    const value = Array.isArray(entitlement) ? entitlement[0] : entitlement;
+    return [siteId, value && typeof value.entitlement_source === "string" ? value.entitlement_source : null] as const;
+  }));
+  const activeSourceBySite = new Map(entitlementChecks);
   const trials = trialHistoryAvailable ? trialRows.map((trial) => ({
     id: trial.id,
     site_id: trial.site_id,
@@ -64,7 +61,7 @@ export async function GET(){
       ? "Paid plan active"
       : activeSourceBySite.get(trial.site_id) === "trial"
         ? "Trial active"
-        : activeSourceBySite.get(trial.site_id) === "complimentary"
+        : activeSourceBySite.get(trial.site_id) === "complimentary" || activeSourceBySite.get(trial.site_id) === "complimentary_override"
           ? "Complimentary access active"
           : "No active publishing entitlement",
   })) : [];
