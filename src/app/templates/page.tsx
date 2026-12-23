@@ -132,7 +132,7 @@ export default async function TemplatesPage({
                 <div className="customer-template-card-copy">
                   <p className="template-dev-meta">{template.category === "education" ? "Education" : "Business"} website</p>
                   <h2>{template.name}</h2>
-                  <p className="customer-template-trial-state" aria-live="polite">{trialStateLabel}</p>
+                  <p className="customer-template-trial-state" aria-live="polite">{existingSite ? "Website already created · " + trialStateLabel : trialStateLabel}</p>
                   <p>{template.description}</p>
                   {(() => {
                     const templatePlans = plans.filter((plan) => plan.templateId === template.id);
