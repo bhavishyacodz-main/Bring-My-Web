@@ -55,8 +55,8 @@ export default function TemplatePreviewFrame({
     const target = viewportRef.current;
     if (!target) return undefined;
     if (typeof IntersectionObserver === "undefined") {
-      setCompactPreviewVisible(true);
-      return undefined;
+      const timer = window.setTimeout(() => setCompactPreviewVisible(true), 0);
+      return () => window.clearTimeout(timer);
     }
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) {

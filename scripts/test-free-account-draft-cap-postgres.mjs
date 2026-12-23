@@ -4,7 +4,7 @@ import { PGlite } from "@electric-sql/pglite";
 
 const migration = readFileSync(new URL("../supabase/migrations/20261222006000_free_account_draft_cap.sql", import.meta.url), "utf8");
 const removeFreeDraftCapMigration = readFileSync(new URL("../supabase/migrations/20261223152701_remove_free_draft_cap.sql", import.meta.url), "utf8");
-const restoreSixDraftCapMigration = readFileSync(new URL("../supabase/migrations/20261223153400_restore_free_account_draft_cap_six.sql", import.meta.url), "utf8");
+const restoreSixDraftCapMigration = readFileSync(new URL("../supabase/migrations/20261223154151_restore_free_account_draft_cap_six.sql", import.meta.url), "utf8");
 const db = await PGlite.create({ dataDir: "memory://" });
 const owner = "10000000-0000-4000-8000-000000000001";
 const paidOwner = "10000000-0000-4000-8000-000000000002";
@@ -94,7 +94,7 @@ try {
   const create = async (index, prefix = "draft") => db.query(
     "SELECT * FROM public.create_site_draft_idempotent($1,$2,$3,$4,$5,$6::uuid)",
     [
-      prefix.toUpperCase() + " " + index,
+      prefix.charAt(0).toUpperCase() + prefix.slice(1) + " " + index,
       prefix + "-" + index,
       templateIds[index - 1],
       "1.1.0",

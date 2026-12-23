@@ -32,12 +32,12 @@ const plan = {
 
 describe("Billing Centre", () => {
   it("shows website cards and makes the free-editing rule clear", () => {
-    const html = renderToStaticMarkup(<BillingWorkspace sites={sites} plans={[plan]} initialSiteId="site-bio" />);
+    const html = renderToStaticMarkup(<BillingWorkspace sites={sites} plans={[plan]} />);
     expect(html).toContain("Choose your website");
     expect(html).toContain("Create and edit for free");
     expect(html).toContain("My Business Website");
     expect(html).toContain("My Coaching Website");
-    expect(html).toContain("Publication saved");
+    expect(html).toContain("Offline");
     expect(html).toContain("Draft");
     expect(html).toContain('aria-pressed="true"');
   });
@@ -48,7 +48,7 @@ describe("Billing Centre", () => {
     expect(html).toContain("30 days");
     expect(html).toContain("₹199");
     expect(html).toContain("Publishing price");
-    expect(html).toContain("Storage");
+    expect(html).toContain("Images and file storage");
     expect(html).not.toContain("Traffic");
     expect(html).not.toContain("Priority");
     expect(html).not.toContain("Standard");
@@ -89,9 +89,9 @@ describe("Billing Centre", () => {
 
   it("prevents another checkout while the current order is awaiting review", () => {
     const source = readFileSync("src/features/billing/billing-workspace.tsx", "utf8");
-    expect(source).toContain("paymentVerifying || pendingCheckout) return;");
-    expect(source).toContain("paymentVerifying || Boolean(pendingCheckout)} onClick={() => void startCheckout()}");
-    expect(source).toContain('pendingCheckout ? "Order ready · Review below"');
+    expect(source).toContain("publicationNeedsRetry || pendingCheckout || existingPendingOrder) return;");
+    expect(source).toContain("{!existingPendingOrder && !pendingCheckout ? <button");
+    expect(source).toContain('Continue to secure payment');
   });
 
   it("finds and safely resumes every pending checkout, including the selected duration", () => {
@@ -103,7 +103,7 @@ describe("Billing Centre", () => {
     expect(source).toContain('"Check payment status · Do not pay again"');
     expect(source).toContain('"/api/billing/orders/" + encodeURIComponent(orderId) + "/verify"');
     expect(source).toContain("verificationInFlight.current");
-    expect(source).toContain('disabled={loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout)}');
+    expect(source).toContain('disabled={loading || checkoutActive || paymentVerifying || publicationBusy || publicationNeedsRetry || Boolean(pendingCheckout)}');
     expect(source).toContain('!Number.isSafeInteger(result.amount) || result.amount <= 0 || !Number.isSafeInteger(result.basePriceInr) || result.basePriceInr <= 0');
     expect(source).toContain('Recovering the existing order securely…');
     expect(source).toContain('Recovering it will not open payment automatically.');
@@ -143,7 +143,7 @@ describe("Billing Centre", () => {
   });
 
   it("keeps the durable publication RPC idempotent and service-role-only", () => {
-    const migration = readFileSync("supabase/migrations/20261223150000_paid_site_auto_publication.sql", "utf8");
+    const migration = readFileSync("supabase/migrations/20261223062742_paid_site_auto_publication.sql", "utf8");
     expect(migration).toContain("pg_advisory_xact_lock");
     expect(migration).toContain("v_latest_revision IS NOT DISTINCT FROM v_site.revision");
     expect(migration).toContain("b.status = 'paid'");

@@ -2,7 +2,7 @@ import bio from "../../features/templates/packages/bio-studio/v1/default-documen
 import skill from "../../features/templates/packages/skillbridge-education/v1/default-document.json" with {type:"json"};
 import rental from "../../features/templates/packages/rent-anything-auto/v1/default-document.json" with {type:"json"};
 import gym from "../../features/templates/packages/gym-membership-manager/v1/default-document.json" with {type:"json"};
-import {whatsappLink} from "../packages/bio-studio/whatsapp.js";
+import {whatsappLink} from "@/lib/whatsapp-link.js";
 
 // Read-only guidance derived from the real draft, never the sample projection.
 // Completion is a suggestion, not a publishing or payment eligibility check.
@@ -37,16 +37,16 @@ export function getSmartStartSteps(packageId, document, definitions, { membershi
     const validName=name.length>=2&&name.length<=80&&!placeholder.has(name)&&name!==starterName;
     steps.push({id:"brand",target:"header",label:isBio?"Business name":isGym?"Gym name":"Academy name",action:isBio?"Add your business name":isGym?"Add your gym name":"Add your academy name",detail:"Use the real name customers know your business by.",complete:validName});
   }
-  const collectionTypes=isGym?[]:isBio?["products","services"]:["services"];
+  const collectionTypes=isGym?["products","services"]:isBio?["products","services"]:["services"];
   // If the owner has chosen to hide a collection, never require restoring it.
   for(const type of collectionTypes){
     const section=find(type);
-    if(!section||!editable(type,"props.items"))continue;
+    if(!section||(!(isGym&&type==="products")&&!editable(type,"props.items")))continue;
     const word=isGym?(type==="products"?"membership plan":"service"):isBio?(type==="products"?"product":"service"):"course";
     const starterTitles=new Set((defaults(type).items||[]).map(item=>normalized(item.title)));
     const items=Array.isArray(section.props?.items)?section.props.items:[];
     const hasOwnItem=isGym&&type==="products"
-      ? Array.isArray(membershipPlans)&&membershipPlans.length>0
+      ? Array.isArray(membershipPlans)&&membershipPlans.some(plan=>plan.is_active!==false)
       : items.some(item=>{const title=normalized(item?.title);return title.length>=2&&!placeholder.has(title)&&!starterTitles.has(title);});
     steps.push({id:type,target:type,label:"Your first "+word,action:items.length?"Edit your "+word+" details":"Add "+(word==="course"?"a course":word==="service"?"a service":word==="membership plan"?"a membership plan":"a product"),detail:isGym?"Show members the plans and training you offer.":isBio?"Show customers what you offer.":"Show learners what you teach.",complete:hasOwnItem});
   }

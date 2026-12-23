@@ -35,7 +35,7 @@ describe("customer navigation context", () => {
     expect(billing).toContain('requireUser("/dashboard/billing?" + returnQuery.toString())');
     expect(billing).toContain("initialDurationDays={initialDurationDays}");
     expect(login).toContain("Back to template selection");
-    expect(signup).toContain("Back to template selection");
+    expect(signup).toContain('redirect("/login?message=google-only-signup&next=" + encodeURIComponent(nextPath))');
   });
 
   it("guards plan navigation and offers a return after verified payment", () => {

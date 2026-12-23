@@ -87,6 +87,8 @@ for (const [file, source] of contents) {
   }
 }
 
+// Hosted migration ledger already records these legacy numeric IDs. Renaming them would replay applied DDL.
+const legacyAppliedVersions = new Set(["20261222006000", "20261222007000", "20261222008000", "20261222009000", "20261222016000", "20261222017000", "20261222018000", "20261222019000", "20261222026000", "20261222028000", "20261222036000", "20261222037000", "20261222038000"]);
 const migrationVersions = new Map();
 for (const file of files.filter((item) => item.startsWith("supabase/migrations/") && item.endsWith(".sql"))) {
   const name = path.posix.basename(file);
@@ -105,7 +107,10 @@ for (const file of files.filter((item) => item.startsWith("supabase/migrations/"
   const date = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
   const valid = date.getUTCFullYear() === year && date.getUTCMonth() === month - 1
     && date.getUTCDate() === day && hour < 24 && minute < 60 && second < 60;
-  if (!valid) errors.push("Invalid migration timestamp: " + file);
+  if (!valid) {
+    if (legacyAppliedVersions.has(version)) warnings.push("Historical applied migration version (do not rename): " + file);
+    else errors.push("Invalid migration timestamp: " + file);
+  }
   const versions = migrationVersions.get(version) ?? [];
   versions.push(file);
   migrationVersions.set(version, versions);

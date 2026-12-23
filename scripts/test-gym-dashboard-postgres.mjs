@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 
 const migration = readFileSync(
-  new URL("../supabase/migrations/20261223220000_gym_complete_expiry_and_financial_overviews.sql", import.meta.url),
+  new URL("../supabase/migrations/20261223090540_gym_complete_expiry_and_financial_overviews.sql", import.meta.url),
   "utf8",
 );
 const deletionMigration = readFileSync(
@@ -12,7 +12,7 @@ const deletionMigration = readFileSync(
   "utf8",
 );
 const reminderMigration = readFileSync(
-  new URL("../supabase/migrations/20261223235900_gym_reminder_resend_timestamp.sql", import.meta.url),
+  new URL("../supabase/migrations/20261223072759_gym_reminder_resend_marker.sql", import.meta.url),
   "utf8",
 );
 const reminderReconciliationMigration = readFileSync(
@@ -358,7 +358,7 @@ try {
   assert.equal(bootstrap.active_entitlement !== null, true, "bootstrap must include active access");
   assert.equal(bootstrap.latest_entitlement !== null, true, "bootstrap must include the latest entitlement");
   assert.equal(bootstrap.upcoming_entitlements.length, 1, "bootstrap must include future renewals");
-  assert.equal(bootstrap.deletion_pending, false);
+  assert.equal(bootstrap.deletion_pending, true, "bootstrap must surface the deletion requested earlier");
   assert.equal(bootstrap.publication_entitlement.entitled, true);
   assert.equal(bootstrap.profile.gym_name, "Performance Test Gym");
   assert.equal(bootstrap.plans.length, 1);

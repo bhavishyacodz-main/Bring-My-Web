@@ -20,7 +20,7 @@ describe("BringMyWeb public landing page", () => {
 
   it("routes primary actions into the real signup and login flows", () => {
     const html = renderToStaticMarkup(<LandingPage />);
-    expect(html).toContain('href="/signup"');
+    expect(html).toContain('href="/login?next=%2Ftemplates&amp;message=google-only-signup"');
     expect(html).toContain('href="/login"');
     expect(html).not.toContain("openGetStartedModal");
     expect(html).not.toContain("Redirecting to builder");

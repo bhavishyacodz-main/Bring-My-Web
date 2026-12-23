@@ -10,7 +10,7 @@ const editorWorkspace = readFileSync(new URL("../src/features/templates/original
 const api = readFileSync(new URL("../src/app/api/gym/[siteId]/route.ts", import.meta.url), "utf8");
 const joinApi = readFileSync(new URL("../src/app/api/gym/[siteId]/join/route.ts", import.meta.url), "utf8");
 const joinForm = readFileSync(new URL("../src/features/gym/gym-join-form.tsx", import.meta.url), "utf8");
-const reminderResendMigration = readFileSync(new URL("../supabase/migrations/20261223240000_gym_reminder_resend_timestamp.sql", import.meta.url), "utf8");
+const reminderResendMigration = readFileSync(new URL("../supabase/migrations/20261223151756_reconcile_gym_reminder_rpc.sql", import.meta.url), "utf8");
 const integrityMigration = readFileSync(new URL("../supabase/migrations/20261223071057_gym_integrity_and_registration.sql", import.meta.url), "utf8");
 const registrySyncMigration = readFileSync(new URL("../supabase/migrations/20261223071307_sync_gym_registry_defaults.sql", import.meta.url), "utf8");
 const packageRegistry = readFileSync(new URL("../src/features/templates/template-registry.ts", import.meta.url), "utf8");
@@ -52,11 +52,11 @@ describe("Gym Membership Manager integration contract", () => {
   });
 
   it("uses SQL-safe digit extraction for Gym profile and public registration phone numbers", () => {
-    const repair = readFileSync(new URL("../supabase/migrations/20261223080000_fix_gym_phone_normalization.sql", import.meta.url), "utf8");
+    const repair = readFileSync(new URL("../supabase/migrations/20261223094000_fix_gym_phone_normalization.sql", import.meta.url), "utf8");
     expect(repair).toContain("regexp_replace(p_whatsapp_number, '[^0-9]', '', 'g')");
     expect(repair).toContain("regexp_replace(p_whatsapp, '[^0-9]', '', 'g')");
     expect(repair).toContain("GRANT EXECUTE ON FUNCTION public.gym_public_register_member");
-    const optionalEmail = readFileSync(new URL("../supabase/migrations/20261223120500_gym_profile_optional_email.sql", import.meta.url), "utf8");
+    const optionalEmail = readFileSync(new URL("../supabase/migrations/20261223154217_gym_profile_optional_email.sql", import.meta.url), "utf8");
     expect(optionalEmail).toContain("regexp_replace(p_whatsapp_number, '[^0-9]', '', 'g')");
     expect(optionalEmail).toContain("v_phone IS NULL");
     expect(repair).toContain("v_phone !~ '^[+][1-9][0-9]{7,14}$'");
@@ -152,7 +152,7 @@ describe("Gym Membership Manager integration contract", () => {
 
   it("classifies Gym prospects as in-app enquiries in checkout and the catalogue", () => {
     expect(inAppEnquiriesMigration).toContain("enquiries_mode='in-app'");
-    expect(billingWorkspace).toContain("In-app enquiry form · rate-limited");
+    expect(billingWorkspace).toContain("Website enquiry form · fair-use limit");
   });
 
   it("does not send expiry reminders for future renewals", () => {
@@ -195,7 +195,10 @@ describe("Gym Membership Manager integration contract", () => {
   });
 
   it("keeps dashboard state in sync without full-page reloads", () => {
-    expect(gymPage).toContain("key={JSON.stringify([profile.data, plans.data, members.data");
+    expect(gymPage).toContain("key={siteId}");
+    expect(workspace).toContain("setSummary(initialSummary)");
+    expect(workspace).toContain("const financialSummary = initialFinancialSummary");
+    expect(workspace).toContain("setLoadedTabs([])");
     expect(workspace).toContain("router.refresh()");
     expect(workspace).not.toContain("window.location.reload()");
     expect(workspace).toContain('role="tab" aria-selected={tab===key}');
@@ -210,7 +213,7 @@ describe("Gym Membership Manager integration contract", () => {
 
 
 const completeOverviewMigration = readFileSync(
-  new URL("../supabase/migrations/20261223220000_gym_complete_expiry_and_financial_overviews.sql", import.meta.url),
+  new URL("../supabase/migrations/20261223090540_gym_complete_expiry_and_financial_overviews.sql", import.meta.url),
   "utf8",
 );
 
@@ -221,15 +224,18 @@ describe("complete Gym overview and expiry coverage", () => {
     expect(completeOverviewMigration).toContain("p_status = 'expiring'");
     expect(completeOverviewMigration).toContain("p_status = 'expired'");
     expect(completeOverviewMigration).toContain("LIMIT p_limit OFFSET p_offset");
-    expect(gymPage).toContain('p_status: "expiring"');
-    expect(gymPage).toContain('p_status: "expired"');
+    const bootstrap = readFileSync(new URL("../supabase/migrations/20261223160344_gym_dashboard_bootstrap.sql", import.meta.url), "utf8");
+    expect(bootstrap).toContain("gym_membership_expiry_readonly(p_site_id, 'expiring'");
+    expect(bootstrap).toContain("gym_membership_expiry_readonly(p_site_id, 'expired'");
     expect(api).toContain('collection === "expiring" || collection === "expired"');
   });
 
   it("calculates lifetime payment totals in the database rather than from the latest 50 rows", () => {
     expect(completeOverviewMigration).toContain("gym_dashboard_financial_summary_readonly");
     expect(completeOverviewMigration).toContain("sum(p.amount_inr) FILTER (WHERE p.status = 'paid')");
-    expect(gymPage).toContain('supabase.rpc("gym_dashboard_financial_summary_readonly"');
+    expect(gymPage).toContain('supabase.rpc("gym_dashboard_bootstrap"');
+    const bootstrap = readFileSync(new URL("../supabase/migrations/20261223160344_gym_dashboard_bootstrap.sql", import.meta.url), "utf8");
+    expect(bootstrap).toContain("gym_dashboard_financial_summary_readonly(p_site_id)");
     expect(gymWorkspace).toContain("financialSummary.paid_total_inr");
     expect(gymWorkspace).toContain("financialSummary.pending_count");
     expect(gymWorkspace).not.toContain("Paid total · latest 50");
@@ -254,7 +260,7 @@ describe("complete Gym overview and expiry coverage", () => {
   });
 
   it("locks Gym changes during pending website deletion while preserving read-only records", () => {
-    const deletionGuard = readFileSync(new URL("../supabase/migrations/20261223230000_gym_write_guard_site_deletion.sql", import.meta.url), "utf8");
+    const deletionGuard = readFileSync(new URL("../supabase/migrations/20261223141620_gym_write_guard_site_deletion.sql", import.meta.url), "utf8");
     expect(deletionGuard).toContain("public.is_site_deletion_pending(s.id)");
     expect(deletionGuard).toContain("public.gym_owner_write_allowed(site_id)");
     expect(api).toContain("A website deletion request is pending");

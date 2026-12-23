@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 
 const migration = readFileSync(
-  new URL("../supabase/migrations/20261223210000_align_gym_commercial_enquiry_constraints.sql", import.meta.url),
+  new URL("../supabase/migrations/20261223090537_align_gym_commercial_enquiry_constraints.sql", import.meta.url),
   "utf8",
 );
 const readinessStart = migration.indexOf("CREATE OR REPLACE FUNCTION public.billing_commercial_schema_status()");

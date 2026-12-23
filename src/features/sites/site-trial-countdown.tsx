@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 function formatExpiry(value: string) {
   const date = new Date(value);
@@ -23,13 +23,13 @@ export function SiteTrialCountdown({ startedAt, expiresAt, serverNow, onExpire }
   }, [serverNow]);
   const start = Date.parse(startedAt);
   const end = Date.parse(expiresAt);
-  const [expiryNotified, setExpiryNotified] = useState(false);
+  const notifiedExpiry = useRef<number | null>(null);
   useEffect(() => {
-    if (now > 0 && Number.isFinite(end) && now >= end && !expiryNotified) {
-      setExpiryNotified(true);
+    if (now > 0 && Number.isFinite(end) && now >= end && notifiedExpiry.current !== end) {
+      notifiedExpiry.current = end;
       onExpire?.();
     }
-  }, [now, end, expiryNotified, onExpire]);
+  }, [now, end, onExpire]);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
   const remaining = Math.max(0, end - now);
   const progress = Math.max(0, Math.min(100, ((now - start) / (end - start)) * 100));

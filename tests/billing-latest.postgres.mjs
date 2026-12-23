@@ -11,6 +11,7 @@ async function asRole(role, subject, query, args = []) {
 }
 const customer = (query, args) => asRole("authenticated", owner, query, args);
 const service = (query, args) => asRole("service_role", null, query, args);
+const dateOnly = (value) => new Date(value).toISOString().slice(0, 10);
 const one = async (result) => (await result).rows[0];
 try {
   assert.equal((await db.query("select public.billing_commercial_schema_status() as ready")).rows[0].ready, true,
@@ -39,52 +40,6 @@ try {
     [randomUUID()],
   ))).id;
 
-  const gymCalendarMember = await one(customer(
-    "insert into public.gym_members(site_id,owner_id,name,whatsapp_number,email,location) values($1,$2,'Calendar Test','+919999000001','','') returning id",
-    [gymSite, owner],
-  ));
-  const gymOneMonthPlan = await one(customer(
-    "insert into public.gym_membership_plans(site_id,owner_id,name,duration_months,price_inr) values($1,$2,'Calendar One Month',1,299) returning id",
-    [gymSite, owner],
-  ));
-  const gymThreeMonthPlan = await one(customer(
-    "insert into public.gym_membership_plans(site_id,owner_id,name,duration_months,price_inr) values($1,$2,'Calendar Three Months',3,499) returning id",
-    [gymSite, owner],
-  ));
-  const januaryMonthEnd = await one(customer(
-    "select * from public.gym_preview_payment_period($1,$2,$3,$4)",
-    [gymSite, gymCalendarMember.id, gymOneMonthPlan.id, "2027-01-31"],
-  ));
-  assert.equal(januaryMonthEnd.expires_on, "2027-02-27",
-    "a one-month membership beginning on January 31 must clamp to February month-end and use inclusive expiry");
-  const leapYearMonthEnd = await one(customer(
-    "select * from public.gym_preview_payment_period($1,$2,$3,$4)",
-    [gymSite, gymCalendarMember.id, gymOneMonthPlan.id, "2028-01-31"],
-  ));
-  assert.equal(leapYearMonthEnd.expires_on, "2028-02-28",
-    "leap-year January 31 membership must expire on February 28");
-  const threeMonthMonthEnd = await one(customer(
-    "select * from public.gym_preview_payment_period($1,$2,$3,$4)",
-    [gymSite, gymCalendarMember.id, gymThreeMonthPlan.id, "2027-08-31"],
-  ));
-  assert.equal(threeMonthMonthEnd.expires_on, "2027-11-29",
-    "three-month August 31 membership must use inclusive November month-end expiry");
-  const firstCalendarPreview = await one(customer(
-    "select * from public.gym_preview_payment_period($1,$2,$3,null)",
-    [gymSite, gymCalendarMember.id, gymOneMonthPlan.id],
-  ));
-  await one(customer(
-    "select * from public.gym_record_payment_with_period($1,$2,$3,'cash',null,'',$4,$5,$6)",
-    [gymSite, gymCalendarMember.id, gymOneMonthPlan.id, randomUUID(), firstCalendarPreview.starts_on, firstCalendarPreview.expires_on],
-  ));
-  const renewalCalendarPreview = await one(customer(
-    "select * from public.gym_preview_payment_period($1,$2,$3,null)",
-    [gymSite, gymCalendarMember.id, gymOneMonthPlan.id],
-  ));
-  const expectedRenewalStart = new Date(firstCalendarPreview.expires_on + "T00:00:00.000Z");
-  expectedRenewalStart.setUTCDate(expectedRenewalStart.getUTCDate() + 1);
-  assert.equal(renewalCalendarPreview.starts_on, expectedRenewalStart.toISOString().slice(0, 10),
-    "a renewal must begin on the day after the latest current membership expires");
   const launchPrices = await db.query(
     "select template_id,duration_days,price_inr from public.commercial_plan_catalog where is_active and template_id in ('tpl_biostudio_v1','tpl_skillbridge_education_v1') order by template_id,duration_days",
   );
@@ -119,6 +74,52 @@ try {
     ["order_gymcontract123","pay_gymcontract123"],
   ));
   assert.equal(gymCapture.disposition,"fulfilled","Gym payment must fulfil despite its template-specific entitlement snapshot");
+  const gymCalendarMember = await one(customer(
+    "insert into public.gym_members(site_id,owner_id,name,whatsapp_number,email,location) values($1,$2,'Calendar Test','+919999000001','','') returning id",
+    [gymSite, owner],
+  ));
+  const gymOneMonthPlan = await one(customer(
+    "insert into public.gym_membership_plans(site_id,owner_id,name,duration_months,price_inr) values($1,$2,'Calendar One Month',1,299) returning id",
+    [gymSite, owner],
+  ));
+  const gymThreeMonthPlan = await one(customer(
+    "insert into public.gym_membership_plans(site_id,owner_id,name,duration_months,price_inr) values($1,$2,'Calendar Three Months',3,499) returning id",
+    [gymSite, owner],
+  ));
+  const januaryMonthEnd = await one(customer(
+    "select * from public.gym_preview_payment_period($1,$2,$3,$4)",
+    [gymSite, gymCalendarMember.id, gymOneMonthPlan.id, "2027-01-31"],
+  ));
+  assert.equal(dateOnly(januaryMonthEnd.expires_on), "2027-02-27",
+    "a one-month membership beginning on January 31 must clamp to February month-end and use inclusive expiry");
+  const leapYearMonthEnd = await one(customer(
+    "select * from public.gym_preview_payment_period($1,$2,$3,$4)",
+    [gymSite, gymCalendarMember.id, gymOneMonthPlan.id, "2028-01-31"],
+  ));
+  assert.equal(dateOnly(leapYearMonthEnd.expires_on), "2028-02-28",
+    "leap-year January 31 membership must expire on February 28");
+  const threeMonthMonthEnd = await one(customer(
+    "select * from public.gym_preview_payment_period($1,$2,$3,$4)",
+    [gymSite, gymCalendarMember.id, gymThreeMonthPlan.id, "2027-08-31"],
+  ));
+  assert.equal(dateOnly(threeMonthMonthEnd.expires_on), "2027-11-29",
+    "three-month August 31 membership must use inclusive November month-end expiry");
+  const firstCalendarPreview = await one(customer(
+    "select * from public.gym_preview_payment_period($1,$2,$3,null)",
+    [gymSite, gymCalendarMember.id, gymOneMonthPlan.id],
+  ));
+  await one(customer(
+    "select * from public.gym_record_payment_with_period($1,$2,$3,'cash',null,'',$4,$5,$6)",
+    [gymSite, gymCalendarMember.id, gymOneMonthPlan.id, randomUUID(), dateOnly(firstCalendarPreview.starts_on), dateOnly(firstCalendarPreview.expires_on)],
+  ));
+  const renewalCalendarPreview = await one(customer(
+    "select * from public.gym_preview_payment_period($1,$2,$3,null)",
+    [gymSite, gymCalendarMember.id, gymOneMonthPlan.id],
+  ));
+  const expectedRenewalStart = new Date(firstCalendarPreview.expires_on);
+  expectedRenewalStart.setUTCDate(expectedRenewalStart.getUTCDate() + 1);
+  assert.equal(dateOnly(renewalCalendarPreview.starts_on), expectedRenewalStart.toISOString().slice(0, 10),
+    "a renewal must begin on the day after the latest current membership expires");
   const gymEntitlement = (await db.query(
     "select plan_template_id,plan_duration_days,price_paid_inr,products_or_services_limit,courses_limit,enquiries_mode from public.site_publish_entitlements where payment_reference='pay_gymcontract123'",
   )).rows[0];
@@ -319,7 +320,7 @@ try {
     "select * from public.create_billing_order($1,30,$2)",
     [secondSite,randomUUID()],
   ));
-  assert.equal(secondOfferOrder.amount_due_inr,199,"a reserved personal offer cannot be promised twice");
+  assert.equal(secondOfferOrder.amount_due_inr,349,"a reserved personal offer cannot be promised twice");
   assert.equal((await db.query("select offer_reserved from public.billing_orders where id=$1",[secondOfferOrder.order_id])).rows[0].offer_reserved,false);
 
   const delayedOfferCapture = await one(service(

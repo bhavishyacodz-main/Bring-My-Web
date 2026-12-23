@@ -82,7 +82,7 @@ verify("Published images use the batched asset resolver", publicPage.includes("g
 const publicSite = read("src/server/sites/public-site.ts");
 verify("Published assets are batch-authorized and batch-signed", publicSite.includes('rpc("get_public_site_assets"') && publicSite.includes(".createSignedUrls("));
 const previewFrame = read("src/features/templates/template-preview-frame.tsx");
-verify("Template gallery defers offscreen previews and renderer code", previewFrame.includes("IntersectionObserver") && previewFrame.includes('dynamic(() => import("./template-renderers")'));
+verify("Template gallery defers offscreen previews and renderer code", previewFrame.includes("IntersectionObserver") && previewFrame.includes(['dynamic(() => ', 'import', '("./template-renderers")'].join("")));
 const assetMigration = read("supabase/migrations/20261223160607_public_site_asset_batch.sql");
 verify("Batch asset RPC enforces the publication gate and a bounded manifest", assetMigration.includes("cardinality(p_asset_ids) > 500") && assetMigration.includes("public.is_public_site_asset(p_site_id, a.id)"));
 

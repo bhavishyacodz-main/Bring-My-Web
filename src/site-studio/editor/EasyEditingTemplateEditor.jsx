@@ -44,7 +44,7 @@ import {LayoutTemplate,Save,Globe,PenLine,Layers,Eye,EyeOff,Monitor,Tablet,Smart
 import { readEasyEditingPath } from "./easy-editing-paths.js";
 const BioPhotoEditor = dynamic(() => import("../packages/bio-studio/BioPhotoEditor.jsx"), { ssr: false });
 const FlowFormEditor = dynamic(() => import("./FlowFormEditor.jsx"), { ssr: false });
-const GuidedStudio = dynamic(() => import("./GuidedStudio.jsx"), { ssr: false });
+const GuidedStudio = dynamic(() => import("./GuidedStudio.jsx"), { ssr: false, loading: () => <section aria-label="Website setup" role="status">Loading guided experience…</section> });
 const FlowCustomerView = dynamic(() => import("./FlowCustomerView.jsx"), { ssr: false });
 const FlowPublishReview = dynamic(() => import("./FlowPublishReview.jsx"), { ssr: false });
 const StackModeDirectWorkspace = dynamic(() => import("./StackModeDirectWorkspace.jsx"), { ssr: false });
@@ -131,7 +131,7 @@ function EasyField({ field, value, id, assetUrls, uploading, uploadDisabled = fa
 
 export default function EasyEditingTemplateEditor({
   manifest, Renderer, templateName = "Website", initialDocument, initialAssetUrls = {}, assetUrlUpdates = {}, membershipPlans = /** @type {Array<{id:string,name:string,duration_months:number,price_inr:number}>} */ ([]), gymManagerHref = "",
-  onUploadImage, onSave, onPublish, onExit, onDirtyChange, onWorkflowModeChange, onValidationChange=/** @type {((valid: boolean) => void) | undefined} */ (undefined), recoveryScope="", recoveryRevision, recoveredDocument=/** @type {import("../../features/templates/template-types").SiteDocument | undefined} */ (undefined), recoveryStatus="none"
+  onUploadImage, onSave, onPublish, onExit, onDirtyChange, onWorkflowModeChange=/** @type {((visible: boolean) => void) | undefined} */ (undefined), onValidationChange=/** @type {((valid: boolean) => void) | undefined} */ (undefined), recoveryScope="", recoveryRevision, recoveredDocument=/** @type {import("../../features/templates/template-types").SiteDocument | undefined} */ (undefined), recoveryStatus="none"
 }) {
   const isBio=CREATIVE_PACKAGES.includes(manifest.packageId);
   const isSkill=isBio&&manifest.packageId!=="tpl_biostudio_v1";
@@ -612,6 +612,7 @@ export default function EasyEditingTemplateEditor({
   const smartStartSteps=setupEnabled?getSmartStartSteps(manifest.packageId,document,manifest.sections,{membershipPlans}):[];
   const completed=smartStartSteps.filter(step=>step.complete).length;
   const next=smartStartSteps.find(step=>!step.complete);
+  const openSmartStartStep=async type=>{if(gymGuidedEnabled&&type==="products"&&gymManagerHref){const saved=await save();if(saved)window.location.assign(gymManagerHref);return;}openStackEditing(type);};
   const flowHasForm=manifest.packageId===SKILL_PACKAGE&&document.sections.some(section=>section.type==="enquiry_form");
   const openFlowSections = () => { if (flowBusy) return; rememberPanelOpener(); enterNestedPanel(panelMode); setFlowPreview(false); clearCanvasSelection(); setSelection(null); setPanelMode("sections"); setPanelOpen(true); };
   const openFlowSettings = () => { if (flowBusy) return; rememberPanelOpener(); enterNestedPanel(panelMode); setFlowPreview(false); clearCanvasSelection(); setSelection(null); setPanelMode("settings"); setPanelOpen(true); };
@@ -653,8 +654,8 @@ export default function EasyEditingTemplateEditor({
 {setupEnabled&&!bioCustomizing&&!flowPreview&&!flowConflict&&smartStartSteps.length>0&&
       <section className="flow-smart-start" aria-label="Smart Start">
         <div className="flow-smart-start-heading"><div><strong>Smart Start</strong><small>{completed} of {smartStartSteps.length} essentials complete</small></div><progress aria-label="Smart Start progress" max={smartStartSteps.length} value={completed}/></div>
-        {next?<div className="flow-smart-start-next"><div><strong>{next.action}</strong><small>{next.detail}</small></div><button type="button" className="flow-start-primary" disabled={flowBusy} onClick={()=>openStackEditing(next.target)}>Open in Studio</button></div>:<div className="flow-smart-start-next"><div><strong>Setup complete</strong><small>Your essential details are ready. Preview your website before publishing.</small></div><button type="button" className="flow-start-primary" disabled={flowBusy} onClick={toggleFlowPreview}>Preview website</button></div>}
-        <details><summary>View all setup steps</summary><ul>{smartStartSteps.map(step=><li key={step.id}><span>{step.complete?"✓ ":""}{step.label}</span><button type="button" className="flow-start-resume" disabled={flowBusy} onClick={()=>openStackEditing(step.target)}>{step.complete?"Review":"Complete"}</button></li>)}</ul></details>
+        {next?<div className="flow-smart-start-next"><div><strong>{next.action}</strong><small>{next.detail}</small></div><button type="button" className="flow-start-primary" disabled={flowBusy} onClick={()=>void openSmartStartStep(next.target)}>{next.target==="products"&&gymGuidedEnabled?"Open Gym Manager":"Open in Studio"}</button></div>:<div className="flow-smart-start-next"><div><strong>Setup complete</strong><small>Your essential details are ready. Preview your website before publishing.</small></div><button type="button" className="flow-start-primary" disabled={flowBusy} onClick={toggleFlowPreview}>Preview website</button></div>}
+        <details><summary>View all setup steps</summary><ul>{smartStartSteps.map(step=><li key={step.id}><span>{step.complete?"✓ ":""}{step.label}</span><button type="button" className="flow-start-resume" disabled={flowBusy} onClick={()=>void openSmartStartStep(step.target)}>{step.complete?"Review":"Complete"}</button></li>)}</ul></details>
         <p>Your progress is based on this website draft. These suggestions do not publish your website.</p>
       </section>}
     {!bioCustomizing && <section className="easy-editing__canvas" aria-label="Website preview">

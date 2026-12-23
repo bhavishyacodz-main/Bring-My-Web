@@ -14,7 +14,7 @@ describe("shared WhatsApp link generation", () => {
 
   it("includes product details in an encoded enquiry message", () => {
     expect(whatsappLink("9876543210", { title: "Blue & Gold", price: "₹499" })).toContain(
-      "Hi!%20I'm%20interested%20in%20Blue%20%26%20Gold%20(%E2%82%B9499).%20Is%20it%20available?",
+      "Hi!%20I'm%20interested%20in%20Blue%20%26%20Gold%20(%E2%82%B9499).%20Is%20it%20available%3F",
     );
   });
 

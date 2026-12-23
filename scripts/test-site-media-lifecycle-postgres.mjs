@@ -12,7 +12,7 @@ const entitlementMigration = readFileSync(resolve(root, "supabase/migrations/202
 const trialPolicyMigration = readFileSync(resolve(root, "supabase/migrations/20261222004000_account_trial_and_commercial_policy.sql"), "utf8");
 const hardeningMigration = readFileSync(resolve(root, "supabase/migrations/20261222000000_harden_media_metadata_and_privileges.sql"), "utf8");
 const assetDeletionMigration = readFileSync(resolve(root, "supabase/migrations/20261222001000_complete_site_asset_deletion.sql"), "utf8");
-const deletionDraftGateMigration = readFileSync(resolve(root, "supabase/migrations/20261222162700_block_draft_writes_during_site_deletion.sql"), "utf8");
+const deletionDraftGateMigration = readFileSync(resolve(root, "supabase/migrations/20261222163554_block_draft_writes_during_site_deletion.sql"), "utf8");
 let PGlite;
 try {
   ({ PGlite } = await import("@electric-sql/pglite"));

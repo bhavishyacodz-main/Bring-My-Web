@@ -20,7 +20,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (user) redirect(nextPath);
-  const authUnavailable = Boolean(authError && (authError.status === 0 || authError.status === 429 || authError.status >= 500));
+  const authUnavailable = Boolean(authError && (authError.status === 0 || authError.status === 429 || (authError.status ?? -1) >= 500));
 
   const backHref = nextPath.startsWith("/templates") ? nextPath : "/";
   const backLabel = nextPath.startsWith("/templates") ? "Back to template selection" : "Back to home";

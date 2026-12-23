@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import TemplatePreviewRenderer from "@/features/templates/template-renderers";
+import RentalTemplate from "@/features/templates/packages/rent-anything-auto/v1/Template";
 import BioStudioTemplate from "@/features/templates/packages/bio-studio/v1/Template.jsx";
 import GymMembershipTemplate from "@/features/templates/packages/gym-membership-manager/v1/Template.jsx";
 import SkillBridgeEducationTemplate from "@/features/templates/packages/skillbridge-education/v1/Template.jsx";
@@ -58,7 +59,7 @@ describe("migrated launch template renderers", () => {
   it("keeps operator demo controls out of the customer-facing RentAnything preview", () => {
     const template = getTemplatePackage("rent-anything-auto")!;
     const html = renderToStaticMarkup(
-      <TemplatePreviewRenderer templateId={template.manifest.id} document={template.defaultDocument} preview />
+      <RentalTemplate document={template.defaultDocument} preview />
     );
     expect(html).not.toContain("Fleet Studio");
     expect(html).not.toContain("Reset demo");

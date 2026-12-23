@@ -368,7 +368,7 @@ describe("refunded checkout status handling", () => {
 
 
 const gymEnquiryContract = readFileSync(
-  resolve(process.cwd(), "supabase/migrations/20261223210000_align_gym_commercial_enquiry_constraints.sql"),
+  resolve(process.cwd(), "supabase/migrations/20261223090537_align_gym_commercial_enquiry_constraints.sql"),
   "utf8",
 );
 
@@ -471,7 +471,7 @@ describe("paused-template Storage policy regression coverage", () => {
 });
 
 const restoreSixDraftCap = readFileSync(
-  resolve(process.cwd(), "supabase/migrations/20261223153400_restore_free_account_draft_cap_six.sql"),
+  resolve(process.cwd(), "supabase/migrations/20261223154151_restore_free_account_draft_cap_six.sql"),
   "utf8",
 );
 const freeDraftCapPostgres = readFileSync(

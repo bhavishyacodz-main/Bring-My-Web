@@ -119,7 +119,7 @@ it.each(cases)("keeps website metadata in sync when the business name changes fo
     const manifest = { ...template.schema, packageId: template.manifest.id, name: template.manifest.name };
     expect(guidedQuestions(template.manifest.id, structuredClone(template.defaultDocument), manifest)).toHaveLength(3);
     expect(shouldStartGuided(template.manifest.id, structuredClone(template.defaultDocument), manifest)).toBe(true);
-    expect(getSmartStartSteps(template.manifest.id, structuredClone(template.defaultDocument), manifest.sections).map((step) => step.id)).toEqual(["brand", "products", "services", "contact"]);
+    expect(getSmartStartSteps(template.manifest.id, structuredClone(template.defaultDocument), manifest.sections).map((step) => step.id)).toEqual(["brand", "products", "services", "image", "contact"]);
   });
 
   it("marks Gym membership setup complete only when an active database plan exists", () => {
@@ -212,7 +212,7 @@ it("includes Gym setup gaps in the publishing review", () => {
     document,
     definitions: template.schema.sections,
   });
-  expect(review.suggestions.map((item) => item.id)).toEqual(["brand", "products", "services", "contact"]);
+  expect(review.suggestions.map((item) => item.id)).toEqual(["brand", "products", "services", "image", "contact"]);
   expect(review.canContinue).toBe(true);
 });
 

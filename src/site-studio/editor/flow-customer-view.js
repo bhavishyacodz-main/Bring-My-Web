@@ -1,4 +1,4 @@
-import {whatsappLink} from "../packages/bio-studio/whatsapp.js";
+import {whatsappLink} from "@/lib/whatsapp-link.js";
 // Conservative local format checks. No destination is fetched or opened.
 export function inspectCustomerDestination(raw,ids){
  const value=typeof raw==="string"?raw.trim():"";

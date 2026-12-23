@@ -77,7 +77,7 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
       plans.push({
         startsAt: item.starts_at,
         expiresAt: item.expires_at,
-        durationDays: Number.isInteger(item.plan_duration_days) && item.plan_duration_days > 0 ? item.plan_duration_days : null,
+        durationDays: typeof item.plan_duration_days === "number" && Number.isInteger(item.plan_duration_days) && item.plan_duration_days > 0 ? item.plan_duration_days : null,
         amountInr: item.price_paid_inr !== null && item.price_paid_inr !== undefined && Number.isFinite(Number(item.price_paid_inr))
           ? Number(item.price_paid_inr)
           : null,

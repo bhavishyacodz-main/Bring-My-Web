@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { TurnstileCaptcha } from "./turnstile-captcha";
 import {
   signInAction,
@@ -15,9 +15,11 @@ const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "
 export function AuthForm({ nextPath = "/dashboard" }: { nextPath?: string }) {
   const [state, formAction, pending] = useActionState(signInAction, initialState);
   const [captchaToken, setCaptchaToken] = useState("");
-  useEffect(() => {
+  const [previousPending, setPreviousPending] = useState(pending);
+  if (previousPending !== pending) {
+    setPreviousPending(pending);
     if (!pending) setCaptchaToken("");
-  }, [pending]);
+  }
   const [googleState, googleAction, googlePending] = useActionState(
     signInWithGoogleAction,
     initialState,

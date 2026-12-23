@@ -25,6 +25,14 @@ async function asRole(role, subject, query, args = []) {
 }
 const customer = (subject, query, args = []) => asRole("authenticated", subject, query, args);
 const service = (query, args = []) => asRole("service_role", null, query, args);
+async function purchase(subject, siteId, suffix) {
+  const order = (await customer(subject, "select * from public.create_billing_order($1::uuid,30,$2::uuid)", [siteId, randomUUID()])).rows[0];
+  await service("select public.claim_billing_order_checkout($1)", [order.order_id]);
+  await service("select public.attach_razorpay_order($1,$2)", [order.order_id, "order_" + suffix]);
+  const capture = (await service("select * from public.complete_billing_order($1,$2,$3,'INR')",
+    ["order_" + suffix, "pay_" + suffix, order.amount_due_inr * 100])).rows[0];
+  assert.equal(capture.disposition, "fulfilled");
+}
 async function createSite(subject, templateId, version, schemaVersion, name) {
   return (await customer(subject,
     "select * from public.create_site_draft_idempotent($1,$2,$3,$4,$5,$6::uuid)",
@@ -60,7 +68,7 @@ try {
       [site.id]
     )).rows[0];
     check(entitlement?.source === "trial" && entitlement.trial_template_id === templateId &&
-      entitlement.starts_at === redemption.activated_at && entitlement.expires_at === redemption.expires_at,
+      Date.parse(entitlement.starts_at) === Date.parse(redemption.activated_at) && Date.parse(entitlement.expires_at) === Date.parse(redemption.expires_at),
       templateId + " must have one matching publishing entitlement");
     const firstPublication = (await db.query(
       "select site_id,entitlement_source from public.site_template_first_publications where owner_id=$1::uuid and template_id=$2",
@@ -116,7 +124,7 @@ try {
     "select activated_at,expires_at from public.site_template_trial_redemptions where owner_id=$1::uuid and template_id=$2",
     [ownerC, templates[0][0]]
   )).rows[0];
-  check(afterRepublish.activated_at === beforeRetry.activated_at && afterRepublish.expires_at === beforeRetry.expires_at,
+  check(Date.parse(afterRepublish.activated_at) === Date.parse(beforeRetry.activated_at) && Date.parse(afterRepublish.expires_at) === Date.parse(beforeRetry.expires_at),
     "republishing must not extend the 24-hour trial");
 
   await assert.rejects(
@@ -159,6 +167,7 @@ try {
 
   // Simulate the authorized site-purge sequence: remove site-scoped records,
   // but keep the immutable owner/template redemption with no site foreign key.
+  await db.query("update public.sites set published_version=null where id=$1::uuid", [failedSite.id]);
   await db.exec("alter table public.site_publications disable trigger user");
   await db.query("delete from public.site_publications where site_id=$1::uuid", [failedSite.id]);
   await db.exec("alter table public.site_publications enable trigger user");
@@ -200,10 +209,7 @@ try {
 
   // Direct paid purchase before a trial does not silently consume the free trial.
   const paidSite = await createSite(ownerE, "tpl_biostudio_v1", "1.1.0", 2, "Paid First");
-  await service(
-    "select * from public.grant_site_publish_entitlement($1::uuid,$2::uuid,'pay_trial_direct_001',2592000)",
-    [paidSite.id, ownerE]
-  );
+  await purchase(ownerE, paidSite.id, "trialdirect001");
   const paidFirstPublish = await publish(ownerE, paidSite.id);
   check(Number(paidFirstPublish.rows[0]?.publication_version) === 1, "direct paid entitlement should publish without a trial");
   check((await db.query(
@@ -220,18 +226,11 @@ try {
     [ownerE]
   )).rows[0]?.entitlement_source === "payment", "paid-first publication must record its source without a trial redemption");
 
-  // A paid-first publication is not a trial redemption, but deletion/recreation
-  // cannot turn that already-published template into a first-publication trial.
-  await db.exec("alter table public.site_publications disable trigger user");
-  await db.query("delete from public.site_publications where site_id=$1::uuid", [paidSite.id]);
-  await db.exec("alter table public.site_publications enable trigger user");
-  await db.query("delete from public.site_publish_entitlements where site_id=$1::uuid", [paidSite.id]);
-  await db.query("delete from public.sites where id=$1::uuid", [paidSite.id]);
-  const paidRecreated = await createSite(ownerE, "tpl_biostudio_v1", "1.1.0", 2, "Paid First Recreated");
-  await assert.rejects(
-    publish(ownerE, paidRecreated.id),
-    (error) => error.code === "P0001" && String(error.message).includes("TEMPLATE_FIRST_PUBLICATION_ALREADY_EXISTS"),
-  );
+  // Paid sites are retained for financial history; deletion is reversible, not a hard purge.
+  await assert.rejects(db.query("delete from public.sites where id=$1::uuid", [paidSite.id]), error => ["23001", "23503"].includes(error.code));
+  checks += 1;
+  await assert.rejects(createSite(ownerE, "tpl_biostudio_v1", "1.1.0", 2, "Paid First Recreated"),
+    (error) => error.code === "P0001" && String(error.message).includes("SITE_TEMPLATE_ALREADY_EXISTS"));
   checks += 1;
   check((await db.query(
     "select count(*)::integer as count from public.site_template_trial_redemptions where owner_id=$1::uuid",
@@ -240,7 +239,7 @@ try {
   check((await db.query(
     "select count(*)::integer as count from public.site_template_first_publications where owner_id=$1::uuid and template_id='tpl_biostudio_v1'",
     [ownerE]
-  )).rows[0].count === 1, "paid-first publication history must survive website deletion");
+  )).rows[0].count === 1, "paid-first publication history must survive attempted hard deletion");
 
   // An account-wide complimentary override remains sufficient for first publication.
   // It must not be rejected by the later site-entitlement-only validation.
@@ -263,30 +262,38 @@ try {
   )).rows[0]?.entitlement_source === "complimentary_override",
     "first publication must preserve the complimentary override source");
 
+  const overrideLimits = async () => (await db.query(
+    "select * from public.site_effective_plan_limits($1::uuid)", [overrideSite.id]
+  )).rows;
+  check((await overrideLimits()).length === 1, "active override must resolve a bounded plan");
+  await db.query("update public.site_publish_account_overrides set starts_at=now()-interval '2 days',expires_at=now()-interval '1 day' where owner_id=$1::uuid", [ownerG]);
+  check((await overrideLimits()).length === 0, "expired override must not grant plan limits");
+  await db.query("update public.site_publish_account_overrides set starts_at=now()+interval '1 day',expires_at=now()+interval '2 days' where owner_id=$1::uuid", [ownerG]);
+  check((await overrideLimits()).length === 0, "future override must not grant plan limits");
+  await db.query("update public.site_publish_account_overrides set starts_at=now()-interval '1 day',expires_at=null where owner_id=$1::uuid", [ownerG]);
+  check((await overrideLimits()).length === 1, "indefinite override must retain bounded plan limits");
+
   // Paid conversion during an active trial is queued after its remaining value.
   const gym = created[2];
   const gymTrial = (await db.query(
     "select expires_at from public.site_template_trial_redemptions where owner_id=$1::uuid and template_id=$2",
     [ownerC, templates[2][0]]
   )).rows[0];
-  await service(
-    "select * from public.grant_site_publish_entitlement($1::uuid,$2::uuid,'pay_trial_conversion_001',2592000)",
-    [gym.id, ownerC]
-  );
+  await purchase(ownerC, gym.id, "trialconversion001");
   const paidAfterTrial = (await db.query(
-    "select starts_at,expires_at from public.site_publish_entitlements where site_id=$1::uuid and source='payment' and payment_reference='pay_trial_conversion_001'",
+    "select starts_at,expires_at from public.site_publish_entitlements where site_id=$1::uuid and source='payment' and payment_reference='pay_trialconversion001'",
     [gym.id]
   )).rows[0];
-  check(paidAfterTrial.starts_at === gymTrial.expires_at,
+  check(Date.parse(paidAfterTrial.starts_at) === Date.parse(gymTrial.expires_at),
     "paid conversion during a trial must begin after the remaining trial window");
   const stackedValidity = (await customer(ownerC,
     "select expires_at,total_expires_at,next_starts_at,next_expires_at,upcoming_entitlement_count from public.get_my_site_publication_entitlement($1::uuid)",
     [gym.id]
   )).rows[0];
-  check(stackedValidity.expires_at === gymTrial.expires_at &&
-    stackedValidity.total_expires_at === paidAfterTrial.expires_at &&
-    stackedValidity.next_starts_at === paidAfterTrial.starts_at &&
-    stackedValidity.next_expires_at === paidAfterTrial.expires_at &&
+  check(Date.parse(stackedValidity.expires_at) === Date.parse(gymTrial.expires_at) &&
+    Date.parse(stackedValidity.total_expires_at) === Date.parse(paidAfterTrial.expires_at) &&
+    Date.parse(stackedValidity.next_starts_at) === Date.parse(paidAfterTrial.starts_at) &&
+    Date.parse(stackedValidity.next_expires_at) === Date.parse(paidAfterTrial.expires_at) &&
     Number(stackedValidity.upcoming_entitlement_count) === 1,
     "entitlement read must distinguish active expiry from total and scheduled purchased validity");
 

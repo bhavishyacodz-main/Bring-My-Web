@@ -4,7 +4,7 @@ import { PGlite } from "@electric-sql/pglite";
 
 const migration = readFileSync(new URL("../supabase/migrations/20261221235000_public_skillbridge_enquiries.sql", import.meta.url), "utf8");
 const entitlementMigration = readFileSync(new URL("../supabase/migrations/20261221235930_site_publish_entitlements.sql", import.meta.url), "utf8");
-const multiTemplateMigration = readFileSync(new URL("../supabase/migrations/20261222163000_biostudio_public_enquiries.sql", import.meta.url), "utf8");
+const multiTemplateMigration = readFileSync(new URL("../supabase/migrations/20261222210253_gym_public_enquiries.sql", import.meta.url), "utf8");
 const bioTemplate = readFileSync(new URL("../src/features/templates/packages/bio-studio/v1/Template.jsx", import.meta.url), "utf8");
 const publishedRenderer = readFileSync(new URL("../src/features/templates/published-template-renderer.tsx", import.meta.url), "utf8");
 const db = await PGlite.create({ dataDir: "memory://" });

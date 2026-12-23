@@ -4,7 +4,7 @@ import rental from "../../features/templates/packages/rent-anything-auto/v1/defa
 import gym from "../../features/templates/packages/gym-membership-manager/v1/default-document.json" with {type:"json"};
 import {BIO_PALETTES,applyBioDesign,resolveBioDesign} from "../packages/bio-studio/design-presets.js";
 import {SKILL_PALETTES,applySkillPalette,skillPalette} from "../packages/skillbridge-education/design-presets.js";
-import {whatsappLink} from "../packages/bio-studio/whatsapp.js";
+import {whatsappLink} from "@/lib/whatsapp-link.js";
 import {updateFlowBrand} from "./flow-content.js";
 import {getSmartStartSteps} from "./smart-start.js";
 const BIO="tpl_biostudio_v1",SKILL="tpl_skillbridge_education_v1",RENTAL="tpl_rentanything_auto_v1",GYM="tpl_gym_membership_manager_v1";

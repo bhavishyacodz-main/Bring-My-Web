@@ -124,7 +124,7 @@ it.each(["bio-studio", "skillbridge-education", "rent-anything-auto"])(
       />,
     );
     expect(html).toContain('aria-label="Website setup"');
-    expect(html).toContain("Guided experience");
+    expect(html).toContain("Loading guided experience");
   },
 );
 
@@ -154,9 +154,9 @@ it("opens the rental-specific Guided Studio before ordinary editing", () => {
     />,
   );
   expect(html).toContain('aria-label="Website setup"');
-  expect(html).toContain("Give your rental business a name.");
-  expect(html).toContain("Rental business name");
+  expect(html).toContain("Loading guided experience");
   const questions = guidedQuestions(manifest.packageId, structuredClone(template.defaultDocument), manifest);
+  expect(questions[0]?.title).toBe("Give your rental business a name.");
   expect(questions.find((question) => question.id === "pickup")?.title).toBe("Choose your pickup location.");
   expect(questions.find((question) => question.id === "pickup")?.prompt).toContain("meet you to collect a vehicle");
   expect(guidedPalettes(manifest.packageId)).toHaveLength(3);

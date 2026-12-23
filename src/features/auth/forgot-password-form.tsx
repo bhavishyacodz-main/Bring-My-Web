@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { TurnstileCaptcha } from "./turnstile-captcha";
 import { requestPasswordResetAction, type AuthFormState } from "./actions";
 
@@ -11,9 +11,11 @@ const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "
 export function ForgotPasswordForm() {
   const [state, formAction, pending] = useActionState(requestPasswordResetAction, initialState);
   const [captchaToken, setCaptchaToken] = useState("");
-  useEffect(() => {
+  const [previousPending, setPreviousPending] = useState(pending);
+  if (previousPending !== pending) {
+    setPreviousPending(pending);
     if (!pending) setCaptchaToken("");
-  }, [pending]);
+  }
 
   return (
     <section className="auth-panel" aria-labelledby="reset-title">

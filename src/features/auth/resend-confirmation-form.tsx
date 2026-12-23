@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { TurnstileCaptcha } from "./turnstile-captcha";
 import { resendSignupConfirmationAction, type AuthFormState } from "./actions";
 
@@ -10,9 +10,11 @@ const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "
 export function ResendConfirmationForm({ nextPath = "/dashboard", defaultEmail = "" }: { nextPath?: string; defaultEmail?: string }) {
   const [state, formAction, pending] = useActionState(resendSignupConfirmationAction, initialState);
   const [captchaToken, setCaptchaToken] = useState("");
-  useEffect(() => {
+  const [previousPending, setPreviousPending] = useState(pending);
+  if (previousPending !== pending) {
+    setPreviousPending(pending);
     if (!pending) setCaptchaToken("");
-  }, [pending]);
+  }
 
   return (
     <form action={formAction} className="auth-form" aria-label="Resend confirmation email">

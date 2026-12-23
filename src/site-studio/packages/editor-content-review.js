@@ -1,6 +1,6 @@
 import bio from "./bio-studio/default-data.json" with {type:"json"};
 import skill from "./skillbridge-education/default-data.json" with {type:"json"};
-import {whatsappLink} from "./bio-studio/whatsapp.js";
+import {whatsappLink} from "@/lib/whatsapp-link.js";
 const starters={"tpl_biostudio_v1":bio,"tpl_skillbridge_education_v1":skill};
 const trim=v=>typeof v==="string"?v.trim():"";
 const matches=(v,d)=>Boolean(trim(d))&&trim(v)===trim(d);

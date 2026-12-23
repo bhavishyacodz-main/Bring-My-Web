@@ -49,14 +49,26 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const [membershipCount, setMembershipCount] = useState(initialMembershipCount);
   const [reminderCount, setReminderCount] = useState(initialReminderCount);
   const [loadedTabs, setLoadedTabs] = useState<string[]>([]);
-  const [tabDataLoading, setTabDataLoading] = useState(false);
+  const [loadingTab, setLoadingTab] = useState<Tab | null>(null);
+  const tabDataLoading = loadingTab === tab;
   const [loadingMore, setLoadingMore] = useState(false);
   const [memberships, setMemberships] = useState(initialMemberships);
   const [reminders, setReminders] = useState(initialReminders);
   const [summary, setSummary] = useState(initialSummary);
   const [expiringMembers, setExpiringMembers] = useState(initialExpiringMembers);
   const [expiredMembers, setExpiredMembers] = useState(initialExpiredMembers);
-  const [financialSummary] = useState(initialFinancialSummary);
+  const financialSummary = initialFinancialSummary;
+  // Refresh returned server aggregates and invalidate lazy histories without losing the active tab.
+  const [previousServerNow, setPreviousServerNow] = useState(trialServerNow);
+  if (previousServerNow !== trialServerNow) {
+    setPreviousServerNow(trialServerNow);
+    setSummary(initialSummary);
+    setExpiringMembers(initialExpiringMembers);
+    setExpiredMembers(initialExpiredMembers);
+    setProfile(initialProfile);
+    setPlans(initialPlans);
+    setLoadedTabs([]);
+  }
   const paymentRequestKeysRef = useRef(new Map<string, string>());
 
   const publicOrigin = useSyncExternalStore(() => () => undefined, () => window.location.origin, () => "");
@@ -65,7 +77,11 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState(initialLoadWarning);
-  useEffect(() => { setError(initialLoadWarning); }, [initialLoadWarning]);
+  const [previousLoadWarning, setPreviousLoadWarning] = useState(initialLoadWarning);
+  if (previousLoadWarning !== initialLoadWarning) {
+    setPreviousLoadWarning(initialLoadWarning);
+    setError(initialLoadWarning);
+  }
   const [selectedMember, setSelectedMember] = useState("");
   const [memberSelector, setMemberSelector] = useState("");
   const [selectedPlan, setSelectedPlan] = useState("");
@@ -84,16 +100,16 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
 
   // Load large histories only when the owner opens the relevant workspace tab.
   useEffect(() => {
-    if (loadedTabs.includes(tab)) { setTabDataLoading(false); return; }
+    if (loadedTabs.includes(tab)) return;
     let active = true;
     const load = async () => {
-      setTabDataLoading(true);
+      setLoadingTab(tab);
       try {
         const getCollection = async (collection: string) => {
           const response = await fetch("/api/gym/" + encodeURIComponent(siteId) + "?collection=" + collection + "&offset=0&limit=" + (collection === "reminders" ? "100" : "50"));
           const result = await response.json() as { items?: unknown[]; count?: number; error?: string };
           if (!response.ok || !Array.isArray(result.items)) throw new Error(result.error ?? "Gym records could not be loaded.");
-          return result;
+          return { items: result.items, count: result.count };
         };
         if (tab === "overview") {
           const result = await getCollection("reminders");
@@ -128,10 +144,10 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       } catch (cause) {
         if (active) setError(cause instanceof Error ? cause.message : "Gym records could not be loaded.");
       } finally {
-        if (active) setTabDataLoading(false);
+        if (active) setLoadingTab(null);
       }
     };
-    void load();
+    void Promise.resolve().then(() => { if (active) return load(); });
     return () => { active = false; };
   }, [tab, loadedTabs, siteId]);
 
