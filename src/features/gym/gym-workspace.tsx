@@ -10,7 +10,7 @@ import "./gym-workspace.css";
 type Profile = { site_id: string; gym_name: string; whatsapp_number: string; email: string; location: string };
 type Plan = { id: string; name: string; duration_months: number; price_inr: number; is_active: boolean };
 type Member = { id: string; name: string; whatsapp_number: string; email: string; location: string; whatsapp_consent: boolean; created_at: string };
-type Payment = { id: string; member_id: string; plan_id: string; amount_inr: number; payment_method: string; status: "paid" | "pending"; note: string; created_at: string; paid_at: string | null };
+type Payment = { id: string; member_id: string; plan_id: string; amount_inr: number; payment_method: string; status: "paid" | "pending" | "cancelled"; note: string; created_at: string; paid_at: string | null; cancelled_at?: string | null };
 type Membership = { id: string; member_id: string; plan_id: string; payment_id: string; starts_on: string; expires_on: string; created_at: string };
 type Reminder = { id: string; member_id: string; membership_id: string; reminder_type: string; recorded_at: string };
 type Summary = { total_members: number; active_members: number; expiring_soon: number; expired: number };
@@ -164,6 +164,11 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       router.refresh();
     }
   }
+  async function cancelPayment(paymentId: string) {
+    if (!window.confirm("Cancel this pending payment record? No membership will be activated.")) return;
+    const result = await sendAction({ action: "cancel_payment", paymentId });
+    if (result) router.refresh();
+  }
   async function confirmPayment(paymentId: string) {
     if (!window.confirm("Confirm that you have received this payment and activate the membership?")) return;
     const result = await sendAction({ action: "confirm_payment", paymentId, startsOn: null });
@@ -304,7 +309,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
         <button className="gym-button gym-button--primary" disabled={busy||!members.length||!activePlans.length}>{paymentDraft.status==="paid"?"Confirm payment & activate":"Save pending payment"}</button>
       </form>
       <h3 className="gym-group-title">Payment history</h3><div className="gym-table-wrap"><table className="gym-table"><thead><tr><th>Member</th><th>Plan</th><th>Amount</th><th>Method</th><th>Status</th><th>Payment date</th><th>Reference / note</th><th>Action</th></tr></thead><tbody>
-        {payments.map(payment=><tr key={payment.id}><td>{memberById.get(payment.member_id)?.name??"Member"}</td><td>{planById.get(payment.plan_id)?.name??"Plan"}</td><td>{money(payment.amount_inr)}</td><td>{payment.payment_method.toUpperCase()}</td><td><span className={payment.status==="paid"?"gym-status gym-status--paid":"gym-status gym-status--pending"}>{payment.status==="paid"?"Manually confirmed":"Pending"}</span></td><td>{dateLabel((payment.paid_at??payment.created_at).slice(0,10))}</td><td>{payment.note||payment.id.slice(0,8)}</td><td>{payment.status==="pending"?<button className="gym-text-button" type="button" disabled={busy||readOnly} onClick={()=>void confirmPayment(payment.id)}>Confirm & activate</button>:<span className="gym-muted">—</span>}</td></tr>)}
+        {payments.map(payment=><tr key={payment.id}><td>{memberById.get(payment.member_id)?.name??"Member"}</td><td>{planById.get(payment.plan_id)?.name??"Plan"}</td><td>{money(payment.amount_inr)}</td><td>{payment.payment_method.toUpperCase()}</td><td><span className={payment.status==="paid"?"gym-status gym-status--paid":payment.status==="cancelled"?"gym-status":"gym-status gym-status--pending"}>{payment.status==="paid"?"Manually confirmed":payment.status==="cancelled"?"Cancelled":"Pending"}</span></td><td>{dateLabel((payment.paid_at??payment.cancelled_at??payment.created_at).slice(0,10))}</td><td>{payment.note||payment.id.slice(0,8)}</td><td>{payment.status==="pending"?<><button className="gym-text-button" type="button" disabled={busy||readOnly} onClick={()=>void confirmPayment(payment.id)}>Confirm</button><button className="gym-text-button" type="button" disabled={busy||readOnly} onClick={()=>void cancelPayment(payment.id)}>Cancel</button></>:<span className="gym-muted">—</span>}</td></tr>)}
         {!payments.length?<tr><td colSpan={8}>No payments recorded yet.</td></tr>:null}
       </tbody></table></div>
     </section>:null}
