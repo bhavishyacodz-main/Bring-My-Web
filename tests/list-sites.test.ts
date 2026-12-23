@@ -43,10 +43,16 @@ function configureClient(options: {
   }], error: null });
   const deletionQuery = makeQuery({ data: [], error: null });
   const siteEntitlementQuery = makeQuery({ data: options.siteEntitlements ?? [], error: null });
+  // listSitesForUser now also reads immutable per-template trial history.
+  // Keep these table responses explicit so unexpected schema access still fails.
+  const trialRedemptionQuery = makeQuery({ data: [], error: null });
+  const firstPublicationQuery = makeQuery({ data: [], error: null });
   const from = vi.fn((table: string) => {
     if (table === "sites") return siteQuery;
     if (table === "site_deletion_requests") return deletionQuery;
     if (table === "site_publish_entitlements") return siteEntitlementQuery;
+    if (table === "site_template_trial_redemptions") return trialRedemptionQuery;
+    if (table === "site_template_first_publications") return firstPublicationQuery;
     throw new Error("Unexpected table: " + table);
   });
   const rpc = vi.fn().mockResolvedValue({
