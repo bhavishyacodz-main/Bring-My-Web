@@ -155,13 +155,13 @@ export default function CreateSiteForm({ templateId, templateName, nextPath = "/
         required
         autoComplete="off"
       />
-      <p id={nameHelpId} className="create-site-help">Choose a name of up to 80 characters. You can change it later in your website editor.</p>
+      <p id={nameHelpId} className="create-site-help">This is the name shown in My Sites. Add your public business name during guided website setup. You can change this website name later.</p>
       {busy ? <p role="status">Your website name is temporarily locked while this request is being confirmed.</p> : null}
       {!name.trim() ? <p role="status">Enter a website name to enable creation.</p> : null}
       <button className="primary-button" type="submit" disabled={busy || !recoveryReady || !name.trim()}>
         {busy ? "Creating draft…" : requestUncertain ? "Retry creation check" : "Use this template"}
       </button>
-      {requestUncertain ? <p role="status">This attempt is protected by the same request key. Retrying checks for the original draft before creating anything new.</p> : null}
+      {requestUncertain ? <><p role="status">This attempt is protected by the same request key. Retrying checks for the original draft before creating anything new.</p><button className="secondary-button" type="button" disabled={busy} onClick={() => router.push("/dashboard")}>Go to My Sites to check</button></> : null}
       {error ? <p role="alert">{error}</p> : null}
       <p className="customer-catalogue-note">This creates a private, unpublished draft. It does not publish a website or connect a domain.</p>
     </form>
