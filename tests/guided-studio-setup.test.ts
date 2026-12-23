@@ -33,7 +33,30 @@ describe("Guided Studio customer setup", () => {
     expect(questions[0]!.title).toContain(id === "bio-studio" ? "business" : id === "rent-anything-auto" ? "rental business" : id === "gym-membership-manager" ? "business" : "academy");
     if (id !== "rent-anything-auto") expect(questions[2]!.key).toBe(id === "bio-studio" || id === "gym-membership-manager" ? "whatsapp" : "phone");
     else expect(questions[2]!.key).toBe("pickupPoint");
-    expect(guidedPalettes(packageId)).toHaveLength(3);
+    expect(guidedPalettes(packageId)).toHaveLength(packageId === "tpl_gym_membership_manager_v1" ? 12 : 3);
+  });
+
+  it("provides twelve distinct, complete Gym palettes and persists every token", () => {
+    const template = getTemplatePackage("gym-membership-manager")!;
+    const document = structuredClone(template.defaultDocument);
+    const palettes = guidedPalettes(template.manifest.id);
+    expect(palettes).toHaveLength(12);
+    expect(new Set(palettes.map((palette) => palette.id)).size).toBe(12);
+    for (const palette of palettes) {
+      for (const color of [palette.background, palette.foreground, palette.accent, palette.surface, palette.muted]) {
+        expect(color).toMatch(/^#[0-9a-f]{6}$/i);
+      }
+      const updated = applyGuidedPalette(template.manifest.id, document, palette.id);
+      expect(updated.metadata.themeTokens).toMatchObject({
+        "gym.palette": palette.id,
+        "gym.background": palette.background,
+        "gym.foreground": palette.foreground,
+        "gym.accent": palette.accent,
+        "gym.surface": palette.surface,
+        "gym.muted": palette.muted,
+      });
+      expect(guidedCurrentPalette(template.manifest.id, updated)).toBe(palette.id);
+    }
   });
 
   it.each(cases)("validates and applies customer answers for $id", ({ id, packageId, contact, name }) => {
