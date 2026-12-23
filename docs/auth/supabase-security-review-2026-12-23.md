@@ -68,3 +68,8 @@ Live database verification returned:
 - Zero paused published sites were visible through the snapshot or sitemap queries at verification time.
 
 The PGlite regression script `scripts/test-paused-template-public-reads-postgres.mjs` is now included in the consolidated `check:all` runner. It still needs to be executed in the user's Termux checkout; no GitHub Actions workflow was run.
+
+
+## Free-plan security limitation
+
+The remaining `auth_leaked_password_protection` warning cannot be enabled on this project while it stays on Supabase Free: Supabase documents leaked-password protection as Pro-and-above. No plan upgrade or Auth-setting change was made. See https://supabase.com/docs/guides/auth/password-security.

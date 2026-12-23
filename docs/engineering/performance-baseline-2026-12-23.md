@@ -43,3 +43,12 @@ It checks the source-level performance contracts, stylesheet budgets, and bundle
 The GitHub connector cannot run the local Next.js build, browser profiling or Lighthouse in this repository. No real Render cold/warm response time, Core Web Vitals, mobile LCP/INP/CLS, or production JavaScript transfer size is claimed here.
 
 The next local verification is `npm run check:all` from the Termux checkout. Then run Lighthouse against a running deployment for each published template and compare mobile results before and after these changes. Keep public-site caching disabled unless live entitlement and deletion checks remain in the request path.
+
+## Free-plan constraints and deferred work
+
+- Supabase Free does not include Storage Image Transformations or leaked-password protection. The implementation therefore uses the existing private bucket, bounded batch authorization and signed URLs; it does not invoke a paid transformation feature. A client-side WebP compressor is a possible future free alternative, but it needs browser quality/rotation tests before being enabled.
+- No responsive 320/640/1280 variants have been generated yet. The current published assets are still original uploads; the batch work reduces authorization/signing round trips, not image bytes.
+- The live project currently has one stored asset and zero assets attached to published sites. The anonymous batch resolver was verified to hide the existing unpublished asset; actual successful batch signing against a published asset remains unexercised until a published site has media.
+- Global CSS remains a shared 170.7 KiB stylesheet. The 180 KiB budget prevents regression, but route-level CSS extraction is deferred because those selectors span the editor, dashboard and templates and need visual regression coverage.
+- Published snapshot caching remains disabled. The immutable snapshot can be cached only after a separate live publication/entitlement/deletion gate is proven; caching the current combined response could keep an expired or suspended site visible.
+- No Render cold/warm response, Lighthouse, LCP, INP or CLS measurement has been produced. Those require a running deployment and real mobile-browser measurements.
