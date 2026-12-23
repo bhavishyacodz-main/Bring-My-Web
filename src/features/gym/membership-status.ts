@@ -44,11 +44,14 @@ export function getEffectiveMembershipByMember(
     const betterRank = rank < previousRank;
     const sameRankBetterDate = rank === previousRank && (
       rank === 1
-        ? item.starts_on < previous.starts_on
+        ? item.starts_on < previous.starts_on ||
+          (item.starts_on === previous.starts_on && item.expires_on > previous.expires_on)
         : item.expires_on > previous.expires_on
     );
     const sameDateNewer = rank === previousRank &&
-      (rank === 1 ? item.starts_on === previous.starts_on : item.expires_on === previous.expires_on) &&
+      (rank === 1
+        ? item.starts_on === previous.starts_on && item.expires_on === previous.expires_on
+        : item.expires_on === previous.expires_on) &&
       item.created_at > previous.created_at;
 
     if (betterRank || sameRankBetterDate || sameDateNewer) {
