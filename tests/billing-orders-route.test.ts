@@ -656,4 +656,30 @@ describe("customer billing order API", () => {
     const client = await createClientMock.mock.results[0].value;
     expect(client.rpc).not.toHaveBeenCalled();
   });
+
+  it("does not return an orphaned provider order when attachment returns false without an RPC error", async () => {
+    const serviceRpc = vi.fn(async (name: string) => name === "attach_razorpay_order"
+      ? { data: false, error: null }
+      : { data: true, error: null });
+    createServiceClientMock.mockReturnValue(serviceClient(serviceRpc, []));
+    fetchOrdersByReceiptMock.mockResolvedValue([{
+      id: "order_1234567890abcdef", amount: 19900, currency: "INR", status: "created",
+      attempts: 0, receipt: orderId, notes: { billing_order_id: orderId, site_id: siteId },
+    }]);
+    const response = await POST(request({ siteId, durationDays: 30, requestKey }));
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({ error: expect.stringContaining("safely reconciled") });
+    expect(createRazorpayOrderMock).not.toHaveBeenCalled();
+  });
+
+  it("does not return a newly-created payable provider order when attachment returns false", async () => {
+    const serviceRpc = vi.fn(async (name: string) => name === "attach_razorpay_order"
+      ? { data: false, error: null }
+      : { data: true, error: null });
+    createServiceClientMock.mockReturnValue(serviceClient(serviceRpc, []));
+    const response = await POST(request({ siteId, durationDays: 30, requestKey }));
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({ error: expect.stringContaining("payment record is still syncing") });
+    expect(createRazorpayOrderMock).toHaveBeenCalledOnce();
+  });
 });
