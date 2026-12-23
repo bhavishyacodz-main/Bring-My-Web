@@ -895,6 +895,75 @@ $function$;
 REVOKE ALL ON FUNCTION public.get_public_site_sitemap() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_public_site_sitemap() TO anon, authenticated;
 
+-- Read-only, server-calculated membership period preview. The actual payment
+-- RPC recalculates under the member row lock at confirmation time.
+CREATE OR REPLACE FUNCTION public.gym_preview_payment_period(
+  p_site_id uuid,
+  p_member_id uuid,
+  p_plan_id uuid,
+  p_starts_on date DEFAULT NULL
+)
+RETURNS TABLE (
+  starts_on date,
+  expires_on date,
+  amount_inr integer,
+  duration_months integer,
+  current_expires_on date
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_owner uuid;
+  v_amount integer;
+  v_months integer;
+  v_latest_expiry date;
+  v_today date := (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date;
+  v_start date;
+  v_end date;
+BEGIN
+  v_owner := public.gym_assert_owner_access(p_site_id);
+  IF NOT EXISTS (
+    SELECT 1 FROM public.gym_members m
+    WHERE m.id = p_member_id AND m.site_id = p_site_id AND m.owner_id = v_owner
+  ) THEN
+    RAISE EXCEPTION 'Member not found' USING ERRCODE = 'P0002';
+  END IF;
+  SELECT p.price_inr, p.duration_months
+  INTO v_amount, v_months
+  FROM public.gym_membership_plans p
+  WHERE p.id = p_plan_id
+    AND p.site_id = p_site_id
+    AND p.owner_id = v_owner
+    AND p.is_active;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Membership plan is unavailable' USING ERRCODE = 'P0002';
+  END IF;
+  SELECT pg_catalog.max(m.expires_on)
+  INTO v_latest_expiry
+  FROM public.gym_memberships m
+  WHERE m.member_id = p_member_id AND m.site_id = p_site_id;
+  v_start := COALESCE(
+    p_starts_on,
+    CASE WHEN v_latest_expiry >= v_today THEN v_latest_expiry + 1 ELSE v_today END
+  );
+  v_end := (v_start + pg_catalog.make_interval(months => v_months))::date - 1;
+  IF EXISTS (
+    SELECT 1 FROM public.gym_memberships m
+    WHERE m.member_id = p_member_id AND m.site_id = p_site_id
+      AND pg_catalog.daterange(m.starts_on, m.expires_on + 1, '[)')
+        && pg_catalog.daterange(v_start, v_end + 1, '[)')
+  ) THEN
+    RAISE EXCEPTION 'The selected membership dates overlap an existing membership. Choose a start date after the current membership.'
+      USING ERRCODE = '23P01';
+  END IF;
+  RETURN QUERY SELECT v_start, v_end, v_amount, v_months, v_latest_expiry;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.gym_preview_payment_period(uuid,uuid,uuid,date) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.gym_preview_payment_period(uuid,uuid,uuid,date) TO authenticated;
+
 -- Versioned readiness gate: the legacy billing check alone cannot prove that
 -- the per-template trial, identity, media-helper and deletion contracts exist.
 CREATE OR REPLACE FUNCTION public.billing_commercial_schema_status_v2()
@@ -933,6 +1002,7 @@ AS $function$
     AND pg_catalog.to_regprocedure('public.get_public_site_sitemap()') IS NOT NULL
     AND pg_catalog.to_regprocedure('public.get_public_site_snapshot_by_identifier(text)') IS NOT NULL
     AND pg_catalog.to_regprocedure('public.gym_owner_write_allowed(uuid)') IS NOT NULL
+    AND pg_catalog.to_regprocedure('public.gym_preview_payment_period(uuid,uuid,uuid,date)') IS NOT NULL
     AND pg_catalog.to_regprocedure('private.is_public_site_media_object(text,text)') IS NOT NULL
     AND pg_catalog.to_regprocedure('public.is_public_site_media_object(text,text)') IS NULL
     AND pg_catalog.has_function_privilege(
