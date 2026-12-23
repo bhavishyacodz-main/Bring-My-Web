@@ -535,6 +535,25 @@ BEGIN
     RAISE EXCEPTION 'Publication snapshot references unavailable media' USING ERRCODE = '22023';
   END IF;
 
+  -- Resolve an idempotent retry before entitlement evaluation. A concurrent
+  -- first-publication request can wait on the site row lock while the winning
+  -- transaction commits its trial and snapshot; the retry must return that
+  -- immutable snapshot instead of evaluating entitlement against its older
+  -- outer statement snapshot and incorrectly rejecting the now-published site.
+  v_checksum := pg_catalog.md5(v_site.draft_content::text);
+  SELECT p.* INTO v_existing
+  FROM public.site_publications p
+  WHERE p.site_id = p_site_id
+    AND p.publication_version = v_site.published_version
+    AND p.source_draft_revision = v_site.revision
+    AND p.snapshot_checksum = v_checksum
+    AND p.action = 'publish';
+  IF FOUND THEN
+    RETURN QUERY SELECT p_site_id, v_existing.publication_version,
+      v_existing.source_draft_revision, v_existing.snapshot_checksum, v_existing.created_at;
+    RETURN;
+  END IF;
+
   IF NOT public.is_site_publication_entitled(v_site.id) THEN
     IF v_site.published_version IS NULL THEN
       PERFORM public.activate_site_template_trial(v_site.id);
@@ -553,20 +572,6 @@ BEGIN
       AND e.expires_at > pg_catalog.now()
   ) THEN
     RAISE EXCEPTION 'PUBLISH_ENTITLEMENT_REQUIRED' USING ERRCODE = 'P0001';
-  END IF;
-
-  v_checksum := pg_catalog.md5(v_site.draft_content::text);
-  SELECT p.* INTO v_existing
-  FROM public.site_publications p
-  WHERE p.site_id = p_site_id
-    AND p.publication_version = v_site.published_version
-    AND p.source_draft_revision = v_site.revision
-    AND p.snapshot_checksum = v_checksum
-    AND p.action = 'publish';
-  IF FOUND THEN
-    RETURN QUERY SELECT p_site_id, v_existing.publication_version,
-      v_existing.source_draft_revision, v_existing.snapshot_checksum, v_existing.created_at;
-    RETURN;
   END IF;
 
   IF v_site.published_version IS DISTINCT FROM p_expected_publication_version THEN
