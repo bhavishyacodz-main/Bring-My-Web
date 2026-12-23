@@ -13,5 +13,8 @@ export default defineConfig({
     include: ["tests/**/*.test.ts", "tests/**/*.test.tsx"],
     clearMocks: true,
     restoreMocks: true,
+    // Keep the suite stable on constrained Android/Termux environments.
+    // The default worker count can otherwise spawn one process per test file.
+    maxWorkers: 4,
   },
 });
