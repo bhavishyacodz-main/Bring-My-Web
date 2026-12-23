@@ -229,4 +229,27 @@ describe("authenticated billing order verification", () => {
     expect(createServiceClientMock).not.toHaveBeenCalled();
     await expect(response.json()).resolves.toMatchObject({ status: "paid", orderId, siteId });
   });
+
+  it("keeps the legitimate purchase fulfilled when a second capture needs separate review", async () => {
+    fetchPaymentsMock.mockResolvedValue([
+      { id: paymentId, order_id: providerOrderId, amount: 19900, currency: "INR", status: "captured" },
+      { id: "pay_2234567890abcdef", order_id: providerOrderId, amount: 19900, currency: "INR", status: "captured" },
+    ]);
+    const rpc = vi.fn()
+      .mockResolvedValueOnce({ data: [{ order_id: orderId, site_id: siteId, disposition: "fulfilled" }], error: null })
+      .mockResolvedValueOnce({ data: [{ order_id: orderId, site_id: siteId, disposition: "duplicate_capture" }], error: null })
+      .mockResolvedValueOnce({ data: [{ disposition: "already_published", publication_version: 1 }], error: null });
+    const attemptQuery = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockResolvedValue({ data: [{ razorpay_order_id: providerOrderId, amount_inr: 199, currency: "INR" }], error: null }) };
+    createServiceClientMock.mockReturnValue({ from: vi.fn().mockReturnValue(attemptQuery), rpc });
+    const response = await POST(request(), context());
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      status: "paid", orderId, siteId, paymentId,
+      publicationStatus: "already_published",
+      manualReviewRequired: true,
+      duplicateCaptureDetected: true,
+    });
+    expect(rpc).toHaveBeenCalledTimes(3);
+    expect(rpc).toHaveBeenLastCalledWith("publish_paid_site_snapshot", { p_site_id: siteId });
+  });
 });
