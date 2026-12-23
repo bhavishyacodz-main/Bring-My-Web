@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 const template = readFileSync(new URL("../src/features/templates/packages/gym-membership-manager/v1/Template.jsx", import.meta.url), "utf8");
 const publicPage = readFileSync(new URL("../src/app/s/[siteId]/page.tsx", import.meta.url), "utf8");
+const publicSite = readFileSync(new URL("../src/server/sites/public-site.ts", import.meta.url), "utf8");
 const renderer = readFileSync(new URL("../src/features/templates/published-template-renderer.tsx", import.meta.url), "utf8");
 const previewRenderer = readFileSync(new URL("../src/features/templates/template-renderers.tsx", import.meta.url), "utf8");
 const editorWorkspace = readFileSync(new URL("../src/features/templates/original-editor-workspace.tsx", import.meta.url), "utf8");
@@ -40,6 +41,19 @@ describe("Gym Membership Manager integration contract", () => {
     expect(flowContent).toContain('"tpl_gym_membership_manager_v1"');
     expect(flowContent).toContain('gym?"Gym name"');
     expect(template).toContain('themeTokens["gym.accent"]');
+  });
+
+  it("keeps schema-compatible Gym 1.0.0 publications renderable after the 1.0.1 package update", () => {
+    expect(publicSite).toContain('row.template_version === "1.0.0"');
+    expect(publicSite).toContain('template?.manifest.version === "1.0.1"');
+    expect(publicSite).toContain('contentSchemaVersion === 2');
+  });
+
+  it("allows Gym profile email to be blank while requiring a usable location", () => {
+    expect(api).toContain('Email is optional.');
+    expect(api).toContain('p_email:typeof body.email==="string"?body.email.trim().toLowerCase():""');
+    expect(workspace).toContain('Email (optional)');
+    expect(workspace).toContain('Location (required)');
   });
 
   it("renders the saved logo, CTA destinations and CTA visibility", () => {
