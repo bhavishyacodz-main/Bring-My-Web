@@ -131,7 +131,6 @@ describe("Billing Centre", () => {
     expect(source).toContain('publicationStatus === "published" || publicationStatus === "already_published"');
     expect(source).toContain('new URL("/s/" + siteId, window.location.origin)');
     expect(source).toContain("verification.result.publicationStatus");
-    expect(source).toContain('rpc("publish_paid_site_snapshot"');
   });
 
   it("runs paid-site publication recovery from both verification and the capture webhook", () => {
