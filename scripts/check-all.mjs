@@ -44,7 +44,7 @@ const core = [
   ["Media lifecycle PostgreSQL contract", process.execPath, ["scripts/test-site-media-lifecycle-postgres.mjs"]],
   ["SkillBridge enquiry PostgreSQL contract", process.execPath, ["scripts/test-site-enquiries-postgres.mjs"]],
   ["Site creation idempotency PostgreSQL contract", process.execPath, ["scripts/test-site-creation-idempotency-postgres.mjs"]],
-  ["Free draft cap PostgreSQL contract", process.execPath, ["scripts/test-free-account-draft-cap-postgres.mjs"]],
+  ["Free template-scoped draft creation PostgreSQL contract", process.execPath, ["scripts/test-free-account-draft-cap-postgres.mjs"]],
   ["Storage quotas PostgreSQL contract", process.execPath, ["scripts/test-storage-quotas-postgres.mjs"]],
   ["Commercial resource limits PostgreSQL contract", process.execPath, ["scripts/test-commercial-resource-limits-postgres.mjs"]],
   ["Billing orders PostgreSQL contract", process.execPath, ["scripts/test-billing-orders-postgres.mjs"]],
