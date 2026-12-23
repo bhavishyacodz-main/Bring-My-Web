@@ -106,6 +106,9 @@ try {
   const seventh = await create(7);
   assert.ok([fourth, fifth, sixth, seventh].every((result) => result.rows[0]?.id),
     "free accounts can create a draft for each distinct available template without an arbitrary account-wide cap");
+  // Inspect aggregate fixture state as the test administrator, not as the
+  // authenticated application role whose table access is intentionally restricted.
+  await db.exec("RESET ROLE");
   const count = await db.query("SELECT pg_catalog.count(*)::integer AS count FROM public.sites");
   assert.equal(count.rows[0].count, 7, "seven distinct templates should permit seven free draft websites");
   console.log("PASS free draft creation across seven distinct template identities and idempotent retries");
