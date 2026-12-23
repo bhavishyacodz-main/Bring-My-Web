@@ -184,4 +184,39 @@ describe("listSitesForUser publishing status", () => {
     expect(sites[0].publishingDaysRemaining).toBeGreaterThan(0);
   });
 
+
+  it("does not show a false expiry countdown when a permanent account override is active", async () => {
+    configureClient({
+      siteEntitlements: [{
+        site_id: siteId,
+        starts_at: "2026-12-01T00:00:00.000Z",
+        expires_at: "2026-12-30T00:00:00.000Z",
+      }],
+      accountEntitlement: [{ entitled: true, expires_at: null }],
+    });
+
+    const sites = await listSitesForUser(userId);
+
+    expect(sites[0].status).toBe("published");
+    expect(sites[0].publishingExpiresAt).toBeUndefined();
+    expect(sites[0].publishingDaysRemaining).toBeUndefined();
+  });
+
+  it("uses a later time-limited account override for the expiry countdown", async () => {
+    configureClient({
+      siteEntitlements: [{
+        site_id: siteId,
+        starts_at: "2026-12-01T00:00:00.000Z",
+        expires_at: "2026-12-30T00:00:00.000Z",
+      }],
+      accountEntitlement: [{ entitled: true, expires_at: "2027-01-15T00:00:00.000Z" }],
+    });
+
+    const sites = await listSitesForUser(userId);
+
+    expect(sites[0].status).toBe("published");
+    expect(sites[0].publishingExpiresAt).toBe("2027-01-15T00:00:00.000Z");
+    expect(sites[0].publishingDaysRemaining).toBeGreaterThan(0);
+  });
+
 });
