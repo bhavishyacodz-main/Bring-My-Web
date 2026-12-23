@@ -19,7 +19,7 @@ This register records source-code implementation status. A migration file in Git
 
 Only the following is required to open the first controlled launch:
 
-- Two customer templates: BioStudio and My SkillBridge. RentAnything remains registered but unpublished and excluded from customer creation, checkout and publication.
+- Three customer templates: BioStudio, My SkillBridge and Gym Membership Manager. RentAnything remains registered but unpublished and excluded from customer creation, checkout and publication.
 - One unified editor with customer onboarding, template configuration, section editing, draft save/recovery and private preview.
 - Account authentication, tenant isolation and multiple websites per customer.
 - Central catalogue with the approved 7/30/90/180/365-day prices.
