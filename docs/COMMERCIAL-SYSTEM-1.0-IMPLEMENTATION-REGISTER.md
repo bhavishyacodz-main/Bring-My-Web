@@ -213,6 +213,7 @@ This file is a register, not a claim that any listed item is complete. Update st
 ## Free-account draft limit reconciliation — 2026-12-23
 
 - The hosted migration history contains `20261223152701_remove_free_draft_cap`. Live inspection of `public.create_site_draft_idempotent` confirmed that the account-wide draft-count check was removed; the sites table retains the separate one-site-per-template identity trigger.
+- Live privilege inspection confirmed `public.create_site_draft` is not executable by `anon` or `authenticated`, while `public.create_site_draft_idempotent` is authenticated-only. The restored cap remains on the only client-executable draft-creation path.
 - This does not match the documented six-draft free-account policy. Added the forward migration `20261223153400_restore_free_account_draft_cap_six.sql`, which restores a six-unpublished-draft cap for free accounts, preserves paid-account exemption, request idempotency, per-account advisory locking, and authenticated-only execution.
 - Updated `scripts/test-free-account-draft-cap-postgres.mjs` to apply the restoration migration and assert the sixth/seventh draft boundary, idempotent retry and paid-account exemption. Added Vitest source-contract assertions.
 - The restoration migration is committed to the rebuild branch only. It has **not** been applied to hosted Supabase. The hosted database currently has no six-draft cap until this forward migration is separately approved and applied.
