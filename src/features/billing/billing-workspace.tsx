@@ -338,7 +338,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   }
 
   async function startCheckout() {
-    if (!selectedSite || !selectedPlan || loading || checkoutActive || paymentVerifying || pendingCheckout || existingPendingOrder) return;
+    if (!selectedSite || !selectedPlan || loading || historyLoading || checkoutActive || paymentVerifying || pendingCheckout || existingPendingOrder) return;
     setLoading(true);
     setMessage("");
     setPendingCheckout(null);
@@ -395,7 +395,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       });
       setMessage("Your order is ready. Review the confirmed amount below before continuing to secure payment.");
     } catch {
-      setMessage("Checkout is temporarily unavailable. No payment confirmation was received.");
+      await loadHistory();
+      setMessage("Order preparation could not be confirmed. Payment has not been opened. Check payment history before trying again.");
     } finally {
       setLoading(false);
     }
@@ -776,7 +777,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 {showSitePicker ? <div className="billing-site-picker" role="group" aria-label="Choose a website">
                   {sites.map((site) => <button key={site.id} type="button"
                     className={"billing-site-choice" + (site.id === siteId ? " is-selected" : "")}
-                    disabled={loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout) || Boolean(existingPendingOrder)} aria-pressed={site.id === siteId} onClick={() => { setSiteId(site.id); setShowSitePicker(false); setMessage(""); const url = new URL(window.location.href); url.searchParams.set("site", site.id); window.history.replaceState(window.history.state, "", url); }}>
+                    disabled={loading || historyLoading || checkoutActive || paymentVerifying || Boolean(pendingCheckout) || Boolean(existingPendingOrder)} aria-pressed={site.id === siteId} onClick={() => { setSiteId(site.id); setShowSitePicker(false); setMessage(""); const url = new URL(window.location.href); url.searchParams.set("site", site.id); window.history.replaceState(window.history.state, "", url); }}>
                     <span className="billing-site-choice__icon" aria-hidden="true">{site.templateId === "tpl_biostudio_v1" ? "B" : site.templateId === "tpl_skillbridge_education_v1" ? "S" : site.templateId === "tpl_gym_membership_manager_v1" ? "G" : "R"}</span>
                     <span className="billing-site-choice__body"><strong>{site.name}</strong><small>{templateNames[site.templateId] ?? "Website"}</small></span>
                     <span className={"billing-site-state " + (site.status === "published" ? "is-published" : "is-draft")}>{site.publishingEntitlementSource === "trial" ? "Trial active" : site.status === "published" && site.publishingEntitlementSource ? "Live" : site.status === "published" ? "Offline" : site.status === "expired" ? "Expired" : "Draft"}</span>
@@ -817,7 +818,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     const plan = availablePlans.find((item) => item.templateId === selectedSite?.templateId && item.durationDays === days);
                     return <button key={days} type="button"
                       className={"billing-duration-choice" + (durationDays === days ? " is-selected" : "")}
-                      disabled={!plan || loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout) || Boolean(existingPendingOrder)} aria-pressed={durationDays === days} onClick={() => { setDurationDays(days); setMessage(""); const url = new URL(window.location.href); url.searchParams.set("duration", String(days)); window.history.replaceState(window.history.state, "", url); }}>
+                      disabled={!plan || loading || historyLoading || checkoutActive || paymentVerifying || Boolean(pendingCheckout) || Boolean(existingPendingOrder)} aria-pressed={durationDays === days} onClick={() => { setDurationDays(days); setMessage(""); const url = new URL(window.location.href); url.searchParams.set("duration", String(days)); window.history.replaceState(window.history.state, "", url); }}>
                       <span>{formatCommercialDuration(selectedSite?.templateId ?? "", days)}</span>
                       <strong>{plan ? money(plan.priceInr) : "Unavailable"}</strong>
                       {plan && selectedSite?.templateId !== "tpl_gym_membership_manager_v1" ? <small>{money(plan.priceInr / days)} / day</small> : null}
@@ -840,8 +841,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <p>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "One-time payment. Your Gym Manager access will not renew automatically." : "The published catalogue price applies to every customer. There is no automatic first-purchase discount; any separately issued personal discount is confirmed before payment."}</p>
                 </div> : !pendingCheckout && !existingPendingOrder ? <p className="billing-notice">This plan is not currently available.</p> : null}
                 {!existingPendingOrder && !pendingCheckout ? <button className="sites-primary-button billing-checkout-button" type="button"
-                  disabled={!selectedPlan || loading || checkoutActive || paymentVerifying} onClick={() => void startCheckout()}>
-                  {loading ? "Preparing order…" : checkoutActive ? "Checkout is open…" : paymentVerifying ? "Verifying payment…" : selectedPlan ? "Prepare order · " + money(selectedPlan.priceInr) : "Select an available plan"}
+                  disabled={!selectedPlan || loading || historyLoading || checkoutActive || paymentVerifying} onClick={() => void startCheckout()}>
+                  {historyLoading ? "Checking existing orders…" : loading ? "Preparing order…" : checkoutActive ? "Checkout is open…" : paymentVerifying ? "Verifying payment…" : selectedPlan ? "Prepare order · " + money(selectedPlan.priceInr) : "Select an available plan"}
                 </button> : null}
                 <p className="billing-smallprint">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Your member and payment records remain private to your gym. Payment is verified securely before access changes." : "Your website and saved content remain yours after publishing access expires. Payment is verified securely before access changes."}</p>
                 {!checkoutReady ? <button className="billing-refund-button" type="button" onClick={() => { setCheckoutReady(false); setCheckoutScriptAttempt((attempt) => attempt + 1); setMessage("Retrying secure checkout…"); }}>Retry secure checkout</button> : null}
