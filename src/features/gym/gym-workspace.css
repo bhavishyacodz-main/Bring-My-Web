@@ -3,3 +3,10 @@
 .gym-shell .gym-enquiries-link{display:flex;align-items:center;min-height:46px;padding:0 13px;border:1px solid transparent;border-radius:11px;color:#a4a7b3;font-size:.88rem;font-weight:700;text-decoration:none}.gym-shell .gym-enquiries-link:hover{border-color:#ff571a4d;background:#ff571a1c;color:#fff}@media(max-width:680px){.gym-shell .gym-enquiries-link{flex:0 0 auto;min-height:40px;padding:0 12px;white-space:nowrap}}
 
 @media(min-width:681px){.gym-shell .gym-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.gym-readonly-banner{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:18px 0;padding:14px 16px;border:1px solid #f59e0b66;border-radius:14px;background:#f59e0b12;color:inherit}
+.gym-readonly-banner strong{color:#d97706}
+.gym-readonly-banner span{flex:1;min-width:220px;color:var(--gym-muted,#a4a7b3)}
+.gym-readonly-banner a{color:inherit;font-weight:750;text-decoration:underline;text-underline-offset:3px}
+.gym-shell--readonly form button,.gym-shell--readonly form input,.gym-shell--readonly form select,.gym-shell--readonly form textarea{cursor:not-allowed}
+.gym-shell--readonly form button{opacity:.55}
