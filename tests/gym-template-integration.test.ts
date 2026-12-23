@@ -56,6 +56,7 @@ describe("Gym Membership Manager integration contract", () => {
     expect(api).toContain('collection==="plans") query=query.eq("is_active",true)');
     expect(editorWorkspace).toContain('?collection=plans&offset=');
     expect(editorWorkspace).toContain('setTimeout(() => controller.abort(), 20000)');
+    expect(editorWorkspace).toContain('window.addEventListener("pageshow", refreshPlans)');
     expect(editorWorkspace).toContain('membershipPlans={membershipPlans}');
     expect(editorWorkspace).toContain('initialAssetUrls={assetUrls} membershipPlans={membershipPlans}');
     expect(previewRenderer).toContain('membershipPlans={membershipPlans}');
