@@ -102,7 +102,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
       ? "trial-available"
       : !trialContractAvailable && !activeEntitlement
         ? "status-unavailable"
-        : trialUsed && (!entitlementExpiry || Date.parse(entitlementExpiry) <= Date.now())
+        : trialUsed && (!entitlementExpiry || Date.parse(entitlementExpiry) <= Date.parse(now))
           ? "trial-expired"
           : "subscription-expired";
 
@@ -125,6 +125,11 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
   const expiringRows = (expiring.data ?? []) as ExpiryRow[];
   const expiredRows = (expired.data ?? []) as ExpiryRow[];
   const financialValues = financial.data?.[0] ?? { paid_total_inr: 0, paid_count: 0, pending_count: 0, total_payment_count: 0 };
+  const paymentRecords = (payments.data ?? []).map((payment) => ({
+    ...payment,
+    member: payment.member?.[0] ?? null,
+    plan: payment.plan?.[0] ?? null,
+  }));
 
   return <GymWorkspace
     key={JSON.stringify([profile.data, plans.data, members.data, payments.data, memberships.data, reminders.data, summaryValues, expiringRows, expiredRows, financialValues])}
@@ -135,7 +140,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
     initialProfile={profile.data}
     initialPlans={plans.data ?? []}
     initialMembers={members.data ?? []}
-    initialPayments={payments.data ?? []}
+    initialPayments={paymentRecords}
     initialMemberCount={members.count ?? members.data?.length ?? 0}
     initialPaymentCount={payments.count ?? payments.data?.length ?? 0}
     initialMembershipCount={memberships.count ?? memberships.data?.length ?? 0}
