@@ -21,7 +21,7 @@ export default async function TemplatesPage({
 }: {
   searchParams: Promise<{ q?: string; category?: string; draftName?: string; draftTemplate?: string }>;
 }) {
-  const user = await requireUser();
+  const user = await requireUser("/templates");
   const [sites, trialRedemptions, firstPublications] = await Promise.all([
     listSitesForUser(user.id),
     listTemplateTrialRedemptions(user.id),
