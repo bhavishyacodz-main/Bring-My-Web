@@ -229,6 +229,16 @@ BEGIN
     pg_catalog.hashtextextended(v_owner_id::text || ':' || v_site.template_id, 0)
   );
 
+  IF EXISTS (
+    SELECT 1 FROM public.site_template_first_publications first_publication
+    WHERE first_publication.owner_id = v_owner_id
+      AND first_publication.template_id = v_site.template_id
+  ) THEN
+    RAISE EXCEPTION 'TEMPLATE_TRIAL_ALREADY_USED'
+      USING ERRCODE = 'P0001',
+            HINT = 'This template already had its first public publication on this account.';
+  END IF;
+
   v_started_at := pg_catalog.clock_timestamp();
   v_expires_at := v_started_at + interval '24 hours';
   INSERT INTO public.site_template_trial_redemptions (
