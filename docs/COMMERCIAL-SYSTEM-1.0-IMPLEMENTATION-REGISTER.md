@@ -23,7 +23,7 @@ Only the following is required to open the first controlled launch:
 - One unified editor with customer onboarding, template configuration, section editing, draft save/recovery and private preview.
 - Account authentication, tenant isolation and multiple websites per customer.
 - Central catalogue with the approved 7/30/90/180/365-day prices.
-- Owner-approved 24-hour complimentary access only; no automatic trial.
+- Eligible customers receive one 24-hour free publishing trial per template on its first successful publication. No payment method or automatic renewal is required. Separate owner-granted complimentary overrides remain audited.
 - No automatic first-purchase discount. Standard catalogue prices apply unless a valid, individually owner-issued offer is explicitly attached to the customer/site and reserved server-side.
 - Razorpay checkout with explicit Test Mode default and separately gated Live Mode configuration; server-side payment verification, signed/idempotent webhook fulfilment and delayed-capture reconciliation.
 - Per-site publishing entitlement, renewal and expiry; expiry suspends public publishing without deleting customer data.
