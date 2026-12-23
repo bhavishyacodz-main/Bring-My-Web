@@ -171,6 +171,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     () => availablePlans.find((plan) => plan.templateId === selectedSite?.templateId && plan.durationDays === durationDays),
     [availablePlans, selectedSite?.templateId, durationDays],
   );
+  const publicationNeedsRetry = Boolean(verifiedPayment && verifiedSiteId && !publishedUrl);
   const availableDurations = useMemo(
     () => [...new Set(availablePlans.filter((plan) => plan.templateId === selectedSite?.templateId).map((plan) => plan.durationDays))].sort((a, b) => a - b),
     [availablePlans, selectedSite?.templateId],
@@ -338,7 +339,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   }
 
   async function startCheckout() {
-    if (!selectedSite || !selectedPlan || loading || historyLoading || checkoutActive || paymentVerifying || publicationBusy || pendingCheckout || existingPendingOrder) return;
+    if (!selectedSite || !selectedPlan || loading || historyLoading || checkoutActive || paymentVerifying || publicationBusy || publicationNeedsRetry || pendingCheckout || existingPendingOrder) return;
     setLoading(true);
     setMessage("");
     setPendingCheckout(null);
@@ -403,7 +404,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   }
 
   async function checkExistingPendingOrder(order: BillingOrder) {
-    if (loading || checkoutActive || paymentVerifying || pendingCheckout) return;
+    if (loading || checkoutActive || paymentVerifying || publicationBusy || publicationNeedsRetry || pendingCheckout) return;
     setLoading(true);
     setMessage("Checking the existing payment with Razorpay. Do not pay again while its status is being confirmed.");
     try {
@@ -447,7 +448,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   async function resumeExistingCheckout(order: BillingOrder, afterReconciliation = false) {
     const site = sites.find((item) => item.id === order.site_id);
     if (!site || order.status !== "pending" || order.template_id !== site.templateId ||
-        ![7, 30, 90, 180, 365].includes(order.duration_days) || (loading && !afterReconciliation) || checkoutActive || paymentVerifying || pendingCheckout) {
+        ![7, 30, 90, 180, 365].includes(order.duration_days) || (loading && !afterReconciliation) || checkoutActive || paymentVerifying || publicationBusy || publicationNeedsRetry || pendingCheckout) {
       setMessage("This checkout is no longer available to resume. Refresh payment history and check its latest status.");
       await loadHistory();
       return;
@@ -842,7 +843,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <p>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "One-time payment. Your Gym Manager access will not renew automatically." : "The published catalogue price applies to every customer. There is no automatic first-purchase discount; any separately issued personal discount is confirmed before payment."}</p>
                 </div> : !pendingCheckout && !existingPendingOrder ? <p className="billing-notice">This plan is not currently available.</p> : null}
                 {!existingPendingOrder && !pendingCheckout ? <button className="sites-primary-button billing-checkout-button" type="button"
-                  disabled={!selectedPlan || loading || historyLoading || checkoutActive || paymentVerifying || publicationBusy} onClick={() => void startCheckout()}>
+                  disabled={!selectedPlan || loading || historyLoading || checkoutActive || paymentVerifying || publicationBusy || publicationNeedsRetry} onClick={() => void startCheckout()}>
                   {historyLoading ? "Checking existing orders…" : loading ? "Preparing order…" : checkoutActive ? "Checkout is open…" : paymentVerifying ? "Verifying payment…" : publicationBusy ? "Publishing website…" : selectedPlan ? "Prepare order · " + money(selectedPlan.priceInr) : "Select an available plan"}
                 </button> : null}
                 <p className="billing-smallprint">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Your member and payment records remain private to your gym. Payment is verified securely before access changes." : "Your website and saved content remain yours after publishing access expires. Payment is verified securely before access changes."}</p>
