@@ -172,6 +172,8 @@ describe("Billing Centre", () => {
     expect(historyRoute).toContain('record_type: "trial"');
     expect(historyRoute).toContain("amount_inr: 0");
     expect(historyRoute).toContain("site_template_trial_redemptions");
+    expect(historyRoute).toContain("current_entitlement_status");
+    expect(source).toContain("Current access");
   });
 
   it("provides a dedicated retry instead of requiring a page reload when plans fail", () => {
