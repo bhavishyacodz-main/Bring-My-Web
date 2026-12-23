@@ -26,7 +26,18 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
   if (orderError) return NextResponse.json({ error: "Payment status is temporarily unavailable. Do not pay again while status is unknown." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   if (!order) return NextResponse.json({ error: "This billing order is unavailable." }, { status: 404 });
   if (order.status === "paid") {
-    return NextResponse.json({ status: "paid", orderId: order.id, siteId: order.site_id, amountInr: order.amount_due_inr, currency: order.currency, paymentId: order.razorpay_payment_id, paidAt: order.paid_at }, { headers: { "Cache-Control": "no-store" } });
+    const service = createServiceClient();
+    const { data: publicationRows, error: publicationError } = await service.rpc("publish_paid_site_snapshot", { p_site_id: order.site_id });
+    const publication = Array.isArray(publicationRows) ? publicationRows[0] as Record<string, unknown> | undefined : undefined;
+    if (publicationError || !publication) {
+      console.error("[billing.verify] paid-site publication recovery failed", { stage: "paid_order_recovery", errorName: publicationError?.code ?? "MissingPublicationResult" });
+    }
+    return NextResponse.json({
+      status: "paid", orderId: order.id, siteId: order.site_id, amountInr: order.amount_due_inr,
+      currency: order.currency, paymentId: order.razorpay_payment_id, paidAt: order.paid_at,
+      publicationStatus: publicationError || !publication ? "pending" : publication.disposition,
+      publicationVersion: typeof publication?.publication_version === "number" ? publication.publication_version : null,
+    }, { headers: { "Cache-Control": "no-store" } });
   }
   if (order.status === "refunded") {
     return NextResponse.json({
@@ -142,7 +153,17 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
       return NextResponse.json({ status: "manual_review", orderId: order.id, disposition: "duplicate_capture", message: "One or more captured payments need manual reconciliation. Do not pay again." }, { status: 409, headers: { "Cache-Control": "no-store" } });
     }
     if (fulfilledPaymentId) {
-      return NextResponse.json({ status: "paid", orderId: order.id, siteId: order.site_id, amountInr: order.amount_due_inr, currency: "INR", paymentId: fulfilledPaymentId }, { headers: { "Cache-Control": "no-store" } });
+      const { data: publicationRows, error: publicationError } = await service.rpc("publish_paid_site_snapshot", { p_site_id: order.site_id });
+      const publication = Array.isArray(publicationRows) ? publicationRows[0] as Record<string, unknown> | undefined : undefined;
+      if (publicationError || !publication) {
+        console.error("[billing.verify] paid-site publication recovery failed", { stage: "captured_payment_recovery", errorName: publicationError?.code ?? "MissingPublicationResult" });
+      }
+      return NextResponse.json({
+        status: "paid", orderId: order.id, siteId: order.site_id, amountInr: order.amount_due_inr,
+        currency: "INR", paymentId: fulfilledPaymentId,
+        publicationStatus: publicationError || !publication ? "pending" : publication.disposition,
+        publicationVersion: typeof publication?.publication_version === "number" ? publication.publication_version : null,
+      }, { headers: { "Cache-Control": "no-store" } });
     }
     if (order.razorpay_order_id === null || !activeProviderOrder) {
       return NextResponse.json({ status: order.status === "failed" || order.status === "cancelled" ? "failed" : "order_prepared", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
