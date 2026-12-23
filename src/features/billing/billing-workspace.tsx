@@ -55,6 +55,11 @@ type BillingOrder = {
   refund_window_reason?: string | null;
 };
 type CheckoutResponse = {
+  status?: "paid";
+  siteId?: string;
+  paymentId?: string | null;
+  publicationStatus?: string;
+  manualReviewRequired?: boolean;
   orderId: string;
   razorpayOrderId: string;
   keyId: string;
@@ -285,6 +290,17 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         body: JSON.stringify({ siteId: selectedSite.id, durationDays, requestKey: crypto.randomUUID() }),
       });
       const result = await response.json() as CheckoutResponse & { error?: string };
+      if (response.ok && result.status === "paid" && result.siteId === selectedSite.id &&
+          typeof result.orderId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(result.orderId)) {
+        setVerifiedSiteId(selectedSite.id);
+        setVerifiedPayment({ orderId: result.orderId, paymentId: result.paymentId ?? null, amountInr: (result.amount ?? 0) / 100, durationDays, siteId: selectedSite.id });
+        await completeVerifiedPayment(selectedSite.id, result.publicationStatus);
+        setMessage(result.manualReviewRequired
+          ? "Your original payment is confirmed and your purchase is being delivered. An additional charge is being reviewed separately. Do not pay again."
+          : "Your previous payment was recovered successfully. Your website publication is being confirmed. No further payment is needed.");
+        await loadHistory();
+        return;
+      }
       if (!response.ok || typeof result.orderId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(result.orderId) ||
           typeof result.razorpayOrderId !== "string" || !/^order_[A-Za-z0-9]{8,40}$/.test(result.razorpayOrderId) ||
           !Number.isSafeInteger(result.amount) || result.amount <= 0 || !Number.isSafeInteger(result.basePriceInr) || result.basePriceInr <= 0 ||
@@ -385,6 +401,17 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         body: JSON.stringify({ siteId: order.site_id, durationDays: order.duration_days, requestKey: crypto.randomUUID() }),
       });
       const result = await response.json() as CheckoutResponse & { error?: string };
+      if (response.ok && result.status === "paid" && result.siteId === order.site_id &&
+          typeof result.orderId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(result.orderId)) {
+        setVerifiedSiteId(order.site_id);
+        setVerifiedPayment({ orderId: result.orderId, paymentId: result.paymentId ?? null, amountInr: order.amount_due_inr, durationDays: order.duration_days, siteId: order.site_id });
+        await completeVerifiedPayment(order.site_id, result.publicationStatus);
+        setMessage(result.manualReviewRequired
+          ? "Your original payment is confirmed and your purchase is being delivered. An additional charge is being reviewed separately. Do not pay again."
+          : "Your previous payment was recovered successfully. Your website publication is being confirmed. No further payment is needed.");
+        await loadHistory();
+        return;
+      }
       if (!response.ok || typeof result.orderId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(result.orderId) ||
           typeof result.razorpayOrderId !== "string" || !/^order_[A-Za-z0-9]{8,40}$/.test(result.razorpayOrderId) ||
           !Number.isSafeInteger(result.amount) || result.amount <= 0 || !Number.isSafeInteger(result.basePriceInr) || result.basePriceInr <= 0 ||
