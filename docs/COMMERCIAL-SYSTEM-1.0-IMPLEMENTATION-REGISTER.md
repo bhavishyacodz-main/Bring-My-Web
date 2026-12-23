@@ -214,3 +214,11 @@ This file is a register, not a claim that any listed item is complete. Update st
 - Function bodies were based on the live hosted definitions and retain existing input validation, WhatsApp consent handling, honeypot behavior, rate limits, duplicate-registration protection, and enquiry validation.
 - Extended the disposable PGlite regression script to apply the write-guard migration and assert that paused Gym registration raises the unavailable error and paused public enquiries return false. Added Vitest source-contract checks.
 - Source changes are committed to `work/unified-studio-replacement`. The PGlite/Vitest suites have not been run. This migration has **not** been applied to hosted Supabase; no additional hosted mutation was performed.
+
+
+## Public Storage path audit — 2026-12-23
+
+- Read-only inspection of the connected database confirmed that the public Storage SELECT policy for `site-media` calls `private.is_public_site_media_object(bucket_id, name)`, which delegates to `public.is_public_site_asset(site_id, asset_id)`. The paused-template read migration replaces that delegated authorization function, so the existing Storage policy inherits the new exact-template publication gate without a policy rewrite.
+- The six anon-executable application RPCs are the intended public site snapshot, public asset authorization, Gym public profile/plans, Gym registration and public enquiry endpoints. The paused-template read/write migrations cover all six. The other anon-executable routines surfaced in the catalog scan belong to Supabase Storage internals, not BringMyWeb application RPCs.
+- The live database return signatures for all six application RPCs match the signatures declared by the new migrations. This is catalog inspection only; neither paused-template migration was applied to the hosted project.
+- Extended the disposable PGlite regression harness to exercise the private Storage helper delegation for both published and paused site media. This additional coverage has not been executed yet.
