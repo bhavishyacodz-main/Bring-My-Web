@@ -148,6 +148,7 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
     }
   }
   const trialBySite = new Map<string, { activated_at: string; expires_at: string }>();
+  const serverNow = new Date().toISOString();
   let trialStatusAvailable = hasPublishedVersionColumn;
   if (hasPublishedVersionColumn) {
     const { data: trials, error: trialError } = await supabase
@@ -195,6 +196,7 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
       trialExpiresAt: trialBySite.get(record.id)?.expires_at,
       trialUsed: trialBySite.has(record.id),
       trialStatusAvailable,
+      serverNow,
       deletion: deletionBySite.get(record.id),
     };
   });
