@@ -122,6 +122,9 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, isPlatformOwner = f
               const expiryDate = site.publishingExpiresAt && Number.isFinite(Date.parse(site.publishingExpiresAt))
                 ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(site.publishingExpiresAt))
                 : null;
+              const currentExpiryDate = site.currentPublishingExpiresAt && Number.isFinite(Date.parse(site.currentPublishingExpiresAt))
+                ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(site.currentPublishingExpiresAt))
+                : null;
               const trialStatusLabel = site.publishingEntitlementSource === "payment"
                 ? "Paid plan active"
                 : site.publishingEntitlementSource === "trial"
@@ -146,7 +149,12 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, isPlatformOwner = f
                   <p className="workspace-site-updated">Updated {dateLabel(site.updatedAt)}</p>
                   <p className="workspace-site-trial-status">Trial status: {trialStatusLabel}</p>
                   {site.status === "expired" && !site.deletion ? <p className="workspace-site-expiry-note">{site.templateId === "tpl_gym_membership_manager_v1" ? "Gym Manager access" : "Publishing access"} {expiryDate ? "expired on " + expiryDate : "has expired"}. {site.templateId === "tpl_gym_membership_manager_v1" ? "Your member, payment and renewal records remain saved. Renew access to continue managing the gym." : "Your saved website remains in your account. Editing stays free; renew publishing to make it public again."}</p> : null}
-                  {published && expiryDate && daysRemaining !== null ? <p className="workspace-site-expiry-note">{site.templateId === "tpl_gym_membership_manager_v1" ? "Gym Manager access" : "Publishing access"} ends {expiryDate} · {daysRemaining} {daysRemaining === 1 ? "day" : "days"} remaining.</p> : null}
+                  {published && currentExpiryDate && site.currentPublishingDaysRemaining !== undefined ? <p className="workspace-site-expiry-note">Current plan ends {currentExpiryDate} · {site.currentPublishingDaysRemaining} {site.currentPublishingDaysRemaining === 1 ? "day" : "days"} remaining.</p> : null}
+                  {published && site.upcomingPublishingPlans?.length ? <div className="workspace-site-expiry-note">
+                    <strong>{site.upcomingPublishingPlans.length} upcoming {site.upcomingPublishingPlans.length === 1 ? "plan" : "plans"} purchased</strong>
+                    {site.upcomingPublishingPlans.map((plan, index) => <p key={plan.startsAt + "-" + index}>Starts {dateLabel(plan.startsAt)}{plan.durationDays ? " · " + plan.durationDays + " days" : ""}{plan.amountInr !== null ? " · " + new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(plan.amountInr) : ""}</p>)}
+                  </div> : null}
+                  {published && site.upcomingPublishingPlans?.length && expiryDate && daysRemaining !== null ? <p className="workspace-site-expiry-note"><strong>Total purchased access ends {expiryDate}</strong> · {daysRemaining} {daysRemaining === 1 ? "day" : "days"} remaining across current and scheduled plans.</p> : null}
                   {site.trialStatusAvailable !== false && site.trialUsed && site.trialStartedAt && site.trialExpiresAt && (site.publishingEntitlementSource === "trial" || site.status === "expired")
                     ? <SiteTrialCountdown startedAt={site.trialStartedAt} expiresAt={site.trialExpiresAt} serverNow={site.serverNow} />
                     : null}
