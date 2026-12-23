@@ -20,6 +20,7 @@ const cases = [
   { id: "bio-studio", packageId: "tpl_biostudio_v1", contact: "+919876543210", name: "North Star Studio" },
   { id: "skillbridge-education", packageId: "tpl_skillbridge_education_v1", contact: "+919876543210", name: "North Star Academy" },
   { id: "rent-anything-auto", packageId: "tpl_rentanything_auto_v1", contact: "", name: "North Star Rentals" },
+  { id: "gym-membership-manager", packageId: "tpl_gym_membership_manager_v1", contact: "+919876543210", name: "North Star Fitness" },
 ] as const;
 
 describe("Guided Studio customer setup", () => {
@@ -29,8 +30,8 @@ describe("Guided Studio customer setup", () => {
     const questions = guidedQuestions(packageId, structuredClone(template.defaultDocument), manifest);
 
     expect(questions.map((question) => question.id)).toEqual(id === "rent-anything-auto" ? ["name", "city", "pickup", "policy"] : ["name", "story", "contact"]);
-    expect(questions[0]!.title).toContain(id === "bio-studio" ? "business" : id === "rent-anything-auto" ? "rental business" : "academy");
-    if (id !== "rent-anything-auto") expect(questions[2]!.key).toBe(id === "bio-studio" ? "whatsapp" : "phone");
+    expect(questions[0]!.title).toContain(id === "bio-studio" ? "business" : id === "rent-anything-auto" ? "rental business" : id === "gym-membership-manager" ? "business" : "academy");
+    if (id !== "rent-anything-auto") expect(questions[2]!.key).toBe(id === "bio-studio" || id === "gym-membership-manager" ? "whatsapp" : "phone");
     else expect(questions[2]!.key).toBe("pickupPoint");
     expect(guidedPalettes(packageId)).toHaveLength(3);
   });
@@ -77,6 +78,16 @@ it.each(cases)("keeps website metadata in sync when the business name changes fo
   expect(updated.sections.find((section: SiteDocument["sections"][number]) => section.type === sectionType)?.props[field]).toBe(name);
 });
 
+
+  it("exposes Gym Manager fields through shared content shortcuts", () => {
+    const template = getTemplatePackage("gym-membership-manager")!;
+    const editing = createUniversalSimpleEditingManifest(template.schema, template.defaultDocument);
+    const shortcuts = contentShortcuts(template.manifest.id, template.defaultDocument, editing.sections);
+    expect(shortcuts.map((entry) => entry.label)).toEqual([
+      "Gym name", "Main headline", "Introduction", "WhatsApp number", "Footer text",
+    ]);
+    expect(shortcuts.every((entry) => Boolean(entry.sectionId && entry.fieldId))).toBe(true);
+  });
 
   it("reapplies a rental palette when the document palette differs from stale metadata", () => {
     const template = getTemplatePackage("rent-anything-auto")!;
