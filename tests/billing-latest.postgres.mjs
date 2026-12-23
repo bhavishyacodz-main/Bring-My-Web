@@ -23,10 +23,43 @@ try {
     "select id from public.create_site_draft_idempotent('Test school','test-school','tpl_skillbridge_education_v1','1.1.0',2,$1)",
     [randomUUID()],
   ))).id;
+  const gymSite = (await one(customer(
+    "select id from public.create_site_draft_idempotent('Test gym','test-gym','tpl_gym_membership_manager_v1','1.0.0',2,$1)",
+    [randomUUID()],
+  ))).id;
   const launchPrices = await db.query(
     "select template_id,duration_days,price_inr from public.commercial_plan_catalog where is_active and template_id in ('tpl_biostudio_v1','tpl_skillbridge_education_v1') order by template_id,duration_days",
   );
   assert.equal(launchPrices.rows.length,10,"both launch templates must expose all five publishing durations");
+  const gymPrices = await db.query(
+    "select duration_days,price_inr from public.commercial_plan_catalog where is_active and template_id='tpl_gym_membership_manager_v1' order by duration_days",
+  );
+  assert.deepEqual(gymPrices.rows,[
+    {duration_days:30,price_inr:299},
+    {duration_days:90,price_inr:499},
+    {duration_days:180,price_inr:749},
+  ],"Gym Manager subscription prices must match the published one-, three- and six-month offers");
+  const gymOrder = await one(customer(
+    "select * from public.create_billing_order($1,90,$2)",
+    [gymSite,randomUUID()],
+  ));
+  assert.equal(gymOrder.amount_due_inr,499);
+  const gymCapture = await one(service(
+    "select * from public.complete_billing_order($1,$2,49900,'INR')",
+    ["order_gymcontract123","pay_gymcontract123"],
+  ));
+  assert.equal(gymCapture.disposition,"fulfilled","Gym payment must fulfil despite its template-specific entitlement snapshot");
+  const gymEntitlement = (await db.query(
+    "select plan_template_id,plan_duration_days,price_paid_inr,products_or_services_limit,courses_limit,enquiries_mode from public.site_publish_entitlements where payment_reference='pay_gymcontract123'",
+  )).rows[0];
+  assert.deepEqual(gymEntitlement,{
+    plan_template_id:"tpl_gym_membership_manager_v1",
+    plan_duration_days:90,
+    price_paid_inr:499,
+    products_or_services_limit:50,
+    courses_limit:null,
+    enquiries_mode:"whatsapp-based",
+  });
   for (const plan of launchPrices.rows) {
     const matrixSite = plan.template_id === "tpl_biostudio_v1" ? site : skillSite;
     const matrixOrder = await one(customer(
