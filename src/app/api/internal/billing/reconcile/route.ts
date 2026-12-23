@@ -1,0 +1,112 @@
+import { timingSafeEqual } from "node:crypto";
+import { NextResponse } from "next/server";
+import { createServiceClient } from "@/lib/supabase/service";
+import { fetchRazorpayOrder, fetchRazorpayOrderPayments, isRazorpayKeyId } from "@/server/billing/razorpay";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+const MAX_ATTEMPTS_PER_RUN = 50;
+
+function authorized(request: Request): boolean {
+  const secret = process.env.CRON_SECRET;
+  const authorization = request.headers.get("authorization") ?? "";
+  if (typeof secret !== "string" || secret.length < 32 || secret.trim() !== secret) return false;
+  const expected = Buffer.from(`Bearer ${secret}`);
+  const received = Buffer.from(authorization);
+  return expected.length === received.length && timingSafeEqual(expected, received);
+}
+
+export async function GET(request: Request) {
+  if (!authorized(request)) {
+    return NextResponse.json({ error: "Unauthorized." }, { status: 401, headers: { "Cache-Control": "no-store" } });
+  }
+
+  const configuredMode = process.env.RAZORPAY_MODE ?? "test";
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  if ((configuredMode !== "test" && configuredMode !== "live") ||
+      !isRazorpayKeyId(keyId, configuredMode) ||
+      typeof keySecret !== "string" || keySecret.length === 0 || keySecret.trim() !== keySecret) {
+    return NextResponse.json({ error: "Payment reconciliation credentials are unavailable." }, { status: 503 });
+  }
+
+  try {
+    const service = createServiceClient();
+    const { data: attempts, error: attemptsError } = await service
+      .from("billing_payment_attempts")
+      .select("id,billing_order_id,razorpay_order_id,amount_inr,currency,provider_status")
+      .in("provider_status", ["unknown", "created", "attempted", "failed", "expired"])
+      .order("created_at", { ascending: true })
+      .limit(MAX_ATTEMPTS_PER_RUN);
+    if (attemptsError) throw attemptsError;
+
+    const summary = { scanned: attempts?.length ?? 0, reconciled: 0, duplicateCaptures: 0, manualReviewRequired: 0, unchanged: 0 };
+    for (const attempt of attempts ?? []) {
+      if (typeof attempt.razorpay_order_id !== "string" ||
+          !/^order_[A-Za-z0-9]{8,40}$/.test(attempt.razorpay_order_id) ||
+          !Number.isSafeInteger(attempt.amount_inr) || attempt.currency !== "INR") {
+        summary.manualReviewRequired += 1;
+        continue;
+      }
+
+      const { data: billingOrder, error: billingOrderError } = await service
+        .from("billing_orders")
+        .select("id,status,amount_due_inr,currency")
+        .eq("id", attempt.billing_order_id)
+        .maybeSingle();
+      if (billingOrderError) throw billingOrderError;
+      if (!billingOrder || billingOrder.amount_due_inr !== attempt.amount_inr || billingOrder.currency !== "INR") {
+        summary.manualReviewRequired += 1;
+        continue;
+      }
+
+      const credentials = { keyId: keyId as string, keySecret, mode: configuredMode };
+      const [providerOrder, payments] = await Promise.all([
+        fetchRazorpayOrder({ credentials, orderId: attempt.razorpay_order_id }),
+        fetchRazorpayOrderPayments({ credentials, orderId: attempt.razorpay_order_id }),
+      ]);
+      if (providerOrder.amount !== attempt.amount_inr * 100 || providerOrder.currency !== "INR") {
+        summary.manualReviewRequired += 1;
+        continue;
+      }
+      const captured = payments.filter((payment) =>
+        payment.order_id === attempt.razorpay_order_id && payment.status === "captured"
+      );
+      if (captured.length === 0 || providerOrder.status !== "paid") {
+        summary.unchanged += 1;
+        continue;
+      }
+
+      for (const payment of captured) {
+        if (payment.amount !== attempt.amount_inr * 100 || payment.currency !== "INR") {
+          summary.manualReviewRequired += 1;
+          continue;
+        }
+        const { data, error } = await service.rpc("complete_billing_order", {
+          p_razorpay_order_id: attempt.razorpay_order_id,
+          p_razorpay_payment_id: payment.id,
+          p_amount_paise: payment.amount,
+          p_currency: payment.currency,
+        });
+        const completion = Array.isArray(data) ? data[0] as Record<string, unknown> | undefined : undefined;
+        if (error || !completion ||
+            !["fulfilled", "already_fulfilled", "duplicate_capture", "refund_review_required"].includes(String(completion.disposition))) {
+          throw error ?? new Error("Captured payment completion returned no recognised disposition.");
+        }
+        if (completion.disposition === "duplicate_capture" || completion.disposition === "refund_review_required") {
+          summary.duplicateCaptures += 1;
+          summary.manualReviewRequired += 1;
+        } else {
+          summary.reconciled += 1;
+        }
+      }
+    }
+
+    return NextResponse.json(summary, { status: 200, headers: { "Cache-Control": "no-store" } });
+  } catch {
+    return NextResponse.json({ error: "Payment reconciliation is incomplete and will be retried." }, {
+      status: 503,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+}
