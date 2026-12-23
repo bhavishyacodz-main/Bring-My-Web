@@ -75,6 +75,21 @@ try {
       after.entitlement_source === "trial", templateId + " trial state must be consumed and active");
   }
 
+  // Human-readable public aliases resolve to the same immutable publication as UUID routes.
+  const alias = (await db.query(
+    "select public_slug from public.sites where id=$1::uuid", [created[0].id]
+  )).rows[0].public_slug;
+  check(typeof alias === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(alias),
+    "each website must receive a stable readable public alias");
+  const aliasSnapshot = await asRole("anon", null,
+    "select site_id,public_slug from public.get_public_site_snapshot_by_identifier($1)", [alias]);
+  check(aliasSnapshot.rows[0]?.site_id === created[0].id && aliasSnapshot.rows[0]?.public_slug === alias,
+    "public alias must resolve to the same currently published website");
+  const uuidSnapshot = await asRole("anon", null,
+    "select site_id from public.get_public_site_snapshot_by_identifier($1)", [created[0].id]);
+  check(uuidSnapshot.rows[0]?.site_id === created[0].id,
+    "existing UUID public website links must remain compatible");
+
   // Same-template creation is rejected atomically; other template identities remain independent.
   await assert.rejects(
     createSite(ownerC, "tpl_biostudio_v1", "1.1.0", 2, "Second Bio"),
