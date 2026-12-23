@@ -814,6 +814,33 @@ $function$;
 REVOKE ALL ON FUNCTION public.publish_paid_site_snapshot(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.publish_paid_site_snapshot(uuid) TO service_role;
 
+-- Expose only currently entitled, published website identifiers to the sitemap.
+-- Customer names, content and account identifiers are never returned here.
+CREATE OR REPLACE FUNCTION public.get_public_site_sitemap()
+RETURNS TABLE (site_id uuid, last_modified timestamptz)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT s.id, COALESCE(p.created_at, s.updated_at)
+  FROM public.sites s
+  JOIN public.site_publications p
+    ON p.site_id = s.id
+   AND p.publication_version = s.published_version
+   AND p.action = 'publish'
+  JOIN public.site_template_registry r
+    ON r.template_id = s.template_id
+   AND r.template_version = s.template_version
+   AND r.content_schema_version = s.content_schema_version
+   AND r.publication_status = 'published'
+  WHERE s.published_version IS NOT NULL
+    AND public.is_site_publication_entitled(s.id)
+  ORDER BY COALESCE(p.created_at, s.updated_at) DESC;
+$function$;
+REVOKE ALL ON FUNCTION public.get_public_site_sitemap() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_public_site_sitemap() TO anon, authenticated;
+
 -- Versioned readiness gate: the legacy billing check alone cannot prove that
 -- the per-template trial, identity, media-helper and deletion contracts exist.
 CREATE OR REPLACE FUNCTION public.billing_commercial_schema_status_v2()
@@ -849,6 +876,7 @@ AS $function$
       'public.get_my_site_publication_entitlement(uuid)'::regprocedure
     ) LIKE '%upcoming_entitlement_count integer%'
     AND pg_catalog.to_regprocedure('public.publish_site_snapshot(uuid,bigint,bigint)') IS NOT NULL
+    AND pg_catalog.to_regprocedure('public.get_public_site_sitemap()') IS NOT NULL
     AND pg_catalog.to_regprocedure('public.gym_owner_write_allowed(uuid)') IS NOT NULL
     AND pg_catalog.to_regprocedure('private.is_public_site_media_object(text,text)') IS NOT NULL
     AND pg_catalog.to_regprocedure('public.is_public_site_media_object(text,text)') IS NULL
