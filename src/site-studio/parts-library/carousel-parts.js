@@ -115,45 +115,6 @@ export function listCompatibleCarouselParts(packageId) {
   return CAROUSEL_PARTS.filter((part) => part.compatiblePackages.includes(packageId));
 }
 
-export function createCarouselSection({ id, partId, presetId = "modern", title } = {}) {
-  if (typeof id !== "string" || !/^[a-zA-Z0-9_-]{3,80}$/.test(id)) {
-    throw new TypeError("A safe, stable section ID is required.");
-  }
-  const part = partById.get(partId);
-  const preset = presetById.get(presetId);
-  if (!part) throw new TypeError("Choose a registered carousel part.");
-  if (!preset) throw new TypeError("Choose a registered carousel design preset.");
-  const slides = [0, 1, 2].map((index) => ({
-    id: id + "_slide_" + (index + 1),
-    ...part.slideDefaults
-  }));
-  return {
-    id,
-    type: "carousel",
-    enabled: true,
-    props: {
-      variant: part.variant,
-      preset: preset.id,
-      title: title || part.name,
-      subtitle: "",
-      slides,
-      settings: {
-        visibleDesktop: part.variant === "hero" ? 1 : part.variant === "logo" ? 4 : 3,
-        visibleTablet: part.variant === "hero" ? 1 : 2,
-        visibleMobile: 1,
-        spacing: "comfortable",
-        autoplay: false,
-        autoplaySpeed: 5000,
-        arrows: true,
-        dots: true,
-        transition: "slide",
-        aspectRatio: "landscape",
-        imageFit: "cover"
-      }
-    }
-  };
-}
-
 /**
  * Preset changes are deliberately presentation-only: retain every slide and
  * all user-authored slide fields when changing a design.
