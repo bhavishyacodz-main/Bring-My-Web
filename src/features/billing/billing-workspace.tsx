@@ -591,7 +591,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
           setVerifiedSiteId(pending.siteId);
                 setVerifiedPayment({ orderId: pending.response.orderId, paymentId: verification.result.paymentId ?? null, amountInr: pending.amountInr, durationDays: pending.durationDays, siteId: pending.siteId });
                 await completeVerifiedPayment(pending.siteId, verification.result.publicationStatus);
-          setMessage(pending.templateId === "tpl_gym_membership_manager_v1" ? "Payment verified. Your Gym Manager dashboard is ready." : "Payment verified. We are confirming publication and your public link.");
+          setMessage(pending.templateId === "tpl_gym_membership_manager_v1" ? "Payment verified. Your Gym Manager access is active. Website publication status is shown below." : "Payment verified. Your publishing access is active. The result below shows whether publication is complete or needs a retry.");
         } else if (verification?.result.status === "refunded") {
           setPendingCheckout(null);
           setPaymentVerifying(false);
@@ -634,7 +634,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 setVerifiedSiteId(pending.siteId);
                 setVerifiedPayment({ orderId: pending.response.orderId, paymentId: verification.result.paymentId ?? null, amountInr: pending.amountInr, durationDays: pending.durationDays, siteId: pending.siteId });
                 await completeVerifiedPayment(pending.siteId, verification.result.publicationStatus);
-                setMessage(pending.templateId === "tpl_gym_membership_manager_v1" ? "Payment verified. Your Gym Manager dashboard is ready." : "Payment verified. We are publishing your saved website and confirming its public link.");
+                setMessage(pending.templateId === "tpl_gym_membership_manager_v1" ? "Payment verified. Your Gym Manager access is active. Website publication status is shown below." : "Payment verified. Your publishing access is active. The result below shows whether publication is complete or needs a retry.");
                 await loadHistory();
                 return;
               }
@@ -669,7 +669,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 setVerifiedSiteId(pending.siteId);
                 setVerifiedPayment({ orderId: pending.response.orderId, paymentId: verification.result.paymentId ?? null, amountInr: pending.amountInr, durationDays: pending.durationDays, siteId: pending.siteId });
                 await completeVerifiedPayment(pending.siteId, verification.result.publicationStatus);
-                setMessage(pending.templateId === "tpl_gym_membership_manager_v1" ? "Payment verified. Your Gym Manager dashboard is ready." : "Payment verified. Publishing access has been updated.");
+                setMessage(pending.templateId === "tpl_gym_membership_manager_v1" ? "Payment verified. Your Gym Manager access is active. Website publication status is shown below." : "Payment verified. Publishing access is active. Website publication status is shown below.");
                 await loadHistory();
               } else if (verification?.result.status === "refunded") {
                 setPendingCheckout(null);
@@ -709,7 +709,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       setVerifiedSiteId(pendingCheckout.siteId);
       setVerifiedPayment({ orderId: pendingCheckout.response.orderId, paymentId: verification.result.paymentId ?? null, amountInr: pendingCheckout.amountInr, durationDays: pendingCheckout.durationDays, siteId: pendingCheckout.siteId });
       await completeVerifiedPayment(pendingCheckout.siteId, verification.result.publicationStatus);
-      setMessage(pendingCheckout.templateId === "tpl_gym_membership_manager_v1" ? "Payment verified. Your Gym Manager dashboard is ready." : "Payment verified. Publishing access has been updated. Continue to publication to confirm whether the website is live.");
+      setMessage(pendingCheckout.templateId === "tpl_gym_membership_manager_v1" ? "Payment verified. Your Gym Manager access is active. Website publication status is shown below." : "Payment verified. Publishing access is active. Website publication status is shown below. Continue to publication to confirm whether the website is live.");
       await loadHistory();
     } else if (verification.result.status === "refunded") {
       setPendingCheckout(null);
@@ -832,8 +832,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     {selectedPlan.limits.productsOrServices !== null ? <div><span>Items you can list</span><strong>{selectedPlan.limits.productsOrServices}</strong></div> : null}
                     {selectedPlan.limits.courses !== null ? <div><span>Courses</span><strong>{selectedPlan.limits.courses}</strong></div> : null}
                     {selectedPlan.limits.faculty !== null ? <div><span>Faculty</span><strong>{selectedPlan.limits.faculty}</strong></div> : null}
-                    {selectedPlan.limits.enquiriesMode === "whatsapp-based" ? <div><span>Enquiries</span><strong>WhatsApp-based</strong></div> : selectedPlan.limits.enquiriesMode === "in-app" ? <div><span>Enquiries</span><strong>In-app enquiry form · rate-limited</strong></div> : selectedPlan.limits.enquiriesPer30Days !== null ? <div><span>Enquiries</span><strong>{selectedPlan.limits.enquiriesPer30Days} / 30 days</strong></div> : null}
-                    {selectedPlan.limits.bookingRequestsPer30Days !== null ? <div><span>Booking requests</span><strong>{selectedPlan.limits.bookingRequestsPer30Days} / 30 days</strong></div> : null}
+                    {selectedPlan.limits.enquiriesMode === "whatsapp-based" ? <div><span>Customer contact</span><strong>WhatsApp-based</strong></div> : selectedPlan.limits.enquiriesMode === "in-app" ? <div><span>Customer enquiries</span><strong>Website enquiry form · fair-use limit</strong></div> : selectedPlan.limits.enquiriesPer30Days !== null ? <div><span>Customer enquiries</span><strong>{selectedPlan.limits.enquiriesPer30Days} every 30 days</strong></div> : null}
+                    {selectedPlan.limits.bookingRequestsPer30Days !== null ? <div><span>Booking requests</span><strong>{selectedPlan.limits.bookingRequestsPer30Days} every 30 days</strong></div> : null}
                   </div>}
                   
                   <div className="billing-order-total"><span>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Subscription price" : "Publishing price"}</span><strong>{money(selectedPlan.priceInr)}</strong></div>
