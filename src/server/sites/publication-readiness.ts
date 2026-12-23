@@ -128,7 +128,9 @@ export async function getSitePublicationReadiness(
       ? trialUsed
         ? "Your free trial for this template has already been used. Choose a paid publishing plan to publish this website."
         : "Choose a publishing plan or request owner-approved complimentary access before publishing this website."
-      : "Publishing access has expired. Your website and data are safe. Renew publishing access before publishing or restoring this website.");
+      : trialUsed
+        ? "Your free trial has expired. Your website and data are safe. Choose a paid plan to publish again."
+        : "This website was previously published without activating its free trial. Your website and data are safe; choose a paid plan to publish again.");
   }
 
   return {
