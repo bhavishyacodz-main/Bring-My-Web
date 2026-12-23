@@ -106,47 +106,39 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
           ? "trial-expired"
           : "subscription-expired";
 
-  const [profile, plans, members, payments, memberships, reminders, summary, expiring, expired, financial] = await Promise.all([
+  // Keep the first render focused on the overview. Large member/payment/
+  // renewal/reminder histories are fetched by the client only when their tab opens.
+  const [profile, plans, summary, expiring, expired, financial] = await Promise.all([
     supabase.from("gym_profiles").select("site_id,gym_name,whatsapp_number,email,location").eq("site_id", siteId).maybeSingle(),
     supabase.from("gym_membership_plans").select("id,name,duration_months,price_inr,is_active").eq("site_id", siteId).order("duration_months"),
-    supabase.from("gym_members").select("id,name,whatsapp_number,email,location,whatsapp_consent,created_at", { count: "exact" }).eq("site_id", siteId).order("created_at", { ascending: false }).range(0, 49),
-    supabase.from("gym_payments").select("id,member_id,plan_id,amount_inr,payment_method,status,note,requested_starts_on,created_at,paid_at,cancelled_at,member:gym_members!gym_payments_member_id_site_id_owner_id_fkey(name),plan:gym_membership_plans!gym_payments_plan_id_site_id_owner_id_fkey(name)", { count: "exact" }).eq("site_id", siteId).order("created_at", { ascending: false }).range(0, 49),
-    supabase.from("gym_memberships").select("id,member_id,plan_id,payment_id,starts_on,expires_on,created_at", { count: "exact" }).eq("site_id", siteId).order("created_at", { ascending: false }).range(0, 49),
-    supabase.from("gym_reminder_logs").select("id,member_id,membership_id,reminder_type,recorded_at", { count: "exact" }).eq("site_id", siteId).order("recorded_at", { ascending: false }).range(0, 99),
     supabase.rpc("gym_dashboard_summary_readonly", { p_site_id: siteId }),
-    supabase.rpc("gym_membership_expiry_readonly", { p_site_id: siteId, p_status: "expiring", p_limit: 50, p_offset: 0 }),
-    supabase.rpc("gym_membership_expiry_readonly", { p_site_id: siteId, p_status: "expired", p_limit: 50, p_offset: 0 }),
+    supabase.rpc("gym_membership_expiry_readonly", { p_site_id: siteId, p_status: "expiring", p_limit: 5, p_offset: 0 }),
+    supabase.rpc("gym_membership_expiry_readonly", { p_site_id: siteId, p_status: "expired", p_limit: 0, p_offset: 0 }),
     supabase.rpc("gym_dashboard_financial_summary_readonly", { p_site_id: siteId }),
   ]);
-  if ([profile, plans, members, payments, memberships, reminders, summary, expiring, expired, financial].some(x => x.error)) {
+  if ([profile, plans, summary, expiring, expired, financial].some(x => x.error)) {
     throw new Error("Gym membership data could not be loaded.");
   }
   const summaryValues = summary.data?.[0] ?? { total_members: members.count ?? 0, active_members: 0, expiring_soon: 0, expired: 0 };
   const expiringRows = (expiring.data ?? []) as ExpiryRow[];
   const expiredRows = (expired.data ?? []) as ExpiryRow[];
   const financialValues = financial.data?.[0] ?? { paid_total_inr: 0, paid_count: 0, pending_count: 0, total_payment_count: 0 };
-  const paymentRecords = (payments.data ?? []).map((payment) => ({
-    ...payment,
-    member: payment.member?.[0] ?? null,
-    plan: payment.plan?.[0] ?? null,
-  }));
-
   return <GymWorkspace
-    key={JSON.stringify([profile.data, plans.data, members.data, payments.data, memberships.data, reminders.data, summaryValues, expiringRows, expiredRows, financialValues])}
+    key={JSON.stringify([profile.data, plans.data, summaryValues, expiringRows, expiredRows, financialValues])}
     readOnly={!hasAccess}
     readOnlyReason={readOnlyReason}
     siteId={siteId}
     siteName={site.name}
     initialProfile={profile.data}
     initialPlans={plans.data ?? []}
-    initialMembers={members.data ?? []}
-    initialPayments={paymentRecords}
-    initialMemberCount={members.count ?? members.data?.length ?? 0}
-    initialPaymentCount={payments.count ?? payments.data?.length ?? 0}
-    initialMembershipCount={memberships.count ?? memberships.data?.length ?? 0}
-    initialReminderCount={reminders.count ?? reminders.data?.length ?? 0}
-    initialMemberships={memberships.data ?? []}
-    initialReminders={reminders.data ?? []}
+    initialMembers={[]}
+    initialPayments={[]}
+    initialMemberCount={0}
+    initialPaymentCount={0}
+    initialMembershipCount={0}
+    initialReminderCount={0}
+    initialMemberships={[]}
+    initialReminders={[]}
     initialSummary={{
       total_members: Number(summaryValues.total_members ?? 0),
       active_members: Number(summaryValues.active_members ?? 0),
