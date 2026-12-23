@@ -2,7 +2,7 @@
 // Synthetic accounts and provider references only. Never connects to hosted Supabase.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { setup, owner, other } from "./rentals/database.mjs";
+import { setup, other } from "./rentals/database.mjs";
 
 const db = await setup();
 const ownerC = "30000000-0000-4000-8000-000000000003";
