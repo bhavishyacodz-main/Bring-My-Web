@@ -1,12 +1,12 @@
 "use client";
 
 import type { JsonValue, SiteDocument } from "./template-types";
+import dynamic from "next/dynamic";
 import { buildCatalogueSamplePreview, buildSamplePreview } from "./sample-preview.js";
 
-// Keep launch templates server-renderable: customer storefront previews must be
-// present in the initial HTML for accessibility, SEO, and deterministic rendering.
-// Bundle splitting belongs at route boundaries, not inside this shared renderer.
-import RentalPreview from "./packages/rent-anything-auto/v1/Template";
+// Keep published launch templates server-renderable. RentAnything is unpublished,
+// so load its preview in a separate SSR-enabled chunk only when that template is opened.
+const RentalPreview = dynamic(() => import("./packages/rent-anything-auto/v1/Template"), { ssr: true });
 import BioStudioTemplate from "./packages/bio-studio/v1/Template.jsx";
 import GymMembershipTemplate from "./packages/gym-membership-manager/v1/Template.jsx";
 import SkillBridgeEducationTemplate from "./packages/skillbridge-education/v1/Template.jsx";
