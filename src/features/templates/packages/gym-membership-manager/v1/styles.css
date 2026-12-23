@@ -31,9 +31,23 @@
 
 /* Keep saved section order inside the public site and allow theme overrides. */
 .gym-public-main{display:flex;flex-direction:column}
-.gym-public{--gym-bg:var(--site-background,#131419);--gym-card:var(--site-surface,#1e2028);--gym-white:var(--site-text,#fff);--gym-muted:var(--site-muted,#a4a7b3);--gym-orange:var(--site-accent,#ff571a)}
+.gym-public{--gym-bg:var(--background,#131419);--gym-card:var(--surface,#1e2028);--gym-white:var(--text,#fff);--gym-muted:var(--muted,#a4a7b3);--gym-orange:var(--accent,#ff571a)}
 .gym-public-plan-empty{padding:18px;border:1px dashed #ffffff40;border-radius:12px;color:var(--gym-muted);text-align:center}
 .gym-public-footer nav{display:flex;gap:14px;flex-wrap:wrap}
 .gym-public-footer nav a,.gym-public-contact a{color:var(--gym-white);text-decoration:underline;text-underline-offset:3px}
 @media(prefers-reduced-motion:reduce){.gym-public *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
-@media(prefers-color-scheme:light){.gym-public[data-theme="auto"]{--gym-bg:#f6f7f9;--gym-card:#fff;--gym-white:#17191f;--gym-muted:#5f6470}}
+
+
+:root[data-theme="light"] .gym-public{--gym-bg:#f8fafc;--gym-card:#fff;--gym-white:#0f172a;--gym-muted:#475569;--gym-orange:#c2410c;background:var(--gym-bg);color:var(--gym-white)}
+:root[data-theme="light"] .gym-public-hero{color:#fff}
+:root[data-theme="light"] .gym-public-hero h1,:root[data-theme="light"] .gym-public-hero h2,:root[data-theme="light"] .gym-public-hero h3{color:#fff}
+:root[data-theme="light"] .gym-public-hero-copy>p:not(.gym-public-eyebrow),:root[data-theme="light"] .gym-public-nav nav a,:root[data-theme="light"] .gym-public-secondary{color:#ffffffd9}
+:root[data-theme="light"] .gym-public-contact{border-color:#e2e8f0;background:linear-gradient(120deg,#fff,#f1f5f9)}
+:root[data-theme="light"] .gym-public-contact h2,:root[data-theme="light"] .gym-public-contact li,:root[data-theme="light"] .gym-public-contact>div>p{color:#0f172a}
+:root[data-theme="light"] .gym-public-enquiry label{color:#334155}
+:root[data-theme="light"] .gym-public-enquiry input,:root[data-theme="light"] .gym-public-enquiry textarea{border-color:#cbd5e1;background:#fff;color:#0f172a}
+:root[data-theme="light"] .gym-public-footer{border-color:#e2e8f0;color:#475569}
+:root[data-theme="light"] .gym-public-footer strong,:root[data-theme="light"] .gym-public-footer nav a,:root[data-theme="light"] .gym-public-contact a{color:#0f172a}
+:root[data-theme="light"] .gym-public-tags button{border-color:#cbd5e1;background:#fff;color:#334155}
+:root[data-theme="light"] .gym-public-plan-grid article{border-color:#e2e8f0}
+:root[data-theme="light"] .gym-public-plan-grid a{background:#e2e8f0;color:#0f172a}
