@@ -183,11 +183,20 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
   }, [siteId]);
   const onUploadImage = useCallback(async (file: Blob) => {
     const form = new FormData(); form.append("file", file, "website-image"); form.append("altText", "");
-    const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets", { method: "POST", body: form });
-    const result = await response.json() as { asset?: { id: string; signedUrl: string | null }; error?: string };
-    if (!response.ok || !result.asset?.id) throw new Error(result.error ?? "The image could not be uploaded.");
-    const previewUrl = "/api/sites/" + encodeURIComponent(siteId) + "/assets/" + encodeURIComponent(result.asset.id) + "/image";
-    return { assetId: toEditorAssetReference(result.asset.id), publicUrl: previewUrl };
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 30_000);
+    try {
+      const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets", { method: "POST", body: form, signal: controller.signal });
+      const result = await response.json() as { asset?: { id: string; signedUrl: string | null }; error?: string };
+      if (!response.ok || !result.asset?.id) throw new Error(result.error ?? "The image could not be uploaded.");
+      const previewUrl = "/api/sites/" + encodeURIComponent(siteId) + "/assets/" + encodeURIComponent(result.asset.id) + "/image";
+      return { assetId: toEditorAssetReference(result.asset.id), publicUrl: previewUrl };
+    } catch (cause) {
+      if (cause instanceof Error && cause.name === "AbortError") throw new Error("Image upload took too long. Your existing image is unchanged; please retry.");
+      throw cause;
+    } finally {
+      window.clearTimeout(timeout);
+    }
   }, [siteId]);
   const onPublish = useCallback(async (saved?: { revision?: number }) => {
     setSaving(true);
