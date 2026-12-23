@@ -11,6 +11,8 @@ Supabase project: `noclvtkwkgyxatfjokra`
 - Public site media uses a bounded batch authorization RPC followed by Supabase Storage `createSignedUrls`. The batch RPC returns only assets still referenced by the current entitled publication, and rejects manifests larger than 500 IDs. The existing per-asset endpoint remains as a fallback and for social metadata.
 - Published pages remain force-dynamic with `revalidate = 0`: entitlement, deletion and publication availability are checked live. Signed media URLs expire after five minutes.
 - Detailed Gym member, payment and reminder histories remain lazy-loaded.
+- My Sites cards, deletion status, subscription entitlements, trial history, first-publication status and the account-level entitlement probe are returned by one authenticated `get_my_sites_overview()` RPC. Billing reuses that result rather than issuing another entitlement request.
+- Editor startup resolves only image IDs referenced by the current draft; it no longer pages through the entire media table. Cropper, guided mode, customer preview, publish review and Stack Mode components are separate on-demand chunks.
 
 ## Current source-size baseline
 
@@ -21,7 +23,7 @@ Supabase project: `noclvtkwkgyxatfjokra`
 | Gym | 16,346 | 16.0 | 20 KiB |
 | SkillBridge | 51,025 | 49.8 | 55 KiB |
 
-The budgets are regression ceilings, not evidence that the stylesheets have been fully split by route.
+The budgets are regression ceilings, not evidence that the stylesheets have been fully split by route. The global stylesheet still contains dashboard/editor styles and remains a follow-up route-level CSS split task.
 
 ## Performance check
 

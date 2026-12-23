@@ -95,6 +95,11 @@ const billingPage = read("src/app/dashboard/billing/page.tsx");
 verify("Billing reuses My Sites entitlement summary", billingPage.includes("accountComplimentaryPermanent") && !billingPage.includes('rpc("get_my_site_publication_entitlement"'));
 const editorWorkspace = read("src/features/templates/original-editor-workspace.tsx");
 verify("Editor starts with draft-referenced images only", editorWorkspace.includes("collectSiteAssetIds(initialDocument)") && !editorWorkspace.includes("/assets?offset="));
+const editorImplementation = read("src/site-studio/editor/EasyEditingTemplateEditor.jsx");
+verify("Heavy editor modes and cropper are loaded on demand", [
+  "BioPhotoEditor.jsx", "FlowFormEditor.jsx", "GuidedStudio.jsx", "FlowCustomerView.jsx",
+  "FlowPublishReview.jsx", "StackModeDirectWorkspace.jsx",
+].every((file) => editorImplementation.includes('dynamic(() => import(') && editorImplementation.includes(file)));
 
 const imageExtensions = /\.(?:png|jpe?g|webp|avif|gif)$/i;
 const imageFiles = [...walk("public"), ...walk("src/features/templates/packages")].filter((path) => imageExtensions.test(path));

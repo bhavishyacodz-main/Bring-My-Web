@@ -3,7 +3,7 @@ import { buildSamplePreview, supportsSampleContent } from "../../features/templa
 import {CREATIVE_PACKAGES,creativeCropRatio} from "../packages/business-creative-presets.js";
 import {SKILL_PACKAGE} from "../packages/skillbridge-education/design-presets.js";
 import {bioTabStorage,writeBioRecovery,clearBioRecovery} from "../packages/bio-studio/draft-recovery.js";
-import BioPhotoEditor from "../packages/bio-studio/BioPhotoEditor.jsx";
+import dynamic from "next/dynamic";
 import {useBioPanelNavigation} from "../packages/bio-studio/useBioPanelNavigation.js";
 import {bioFrameRatio} from "../packages/bio-studio/crop-geometry.js";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -27,21 +27,28 @@ import { getEditorSaveFailureMessage } from "./save-error-message.js";
 import { editorStatusState } from "./editor-status.mjs";
 import {isDraftRevisionConflict} from "../drafts/draft-service.js";
 import {canAutoSave,flowSaveStatus,readFlowContext,writeFlowContext,readConflictCopy,restoreEditorViewport,clearFlowContext} from "./flow-reliability.js";
-import FlowFormEditor from "./FlowFormEditor.jsx";
-import GuidedStudio from "./GuidedStudio.jsx";
+
+
 import {shouldStartGuided,applyGuidedAnswer,applyGuidedPalette,guidedPalettes,guidedCurrentPalette,canReopenGuidedStudio} from "./guided-studio.js";
 import {getSmartStartSteps} from "./smart-start.js";
-import FlowCustomerView from "./FlowCustomerView.jsx";
-import FlowPublishReview from "./FlowPublishReview.jsx";
+
+
 import {publishReview,sessionChangeSummary} from "./flow-publishing.js";
 import {updateSkillForm} from "../packages/skillbridge-education/flow-form.js";
 import {flowSectionState,flowSectionRowState,moveFlowSection,changeFlowSectionVisibility} from "./flow-sections.js";
 import {brandFooterMatch,updateFlowBrand,contentShortcuts} from "./flow-content.js";
-import StackModeDirectWorkspace from "./StackModeDirectWorkspace.jsx";
+
 import SampleReviewNotice from "./SampleReviewNotice.jsx";
 import EditorPreviewMode from "./EditorPreviewMode.jsx";
 import {LayoutTemplate,Save,Globe,PenLine,Layers,Eye,EyeOff,Monitor,Tablet,Smartphone,Settings} from "lucide-react";
 import { readEasyEditingPath } from "./easy-editing-paths.js";
+const BioPhotoEditor = dynamic(() => import("../packages/bio-studio/BioPhotoEditor.jsx"), { ssr: false });
+const FlowFormEditor = dynamic(() => import("./FlowFormEditor.jsx"), { ssr: false });
+const GuidedStudio = dynamic(() => import("./GuidedStudio.jsx"), { ssr: false });
+const FlowCustomerView = dynamic(() => import("./FlowCustomerView.jsx"), { ssr: false });
+const FlowPublishReview = dynamic(() => import("./FlowPublishReview.jsx"), { ssr: false });
+const StackModeDirectWorkspace = dynamic(() => import("./StackModeDirectWorkspace.jsx"), { ssr: false });
+
 
 class StackModeErrorBoundary extends React.Component {
   constructor(props) {

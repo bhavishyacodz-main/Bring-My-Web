@@ -21,7 +21,7 @@ Supabase project: `noclvtkwkgyxatfjokra`
 
 ## Current Supabase verification
 
-- 123 migration-history entries; zero duplicate version numbers. A full comparison against this branch found 123 migration files, 123 hosted versions, and no missing version in either direction.
+- 125 migration-history entries; zero duplicate version numbers. A full comparison against this branch found 123 migration files, 123 hosted versions, and no missing version in either direction.
 - `public.billing_commercial_schema_status()` returned `true`.
 - BioStudio, SkillBridge Education and Gym Membership Manager are published.
 - RentAnything is unpublished and has zero active commercial plans.
@@ -31,7 +31,7 @@ Supabase project: `noclvtkwkgyxatfjokra`
 - The ten anonymous `SECURITY DEFINER` RPCs are limited to public-site reads (`get_public_site_asset`, `get_public_site_assets`, `get_public_site_sitemap`, `get_public_site_snapshot`, `get_public_site_snapshot_by_identifier`), rental vehicle photos gated by a published entitled rental site, public Gym profile/plan reads, public Gym registration, and public enquiries. Their grants were retained because these are customer-facing unauthenticated flows; do not revoke them without replacing the corresponding route contract. Authenticated-only owner RPCs remain unavailable to anon.
 - The no-policy RLS advisor entries include Supabase-managed `auth` and `storage` tables. Public application tables without policies were checked for anon/auth table SELECT: the billing attempt/capture/refund event tables, commercial plan versions, customer offers and owner audit log are service-role-only. No broad policy or grant changes were made.
 - Performance Advisor currently reports 28 unused-index candidates, including rental, Gym, billing, and foreign-key support indexes. No indexes were dropped: the project and new template features have very limited traffic, so zero observed usage is not sufficient evidence that an index is unnecessary. Revisit after real workload/query-plan data is available.
-- Two additive hosted migrations were applied: `20261223160344_gym_dashboard_bootstrap` (authenticated-only, SECURITY INVOKER, owner/RLS scoped) and `20261223160607_public_site_asset_batch` (bounded public resolver that delegates to the existing published-asset gate). No customer rows, payments or Auth settings were changed.
+- Four additive hosted migrations were applied: `20261223160344_gym_dashboard_bootstrap` (authenticated-only, SECURITY INVOKER, owner/RLS scoped), `20261223160607_public_site_asset_batch` (bounded public resolver that delegates to the existing published-asset gate), `20261223161020_my_sites_overview` and `20261223161211_my_sites_overview_ordering_fix` (authenticated-only, SECURITY INVOKER, owner/RLS scoped). No customer rows, payments or Auth settings were changed.
 
 ## Deliberately retained
 
