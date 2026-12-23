@@ -7,6 +7,7 @@ This runbook separates repository implementation from external acceptance. Compl
 - [ ] Confirm the release branch and review its complete diff.
 - [ ] Confirm the migration directory contains the full ordered migration sequence and that the target database has the expected preceding schema.
 - [ ] Apply the complete migration set to a disposable PostgreSQL/PGlite environment and run all commercial and template database assertions.
+- [ ] Confirm hosted migration history is reconciled with source. The paused-template read/write/sitemap migrations are recorded as applied in the connected project; the forward `20261223153400_restore_free_account_draft_cap_six.sql` migration is source-only and must be separately approved before hosted application.
 - [ ] Run `npm run check:all` once after implementation is frozen.
 - [ ] Review the resulting test, typecheck, lint, PostgreSQL and production-build output. Record failures without weakening tests or suppressing errors.
 - [ ] Confirm the customer catalogue shows only the two approved launch templates: BioStudio and My SkillBridge. RentAnything remains unpublished and excluded from customer creation, checkout and publication until a separate release approval.
@@ -36,7 +37,7 @@ Use only a dedicated Razorpay Test Mode account and a non-production deployment.
 
 Complete these journeys with synthetic test customers and websites:
 1. Start checkout for each of the two launch templates (BioStudio and My SkillBridge) across all five durations and verify the provider order amount equals the server-calculated INR price. RentAnything remains paused and must not be offered for checkout.
-2. Verify standard checkout has no automatic first-purchase discount across all ten launch template/duration combinations. Separately verify an individually owner-issued offer, if configured for the test, is reserved and redeemed once. Verify complimentary access is owner-approved and limited to one 24-hour trial per customer account across all websites.
+2. Verify standard checkout has no automatic first-purchase discount across all ten launch template/duration combinations. Separately verify an individually owner-issued offer, if configured for the test, is reserved and redeemed once. Confirm the trial policy with the business owner before release: the current implementation is one 24-hour trial per customer per template, while an earlier requirement described one 24-hour trial per customer account across all websites. Do not present these as equivalent or silently change the policy.
 3. Complete a successful Test Mode payment and verify publishing is activated only after the signed webhook.
 4. Disconnect or refresh the customer browser after payment submission, then use `POST /api/billing/orders/{orderId}/verify` to reconcile the exact provider order without opening another checkout.
 5. Replay the same webhook and verify there is no duplicate entitlement or offer redemption.
