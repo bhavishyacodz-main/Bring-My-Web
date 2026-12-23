@@ -76,7 +76,8 @@ export async function GET(request: Request) {
         fetchRazorpayOrder({ credentials, orderId: attempt.razorpay_order_id }),
         fetchRazorpayOrderPayments({ credentials, orderId: attempt.razorpay_order_id }),
       ]);
-      if (providerOrder.amount !== attempt.amount_inr * 100 || providerOrder.currency !== "INR") {
+      if (providerOrder.id !== attempt.razorpay_order_id ||
+          providerOrder.amount !== attempt.amount_inr * 100 || providerOrder.currency !== "INR") {
         summary.manualReviewRequired += 1;
         await markAttemptChecked(attempt.id);
         continue;
