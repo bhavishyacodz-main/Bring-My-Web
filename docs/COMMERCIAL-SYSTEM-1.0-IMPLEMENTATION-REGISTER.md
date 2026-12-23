@@ -4,17 +4,16 @@ Branch: `work/unified-studio-replacement`
 
 This register records source-code implementation status. A migration file in Git does not prove that it has been applied to a database. A source implementation does not count as accepted until the consolidated local/database checks and owner review pass.
 
-## Hosted database verification — 2026-12-22
+## Hosted database verification — 2026-12-23
 
 - Connected Supabase project: `noclvtkwkgyxatfjokra` (`bhavishyacodz-main's Project`), PostgreSQL 17.12, status `ACTIVE_HEALTHY`.
-- Compared the repository's 78 migration filenames with the hosted migration history: all 78 migration names match; there are no repository-only or database-only migration names. The free-draft-cap migration has a timestamp-only version difference (`20261222103000` in Git versus `20261222103017` in hosted history); its migration name matches.
-- `public.billing_commercial_schema_status()` returned `true`.
-- BioStudio and My SkillBridge registry entries are `published`; RentAnything is `unpublished`.
-- The active commercial catalogue contains five standard prices for each launch template, with the expected storage, product/course/faculty and enquiry limits. All five RentAnything rows are inactive.
-- Read-only inspection of hosted function bodies confirmed the free account draft RPC rejects a seventh free draft, asset metadata creation enforces the shared 50 MiB free allowance and active paid-plan storage limit, and the `site_enquiries` insert trigger enforces the effective 30-day plan allowance. Publication triggers enforce template resource limits and active publishing entitlement.
-- No schema mutation or migration application was performed during this verification.
-- Supabase advisors report 15 informational RLS-without-policy findings on intentionally restricted tables and SECURITY DEFINER execution warnings. The inspected owner-scoped functions check `auth.uid()` and expose only authenticated execution; public snapshot, public asset and enquiry functions are deliberately public and contain publication/entitlement or input checks. These findings require continued review, not blanket grant changes.
-- The connected tool session does not provide the repository's Node 24.24.0 runtime or a local checkout. The consolidated `npm run check:all` has not been executed in this session. Do not represent source-contract tests as passing until run on the required toolchain.
+- Reconciled two forward migrations against the live schema and applied them: `20261223154151_restore_free_account_draft_cap_six` and `20261223154217_gym_profile_optional_email`. Their source filenames on this branch now match the versions recorded by Supabase.
+- Verified the hosted `public.create_site_draft_idempotent` definition contains the free-account six-unpublished-draft limit. The function remains executable by `authenticated` and is not executable by `anon` or `PUBLIC`. Existing idempotency checks remain before the cap check, so a retry of an already-created request returns its existing draft.
+- Before applying the cap restoration, an aggregate read found no account with more than six unpublished drafts (maximum observed: six); no customer rows were modified.
+- Verified the hosted `public.gym_setup_workspace` function already accepts an empty optional email while requiring valid gym name, WhatsApp number and location. The forward migration reasserts the same contract.
+- The hosted migration history now records both forward migrations. The previously applied `remove_free_draft_cap` migration remains in history; the new migration supersedes its behavior without rewriting historical migration records.
+- Google-only signup function logic is present, but the Supabase Auth Before User Created hook activation, Google OAuth credentials/redirect allowlist and CAPTCHA configuration remain unverified in this session. Function existence alone is not proof that Auth invokes it.
+- The connected tool session does not provide the repository's Node 24.24.0 runtime or a local checkout. The consolidated `npm run check:all`, browser acceptance and Razorpay Test Mode transaction have not been executed in this session. Do not represent source-contract tests as passing until run on the required toolchain.
 
 ## First-launch scope (Version 1.0)
 
