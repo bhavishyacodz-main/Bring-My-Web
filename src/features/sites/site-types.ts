@@ -44,6 +44,7 @@ export function toSiteSummary(record: SiteRecord): SiteSummary {
   return {
     id: record.id,
     publicId: record.public_id,
+    publicSlug: record.slug + "-" + record.public_id.replace(/^BMW-WEB-/i, "").slice(0, 8).toLowerCase(),
     name: record.name,
     slug: record.slug,
     templateId: record.template_id,
