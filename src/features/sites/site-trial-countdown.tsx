@@ -9,12 +9,19 @@ function formatExpiry(value: string) {
     : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(date);
 }
 
-export function SiteTrialCountdown({ startedAt, expiresAt }: { startedAt: string; expiresAt: string }) {
-  const [now, setNow] = useState(() => Date.now());
+export function SiteTrialCountdown({ startedAt, expiresAt, serverNow }: { startedAt: string; expiresAt: string; serverNow?: string }) {
+  const [now, setNow] = useState(() => {
+    const timestamp = serverNow ? Date.parse(serverNow) : Number.NaN;
+    return Number.isFinite(timestamp) ? timestamp : Date.now();
+  });
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    const serverStart = serverNow ? Date.parse(serverNow) : Number.NaN;
+    const trustedStart = Number.isFinite(serverStart) ? serverStart : Date.now();
+    const clientStart = Date.now();
+    setNow(trustedStart);
+    const timer = window.setInterval(() => setNow(trustedStart + Date.now() - clientStart), 30_000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [serverNow]);
   const start = Date.parse(startedAt);
   const end = Date.parse(expiresAt);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
