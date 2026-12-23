@@ -87,6 +87,22 @@ it.each(cases)("keeps website metadata in sync when the business name changes fo
     expect(getSmartStartSteps(template.manifest.id, structuredClone(template.defaultDocument), manifest.sections).map((step) => step.id)).toEqual(["brand", "products", "services", "contact"]);
   });
 
+  it("marks Gym membership setup complete only when an active database plan exists", () => {
+    const template = getTemplatePackage("gym-membership-manager")!;
+    const document = structuredClone(template.defaultDocument);
+    const steps = getSmartStartSteps(template.manifest.id, document, template.schema.sections, {
+      membershipPlans: [{ id: "plan-1", name: "Monthly", duration_months: 1, price_inr: 999 }],
+    });
+    expect(steps.find((step) => step.id === "products")?.complete).toBe(true);
+    const review = publishReview({
+      packageId: template.manifest.id,
+      document,
+      definitions: template.schema.sections,
+      membershipPlans: [{ id: "plan-1", name: "Monthly", duration_months: 1, price_inr: 999 }],
+    });
+    expect(review.suggestions.map((item) => item.id)).not.toContain("products");
+  });
+
   it("exposes Gym Manager fields through shared content shortcuts", () => {
     const template = getTemplatePackage("gym-membership-manager")!;
     const editing = createUniversalSimpleEditingManifest(template.schema, template.defaultDocument);
