@@ -27,7 +27,7 @@ $function$;
 REVOKE ALL ON FUNCTION public.publish_paid_site_after_capture() FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.publish_paid_site_after_capture() FROM anon;
 REVOKE ALL ON FUNCTION public.publish_paid_site_after_capture() FROM authenticated;
-REVOKE ALL ON FUNCTION public.publish_paid_site_after_capture() FROM service_role;
+GRANT EXECUTE ON FUNCTION public.publish_paid_site_after_capture() TO service_role;
 
 DROP TRIGGER IF EXISTS billing_orders_publish_paid_site ON public.billing_orders;
 CREATE TRIGGER billing_orders_publish_paid_site
