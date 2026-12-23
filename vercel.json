@@ -1,8 +1,9 @@
 {
-  "crons": [
-    {
+  "schedules": {
+    "billing-reconciliation": {
       "path": "/api/internal/billing/reconcile",
-      "schedule": "*/5 * * * *"
+      "schedule": "*/15 * * * *",
+      "requestMethod": "GET"
     }
-  ]
+  }
 }
