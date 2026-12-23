@@ -107,11 +107,14 @@ export default async function TemplatesPage({
             const trial = trialRedemptions?.find((item) => item.template_id === template.id);
             const trialActive = Boolean(trial && Date.parse(trial.expires_at) > Date.now());
             const paidActive = existingSite?.status === "published" && existingSite.publishingEntitlementSource === "payment";
-            const trialStateLabel = trialRedemptions === null
-              ? "Trial availability temporarily unavailable"
-              : paidActive
-                ? "Paid plan active"
-                : trialActive
+            const complimentaryActive = existingSite?.status === "published" && existingSite.publishingEntitlementSource?.startsWith("complimentary");
+            const trialStateLabel = paidActive
+              ? "Paid plan active"
+              : complimentaryActive
+                ? "Publishing access active"
+                : trialRedemptions === null
+                  ? "Trial availability temporarily unavailable"
+                  : trialActive
                   ? "Free trial active"
                   : trial
                     ? "Free trial used"
