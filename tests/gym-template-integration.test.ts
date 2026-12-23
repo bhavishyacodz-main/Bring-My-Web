@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 const template = readFileSync(new URL("../src/features/templates/packages/gym-membership-manager/v1/Template.jsx", import.meta.url), "utf8");
 const publicPage = readFileSync(new URL("../src/app/s/[siteId]/page.tsx", import.meta.url), "utf8");
 const renderer = readFileSync(new URL("../src/features/templates/published-template-renderer.tsx", import.meta.url), "utf8");
+const previewRenderer = readFileSync(new URL("../src/features/templates/template-renderers.tsx", import.meta.url), "utf8");
+const editorWorkspace = readFileSync(new URL("../src/features/templates/original-editor-workspace.tsx", import.meta.url), "utf8");
 const api = readFileSync(new URL("../src/app/api/gym/[siteId]/route.ts", import.meta.url), "utf8");
 const joinApi = readFileSync(new URL("../src/app/api/gym/[siteId]/join/route.ts", import.meta.url), "utf8");
 const integrityMigration = readFileSync(new URL("../supabase/migrations/20261223071057_gym_integrity_and_registration.sql", import.meta.url), "utf8");
@@ -46,6 +48,17 @@ describe("Gym Membership Manager integration contract", () => {
     expect(template).toContain("hero.primaryCtaHref");
     expect(template).toContain("hero.secondaryCtaHref");
     expect(template).toContain("actionHref");
+    expect(template).toContain(String.raw`sign\s*up`);
+  });
+
+  it("keeps Gym preview membership plans identical to the active public plan catalogue", () => {
+    expect(api).toContain('"plans":"gym_membership_plans"');
+    expect(api).toContain('collection==="plans") query=query.eq("is_active",true)');
+    expect(editorWorkspace).toContain('?collection=plans&offset=');
+    expect(editorWorkspace).toContain('membershipPlans={membershipPlans}');
+    expect(previewRenderer).toContain('membershipPlans={membershipPlans}');
+    expect(easyEditor).toContain('definition.type === "products" && field.path === "props.items"');
+    expect(template).toContain('membershipPlansStatus==="loading"');
   });
 
   it("does not use external stock photos as a public fallback", () => {
