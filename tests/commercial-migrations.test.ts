@@ -425,3 +425,30 @@ describe("paused-template public read enforcement", () => {
     expect(pausedPublicReads).toContain("a.deletion_token IS NULL");
   });
 });
+
+const pausedPublicWrites = readFileSync(
+  resolve(process.cwd(), "supabase/migrations/20261224000500_gate_public_writes_for_paused_templates.sql"),
+  "utf8",
+);
+
+describe("paused-template public write enforcement", () => {
+  it("requires exact published template availability before Gym registration", () => {
+    expect(pausedPublicWrites).toContain("CREATE OR REPLACE FUNCTION public.gym_public_register_member");
+    expect(pausedPublicWrites).toContain("AND public.is_site_template_publicly_available(s.id)");
+    expect(pausedPublicWrites).toContain("Gym registration is unavailable");
+  });
+
+  it("requires exact published template availability before accepting public enquiries", () => {
+    expect(pausedPublicWrites).toContain("CREATE OR REPLACE FUNCTION public.submit_public_site_enquiry");
+    expect(pausedPublicWrites).toContain("AND public.is_site_template_publicly_available(s.id)");
+    expect(pausedPublicWrites).toContain("IF NOT FOUND OR v_template_id NOT IN");
+  });
+
+  it("preserves the original consent, validation, rate-limit and duplicate protections", () => {
+    expect(pausedPublicWrites).toContain("p_whatsapp_consent IS NULL");
+    expect(pausedPublicWrites).toContain("v_attempts > 5");
+    expect(pausedPublicWrites).toContain("ON CONFLICT (site_id, whatsapp_number) DO NOTHING");
+    expect(pausedPublicWrites).toContain("p_consent IS DISTINCT FROM true");
+    expect(pausedPublicWrites).toContain("Enquiry rate limit reached");
+  });
+});
