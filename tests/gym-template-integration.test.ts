@@ -5,6 +5,10 @@ const template = readFileSync(new URL("../src/features/templates/packages/gym-me
 const publicPage = readFileSync(new URL("../src/app/s/[siteId]/page.tsx", import.meta.url), "utf8");
 const renderer = readFileSync(new URL("../src/features/templates/published-template-renderer.tsx", import.meta.url), "utf8");
 const api = readFileSync(new URL("../src/app/api/gym/[siteId]/route.ts", import.meta.url), "utf8");
+const integrityMigration = readFileSync(new URL("../supabase/migrations/20261223070000_gym_integrity_and_registration.sql", import.meta.url), "utf8");
+const registrySyncMigration = readFileSync(new URL("../supabase/migrations/20261223071000_sync_gym_registry_defaults.sql", import.meta.url), "utf8");
+const packageRegistry = readFileSync(new URL("../src/features/templates/template-registry.ts", import.meta.url), "utf8");
+const packageSchema = readFileSync(new URL("../src/features/templates/packages/gym-membership-manager/v1/source-schema.json", import.meta.url), "utf8");
 const workspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx", import.meta.url), "utf8");
 
 describe("Gym Membership Manager integration contract", () => {
@@ -35,6 +39,28 @@ describe("Gym Membership Manager integration contract", () => {
     expect(template).toContain("contact.whatsapp");
     expect(template).toContain("footer.socialLinks");
     expect(template).toContain("contact.website");
+  });
+
+  it("uses an idempotent payment RPC and serializes renewal dates per member", () => {
+    expect(api).toContain("p_idempotency_key:body.idempotencyKey");
+    expect(integrityMigration).toContain("pg_advisory_xact_lock");
+    expect(integrityMigration).toContain("FOR UPDATE");
+    expect(integrityMigration).toContain("request_fingerprint");
+    expect(integrityMigration).toContain("daterange");
+  });
+
+  it("requires a published, entitled, non-deletion-pending gym for public registration", () => {
+    expect(integrityMigration).toContain("publication.publication_version = s.published_version");
+    expect(integrityMigration).toContain("NOT public.is_site_deletion_pending(s.id)");
+    expect(integrityMigration).toContain("WhatsApp reminders are optional");
+  });
+
+  it("creates gym profile and starter plans atomically and versions immutable schema", () => {
+    expect(api).toContain("gym_setup_workspace");
+    expect(integrityMigration).toContain("CREATE OR REPLACE FUNCTION public.gym_setup_workspace");
+    expect(packageRegistry).toContain('version: "1.0.1"');
+    expect(packageSchema).toContain('"packageVersion": "1.0.1"');
+    expect(registrySyncMigration).toContain("'1.0.1'");
   });
 
   it("normalizes member phone numbers and preserves original consent timestamps", () => {
