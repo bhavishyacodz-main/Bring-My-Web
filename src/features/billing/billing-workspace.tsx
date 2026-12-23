@@ -569,7 +569,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 setPaymentVerifying(false);
                 setVerifiedSiteId(pending.siteId);
                 setVerifiedPayment({ orderId: pending.response.orderId, paymentId: verification.result.paymentId ?? null, amountInr: pending.amountInr, durationDays: pending.durationDays, siteId: pending.siteId });
-                await publishVerifiedSite(pending.siteId);
+                await completeVerifiedPayment(pending.siteId, verification.result.publicationStatus);
                 setMessage(pending.templateId === "tpl_gym_membership_manager_v1" ? "Payment verified. Your Gym Manager dashboard is ready." : "Payment verified. Publishing access has been updated.");
                 await loadHistory();
               } else if (verification?.result.status === "refunded") {
