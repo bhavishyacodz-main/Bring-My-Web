@@ -1,6 +1,8 @@
 "use client";
 
-import Storefront from "../rentals/storefront";
+import dynamic from "next/dynamic";
+
+const Storefront = dynamic(() => import("../rentals/storefront"), { ssr: true });
 import BioStudioTemplate from "./packages/bio-studio/v1/Template.jsx";
 import GymMembershipTemplate from "./packages/gym-membership-manager/v1/Template.jsx";
 import SkillBridgeEducationTemplate from "./packages/skillbridge-education/v1/Template.jsx";
