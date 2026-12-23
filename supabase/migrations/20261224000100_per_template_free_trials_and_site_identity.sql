@@ -579,6 +579,31 @@ WHERE p.action = 'publish'
 ORDER BY s.user_id, s.template_id, p.created_at, p.publication_version
 ON CONFLICT (owner_id, template_id) DO NOTHING;
 
+-- Also cover legacy published rows that predate an immutable publication
+-- snapshot record. This is only an eligibility marker; it does not create a trial.
+INSERT INTO public.site_template_first_publications (
+  owner_id, template_id, site_id, first_published_at, entitlement_source
+)
+SELECT
+  s.user_id,
+  s.template_id,
+  s.id,
+  COALESCE((
+    SELECT pg_catalog.min(p.created_at)
+    FROM public.site_publications p
+    WHERE p.site_id = s.id AND p.action = 'publish'
+  ), s.updated_at),
+  COALESCE((
+    SELECT e.source
+    FROM public.site_publish_entitlements e
+    WHERE e.site_id = s.id AND e.owner_id = s.user_id
+    ORDER BY e.expires_at DESC
+    LIMIT 1
+  ), 'payment')
+FROM public.sites s
+WHERE s.published_version IS NOT NULL
+ON CONFLICT (owner_id, template_id) DO NOTHING;
+
 -- Preserve old account-wide complimentary grants as consumed trials for the
 -- template on which they were actually used. No website or entitlement is deleted.
 INSERT INTO public.site_template_trial_redemptions (
