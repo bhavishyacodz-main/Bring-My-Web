@@ -83,6 +83,28 @@ h1 {
   font-size: 1rem;
 }
 
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 24px 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+  text-align: center;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  height: 1px;
+  flex: 1;
+  background: var(--border);
+  content: "";
+}
+
+.auth-divider span {
+  white-space: nowrap;
+}
+
 .home-actions {
   display: flex;
   flex-wrap: wrap;
