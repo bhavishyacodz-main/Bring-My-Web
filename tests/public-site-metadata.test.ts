@@ -32,6 +32,7 @@ describe("published website metadata", () => {
     hero.props.heroImageAssetId = assetId;
     getPublicationMock.mockResolvedValue({
       siteId,
+      publicSlug: "sample-website-bbbbbbbb",
       document,
       assetIds: [assetId],
     });
@@ -51,7 +52,7 @@ describe("published website metadata", () => {
     const document = structuredClone(template.defaultDocument);
     const hero = document.sections.find((section) => section.type === "hero")!;
     hero.props.heroImageAssetId = assetId;
-    getPublicationMock.mockResolvedValue({ siteId, document, assetIds: [] });
+    getPublicationMock.mockResolvedValue({ siteId, publicSlug: "sample-website-bbbbbbbb", document, assetIds: [] });
     getAppOriginMock.mockImplementation(() => { throw new Error("APP_URL missing"); });
 
     const metadata = await generateMetadata({ params: Promise.resolve({ siteId }) });
