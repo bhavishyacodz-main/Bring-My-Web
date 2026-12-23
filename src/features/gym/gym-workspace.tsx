@@ -369,8 +369,8 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       <form className="gym-form" onSubmit={saveProfile}><h3>Gym details</h3><div className="gym-form-grid">
         <label>Gym name<input required minLength={2} maxLength={100} value={profileDraft.gymName} onChange={e=>setProfileDraft({...profileDraft,gymName:e.target.value})}/></label>
         <label>WhatsApp number<input required type="tel" placeholder="+919876543210" value={profileDraft.whatsappNumber} onChange={e=>setProfileDraft({...profileDraft,whatsappNumber:e.target.value})}/></label>
-        <label>Email<input required type="email" value={profileDraft.email} onChange={e=>setProfileDraft({...profileDraft,email:e.target.value})}/></label>
-        <label>Location<input required maxLength={160} value={profileDraft.location} onChange={e=>setProfileDraft({...profileDraft,location:e.target.value})}/></label>
+        <label>Email (optional)<input type="email" value={profileDraft.email} onChange={e=>setProfileDraft({...profileDraft,email:e.target.value})}/></label>
+        <label>Location (required)<input required minLength={2} maxLength={160} placeholder="City, area or full address" value={profileDraft.location} onChange={e=>setProfileDraft({...profileDraft,location:e.target.value})}/></label>
       </div><button className="gym-button gym-button--primary" disabled={busy||readOnly}>Save gym details</button></form>
       <section className="gym-form"><h3>Membership plans</h3><p className="gym-muted">Your active plans and prices are shown below. Disable a plan to stop offering it; existing membership records retain their original terms.</p>
         {plans.map(plan=><div className="gym-plan-row" key={plan.id}><div><strong>{plan.name}</strong><span>{plan.duration_months} month{plan.duration_months===1?"":"s"} · {money(plan.price_inr)}</span></div>
