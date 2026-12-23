@@ -99,6 +99,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const activePlans = plans.filter((plan) => plan.is_active);
 
   async function sendAction(payload: Record<string, unknown>) {
+    if (readOnly) { setError("Your Gym Manager access has expired. Renew your subscription to make changes. Your records remain available here."); return null; }
     setBusy(true); setError(""); setMessage("");
     try {
       const response = await fetch("/api/gym/" + encodeURIComponent(siteId), {
