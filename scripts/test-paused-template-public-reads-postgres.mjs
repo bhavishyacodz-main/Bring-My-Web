@@ -26,6 +26,7 @@ try {
       id uuid PRIMARY KEY,
       user_id uuid NOT NULL,
       slug text NOT NULL,
+      public_slug text,
       name text NOT NULL,
       template_id text NOT NULL,
       template_version text NOT NULL,
@@ -127,7 +128,7 @@ try {
     [template],
   );
   await db.query(
-    "INSERT INTO public.sites(id,user_id,slug,name,template_id,template_version,content_schema_version,published_version) VALUES ($1,$3,'live-gym','Live gym',$4,'1.0.0',1,1),($2,$3,'paused-gym','Paused gym',$4,'1.0.0',2,1)",
+    "INSERT INTO public.sites(id,user_id,slug,public_slug,name,template_id,template_version,content_schema_version,published_version) VALUES ($1,$3,'live-gym','live-gym','Live gym',$4,'1.0.0',1,1),($2,$3,'paused-gym','paused-gym','Paused gym',$4,'1.0.0',2,1)",
     [liveSite, pausedSite, owner, template],
   );
   await db.query(
@@ -156,6 +157,9 @@ try {
     [liveSite, pausedSite],
   );
   assert.deepEqual(availability.rows[0], { live: true, paused: false });
+
+  const sitemap = await db.query("SELECT * FROM public.get_public_site_sitemap() ORDER BY public_slug");
+  assert.deepEqual(sitemap.rows.map((row) => row.public_slug), ["live-gym"], "paused templates must be omitted from the public sitemap");
 
   const liveSnapshot = await db.query("SELECT * FROM public.get_public_site_snapshot($1::uuid)", [liveSite]);
   const pausedSnapshot = await db.query("SELECT * FROM public.get_public_site_snapshot($1::uuid)", [pausedSite]);
