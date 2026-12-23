@@ -32,10 +32,12 @@ export async function GET(request: Request) {
 
   try {
     const service = createServiceClient();
+    const reconciliationCutoff = new Date(Date.now() - 15 * 60 * 1000).toISOString();
     const { data: attempts, error: attemptsError } = await service
       .from("billing_payment_attempts")
       .select("id,billing_order_id,razorpay_order_id,amount_inr,currency,provider_status")
       .in("provider_status", ["unknown", "created", "attempted", "failed", "expired"])
+      .or(`last_reconciled_at.is.null,last_reconciled_at.lt.${reconciliationCutoff}`)
       .order("created_at", { ascending: true })
       .limit(MAX_ATTEMPTS_PER_RUN);
     if (attemptsError) throw attemptsError;
@@ -73,6 +75,11 @@ export async function GET(request: Request) {
         payment.order_id === attempt.razorpay_order_id && payment.status === "captured"
       );
       if (captured.length === 0 || providerOrder.status !== "paid") {
+        const { error: markCheckedError } = await service
+          .from("billing_payment_attempts")
+          .update({ last_reconciled_at: new Date().toISOString() })
+          .eq("id", attempt.id);
+        if (markCheckedError) throw markCheckedError;
         summary.unchanged += 1;
         continue;
       }
@@ -100,6 +107,11 @@ export async function GET(request: Request) {
           summary.reconciled += 1;
         }
       }
+      const { error: markReconciledError } = await service
+        .from("billing_payment_attempts")
+        .update({ last_reconciled_at: new Date().toISOString() })
+        .eq("id", attempt.id);
+      if (markReconciledError) throw markReconciledError;
     }
 
     return NextResponse.json(summary, { status: 200, headers: { "Cache-Control": "no-store" } });
