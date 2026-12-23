@@ -96,7 +96,7 @@ export async function POST(request: Request) {
         error:"Payment reconciliation is not ready because the required billing database migration is not available. No new checkout was created. Ask the site administrator to apply the committed billing migrations before retrying.",
       },{status:503,headers:{"Cache-Control":"no-store"}});
     }
-    const {data:commercialSchemaReady,error:commercialSchemaError}=await service.rpc("billing_commercial_schema_status");
+    const {data:commercialSchemaReady,error:commercialSchemaError}=await service.rpc("billing_commercial_schema_status_v2");
     if(commercialSchemaError||commercialSchemaReady!==true){
       console.error("[billing.checkout] commercial billing schema contract is unavailable",{
         stage:"commercial_schema_contract",
