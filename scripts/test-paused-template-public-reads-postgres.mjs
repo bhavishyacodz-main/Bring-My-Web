@@ -114,8 +114,8 @@ try {
     [template],
   );
   await db.query(
-    "INSERT INTO public.sites(id,user_id,slug,name,template_id,template_version,content_schema_version,published_version) VALUES ($1,$3,'live-gym','Live gym',$5,'1.0.0',1,1),($2,$3,'paused-gym','Paused gym',$5,'1.0.0',2,1)",
-    [liveSite, pausedSite, owner, null, template],
+    "INSERT INTO public.sites(id,user_id,slug,name,template_id,template_version,content_schema_version,published_version) VALUES ($1,$3,'live-gym','Live gym',$4,'1.0.0',1,1),($2,$3,'paused-gym','Paused gym',$4,'1.0.0',2,1)",
+    [liveSite, pausedSite, owner, template],
   );
   await db.query(
     "INSERT INTO public.site_publications(site_id,publication_version,template_id,template_version,content_schema_version,snapshot,snapshot_checksum,asset_ids) VALUES ($1,1,$3,'1.0.0',1,$4::jsonb,$5,ARRAY[$6]::uuid[]),($2,1,$3,'1.0.0',2,$4::jsonb,$5,ARRAY[$7]::uuid[])",
