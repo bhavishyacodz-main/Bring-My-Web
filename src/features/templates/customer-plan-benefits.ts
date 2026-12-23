@@ -12,16 +12,16 @@ type CustomerPlan = {
 };
 
 export function getCustomerPlanBenefits(plan: CustomerPlan, category: "business" | "education"): string[] {
+  const benefits: string[] = [];
+  const { limits } = plan;
   if (plan.templateId === "tpl_gym_membership_manager_v1") {
-    return [
+    benefits.push(
       "Gym owner dashboard and private member records",
       "Payment confirmation and membership renewals",
       "QR-based member registration",
       "Membership expiry tracking and manual WhatsApp reminders",
-    ];
+    );
   }
-  const benefits: string[] = [];
-  const { limits } = plan;
   if (Number.isFinite(limits.storageMb) && limits.storageMb > 0) {
     benefits.push(limits.storageMb >= 1024
       ? (limits.storageMb / 1024).toLocaleString("en-IN", { maximumFractionDigits: 1 }) + " GB of image storage"
