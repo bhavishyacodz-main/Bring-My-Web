@@ -121,6 +121,45 @@ describe("read-only site publication readiness", () => {
     expect(result?.canPublish).toBe(true);
   });
 
+  it("allows the first publication only when the database reports an unused template trial", async () => {
+    configureDatabase({ entitlementData: [{
+      entitled: false, expires_at: null, trial_eligible: true, trial_used: false,
+      trial_started_at: null, trial_expires_at: null, entitlement_source: null,
+    }] });
+    const result = await getSitePublicationReadiness(userId, siteId);
+    expect(result?.trialEligible).toBe(true);
+    expect(result?.trialUsed).toBe(false);
+    expect(result?.canPublish).toBe(true);
+    expect(result?.blockerCodes).not.toContain("PUBLISHING_ENTITLEMENT_REQUIRED");
+  });
+
+  it("recognizes an active trial and preserves its authoritative expiry", async () => {
+    const startedAt = "2026-12-23T10:00:00.000Z";
+    const expiresAt = "2026-12-24T10:00:00.000Z";
+    configureDatabase({ entitlementData: [{
+      entitled: true, expires_at: expiresAt, trial_eligible: false, trial_used: true,
+      trial_started_at: startedAt, trial_expires_at: expiresAt, entitlement_source: "trial",
+    }] });
+    const result = await getSitePublicationReadiness(userId, siteId);
+    expect(result).toMatchObject({
+      publishingEntitled: true, trialEligible: false, trialUsed: true,
+      trialStartedAt: startedAt, trialExpiresAt: expiresAt, entitlementSource: "trial", canPublish: true,
+    });
+  });
+
+  it("keeps a used and expired trial blocked until a paid entitlement is active", async () => {
+    configureDatabase({ entitlementData: [{
+      entitled: false, expires_at: null, trial_eligible: false, trial_used: true,
+      trial_started_at: "2026-12-20T10:00:00.000Z", trial_expires_at: "2026-12-21T10:00:00.000Z",
+      entitlement_source: null,
+    }] });
+    const result = await getSitePublicationReadiness(userId, siteId);
+    expect(result?.trialEligible).toBe(false);
+    expect(result?.trialUsed).toBe(true);
+    expect(result?.canPublish).toBe(false);
+    expect(result?.blockerCodes).toContain("PUBLISHING_ENTITLEMENT_REQUIRED");
+  });
+
   it("does not treat a new draft as an automatically approved trial", async () => {
     configureDatabase({ entitlements: [] });
     const result = await getSitePublicationReadiness(userId, siteId);
