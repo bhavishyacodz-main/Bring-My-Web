@@ -964,6 +964,97 @@ $function$;
 REVOKE ALL ON FUNCTION public.gym_preview_payment_period(uuid,uuid,uuid,date) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.gym_preview_payment_period(uuid,uuid,uuid,date) TO authenticated;
 
+-- Atomically confirm a manually received membership payment only when the
+-- server-calculated period still matches the period the owner reviewed.
+CREATE OR REPLACE FUNCTION public.gym_record_payment_with_period(
+  p_site_id uuid,
+  p_member_id uuid,
+  p_plan_id uuid,
+  p_payment_method text,
+  p_starts_on date,
+  p_note text,
+  p_idempotency_key uuid,
+  p_expected_starts_on date,
+  p_expected_expires_on date
+)
+RETURNS TABLE (
+  payment_id uuid,
+  membership_id uuid,
+  starts_on date,
+  expires_on date,
+  amount_inr integer
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_owner uuid;
+  v_existing_payment_id uuid;
+  v_payment_id uuid;
+  v_preview record;
+  v_membership public.gym_memberships%ROWTYPE;
+BEGIN
+  v_owner := public.gym_assert_owner_access(p_site_id);
+  IF p_expected_starts_on IS NULL OR p_expected_expires_on IS NULL THEN
+    RAISE EXCEPTION 'A reviewed membership period is required' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT p.id INTO v_existing_payment_id
+  FROM public.gym_payments p
+  WHERE p.site_id = p_site_id
+    AND p.owner_id = v_owner
+    AND p.idempotency_key = p_idempotency_key
+  FOR UPDATE;
+  IF FOUND THEN
+    v_payment_id := public.gym_record_payment(
+      p_site_id, p_member_id, p_plan_id, p_payment_method, 'paid',
+      p_starts_on, p_note, p_idempotency_key
+    );
+    SELECT m.* INTO v_membership
+    FROM public.gym_memberships m
+    WHERE m.payment_id = v_payment_id;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'The confirmed payment has no membership period' USING ERRCODE = 'P0002';
+    END IF;
+    RETURN QUERY SELECT v_payment_id, v_membership.id, v_membership.starts_on,
+      v_membership.expires_on, (SELECT p.amount_inr FROM public.gym_payments p WHERE p.id = v_payment_id);
+    RETURN;
+  END IF;
+
+  PERFORM 1
+  FROM public.gym_members m
+  WHERE m.id = p_member_id AND m.site_id = p_site_id AND m.owner_id = v_owner
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Member not found' USING ERRCODE = 'P0002';
+  END IF;
+
+  SELECT preview.* INTO v_preview
+  FROM public.gym_preview_payment_period(p_site_id, p_member_id, p_plan_id, p_starts_on) AS preview;
+  IF NOT FOUND OR v_preview.starts_on IS DISTINCT FROM p_expected_starts_on
+     OR v_preview.expires_on IS DISTINCT FROM p_expected_expires_on THEN
+    RAISE EXCEPTION 'Membership dates changed. Review the updated server-calculated period before confirming payment.'
+      USING ERRCODE = '40001';
+  END IF;
+
+  v_payment_id := public.gym_record_payment(
+    p_site_id, p_member_id, p_plan_id, p_payment_method, 'paid',
+    p_starts_on, p_note, p_idempotency_key
+  );
+  SELECT m.* INTO v_membership
+  FROM public.gym_memberships m
+  WHERE m.payment_id = v_payment_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'The confirmed payment has no membership period' USING ERRCODE = 'P0002';
+  END IF;
+  RETURN QUERY SELECT v_payment_id, v_membership.id, v_membership.starts_on,
+    v_membership.expires_on, v_preview.amount_inr;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.gym_record_payment_with_period(uuid,uuid,uuid,text,date,text,uuid,date,date) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.gym_record_payment_with_period(uuid,uuid,uuid,text,date,text,uuid,date,date) TO authenticated;
+
 -- Versioned readiness gate: the legacy billing check alone cannot prove that
 -- the per-template trial, identity, media-helper and deletion contracts exist.
 CREATE OR REPLACE FUNCTION public.billing_commercial_schema_status_v2()
@@ -1003,6 +1094,7 @@ AS $function$
     AND pg_catalog.to_regprocedure('public.get_public_site_snapshot_by_identifier(text)') IS NOT NULL
     AND pg_catalog.to_regprocedure('public.gym_owner_write_allowed(uuid)') IS NOT NULL
     AND pg_catalog.to_regprocedure('public.gym_preview_payment_period(uuid,uuid,uuid,date)') IS NOT NULL
+    AND pg_catalog.to_regprocedure('public.gym_record_payment_with_period(uuid,uuid,uuid,text,date,text,uuid,date,date)') IS NOT NULL
     AND pg_catalog.to_regprocedure('private.is_public_site_media_object(text,text)') IS NOT NULL
     AND pg_catalog.to_regprocedure('public.is_public_site_media_object(text,text)') IS NULL
     AND pg_catalog.has_function_privilege(
