@@ -10,7 +10,7 @@ const STARTERS = {"tpl_biostudio_v1":bio,"tpl_skillbridge_education_v1":skill,"t
 const clean = value => typeof value === "string" ? value.trim() : "";
 const normalized = value => clean(value).replace(/\s+/g," ").toLowerCase();
 const placeholder = new Set(["new product","new course","new service","untitled","untitled product","untitled course","untitled service"]);
-export function getSmartStartSteps(packageId, document, definitions) {
+export function getSmartStartSteps(packageId, document, definitions, { membershipPlans } = {}) {
   if (!Object.hasOwn(STARTERS,packageId) || !Array.isArray(document?.sections) || !Array.isArray(definitions)) return [];
   const starter=STARTERS[packageId], isBio=packageId==="tpl_biostudio_v1", isGym=packageId==="tpl_gym_membership_manager_v1";
  if(packageId==="tpl_rentanything_auto_v1"){
@@ -43,7 +43,9 @@ export function getSmartStartSteps(packageId, document, definitions) {
     const word=isGym?(type==="products"?"membership plan":"service"):isBio?(type==="products"?"product":"service"):"course";
     const starterTitles=new Set((defaults(type).items||[]).map(item=>normalized(item.title)));
     const items=Array.isArray(section.props?.items)?section.props.items:[];
-    const hasOwnItem=items.some(item=>{const title=normalized(item?.title);return title&&!placeholder.has(title)&&!starterTitles.has(title);});
+    const hasOwnItem=isGym&&type==="products"
+      ? Array.isArray(membershipPlans)&&membershipPlans.length>0
+      : items.some(item=>{const title=normalized(item?.title);return title&&!placeholder.has(title)&&!starterTitles.has(title);});
     steps.push({id:type,target:type,label:"Your first "+word,action:items.length?"Edit your "+word+" details":"Add "+(word==="course"?"a course":word==="service"?"a service":word==="membership plan"?"a membership plan":"a product"),detail:isGym?"Show members the plans and training you offer.":isBio?"Show customers what you offer.":"Show learners what you teach.",complete:hasOwnItem});
   }
   const contact=find("contact_info"),field=isBio||isGym?"whatsapp":"phone";
