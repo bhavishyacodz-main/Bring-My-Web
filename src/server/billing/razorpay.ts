@@ -60,13 +60,13 @@ function providerApiError(response: Response, payload: unknown): RazorpayApiErro
   const token = (value: unknown) =>
     typeof value === "string" && /^[A-Z0-9_]{1,80}$/i.test(value) ? value : null;
   const description = typeof raw.description === "string"
-    ? raw.description.replace(/[\\r\\n\\t]+/g, " ").replace(/\\s{2,}/g, " ").trim()
+    ? raw.description.replace(/[\r\n\t]+/g, " ").replace(/\s{2,}/g, " ").trim()
     : null;
   return new RazorpayApiError(
     response.status, token(raw.code), token(raw.field), token(raw.reason),
     token(raw.source), token(raw.step),
     description && description.length <= 180 &&
-      !/(?:rzp_(?:test|live)_|authorization|basic\\s+[a-z0-9+/=]+|secret|password|token)/i.test(description)
+      !/(?:rzp_(?:test|live)_|authorization|basic\s+[a-z0-9+/=]+|secret|password|token)/i.test(description)
       ? description : null,
   );
 }
