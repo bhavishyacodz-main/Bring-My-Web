@@ -54,7 +54,8 @@ export async function GET(request: Request) {
     if (historicalResult.error) throw historicalResult.error;
     const attempts = [...(activeResult.data ?? []), ...(historicalResult.data ?? [])];
 
-    const oldestUnresolvedCreatedAt = activeResult.data?.[0]?.created_at ?? null;
+    const oldestUnresolvedCreatedAt = activeResult.data?.reduce<string | null>((oldest, item) =>
+      !oldest || Date.parse(item.created_at) < Date.parse(oldest) ? item.created_at : oldest, null) ?? null;
     const oldestUnresolvedAgeSeconds = oldestUnresolvedCreatedAt
       ? Math.max(0, Math.floor((Date.now() - Date.parse(oldestUnresolvedCreatedAt)) / 1000))
       : null;
