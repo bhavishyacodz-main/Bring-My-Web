@@ -85,6 +85,7 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 
 - BioStudio / Essential: ₹79, ₹199, ₹499, ₹899, ₹1,499 for 7, 30, 90, 180, 365 days.
 - My SkillBridge / Business: ₹129, ₹349, ₹899, ₹1,599, ₹2,799.
+- Gym Membership Manager: ₹299, ₹499, ₹749 for 30, 90, 180 days. These are the gym owner's BringMyWeb access prices, separate from the gym's own member fees.
 - RentAnything / Business Pro: ₹199, ₹599, ₹1,499, ₹2,699, ₹4,999.
 - The standard 24-hour trial is ₹0 and is granted automatically to eligible customers on first successful publication per template. Separate owner-granted complimentary overrides remain individually approved and audited.
 - No automatic renewal.
@@ -192,10 +193,10 @@ This file is a register, not a claim that any listed item is complete. Update st
 
 ## Hosted migration reconciliation audit — 2026-12-23 (read-only)
 
-- Compared all 122 source migration filenames against the hosted migration history before the two approved migrations were applied. No duplicate source migration versions remain. The two newly applied migrations were aligned to the versions recorded by Supabase.
+- The earlier read-only comparison found 122 source migration filenames against 119 hosted records before the two approved forward migrations were applied. No duplicate source migration versions were reported. After the applications, the hosted history contains 121 records. A fresh automated filename-by-filename parity report is still required.
 - The initial audit found ten same-name timestamp mismatches. Eight were aligned to the exact hosted versions without changing SQL; the two older duplicate files for `revoke_public_site_asset_helper_client_execute` and `block_draft_writes_during_site_deletion` were removed because their exact hosted-version files were already present. No SQL from these historical migrations was reapplied.
 - The two forward migrations `20261223154151_restore_free_account_draft_cap_six.sql` and `20261223154217_gym_profile_optional_email.sql` were applied to the authorized hosted project and verified in its migration history. The earlier source-only versions `20261223153400` and `20261223153410` are not present on this branch; do not recreate or apply them.
-- The hosted `20261223152701_remove_free_draft_cap` migration is recorded as applied and live inspection confirms the account-wide cap was removed. This conflicts with the six-draft policy; the forward `20261223153400_restore_free_account_draft_cap_six.sql` migration is now in source only and awaits explicit hosted-migration approval.
+- The hosted `20261223152701_remove_free_draft_cap` migration remains in immutable history. Its later replacement, `20261223154151_restore_free_account_draft_cap_six.sql`, is now applied and verified. The live function enforces the six-unpublished-draft free-account limit and preserves idempotent retries.
 - The `20261223151745_google_only_signup_policy.sql` migration is applied and its function was tested directly: Google provider input returns `{}`, while email and GitHub providers return the expected 403 rejection. Existing password sign-in remains available to existing identities. The hosted Auth Before User Created hook itself is not yet enabled or verified; Google provider credentials, OAuth redirect allowlists and CAPTCHA settings also require project Auth configuration and end-to-end OAuth acceptance.
 - The Gym reminder reconciliation migration is applied and recorded as `20261223151756_reconcile_gym_reminder_rpc`. The live function was verified to reject NULL reminder types, prioritize active memberships, and retain an empty search_path. Behavioral acceptance tests remain pending.
 - The two specifically approved migrations were applied after live-schema review. Other migration-history differences remain unreconciled; do not bulk-apply them. Supabase's current advisory scan still reports 9 anon-executable and 42 authenticated-executable SECURITY DEFINER functions plus leaked-password protection disabled; these are broader existing security findings and require individual review, not blanket permission revocation.
@@ -214,7 +215,7 @@ This file is a register, not a claim that any listed item is complete. Update st
 
 - The hosted migration history contains `20261223152701_remove_free_draft_cap`. Live inspection of `public.create_site_draft_idempotent` confirmed that the account-wide draft-count check was removed; the sites table retains the separate one-site-per-template identity trigger.
 - Live privilege inspection confirmed `public.create_site_draft` is not executable by `anon` or `authenticated`, while `public.create_site_draft_idempotent` is authenticated-only. The restored cap remains on the only client-executable draft-creation path.
-- This does not match the documented six-draft free-account policy. Added the forward migration `20261223153400_restore_free_account_draft_cap_six.sql`, which restores a six-unpublished-draft cap for free accounts, preserves paid-account exemption, request idempotency, per-account advisory locking, and authenticated-only execution.
+- The applied forward migration `20261223154151_restore_free_account_draft_cap_six.sql` restores the six-unpublished-draft cap for free accounts, preserves paid-account exemption, request idempotency, per-account advisory locking, and authenticated-only execution. The hosted function definition and post-application migration history were verified.
 - Updated `scripts/test-free-account-draft-cap-postgres.mjs` to apply the restoration migration and assert the sixth/seventh draft boundary, idempotent retry and paid-account exemption. Added Vitest source-contract assertions.
 - The restoration migration is committed to the rebuild branch only. It has **not** been applied to hosted Supabase. The hosted database currently has no six-draft cap until this forward migration is separately approved and applied.
 
