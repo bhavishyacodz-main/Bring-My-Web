@@ -23,13 +23,15 @@ export default function PublishedTemplateRenderer({
   templateId,
   document,
   assetUrls,
-  membershipPlans = [],\n  membershipPlansStatus = "loaded",
+  membershipPlans = [],
+  membershipPlansStatus = "loaded",
 }: {
   siteId?: string;
   templateId: string;
   document: SiteDocument;
   assetUrls: Record<string, string>;
-  membershipPlans?: Array<{ id: string; name: string; duration_months: number; price_inr: number }>;\n  membershipPlansStatus?: "loaded" | "unavailable";
+  membershipPlans?: Array<{ id: string; name: string; duration_months: number; price_inr: number }>;
+  membershipPlansStatus?: "loaded" | "unavailable";
 }) {
   switch (templateId) {
     case "tpl_rentanything_auto_v1":
