@@ -9,10 +9,9 @@ import TemplatePreviewRenderer from "./template-renderers";
 import { getTemplatePackage } from "./template-registry";
 import type { SiteDocument } from "./template-types";
 import { mapSiteAssetReferences, toEditorAssetReference } from "./original-editor-asset-refs";
+import { collectSiteAssetIds } from "@/server/media/asset-references";
 import { MAX_SITE_DRAFT_BYTES, SITE_DRAFT_WARNING_BYTES, measureSiteDraftBytes } from "@/features/sites/draft-size";
 type RecoveryStatus = "none" | "conflict" | "invalid" | "unavailable";
-type AssetRecord = { id: string; signedUrl: string | null };
-type AssetListResponse = { assets?: AssetRecord[]; nextOffset?: number | null; error?: string };
 type GymPlanPreview = { id: string; name: string; duration_months: number; price_inr: number };
 type GymPlanListResponse = { items?: GymPlanPreview[]; hasMore?: boolean; error?: string };
 type SaveResponse = { revision?: number; updatedAt?: string; currentRevision?: number; message?: string; error?: string };
@@ -30,10 +29,17 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
   const manifest = useMemo(() => template ? ({
     ...template.schema, packageId: template.manifest.id, name: template.manifest.name,
   }) : null, [template]);
-  const [assetUrls, setAssetUrls] = useState<Record<string, string>>({});
-  const [assetLoading, setAssetLoading] = useState(true);
-  const [assetError, setAssetError] = useState("");
-  const [assetReload, setAssetReload] = useState(0);
+  // Only resolve assets referenced by the current draft. The editor's upload
+  // endpoint refreshes each private image URL on demand; do not page through the
+  // customer's entire media table during editor startup.
+  const assetUrls = useMemo(() => Object.fromEntries(
+    collectSiteAssetIds(initialDocument)
+      .filter((assetId) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(assetId))
+      .map((assetId): [string, string] => [
+        toEditorAssetReference(assetId),
+        "/api/sites/" + encodeURIComponent(siteId) + "/assets/" + encodeURIComponent(assetId) + "/image",
+      ]),
+  ), [initialDocument, siteId]);
   const [membershipPlans, setMembershipPlans] = useState<GymPlanPreview[]>([]);
   const [membershipPlansReload, setMembershipPlansReload] = useState(0);
   const [membershipPlansStatus, setMembershipPlansStatus] = useState<"loading" | "loaded" | "unavailable">(() => templateId === "tpl_gym_membership_manager_v1" ? "loading" : "loaded");
@@ -57,34 +63,6 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
     revisionRef.current = initialRevision;
     lastSavedEditorDocument.current = JSON.stringify(editorInitialDocument);
   }, [initialRevision, editorInitialDocument]);
-  useEffect(() => {
-    let active = true;
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 30000);
-    (async () => {
-      const allAssets: AssetRecord[] = [];
-      let offset = 0;
-      while (true) {
-        const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets?offset=" + offset, { cache: "no-store", signal: controller.signal });
-        const result = await response.json() as AssetListResponse;
-        if (!response.ok || !Array.isArray(result.assets)) throw new Error(result.error ?? "The website's images could not be loaded.");
-        allAssets.push(...result.assets);
-        if (typeof result.nextOffset !== "number") break;
-        offset = result.nextOffset;
-      }
-      const urls = Object.fromEntries(allAssets
-        .filter((asset) => typeof asset.id === "string")
-        .map((asset): [string, string] => [toEditorAssetReference(asset.id), "/api/sites/" + encodeURIComponent(siteId) + "/assets/" + encodeURIComponent(asset.id) + "/image"]));
-      if (active) { setAssetUrls(urls); setAssetError(""); }
-    })()
-      .catch((cause: unknown) => {
-        if (active) setAssetError(cause instanceof Error && cause.name === "AbortError"
-          ? "Image loading took too long. You can keep editing and retry the media library."
-          : cause instanceof Error ? cause.message : "The website's images could not be loaded.");
-      })
-      .finally(() => { window.clearTimeout(timeout); if (active) setAssetLoading(false); });
-    return () => { active = false; window.clearTimeout(timeout); controller.abort(); };
-  }, [siteId, assetReload]);
   useEffect(() => {
     const refreshPlans = () => setMembershipPlansReload((value) => value + 1);
     window.addEventListener("focus", refreshPlans);
@@ -230,8 +208,6 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
   if (!template || !manifest) return <p role="alert">This website&apos;s Unified Studio template is unavailable.</p>;
   if (!recoveryReady || !Renderer) return <p role="status">Loading Unified Studio…</p>;
   return <div className="original-editor-workspace">
-    {assetLoading ? <p className="bmw-editor-notice" role="status">Loading image library…</p> : null}
-    {assetError ? <p className="bmw-editor-notice" role="status">{assetError} <button type="button" disabled={assetLoading} onClick={() => { setAssetError(""); setAssetLoading(true); setAssetReload((value) => value + 1); }}>Retry image loading</button></p> : null}
     {draftSizeWarning ? <p className="bmw-editor-notice" role="status">{draftSizeWarning}</p> : null}
     {deletionPending ? <p className="bmw-publication-blocker" role="status">Editing is paused while this website has a pending deletion request.</p> : null}
     <fieldset disabled={deletionPending} style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}>
