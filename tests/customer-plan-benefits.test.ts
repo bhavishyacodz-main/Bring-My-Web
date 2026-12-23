@@ -46,6 +46,9 @@ describe("customer-facing starting plan benefits", () => {
       "Payment confirmation and membership renewals",
       "QR-based member registration",
       "Membership expiry tracking and manual WhatsApp reminders",
+      "100 MB of image storage",
+      "5 GB of visitor traffic per 30 days",
+      "In-app enquiry form",
     ]);
   });
 
