@@ -107,7 +107,7 @@ export default async function TemplatesPage({
             const existingSite = sites.find((site) => site.templateId === template.id);
             const trial = trialRedemptions?.find((item) => item.template_id === template.id);
             const firstPublication = firstPublications?.find((item) => item.template_id === template.id);
-            const trialActive = Boolean(trial && Date.parse(trial.expires_at) > Date.now());
+            const trialActive = existingSite?.publishingEntitlementSource === "trial" && Boolean(trial);
             const paidActive = existingSite?.publishingEntitlementSource === "payment";
             const complimentaryActive = existingSite?.publishingEntitlementSource?.startsWith("complimentary");
             const trialStateLabel = paidActive
