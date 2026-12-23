@@ -123,7 +123,7 @@ export default function CreateSiteForm({ templateId, templateName, nextPath = "/
       // Keep the key until the destination editor mounts. If navigation is
       // interrupted, retrying this form still resolves to the same draft.
       const destination = templateId === "tpl_gym_membership_manager_v1"
-        ? "/dashboard/sites/" + encodeURIComponent(result.siteId) + "/gym"
+        ? "/dashboard/sites/" + encodeURIComponent(result.siteId) + "/edit?returnTo=" + encodeURIComponent("/dashboard/sites/" + result.siteId + "/gym")
         : "/dashboard/sites/" + encodeURIComponent(result.siteId) + "/edit?returnTo=" + encodeURIComponent(nextPath);
       router.push(destination);
     } catch {
