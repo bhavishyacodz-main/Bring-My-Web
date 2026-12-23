@@ -39,9 +39,9 @@ describe("published website metadata", () => {
 
     const metadata = await generateMetadata({ params: Promise.resolve({ siteId }) });
     const imageUrl = "https://bringmyweb.example/api/public/sites/" + siteId + "/assets/" + assetId;
-    expect(metadata.alternates?.canonical).toBe("https://bringmyweb.example/s/sample-website-bbbbbbbb);
+    expect(metadata.alternates?.canonical).toBe("https://bringmyweb.example/s/sample-website-bbbbbbbb");
     expect(metadata.openGraph).toMatchObject({
-      url: "https://bringmyweb.example/s/sample-website-bbbbbbbb,
+      url: "https://bringmyweb.example/s/sample-website-bbbbbbbb",
       images: [{ url: imageUrl, alt: document.site.title }],
     });
     expect(metadata.twitter).toMatchObject({ card: "summary_large_image", images: [imageUrl] });
