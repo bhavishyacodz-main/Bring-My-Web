@@ -350,3 +350,7 @@
 .guided-studio .guided-question .guided-palettes>button .guided-palette-swatches{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;height:42px;overflow:hidden;border-radius:8px;border:1px solid #64748b}
 .guided-studio .guided-question .guided-palettes>button .guided-palette-swatches i{display:block;min-width:0;height:100%}
 .guided-studio .guided-question .guided-palettes>button .guided-palette-swatches b{position:absolute;inset:0;display:grid;place-items:center;font:800 15px/1 Inter,system-ui,sans-serif;text-shadow:0 1px 3px #000a}
+
+.easy-editing[data-easy-editing-root] .easy-editing__panel .guided-palettes>button .guided-palette-swatches{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;height:42px;overflow:hidden;border-radius:8px;border:1px solid #64748b}
+.easy-editing[data-easy-editing-root] .easy-editing__panel .guided-palettes>button .guided-palette-swatches i{display:block;min-width:0;height:100%}
+.easy-editing[data-easy-editing-root] .easy-editing__panel .guided-palettes>button .guided-palette-swatches b{position:absolute;inset:0;display:grid;place-items:center;font:800 15px/1 Inter,system-ui,sans-serif;text-shadow:0 1px 3px #000a}
