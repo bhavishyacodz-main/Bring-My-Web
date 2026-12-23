@@ -240,6 +240,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   }
   function reminderControls(member: Member, membership: Membership, days: number) {
     const type = dueType(days);
+    if (readOnly) return <span className="gym-muted">Renew access to manage reminders</span>;
     if (!member.whatsapp_consent) return <span className="gym-muted">WhatsApp consent not given</span>;
     if (!type) return <span className="gym-muted">Next reminder at 3 days</span>;
     const sent = reminders.some((item) => item.member_id === member.id && item.membership_id === membership.id && item.reminder_type === type);
@@ -249,9 +250,10 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     const whatsappNumber = digits.length === 10 ? "91" + digits : digits;
     const href = "https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent(text);
     return <div className="gym-reminder-actions">
-      <a className="gym-button gym-button--soft" href={href} target="_blank" rel="noopener noreferrer">{sent?"Resend WhatsApp reminder":"Open WhatsApp"}</a>
-      <button className="gym-button gym-button--plain" type="button" disabled={sent || busy || reminderBusy === member.id + type} onClick={() => void logReminder(member.id, type)}>
-        {sent ? "Already sent" : reminderBusy === member.id + type ? "Saving…" : "Mark sent"}
+      {sent ? <span className="gym-muted">Already sent</span> : null}
+      <a className="gym-button gym-button--soft" href={href} target="_blank" rel="noopener noreferrer">{sent ? "Resend WhatsApp reminder" : "Open WhatsApp"}</a>
+      <button className="gym-button gym-button--plain" type="button" disabled={busy || reminderBusy === member.id + type} onClick={() => void logReminder(member.id, type)}>
+        {reminderBusy === member.id + type ? "Saving…" : sent ? "Mark resent" : "Mark sent"}
       </button>
     </div>;
   }
