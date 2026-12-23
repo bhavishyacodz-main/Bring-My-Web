@@ -59,12 +59,46 @@ export default async function PublicSitePage({ params }: PageProps) {
 
   let membershipPlans: Array<{ id: string; name: string; duration_months: number; price_inr: number }> = [];
   let membershipPlansStatus: "loaded" | "unavailable" = "loaded";
+  let gymProfile: { gym_name: string; location: string } | null = null;
   if (publication.templateId === "tpl_gym_membership_manager_v1") {
     const supabase = await createClient();
-    const { data, error } = await supabase.rpc("gym_get_public_membership_plans", { p_site_id: publication.siteId });
-    if (!error && Array.isArray(data)) membershipPlans = data;
+    const [plansResult, profileResult] = await Promise.all([
+      supabase.rpc("gym_get_public_membership_plans", { p_site_id: publication.siteId }),
+      supabase.rpc("gym_get_public_profile", { p_site_id: publication.siteId }),
+    ]);
+    if (!plansResult.error && Array.isArray(plansResult.data)) membershipPlans = plansResult.data;
     else membershipPlansStatus = "unavailable";
+    const profileRow = Array.isArray(profileResult.data) ? profileResult.data[0] : profileResult.data;
+    if (!profileResult.error && profileRow && typeof profileRow.gym_name === "string") {
+      gymProfile = {
+        gym_name: profileRow.gym_name,
+        location: typeof profileRow.location === "string" ? profileRow.location : "",
+      };
+    }
   }
+
+  let appOrigin: string | null = null;
+  try {
+    appOrigin = getAppOrigin();
+  } catch {
+    // Structured data remains useful without an absolute URL.
+  }
+  const structuredType = publication.templateId === "tpl_gym_membership_manager_v1"
+    ? "HealthClub"
+    : publication.templateId === "tpl_skillbridge_education_v1"
+      ? "EducationalOrganization"
+      : "ProfessionalService";
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": structuredType,
+    name: gymProfile?.gym_name ?? publication.document.site.title,
+    description: publication.document.site.description,
+    ...(appOrigin ? { url: new URL("/s/" + encodeURIComponent(publication.siteId), appOrigin).toString() } : {}),
+    ...(gymProfile?.location ? {
+      address: { "@type": "PostalAddress", addressLocality: gymProfile.location },
+    } : {}),
+  };
+  const structuredDataJson = JSON.stringify(structuredData).replace(/</g, "\\u003c");
 
   const assetUrls = Object.fromEntries(publication.assetIds.map((assetId) => [
     assetId,
@@ -73,6 +107,7 @@ export default async function PublicSitePage({ params }: PageProps) {
 
   return (
     <div className="published-site-shell" data-publication-version={publication.publicationVersion}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredDataJson }} />
       <PublishedTemplateRenderer
         siteId={publication.siteId}
         templateId={publication.templateId}
