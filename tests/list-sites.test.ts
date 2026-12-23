@@ -160,4 +160,28 @@ describe("listSitesForUser publishing status", () => {
     expect(sites[0].publishingDaysRemaining).toBeUndefined();
   });
 
+
+  it("shows the furthest scheduled renewal expiry while current access remains active", async () => {
+    configureClient({
+      siteEntitlements: [
+        {
+          site_id: siteId,
+          starts_at: "2026-12-20T00:00:00.000Z",
+          expires_at: "2027-01-20T00:00:00.000Z",
+        },
+        {
+          site_id: siteId,
+          starts_at: "2027-01-20T00:00:00.000Z",
+          expires_at: "2027-02-19T00:00:00.000Z",
+        },
+      ],
+    });
+
+    const sites = await listSitesForUser(userId);
+
+    expect(sites[0].status).toBe("published");
+    expect(sites[0].publishingExpiresAt).toBe("2027-02-19T00:00:00.000Z");
+    expect(sites[0].publishingDaysRemaining).toBeGreaterThan(0);
+  });
+
 });
