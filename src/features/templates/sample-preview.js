@@ -72,6 +72,7 @@ export function buildSamplePreview(packageId, document, assetUrls = {}, enabled 
  * an existing customer draft or as the input to create_site_draft. */
 export function buildCatalogueSamplePreview(packageId, document, assetUrls = {}, enabled = false) {
   if (!enabled || !supportsSampleContent(packageId) || !Array.isArray(document?.sections)) return { document, assetUrls };
+  if (packageId === "tpl_gym_membership_manager_v1") return buildSamplePreview(packageId, document, assetUrls, true);
   const bio = packageId === "tpl_biostudio_v1";
   const sections = document.sections.map(section => {
     if (!section || !section.props) return section;
