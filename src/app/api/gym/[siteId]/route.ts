@@ -41,19 +41,13 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         !validText(body.gymName,2,100) || !validText(body.whatsappNumber,8,16) || !PHONE.test(body.whatsappNumber) ||
         !validText(body.email,3,254) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email) || !validText(body.location,2,160))
         return json({ error: "Enter a gym name, valid WhatsApp number, email and location." },400);
-      const { data, error } = await supabase.from("gym_profiles").upsert({
-        site_id:siteId, owner_id:auth.user.id, gym_name:body.gymName.trim(), whatsapp_number:normalizePhone(body.whatsappNumber),
-        email:body.email.trim().toLowerCase(), location:body.location.trim()
-      },{onConflict:"site_id"}).select("site_id,gym_name,whatsapp_number,email,location").single();
+      const {data,error}=await supabase.rpc("gym_setup_workspace",{
+        p_site_id:siteId,p_gym_name:body.gymName.trim(),p_whatsapp_number:body.whatsappNumber,
+        p_email:body.email.trim().toLowerCase(),p_location:body.location.trim()
+      });
       if(error) throw error;
-      const defaults=[
-        {site_id:siteId,owner_id:auth.user.id,name:"Monthly",duration_months:1,price_inr:1500,is_active:true},
-        {site_id:siteId,owner_id:auth.user.id,name:"Quarterly",duration_months:3,price_inr:4000,is_active:true},
-        {site_id:siteId,owner_id:auth.user.id,name:"Yearly",duration_months:12,price_inr:14000,is_active:true}
-      ];
-      const seeded=await supabase.from("gym_membership_plans").upsert(defaults,{onConflict:"site_id,name",ignoreDuplicates:true});
-      if(seeded.error) throw seeded.error;
-      return json({ok:true,profile:data});
+      const profile=data as Profile;
+      return json({ok:true,profile});
     }
     if (body.action === "save_plan") {
       if(Object.keys(body).some(k=>!["action","name","durationMonths","priceInr"].includes(k)) ||
@@ -102,11 +96,12 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     }
     if(body.action==="record_payment"){
       if(typeof body.memberId!=="string"||!UUID.test(body.memberId)||typeof body.planId!=="string"||!UUID.test(body.planId)||
+        typeof body.idempotencyKey!=="string"||!UUID.test(body.idempotencyKey)||
         !["cash","upi","bank","other"].includes(String(body.paymentMethod))||!["paid","pending"].includes(String(body.status))||
         (body.startsOn!==null&&body.startsOn!==""&&!validDate(body.startsOn))||(body.note!==undefined&&(typeof body.note!=="string"||body.note.length>300)))
-        return json({error:"The payment details are invalid."},400);
+        return json({error:"The payment details or request key are invalid."},400);
       const {data,error}=await supabase.rpc("gym_record_payment",{p_site_id:siteId,p_member_id:body.memberId,p_plan_id:body.planId,
-        p_payment_method:body.paymentMethod,p_status:body.status,p_starts_on:body.startsOn||null,p_note:body.note??""});
+        p_payment_method:body.paymentMethod,p_status:body.status,p_starts_on:body.startsOn||null,p_note:body.note??"",p_idempotency_key:body.idempotencyKey});
       if(error) throw error; return json({ok:true,paymentId:data});
     }
     if(body.action==="confirm_payment"){
@@ -128,7 +123,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     if(code==="42501") return json({error:"Active Gym Manager access or WhatsApp consent is required for this action."},403);
     if(code==="22023") return json({error:"The selected dates or details are not valid for this action."},400);
     if(code==="P0002") return json({error:"The selected member, payment or plan is unavailable."},404);
-    if(code==="23505") return json({error:"This record already exists."},409);
+    if(code==="23505") return json({error:"This record already exists."},409);\n    if(code==="23P01") return json({error:(error as {message?:string})?.message??"The selected membership dates overlap an existing membership."},409);
     return json({error:"That change could not be saved. Check the details and try again."},500);
   }
 }
