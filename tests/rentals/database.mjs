@@ -25,7 +25,7 @@ export async function setup(db = awaitDefault()) {
   const migrationFiles = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
   const migrationVersions = new Map();
   for (const file of migrationFiles) {
-    const version = /^(\\d{14})_/.exec(file)?.[1];
+    const version = /^(\d{14})_/.exec(file)?.[1];
     if (!version) throw Error("Migration filename has no 14-digit version: " + file);
     const previous = migrationVersions.get(version);
     if (previous) throw Error("Duplicate Supabase migration version " + version + ": " + previous + " and " + file);
