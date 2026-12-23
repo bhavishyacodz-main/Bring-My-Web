@@ -60,6 +60,24 @@ try {
     courses_limit:null,
     enquiries_mode:"whatsapp-based",
   });
+  const futureTemplateSnapshot = await db.query(
+    `insert into public.site_publish_entitlements(
+      site_id,owner_id,source,payment_reference,starts_at,expires_at,
+      plan_template_id,plan_duration_days,price_paid_inr,storage_limit_mb,
+      traffic_gb_per_30_days,products_or_services_limit,enquiries_mode,support_tier
+    ) values($1,$2,'payment','pay_future_template_contract',now(),now()+interval '30 days',
+      'tpl_future_template_v1',30,100,100,5,10,'limited','standard')
+    returning plan_template_id`,
+    [gymSite,owner],
+  );
+  assert.equal(futureTemplateSnapshot.rows[0].plan_template_id,"tpl_future_template_v1",
+    "a newly registered template must not require a template-ID-specific entitlement CHECK branch");
+  const entitlementConstraint = (await db.query(
+    "select pg_get_constraintdef(oid) as definition from pg_constraint where conrelid='public.site_publish_entitlements'::regclass and conname='site_publish_entitlements_commercial_snapshot_check'",
+  )).rows[0].definition;
+  assert.ok(!entitlementConstraint.includes("tpl_gym_membership_manager_v1") &&
+    !entitlementConstraint.includes("tpl_future_template_v1"),
+    "entitlement snapshot shape must be template-agnostic");
   for (const plan of launchPrices.rows) {
     const matrixSite = plan.template_id === "tpl_biostudio_v1" ? site : skillSite;
     const matrixOrder = await one(customer(
