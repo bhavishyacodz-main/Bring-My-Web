@@ -13,6 +13,7 @@ const sites: SiteSummary[] = [
   { id:"two", publicId:"BMW-WEB-00000000-0000-4000-8000-000000000002", name:"Published Portfolio", slug:"published-portfolio", templateId:"skillbridge", status:"published", updatedAt:"2026-12-14T00:00:00.000Z", publishingExpiresAt:"2027-01-09T00:00:00.000Z", publishingDaysRemaining:18 },
   { id:"three", publicId:"BMW-WEB-00000000-0000-4000-8000-000000000003", name:"North Star Rentals", slug:"north-star-rentals", templateId:"tpl_rentanything_auto_v1", status:"draft", updatedAt:"2026-12-13T00:00:00.000Z" },
   { id:"four", publicId:"BMW-WEB-00000000-0000-4000-8000-000000000004", name:"Expired Landing", slug:"expired-landing", templateId:"biostudio", status:"expired", updatedAt:"2026-12-12T00:00:00.000Z" },
+  { id:"gym-expired", publicId:"BMW-WEB-00000000-0000-4000-8000-000000000005", name:"Expired Gym", slug:"expired-gym", templateId:"tpl_gym_membership_manager_v1", status:"expired", updatedAt:"2026-12-11T00:00:00.000Z", publishingExpiresAt:"2026-12-20T00:00:00.000Z" },
 ];
 
 describe("workspace sites dashboard", () => {
@@ -34,8 +35,11 @@ describe("workspace sites dashboard", () => {
     expect(html).toContain("Share ID");
     expect(html).toContain("Expired Landing");
     expect(html).toContain("Expired");
-    expect(html).toContain("Publishing access has expired. Your saved website remains in your account");
+    expect(html).toContain("Publishing access has expired. Your saved records and website remain in your account");
     expect(html).toContain("Renew publishing");
+    expect(html).toContain("Gym Manager access expired on");
+    expect(html).toContain("Renew Gym Manager access");
+    expect(html).toContain('href="/dashboard/billing?site=gym-expired"');
     expect(html).toContain('href="/dashboard/billing?site=four"');
     expect(html).toContain("workspace-site-art--rentanything");
     expect(html).toContain("Not confirmed live");
