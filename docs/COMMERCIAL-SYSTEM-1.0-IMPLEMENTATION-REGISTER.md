@@ -45,7 +45,7 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 |---|---|---|
 | Three-template pricing catalogue | Present in source and hosted database: BioStudio and My SkillBridge offer 7/30/90/180/365-day plans; Gym Membership Manager offers 30/90/180-day plans; RentAnything plan rows are retained but inactive | Hosted catalogue queried and verified; consolidated runtime acceptance pending |
 | Plan feature snapshots | Present in billing orders and publishing entitlements | Pending |
-| Free account draft cap | Latest migration `20261222103000_raise_free_account_draft_cap_to_six.sql` changes the database function to enforce 6 drafts | Hosted migrations verified on the connected project; consolidated runtime acceptance pending |
+| Free account draft cap | The applied forward migration `20261223154151_restore_free_account_draft_cap_six.sql` supersedes the earlier cap removal and restores six unpublished drafts for free accounts | Hosted function and migration record verified; consolidated runtime acceptance pending |
 | Free draft storage | Database asset metadata function enforces shared 50 MiB free allowance | Pending |
 | Complimentary publishing | Owner-only grant function and owner-console 24-hour approval workflow with reasoned audit record are present | Pending acceptance |
 | Razorpay checkout | Authenticated, same-origin, bounded JSON order API; server-calculated price; explicit Test default and separately gated Live configuration; customer UI reports active mode | Pending provider sandbox acceptance |
@@ -111,7 +111,7 @@ Audited baseline: `95d86fe013b48d430ff10ddd51b6d5e1412381dd`; follow-up implemen
 ## Required first-launch completion sequence
 
 1. Hide unmetered traffic allowances from customer-facing pricing and plan summaries; keep traffic add-ons disabled. Completed in public pricing and billing summaries.
-2. Complete the minimal owner-approved 24-hour complimentary-access workflow with reason and audit record. Owner API and console section are present; acceptance remains pending.
+2. Verify the standard first-publication trial is granted once per eligible customer per template, and separately verify the owner-granted complimentary-access workflow records the reason and audit entry atomically. Owner API and console section are present; acceptance remains pending.
 3. The checkout response displays the server-calculated total and any valid individually issued owner offer before opening Razorpay; preserve the server-side order amount as the source of truth. A separate pre-order offer preview is not required for Version 1.0.
 4. Confirm owner refund review can record a provider reference only after manual provider processing; never infer that a refund succeeded. Review and completion audit records are part of the same database transaction.
 5. Verify rental expiry behavior: confirmed bookings remain manageable while new public booking requests stop.
