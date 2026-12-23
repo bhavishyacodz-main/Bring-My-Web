@@ -17,3 +17,17 @@ GRANT SELECT ON public.site_template_first_publications TO authenticated;
 CREATE POLICY site_template_first_publications_select_own
   ON public.site_template_first_publications FOR SELECT TO authenticated
   USING (owner_id = (SELECT auth.uid()));
+
+CREATE OR REPLACE FUNCTION public.reject_site_first_publication_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'First-publication history is immutable' USING ERRCODE = '42501';
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.reject_site_first_publication_mutation() FROM PUBLIC, anon, authenticated, service_role;
+CREATE TRIGGER site_template_first_publications_immutable
+  BEFORE UPDATE OR DELETE ON public.site_template_first_publications
+  FOR EACH ROW EXECUTE FUNCTION public.reject_site_first_publication_mutation();
