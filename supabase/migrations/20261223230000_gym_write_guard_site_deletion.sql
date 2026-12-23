@@ -10,14 +10,27 @@ AS $function$
   SELECT EXISTS (
     SELECT 1
     FROM public.sites s
-    JOIN public.site_publish_entitlements e
-      ON e.site_id = s.id AND e.owner_id = s.user_id
     WHERE s.id = p_site_id
       AND s.user_id = auth.uid()
       AND s.template_id = 'tpl_gym_membership_manager_v1'
-      AND e.starts_at <= pg_catalog.now()
-      AND e.expires_at > pg_catalog.now()
       AND NOT public.is_site_deletion_pending(s.id)
+      AND (
+        EXISTS (
+          SELECT 1
+          FROM public.site_publish_entitlements e
+          WHERE e.site_id = s.id
+            AND e.owner_id = s.user_id
+            AND e.starts_at <= pg_catalog.now()
+            AND e.expires_at > pg_catalog.now()
+        )
+        OR EXISTS (
+          SELECT 1
+          FROM public.site_publish_account_overrides o
+          WHERE o.owner_id = s.user_id
+            AND o.starts_at <= pg_catalog.now()
+            AND (o.expires_at IS NULL OR o.expires_at > pg_catalog.now())
+        )
+      )
   );
 $function$;
 
