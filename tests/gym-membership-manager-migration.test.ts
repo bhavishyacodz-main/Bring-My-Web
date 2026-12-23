@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const schemaSql = readFileSync(new URL("../supabase/migrations/20261223100000_gym_membership_manager.sql", import.meta.url), "utf8");
-const pricingSql = readFileSync(new URL("../supabase/migrations/20261223110000_gym_template_registry_and_pricing.sql", import.meta.url), "utf8");
-const enquirySql = readFileSync(new URL("../supabase/migrations/20261223120000_gym_public_enquiries.sql", import.meta.url), "utf8");
+const schemaSql = readFileSync(new URL("../supabase/migrations/20261222203529_gym_membership_manager.sql", import.meta.url), "utf8");
+const pricingSql = readFileSync(new URL("../supabase/migrations/20261222203626_gym_template_registry_and_pricing.sql", import.meta.url), "utf8");
+const enquirySql = readFileSync(new URL("../supabase/migrations/20261222210253_gym_public_enquiries.sql", import.meta.url), "utf8");
 const deletionGuardSql = readFileSync(new URL("../supabase/migrations/20261223230000_gym_write_guard_site_deletion.sql", import.meta.url), "utf8");
 
 describe("Gym Membership Manager database contract", () => {
