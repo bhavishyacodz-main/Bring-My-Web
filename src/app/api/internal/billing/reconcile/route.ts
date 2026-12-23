@@ -52,7 +52,12 @@ export async function GET(request: Request) {
     ]);
     if (activeResult.error) throw activeResult.error;
     if (historicalResult.error) throw historicalResult.error;
-    const attempts = [...(activeResult.data ?? []), ...(historicalResult.data ?? [])];
+    // The status partitions should be disjoint, but deduplicate defensively so
+    // overlapping or inconsistent query results cannot fulfil one attempt twice.
+    const attempts = [...new Map(
+      [...(activeResult.data ?? []), ...(historicalResult.data ?? [])]
+        .map((attempt) => [attempt.id, attempt] as const),
+    ).values()];
 
     const oldestUnresolvedCreatedAt = activeResult.data?.reduce<string | null>((oldest, item) =>
       !oldest || Date.parse(item.created_at) < Date.parse(oldest) ? item.created_at : oldest, null) ?? null;
