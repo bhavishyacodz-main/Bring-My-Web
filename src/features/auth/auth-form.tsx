@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { TurnstileCaptcha } from "./turnstile-captcha";
 import {
   signInAction,
   signInWithGoogleAction,
@@ -9,9 +10,14 @@ import {
 } from "./actions";
 
 const initialState: AuthFormState = {};
+const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
 
 export function AuthForm({ nextPath = "/dashboard" }: { nextPath?: string }) {
   const [state, formAction, pending] = useActionState(signInAction, initialState);
+  const [captchaToken, setCaptchaToken] = useState("");
+  useEffect(() => {
+    if (!pending) setCaptchaToken("");
+  }, [pending]);
   const [googleState, googleAction, googlePending] = useActionState(
     signInWithGoogleAction,
     initialState,
@@ -61,6 +67,17 @@ export function AuthForm({ nextPath = "/dashboard" }: { nextPath?: string }) {
           required
           type="password"
         />
+
+        {turnstileSiteKey ? (
+          <>
+            <TurnstileCaptcha
+              key={pending ? "captcha-pending" : "captcha-ready"}
+              siteKey={turnstileSiteKey}
+              onVerify={setCaptchaToken}
+            />
+            <input type="hidden" name="captchaToken" value={captchaToken} />
+          </>
+        ) : null}
 
         {state.error ? (
           <p className="form-message form-error" role="alert">{state.error}</p>
