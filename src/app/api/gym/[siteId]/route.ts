@@ -190,6 +190,24 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         !["cash","upi","bank","other"].includes(String(body.paymentMethod))||!["paid","pending"].includes(String(body.status))||
         (body.startsOn!==null&&body.startsOn!==""&&!validDate(body.startsOn))||(body.note!==undefined&&(typeof body.note!=="string"||body.note.length>300)))
         return json({error:"The payment details or request key are invalid."},400);
+      if(body.status==="paid"){
+        if(!validDate(body.expectedStartsOn)||!validDate(body.expectedExpiresOn))
+          return json({error:"Preview the server-calculated membership dates before confirming payment."},400);
+        const {data,error}=await supabase.rpc("gym_record_payment_with_period",{
+          p_site_id:siteId,p_member_id:body.memberId,p_plan_id:body.planId,
+          p_payment_method:body.paymentMethod,p_starts_on:body.startsOn||null,
+          p_note:body.note??"",p_idempotency_key:body.idempotencyKey,
+          p_expected_starts_on:body.expectedStartsOn,p_expected_expires_on:body.expectedExpiresOn,
+        });
+        if(error) throw error;
+        const row=Array.isArray(data)?data[0]:data;
+        if(!row||typeof row.payment_id!=="string"||!UUID.test(row.payment_id)||
+          typeof row.membership_id!=="string"||!UUID.test(row.membership_id)||
+          typeof row.starts_on!=="string"||typeof row.expires_on!=="string")
+          return json({error:"The confirmed payment period could not be verified. Check payment history before retrying."},503);
+        return json({ok:true,paymentId:row.payment_id,membershipId:row.membership_id,
+          startsOn:row.starts_on,expiresOn:row.expires_on,amountInr:row.amount_inr});
+      }
       const {data,error}=await supabase.rpc("gym_record_payment",{p_site_id:siteId,p_member_id:body.memberId,p_plan_id:body.planId,
         p_payment_method:body.paymentMethod,p_status:body.status,p_starts_on:body.startsOn||null,p_note:body.note??"",p_idempotency_key:body.idempotencyKey});
       if(error) throw error;
