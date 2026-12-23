@@ -145,19 +145,19 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
       throw new Error("Your publishing status could not be loaded. Please try again.");
     }
   }
-  const trialBySite = new Map<string, { activated_at: string; expires_at: string }>();
+  const trialByTemplate = new Map<string, { activated_at: string; expires_at: string }>();
   const serverNow = new Date().toISOString();
   let trialStatusAvailable = hasPublishedVersionColumn;
   if (hasPublishedVersionColumn) {
     const { data: trials, error: trialError } = await supabase
       .from("site_template_trial_redemptions")
-      .select("site_id, activated_at, expires_at")
+      .select("template_id, activated_at, expires_at")
       .eq("owner_id", userId);
     if (!trialError && Array.isArray(trials)) {
       for (const trial of trials) {
-        if (typeof trial.site_id === "string" && typeof trial.activated_at === "string" &&
+        if (typeof trial.template_id === "string" && typeof trial.activated_at === "string" &&
             typeof trial.expires_at === "string") {
-          trialBySite.set(trial.site_id, { activated_at: trial.activated_at, expires_at: trial.expires_at });
+          trialByTemplate.set(trial.template_id, { activated_at: trial.activated_at, expires_at: trial.expires_at });
         }
       }
     } else if (trialError?.code === "42P01" || trialError?.code === "PGRST205") {
@@ -190,9 +190,9 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
       publishingExpiresAt,
       publishingDaysRemaining,
       publishingEntitlementSource: activeSourceBySite.get(record.id),
-      trialStartedAt: trialBySite.get(record.id)?.activated_at,
-      trialExpiresAt: trialBySite.get(record.id)?.expires_at,
-      trialUsed: trialBySite.has(record.id),
+      trialStartedAt: trialByTemplate.get(record.template_id)?.activated_at,
+      trialExpiresAt: trialByTemplate.get(record.template_id)?.expires_at,
+      trialUsed: trialByTemplate.has(record.template_id),
       trialStatusAvailable,
       serverNow,
       deletion: deletionBySite.get(record.id),
