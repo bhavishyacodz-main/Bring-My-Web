@@ -30,5 +30,6 @@ $$;
 
 revoke all on function public.hook_bringmyweb_google_only_signup(jsonb)
   from public, anon, authenticated;
+grant usage on schema public to supabase_auth_admin;
 grant execute on function public.hook_bringmyweb_google_only_signup(jsonb)
   to supabase_auth_admin;
