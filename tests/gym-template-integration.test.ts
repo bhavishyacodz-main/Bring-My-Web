@@ -14,6 +14,8 @@ const rateLimitMigration = readFileSync(new URL("../supabase/migrations/20261223
 const readOnlyMigration = readFileSync(new URL("../supabase/migrations/20261223071623_gym_read_only_expired_access.sql", import.meta.url), "utf8");
 const reminderMigration = readFileSync(new URL("../supabase/migrations/20261223071810_gym_reminder_membership_selection.sql", import.meta.url), "utf8");
 const cancellationMigration = readFileSync(new URL("../supabase/migrations/20261223072016_gym_pending_payment_cancellation.sql", import.meta.url), "utf8");
+const inAppEnquiriesMigration = readFileSync(new URL("../supabase/migrations/20261223072344_gym_in_app_enquiries.sql", import.meta.url), "utf8");
+const billingWorkspace = readFileSync(new URL("../src/features/billing/billing-workspace.tsx", import.meta.url), "utf8");
 const gymPage = readFileSync(new URL("../src/app/dashboard/sites/[siteId]/gym/page.tsx", import.meta.url), "utf8");
 const gymWorkspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx", import.meta.url), "utf8");
 const workspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx", import.meta.url), "utf8");
@@ -67,6 +69,11 @@ describe("Gym Membership Manager integration contract", () => {
     expect(rateLimitMigration).toContain("attempt_count");
     expect(joinApi).toContain("createHash");
     expect(joinApi).toContain("p_rate_key_hash:rateKeyHash");
+  });
+
+  it("classifies Gym prospects as in-app enquiries in checkout and the catalogue", () => {
+    expect(inAppEnquiriesMigration).toContain("enquiries_mode='in-app'");
+    expect(billingWorkspace).toContain("In-app enquiry form · rate-limited");
   });
 
   it("does not send expiry reminders for future renewals", () => {
