@@ -42,6 +42,458 @@ CREATE TRIGGER site_template_trial_redemptions_immutable
   BEFORE UPDATE OR DELETE ON public.site_template_trial_redemptions
   FOR EACH ROW EXECUTE FUNCTION public.reject_site_trial_redemption_mutation();
 
+-- Record the first successful publication independently from trial redemption.
+-- A paid-first publication does not create a trial redemption, but it does close
+-- the first-publication trial window and survives later website deletion.
+CREATE TABLE IF NOT EXISTS public.site_template_first_publications (
+  owner_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  template_id text NOT NULL CHECK (template_id ~ '^[a-z][a-z0-9_-]{0,63}
+INSERT INTO public.site_template_trial_redemptions (
+  owner_id, template_id, site_id, activated_at, expires_at
+)
+SELECT e.owner_id, s.template_id, e.site_id, e.starts_at, e.expires_at
+FROM public.site_publish_entitlements e
+JOIN public.sites s ON s.id = e.site_id AND s.user_id = e.owner_id
+WHERE e.source = 'complimentary'
+ON CONFLICT (owner_id, template_id) DO NOTHING;
+
+-- New trials are distinct from owner-granted complimentary access.
+ALTER TABLE public.site_publish_entitlements
+  ADD COLUMN IF NOT EXISTS trial_template_id text;
+ALTER TABLE public.site_publish_entitlements
+  DROP CONSTRAINT IF EXISTS site_publish_entitlements_source_check;
+ALTER TABLE public.site_publish_entitlements
+  ADD CONSTRAINT site_publish_entitlements_source_check
+  CHECK (source IN ('complimentary', 'trial', 'payment'));
+ALTER TABLE public.site_publish_entitlements
+  DROP CONSTRAINT IF EXISTS site_publish_entitlements_reference_check;
+ALTER TABLE public.site_publish_entitlements
+  ADD CONSTRAINT site_publish_entitlements_reference_check CHECK (
+    (source = 'complimentary' AND payment_reference IS NULL AND trial_template_id IS NULL)
+    OR (source = 'trial' AND payment_reference IS NULL
+      AND trial_template_id IS NOT NULL
+      AND trial_template_id ~ '^[a-z][a-z0-9_-]{0,63}$')
+    OR (source = 'payment' AND payment_reference IS NOT NULL
+      AND trial_template_id IS NULL
+      AND pg_catalog.char_length(payment_reference) BETWEEN 1 AND 200)
+  );
+
+ALTER TABLE public.site_publish_entitlements
+  DROP CONSTRAINT IF EXISTS site_publish_entitlements_commercial_snapshot_check;
+ALTER TABLE public.site_publish_entitlements
+  ADD CONSTRAINT site_publish_entitlements_commercial_snapshot_check CHECK (
+    (
+      source IN ('complimentary', 'trial')
+      AND plan_template_id IS NULL
+      AND plan_duration_days IS NULL
+      AND price_paid_inr IS NULL
+      AND storage_limit_mb IS NULL
+      AND traffic_gb_per_30_days IS NULL
+      AND products_or_services_limit IS NULL
+      AND courses_limit IS NULL
+      AND faculty_limit IS NULL
+      AND vehicles_limit IS NULL
+      AND drivers_limit IS NULL
+      AND enquiries_per_30_days IS NULL
+      AND enquiries_mode IS NULL
+      AND booking_requests_per_30_days IS NULL
+      AND support_tier IS NULL
+    )
+    OR
+    (
+      source = 'payment'
+      AND plan_template_id IS NOT NULL
+      AND plan_duration_days = ANY (ARRAY[7, 30, 90, 180, 365])
+      AND price_paid_inr > 0
+      AND storage_limit_mb > 0
+      AND traffic_gb_per_30_days > 0
+      AND (products_or_services_limit IS NULL OR products_or_services_limit > 0)
+      AND (courses_limit IS NULL OR courses_limit > 0)
+      AND (faculty_limit IS NULL OR faculty_limit > 0)
+      AND (vehicles_limit IS NULL OR vehicles_limit > 0)
+      AND (drivers_limit IS NULL OR drivers_limit > 0)
+      AND (enquiries_per_30_days IS NULL OR enquiries_per_30_days > 0)
+      AND enquiries_mode = ANY (ARRAY['limited', 'whatsapp-based'])
+      AND (booking_requests_per_30_days IS NULL OR booking_requests_per_30_days > 0)
+      AND support_tier = ANY (ARRAY['standard', 'priority'])
+    )
+  );
+
+CREATE UNIQUE INDEX IF NOT EXISTS site_publish_entitlements_one_trial_per_site
+  ON public.site_publish_entitlements (site_id)
+  WHERE source = 'trial';
+
+-- Preserve all existing duplicates and make them visible to operators. The
+-- trigger below blocks new duplicates without deleting or invalidating old rows.
+CREATE TABLE IF NOT EXISTS public.site_template_identity_conflicts (
+  owner_id uuid NOT NULL,
+  template_id text NOT NULL,
+  site_ids uuid[] NOT NULL,
+  detected_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
+  PRIMARY KEY (owner_id, template_id),
+  CHECK (cardinality(site_ids) > 1)
+);
+ALTER TABLE public.site_template_identity_conflicts ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.site_template_identity_conflicts FROM PUBLIC, anon, authenticated, service_role;
+
+INSERT INTO public.site_template_identity_conflicts (owner_id, template_id, site_ids)
+SELECT user_id, template_id, pg_catalog.array_agg(id ORDER BY created_at, id)
+FROM public.sites
+GROUP BY user_id, template_id
+HAVING pg_catalog.count(*) > 1
+ON CONFLICT (owner_id, template_id) DO UPDATE
+SET site_ids = EXCLUDED.site_ids, detected_at = pg_catalog.now();
+
+CREATE OR REPLACE FUNCTION public.enforce_one_site_per_template()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF NEW.user_id IS NULL OR NEW.template_id IS NULL THEN
+    RAISE EXCEPTION 'Website owner and template are required' USING ERRCODE = '22023';
+  END IF;
+  IF TG_OP = 'UPDATE' THEN
+    IF NEW.user_id IS DISTINCT FROM OLD.user_id
+       OR NEW.template_id IS DISTINCT FROM OLD.template_id THEN
+      RAISE EXCEPTION 'SITE_TEMPLATE_IDENTITY_IMMUTABLE'
+        USING ERRCODE = '42501',
+              HINT = 'Website owner and canonical template identity cannot be changed after creation.';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(NEW.user_id::text || ':' || NEW.template_id, 0)
+  );
+  IF EXISTS (
+    SELECT 1 FROM public.sites s
+    WHERE s.user_id = NEW.user_id
+      AND s.template_id = NEW.template_id
+      AND s.id IS DISTINCT FROM NEW.id
+  ) THEN
+    RAISE EXCEPTION 'SITE_TEMPLATE_ALREADY_EXISTS'
+      USING ERRCODE = 'P0001',
+            HINT = 'Open the existing website for this template instead of creating another.';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.enforce_one_site_per_template() FROM PUBLIC, anon, authenticated, service_role;
+DROP TRIGGER IF EXISTS sites_one_per_template ON public.sites;
+CREATE TRIGGER sites_one_per_template
+  BEFORE INSERT OR UPDATE OF user_id, template_id ON public.sites
+  FOR EACH ROW EXECUTE FUNCTION public.enforce_one_site_per_template();
+
+-- The activation function is private and is called only by the authenticated
+-- publication RPC. It cannot be called by a browser during template selection,
+-- draft creation, or editing.
+CREATE OR REPLACE FUNCTION public.activate_site_template_trial(p_site_id uuid)
+RETURNS TABLE (trial_id uuid, activated_at timestamptz, expires_at timestamptz, already_used boolean)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_owner_id uuid := auth.uid();
+  v_site public.sites%ROWTYPE;
+  v_trial public.site_template_trial_redemptions%ROWTYPE;
+  v_trial_id uuid;
+  v_started_at timestamptz;
+  v_expires_at timestamptz;
+  v_created boolean := false;
+BEGIN
+  IF v_owner_id IS NULL OR p_site_id IS NULL THEN
+    RAISE EXCEPTION 'Authenticated website owner required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT s.* INTO v_site
+  FROM public.sites s
+  WHERE s.id = p_site_id AND s.user_id = v_owner_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Website is unavailable' USING ERRCODE = 'P0002';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.site_template_registry r
+    WHERE r.template_id = v_site.template_id
+      AND r.template_version = v_site.template_version
+      AND r.content_schema_version = v_site.content_schema_version
+      AND r.publication_status = 'published'
+  ) THEN
+    RAISE EXCEPTION 'TEMPLATE_UNAVAILABLE' USING ERRCODE = 'P0001';
+  END IF;
+
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(v_owner_id::text || ':' || v_site.template_id, 0)
+  );
+
+  v_started_at := pg_catalog.clock_timestamp();
+  v_expires_at := v_started_at + interval '24 hours';
+  INSERT INTO public.site_template_trial_redemptions (
+    owner_id, template_id, site_id, activated_at, expires_at
+  )
+  VALUES (
+    v_owner_id, v_site.template_id, v_site.id, v_started_at, v_expires_at
+  )
+  ON CONFLICT (owner_id, template_id) DO NOTHING
+  RETURNING id, site_template_trial_redemptions.activated_at,
+    site_template_trial_redemptions.expires_at
+  INTO v_trial_id, v_started_at, v_expires_at;
+  v_created := v_trial_id IS NOT NULL;
+
+  IF v_trial_id IS NULL THEN
+    SELECT r.* INTO v_trial
+    FROM public.site_template_trial_redemptions r
+    WHERE r.owner_id = v_owner_id AND r.template_id = v_site.template_id;
+    IF NOT FOUND OR v_trial.site_id IS DISTINCT FROM v_site.id THEN
+      RAISE EXCEPTION 'TEMPLATE_TRIAL_ALREADY_USED'
+        USING ERRCODE = 'P0001',
+              HINT = 'This account has already used its trial for this template.';
+    END IF;
+    v_trial_id := v_trial.id;
+    v_started_at := v_trial.activated_at;
+    v_expires_at := v_trial.expires_at;
+  END IF;
+
+  INSERT INTO public.site_publish_entitlements (
+    site_id, owner_id, source, trial_template_id, starts_at, expires_at
+  )
+  VALUES (
+    v_site.id, v_owner_id, 'trial', v_site.template_id, v_started_at, v_expires_at
+  )
+  ON CONFLICT (site_id) WHERE source = 'trial' DO NOTHING;
+
+  RETURN QUERY SELECT v_trial_id, v_started_at, v_expires_at, NOT v_created;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.activate_site_template_trial(uuid) FROM PUBLIC, anon, authenticated, service_role;
+
+-- Extend the existing owner-scoped entitlement read with per-template trial
+-- state. Existing callers remain compatible with the original first two fields.
+DROP FUNCTION IF EXISTS public.get_my_site_publication_entitlement(uuid);
+CREATE FUNCTION public.get_my_site_publication_entitlement(p_site_id uuid)
+RETURNS TABLE (
+  entitled boolean,
+  expires_at timestamptz,
+  trial_eligible boolean,
+  trial_used boolean,
+  trial_started_at timestamptz,
+  trial_expires_at timestamptz,
+  entitlement_source text
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT
+    public.is_site_publication_entitled(s.id),
+    CASE WHEN o.owner_id IS NOT NULL THEN o.expires_at ELSE active_entitlement.expires_at END,
+    trial.id IS NULL AND s.published_version IS NULL AND NOT public.is_site_publication_entitled(s.id),
+    trial.id IS NOT NULL,
+    trial.activated_at,
+    trial.expires_at,
+    CASE WHEN o.owner_id IS NOT NULL THEN 'complimentary_override' ELSE active_entitlement.source END
+  FROM public.sites s
+  LEFT JOIN public.site_publish_account_overrides o
+    ON o.owner_id = s.user_id
+   AND o.starts_at <= pg_catalog.now()
+   AND (o.expires_at IS NULL OR o.expires_at > pg_catalog.now())
+  LEFT JOIN LATERAL (
+    SELECT e.source, pg_catalog.max(e.expires_at) AS expires_at
+    FROM public.site_publish_entitlements e
+    WHERE e.site_id = s.id AND e.owner_id = s.user_id
+      AND e.starts_at <= pg_catalog.now() AND e.expires_at > pg_catalog.now()
+    GROUP BY e.source
+    ORDER BY pg_catalog.max(e.expires_at) DESC
+    LIMIT 1
+  ) active_entitlement ON true
+  LEFT JOIN public.site_template_trial_redemptions trial
+    ON trial.owner_id = s.user_id AND trial.template_id = s.template_id
+  WHERE s.id = p_site_id AND s.user_id = auth.uid()
+  LIMIT 1;
+$function$;
+REVOKE ALL ON FUNCTION public.get_my_site_publication_entitlement(uuid) FROM PUBLIC, anon, service_role;
+GRANT EXECUTE ON FUNCTION public.get_my_site_publication_entitlement(uuid) TO authenticated;
+
+-- First publication starts the trial inside the same transaction as the
+-- immutable publication write. Validation failures and rolled-back writes do
+-- not consume the lifetime redemption.
+CREATE OR REPLACE FUNCTION public.publish_site_snapshot(
+  p_site_id uuid,
+  p_expected_draft_revision bigint,
+  p_expected_publication_version bigint
+)
+RETURNS TABLE (
+  site_id uuid,
+  publication_version bigint,
+  source_draft_revision bigint,
+  snapshot_checksum text,
+  created_at timestamptz
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_user_id uuid := auth.uid();
+  v_site public.sites%ROWTYPE;
+  v_existing public.site_publications%ROWTYPE;
+  v_version bigint;
+  v_asset_ids uuid[];
+  v_checksum text;
+BEGIN
+  IF v_user_id IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  IF p_expected_draft_revision IS NULL OR p_expected_draft_revision < 0
+     OR p_expected_publication_version < 0 THEN
+    RAISE EXCEPTION 'Invalid publication concurrency token' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT s.* INTO v_site
+  FROM public.sites s
+  WHERE s.id = p_site_id AND s.user_id = v_user_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Website not found' USING ERRCODE = 'P0002';
+  END IF;
+  IF v_site.revision <> p_expected_draft_revision THEN
+    RAISE EXCEPTION 'Draft revision conflict' USING ERRCODE = '40001';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.site_template_registry t
+    WHERE t.template_id = v_site.template_id
+      AND t.template_version = v_site.template_version
+      AND t.content_schema_version = v_site.content_schema_version
+      AND t.publication_status = 'published'
+  ) THEN
+    RAISE EXCEPTION 'TEMPLATE_UNAVAILABLE' USING ERRCODE = 'P0001';
+  END IF;
+  IF pg_catalog.octet_length(v_site.draft_content::text) > 1000000 THEN
+    RAISE EXCEPTION 'Publication snapshot exceeds the size limit' USING ERRCODE = '22023';
+  END IF;
+
+  v_asset_ids := public.site_snapshot_asset_ids(v_site.draft_content);
+  IF EXISTS (
+    SELECT 1
+    FROM pg_catalog.unnest(v_asset_ids) AS refs(asset_id)
+    WHERE NOT EXISTS (
+      SELECT 1
+      FROM public.site_assets a
+      JOIN storage.objects o
+        ON o.bucket_id = a.bucket_id AND o.name = a.object_path
+      WHERE a.id = refs.asset_id
+        AND a.site_id = p_site_id
+        AND a.owner_id = v_user_id
+        AND a.bucket_id = 'site-media'
+    )
+  ) THEN
+    RAISE EXCEPTION 'Publication snapshot references unavailable media' USING ERRCODE = '22023';
+  END IF;
+
+  IF NOT public.is_site_publication_entitled(v_site.id) THEN
+    IF v_site.published_version IS NULL THEN
+      PERFORM public.activate_site_template_trial(v_site.id);
+    ELSE
+      RAISE EXCEPTION 'PUBLISH_ENTITLEMENT_REQUIRED' USING ERRCODE = 'P0001';
+    END IF;
+  END IF;
+  IF NOT public.is_site_publication_entitled(v_site.id) THEN
+    RAISE EXCEPTION 'PUBLISH_ENTITLEMENT_REQUIRED' USING ERRCODE = 'P0001';
+  END IF;
+
+  v_checksum := pg_catalog.md5(v_site.draft_content::text);
+  SELECT p.* INTO v_existing
+  FROM public.site_publications p
+  WHERE p.site_id = p_site_id
+    AND p.publication_version = v_site.published_version
+    AND p.source_draft_revision = v_site.revision
+    AND p.snapshot_checksum = v_checksum
+    AND p.action = 'publish';
+  IF FOUND THEN
+    RETURN QUERY SELECT p_site_id, v_existing.publication_version,
+      v_existing.source_draft_revision, v_existing.snapshot_checksum, v_existing.created_at;
+    RETURN;
+  END IF;
+
+  IF v_site.published_version IS DISTINCT FROM p_expected_publication_version THEN
+    RAISE EXCEPTION 'Publication version conflict' USING ERRCODE = '40001';
+  END IF;
+
+  v_version := COALESCE(v_site.published_version, 0) + 1;
+  INSERT INTO public.site_publications (
+    site_id, publication_version, source_draft_revision,
+    template_id, template_version, content_schema_version,
+    snapshot, snapshot_checksum, asset_ids, action, based_on_publication_version, created_by
+  ) VALUES (
+    p_site_id, v_version, v_site.revision,
+    v_site.template_id, v_site.template_version, v_site.content_schema_version,
+    v_site.draft_content, v_checksum, v_asset_ids, 'publish', NULL, v_user_id
+  );
+
+  UPDATE public.sites
+  SET published_version = v_version
+  WHERE id = p_site_id AND user_id = v_user_id;
+
+  RETURN QUERY SELECT p_site_id, v_version, v_site.revision, v_checksum,
+    (SELECT p.created_at FROM public.site_publications p
+      WHERE p.site_id = p_site_id AND p.publication_version = v_version);
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.publish_site_snapshot(uuid, bigint, bigint) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.publish_site_snapshot(uuid, bigint, bigint) TO authenticated;
+
+DO $verify$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.sites
+    GROUP BY user_id, template_id
+    HAVING pg_catalog.count(*) > 1
+  ) AND NOT EXISTS (SELECT 1 FROM public.site_template_identity_conflicts) THEN
+    RAISE EXCEPTION 'Existing duplicate template identities were not recorded';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_trigger
+    WHERE tgrelid = 'public.sites'::regclass
+      AND tgname = 'sites_one_per_template' AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'One-site-per-template enforcement is missing';
+  END IF;
+END;
+$verify$;
+),
+  site_id uuid NOT NULL,
+  first_published_at timestamptz NOT NULL,
+  entitlement_source text NOT NULL CHECK (
+    entitlement_source IN ('trial', 'payment', 'complimentary', 'complimentary_override')
+  ),
+  created_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
+  PRIMARY KEY (owner_id, template_id)
+);
+ALTER TABLE public.site_template_first_publications ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.site_template_first_publications FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT ON public.site_template_first_publications TO authenticated;
+CREATE POLICY site_template_first_publications_select_own
+  ON public.site_template_first_publications FOR SELECT TO authenticated
+  USING (owner_id = (SELECT auth.uid()));
+
+CREATE OR REPLACE FUNCTION public.reject_site_first_publication_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'First-publication history is immutable' USING ERRCODE = '42501';
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.reject_site_first_publication_mutation() FROM PUBLIC, anon, authenticated, service_role;
+CREATE TRIGGER site_template_first_publications_immutable
+  BEFORE UPDATE OR DELETE ON public.site_template_first_publications
+  FOR EACH ROW EXECUTE FUNCTION public.reject_site_first_publication_mutation();
+
 -- Preserve old account-wide complimentary grants as consumed trials for the
 -- template on which they were actually used. No website or entitlement is deleted.
 INSERT INTO public.site_template_trial_redemptions (
