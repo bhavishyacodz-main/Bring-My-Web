@@ -100,7 +100,7 @@ export function LandingPage() {
           <p className="lp-eyebrow"><span aria-hidden="true">✦</span> WEBSITE BUILDER + CUSTOMER DASHBOARD</p>
           <h1>Create your website for free.<span> Get customer enquiries.</span></h1>
           <p className="lp-hero-description">Build and edit your website for free. Pay once only when you want to publish, choose how long it stays online, and renew only when you decide.</p>
-          <div className="lp-hero-actions"><Link className="lp-button lp-button-primary" href="/login?message=google-only-signup">Create my website — free <span aria-hidden="true">→</span></Link><a className="lp-button lp-button-secondary" href="#demo">Try live demo <span aria-hidden="true">↓</span></a></div>
+          <div className="lp-hero-actions"><Link className="lp-button lp-button-primary" href="/login?next=%2Ftemplates&message=google-only-signup">Create my website — free <span aria-hidden="true">→</span></Link><a className="lp-button lp-button-secondary" href="#demo">Try live demo <span aria-hidden="true">↓</span></a></div>
           <div className="lp-trust-row"><span>✓ Free to build and edit</span><span>✓ One-time publishing payment</span><span>✓ No automatic renewal</span><span>✓ Saved drafts retained after expiry</span></div>
         </div>
         <div className="lp-hero-art" aria-label="Website and customer dashboard illustration">
@@ -131,7 +131,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section className="lp-bottom-cta"><div><p className="lp-eyebrow">YOUR NEXT STEP</p><h2>Ready to launch your website?</h2><p>Start with a template, make it yours, and build at your own pace.</p><Link className="lp-button lp-button-primary" href="/login?message=google-only-signup">Start building for free →</Link></div></section>
+      <section className="lp-bottom-cta"><div><p className="lp-eyebrow">YOUR NEXT STEP</p><h2>Ready to launch your website?</h2><p>Start with a template, make it yours, and build at your own pace.</p><Link className="lp-button lp-button-primary" href="/login?next=%2Ftemplates&message=google-only-signup">Start building for free →</Link></div></section>
       <footer className="lp-footer" id="footer"><Brand/><span>© {new Date().getFullYear()} BringMyWeb. Build something meaningful.</span><nav aria-label="Footer navigation"><Link href="/templates">Templates</Link><Link href="/login">Sign in</Link><span>Support contact details will be published before paid checkout opens.</span></nav></footer>
     </main>
   );
