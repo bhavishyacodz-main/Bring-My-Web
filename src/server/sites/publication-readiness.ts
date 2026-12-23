@@ -125,8 +125,10 @@ export async function getSitePublicationReadiness(
   } else if (!publishingEntitled && !trialEligible) {
     blockerCodes.push("PUBLISHING_ENTITLEMENT_REQUIRED");
     blockers.push(publishedVersion === null
-      ? "Choose a publishing plan or request owner-approved complimentary access before publishing this website."
-      : "Publishing access has expired. Renew publishing access before publishing or restoring this website.");
+      ? trialUsed
+        ? "Your free trial for this template has already been used. Choose a paid publishing plan to publish this website."
+        : "Choose a publishing plan or request owner-approved complimentary access before publishing this website."
+      : "Publishing access has expired. Your website and data are safe. Renew publishing access before publishing or restoring this website.");
   }
 
   return {
