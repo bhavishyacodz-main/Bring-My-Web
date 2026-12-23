@@ -572,8 +572,9 @@ export default function EasyEditingTemplateEditor({
   };
 
   const renderBrandSync = () => flowEnabled && <div className="flow-content-sync"><label><input type="checkbox" checked={syncBrandFooter&&footerCanSync} disabled={saving||Boolean(uploading)||!footerCanSync} onChange={event=>setSyncBrandFooter(event.target.checked)}/> Update matching footer text with my name</label><small>{footerCanSync?"Optional for this editing session. Turn off to keep the footer independent.":"Custom or unavailable footer text stays independent. Edit it separately."}</small></div>;
-  const renderField = (definition, field, prefix = "stack") => (
-    <div className="easy-editing__field" key={prefix + "-" + definition.type + "-" + field.id}>
+  const renderField = (definition, field, prefix = "stack") => {
+    if (gymGuidedEnabled && definition.type === "products" && field.path === "props.items") return null;
+    return <div className="easy-editing__field" key={prefix + "-" + definition.type + "-" + field.id}>
       <label htmlFor={"easy-" + prefix + "-" + definition.type + "-" + field.id}>{field.label || humanize(field.id)}</label>
       <EasyField
         field={field}
@@ -588,8 +589,8 @@ export default function EasyEditingTemplateEditor({
         onUploadCollection={(event, itemId, itemFieldId) => uploadCollection(definition.type, field.path, event, itemId, itemFieldId)}
       />
       {definition.type==="header"&&field.path==="props.brandName"&&renderBrandSync()}
-    </div>
-  );
+    </div>;
+  };
 
   const flowBusy = saving || Boolean(uploading);
   const openFlowDesign = () => { if (flowBusy) return; setFlowPreview(false); if(templateDesignEnabled){rememberPanelOpener();enterNestedPanel(panelMode);clearCanvasSelection();setSelection(null);setPanelMode("design");setPanelOpen(true);return;} closePanel(); bioNav.navigate("hub"); };
@@ -597,7 +598,7 @@ export default function EasyEditingTemplateEditor({
   const openQuickContent = entry => { if (flowBusy) return; const next=resolveSimpleEditorPreviewSelection(editingContract,document,entry.sectionId,entry.path); if(!next)return; rememberPanelOpener(); enterNestedPanel(panelOpen ? panelMode : "content"); clearCanvasSelection();setSelection(next);setPanelMode("element");setPanelOpen(true); };
   const openFlowItems = () => { if (flowBusy) return; if(gymGuidedEnabled){openStackEditing("products");return;} setFlowPreview(false); closePanel(); bioNav.navigate("products"); };
   const flowItemType=manifest.packageId===SKILL_PACKAGE?"services":"products";
-  const flowHasItems=flowEnabled&&document.sections.some(section=>section.type===flowItemType);
+  const flowHasItems=flowEnabled&&!gymGuidedEnabled&&document.sections.some(section=>section.type===flowItemType);
   const smartStartSteps=setupEnabled?getSmartStartSteps(manifest.packageId,document,manifest.sections):[];
   const completed=smartStartSteps.filter(step=>step.complete).length;
   const next=smartStartSteps.find(step=>!step.complete)||smartStartSteps[0];
@@ -737,10 +738,10 @@ export default function EasyEditingTemplateEditor({
           })}
         </nav>
         {activeStackDefinition && activeStackSection ? <div className="easy-editing__panel-body">
-          <div className="easy-editing__stack-heading"><div><h3>{labelForSection(activeStackDefinition)}</h3><p>{activeStackDefinition.editor.length} editable settings</p></div>
+          <div className="easy-editing__stack-heading"><div><h3>{labelForSection(activeStackDefinition)}</h3><p>{activeStackDefinition.editor.filter(field=>!(gymGuidedEnabled&&activeStackDefinition.type==="products"&&field.path==="props.items")).length} editable settings</p></div>
             {activeStackDefinition.required === false && <label className="easy-editing__visibility"><input type="checkbox" checked={activeStackSection.enabled !== false} disabled={saving||Boolean(uploading)||(flowEnabled&&!(activeStackSection.enabled===false?flowSectionState(document,manifest,activeStackSection.id).canRestore:flowSectionState(document,manifest,activeStackSection.id).canHide))} onChange={(event) => { if (saving||operationRef.current) return; const visible=event.target.checked;setDocument((current) => flowEnabled?changeFlowSectionVisibility(current,manifest,activeStackSection.id,visible):({ ...current, sections: current.sections.map((item) => item.type === activeStackDefinition.type ? { ...item, enabled: visible }  : item) })); }}/><span>{activeStackSection.enabled === false ? "Show section" : "Visible"}</span></label>}
           </div>
-          {flowHasForm&&activeStackDefinition.type==="enquiry_form"?<FlowFormEditor key={activeStackSection.id} document={document} manifest={manifest} setDocument={setDocument} busy={flowBusy}/>:activeStackDefinition.editor.map((field) => renderField(activeStackDefinition, field))}
+          {flowHasForm&&activeStackDefinition.type==="enquiry_form"?<FlowFormEditor key={activeStackSection.id} document={document} manifest={manifest} setDocument={setDocument} busy={flowBusy}/>:activeStackDefinition.editor.filter(field=>!(gymGuidedEnabled&&activeStackDefinition.type==="products"&&field.path==="props.items")).map((field) => renderField(activeStackDefinition, field))}
           {activeStackDefinition.editor.length === 0 && <p className="easy-editing__note">This section has no editable settings declared yet. Its design is preserved.</p>}
         </div> : <p className="easy-editing__note">This section is not present in the current website document.</p>}
       </>}
