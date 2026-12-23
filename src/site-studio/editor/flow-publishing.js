@@ -1,6 +1,6 @@
 import {sampleReview,bioPublishingGuide} from "../packages/editor-content-review.js";
 import {getSmartStartSteps} from "./smart-start.js";
-const supported=new Set(["tpl_biostudio_v1","tpl_skillbridge_education_v1","tpl_rentanything_auto_v1"]);
+const supported=new Set(["tpl_biostudio_v1","tpl_skillbridge_education_v1","tpl_rentanything_auto_v1","tpl_gym_membership_manager_v1"]);
 export function publishReview({packageId,document,definitions,issues=[],online=true,conflict=false,busy=false}){
  const blocking=issues.map((issue,index)=>({id:"validation-"+index,label:issue.message,path:issue.path,target:document?.sections?.[Number(/^\$?\.?sections\[(\d+)\]/.exec(issue.path||"")?.[1]??-1)]?.type}));
  if(!online)blocking.push({id:"offline",label:"Reconnect to the internet before continuing."});
