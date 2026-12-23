@@ -906,11 +906,12 @@ AS $function$
         AND tgname = 'sites_one_per_template'
         AND NOT tgisinternal
     )
-    AND EXISTS (
-      SELECT 1 FROM pg_catalog.pg_trigger
-      WHERE tgrelid = 'public.gym_members'::regclass
-        AND NOT tgisinternal
-    )
+    AND pg_catalog.pg_get_functiondef(
+      'public.gym_owner_write_allowed(uuid)'::regprocedure
+    ) LIKE '%is_site_deletion_pending%'
+    AND pg_catalog.pg_get_functiondef(
+      'public.gym_owner_write_allowed(uuid)'::regprocedure
+    ) LIKE '%site_publish_account_overrides%'
     AND pg_catalog.has_function_privilege(
       'anon',
       'private.is_public_site_media_object(text,text)',
