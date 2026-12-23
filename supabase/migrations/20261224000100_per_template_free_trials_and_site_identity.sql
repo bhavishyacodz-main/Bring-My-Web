@@ -287,7 +287,7 @@ AS $function$
   SELECT
     public.is_site_publication_entitled(s.id),
     CASE WHEN o.owner_id IS NOT NULL THEN o.expires_at ELSE active_entitlement.expires_at END,
-    trial.id IS NULL AND NOT public.is_site_publication_entitled(s.id),
+    trial.id IS NULL AND s.published_version IS NULL AND NOT public.is_site_publication_entitled(s.id),
     trial.id IS NOT NULL,
     trial.activated_at,
     trial.expires_at,
