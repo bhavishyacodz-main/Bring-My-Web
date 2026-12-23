@@ -59,5 +59,5 @@ These are historical version-label differences, not proof that the live schema i
 - Preserve all applied migration files and their exact contents.
 - Keep the duplicate-content Razorpay migration pair because both versions are applied.
 - Do not use the hosted project as a disposable integration-test database.
-- The permanent `npm run check:dead-code` command now checks local import targets, migration timestamp validity, duplicate migration versions, duplicate source content, and emits review-only candidates for unreferenced files/exports.
+- The permanent `npm run check:dead-code` command now checks local import targets, migration timestamp validity, duplicate migration versions, duplicate source content, and production dependency references. It also emits review-only candidates for unreferenced files/exports; these candidates require human review because framework routes, dynamic imports and runtime lookups can be false positives.
 - Run `npm run check:all` from the Termux checkout after pulling the branch. This remains necessary because the GitHub connector cannot execute the repository's local Node/Vitest/PGlite/Next build suite.
