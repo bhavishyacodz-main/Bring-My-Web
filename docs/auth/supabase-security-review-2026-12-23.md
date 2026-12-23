@@ -8,7 +8,7 @@ Scope: read-only review of exposed `SECURITY DEFINER` RPCs and the leaked-passwo
 
 ### Public RPC warnings
 
-Supabase reports 9 public (`anon`) executable `SECURITY DEFINER` functions. Static inspection found that these are used by the public-site experience:
+Supabase initially reported 9 public (`anon`) executable `SECURITY DEFINER` functions. A later hosted migration added `get_public_site_assets(uuid, uuid[])`, bringing the current count to 10. This batch endpoint caps requests at 500 asset IDs and returns only rows passing `is_public_site_asset`, which checks the current publication, entitlement, deletion state, template availability and snapshot checksum. The public batch endpoint is intentionally callable by `anon` and `authenticated` for published-site image rendering. The original public functions are used by the public-site experience:
 
 - `get_public_site_asset` — delegates visibility to `is_public_site_asset`.
 - `get_public_site_sitemap` — returns published, entitled sites only.
@@ -22,7 +22,7 @@ These are intentionally public-facing endpoints. Revoking `anon` execution would
 
 ### Authenticated RPC warnings
 
-The database reports 42 authenticated-executable `SECURITY DEFINER` functions. All 42 have an empty, fixed `search_path`. Static inspection found owner/authentication checks in the non-public RPC families: direct `auth.uid()` checks or the `gym_assert_owner_access` helper, which itself rejects missing sessions and verifies active Gym owner access. The nine public endpoints above are also executable by authenticated callers because they inherit the public use case.
+The database currently reports 43 authenticated-executable `SECURITY DEFINER` functions (the public batch asset RPC is also granted to authenticated callers). All 42 have an empty, fixed `search_path`. Static inspection found owner/authentication checks in the non-public RPC families: direct `auth.uid()` checks or the `gym_assert_owner_access` helper, which itself rejects missing sessions and verifies active Gym owner access. The nine public endpoints above are also executable by authenticated callers because they inherit the public use case.
 
 Do not revoke authenticated execution wholesale: the editor, billing, media, site lifecycle, and Gym dashboard/payment flows rely on these RPCs. Recheck each function whenever a new RPC is added or its body is replaced.
 
@@ -32,7 +32,7 @@ At review time, Supabase Security Advisor returned no critical findings, and the
 
 ## Free-plan limitation: leaked password protection
 
-Supabase's current password-security documentation says leaked-password protection (HaveIBeenPwned Pwned Passwords checks) is available on Pro and above. This project is on the Free plan, so enabling that server-side feature is not a free-plan option. Do not try to imitate it with a client-only check: direct Auth API requests could bypass that check.
+Supabase's current password-security documentation says leaked-password protection (HaveIBeenPwned Pwned Passwords checks) is available on Pro and above. This project is on the Free plan, so enabling that server-side feature is not a free-plan option. This is a plan limitation, not a pending dashboard toggle. Do not try to imitate it with a client-only check: direct Auth API requests could bypass that check.
 
 Free-plan fallback:
 - Keep Google as the primary sign-in path.
