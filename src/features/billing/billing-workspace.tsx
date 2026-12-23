@@ -138,6 +138,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [verifiedSiteId, setVerifiedSiteId] = useState("");
   const [publishedUrl, setPublishedUrl] = useState("");
   const [publicationMessage, setPublicationMessage] = useState("");
+  const [publicationRetryBusy, setPublicationRetryBusy] = useState(false);
   const [verifiedPayment, setVerifiedPayment] = useState<{ orderId: string; paymentId: string | null; amountInr: number; durationDays: number; siteId: string } | null>(null);
   const [pendingCheckout, setPendingCheckout] = useState<{ response: CheckoutResponse; amountInr: number; basePriceInr: number; siteName: string; templateId: string; siteId: string; durationDays: number } | null>(null);
   const [message, setMessage] = useState("");
@@ -543,6 +544,16 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     await publishVerifiedSite(siteId);
   }
 
+  async function retryPublication() {
+    if (!verifiedSiteId || publicationRetryBusy) return;
+    setPublicationRetryBusy(true);
+    try {
+      await publishVerifiedSite(verifiedSiteId);
+    } finally {
+      setPublicationRetryBusy(false);
+    }
+  }
+
   async function verifyPaymentOrder(orderId: string): Promise<{ ok: boolean; status: number; result: { status?: string; error?: string; paymentId?: string; publicationStatus?: string } } | null> {
     if (verificationInFlight.current) return null;
     verificationInFlight.current = true;
@@ -864,8 +875,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <p>Order reference: {verifiedPayment.orderId}</p>
                   <p>Payment reference: {verifiedPayment.paymentId ?? "Available in payment history"}</p>
                   {publicationMessage ? <p role="status">{publicationMessage}</p> : null}
-                  <p>{publishedUrl ? "Your website is now live." : "Your payment is confirmed and publishing access is active. Publication is being checked separately."}</p>
-                  {publishedUrl ? <div><a className="sites-primary-button billing-checkout-button" href={publishedUrl} target="_blank" rel="noopener noreferrer">View published website ↗</a><button className="sites-secondary-button" type="button" onClick={() => { void navigator.clipboard.writeText(publishedUrl).then(() => setPublicationMessage("Public link copied."), () => setPublicationMessage("Copy is unavailable in this browser.")); }}>Copy public link</button></div> : <Link className="sites-primary-button billing-checkout-button" href={returnTo === "/dashboard/sites/" + verifiedSiteId + "/edit" ? returnTo : "/dashboard/sites/" + encodeURIComponent(verifiedSiteId) + "/edit"}>Open editor to resolve publication</Link>}
+                  <p>{publishedUrl ? "Your website is live and ready to share." : "Your payment and publishing access are confirmed. If publication is still pending, retry it here without making another payment."}</p>
+                  {publishedUrl ? <div><a className="sites-primary-button billing-checkout-button" href={publishedUrl} target="_blank" rel="noopener noreferrer">View published website ↗</a><button className="sites-secondary-button" type="button" onClick={() => { void navigator.clipboard.writeText(publishedUrl).then(() => setPublicationMessage("Public link copied."), () => setPublicationMessage("Copy is unavailable in this browser.")); }}>Copy public link</button></div> : <div><button className="sites-primary-button billing-checkout-button" type="button" disabled={publicationRetryBusy} onClick={() => void retryPublication()}>{publicationRetryBusy ? "Retrying publication…" : "Retry publishing · No new payment"}</button><Link className="sites-secondary-button" href={returnTo === "/dashboard/sites/" + verifiedSiteId + "/edit" ? returnTo : "/dashboard/sites/" + encodeURIComponent(verifiedSiteId) + "/edit"}>Open editor to resolve publication</Link></div>}
                   {sites.find((site) => site.id === verifiedPayment.siteId)?.templateId === "tpl_gym_membership_manager_v1"
                     ? <Link className="sites-secondary-button" href={"/dashboard/sites/" + encodeURIComponent(verifiedPayment.siteId) + "/gym"}>Open Gym Manager</Link>
                     : null}
