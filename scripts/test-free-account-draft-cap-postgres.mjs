@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 
 const migration = readFileSync(new URL("../supabase/migrations/20261222006000_free_account_draft_cap.sql", import.meta.url), "utf8");
+const removeFreeDraftCapMigration = readFileSync(new URL("../supabase/migrations/20261223152701_remove_free_draft_cap.sql", import.meta.url), "utf8");
 const restoreSixDraftCapMigration = readFileSync(new URL("../supabase/migrations/20261223153400_restore_free_account_draft_cap_six.sql", import.meta.url), "utf8");
 const db = await PGlite.create({ dataDir: "memory://" });
 const owner = "10000000-0000-4000-8000-000000000001";
@@ -67,6 +68,7 @@ try {
       FROM PUBLIC, anon, authenticated, service_role;
   `);
   await db.exec(migration);
+  await db.exec(removeFreeDraftCapMigration);
   await db.exec(restoreSixDraftCapMigration);
   const directCreateGrant = await db.query(`
     SELECT
