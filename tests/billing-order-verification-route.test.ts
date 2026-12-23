@@ -186,7 +186,7 @@ describe("authenticated billing order verification", () => {
     await expect(response.json()).resolves.toMatchObject({status:"refunded",orderId});
   });
 
-  it("checks all historical attempts before returning a duplicate-capture review state", async () => {
+  it("checks all historical attempts and preserves the original purchase when an extra capture needs review", async () => {
     const secondOrderId="order_previous123456";
     const secondPaymentId="pay_previous123456";
     const attempts=[
@@ -210,11 +210,12 @@ describe("authenticated billing order verification", () => {
     }]);
 
     const response=await POST(request(),context());
-    expect(response.status).toBe(409);
+    expect(response.status).toBe(200);
     expect(fetchOrderMock).toHaveBeenCalledTimes(2);
     expect(fetchPaymentsMock).toHaveBeenCalledTimes(2);
-    expect(rpc).toHaveBeenCalledTimes(2);
-    await expect(response.json()).resolves.toMatchObject({status:"manual_review"});
+    expect(rpc).toHaveBeenCalledTimes(3);
+    expect(rpc).toHaveBeenLastCalledWith("publish_paid_site_snapshot", { p_site_id: siteId });
+    await expect(response.json()).resolves.toMatchObject({ status: "paid", manualReviewRequired: true, duplicateCaptureDetected: true });
   });
 
   it("returns an already-paid order without creating another entitlement", async () => {
