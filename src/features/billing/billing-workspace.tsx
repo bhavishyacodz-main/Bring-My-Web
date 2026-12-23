@@ -449,12 +449,21 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     }
   }
 
-  async function verifyPaymentOrder(orderId: string): Promise<{ ok: boolean; status: number; result: { status?: string; error?: string; paymentId?: string } } | null> {
+  async function completeVerifiedPayment(siteId: string, publicationStatus?: string): Promise<void> {
+    if (publicationStatus === "published" || publicationStatus === "already_published") {
+      setPublishedUrl(new URL("/s/" + siteId, window.location.origin).toString());
+      setPublicationMessage("Your website is now live.");
+      return;
+    }
+    await publishVerifiedSite(siteId);
+  }
+
+  async function verifyPaymentOrder(orderId: string): Promise<{ ok: boolean; status: number; result: { status?: string; error?: string; paymentId?: string; publicationStatus?: string } } | null> {
     if (verificationInFlight.current) return null;
     verificationInFlight.current = true;
     try {
       const response = await fetch("/api/billing/orders/" + encodeURIComponent(orderId) + "/verify", { method: "POST", cache: "no-store" });
-      const result = await response.json().catch(() => null) as { status?: string; error?: string; paymentId?: string } | null;
+      const result = await response.json().catch(() => null) as { status?: string; error?: string; paymentId?: string; publicationStatus?: string } | null;
       return { ok: response.ok, status: response.status, result: result ?? {} };
     } catch {
       return null;
@@ -482,7 +491,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
           setPaymentVerifying(false);
           setVerifiedSiteId(pending.siteId);
                 setVerifiedPayment({ orderId: pending.response.orderId, paymentId: verification.result.paymentId ?? null, amountInr: pending.amountInr, durationDays: pending.durationDays, siteId: pending.siteId });
-                await publishVerifiedSite(pending.siteId);
+                await completeVerifiedPayment(pending.siteId, verification.result.publicationStatus);
           setMessage(pending.templateId === "tpl_gym_membership_manager_v1" ? "Payment verified. Your Gym Manager dashboard is ready." : "Payment verified. We are confirming publication and your public link.");
         } else if (verification?.result.status === "refunded") {
           setPendingCheckout(null);
@@ -600,7 +609,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       setPaymentVerifying(false);
       setVerifiedSiteId(pendingCheckout.siteId);
       setVerifiedPayment({ orderId: pendingCheckout.response.orderId, paymentId: verification.result.paymentId ?? null, amountInr: pendingCheckout.amountInr, durationDays: pendingCheckout.durationDays, siteId: pendingCheckout.siteId });
-      await publishVerifiedSite(pendingCheckout.siteId);
+      await completeVerifiedPayment(pendingCheckout.siteId, verification.result.publicationStatus);
       setMessage(pendingCheckout.templateId === "tpl_gym_membership_manager_v1" ? "Payment verified. Your Gym Manager dashboard is ready." : "Payment verified. Publishing access has been updated. Continue to publication to confirm whether the website is live.");
       await loadHistory();
     } else if (verification.result.status === "refunded") {
