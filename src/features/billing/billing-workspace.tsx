@@ -536,13 +536,16 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   async function verifyPaymentOrder(orderId: string): Promise<{ ok: boolean; status: number; result: { status?: string; error?: string; paymentId?: string; publicationStatus?: string } } | null> {
     if (verificationInFlight.current) return null;
     verificationInFlight.current = true;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 15_000);
     try {
-      const response = await fetch("/api/billing/orders/" + encodeURIComponent(orderId) + "/verify", { method: "POST", cache: "no-store" });
+      const response = await fetch("/api/billing/orders/" + encodeURIComponent(orderId) + "/verify", { method: "POST", cache: "no-store", signal: controller.signal });
       const result = await response.json().catch(() => null) as { status?: string; error?: string; paymentId?: string; publicationStatus?: string } | null;
       return { ok: response.ok, status: response.status, result: result ?? {} };
     } catch {
       return null;
     } finally {
+      window.clearTimeout(timeout);
       verificationInFlight.current = false;
     }
   }
