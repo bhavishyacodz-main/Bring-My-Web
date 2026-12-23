@@ -128,6 +128,6 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
       pending_count: Number(financialValues.pending_count ?? 0),
       total_payment_count: Number(financialValues.total_payment_count ?? 0),
     }}
-    subscriptionExpiresAt={latestEntitlement?.expires_at ?? activeEntitlement?.expires_at ?? now}
+    subscriptionExpiresAt={latestEntitlement?.expires_at ?? activeEntitlement?.expires_at ?? null}
   />;
 }
