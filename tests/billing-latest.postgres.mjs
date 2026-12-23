@@ -128,6 +128,15 @@ try {
   )).rows[0];
   assert.equal(firstPublication.published_version, 1, "captured payment and first public publication commit together");
   assert.equal(firstPublication.publication_count, 1, "one captured payment creates exactly one immutable publication");
+  const firstSource = (await db.query(
+    "select entitlement_source from public.site_template_first_publications where owner_id=$1::uuid and template_id='tpl_biostudio_v1'",
+    [owner],
+  )).rows[0]?.entitlement_source;
+  assert.equal(firstSource, "payment", "verified paid-first publication must record its source without creating a trial");
+  assert.equal((await db.query(
+    "select count(*)::int as n from public.site_template_trial_redemptions where owner_id=$1::uuid and template_id='tpl_biostudio_v1'",
+    [owner],
+  )).rows[0].n, 0, "paid-first publication must not silently consume the trial");
   assert.equal((await db.query(
     "select count(*)::int as n from pg_trigger where tgrelid='public.billing_orders'::regclass and tgname='billing_orders_publish_paid_site' and not tgisinternal",
   )).rows[0].n, 1, "billing capture must invoke publication inside the database transaction");
