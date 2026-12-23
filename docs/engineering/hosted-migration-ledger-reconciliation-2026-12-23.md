@@ -5,43 +5,38 @@ Branch: `work/unified-studio-replacement`
 
 ## Verified state
 
-- Hosted Supabase reports 122 migration entries after the paused-template read, write, and sitemap migrations.
-- The branch contains 125 migration SQL files.
-- Three newly applied migrations have been aligned to their exact hosted versions:
+- Latest read-only comparison: 126 SQL migration files in the branch and 119 migration entries in the hosted database.
+- Three new paused-template migrations are aligned to the exact hosted versions:
   - `20261223153236_gate_public_reads_for_paused_templates.sql`
   - `20261223153258_gate_public_writes_for_paused_templates.sql`
   - `20261223153319_gate_paused_template_public_sitemap.sql`
-- The two superseded future-dated migration filenames were removed.
+- The old future-dated filenames for the first two migrations were removed.
 - The paused-template PGlite regression script now references the aligned filenames and is included in `scripts/check-all.mjs`.
 
-## Remaining source versions not present in the hosted ledger
+## Remaining migration-history differences
 
-The following source filenames still do not have an exact version match in the hosted migration ledger:
+Ten source migrations have the same logical name as a hosted migration but a different timestamp:
 
-```
-20261222027000_return_offer_id_from_billing_order.sql
-20261222160127_revoke_public_site_asset_helper_client_execute.sql
-20261222162700_block_draft_writes_during_site_deletion.sql
-20261222163000_biostudio_public_enquiries.sql
-20261223080000_fix_gym_phone_normalization.sql
-20261223120500_gym_profile_optional_email.sql
-20261223150000_paid_site_auto_publication.sql
-20261223170000_billing_attempt_reconciliation_cadence.sql
-20261223180000_atomic_paid_site_publication.sql
-20261223190000_generic_commercial_entitlement_contract.sql
-20261223200000_idempotent_publication_retries.sql
-20261223210000_align_gym_commercial_enquiry_constraints.sql
-20261223220000_gym_complete_expiry_and_financial_overviews.sql
-20261223235900_gym_reminder_resend_timestamp.sql
-```
+- `revoke_public_site_asset_helper_client_execute`: source `20261222160127`, hosted `20261222161430`.
+- `block_draft_writes_during_site_deletion`: source `20261222162700`, hosted `20261222163554`.
+- `fix_gym_phone_normalization`: source `20261223080000`, hosted `20261223094000`.
+- `paid_site_auto_publication`: source `20261223150000`, hosted `20261223062742`.
+- `billing_attempt_reconciliation_cadence`: source `20261223170000`, hosted `20261223065502`.
+- `atomic_paid_site_publication`: source `20261223180000`, hosted `20261223065509`.
+- `generic_commercial_entitlement_contract`: source `20261223190000`, hosted `20261223065516`.
+- `idempotent_publication_retries`: source `20261223200000`, hosted `20261223065822`.
+- `align_gym_commercial_enquiry_constraints`: source `20261223210000`, hosted `20261223090537`.
+- `gym_complete_expiry_and_financial_overviews`: source `20261223220000`, hosted `20261223090540`.
 
-Read-only checks confirmed that several of these objectives are already represented by other hosted migration versions or by later hosted function definitions. In particular, the internal public-asset predicate is not directly executable by clients; draft writes are guarded during deletion; the billing order return contract excludes `offer_id`; Gym phone normalization and optional email are present; the public enquiry function includes BioStudio; and reminder resend updates the recorded timestamp.
+Five source migrations have no matching hosted version or same-name hosted record. Four are already superseded in the live schema: BioStudio public enquiries, optional Gym profile email, the older Gym reminder resend update, and the old billing-order return-contract migration. Do not reapply these older definitions over newer hosted functions.
+
+The fifth is `20261223153400_restore_free_account_draft_cap_six.sql`. The hosted `remove_free_draft_cap` migration is applied and the live function currently has no six-draft restriction. The branch now contains a forward migration to restore the documented six-draft policy. **It has not been applied to Supabase.** Applying it would reverse the previously applied removal, so it requires an explicit commercial-policy decision. Do not apply it automatically.
 
 ## Important safety decision
 
-Do not run `supabase db push` against the hosted project until the remaining version drift has been reconciled. Some pending source files redefine functions or constraints, and blindly applying them could overwrite newer hosted implementations. Do not mark them all applied or rename them in bulk without comparing each SQL definition and its dependencies.
+Do not run `supabase db push` against the hosted project until the remaining version drift has been reconciled. Several pending source files redefine functions or constraints, and blindly applying them could overwrite newer hosted implementations. Do not mark all pending versions applied or rename them in bulk without comparing each SQL definition and its dependencies.
 
-The remaining work requires a source-to-hosted-definition parity pass and, where appropriate, a carefully ordered migration-ledger repair. The available connected Supabase tools can inspect and apply migrations but do not expose the CLI's migration-repair operation. This is not a reason to upgrade the Supabase plan.
+The available connected Supabase tools can inspect and apply migrations but do not expose the CLI's migration-repair operation. This is a migration-history/tooling limitation, not a reason to upgrade the Supabase plan.
 
 ## Test gate
 
