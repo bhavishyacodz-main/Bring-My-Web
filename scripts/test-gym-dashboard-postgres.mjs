@@ -12,7 +12,7 @@ const deletionMigration = readFileSync(
   "utf8",
 );
 const reminderMigration = readFileSync(
-  new URL("../supabase/migrations/20261223240000_gym_reminder_resend_timestamp.sql", import.meta.url),
+  new URL("../supabase/migrations/20261223235900_gym_reminder_resend_timestamp.sql", import.meta.url),
   "utf8",
 );
 const reminderReconciliationMigration = readFileSync(
