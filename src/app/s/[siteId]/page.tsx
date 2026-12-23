@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   } catch {
     // Keep local preview metadata usable when APP_URL is not configured.
   }
-  const canonicalPath = "/s/" + encodeURIComponent(publication.siteId);
+  const canonicalPath = "/s/" + encodeURIComponent(publication.publicSlug);
   const canonicalUrl = appOrigin ? new URL(canonicalPath, appOrigin).toString() : undefined;
   const hero = publication.document.sections.find((section) => section.type === "hero" && section.enabled);
   const heroImageAssetId = hero?.props.heroImageAssetId;
