@@ -12,7 +12,7 @@
 
 ## Supabase Free-plan signup enforcement
 
-The migration `supabase/migrations/20261224000300_google_only_signup_policy.sql` creates `public.hook_bringmyweb_google_only_signup(jsonb)`. Supabase lists **Before User Created** as available on Free and Pro.
+The migration `supabase/migrations/20261223151745_google_only_signup_policy.sql` creates `public.hook_bringmyweb_google_only_signup(jsonb)`. Supabase lists **Before User Created** as available on Free and Pro.
 
 The migration does not enable the hook automatically. Before enabling the new onboarding flow in a hosted environment:
 
