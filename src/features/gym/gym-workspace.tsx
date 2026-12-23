@@ -299,7 +299,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
           {!expiringMembers.length?<p className="gym-empty">No memberships are expiring in the next 7 days.</p>:null}
         </section>
         <section className="gym-quick-card"><h2>Member registration QR</h2><p>Members scan this code to submit their details. You activate their membership after confirming payment.</p>
-          {joinUrl?<><div className="gym-qr"><QRCodeSVG id="gym-registration-qr" value={joinUrl} size={148} includeMargin title="Scan to register as a gym member"/></div><div className="gym-qr-actions"><a className="gym-text-link" href={joinUrl} target="_blank" rel="noopener noreferrer">Open registration page ↗</a><button type="button" className="gym-button gym-button--soft" onClick={()=>void copyJoinLink()}>Copy link</button><button type="button" className="gym-button gym-button--soft" onClick={()=>void shareJoinLink()}>Share link</button><button type="button" className="gym-button gym-button--soft" onClick={downloadRegistrationQr}>Download QR</button></div></>:<p className="gym-muted">Preparing registration QR…</p>}
+          {profile&&joinUrl?<><div className="gym-qr"><QRCodeSVG id="gym-registration-qr" value={joinUrl} size={148} includeMargin title="Scan to register as a gym member"/></div><div className="gym-qr-actions"><a className="gym-text-link" href={joinUrl} target="_blank" rel="noopener noreferrer">Open registration page ↗</a><button type="button" className="gym-button gym-button--soft" onClick={()=>void copyJoinLink()}>Copy link</button><button type="button" className="gym-button gym-button--soft" onClick={()=>void shareJoinLink()}>Share link</button><button type="button" className="gym-button gym-button--soft" onClick={downloadRegistrationQr}>Download QR</button></div></>:<p className="gym-muted">{profile?"Preparing registration QR…":"Save your gym details in Settings to activate the member registration QR."}</p>}
         </section>
       </div>
     </section>:null}
@@ -381,7 +381,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
           <button className="gym-button gym-button--primary" disabled={busy||readOnly}>Add plan</button></form>
       </section>
       <section className="gym-quick-card gym-settings-qr"><h3>Member registration QR</h3><p>Share this code or link. New members do not get a login, and their membership is not activated until you confirm payment.</p>
-        {joinUrl?<><QRCodeSVG value={joinUrl} size={132} includeMargin title="Scan to register as a gym member"/><a className="gym-text-link" href={joinUrl} target="_blank" rel="noopener noreferrer">Open registration page ↗</a></>:null}</section>
+        {profile&&joinUrl?<><QRCodeSVG value={joinUrl} size={132} includeMargin title="Scan to register as a gym member"/><a className="gym-text-link" href={joinUrl} target="_blank" rel="noopener noreferrer">Open registration page ↗</a></>:<p className="gym-muted">Save gym details above before sharing a registration link.</p>}</section>
     </section>:null}
     <footer className="gym-footer"><span>Simple membership management by BringMyWeb</span><Link href="/dashboard">Back to My Sites</Link></footer>
   </main>;
