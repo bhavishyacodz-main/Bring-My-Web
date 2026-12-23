@@ -129,7 +129,9 @@ export default function EasyEditingTemplateEditor({
   const isBio=CREATIVE_PACKAGES.includes(manifest.packageId);
   const isSkill=isBio&&manifest.packageId!=="tpl_biostudio_v1";
   const rentalGuidedEnabled = manifest.packageId === "tpl_rentanything_auto_v1";
-  const flowEnabled = manifest.packageId === "tpl_biostudio_v1" || manifest.packageId === SKILL_PACKAGE || rentalGuidedEnabled;
+  const gymGuidedEnabled = manifest.packageId === "tpl_gym_membership_manager_v1";
+  const templateDesignEnabled = rentalGuidedEnabled || gymGuidedEnabled;
+  const flowEnabled = manifest.packageId === "tpl_biostudio_v1" || manifest.packageId === SKILL_PACKAGE || templateDesignEnabled;
   const setupEnabled = flowEnabled;
   const [flowPreview, setFlowPreview] = useState(false);
   const [flowPublishReview,setFlowPublishReview]=useState(false);
