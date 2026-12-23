@@ -81,11 +81,11 @@ try {
     "tpl_future_template_four_v1",
     "tpl_future_template_five_v1",
   ];
-  const create = async (index) => db.query(
+  const create = async (index, prefix = "draft") => db.query(
     "SELECT * FROM public.create_site_draft_idempotent($1,$2,$3,$4,$5,$6::uuid)",
     [
-      "Draft " + index,
-      "draft-" + index,
+      prefix.toUpperCase() + " " + index,
+      prefix + "-" + index,
       templateIds[index - 1],
       "1.1.0",
       2,
@@ -121,7 +121,7 @@ try {
   await db.query("INSERT INTO auth.users(id) VALUES ($1)", [paidOwner]);
   await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub',$1,false)", [paidOwner]);
   await db.exec("SET ROLE authenticated");
-  await create(1);
+  await create(1, "paid-draft");
   await db.exec("RESET ROLE");
   const paidSite = await db.query("SELECT id FROM public.sites WHERE user_id=$1", [paidOwner]);
   await db.query(
@@ -131,7 +131,7 @@ try {
   await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub',$1,false)", [paidOwner]);
   await db.exec("SET ROLE authenticated");
   const paidDrafts = [];
-  for (let index = 2; index <= 8; index += 1) paidDrafts.push(await create(index));
+  for (let index = 2; index <= 8; index += 1) paidDrafts.push(await create(index, "paid-draft"));
   assert.equal(paidDrafts.length, 7);
   assert.ok(paidDrafts.every((result) => result.rows[0]?.id), "paid accounts remain exempt from the six-draft free cap");
   await db.exec("RESET ROLE");
