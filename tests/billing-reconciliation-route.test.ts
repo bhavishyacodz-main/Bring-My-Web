@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { createServiceClientMock, fetchRazorpayOrderMock, fetchRazorpayOrderPaymentsMock, isRazorpayKeyIdMock, serviceRpcMock } = vi.hoisted(() => ({
+const { createServiceClientMock, fetchRazorpayOrderMock, fetchRazorpayOrderPaymentsMock, isRazorpayKeyIdMock, serviceRpcMock, orderMock } = vi.hoisted(() => ({
   createServiceClientMock: vi.fn(),
   fetchRazorpayOrderMock: vi.fn(),
   fetchRazorpayOrderPaymentsMock: vi.fn(),
   isRazorpayKeyIdMock: vi.fn(),
   serviceRpcMock: vi.fn(),
+  orderMock: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/service", () => ({ createServiceClient: createServiceClientMock }));
@@ -47,7 +48,7 @@ beforeEach(() => {
     select: vi.fn().mockReturnThis(),
     in: vi.fn().mockReturnThis(),
     or: vi.fn().mockReturnThis(),
-    order: vi.fn().mockReturnThis(),
+    order: orderMock.mockReturnThis(),
     limit: vi.fn().mockResolvedValue({ data: [attempt], error: null }),
     update: vi.fn().mockReturnThis(),
     eq: vi.fn().mockResolvedValue({ error: null }),
@@ -78,6 +79,8 @@ describe("scheduled Razorpay payment reconciliation", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ scanned: 1, reconciled: 1, duplicateCaptures: 0 });
     expect(fetchRazorpayOrderMock).toHaveBeenCalledWith(expect.objectContaining({ orderId: attempt.razorpay_order_id }));
+    expect(orderMock).toHaveBeenNthCalledWith(1, "last_reconciled_at", { ascending: true, nullsFirst: true });
+    expect(orderMock).toHaveBeenNthCalledWith(2, "created_at", { ascending: true });
     expect(serviceRpcMock).toHaveBeenCalledWith("complete_billing_order", {
       p_razorpay_order_id: attempt.razorpay_order_id,
       p_razorpay_payment_id: "pay_1234567890abcdef",
