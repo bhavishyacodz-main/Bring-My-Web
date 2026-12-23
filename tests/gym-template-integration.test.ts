@@ -407,6 +407,8 @@ describe("complete Gym overview and expiry coverage", () => {
     expect(deletionGuard).toContain("public.gym_owner_write_allowed(site_id)");
     expect(api).toContain("A website deletion request is pending");
     expect(gymPage).toContain('readOnlyReason={deletionPending ? "deletion-pending" : "subscription-expired"}');
+    expect(gymPage).toContain("?? null");
+    expect(gymWorkspace).toContain("No active access");
     expect(gymWorkspace).toContain('readOnlyReason === "deletion-pending"');
     expect(gymWorkspace).toContain("Cancel deletion to manage reminders");
   });
