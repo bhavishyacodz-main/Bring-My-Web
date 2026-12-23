@@ -494,6 +494,38 @@ CREATE TRIGGER site_template_first_publications_immutable
   BEFORE UPDATE OR DELETE ON public.site_template_first_publications
   FOR EACH ROW EXECUTE FUNCTION public.reject_site_first_publication_mutation();
 
+-- Backfill the first-publication marker for every already-published site.
+-- This prevents unpublishing or deleting a paid-first website from reopening a trial.
+INSERT INTO public.site_template_first_publications (
+  owner_id, template_id, site_id, first_published_at, entitlement_source
+)
+SELECT DISTINCT ON (s.user_id, s.template_id)
+  s.user_id,
+  s.template_id,
+  s.id,
+  p.created_at,
+  CASE
+    WHEN EXISTS (
+      SELECT 1 FROM public.site_publish_account_overrides o
+      WHERE o.owner_id = s.user_id
+        AND o.starts_at <= p.created_at
+        AND (o.expires_at IS NULL OR o.expires_at > p.created_at)
+    ) THEN 'complimentary_override'
+    ELSE COALESCE((
+      SELECT e.source
+      FROM public.site_publish_entitlements e
+      WHERE e.site_id = s.id AND e.owner_id = s.user_id
+        AND e.starts_at <= p.created_at AND e.expires_at > p.created_at
+      ORDER BY e.expires_at DESC
+      LIMIT 1
+    ), 'payment')
+  END
+FROM public.site_publications p
+JOIN public.sites s ON s.id = p.site_id
+WHERE p.action = 'publish'
+ORDER BY s.user_id, s.template_id, p.created_at, p.publication_version
+ON CONFLICT (owner_id, template_id) DO NOTHING;
+
 -- Preserve old account-wide complimentary grants as consumed trials for the
 -- template on which they were actually used. No website or entitlement is deleted.
 INSERT INTO public.site_template_trial_redemptions (
