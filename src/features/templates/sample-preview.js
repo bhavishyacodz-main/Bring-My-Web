@@ -1,6 +1,6 @@
 // Presentation-only sample assets. Never pass the returned display document to
 // draft persistence, upload, validation, entitlement or publishing operations.
-const SUPPORTED = new Set(["tpl_biostudio_v1", "tpl_skillbridge_education_v1"]);
+const SUPPORTED = new Set(["tpl_biostudio_v1", "tpl_skillbridge_education_v1", "tpl_gym_membership_manager_v1"]);
 export const supportsSampleContent = packageId => SUPPORTED.has(packageId);
 const PREFIX = "__bmw_sample_";
 const ROOT = "/sample-content/";
@@ -11,9 +11,9 @@ const PHOTO_URLS = Object.freeze({
   "shop-service": "https://images.pexels.com/photos/9594430/pexels-photo-9594430.jpeg?auto=compress&cs=tinysrgb&w=1280",
   "academy-classroom": "https://images.pexels.com/photos/8199143/pexels-photo-8199143.jpeg?auto=compress&cs=tinysrgb&w=1280",
   "study": "https://images.pexels.com/photos/20593094/pexels-photo-20593094/free-photo-of-an-open-book-and-a-notebook-lying-next-to-a-laptop.jpeg?auto=compress&cs=tinysrgb&w=900",
-  "mentor": "https://images.pexels.com/photos/6325933/pexels-photo-6325933.jpeg?auto=compress&cs=tinysrgb&w=900"
+  "mentor": "https://images.pexels.com/photos/6325933/pexels-photo-6325933.jpeg?auto=compress&cs=tinysrgb&w=900",\n  "gym-training": "https://images.pexels.com/photos/1552242/pexels-photo-1552242.jpeg?auto=compress&cs=tinysrgb&w=1280",\n  "gym-coaching": "https://images.pexels.com/photos/841130/pexels-photo-841130.jpeg?auto=compress&cs=tinysrgb&w=900"
 });
-const PHOTO_SLOTS = Object.freeze({"shop-product":"shop-product","shop-bracelet":"shop-bracelet","shop-service":"shop-service","academy-classroom":"study","study":"study","mentor":"mentor"});
+const PHOTO_SLOTS = Object.freeze({"shop-product":"shop-product","shop-bracelet":"shop-bracelet","shop-service":"shop-service","academy-classroom":"study","study":"study","mentor":"mentor","gym-training":"gym-training","gym-coaching":"gym-coaching"});
 export function sampleImageFallback(id) {
   if (typeof id !== "string" || !id.startsWith(PREFIX)) return undefined;
   const key = id.slice(PREFIX.length);
@@ -29,7 +29,7 @@ export function buildSamplePreview(packageId, document, assetUrls = {}, enabled 
     return { document, assetUrls };
   }
   const urls = { ...assetUrls };
-  const bio = packageId === "tpl_biostudio_v1";
+  const bio = packageId === "tpl_biostudio_v1";\n  const gym = packageId === "tpl_gym_membership_manager_v1";
   const setImage = (props, field, illustration) => {
     if (!Object.hasOwn(props, field) || props[field]) return props;
     const id = PREFIX + illustration;
@@ -39,9 +39,9 @@ export function buildSamplePreview(packageId, document, assetUrls = {}, enabled 
   const sections = document.sections.map(section => {
     if (!section || section.enabled === false || !section.props) return section;
     let props = section.props;
-    if (section.type === "header") props = setImage(props, "logoAssetId", bio ? "shop-logo" : "academy-logo");
-    if (section.type === "hero") props = setImage(props, "heroImageAssetId", bio ? "shop-service" : "academy-classroom");
-    if (section.type === "about") props = setImage(props, "imageAssetId", bio ? "shop-service" : "academy-classroom");
+    if (section.type === "header") props = setImage(props, "logoAssetId", bio ? "shop-logo" : gym ? "gym-coaching" : "academy-logo");
+    if (section.type === "hero") props = setImage(props, "heroImageAssetId", bio ? "shop-service" : gym ? "gym-training" : "academy-classroom");
+    if (section.type === "about") props = setImage(props, "imageAssetId", bio ? "shop-service" : gym ? "gym-coaching" : "academy-classroom");
     if (["products", "services", "portfolio"].includes(section.type) && Array.isArray(props.items)) {
       // Copy a display-only collection only when a sample image is inserted.
       // Existing customer images and unchanged sections retain their identity.
@@ -51,7 +51,7 @@ export function buildSamplePreview(packageId, document, assetUrls = {}, enabled 
         if (!item || typeof item !== "object") return;
         const illustration = bio
           ? (section.type === "products" ? (insertedSampleImages % 2 === 0 ? "shop-product" : "shop-bracelet") : "shop-service")
-          : (section.type === "portfolio" ? "mentor" : "study");
+          : gym ? "gym-coaching" : (section.type === "portfolio" ? "mentor" : "study");
         const next = setImage(item, "assetId", illustration);
         if (next === item) return;
         insertedSampleImages += 1;
