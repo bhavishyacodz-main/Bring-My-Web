@@ -139,7 +139,7 @@ for (const [file, source] of contents) {
   for (const name of names) exportedNames.set(file + "::" + name, { file, name });
 }
 for (const { file, name } of exportedNames.values()) {
-  const expression = new RegExp("\\b" + name.replace(/[.*+?^\u007b\u007d()|[\\]\\\\]/g, "\\$&") + "\\b");
+  const expression = new RegExp("\\b" + name + "\\b");
   let referencedElsewhere = false;
   for (const [otherFile, source] of contents) {
     if (otherFile !== file && expression.test(source)) { referencedElsewhere = true; break; }
