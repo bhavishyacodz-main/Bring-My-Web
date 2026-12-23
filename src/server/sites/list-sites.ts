@@ -146,6 +146,7 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
     }
   }
   const trialByTemplate = new Map<string, { activated_at: string; expires_at: string }>();
+  const firstPublicationByTemplate = new Map<string, string>();
   const serverNow = new Date().toISOString();
   let trialStatusAvailable = hasPublishedVersionColumn;
   if (hasPublishedVersionColumn) {
@@ -164,6 +165,22 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
       trialStatusAvailable = false;
     } else {
       throw new Error("Your free-trial status could not be loaded. Please try again.");
+    }
+    const { data: firstPublications, error: firstPublicationError } = await supabase
+      .from("site_template_first_publications")
+      .select("template_id,entitlement_source")
+      .eq("owner_id", userId);
+    if (!firstPublicationError && Array.isArray(firstPublications)) {
+      for (const firstPublication of firstPublications) {
+        if (typeof firstPublication.template_id === "string" &&
+            typeof firstPublication.entitlement_source === "string") {
+          firstPublicationByTemplate.set(firstPublication.template_id, firstPublication.entitlement_source);
+        }
+      }
+    } else if (firstPublicationError?.code === "42P01" || firstPublicationError?.code === "PGRST205") {
+      trialStatusAvailable = false;
+    } else {
+      throw new Error("Your publishing history could not be loaded. Please try again.");
     }
   }
   return records.map((record) => {
@@ -193,6 +210,7 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
       trialStartedAt: trialByTemplate.get(record.template_id)?.activated_at,
       trialExpiresAt: trialByTemplate.get(record.template_id)?.expires_at,
       trialUsed: trialByTemplate.has(record.template_id),
+      firstPublicationSource: firstPublicationByTemplate.get(record.template_id),
       trialStatusAvailable,
       serverNow,
       deletion: deletionBySite.get(record.id),
