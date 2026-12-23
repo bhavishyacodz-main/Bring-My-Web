@@ -53,3 +53,16 @@
 :root[data-theme="light"] .gym-public-plan-grid a{background:#e2e8f0;color:#0f172a}
 
 .gym-public-preview-note{margin:0;color:var(--gym-muted);font-size:.78rem}
+
+/* The selected Gym preset drives the main visual accents and surfaces throughout the site. */
+.gym-public-hero-wrap{background:radial-gradient(circle at 72% 35%,color-mix(in srgb,var(--gym-orange) 32%,var(--gym-bg)) 0%,var(--gym-bg) 72%)}
+.gym-public-hero{background:radial-gradient(circle at 78% 60%,color-mix(in srgb,var(--gym-orange) 42%,var(--gym-bg)),var(--gym-bg) 72%),linear-gradient(135deg,var(--gym-card),var(--gym-bg))}
+.gym-public-nav-cta,.gym-public-button,.gym-public-enquiry button{background:var(--gym-orange);box-shadow:0 8px 24px color-mix(in srgb,var(--gym-orange) 32%,transparent)}
+.gym-public-brand span,.gym-public-eyebrow,.gym-public-highlights strong,.gym-public-service-grid span{color:var(--gym-orange)}
+.gym-public-proof-mark{background:color-mix(in srgb,var(--gym-orange) 16%,transparent)}
+.gym-public-tags button.active,.gym-public-tags button:hover{border-color:var(--gym-orange);background:color-mix(in srgb,var(--gym-orange) 14%,transparent)}
+.gym-public-plan-grid article.featured{background:linear-gradient(145deg,color-mix(in srgb,var(--gym-orange) 25%,var(--gym-card)),var(--gym-card));border-color:color-mix(in srgb,var(--gym-orange) 48%,transparent)}
+.gym-public-plan-kicker{color:var(--gym-orange)}
+.gym-public-plan-grid .featured a{background:var(--gym-orange)}
+.gym-public-contact{background:linear-gradient(120deg,var(--gym-card),color-mix(in srgb,var(--gym-bg) 65%,var(--gym-card)))}
+.gym-public-plan-grid a{background:color-mix(in srgb,var(--gym-card) 72%,var(--gym-white) 8%);color:var(--gym-white)}
