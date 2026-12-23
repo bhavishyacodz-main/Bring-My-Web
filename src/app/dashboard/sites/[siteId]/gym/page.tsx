@@ -59,12 +59,20 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
   if (!site) notFound();
 
   const now = new Date().toISOString();
-  const { data: entitlements, error: entitlementError } = await supabase.from("site_publish_entitlements")
-    .select("id,starts_at,expires_at").eq("site_id", siteId).eq("owner_id", user.id)
-    .order("expires_at", { ascending: false }).limit(1000);
-  if (entitlementError) throw new Error("Gym subscription status could not be checked.");
-  const activeEntitlement = entitlements?.find(item => item.starts_at <= now && item.expires_at > now) ?? null;
-  const latestEntitlement = entitlements?.[0] ?? null;
+  const [activeEntitlementResult, latestEntitlementResult] = await Promise.all([
+    supabase.from("site_publish_entitlements").select("id,starts_at,expires_at")
+      .eq("site_id", siteId).eq("owner_id", user.id)
+      .lte("starts_at", now).gt("expires_at", now)
+      .order("expires_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("site_publish_entitlements").select("id,starts_at,expires_at")
+      .eq("site_id", siteId).eq("owner_id", user.id)
+      .order("expires_at", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  if (activeEntitlementResult.error || latestEntitlementResult.error) {
+    throw new Error("Gym subscription status could not be checked.");
+  }
+  const activeEntitlement = activeEntitlementResult.data;
+  const latestEntitlement = latestEntitlementResult.data;
   const hasAccess = Boolean(activeEntitlement);
 
   const [profile, plans, members, payments, memberships, reminders, summary, expiring, expired, financial] = await Promise.all([
@@ -88,7 +96,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
   const financialValues = financial.data?.[0] ?? { paid_total_inr: 0, paid_count: 0, pending_count: 0, total_payment_count: 0 };
 
   return <GymWorkspace
-    key={JSON.stringify([profile.data, plans.data, members.data, payments.data, memberships.data, reminders.data, summaryValues, financialValues])}
+    key={JSON.stringify([profile.data, plans.data, members.data, payments.data, memberships.data, reminders.data, summaryValues, expiringRows, expiredRows, financialValues])}
     readOnly={!hasAccess}
     siteId={siteId}
     siteName={site.name}
