@@ -122,13 +122,23 @@ export async function requestPasswordResetAction(
   const email = readEmail(formData);
   if (!email) return { error: "Enter a valid email address." };
 
+  const captchaValue = formData.get("captchaToken");
+  const captchaToken = typeof captchaValue === "string" ? captchaValue.trim() : "";
+  const captchaEnabled = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim());
+  if (captchaEnabled && (!captchaToken || captchaToken.length > 4096)) {
+    return { error: "Complete the security check before requesting a reset link." };
+  }
+
   try {
     const supabase = await createClient();
     const redirectTo = new URL(
       "/auth/callback?next=%2Fupdate-password",
       getAppOrigin(),
     ).toString();
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo,
+      ...(captchaToken ? { captchaToken } : {}),
+    });
 
     if (error) {
       return { error: "We couldn't send the reset email right now. Please try again shortly." };
@@ -191,6 +201,13 @@ export async function resendSignupConfirmationAction(
   const nextPath = safeNextPath(formData.get("next"));
   if (!email) return { error: "Enter a valid email address." };
 
+  const captchaValue = formData.get("captchaToken");
+  const captchaToken = typeof captchaValue === "string" ? captchaValue.trim() : "";
+  const captchaEnabled = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim());
+  if (captchaEnabled && (!captchaToken || captchaToken.length > 4096)) {
+    return { error: "Complete the security check before requesting another confirmation email." };
+  }
+
   try {
     const supabase = await createClient();
     const emailRedirectTo = new URL(
@@ -200,7 +217,10 @@ export async function resendSignupConfirmationAction(
     const { error } = await supabase.auth.resend({
       type: "signup",
       email,
-      options: { emailRedirectTo },
+      options: {
+        emailRedirectTo,
+        ...(captchaToken ? { captchaToken } : {}),
+      },
     });
     if (error) {
       return { error: "We couldn't resend the confirmation email right now. Please try again shortly." };
