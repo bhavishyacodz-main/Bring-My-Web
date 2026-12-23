@@ -45,6 +45,9 @@ describe("customer-facing published template catalogue", () => {
     expect(source).toContain("Paid plan active");
     expect(source).toContain("Open existing website");
     expect(source).toContain("listTemplateTrialRedemptions");
+    expect(source).toContain("listTemplateFirstPublications");
+    expect(source).toContain("Website already created");
+    expect(source).toContain("Trial not activated");
   });
 
   it("fails closed for an unapproved package projection", () => {
