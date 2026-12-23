@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/service";
-import { fetchRazorpayOrder, fetchRazorpayOrderPayments, isRazorpayKeyId } from "@/server/billing/razorpay";
+import { fetchRazorpayOrder, fetchRazorpayOrderPayments, isRazorpayKeyId, type RazorpayMode } from "@/server/billing/razorpay";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -73,7 +73,7 @@ export async function GET(request: Request) {
         continue;
       }
 
-      const credentials = { keyId: keyId as string, keySecret, mode: configuredMode };
+      const credentials = { keyId: keyId as string, keySecret, mode: configuredMode as RazorpayMode };
       const [providerOrder, payments] = await Promise.all([
         fetchRazorpayOrder({ credentials, orderId: attempt.razorpay_order_id }),
         fetchRazorpayOrderPayments({ credentials, orderId: attempt.razorpay_order_id }),
