@@ -211,6 +211,10 @@ try {
     "select count(*)::integer as count from public.site_template_trial_redemptions where owner_id=$1::uuid",
     [ownerE]
   )).rows[0].count === 0, "paid-first publication must remain separate from trial redemption history");
+  check((await db.query(
+    "select count(*)::integer as count from public.site_template_first_publications where owner_id=$1::uuid and template_id='tpl_biostudio_v1'",
+    [ownerE]
+  )).rows[0].count === 1, "paid-first publication history must survive website deletion");
 
   // Paid conversion during an active trial is queued after its remaining value.
   const gym = created[2];
