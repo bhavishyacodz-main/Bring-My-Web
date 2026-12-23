@@ -65,6 +65,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState(initialLoadWarning);
+  useEffect(() => { setError(initialLoadWarning); }, [initialLoadWarning]);
   const [selectedMember, setSelectedMember] = useState("");
   const [memberSelector, setMemberSelector] = useState("");
   const [selectedPlan, setSelectedPlan] = useState("");
