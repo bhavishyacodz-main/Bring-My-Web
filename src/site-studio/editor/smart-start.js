@@ -35,7 +35,7 @@ export function getSmartStartSteps(packageId, document, definitions, { membershi
     const name=normalized(header.props?.brandName);
     steps.push({id:"brand",target:"header",label:isBio?"Business name":isGym?"Gym name":"Academy name",action:isBio?"Add your business name":isGym?"Add your gym name":"Add your academy name",detail:"Give your website an identity.",complete:Boolean(name&&name!==normalized(defaults("header").brandName))});
   }
-  const collectionTypes=isBio||isGym?["products","services"]:["services"];
+  const collectionTypes=isGym?[]:isBio?["products","services"]:["services"];
   // If the owner has chosen to hide a collection, never require restoring it.
   for(const type of collectionTypes){
     const section=find(type);
