@@ -27,8 +27,8 @@ export async function setup(db = awaitDefault()) {
   for (const file of migrationFiles) {
     // Normalize Unicode and a possible leading BOM before validating the
     // timestamp. Keep the original filename for the subsequent file read.
-    const normalizedFile = file.normalize("NFC").replace(/^\\uFEFF/, "");
-    const version = /^(\\d{14})_/.exec(normalizedFile)?.[1];
+    const normalizedFile = file.normalize("NFC").replace(/^\uFEFF/, "");
+    const version = /^(\d{14})_/.exec(normalizedFile)?.[1];
     if (!version) {
       const codePoints = [...file].slice(0, 4).map((char) => "U+" + char.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")).join(" ");
       throw Error("Migration filename has no 14-digit version: " + JSON.stringify(file) + " (leading code points: " + codePoints + ")");
