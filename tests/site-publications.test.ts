@@ -100,6 +100,13 @@ describe("immutable site publication application contract", () => {
     })).resolves.toMatchObject({ ok: false, reason: "conflict" });
   });
 
+  it("maps an unpublished template registry entry to a safe publication failure", async () => {
+    makeClient({ rpcError: { code: "P0001", message: "TEMPLATE_UNAVAILABLE" } });
+    await expect(publishSiteSnapshot({
+      userId, siteId, expectedDraftRevision: 7, expectedPublicationVersion: 1,
+    })).resolves.toMatchObject({ ok: false, reason: "invalid", message: expect.stringContaining("template") });
+  });
+
   it("maps the database deletion-pending barrier to a publication conflict", async () => {
     makeClient({ rpcError: { code: "55000" } });
     await expect(publishSiteSnapshot({
