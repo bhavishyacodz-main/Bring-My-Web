@@ -129,6 +129,16 @@ try {
   assert.equal((await db.query(
     "select count(*)::int as n from pg_trigger where tgrelid='public.billing_orders'::regclass and tgname='billing_orders_publish_paid_site' and not tgisinternal",
   )).rows[0].n, 1, "billing capture must invoke publication inside the database transaction");
+  const publicationRetry = await one(customer(
+    "select * from public.publish_site_snapshot($1,0,0)",
+    [site],
+  ));
+  assert.equal(publicationRetry.publication_version,1,
+    "retrying a committed first publication with the old version token must return the existing snapshot");
+  assert.equal((await db.query(
+    "select count(*)::int as n from public.site_publications where site_id=$1",
+    [site],
+  )).rows[0].n,1,"same-revision publication retries must not append duplicate immutable snapshots");
   // A failed attempt is retried on the same provider order; a second
   // unexpected capture is still recorded as a duplicate without extra access.
   const late = await create(90);
