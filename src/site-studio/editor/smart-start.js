@@ -1,17 +1,18 @@
 import bio from "../../features/templates/packages/bio-studio/v1/default-document.json" with {type:"json"};
 import skill from "../../features/templates/packages/skillbridge-education/v1/default-document.json" with {type:"json"};
 import rental from "../../features/templates/packages/rent-anything-auto/v1/default-document.json" with {type:"json"};
+import gym from "../../features/templates/packages/gym-membership-manager/v1/default-document.json" with {type:"json"};
 import {whatsappLink} from "../packages/bio-studio/whatsapp.js";
 
 // Read-only guidance derived from the real draft, never the sample projection.
 // Completion is a suggestion, not a publishing or payment eligibility check.
-const STARTERS = {"tpl_biostudio_v1":bio,"tpl_skillbridge_education_v1":skill,"tpl_rentanything_auto_v1":rental};
+const STARTERS = {"tpl_biostudio_v1":bio,"tpl_skillbridge_education_v1":skill,"tpl_rentanything_auto_v1":rental,"tpl_gym_membership_manager_v1":gym};
 const clean = value => typeof value === "string" ? value.trim() : "";
 const normalized = value => clean(value).replace(/\s+/g," ").toLowerCase();
 const placeholder = new Set(["new product","new course","new service","untitled","untitled product","untitled course","untitled service"]);
 export function getSmartStartSteps(packageId, document, definitions) {
   if (!Object.hasOwn(STARTERS,packageId) || !Array.isArray(document?.sections) || !Array.isArray(definitions)) return [];
-  const starter=STARTERS[packageId], isBio=packageId==="tpl_biostudio_v1";
+  const starter=STARTERS[packageId], isBio=packageId==="tpl_biostudio_v1", isGym=packageId==="tpl_gym_membership_manager_v1";
  if(packageId==="tpl_rentanything_auto_v1"){
   const get=(doc,type)=>doc.sections.find(section=>section?.type===type&&section.enabled!==false);
   const identity=get(document,"identity"),baseIdentity=get(starter,"identity");
@@ -32,25 +33,25 @@ export function getSmartStartSteps(packageId, document, definitions) {
   const header=find("header");
   if(header&&editable("header","props.brandName")){
     const name=normalized(header.props?.brandName);
-    steps.push({id:"brand",target:"header",label:isBio?"Business name":"Academy name",action:isBio?"Add your business name":"Add your academy name",detail:"Give your website an identity.",complete:Boolean(name&&name!==normalized(defaults("header").brandName))});
+    steps.push({id:"brand",target:"header",label:isBio?"Business name":isGym?"Gym name":"Academy name",action:isBio?"Add your business name":isGym?"Add your gym name":"Add your academy name",detail:"Give your website an identity.",complete:Boolean(name&&name!==normalized(defaults("header").brandName))});
   }
-  const collectionTypes=isBio?["products","services"]:["services"];
+  const collectionTypes=isBio||isGym?["products","services"]:["services"];
   // If the owner has chosen to hide a collection, never require restoring it.
   for(const type of collectionTypes){
     const section=find(type);
     if(!section||!editable(type,"props.items"))continue;
-    const word=isBio?(type==="products"?"product":"service"):"course";
+    const word=isGym?(type==="products"?"membership plan":"service"):isBio?(type==="products"?"product":"service"):"course";
     const starterTitles=new Set((defaults(type).items||[]).map(item=>normalized(item.title)));
     const items=Array.isArray(section.props?.items)?section.props.items:[];
     const hasOwnItem=items.some(item=>{const title=normalized(item?.title);return title&&!placeholder.has(title)&&!starterTitles.has(title);});
     steps.push({id:type,target:type,label:"Your first "+word,action:items.length?"Edit your "+word+" details":"Add "+(word==="course"?"a course":word==="service"?"a service":"a product"),detail:isBio?"Show customers what you offer.":"Show learners what you teach.",complete:hasOwnItem});
   }
-  const contact=find("contact_info"),field=isBio?"whatsapp":"phone";
+  const contact=find("contact_info"),field=isBio||isGym?"whatsapp":"phone";
   if(contact&&editable("contact_info","props."+field)){
     const value=clean(contact.props?.[field]);
     const phoneDigits=value.replace(/[\s()+.-]/g,"");
     const valid=isBio?Boolean(whatsappLink(value)):/^[+\d\s().-]+$/.test(value)&&/^[1-9]\d{7,14}$/.test(phoneDigits);
-    steps.push({id:"contact",target:"contact_info",label:isBio?"WhatsApp number":"Contact number",action:isBio?"Add WhatsApp number":"Add contact number",detail:"Help customers reach you.",complete:valid});
+    steps.push({id:"contact",target:"contact_info",label:isBio||isGym?"WhatsApp number":"Contact number",action:isBio||isGym?"Add WhatsApp number":"Add contact number",detail:"Help customers reach you.",complete:valid});
   }
   return steps;
 }
