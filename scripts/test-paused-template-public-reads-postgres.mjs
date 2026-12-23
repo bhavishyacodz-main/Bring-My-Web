@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 
 const migration = readFileSync(
-  new URL("../supabase/migrations/20261224000100_gate_public_reads_for_paused_templates.sql", import.meta.url),
+  new URL("../supabase/migrations/20261223153236_gate_public_reads_for_paused_templates.sql", import.meta.url),
   "utf8",
 );
 const db = await PGlite.create({ dataDir: "memory://" });
@@ -191,7 +191,7 @@ try {
   assert.equal(pausedProfile.rows.length, 0, "paused Gym profile is hidden");
 
   const writeMigration = readFileSync(
-    new URL("../supabase/migrations/20261224000500_gate_public_writes_for_paused_templates.sql", import.meta.url),
+    new URL("../supabase/migrations/20261223153258_gate_public_writes_for_paused_templates.sql", import.meta.url),
     "utf8",
   );
   await db.exec(writeMigration);
