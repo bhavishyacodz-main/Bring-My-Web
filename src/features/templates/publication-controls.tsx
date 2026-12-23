@@ -11,6 +11,11 @@ type Readiness = {
   publicationEnabled: boolean;
   publishingEntitled: boolean;
   complimentaryPublishing: boolean;
+  trialEligible?: boolean;
+  trialUsed?: boolean;
+  trialStartedAt?: string | null;
+  trialExpiresAt?: string | null;
+  entitlementSource?: string | null;
   currentPublicationVersion: number | null;
   blockers: string[];
   blockerCodes: PublicationBlockerCode[];
@@ -38,8 +43,9 @@ export function isDraftAlreadyPublished(
     latestPublication?.source_draft_revision === draftRevision;
 }
 
-export function getPublicationOfferLabel(complimentaryPublishing: boolean | undefined, hasPublishedVersion = false) {
+export function getPublicationOfferLabel(complimentaryPublishing: boolean | undefined, hasPublishedVersion = false, trialEligible = false) {
   if (hasPublishedVersion) return "Update website";
+  if (trialEligible) return "Publish free for 24 hours";
   return complimentaryPublishing ? "Publish website · Free" : "Publish website";
 }
 
@@ -454,6 +460,15 @@ export default function PublicationControls({
         <p className="bmw-publication-blocker">Publishing is temporarily unavailable. Your saved website and draft have not been changed.</p>
       ) : null}
       {readiness?.complimentaryPublishing ? <div className="bmw-publication-success" role="status"><strong>Free publishing — No payment required.</strong></div> : null}
+      {readiness?.trialEligible ? <div className="bmw-publication-success" role="status">
+        <strong>Start your free 24-hour publishing trial.</strong>
+        <p>No payment or payment method is required. Your trial starts only after this website is successfully published. You can edit and republish during the trial; editing remains free after it expires. There are no automatic charges or subscriptions.</p>
+      </div> : null}
+      {readiness?.entitlementSource === "trial" && readiness.trialExpiresAt ? <div className="bmw-publication-success" role="status">
+        <strong>Trial active</strong>
+        <p>Your website is published free until {new Date(readiness.trialExpiresAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}. Republishing will not extend this expiry.</p>
+      </div> : null}
+      {readiness?.trialUsed && !readiness.publishingEntitled ? <p className="bmw-publication-blocker">Your free trial has expired. Your website and data are safe, and editing remains free. Continue with a paid plan to publish again.</p> : null}
       {readiness ? getPublicationBlockers(readiness.blockers, readiness.complimentaryPublishing, readiness.blockerCodes).map((blocker) => <p className="bmw-publication-blocker" key={blocker}>{blocker}</p>) : null}
       {readiness?.status === "published" && !readiness.publishingEntitled ? <p className="bmw-publication-blocker">This website has a saved publication, but visitors cannot open it until publishing access is renewed.</p> : null}
       {hasUnsavedChanges ? <p className="bmw-publication-blocker">Save your draft before publishing. Unsaved editor changes are never published.</p> : null}
