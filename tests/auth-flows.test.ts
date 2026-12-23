@@ -18,8 +18,8 @@ import {
   resendSignupConfirmationAction,
   updateProfileAction,
   signInAction,
+  signInWithGoogleAction,
   signOutAction,
-  signUpAction,
   updatePasswordAction,
 } from "../src/features/auth/actions";
 import { GET as authCallback } from "../src/app/auth/callback/route";
@@ -55,7 +55,7 @@ function newPassword(overrides: Record<string, string> = {}): FormData {
 
 type AuthOverrides = Partial<{
   signInWithPassword: ReturnType<typeof vi.fn>;
-  signUp: ReturnType<typeof vi.fn>;
+  signInWithOAuth: ReturnType<typeof vi.fn>;
   signOut: ReturnType<typeof vi.fn>;
   resetPasswordForEmail: ReturnType<typeof vi.fn>;
   updateUser: ReturnType<typeof vi.fn>;
@@ -68,7 +68,7 @@ function authClient(overrides: AuthOverrides = {}) {
   return {
     auth: {
       signInWithPassword: vi.fn().mockResolvedValue({ error: null }),
-      signUp: vi.fn().mockResolvedValue({ data: { session: null }, error: null }),
+      signInWithOAuth: vi.fn().mockResolvedValue({ data: { url: "https://accounts.google.com/oauth" }, error: null }),
       signOut: vi.fn().mockResolvedValue({ error: null }),
       resetPasswordForEmail: vi.fn().mockResolvedValue({ error: null }),
       updateUser: vi.fn().mockResolvedValue({ error: null }),
@@ -87,6 +87,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   redirectMock.mockImplementation(redirectTo);
   process.env.APP_URL = "http://localhost:3000";
+  delete process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 });
 
 describe("email/password Server Actions", () => {
@@ -128,6 +129,31 @@ describe("email/password Server Actions", () => {
     });
   });
 
+  it("requires a Turnstile token when CAPTCHA is configured", async () => {
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "test-site-key";
+    const client = authClient();
+    createClientMock.mockResolvedValue(client);
+
+    await expect(signInAction({}, credentials())).resolves.toEqual({
+      error: "Complete the security check before signing in.",
+    });
+    expect(client.auth.signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it("forwards a verified Turnstile token to Supabase Auth", async () => {
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "test-site-key";
+    const client = authClient();
+    createClientMock.mockResolvedValue(client);
+
+    await expect(signInAction({}, credentials({ captchaToken: "verified-turnstile-token" })))
+      .rejects.toThrow("REDIRECT:/dashboard");
+    expect(client.auth.signInWithPassword).toHaveBeenCalledWith({
+      email: "test@example.com",
+      password: "correct horse battery staple",
+      options: { captchaToken: "verified-turnstile-token" },
+    });
+  });
+
   it("rejects malformed credentials before calling Supabase", async () => {
     createClientMock.mockResolvedValue(authClient());
 
@@ -135,28 +161,35 @@ describe("email/password Server Actions", () => {
     expect(createClientMock).not.toHaveBeenCalled();
   });
 
-  it("creates an account with a canonical confirmation callback", async () => {
+  it("starts Google OAuth with the canonical callback and safe return path", async () => {
     const client = authClient();
     createClientMock.mockResolvedValue(client);
 
-    await expect(signUpAction({}, credentials())).rejects.toThrow("REDIRECT:/login?message=check-email");
-    expect(client.auth.signUp).toHaveBeenCalledWith({
-      email: "test@example.com",
-      password: "correct horse battery staple",
-      options: { emailRedirectTo: "http://localhost:3000/auth/callback?next=%2Fdashboard" },
+    await expect(
+      signInWithGoogleAction({}, credentials({ next: "/dashboard/sites?tab=drafts" })),
+    ).rejects.toThrow("REDIRECT:https://accounts.google.com/oauth");
+    expect(client.auth.signInWithOAuth).toHaveBeenCalledWith({
+      provider: "google",
+      options: {
+        redirectTo: "http://localhost:3000/auth/callback?next=%2Fdashboard%2Fsites%3Ftab%3Ddrafts",
+      },
     });
   });
 
-  it("redirects directly to dashboard when signup returns an immediate session", async () => {
+  it("returns a generic message when Google OAuth cannot be initialized", async () => {
     const client = authClient({
-      signUp: vi.fn().mockResolvedValue({
-        data: { session: { access_token: "synthetic-token" } },
-        error: null,
-      }),
+      signInWithOAuth: vi.fn().mockResolvedValue({ data: { url: null }, error: new Error("provider details") }),
     });
     createClientMock.mockResolvedValue(client);
 
-    await expect(signUpAction({}, credentials())).rejects.toThrow("REDIRECT:/dashboard");
+    await expect(signInWithGoogleAction({}, credentials())).resolves.toEqual({
+      error: "Google sign-in is unavailable right now. Please try again shortly.",
+    });
+  });
+
+  it("does not export a public email/password signup action", async () => {
+    const actions = await import("../src/features/auth/actions");
+    expect(actions).not.toHaveProperty("signUpAction");
   });
 
   it("preserves a safe requested destination when resending signup confirmation", async () => {
@@ -243,29 +276,6 @@ describe("email/password Server Actions", () => {
     });
     expect(createClientMock).not.toHaveBeenCalled();
     expect(from).not.toHaveBeenCalled();
-  });
-
-  it("does not disclose account-existence details on signup errors", async () => {
-    const client = authClient({
-      signUp: vi.fn().mockResolvedValue({
-        data: { session: null },
-        error: new Error("email already registered"),
-      }),
-    });
-    createClientMock.mockResolvedValue(client);
-
-    await expect(signUpAction({}, credentials())).resolves.toEqual({
-      error: "We couldn't create the account. Check the details or try signing in.",
-    });
-  });
-
-  it("rejects mismatched signup passwords before calling Supabase", async () => {
-    createClientMock.mockResolvedValue(authClient());
-
-    await expect(
-      signUpAction({}, credentials({ confirmPassword: "different password" })),
-    ).resolves.toHaveProperty("error");
-    expect(createClientMock).not.toHaveBeenCalled();
   });
 
   it("signs out and returns to login", async () => {
