@@ -155,7 +155,7 @@ try {
   check((await db.query(
     "select count(*)::integer as count from public.site_template_trial_redemptions where owner_id=$1::uuid",
     [ownerE]
-  )).rows[0].count === 0, "direct paid purchase must leave the unused trial available");
+  )).rows[0].count === 0, "direct paid purchase must not create a trial redemption");
   const paidFirstState = (await customer(ownerE,
     "select trial_eligible,trial_used,entitled from public.get_my_site_publication_entitlement($1::uuid)", [paidSite.id]
   )).rows[0];
