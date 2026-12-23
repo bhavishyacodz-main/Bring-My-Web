@@ -365,3 +365,30 @@ describe("refunded checkout status handling", () => {
     expect(billingWorkspace).toContain("This payment was refunded. Publishing access was not granted.");
   });
 });
+
+
+const gymEnquiryContract = readFileSync(
+  resolve(process.cwd(), "supabase/migrations/20261223210000_align_gym_commercial_enquiry_constraints.sql"),
+  "utf8",
+);
+
+describe("Gym in-app enquiry commercial lifecycle compatibility", () => {
+  it("allows in-app enquiries in both billing orders and paid entitlement snapshots", () => {
+    expect(gymEnquiryContract).toContain("DROP CONSTRAINT billing_orders_plan_snapshot_check");
+    expect(gymEnquiryContract).toContain("enquiries_mode IN ('whatsapp-based', 'in-app')");
+    expect(gymEnquiryContract).toContain("DROP CONSTRAINT site_publish_entitlements_commercial_snapshot_check");
+    expect(gymEnquiryContract).toContain("commercial_plan_catalog_enquiries_check");
+  });
+
+  it("keeps limited enquiries paired with a positive cap and non-limited modes unmetered", () => {
+    expect(gymEnquiryContract).toContain("enquiries_mode = 'limited'");
+    expect(gymEnquiryContract).toContain("enquiries_per_30_days IS NOT NULL");
+    expect(gymEnquiryContract).toContain("enquiries_per_30_days > 0");
+    expect(gymEnquiryContract).toContain("enquiries_per_30_days IS NULL");
+  });
+
+  it("makes the commercial readiness gate verify all three enquiry-mode constraints", () => {
+    expect(gymEnquiryContract.match(/pg_catalog\.pg_get_constraintdef\(oid\) LIKE '%in-app%'/g)).toHaveLength(3);
+    expect(gymEnquiryContract).toContain("Commercial lifecycle readiness failed after enquiry-mode alignment");
+  });
+});
