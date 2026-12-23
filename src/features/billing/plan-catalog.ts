@@ -63,7 +63,7 @@ const templateDefinitions: Record<CommercialTemplateId, {
   [COMMERCIAL_TEMPLATE_IDS.gymMembershipManager]: {
     durations: [30, 90, 180],
     prices: [299, 499, 749],
-    limits: { storageMb: 100, trafficGbPer30Days: 5, productsOrServices: 50, enquiriesPer30Days: "whatsapp-based" },
+    limits: { storageMb: 100, trafficGbPer30Days: 5, productsOrServices: 50, enquiriesPer30Days: "in-app" },
     support: "standard",
   },
 };
