@@ -19,7 +19,7 @@ type Plan = {
     vehicles: number | null;
     drivers: number | null;
     enquiriesPer30Days: number | null;
-    enquiriesMode: "limited" | "whatsapp-based";
+    enquiriesMode: "limited" | "whatsapp-based" | "in-app";
     bookingRequestsPer30Days: number | null;
   };
   support: "standard" | "priority";
