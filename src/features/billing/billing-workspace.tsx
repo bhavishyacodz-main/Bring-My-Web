@@ -97,6 +97,14 @@ const templateNames: Record<string, string> = {
 const money = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 }).format(value);
 const billingStatusLabels: Record<string, string> = { paid: "Paid", pending: "Awaiting payment", created: "Order prepared", failed: "Payment failed", cancelled: "Cancelled", refunded: "Refunded", approved: "Approved", rejected: "Not approved", completed: "Refund completed" };
 const statusLabel = (value: string) => billingStatusLabels[value] ?? value.split(/[_-]+/g).map((part) => part ? part[0].toUpperCase() + part.slice(1) : "").join(" ");
+function formatCommercialDuration(templateId: string, durationDays: number): string {
+  if (templateId === "tpl_gym_membership_manager_v1") {
+    const months: Record<number, number> = { 30: 1, 90: 3, 180: 6 };
+    const monthCount = months[durationDays];
+    return monthCount ? monthCount + (monthCount === 1 ? " month" : " months") : durationDays + " days";
+  }
+  return durationDays === 365 ? "1 year" : durationDays + " days";
+}
 const date = (value: string | null) => {
   if (!value) return "—";
   const parsed = new Date(value);
@@ -315,7 +323,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
           );
           if (existing) {
             setDurationDays(existing.duration_days);
-            setMessage("An existing " + existing.duration_days + "-day checkout is ready for review. We have brought its order details into view; continue with that order instead of creating another.");
+            setMessage("An existing " + formatCommercialDuration(selectedSite?.templateId ?? "", existing.duration_days) + " checkout is ready for review. We have brought its order details into view; continue with that order instead of creating another.");
             setFocusExistingOrderReview(true);
           } else {
             setMessage("A different checkout is already pending for this website, but its details could not be loaded. Refresh payment history and do not start another payment until its status is confirmed.");
@@ -545,7 +553,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         amount: pending.response.amount,
         currency: pending.response.currency,
         name: "BringMyWeb",
-        description: templateNames[pending.templateId] + " · " + pending.durationDays + " days",
+        description: templateNames[pending.templateId] + " · " + formatCommercialDuration(pending.templateId, pending.durationDays),
         order_id: pending.response.razorpayOrderId,
         prefill: pending.response.customerEmail ? { email: pending.response.customerEmail } : undefined,
         notes: { billingOrderId: pending.response.orderId },
@@ -716,7 +724,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <p className="sites-eyebrow">EXISTING CHECKOUT · REVIEW REQUIRED</p>
                   <h3 id="billing-existing-order-title">You already have a pending subscription order</h3>
                   <div><span>Website</span><strong>{selectedSite?.name ?? "Selected website"}</strong></div>
-                  <div><span>Pending duration</span><strong>{existingPendingOrder.duration_days} days</strong></div>
+                  <div><span>Pending duration</span><strong>{formatCommercialDuration(selectedSite?.templateId ?? "", existingPendingOrder.duration_days)}</strong></div>
                   <div><span>Order amount</span><strong>{money(existingPendingOrder.amount_due_inr)}</strong></div>
                   <p>Review this existing order before choosing another duration. We check Razorpay first so a captured payment is never presented as a new checkout.</p>
                   <button className="sites-secondary-button billing-checkout-button" type="button"
@@ -732,14 +740,14 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     return <button key={days} type="button"
                       className={"billing-duration-choice" + (durationDays === days ? " is-selected" : "")}
                       disabled={!plan || loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout)} aria-pressed={durationDays === days} onClick={() => { setDurationDays(days); setMessage(""); const url = new URL(window.location.href); url.searchParams.set("duration", String(days)); window.history.replaceState(window.history.state, "", url); }}>
-                      <span>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? (days + " days") : days === 365 ? "1 year" : days + " days"}</span>
+                      <span>{formatCommercialDuration(selectedSite?.templateId ?? "", days)}</span>
                       <strong>{plan ? money(plan.priceInr) : "Unavailable"}</strong>
                       {plan && selectedSite?.templateId !== "tpl_gym_membership_manager_v1" ? <small>{money(plan.priceInr / days)} / day</small> : null}
                     </button>;
                   })}
                 </div>
                 {selectedPlan ? <div className="billing-order-review">
-                  <div><span>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Subscription" : "Selected plan"}</span><strong>{templateNames[selectedPlan.templateId]} · {selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? (durationDays + " days") : durationDays + " days"}</strong></div>
+                  <div><span>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Subscription" : "Selected plan"}</span><strong>{templateNames[selectedPlan.templateId]} · {formatCommercialDuration(selectedPlan.templateId, durationDays)}</strong></div>
                   <div><span>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Access price" : "Regular plan price"}</span><strong>{money(selectedPlan.priceInr)}</strong></div>
                   {selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? <p>Includes the owner dashboard, member records, payment confirmation, membership renewals, QR registration and manual WhatsApp reminders.</p> : <div className="billing-plan-benefits" aria-label="Included plan limits">
                     <div><span>Storage</span><strong>{selectedPlan.limits.storageMb} MB</strong></div>
@@ -769,7 +777,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <p className="sites-eyebrow">ORDER REVIEW · BEFORE PAYMENT</p>
                   <h3 id="billing-confirmation-title">Review your publishing order</h3>
                   <div><span>Website</span><strong>{pendingCheckout.siteName}</strong></div>
-                  <div><span>{pendingCheckout.templateId === "tpl_gym_membership_manager_v1" ? "Access duration" : "Publishing duration"}</span><strong>{pendingCheckout.templateId === "tpl_gym_membership_manager_v1" ? (pendingCheckout.durationDays + " days") : pendingCheckout.durationDays + " days"}</strong></div>
+                  <div><span>{pendingCheckout.templateId === "tpl_gym_membership_manager_v1" ? "Access duration" : "Publishing duration"}</span><strong>{formatCommercialDuration(pendingCheckout.templateId, pendingCheckout.durationDays)}</strong></div>
                   <div><span>Plan price</span><strong>{money(pendingCheckout.basePriceInr)}</strong></div>
                   {pendingCheckout.amountInr < pendingCheckout.basePriceInr ? <div><span>Personal offer savings</span><strong>Save {money(pendingCheckout.basePriceInr - pendingCheckout.amountInr)}{pendingCheckout.response.discountPercent > 0 ? " · " + pendingCheckout.response.discountPercent + "% off" : ""}</strong></div> : null}
                   <div className="billing-confirmation-total"><span>Payable now</span><strong>{money(pendingCheckout.amountInr)}</strong></div>
@@ -784,7 +792,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <p className="sites-eyebrow">PAYMENT SUCCESSFUL</p>
                   <h3>Payment verified · {money(verifiedPayment.amountInr)}</h3>
                   {sites.find((site) => site.id === verifiedPayment.siteId)?.templateId === "tpl_gym_membership_manager_v1"
-                    ? <p>{sites.find((site) => site.id === verifiedPayment.siteId)?.name ?? "Your gym"} · {verifiedPayment.durationDays + " days"} of Gym Manager access</p>
+                    ? <p>{sites.find((site) => site.id === verifiedPayment.siteId)?.name ?? "Your gym"} · {formatCommercialDuration("tpl_gym_membership_manager_v1", verifiedPayment.durationDays)} of Gym Manager access</p>
                     : <p>{sites.find((site) => site.id === verifiedPayment.siteId)?.name ?? "Your website"} · {verifiedPayment.durationDays}-day publishing plan</p>}
                   <p>Order reference: {verifiedPayment.orderId}</p>
                   <p>Payment reference: {verifiedPayment.paymentId ?? "Available in payment history"}</p>
@@ -805,7 +813,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <thead><tr><th>Website</th><th>Plan</th><th>Amount</th><th>Status</th><th>Payment date</th><th>Razorpay payment reference</th><th>Refund eligibility</th></tr></thead>
                   <tbody>{orders.map((order) => <tr key={order.id}>
                     <td data-label="Website">{sites.find((site) => site.id === order.site_id)?.name ?? "Website"}</td>
-                    <td data-label="Plan">{templateNames[order.template_id] ?? "Website"} · {order.duration_days} days</td>
+                    <td data-label="Plan">{templateNames[order.template_id] ?? "Website"} · {formatCommercialDuration(order.template_id, order.duration_days)}</td>
                     <td data-label="Amount">{money(order.amount_due_inr)}</td>
                     <td data-label="Status"><span className={"billing-status billing-status--" + order.status}>{statusLabel(order.status)}</span></td>
                     <td data-label="Payment date">{order.paid_at ? date(order.paid_at) : "Not paid"}</td>
