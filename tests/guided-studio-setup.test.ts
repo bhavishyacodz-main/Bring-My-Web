@@ -49,9 +49,7 @@ describe("Guided Studio customer setup", () => {
       muted: string;
       accentText: string;
     };
-    const palettes = guidedPalettes(template.manifest.id)
-      .filter((palette) => "accent" in palette && "surface" in palette && "muted" in palette && "accentText" in palette)
-      .map((palette) => palette as GymPalette);
+    const palettes = guidedPalettes(template.manifest.id) as unknown as GymPalette[];
     expect(guidedCurrentPalette(template.manifest.id, document)).toBe("midnight");
     expect(palettes).toHaveLength(12);
     expect(new Set(palettes.map((palette) => palette.id)).size).toBe(12);
