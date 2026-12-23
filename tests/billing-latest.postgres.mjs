@@ -58,6 +58,15 @@ try {
   assert.equal((await capture()).paid_amount_inr, 199);
   assert.equal((await capture()).order_id, order.order_id);
   assert.equal((await db.query("select count(*)::int as n from public.site_publish_entitlements where payment_reference='pay_synthetic123'")).rows[0].n, 1);
+  const firstPublication = (await db.query(
+    "select s.published_version, count(p.publication_version)::int as publication_count from public.sites s left join public.site_publications p on p.site_id=s.id where s.id=$1 group by s.published_version",
+    [site],
+  )).rows[0];
+  assert.equal(firstPublication.published_version, 1, "captured payment and first public publication commit together");
+  assert.equal(firstPublication.publication_count, 1, "one captured payment creates exactly one immutable publication");
+  assert.equal((await db.query(
+    "select count(*)::int as n from pg_trigger where tgrelid='public.billing_orders'::regclass and tgname='billing_orders_publish_paid_site' and not tgisinternal",
+  )).rows[0].n, 1, "billing capture must invoke publication inside the database transaction");
   // A failed attempt is retried on the same provider order; a second
   // unexpected capture is still recorded as a duplicate without extra access.
   const late = await create(90);
