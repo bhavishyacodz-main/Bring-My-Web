@@ -92,6 +92,11 @@ try {
       starts_at timestamptz NOT NULL,
       expires_at timestamptz NOT NULL
     );
+    CREATE TABLE public.site_publish_account_overrides (
+      owner_id uuid NOT NULL,
+      starts_at timestamptz NOT NULL,
+      expires_at timestamptz
+    );
     CREATE TABLE public.site_deletion_requests (
       site_id uuid NOT NULL,
       owner_id uuid NOT NULL,
