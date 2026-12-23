@@ -739,13 +739,13 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 {selectedSite && (selectedSite.currentPublishingExpiresAt || selectedSite.upcomingPublishingPlans?.length) ? <section className="billing-confirmation" aria-labelledby="billing-validity-title">
                   <p className="sites-eyebrow">PURCHASED PUBLISHING VALIDITY</p>
                   <h3 id="billing-validity-title">Current and upcoming access</h3>
-                  {selectedSite.currentPublishingExpiresAt ? <div><span>Current plan expires</span><strong>{date(selectedSite.currentPublishingExpiresAt)}</strong></div> : <div><span>Current plan</span><strong>No active paid period</strong></div>}
+                  {selectedSite.currentPublishingExpiresAt ? <div><span>Current access ends</span><strong>{date(selectedSite.currentPublishingExpiresAt)}</strong></div> : <div><span>Current plan</span><strong>No active paid period</strong></div>}
                   {selectedSite.upcomingPublishingPlans?.map((plan, index) => <div key={plan.startsAt + "-" + index}>
                     <span>{plan.durationDays ? formatCommercialDuration(selectedSite.templateId, plan.durationDays) : "Upcoming plan"} starts</span>
                     <strong>{date(plan.startsAt)}{plan.amountInr !== null ? " · " + money(plan.amountInr) : ""}</strong>
                   </div>)}
                   {selectedSite.publishingExpiresAt ? <div className="billing-order-total"><span>Total purchased access expires</span><strong>{date(selectedSite.publishingExpiresAt)}</strong></div> : null}
-                  {selectedSite.publishingDaysRemaining !== undefined ? <p>About {selectedSite.publishingDaysRemaining} days remain across your current and scheduled plans. Upcoming plans start automatically after the current validity ends.</p> : null}
+                  {selectedSite.publishingDaysRemaining !== undefined ? <p>About {selectedSite.publishingDaysRemaining} days remain until all purchased publishing validity expires. Upcoming plans start automatically after the current validity ends.</p> : null}
                 </section> : null}
                 {existingPendingOrder ? <section ref={existingOrderReviewRef} tabIndex={-1} className="billing-confirmation" aria-labelledby="billing-existing-order-title">
                   <p className="sites-eyebrow">EXISTING CHECKOUT · REVIEW REQUIRED</p>
