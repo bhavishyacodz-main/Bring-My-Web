@@ -226,6 +226,23 @@ describe("email/password Server Actions", () => {
     });
   });
 
+  it("forwards Turnstile verification when resending a legacy confirmation", async () => {
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "test-site-key";
+    const client = authClient();
+    createClientMock.mockResolvedValue(client);
+
+    await expect(resendSignupConfirmationAction({}, resetCredentials({ captchaToken: "verified-resend-token" })))
+      .resolves.toHaveProperty("success");
+    expect(client.auth.resend).toHaveBeenCalledWith({
+      type: "signup",
+      email: "test@example.com",
+      options: {
+        emailRedirectTo: "http://localhost:3000/auth/callback?next=%2Fdashboard",
+        captchaToken: "verified-resend-token",
+      },
+    });
+  });
+
   it("rejects malformed resend addresses before contacting Supabase", async () => {
     createClientMock.mockResolvedValue(authClient());
     await expect(resendSignupConfirmationAction({}, resetCredentials({ email: "bad" }))).resolves.toEqual({
@@ -297,6 +314,30 @@ describe("password recovery Server Actions", () => {
     });
     expect(client.auth.resetPasswordForEmail).toHaveBeenCalledWith("test@example.com", {
       redirectTo: "http://localhost:3000/auth/callback?next=%2Fupdate-password",
+    });
+  });
+
+  it("requires Turnstile verification for password recovery when CAPTCHA is configured", async () => {
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "test-site-key";
+    const client = authClient();
+    createClientMock.mockResolvedValue(client);
+
+    await expect(requestPasswordResetAction({}, resetCredentials())).resolves.toEqual({
+      error: "Complete the security check before requesting a reset link.",
+    });
+    expect(client.auth.resetPasswordForEmail).not.toHaveBeenCalled();
+  });
+
+  it("forwards the Turnstile token to the password recovery endpoint", async () => {
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "test-site-key";
+    const client = authClient();
+    createClientMock.mockResolvedValue(client);
+
+    await expect(requestPasswordResetAction({}, resetCredentials({ captchaToken: "verified-reset-token" })))
+      .resolves.toHaveProperty("success");
+    expect(client.auth.resetPasswordForEmail).toHaveBeenCalledWith("test@example.com", {
+      redirectTo: "http://localhost:3000/auth/callback?next=%2Fupdate-password",
+      captchaToken: "verified-reset-token",
     });
   });
 
