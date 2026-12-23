@@ -25,22 +25,30 @@ const order = (overrides: Record<string, unknown> = {}) => ({
 
 function configure(rows: unknown[], error: unknown = null) {
   const limit = vi.fn().mockResolvedValue({ data: rows, error });
-  const orderBy = vi.fn().mockReturnValue({ limit });
-  const eq = vi.fn().mockReturnValue({ order: orderBy });
-  const select = vi.fn().mockReturnValue({ eq });
+  const builder = {
+    eq: vi.fn(),
+    or: vi.fn(),
+    order: vi.fn(),
+    limit,
+  };
+  builder.eq.mockReturnValue(builder);
+  builder.or.mockReturnValue(builder);
+  builder.order.mockReturnValue(builder);
+  const select = vi.fn().mockReturnValue(builder);
   createClientMock.mockResolvedValue({
     auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId } }, error: null }) },
     from: vi.fn().mockReturnValue({ select }),
   });
-  return { limit, eq };
+  return { limit, eq: builder.eq, or: builder.or, order: builder.order };
 }
+const request = (path = "/api/billing/history") => new Request("https://bringmyweb.test" + path);
 
 beforeEach(() => vi.clearAllMocks());
 
 describe("customer billing history API", () => {
   it("returns server-calculated refund eligibility for a recent paid order", async () => {
     const { eq } = configure([order()]);
-    const response = await GET();
+    const response = await GET(request());
     const result = await response.json();
     expect(response.status).toBe(200);
     expect(eq).toHaveBeenCalledWith("owner_id", userId);
@@ -51,7 +59,7 @@ describe("customer billing history API", () => {
 
   it("marks an expired refund window as unavailable", async () => {
     configure([order({ paid_at: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString() })]);
-    const response = await GET();
+    const response = await GET(request());
     const result = await response.json();
     expect(result.orders[0].refund_window_eligible).toBe(false);
     expect(result.orders[0].refund_window_reason).toContain("expired");
@@ -62,22 +70,52 @@ describe("customer billing history API", () => {
       order({ status: "pending" }),
       order({ id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", paid_at: null }),
     ]);
-    const response = await GET();
+    const response = await GET(request());
     const result = await response.json();
     expect(result.orders.map((item: { refund_window_eligible: boolean }) => item.refund_window_eligible)).toEqual([false, false]);
   });
 
   it("returns an error when the authenticated payment history cannot be loaded", async () => {
     configure([], { message: "database unavailable" });
-    const response = await GET();
+    const response = await GET(request());
     expect(response.status).toBe(503);
+  });
+
+  it("returns a bounded first page and a stable cursor when older orders remain", async () => {
+    const rows = [
+      order({ id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", created_at: "2026-12-23T12:00:00.000Z" }),
+      order({ id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", created_at: "2026-12-22T12:00:00.000Z" }),
+    ];
+    configure(rows);
+    const response = await GET(request("/api/billing/history?limit=1"));
+    const result = await response.json();
+    expect(response.status).toBe(200);
+    expect(result.orders).toHaveLength(1);
+    expect(result.nextCursor).toEqual(expect.any(String));
+  });
+
+  it("applies the cursor filter for the next page", async () => {
+    const { or } = configure([]);
+    const cursor = Buffer.from(JSON.stringify({
+      createdAt: "2026-12-22T12:00:00.000Z",
+      id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+    })).toString("base64url");
+    const response = await GET(request("/api/billing/history?cursor=" + encodeURIComponent(cursor)));
+    expect(response.status).toBe(200);
+    expect(or).toHaveBeenCalledWith(expect.stringContaining("created_at.lt.2026-12-22T12:00:00.000Z"));
+  });
+
+  it("rejects malformed cursors and page sizes", async () => {
+    configure([]);
+    expect((await GET(request("/api/billing/history?cursor=not-a-cursor"))).status).toBe(400);
+    expect((await GET(request("/api/billing/history?limit=101"))).status).toBe(400);
   });
 
   it("requires an authenticated customer", async () => {
     createClientMock.mockResolvedValue({
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }) },
     });
-    const response = await GET();
+    const response = await GET(request());
     expect(response.status).toBe(401);
   });
 });
