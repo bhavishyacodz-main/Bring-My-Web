@@ -84,6 +84,7 @@ it.each(cases)("keeps website metadata in sync when the business name changes fo
     const manifest = { ...template.schema, packageId: template.manifest.id, name: template.manifest.name };
     expect(guidedQuestions(template.manifest.id, structuredClone(template.defaultDocument), manifest)).toHaveLength(3);
     expect(shouldStartGuided(template.manifest.id, structuredClone(template.defaultDocument), manifest)).toBe(true);
+    expect(getSmartStartSteps(template.manifest.id, structuredClone(template.defaultDocument), manifest.sections).map((step) => step.id)).toEqual(["brand", "products", "services", "contact"]);
   });
 
   it("exposes Gym Manager fields through shared content shortcuts", () => {
