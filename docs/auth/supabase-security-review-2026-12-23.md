@@ -22,7 +22,7 @@ These are intentionally public-facing endpoints. Revoking `anon` execution would
 
 ### Authenticated RPC warnings
 
-The database currently reports 43 authenticated-executable `SECURITY DEFINER` functions (the public batch asset RPC is also granted to authenticated callers). All 42 have an empty, fixed `search_path`. Static inspection found owner/authentication checks in the non-public RPC families: direct `auth.uid()` checks or the `gym_assert_owner_access` helper, which itself rejects missing sessions and verifies active Gym owner access. The nine public endpoints above are also executable by authenticated callers because they inherit the public use case.
+The database currently reports 43 authenticated-executable `SECURITY DEFINER` functions (the public batch asset RPC is also granted to authenticated callers). All 43 have an empty, fixed `search_path`. Static inspection found owner/authentication checks in the non-public RPC families: direct `auth.uid()` checks or the `gym_assert_owner_access` helper, which itself rejects missing sessions and verifies active Gym owner access. The ten public endpoints above are also executable by authenticated callers because they inherit the public use case.
 
 Do not revoke authenticated execution wholesale: the editor, billing, media, site lifecycle, and Gym dashboard/payment flows rely on these RPCs. Recheck each function whenever a new RPC is added or its body is replaced.
 
@@ -43,7 +43,7 @@ Free-plan fallback:
 
 ## Verification limits and next checks
 
-A follow-up check on 2026-12-23 confirms the hosted project is still on the Free plan and healthy, and its migration history contains 121 records. The two forward migrations for six-draft enforcement and optional Gym email are present in both hosted history and this branch. The latest security advisor still reports 17 RLS-enabled tables with no policies (with no direct `anon` or `authenticated` table grants), 9 intentionally public `SECURITY DEFINER` RPCs, 42 authenticated-callable `SECURITY DEFINER` RPCs, and leaked-password protection disabled. The no-policy tables are not directly exposed through table grants; the RPC warnings require continued function-by-function review rather than blanket revocation.
+A follow-up check on 2026-12-23 confirms the hosted project is still on the Free plan and healthy, and its migration history contains 123 records. The two forward migrations for six-draft enforcement and optional Gym email are present in both hosted history and this branch. The latest security advisor still reports 17 RLS-enabled tables with no policies (with no direct `anon` or `authenticated` table grants), 10 intentionally public `SECURITY DEFINER` RPCs, 43 authenticated-callable `SECURITY DEFINER` RPCs, and leaked-password protection disabled. The no-policy tables are not directly exposed through table grants; the RPC warnings require continued function-by-function review rather than blanket revocation.
 
 Supabase's current password-security documentation states that native leaked-password protection is available on Pro and above. It cannot be enabled while this project remains on Free. Do not treat this as a dashboard toggle still waiting to be clicked, and do not replace it with a browser-only password check.
 

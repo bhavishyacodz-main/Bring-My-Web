@@ -19,19 +19,19 @@ Supabase project: `noclvtkwkgyxatfjokra`
 - Updated the README to include Gym Membership Manager and clarify the customer editor versus development preview.
 - Added `npm run check:dead-code` and included it in `npm run check:all`. Removed a duplicated paused-template PostgreSQL test entry from the consolidated runner.
 
-## Current Supabase read-only verification
+## Current Supabase verification
 
-- 121 migration-history entries; zero duplicate version numbers.
+- 123 migration-history entries; zero duplicate version numbers. A full comparison against this branch found 123 migration files, 123 hosted versions, and no missing version in either direction.
 - `public.billing_commercial_schema_status()` returned `true`.
 - BioStudio, SkillBridge Education and Gym Membership Manager are published.
 - RentAnything is unpublished and has zero active commercial plans.
 - Active catalogue counts are BioStudio 5, SkillBridge 5 and Gym 3.
 - The live site-creation RPC contains the six-draft free-account cap.
-- Security Advisor currently reports 9 public and 42 authenticated executable `SECURITY DEFINER` functions plus the Free-plan leaked-password-protection warning. These RPCs were not blanket-revoked: the current security review documents the required public use cases and owner checks. The project is on the Free plan, so native leaked-password protection remains unavailable.
-- The nine anonymous `SECURITY DEFINER` RPCs are limited to public-site reads (`get_public_site_asset`, `get_public_site_sitemap`, `get_public_site_snapshot`, `get_public_site_snapshot_by_identifier`), rental vehicle photos gated by a published entitled rental site, public Gym profile/plan reads, public Gym registration, and public enquiries. Their grants were retained because these are customer-facing unauthenticated flows; do not revoke them without replacing the corresponding route contract. Authenticated-only owner RPCs remain unavailable to anon.
+- Security Advisor currently reports 10 public and 43 authenticated executable `SECURITY DEFINER` functions plus the Free-plan leaked-password-protection warning. The new public asset batch RPC is deliberately callable by `anon` and `authenticated`, caps manifests at 500 IDs, and delegates each asset check to `is_public_site_asset`. These RPCs were not blanket-revoked: the current security review documents the required public use cases and owner checks. The project is on the Free plan, so native leaked-password protection remains unavailable.
+- The ten anonymous `SECURITY DEFINER` RPCs are limited to public-site reads (`get_public_site_asset`, `get_public_site_assets`, `get_public_site_sitemap`, `get_public_site_snapshot`, `get_public_site_snapshot_by_identifier`), rental vehicle photos gated by a published entitled rental site, public Gym profile/plan reads, public Gym registration, and public enquiries. Their grants were retained because these are customer-facing unauthenticated flows; do not revoke them without replacing the corresponding route contract. Authenticated-only owner RPCs remain unavailable to anon.
 - The no-policy RLS advisor entries include Supabase-managed `auth` and `storage` tables. Public application tables without policies were checked for anon/auth table SELECT: the billing attempt/capture/refund event tables, commercial plan versions, customer offers and owner audit log are service-role-only. No broad policy or grant changes were made.
 - Performance Advisor currently reports 28 unused-index candidates, including rental, Gym, billing, and foreign-key support indexes. No indexes were dropped: the project and new template features have very limited traffic, so zero observed usage is not sufficient evidence that an index is unnecessary. Revisit after real workload/query-plan data is available.
-- No hosted schema, migration-history, customer-data, payment or Auth settings were changed during this cleanup.
+- Two additive hosted migrations were applied: `20261223160344_gym_dashboard_bootstrap` (authenticated-only, SECURITY INVOKER, owner/RLS scoped) and `20261223160607_public_site_asset_batch` (bounded public resolver that delegates to the existing published-asset gate). No customer rows, payments or Auth settings were changed.
 
 ## Deliberately retained
 
@@ -44,7 +44,7 @@ Supabase project: `noclvtkwkgyxatfjokra`
 
 ## Validation status
 
-The GitHub connector cannot run the repository's local Node, Vitest, PGlite or Next.js build commands, and GitHub Actions were not triggered. Therefore no post-cleanup test/build pass is claimed.
+The GitHub connector cannot run the repository's local Node, Vitest, PGlite or Next.js build commands, and GitHub Actions were not triggered. Therefore no post-change test/build pass is claimed.
 
 After pulling this branch into the Termux checkout, run:
 

@@ -58,6 +58,7 @@ const core = [
   ["Rental availability PostgreSQL contract", process.execPath, ["tests/rentals/availability.postgres.mjs"]],
   ["Rental operations PostgreSQL contract", process.execPath, ["tests/rentals/operations.postgres.mjs"]],
   ["Production build", npm, ["run", "build"]],
+  ["Performance architecture and bundle budgets", npm, ["run", "check:performance"]],
 ];
 
 for (const [name, command, args] of core) await run(name, command, args);
