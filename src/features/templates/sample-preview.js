@@ -11,7 +11,9 @@ const PHOTO_URLS = Object.freeze({
   "shop-service": "https://images.pexels.com/photos/9594430/pexels-photo-9594430.jpeg?auto=compress&cs=tinysrgb&w=1280",
   "academy-classroom": "https://images.pexels.com/photos/8199143/pexels-photo-8199143.jpeg?auto=compress&cs=tinysrgb&w=1280",
   "study": "https://images.pexels.com/photos/20593094/pexels-photo-20593094/free-photo-of-an-open-book-and-a-notebook-lying-next-to-a-laptop.jpeg?auto=compress&cs=tinysrgb&w=900",
-  "mentor": "https://images.pexels.com/photos/6325933/pexels-photo-6325933.jpeg?auto=compress&cs=tinysrgb&w=900",\n  "gym-training": "https://images.pexels.com/photos/1552242/pexels-photo-1552242.jpeg?auto=compress&cs=tinysrgb&w=1280",\n  "gym-coaching": "https://images.pexels.com/photos/841130/pexels-photo-841130.jpeg?auto=compress&cs=tinysrgb&w=900"
+  "mentor": "https://images.pexels.com/photos/6325933/pexels-photo-6325933.jpeg?auto=compress&cs=tinysrgb&w=900",
+  "gym-training": "https://images.pexels.com/photos/1552242/pexels-photo-1552242.jpeg?auto=compress&cs=tinysrgb&w=1280",
+  "gym-coaching": "https://images.pexels.com/photos/841130/pexels-photo-841130.jpeg?auto=compress&cs=tinysrgb&w=900"
 });
 const PHOTO_SLOTS = Object.freeze({"shop-product":"shop-product","shop-bracelet":"shop-bracelet","shop-service":"shop-service","academy-classroom":"study","study":"study","mentor":"mentor","gym-training":"gym-training","gym-coaching":"gym-coaching"});
 export function sampleImageFallback(id) {
@@ -29,7 +31,8 @@ export function buildSamplePreview(packageId, document, assetUrls = {}, enabled 
     return { document, assetUrls };
   }
   const urls = { ...assetUrls };
-  const bio = packageId === "tpl_biostudio_v1";\n  const gym = packageId === "tpl_gym_membership_manager_v1";
+  const bio = packageId === "tpl_biostudio_v1";
+  const gym = packageId === "tpl_gym_membership_manager_v1";
   const setImage = (props, field, illustration) => {
     if (!Object.hasOwn(props, field) || props[field]) return props;
     const id = PREFIX + illustration;
