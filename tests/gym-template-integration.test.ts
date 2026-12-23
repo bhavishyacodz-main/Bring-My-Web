@@ -48,6 +48,12 @@ describe("Gym Membership Manager integration contract", () => {
     expect(publicSite).toContain('contentSchemaVersion === 2');
   });
 
+  it("normalizes the Gym profile email validator and prevents QR links before profile setup", () => {
+    expect(api).toContain(String.raw`/^[^\s@]+@[^\s@]+\.[^\s@]+$/`);
+    expect(workspace).toContain("profile&&joinUrl");
+    expect(workspace).toContain("Save your gym details in Settings to activate the member registration QR.");
+  });
+
   it("allows Gym profile email to be blank while requiring a usable location", () => {
     expect(api).toContain('Email is optional.');
     expect(api).toContain('p_email:typeof body.email==="string"?body.email.trim().toLowerCase():""');
