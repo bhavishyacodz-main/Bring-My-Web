@@ -7,12 +7,12 @@ Status: pricing values below preserve the previously selected v1.0 commercial mo
 **Create for free. Edit for free. Pay only to go live.**
 
 - Free account with no expiry.
-- Up to 6 draft websites and 50 MB total draft storage.
-- BioStudio and My SkillBridge are the two launch templates; editing, saving, private preview, layouts, colours and sample data are available before purchase. RentAnything remains paused and unpublished.
-- Public publishing and live customer enquiries/bookings require an eligible paid publishing entitlement or an owner-approved 24-hour trial.
+- One website per available template per account; duplicate template websites are preserved for customer review and are not silently deleted.
+- BioStudio, My SkillBridge and Gym Membership Manager are registered launch templates; RentAnything remains paused and unpublished.
+- Editing, saving and private preview are free. Public publishing requires a paid entitlement, an active account-wide complimentary override, or the template's one-time 24-hour first-publication trial.
+- The 24-hour trial is independent per template and account, starts atomically with the first successful publication, requires no owner approval, and cannot be redeemed after a paid or complimentary first publication.
+- Trial redemption and first-publication history survive website deletion. Deleting/recreating a website does not reset eligibility.
 - No automatic renewal.
-- Multiple websites per account are supported.
-- A 24-hour ₹0 trial is owner-approved, not automatically granted; it is one per customer account across websites and republishing does not reset it.
 
 ## Plans and standard pricing
 
