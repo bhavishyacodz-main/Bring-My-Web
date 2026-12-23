@@ -63,10 +63,16 @@ try {
         sites.template_version, sites.content_schema_version, sites.revision, sites.updated_at;
     END
     $function$;
-    GRANT EXECUTE ON FUNCTION public.create_site_draft(text,text,text,text,integer) TO authenticated;
   `);
   await db.exec(migration);
   await db.exec(restoreSixDraftCapMigration);
+  const directCreateGrant = await db.query(`
+    SELECT
+      pg_catalog.has_function_privilege('authenticated','public.create_site_draft(text,text,text,text,integer)','EXECUTE') AS direct_create,
+      pg_catalog.has_function_privilege('authenticated','public.create_site_draft_idempotent(text,text,text,text,integer,uuid)','EXECUTE') AS idempotent_create
+  `);
+  assert.equal(directCreateGrant.rows[0].direct_create, false, "authenticated users must not bypass the capped idempotent RPC");
+  assert.equal(directCreateGrant.rows[0].idempotent_create, true, "authenticated users must retain the capped idempotent RPC");
   await db.query("INSERT INTO auth.users(id) VALUES ($1)", [owner]);
   await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub',$1,false)", [owner]);
   await db.exec("SET ROLE authenticated");
