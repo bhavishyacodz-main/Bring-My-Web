@@ -37,7 +37,8 @@ describe("Gym Membership Manager integration contract", () => {
   it("includes Gym in the shared guided editor and palette system", () => {
     expect(easyEditor).toContain('manifest.packageId === "tpl_gym_membership_manager_v1"');
     expect(easyEditor).toContain("const flowEnabled =");
-    expect(guidedStudio).toContain('id:"forge"');
+    expect(guidedStudio).toContain('id:"midnight"');
+    expect(guidedStudio).toContain('id:"arctic"');
     expect(guidedStudio).toContain('"gym.palette"');
     expect(flowContent).toContain('"tpl_gym_membership_manager_v1"');
     expect(flowContent).toContain('gym?"Gym name"');
