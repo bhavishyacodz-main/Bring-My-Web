@@ -116,11 +116,23 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
 
   async function copyJoinLink() { try { await navigator.clipboard.writeText(joinUrl); setMessage("Registration link copied."); } catch { setError("Could not copy the link. Open the registration page and copy its address."); } }
   function downloadRegistrationQr() { const svg=document.getElementById("gym-registration-qr"); if(!(svg instanceof SVGSVGElement)) { setError("The registration QR is not ready yet."); return; } const blob=new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml;charset=utf-8"}); const url=URL.createObjectURL(blob); const anchor=document.createElement("a"); anchor.href=url; anchor.download="gym-registration-qr.svg"; anchor.click(); URL.revokeObjectURL(url); }
+  async function searchAllMembers(term=query) {
+    setLoadingMore(true);setError("");
+    try {
+      const response=await fetch("/api/gym/"+encodeURIComponent(siteId)+"?collection=members&offset=0&limit=50"+(term.trim()?"&q="+encodeURIComponent(term.trim()):""));
+      const result=await response.json() as {items?:unknown[];count?:number;error?:string};
+      if(!response.ok||!Array.isArray(result.items)) throw new Error(result.error??"Member search could not be completed.");
+      setMembers(result.items as Member[]);setMemberCount(result.count??result.items.length);
+    } catch(cause) { setError(cause instanceof Error?cause.message:"Member search could not be completed."); }
+    finally { setLoadingMore(false); }
+  }
+
   async function loadMoreRecords(collection: "members"|"payments"|"memberships"|"reminders") {
     const offsets={members:members.length,payments:payments.length,memberships:memberships.length,reminders:reminders.length};
     setLoadingMore(true);setError("");
     try {
-      const response=await fetch("/api/gym/"+encodeURIComponent(siteId)+"?collection="+collection+"&offset="+offsets[collection]+"&limit=50");
+      const searchSuffix=collection==="members"&&query.trim()?"&q="+encodeURIComponent(query.trim()):"";
+      const response=await fetch("/api/gym/"+encodeURIComponent(siteId)+"?collection="+collection+"&offset="+offsets[collection]+"&limit=50"+searchSuffix);
       const result=await response.json() as {items?:unknown[];error?:string};
       if(!response.ok||!Array.isArray(result.items)) throw new Error(result.error??"More records could not be loaded.");
       if(collection==="members") setMembers(items=>[...items,...result.items as Member[]]);
@@ -287,7 +299,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
         <label className="gym-consent"><input type="checkbox" checked={memberDraft.whatsappConsent} onChange={e=>setMemberDraft({...memberDraft,whatsappConsent:e.target.checked})}/> Member has agreed to receive membership reminders on WhatsApp.</label>
         <button className="gym-button gym-button--primary" disabled={busy}>Add member</button>
       </form>
-      <label className="gym-search">Search members<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Name, WhatsApp or email"/></label>
+      <div className="gym-search-row"><label className="gym-search">Search members<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Name, WhatsApp or email"/></label><button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void searchAllMembers()}>Search all members</button></div>
       <div className="gym-member-list">{filteredMembers.map(member=>{
         const item=latestMembershipByMember.get(member.id); const plan=item?planById.get(item.plan_id):null;
         const active=!!item&&item.starts_on<=currentDay&&item.expires_on>=currentDay;
@@ -303,7 +315,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
             <button className="gym-button gym-button--primary" disabled={busy}>Save member</button>
           </form>:null}
         </article>;
-      })}{members.length<memberCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("members")}>{loadingMore?"Loading…":"Load more members ("+members.length+" of "+memberCount+")"}</button>:null}{memberships.length<membershipCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("memberships")}>{loadingMore?"Loading…":"Load more renewal history ("+memberships.length+" of "+membershipCount+")"}</button>:null}{!filteredMembers.length?<p className="gym-empty">{query.trim()?<>No matching members. <button type="button" className="gym-text-button" onClick={()=>setQuery("")}>Clear search</button></>:"No members yet. Add your first member above."}</p>:null}</div>
+      })}{members.length<memberCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("members")}>{loadingMore?"Loading…":"Load more members ("+members.length+" of "+memberCount+")"}</button>:null}{memberships.length<membershipCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("memberships")}>{loadingMore?"Loading…":"Load more renewal history ("+memberships.length+" of "+membershipCount+")"}</button>:null}{!filteredMembers.length?<p className="gym-empty">{query.trim()?<>No matching members. <button type="button" className="gym-text-button" onClick={()=>{setQuery("");void searchAllMembers("");}}>Clear search</button></>:"No members yet. Add your first member above."}</p>:null}</div>
     </section>:null}
 
     {tab==="expiring"?<section className="gym-panel" id="gym-panel-expiring" role="tabpanel" aria-labelledby="gym-tab-expiring">
