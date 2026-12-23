@@ -264,7 +264,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     {readOnly?<div className="gym-readonly-banner" role="status"><strong>Read-only access</strong><span>Your Gym Manager subscription has expired. Your members, payments and renewal history are still available. Renew to make changes.</span><Link href={"/dashboard/billing?site="+encodeURIComponent(siteId)+"&duration=30"}>Renew Gym Manager access</Link></div>:null}
     <section className="gym-heading">
       <div><p className="gym-eyebrow">GYM MEMBERSHIP MANAGER</p><h1>{profile?.gym_name ?? siteName}</h1><p>Members, renewals and payments — without complicated gym software.</p></div>
-      <div className="gym-heading-actions"><Link className="gym-button gym-button--soft" href={"/dashboard/sites/"+encodeURIComponent(siteId)+"/edit"}>Edit website</Link><Link className="gym-button gym-button--soft" href="/dashboard">My Sites</Link><button className="gym-button gym-button--primary" type="button" disabled={!profile} onClick={() => setTab("members")}>＋ Add member</button></div>
+      <div className="gym-heading-actions"><Link className="gym-button gym-button--soft" href={"/dashboard/sites/"+encodeURIComponent(siteId)+"/edit"}>Edit website</Link><Link className="gym-button gym-button--soft" href="/dashboard">My Sites</Link><button className="gym-button gym-button--primary" type="button" disabled={!profile||readOnly} onClick={() => setTab("members")}>＋ Add member</button></div>
     </section>
     <nav className="gym-tabs" role="tablist" aria-label="Gym Manager sections">
       {(["overview","members","expiring","payments","settings"] as const).map((key) => <button key={key} type="button" disabled={!profile && key!=="settings"} id={"gym-tab-"+key} role="tab" aria-selected={tab===key} aria-controls={"gym-panel-"+key} tabIndex={tab===key?0:-1} className={tab===key?"active":""} onClick={() => setTab(key)}>
@@ -305,7 +305,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
           <label>Location<input required maxLength={160} value={memberDraft.location} onChange={e=>setMemberDraft({...memberDraft,location:e.target.value})}/></label>
         </div>
         <label className="gym-consent"><input type="checkbox" checked={memberDraft.whatsappConsent} onChange={e=>setMemberDraft({...memberDraft,whatsappConsent:e.target.checked})}/> Member has agreed to receive membership reminders on WhatsApp.</label>
-        <button className="gym-button gym-button--primary" disabled={busy}>Add member</button>
+        <button className="gym-button gym-button--primary" disabled={busy||readOnly}>Add member</button>
       </form>
       <div className="gym-search-row"><label className="gym-search">Search members<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Name, WhatsApp or email"/></label><button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void searchAllMembers()}>Search all members</button></div>
       <div className="gym-member-list">{filteredMembers.map(member=>{
@@ -320,7 +320,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
             <label>Name<input name="name" defaultValue={member.name} required/></label><label>WhatsApp<input name="whatsappNumber" defaultValue={member.whatsapp_number} required/></label>
             <label>Email<input name="email" type="email" defaultValue={member.email} required/></label><label>Location<input name="location" defaultValue={member.location} required/></label>
             <label className="gym-consent"><input name="whatsappConsent" type="checkbox" defaultChecked={member.whatsapp_consent}/> WhatsApp reminders consent</label>
-            <button className="gym-button gym-button--primary" disabled={busy}>Save member</button>
+            <button className="gym-button gym-button--primary" disabled={busy||readOnly}>Save member</button>
           </form>:null}
         </article>;
       })}{members.length<memberCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("members")}>{loadingMore?"Loading…":"Load more members ("+members.length+" of "+memberCount+")"}</button>:null}{memberships.length<membershipCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("memberships")}>{loadingMore?"Loading…":"Load more renewal history ("+memberships.length+" of "+membershipCount+")"}</button>:null}{!filteredMembers.length?<p className="gym-empty">{query.trim()?<>No matching members. <button type="button" className="gym-text-button" onClick={()=>{setQuery("");void searchAllMembers("");}}>Clear search</button></>:"No members yet. Add your first member above."}</p>:null}</div>
@@ -347,7 +347,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
           <label>Start date (optional)<input type="date" value={paymentDraft.startsOn} onChange={e=>setPaymentDraft({...paymentDraft,startsOn:e.target.value})}/></label>
           <label>Note (optional)<input maxLength={300} value={paymentDraft.note} onChange={e=>setPaymentDraft({...paymentDraft,note:e.target.value})}/></label>
         </div><p className="gym-muted">Leave the start date blank to continue an active membership from the following day, or start an expired membership today.</p>
-        <button className="gym-button gym-button--primary" disabled={busy||!members.length||!activePlans.length}>{paymentDraft.status==="paid"?"Confirm payment & activate":"Save pending payment"}</button>
+        <button className="gym-button gym-button--primary" disabled={busy||readOnly||!members.length||!activePlans.length}>{paymentDraft.status==="paid"?"Confirm payment & activate":"Save pending payment"}</button>
       </form>
       <h3 className="gym-group-title">Payment history</h3><div className="gym-table-wrap"><table className="gym-table"><thead><tr><th>Member</th><th>Plan</th><th>Amount</th><th>Method</th><th>Status</th><th>Payment date</th><th>Reference / note</th><th>Action</th></tr></thead><tbody>
         {payments.map(payment=><tr key={payment.id}><td>{memberById.get(payment.member_id)?.name??"Member"}</td><td>{planById.get(payment.plan_id)?.name??"Plan"}</td><td>{money(payment.amount_inr)}</td><td>{payment.payment_method.toUpperCase()}</td><td><span className={payment.status==="paid"?"gym-status gym-status--paid":payment.status==="cancelled"?"gym-status":"gym-status gym-status--pending"}>{payment.status==="paid"?"Manually confirmed":payment.status==="cancelled"?"Cancelled":"Pending"}</span></td><td>{dateLabel((payment.paid_at??payment.cancelled_at??payment.created_at).slice(0,10))}</td><td>{payment.note||payment.id.slice(0,8)}</td><td>{payment.status==="pending"?<><button className="gym-text-button" type="button" disabled={busy||readOnly} onClick={()=>void confirmPayment(payment.id)}>Confirm</button><button className="gym-text-button" type="button" disabled={busy||readOnly} onClick={()=>void cancelPayment(payment.id)}>Cancel</button></>:<span className="gym-muted">—</span>}</td></tr>)}
@@ -362,14 +362,14 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
         <label>WhatsApp number<input required type="tel" placeholder="+919876543210" value={profileDraft.whatsappNumber} onChange={e=>setProfileDraft({...profileDraft,whatsappNumber:e.target.value})}/></label>
         <label>Email<input required type="email" value={profileDraft.email} onChange={e=>setProfileDraft({...profileDraft,email:e.target.value})}/></label>
         <label>Location<input required maxLength={160} value={profileDraft.location} onChange={e=>setProfileDraft({...profileDraft,location:e.target.value})}/></label>
-      </div><button className="gym-button gym-button--primary" disabled={busy}>Save gym details</button></form>
+      </div><button className="gym-button gym-button--primary" disabled={busy||readOnly}>Save gym details</button></form>
       <section className="gym-form"><h3>Membership plans</h3><p className="gym-muted">Your active plans and prices are shown below. Disable a plan to stop offering it; existing membership records retain their original terms.</p>
         {plans.map(plan=><div className="gym-plan-row" key={plan.id}><div><strong>{plan.name}</strong><span>{plan.duration_months} month{plan.duration_months===1?"":"s"} · {money(plan.price_inr)}</span></div>
-          <button className="gym-text-button" type="button" disabled={busy} onClick={()=>void sendAction({action:"toggle_plan",planId:plan.id,active:!plan.is_active}).then(result=>{if(result)setPlans(items=>items.map(item=>item.id===plan.id?{...item,is_active:!item.is_active}:item));})}>{plan.is_active?"Disable":"Enable"}</button></div>)}
+          <button className="gym-text-button" type="button" disabled={busy||readOnly} onClick={()=>void sendAction({action:"toggle_plan",planId:plan.id,active:!plan.is_active}).then(result=>{if(result)setPlans(items=>items.map(item=>item.id===plan.id?{...item,is_active:!item.is_active}:item));})}>{plan.is_active?"Disable":"Enable"}</button></div>)}
         <form className="gym-plan-create" onSubmit={addPlan}><label>Plan name<input required minLength={2} maxLength={60} value={planDraft.name} onChange={e=>setPlanDraft({...planDraft,name:e.target.value})}/></label>
           <label>Duration<select value={planDraft.duration} onChange={e=>setPlanDraft({...planDraft,duration:e.target.value})}><option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option></select></label>
           <label>Price (₹)<input required type="number" min="1" max="10000000" value={planDraft.price} onChange={e=>setPlanDraft({...planDraft,price:e.target.value})}/></label>
-          <button className="gym-button gym-button--primary" disabled={busy}>Add plan</button></form>
+          <button className="gym-button gym-button--primary" disabled={busy||readOnly}>Add plan</button></form>
       </section>
       <section className="gym-quick-card gym-settings-qr"><h3>Member registration QR</h3><p>Share this code or link. New members do not get a login, and their membership is not activated until you confirm payment.</p>
         {joinUrl?<><QRCodeSVG value={joinUrl} size={132} includeMargin title="Scan to register as a gym member"/><a className="gym-text-link" href={joinUrl} target="_blank" rel="noopener noreferrer">Open registration page ↗</a></>:null}</section>
