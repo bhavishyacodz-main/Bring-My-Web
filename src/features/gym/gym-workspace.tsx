@@ -225,8 +225,8 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       <div><p className="gym-eyebrow">GYM MEMBERSHIP MANAGER</p><h1>{profile?.gym_name ?? siteName}</h1><p>Members, renewals and payments — without complicated gym software.</p></div>
       <div className="gym-heading-actions"><Link className="gym-button gym-button--soft" href={"/dashboard/sites/"+encodeURIComponent(siteId)+"/edit"}>Edit website</Link><Link className="gym-button gym-button--soft" href="/dashboard">My Sites</Link><button className="gym-button gym-button--primary" type="button" disabled={!profile} onClick={() => setTab("members")}>＋ Add member</button></div>
     </section>
-    <nav className="gym-tabs" aria-label="Gym Manager sections">
-      {(["overview","members","expiring","payments","settings"] as const).map((key) => <button key={key} type="button" disabled={!profile && key!=="settings"} className={tab===key?"active":""} aria-pressed={tab===key} onClick={() => setTab(key)}>
+    <nav className="gym-tabs" role="tablist" aria-label="Gym Manager sections">
+      {(["overview","members","expiring","payments","settings"] as const).map((key) => <button key={key} type="button" disabled={!profile && key!=="settings"} id={"gym-tab-"+key} role="tab" aria-selected={tab===key} aria-controls={"gym-panel-"+key} tabIndex={tab===key?0:-1} className={tab===key?"active":""} onClick={() => setTab(key)}>
         {({overview:"Overview",members:"Members",expiring:"Expiring Soon",payments:"Payments",settings:"Settings"})[key]}
       </button>)}
       <Link href={"/dashboard/enquiries?site="+encodeURIComponent(siteId)} className="gym-enquiries-link">Enquiries ↗</Link>
@@ -254,7 +254,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       </div>
     </section>:null}
 
-    {tab==="members"?<section className="gym-panel">
+    {tab==="members"?<section className="gym-panel" id="gym-panel-members" role="tabpanel" aria-labelledby="gym-tab-members">
       <div className="gym-section-heading"><div><h2>Members</h2><p>Search members, update details and view their renewal status.</p></div><span className="gym-count">{summary.total_members}</span></div>
       <form className="gym-form gym-member-add" onSubmit={addMember}>
         <h3>Add a member</h3><div className="gym-form-grid">
@@ -285,7 +285,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       })}{!filteredMembers.length?<p className="gym-empty">{query.trim()?<>No matching members. <button type="button" className="gym-text-button" onClick={()=>setQuery("")}>Clear search</button></>:"No members yet. Add your first member above."}</p>:null}</div>
     </section>:null}
 
-    {tab==="expiring"?<section className="gym-panel">
+    {tab==="expiring"?<section className="gym-panel" id="gym-panel-expiring" role="tabpanel" aria-labelledby="gym-tab-expiring">
       <div className="gym-section-heading"><div><h2>Expiring Soon</h2><p>Open WhatsApp, send the message yourself, then mark it sent.</p></div><span className="gym-count">{summary.expiring_soon+summary.expired}</span></div>
       <h3 className="gym-group-title">Due in the next 7 days</h3>
       {expiringMembers.map(({member,item,days})=><article className="gym-row-card" key={item.id}><div><strong>{member.name}</strong><span>{dateLabel(item.expires_on)} · {days===0?"Today":days+" days left"}</span></div>{reminderControls(member,item,days)}</article>)}
@@ -295,7 +295,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       {!expiredMembers.length?<p className="gym-empty">No expired memberships.</p>:null}
     </section>:null}
 
-    {tab==="payments"?<section className="gym-panel">
+    {tab==="payments"?<section className="gym-panel" id="gym-panel-payments" role="tabpanel" aria-labelledby="gym-tab-payments">
       <div className="gym-section-heading"><div><h2>Payments & renewals</h2><p>Record the payment and activate only after confirming it is paid.</p></div></div>
       <form className="gym-form" onSubmit={recordPayment}>
         <h3>Record a membership payment</h3><div className="gym-form-grid">
@@ -314,7 +314,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       </tbody></table></div>
     </section>:null}
 
-    {tab==="settings"?<section className="gym-panel">
+    {tab==="settings"?<section className="gym-panel" id="gym-panel-settings" role="tabpanel" aria-labelledby="gym-tab-settings">
       <div className="gym-section-heading"><div><h2>Settings</h2><p>Keep gym details and membership plans up to date.</p></div></div>
       <form className="gym-form" onSubmit={saveProfile}><h3>Gym details</h3><div className="gym-form-grid">
         <label>Gym name<input required minLength={2} maxLength={100} value={profileDraft.gymName} onChange={e=>setProfileDraft({...profileDraft,gymName:e.target.value})}/></label>
