@@ -51,3 +51,5 @@
 :root[data-theme="light"] .gym-public-tags button{border-color:#cbd5e1;background:#fff;color:#334155}
 :root[data-theme="light"] .gym-public-plan-grid article{border-color:#e2e8f0}
 :root[data-theme="light"] .gym-public-plan-grid a{background:#e2e8f0;color:#0f172a}
+
+.gym-public-preview-note{margin:0;color:var(--gym-muted);font-size:.78rem}
