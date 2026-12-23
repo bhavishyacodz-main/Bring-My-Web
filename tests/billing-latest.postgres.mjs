@@ -15,6 +15,15 @@ const one = async (result) => (await result).rows[0];
 try {
   assert.equal((await db.query("select public.billing_commercial_schema_status() as ready")).rows[0].ready, true,
     "checkout readiness must include reconciliation, atomic publication and active template-plan alignment");
+  await db.query("update public.commercial_plan_catalog set is_active=false where template_id='tpl_gym_membership_manager_v1'");
+  assert.equal((await db.query("select public.billing_commercial_schema_status() as ready")).rows[0].ready, false,
+    "checkout must fail closed when a published template has no active commercial plan");
+  await db.query("update public.commercial_plan_catalog set is_active=true where template_id='tpl_gym_membership_manager_v1'");
+  await db.query("update public.site_template_registry set publication_status='unpublished' where template_id='tpl_gym_membership_manager_v1'");
+  assert.equal((await db.query("select public.billing_commercial_schema_status() as ready")).rows[0].ready, false,
+    "checkout must fail closed when active prices belong to an unpublished template");
+  await db.query("update public.site_template_registry set publication_status='published' where template_id='tpl_gym_membership_manager_v1'");
+  assert.equal((await db.query("select public.billing_commercial_schema_status() as ready")).rows[0].ready, true);
   const site = (await one(customer("select id from public.create_site_draft_idempotent('Test studio','test-studio','tpl_biostudio_v1','1.1.0',2,$1)", [randomUUID()]))).id;
   assert.equal((await db.query("select has_function_privilege('authenticated','public.request_billing_refund(uuid,text)','execute') as allowed")).rows[0].allowed, false,
     "the legacy two-argument refund RPC must not bypass the three-day eligibility and mobile-number checks");
