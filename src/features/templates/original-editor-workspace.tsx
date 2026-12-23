@@ -35,6 +35,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
   const [assetError, setAssetError] = useState("");
   const [assetReload, setAssetReload] = useState(0);
   const [membershipPlans, setMembershipPlans] = useState<GymPlanPreview[]>([]);
+  const [membershipPlansReload, setMembershipPlansReload] = useState(0);
   const [membershipPlansStatus, setMembershipPlansStatus] = useState<"loading" | "loaded" | "unavailable">("loading");
   const [recoveryReady, setRecoveryReady] = useState(false);
   const [recoveredDocument, setRecoveredDocument] = useState<SiteDocument>();
@@ -84,6 +85,15 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
     return () => { active = false; window.clearTimeout(timeout); controller.abort(); };
   }, [siteId, assetReload]);
   useEffect(() => {
+    const refreshPlans = () => setMembershipPlansReload((value) => value + 1);
+    window.addEventListener("focus", refreshPlans);
+    window.addEventListener("pageshow", refreshPlans);
+    return () => {
+      window.removeEventListener("focus", refreshPlans);
+      window.removeEventListener("pageshow", refreshPlans);
+    };
+  }, []);
+  useEffect(() => {
     if (templateId !== "tpl_gym_membership_manager_v1") {
       setMembershipPlans([]);
       setMembershipPlansStatus("loaded");
@@ -118,7 +128,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
       }
     }).finally(() => window.clearTimeout(timeout));
     return () => { active = false; window.clearTimeout(timeout); controller.abort(); };
-  }, [templateId, siteId]);
+  }, [templateId, siteId, membershipPlansReload]);
   useEffect(() => {
     let active = true;
     Promise.resolve().then(() => {
