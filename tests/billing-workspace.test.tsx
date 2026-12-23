@@ -142,6 +142,17 @@ describe("Billing Centre", () => {
     expect(webhook).toContain("Website publication is being retried; do not pay again.");
   });
 
+  it("keeps the durable publication RPC idempotent and service-role-only", () => {
+    const migration = readFileSync("supabase/migrations/20261223150000_paid_site_auto_publication.sql", "utf8");
+    expect(migration).toContain("pg_advisory_xact_lock");
+    expect(migration).toContain("v_latest_revision IS NOT DISTINCT FROM v_site.revision");
+    expect(migration).toContain("b.status = 'paid'");
+    expect(migration).toContain("e.expires_at > pg_catalog.now()");
+    expect(migration).toContain("REVOKE ALL ON FUNCTION public.publish_paid_site_snapshot(uuid) FROM authenticated");
+    expect(migration).toContain("REVOKE ALL ON FUNCTION public.publish_paid_site_snapshot(uuid) FROM anon");
+    expect(migration).toContain("GRANT EXECUTE ON FUNCTION public.publish_paid_site_snapshot(uuid) TO service_role");
+  });
+
   it("explains the server-checked refund window and identifies Razorpay payment references", () => {
     const source = readFileSync("src/features/billing/billing-workspace.tsx", "utf8");
     expect(source).toContain("refund_window_eligible?: boolean");
