@@ -58,6 +58,9 @@ describe("Gym Membership Manager integration contract", () => {
     expect(renderer).toContain("membershipPlans = []");
     expect(renderer).toContain("membershipPlans={membershipPlans}");
     expect(template).toContain("Array.isArray(membershipPlans)");
+    expect(publicPage).toContain("membershipPlansStatus={membershipPlansStatus}");
+    expect(template).toContain("Membership plans are temporarily unavailable");
+    expect(template).toContain("No active membership plans are available");
   });
 
   it("renders editable testimonials, contact channels, opening hours and social links", () => {
