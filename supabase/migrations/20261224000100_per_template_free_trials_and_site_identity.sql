@@ -1169,6 +1169,17 @@ AS $function$
     AND pg_catalog.to_regprocedure('public.publish_site_snapshot(uuid,bigint,bigint)') IS NOT NULL
     AND pg_catalog.to_regprocedure('public.get_public_site_sitemap()') IS NOT NULL
     AND pg_catalog.to_regprocedure('public.get_public_site_snapshot_by_identifier(text)') IS NOT NULL
+    AND EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'sites'
+        AND column_name = 'public_slug' AND is_generated = 'ALWAYS'
+    )
+    AND EXISTS (
+      SELECT 1 FROM pg_catalog.pg_index i
+      JOIN pg_catalog.pg_class c ON c.oid = i.indexrelid
+      WHERE i.indrelid = 'public.sites'::regclass
+        AND i.indisunique AND c.relname = 'sites_public_slug_unique'
+    )
     AND pg_catalog.to_regprocedure('public.gym_owner_write_allowed(uuid)') IS NOT NULL
     AND pg_catalog.to_regprocedure('public.gym_preview_payment_period(uuid,uuid,uuid,date)') IS NOT NULL
     AND pg_catalog.to_regprocedure('public.gym_record_payment_with_period(uuid,uuid,uuid,text,date,text,uuid,date,date)') IS NOT NULL
