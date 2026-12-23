@@ -246,11 +246,13 @@ try {
     "select redeemed_count,reserved_count from public.customer_plan_offers where id=$1",[offer.id],
   )).rows[0],{redeemed_count:0,reserved_count:1});
 
-  const secondSite = (await one(customer(
+  const secondSite = (await one(asRole(
+    "authenticated", other,
     "select id from public.create_site_draft_idempotent('Test studio two','test-studio-two','tpl_biostudio_v1','1.1.0',2,$1)",
     [randomUUID()],
   ))).id;
-  const secondOfferOrder = await one(customer(
+  const secondOfferOrder = await one(asRole(
+    "authenticated", other,
     "select * from public.create_billing_order($1,30,$2)",
     [secondSite,randomUUID()],
   ));
