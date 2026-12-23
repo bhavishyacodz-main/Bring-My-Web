@@ -394,7 +394,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       return;
     }
     setLoading(true);
-    setMessage("Recovering the existing order securely…");
+    setMessage("Recovering the existing order securely… Recovering it will not open payment automatically.");
     try {
       const response = await fetch("/api/billing/orders", {
         method: "POST",
