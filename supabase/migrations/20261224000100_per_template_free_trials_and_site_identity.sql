@@ -995,9 +995,18 @@ DECLARE
   v_membership public.gym_memberships%ROWTYPE;
 BEGIN
   v_owner := public.gym_assert_owner_access(p_site_id);
+  IF p_idempotency_key IS NULL THEN
+    RAISE EXCEPTION 'A payment request key is required' USING ERRCODE = '22023';
+  END IF;
   IF p_expected_starts_on IS NULL OR p_expected_expires_on IS NULL THEN
     RAISE EXCEPTION 'A reviewed membership period is required' USING ERRCODE = '22023';
   END IF;
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(
+      p_site_id::text || ':' || v_owner::text || ':' || p_idempotency_key::text,
+      0
+    )
+  );
 
   SELECT p.id INTO v_existing_payment_id
   FROM public.gym_payments p
