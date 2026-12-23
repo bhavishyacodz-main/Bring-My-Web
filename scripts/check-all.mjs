@@ -51,6 +51,7 @@ const core = [
   ["Gym commercial constraints PostgreSQL contract", process.execPath, ["scripts/test-gym-commercial-constraints-postgres.mjs"]],
   ["Gym dashboard PostgreSQL contract", process.execPath, ["scripts/test-gym-dashboard-postgres.mjs"]],
   ["Latest billing full-migration PostgreSQL contract", process.execPath, ["tests/billing-latest.postgres.mjs"]],
+  ["Per-template free-trial PostgreSQL contract", process.execPath, ["tests/per-template-trials.postgres.mjs"]],
   ["Rental availability PostgreSQL contract", process.execPath, ["tests/rentals/availability.postgres.mjs"]],
   ["Rental operations PostgreSQL contract", process.execPath, ["tests/rentals/operations.postgres.mjs"]],
   ["Production build", npm, ["run", "build"]],
