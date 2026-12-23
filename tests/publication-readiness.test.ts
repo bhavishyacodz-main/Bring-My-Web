@@ -17,6 +17,13 @@ const assetId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 
 function entitlement(overrides: Record<string, unknown>) {
   return {
+    entitled: false,
+    expires_at: null,
+    trial_eligible: false,
+    trial_used: false,
+    trial_started_at: null,
+    trial_expires_at: null,
+    entitlement_source: null,
     total_expires_at: null,
     next_starts_at: null,
     next_expires_at: null,
