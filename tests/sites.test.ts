@@ -16,6 +16,7 @@ describe("site summary mapping", () => {
     expect(toSiteSummary(record)).toEqual({
       id: record.id,
       publicId: record.public_id,
+      publicSlug: "example-studio-01234567",
       name: record.name,
       slug: record.slug,
       templateId: record.template_id,
