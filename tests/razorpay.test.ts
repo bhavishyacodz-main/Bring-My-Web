@@ -118,6 +118,31 @@ describe("Razorpay Test Mode boundary",()=>{
     expect(fetcher.mock.calls[0][0]).toBe("https://api.razorpay.com/v1/orders/order_1234567890abcdef");
     expect((fetcher.mock.calls[0][1] as RequestInit).signal).toBeInstanceOf(AbortSignal);
   });
+  it("preserves safe provider diagnostics when order reconciliation is rejected",async()=>{
+    const fetcher=vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      error:{code:"BAD_REQUEST_ERROR",field:"key_id",reason:"authentication_failed",source:"gateway",step:"payment_authentication",description:"The API key is invalid."},
+    }),{status:401}));
+    const {fetchRazorpayOrder}=await import("@/server/billing/razorpay");
+    await expect(fetchRazorpayOrder({
+      credentials:{keyId:"rzp_test_123abc",keySecret:"test-secret",mode:"test"},
+      orderId:"order_1234567890abcdef",fetcher,
+    })).rejects.toMatchObject({
+      name:"RazorpayApiError",status:401,providerCode:"BAD_REQUEST_ERROR",
+      providerField:"key_id",providerReason:"authentication_failed",
+    });
+  });
+  it("preserves safe provider diagnostics when payment-list reconciliation fails",async()=>{
+    const fetcher=vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      error:{code:"SERVER_ERROR",description:"Temporary provider outage."},
+    }),{status:502}));
+    const {fetchRazorpayOrderPayments}=await import("@/server/billing/razorpay");
+    await expect(fetchRazorpayOrderPayments({
+      credentials:{keyId:"rzp_test_123abc",keySecret:"test-secret",mode:"test"},
+      orderId:"order_1234567890abcdef",fetcher,
+    })).rejects.toMatchObject({
+      name:"RazorpayApiError",status:502,providerCode:"SERVER_ERROR",
+    });
+  });
   it("rejects payment records returned for a different Razorpay order",async()=>{
     const fetcher=vi.fn().mockResolvedValue(new Response(JSON.stringify({items:[
       {id:"pay_123456789",order_id:"order_different123",amount:19900,currency:"INR",status:"failed"},
