@@ -6,7 +6,7 @@
  * The editor can render real uploaded assets without requiring a second
  * synthetic content package at build time.
  */
-export function buildSamplePreview(_packageId, document, assetUrls, _showSampleImages = false) {
+export function buildSamplePreview(_packageId, document, assetUrls) {
   return {
     document,
     assetUrls: assetUrls || {},
