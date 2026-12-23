@@ -83,13 +83,15 @@ try {
     (error) => error.code === "22023",
   );
 
+  const secondTemplateId = "tpl_skillbridge_education_v1";
   const second = await db.query(
     "SELECT * FROM public.create_site_draft_idempotent($1,$2,$3,$4,$5,$6::uuid)",
-    ["Another studio", "another-studio-" + secondKey.slice(0, 8), args[2], args[3], args[4], secondKey],
+    ["Another studio", "another-studio-" + secondKey.slice(0, 8), secondTemplateId, args[3], args[4], secondKey],
   );
-  assert(second.rows[0].id !== first.rows[0].id, "a different request key should create a separate website");
+  assert(second.rows[0].id !== first.rows[0].id, "a different template identity should create a separate website");
+  assert(second.rows[0].template_id === secondTemplateId, "the second website must retain its distinct canonical template identity");
   const countAfterSecond = await db.query("SELECT pg_catalog.count(*)::integer AS count FROM public.sites");
-  assert(countAfterSecond.rows[0].count === 2, "different requests may create multiple websites");
+  assert(countAfterSecond.rows[0].count === 2, "different template identities may create multiple websites");
 
   await assert.rejects(
     db.query("SELECT * FROM public.create_site_draft($1,$2,$3,$4,$5)", args.slice(0, 5)),
