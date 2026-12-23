@@ -46,7 +46,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         p_email:body.email.trim().toLowerCase(),p_location:body.location.trim()
       });
       if(error) throw error;
-      const profile=data as Profile;
+      const profile=data as {site_id:string;gym_name:string;whatsapp_number:string;email:string;location:string};
       return json({ok:true,profile});
     }
     if (body.action === "save_plan") {
