@@ -19,7 +19,9 @@ describe("original Unified Studio editor", () => {
 
   it("keeps RentAnything Design focused on palette and Settings focused on rental operations", () => {
     const source = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
-    expect(source).toContain('panelMode==="design"&&rentalGuidedEnabled');
+        expect(source).toContain('const rentalDesignPanelEnabled=panelMode==="design"&&rentalGuidedEnabled');
+    expect(source).toContain('const gymDesignPanelEnabled=panelMode==="design"&&gymGuidedEnabled');
+    expect(source).toContain('panelMode==="design"&&templateDesignEnabled');
     expect(source).toContain('guidedPalettes(manifest.packageId).map');
     expect(source).toContain('rentalGuidedEnabled? /fleet|guide/i');
     expect(source).toContain('Colour palette');
