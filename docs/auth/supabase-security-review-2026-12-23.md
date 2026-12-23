@@ -1,0 +1,46 @@
+# Supabase security review — 2026-12-23
+
+Project: `noclvtkwkgyxatfjokra`  
+Repository branch: `work/unified-studio-replacement`  
+Scope: read-only review of exposed `SECURITY DEFINER` RPCs and the leaked-password-protection warning. No database permissions or Auth settings were changed during this review.
+
+## Findings
+
+### Public RPC warnings
+
+Supabase reports 9 public (`anon`) executable `SECURITY DEFINER` functions. Static inspection found that these are used by the public-site experience:
+
+- `get_public_site_asset` — delegates visibility to `is_public_site_asset`.
+- `get_public_site_sitemap` — returns published, entitled sites only.
+- `get_public_site_snapshot` and `get_public_site_snapshot_by_identifier` — return the current published snapshot only when publication entitlement is active, deletion is not pending, and the snapshot checksum matches.
+- `get_rental_resource_photos` — requires a current public site snapshot and active rental access.
+- `gym_get_public_membership_plans` and `gym_get_public_profile` — require a published Gym site and active entitlement.
+- `gym_public_register_member` — validates input, requires an eligible published/entitled Gym site, applies per-phone and per-site registration limits, and rejects duplicate registrations.
+- `submit_public_site_enquiry` — requires an eligible published/entitled site, validates consent and input, applies rate limits, and supports a honeypot.
+
+These are intentionally public-facing endpoints. Revoking `anon` execution would break public website rendering, public Gym registration, or enquiries. The warning is therefore documented as an accepted design warning, not treated as proof of an exploitable vulnerability. Revisit if any endpoint's response contract or eligibility predicate changes.
+
+### Authenticated RPC warnings
+
+The database reports 42 authenticated-executable `SECURITY DEFINER` functions. All 42 have an empty, fixed `search_path`. Static inspection found owner/authentication checks in the non-public RPC families: direct `auth.uid()` checks or the `gym_assert_owner_access` helper, which itself rejects missing sessions and verifies active Gym owner access. The nine public endpoints above are also executable by authenticated callers because they inherit the public use case.
+
+Do not revoke authenticated execution wholesale: the editor, billing, media, site lifecycle, and Gym dashboard/payment flows rely on these RPCs. Recheck each function whenever a new RPC is added or its body is replaced.
+
+### Critical and health checks
+
+At review time, Supabase Security Advisor returned no critical findings, and the Health issue check returned no warning findings. This does not replace application-level penetration testing or a full RLS audit.
+
+## Free-plan limitation: leaked password protection
+
+Supabase's current password-security documentation says leaked-password protection (HaveIBeenPwned Pwned Passwords checks) is available on Pro and above. This project is on the Free plan, so enabling that server-side feature is not a free-plan option. Do not try to imitate it with a client-only check: direct Auth API requests could bypass that check.
+
+Free-plan fallback:
+- Keep Google as the primary sign-in path.
+- Keep Turnstile/CAPTCHA on password-based flows where configured, plus Supabase's available rate limits.
+- Keep password length/complexity requirements as strong as the Free-plan Auth settings allow.
+- Do not claim leaked-password screening is enabled.
+- Revisit the native Supabase feature if the project moves to Pro.
+
+## Verification limits and next checks
+
+This was a static database-definition/ACL review plus current Supabase Advisor checks. It did not execute adversarial RPC calls under real anon and authenticated JWTs, test cross-account ownership boundaries end-to-end, or run the repository test suite. The full `npm run check:all` remains required before release. Do not treat this report as launch approval.
