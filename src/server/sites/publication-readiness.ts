@@ -132,7 +132,9 @@ export async function getSitePublicationReadiness(
           : "Choose a publishing plan or request owner-approved complimentary access before publishing this website."
       : trialUsed
         ? "Your free trial has expired. Your website and data are safe. Choose a paid plan to publish again."
-        : "This website was previously published without activating its free trial. Your website and data are safe; choose a paid plan to publish again.");
+        : publishedVersion !== null
+          ? "Publishing access has expired. Renew publishing access before publishing or restoring this website."
+          : "This website was previously published without activating its free trial. Your website and data are safe; choose a paid plan to publish again.");
   }
 
   return {
