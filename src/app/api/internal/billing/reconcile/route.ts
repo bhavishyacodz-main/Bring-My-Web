@@ -42,7 +42,7 @@ export async function GET(request: Request) {
       .limit(MAX_ATTEMPTS_PER_RUN);
     if (attemptsError) throw attemptsError;
 
-    const summary = { scanned: attempts?.length ?? 0, reconciled: 0, duplicateCaptures: 0, manualReviewRequired: 0, unchanged: 0 };
+    const summary = { scanned: attempts?.length ?? 0, reconciled: 0, duplicateCaptures: 0, manualReviewRequired: 0, unchanged: 0, deferred: 0 };
     const markAttemptChecked = async (attemptId: string) => {
       const { error } = await service
         .from("billing_payment_attempts")
@@ -51,6 +51,7 @@ export async function GET(request: Request) {
       if (error) throw error;
     };
     for (const attempt of attempts ?? []) {
+      try {
       if (typeof attempt.razorpay_order_id !== "string" ||
           !/^order_[A-Za-z0-9]{8,40}$/.test(attempt.razorpay_order_id) ||
           !Number.isSafeInteger(attempt.amount_inr) || attempt.currency !== "INR") {
@@ -119,6 +120,12 @@ export async function GET(request: Request) {
         }
       }
       await markAttemptChecked(attempt.id);
+      } catch {
+        // One provider/API/RPC failure must not block unrelated payment attempts.
+        // Defer this attempt for the normal retry interval and continue the batch.
+        summary.deferred += 1;
+        await markAttemptChecked(attempt.id);
+      }
     }
 
     return NextResponse.json(summary, { status: 200, headers: { "Cache-Control": "no-store" } });
