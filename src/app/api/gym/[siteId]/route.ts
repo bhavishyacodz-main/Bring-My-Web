@@ -76,7 +76,7 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
   if(error) return json({error:"The requested gym records could not be loaded."},503);
   const items = collection === "payments"
     ? (data ?? []).map((value) => {
-      const payment = value as Record<string, unknown>;
+      const payment = value as unknown as Record<string, unknown>;
       const relation = (item: unknown) => Array.isArray(item) ? item[0] ?? null : item ?? null;
       return { ...payment, member: relation(payment.member), plan: relation(payment.plan) };
     })
