@@ -126,6 +126,23 @@ describe("Billing Centre", () => {
     expect(source).toContain("Open Gym Manager");
   });
 
+  it("uses the server publication result and avoids creating a duplicate snapshot", () => {
+    const source = readFileSync("src/features/billing/billing-workspace.tsx", "utf8");
+    expect(source).toContain('publicationStatus === "published" || publicationStatus === "already_published"');
+    expect(source).toContain('new URL("/s/" + siteId, window.location.origin)');
+    expect(source).toContain("verification.result.publicationStatus");
+    expect(source).toContain('rpc("publish_paid_site_snapshot"');
+  });
+
+  it("runs paid-site publication recovery from both verification and the capture webhook", () => {
+    const verification = readFileSync("src/app/api/billing/orders/[orderId]/verify/route.ts", "utf8");
+    const webhook = readFileSync("src/app/api/billing/razorpay/webhook/route.ts", "utf8");
+    expect(verification).toContain('rpc("publish_paid_site_snapshot"');
+    expect(verification).toContain('publicationStatus: publicationError || !publication ? "pending" : publication.disposition');
+    expect(webhook).toContain('rpc("publish_paid_site_snapshot"');
+    expect(webhook).toContain("Website publication is being retried; do not pay again.");
+  });
+
   it("explains the server-checked refund window and identifies Razorpay payment references", () => {
     const source = readFileSync("src/features/billing/billing-workspace.tsx", "utf8");
     expect(source).toContain("refund_window_eligible?: boolean");
