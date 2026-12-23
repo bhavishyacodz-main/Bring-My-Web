@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { FormEvent } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import "./gym-workspace.css";
@@ -51,6 +51,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const [expiringMembers, setExpiringMembers] = useState(initialExpiringMembers);
   const [expiredMembers, setExpiredMembers] = useState(initialExpiredMembers);
   const [financialSummary] = useState(initialFinancialSummary);
+  const paymentRequestKeysRef = useRef(new Map<string, string>());
 
   const publicOrigin = useSyncExternalStore(() => () => undefined, () => window.location.origin, () => "");
   const joinUrl = publicOrigin ? publicOrigin + "/gym/" + siteId + "/join" : "";
@@ -215,17 +216,24 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     const fingerprintBytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(payload)));
     const fingerprint = Array.from(new Uint8Array(fingerprintBytes)).map(value => value.toString(16).padStart(2, "0")).join("");
     const storageKey = "gym-payment-request:" + siteId;
-    let idempotencyKey = crypto.randomUUID();
-    try {
-      const saved = sessionStorage.getItem(storageKey);
-      const parsed = saved ? JSON.parse(saved) as { fingerprint?: string; key?: string } : null;
-      if (parsed?.fingerprint === fingerprint && typeof parsed.key === "string") idempotencyKey = parsed.key;
-      sessionStorage.setItem(storageKey, JSON.stringify({ fingerprint, key: idempotencyKey }));
-    } catch {
-      // The API still validates the key; the request remains safe for retries in this page session.
+    let idempotencyKey = paymentRequestKeysRef.current.get(fingerprint) ?? "";
+    if (!idempotencyKey) {
+      try {
+        const saved = sessionStorage.getItem(storageKey);
+        const parsed = saved ? JSON.parse(saved) as { fingerprint?: string; key?: string } : null;
+        if (parsed?.fingerprint === fingerprint && typeof parsed.key === "string") idempotencyKey = parsed.key;
+      } catch {
+        // Keep the key in memory when session storage is unavailable.
+      }
+      if (!idempotencyKey) idempotencyKey = crypto.randomUUID();
+      paymentRequestKeysRef.current.set(fingerprint, idempotencyKey);
+      try { sessionStorage.setItem(storageKey, JSON.stringify({ fingerprint, key: idempotencyKey })); } catch {
+        // The in-memory key cache keeps retries stable for this page session.
+      }
     }
     const result = await sendAction({ ...payload, idempotencyKey });
     if (result) {
+      paymentRequestKeysRef.current.delete(fingerprint);
       try { sessionStorage.removeItem(storageKey); } catch { /* Storage can be unavailable in restricted browsers. */ }
       router.refresh();
     }
