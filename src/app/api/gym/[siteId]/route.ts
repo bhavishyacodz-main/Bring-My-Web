@@ -51,7 +51,12 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
     if(term) query=query.or("name.ilike.%"+term+"%,email.ilike.%"+term+"%,whatsapp_number.ilike.%"+term+"%");
   }
   const orderColumn = collection==="members"?"created_at":collection==="payments"?"created_at":collection==="memberships"?"created_at":collection==="reminders"?"recorded_at":"duration_months";
-  const {data,error,count}=await query.order(orderColumn,{ascending:false}).range(offset,offset+limit-1);
+  if (collection==="plans") {
+    query=query.order("duration_months",{ascending:true}).order("price_inr",{ascending:true}).order("name",{ascending:true});
+  } else {
+    query=query.order(orderColumn,{ascending:false});
+  }
+  const {data,error,count}=await query.range(offset,offset+limit-1);
   if(error) return json({error:"The requested gym records could not be loaded."},503);
   const items=data??[];
   return json({items,count:count??items.length,offset,limit,hasMore:offset+items.length<(count??items.length)});
