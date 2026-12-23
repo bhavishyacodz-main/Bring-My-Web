@@ -32,18 +32,33 @@ export async function GET(request: Request) {
 
   try {
     const service = createServiceClient();
-    const reconciliationCutoff = new Date(Date.now() - 15 * 60 * 1000).toISOString();
-    const { data: attempts, error: attemptsError } = await service
-      .from("billing_payment_attempts")
-      .select("id,billing_order_id,razorpay_order_id,amount_inr,currency,provider_status")
-      .in("provider_status", ["unknown", "created", "attempted", "failed", "expired", "paid", "duplicate_capture"])
-      .or(`last_reconciled_at.is.null,last_reconciled_at.lt.${reconciliationCutoff}`)
-      .order("last_reconciled_at", { ascending: true, nullsFirst: true })
-      .order("created_at", { ascending: true })
-      .limit(MAX_ATTEMPTS_PER_RUN);
-    if (attemptsError) throw attemptsError;
+    const activeCutoff = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+    const historicalCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const [activeResult, historicalResult] = await Promise.all([
+      service.from("billing_payment_attempts")
+        .select("id,billing_order_id,razorpay_order_id,amount_inr,currency,provider_status,created_at")
+        .in("provider_status", ["unknown", "created", "attempted"])
+        .or(`last_reconciled_at.is.null,last_reconciled_at.lt.${activeCutoff}`)
+        .order("last_reconciled_at", { ascending: true, nullsFirst: true })
+        .order("created_at", { ascending: true })
+        .limit(40),
+      service.from("billing_payment_attempts")
+        .select("id,billing_order_id,razorpay_order_id,amount_inr,currency,provider_status,created_at")
+        .in("provider_status", ["failed", "expired", "paid", "duplicate_capture"])
+        .or(`last_reconciled_at.is.null,last_reconciled_at.lt.${historicalCutoff}`)
+        .order("last_reconciled_at", { ascending: true, nullsFirst: true })
+        .order("created_at", { ascending: true })
+        .limit(MAX_ATTEMPTS_PER_RUN - 40),
+    ]);
+    if (activeResult.error) throw activeResult.error;
+    if (historicalResult.error) throw historicalResult.error;
+    const attempts = [...(activeResult.data ?? []), ...(historicalResult.data ?? [])];
 
-    const summary = { scanned: attempts?.length ?? 0, reconciled: 0, duplicateCaptures: 0, manualReviewRequired: 0, unchanged: 0, deferred: 0 };
+    const oldestUnresolvedCreatedAt = activeResult.data?.[0]?.created_at ?? null;
+    const oldestUnresolvedAgeSeconds = oldestUnresolvedCreatedAt
+      ? Math.max(0, Math.floor((Date.now() - Date.parse(oldestUnresolvedCreatedAt)) / 1000))
+      : null;
+    const summary = { scanned: attempts.length, reconciled: 0, duplicateCaptures: 0, manualReviewRequired: 0, unchanged: 0, deferred: 0, oldestUnresolvedAgeSeconds };
     const markAttemptChecked = async (attemptId: string) => {
       const { error } = await service
         .from("billing_payment_attempts")
