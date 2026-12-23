@@ -12,13 +12,13 @@ function formatExpiry(value: string) {
 export function SiteTrialCountdown({ startedAt, expiresAt, serverNow }: { startedAt: string; expiresAt: string; serverNow?: string }) {
   const [now, setNow] = useState(() => {
     const timestamp = serverNow ? Date.parse(serverNow) : Number.NaN;
-    return Number.isFinite(timestamp) ? timestamp : 0;
+    return Number.isFinite(timestamp) ? timestamp : Date.now();
   });
   useEffect(() => {
     const serverStart = serverNow ? Date.parse(serverNow) : Number.NaN;
     const trustedStart = Number.isFinite(serverStart) ? serverStart : Date.now();
     const clientStart = Date.now();
-    const timer = window.setInterval(() => setNow(trustedStart + Date.now() - clientStart), 30_000);
+    const timer = window.setInterval(() => setNow(trustedStart + Date.now() - clientStart), 1_000);
     return () => window.clearInterval(timer);
   }, [serverNow]);
   const start = Date.parse(startedAt);
