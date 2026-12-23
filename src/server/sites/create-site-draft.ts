@@ -48,7 +48,8 @@ export async function createSiteDraft(input: {
         .from("sites")
         .select("id,name,slug,template_id")
         .eq("template_id", template.manifest.id)
-        .order("created_at", { ascending: true })
+        .order("updated_at", { ascending: false })
+        .order("id", { ascending: false })
         .limit(1)
         .maybeSingle();
       if (!existingError && existing && typeof existing.id === "string" &&
