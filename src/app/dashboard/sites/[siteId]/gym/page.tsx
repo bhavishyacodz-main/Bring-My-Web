@@ -111,7 +111,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
     supabase.from("gym_membership_plans").select("id,name,duration_months,price_inr,is_active").eq("site_id", siteId).order("duration_months"),
     supabase.from("gym_members").select("id,name,whatsapp_number,email,location,whatsapp_consent,created_at", { count: "exact" }).eq("site_id", siteId).order("created_at", { ascending: false }).range(0, 49),
     supabase.from("gym_payments").select("id,member_id,plan_id,amount_inr,payment_method,status,note,created_at,paid_at,cancelled_at,member:gym_members!gym_payments_member_id_site_id_owner_id_fkey(name),plan:gym_membership_plans!gym_payments_plan_id_site_id_owner_id_fkey(name)", { count: "exact" }).eq("site_id", siteId).order("created_at", { ascending: false }).range(0, 49),
-    supabase.from("gym_memberships").select("id,member_id,plan_id,payment_id,starts_on,expires_on,created_at", { count: "exact" }).eq("site_id", siteId).order("created_at", { ascending: false }).range(0, 999),
+    supabase.from("gym_memberships").select("id,member_id,plan_id,payment_id,starts_on,expires_on,created_at", { count: "exact" }).eq("site_id", siteId).order("created_at", { ascending: false }).range(0, 49),
     supabase.from("gym_reminder_logs").select("id,member_id,membership_id,reminder_type,recorded_at", { count: "exact" }).eq("site_id", siteId).order("recorded_at", { ascending: false }).range(0, 99),
     supabase.rpc("gym_dashboard_summary_readonly", { p_site_id: siteId }),
     supabase.rpc("gym_membership_expiry_readonly", { p_site_id: siteId, p_status: "expiring", p_limit: 50, p_offset: 0 }),
