@@ -35,17 +35,6 @@ export function getSiteSectionManagementState(sections, sectionType, manifest, d
   return { exists: Boolean(existing), canAdd, canRemove, canChangeVisibility, required: definition?.required === true };
 }
 
-export function addSiteSection(sections, sectionType, manifest, defaultDocument, sectionId, fixedTrailingTypes = DEFAULT_FIXED_TRAILING_TYPES) {
-  if (!Array.isArray(sections) || !SAFE_SECTION_ID.test(sectionId || "")) return sections;
-  const state = getSiteSectionManagementState(sections, sectionType, manifest, defaultDocument);
-  if (!state.canAdd || sections.some((section) => section?.id === sectionId)) return sections;
-  const starter = findStarterSection(defaultDocument, sectionType);
-  const added = { ...cloneJson(starter), id: sectionId, enabled: true };
-  const trailingIndex = sections.findIndex((section) => fixedTrailingTypes.includes(section?.type));
-  const insertionIndex = trailingIndex < 0 ? sections.length : trailingIndex;
-  return [...sections.slice(0, insertionIndex), added, ...sections.slice(insertionIndex)];
-}
-
 export function removeSiteSection(sections, sectionId, manifest) {
   if (!Array.isArray(sections)) return sections;
   const target = sections.find((section) => section?.id === sectionId);
