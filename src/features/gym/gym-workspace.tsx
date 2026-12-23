@@ -20,9 +20,9 @@ const money = (amount: number) => "₹" + amount.toLocaleString("en-IN");
 const dateLabel = (value: string) => new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value + "T00:00:00Z"));
 const dayDiff = (value: string, base: string) => Math.round((Date.parse(value + "T00:00:00Z") - Date.parse(base + "T00:00:00Z")) / 86400000);
 
-export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, initialMembers, initialPayments, initialMemberships, initialReminders, initialSummary, subscriptionExpiresAt }: {
+export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, initialMembers, initialPayments, initialMemberships, initialReminders, initialSummary, subscriptionExpiresAt, readOnly }: {
   siteId: string; siteName: string; initialProfile: Profile | null; initialPlans: Plan[]; initialMembers: Member[];
-  initialPayments: Payment[]; initialMemberships: Membership[]; initialReminders: Reminder[]; initialSummary: Summary; subscriptionExpiresAt: string;
+  initialPayments: Payment[]; initialMemberships: Membership[]; initialReminders: Reminder[]; initialSummary: Summary; subscriptionExpiresAt: string; readOnly: boolean;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>(initialProfile ? "overview" : "settings");
@@ -207,12 +207,12 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     </div>;
   }
 
-  return <main className="gym-shell">
+  return <main className={readOnly?"gym-shell gym-shell--readonly":"gym-shell"}>
     <header className="gym-header">
       <Link href="/dashboard" className="gym-brand"><span className="gym-brand-mark">B</span> BringMyWeb <span>/</span> Gym Manager</Link>
       <div><span className="gym-subscription">Access until {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(subscriptionExpiresAt))}</span><button className="gym-button gym-button--plain" type="button" onClick={() => router.refresh()}>Refresh</button><Link href={"/dashboard/billing?site=" + encodeURIComponent(siteId)} className="gym-top-link">Billing</Link></div>
     </header>
-    <section className="gym-heading">
+    {readOnly?<div className="gym-readonly-banner" role="status"><strong>Read-only access</strong><span>Your Gym Manager subscription has expired. Your members, payments and renewal history are still available. Renew to make changes.</span><Link href={"/dashboard/billing?site="+encodeURIComponent(siteId)+"&duration=30"}>Renew Gym Manager access</Link></div>:null}\n    <section className="gym-heading">
       <div><p className="gym-eyebrow">GYM MEMBERSHIP MANAGER</p><h1>{profile?.gym_name ?? siteName}</h1><p>Members, renewals and payments — without complicated gym software.</p></div>
       <div className="gym-heading-actions"><Link className="gym-button gym-button--soft" href={"/dashboard/sites/"+encodeURIComponent(siteId)+"/edit"}>Edit website</Link><Link className="gym-button gym-button--soft" href="/dashboard">My Sites</Link><button className="gym-button gym-button--primary" type="button" disabled={!profile} onClick={() => setTab("members")}>＋ Add member</button></div>
     </section>
