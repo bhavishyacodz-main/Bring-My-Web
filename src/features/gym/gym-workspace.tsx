@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import type { FormEvent } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import "./gym-workspace.css";
+import { SiteTrialCountdown } from "@/features/sites/site-trial-countdown";
 
 type Profile = { site_id: string; gym_name: string; whatsapp_number: string; email: string; location: string };
 type Plan = { id: string; name: string; duration_months: number; price_inr: number; is_active: boolean };
@@ -30,9 +31,9 @@ const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" 
 const money = (amount: number) => "₹" + amount.toLocaleString("en-IN");
 const dateLabel = (value: string) => new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value + "T00:00:00Z"));
 
-export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, initialMembers, initialPayments, initialMemberships, initialReminders, initialSummary, initialExpiringMembers, initialExpiredMembers, initialFinancialSummary, initialMemberCount, initialPaymentCount, initialMembershipCount, initialReminderCount, subscriptionCurrentExpiresAt, subscriptionExpiresAt, subscriptionSource = null, upcomingSubscriptionPlans = [], readOnly, readOnlyReason = "subscription-expired", initialLoadWarning = "" }: {
+export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, initialMembers, initialPayments, initialMemberships, initialReminders, initialSummary, initialExpiringMembers, initialExpiredMembers, initialFinancialSummary, initialMemberCount, initialPaymentCount, initialMembershipCount, initialReminderCount, subscriptionCurrentStartsAt, subscriptionCurrentExpiresAt, subscriptionExpiresAt, trialServerNow, subscriptionSource = null, upcomingSubscriptionPlans = [], readOnly, readOnlyReason = "subscription-expired", initialLoadWarning = "" }: {
   siteId: string; siteName: string; initialProfile: Profile | null; initialPlans: Plan[]; initialMembers: Member[];
-  initialPayments: Payment[]; initialMemberships: Membership[]; initialReminders: Reminder[]; initialSummary: Summary; initialExpiringMembers: ExpiryRecord[]; initialExpiredMembers: ExpiryRecord[]; initialFinancialSummary: FinancialSummary; initialMemberCount: number; initialPaymentCount: number; initialMembershipCount: number; initialReminderCount: number; subscriptionCurrentExpiresAt: string | null; subscriptionExpiresAt: string | null;
+  initialPayments: Payment[]; initialMemberships: Membership[]; initialReminders: Reminder[]; initialSummary: Summary; initialExpiringMembers: ExpiryRecord[]; initialExpiredMembers: ExpiryRecord[]; initialFinancialSummary: FinancialSummary; initialMemberCount: number; initialPaymentCount: number; initialMembershipCount: number; initialReminderCount: number; subscriptionCurrentStartsAt?: string | null; subscriptionCurrentExpiresAt: string | null; subscriptionExpiresAt: string | null; trialServerNow?: string;
   upcomingSubscriptionPlans?: Array<{ startsAt: string; expiresAt: string; durationDays: number | null; amountInr: number | null }>;
   subscriptionSource?: string | null;
   readOnly: boolean; readOnlyReason?: "subscription-expired" | "deletion-pending" | "trial-available" | "trial-expired" | "status-unavailable"; initialLoadWarning?: string;
@@ -486,6 +487,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       </span>)}
       {subscriptionExpiresAt ? <span>Total purchased access currently ends {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(subscriptionExpiresAt))}.</span> : null}
     </section> : null}
+    {subscriptionSource === "trial" && subscriptionCurrentStartsAt && subscriptionCurrentExpiresAt ? <SiteTrialCountdown startedAt={subscriptionCurrentStartsAt} expiresAt={subscriptionCurrentExpiresAt} serverNow={trialServerNow} /> : null}
     <section className="gym-heading">
       <div><p className="gym-eyebrow">GYM MEMBERSHIP MANAGER</p><h1>{profile?.gym_name ?? siteName}</h1><p>Members, renewals and payments — without complicated gym software.</p></div>
       <div className="gym-heading-actions">{readOnlyReason !== "deletion-pending" ? <Link className="gym-button gym-button--soft" href={"/dashboard/sites/"+encodeURIComponent(siteId)+"/edit"}>Edit website</Link> : null}<Link className="gym-button gym-button--soft" href="/dashboard">My Sites</Link><button className="gym-button gym-button--primary" type="button" disabled={!profile||readOnly} onClick={() => setTab("members")}>＋ Add member</button></div>
