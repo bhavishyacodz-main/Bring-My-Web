@@ -23,7 +23,10 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
     .eq("id", orderId)
     .eq("owner_id", auth.user.id)
     .maybeSingle();
-  if (orderError) return NextResponse.json({ error: "Payment status is temporarily unavailable. Do not pay again while status is unknown." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  if (orderError) {
+    console.error("[billing.verify] billing order lookup failed", { stage: "billing_order_lookup", errorCode: orderError.code ?? "UNKNOWN" });
+    return NextResponse.json({ error: "Payment status is temporarily unavailable. Do not pay again while status is unknown." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
   if (!order) return NextResponse.json({ error: "This billing order is unavailable." }, { status: 404 });
   if (order.status === "paid") {
     const service = createServiceClient();
@@ -54,11 +57,22 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
   const keyId = process.env.RAZORPAY_KEY_ID;
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
   if ((modeValue !== "test" && modeValue !== "live") || typeof keySecret !== "string" || !keySecret || keySecret.trim() !== keySecret) {
+    console.error("[billing.verify] Razorpay verification configuration is incomplete", {
+      stage: "credential_configuration",
+      modeValid: modeValue === "test" || modeValue === "live",
+      keySecretPresent: typeof keySecret === "string" && keySecret.length > 0,
+      keySecretWhitespaceValid: typeof keySecret === "string" && keySecret.trim() === keySecret,
+    });
     return NextResponse.json({ error: "Payment verification is not configured for this environment. Do not pay again while status is unknown." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 
   const mode: RazorpayMode = modeValue;
   if (!isRazorpayKeyId(keyId, mode)) {
+    console.error("[billing.verify] Razorpay key ID does not match the configured mode", {
+      stage: "credential_configuration",
+      mode,
+      keyIdPresent: typeof keyId === "string" && keyId.length > 0,
+    });
     return NextResponse.json({ error: "Payment verification is not configured for this environment. Do not pay again while status is unknown." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 
