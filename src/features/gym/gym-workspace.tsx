@@ -147,13 +147,13 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   async function confirmPayment(paymentId: string) {
     if (!window.confirm("Confirm that you have received this payment and activate the membership?")) return;
     const result = await sendAction({ action: "confirm_payment", paymentId, startsOn: null });
-    if (result) window.location.reload();
+    if (result) router.refresh();
   }
   async function logReminder(memberId: string, reminderType: string) {
     setReminderBusy(memberId + reminderType);
     const result = await sendAction({ action: "log_reminder", memberId, reminderType });
     setReminderBusy("");
-    if (result) window.location.reload();
+    if (result) router.refresh();
   }
   async function updateMember(event: FormEvent<HTMLFormElement>, member: Member) {
     event.preventDefault();
@@ -163,7 +163,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       whatsappNumber: form.get("whatsappNumber"), email: form.get("email"), location: form.get("location"),
       whatsappConsent: form.get("whatsappConsent") === "on",
     });
-    if (result) window.location.reload();
+    if (result) router.refresh();
   }
   function dueType(days: number): string | null {
     if (days < 0) return "expired";
