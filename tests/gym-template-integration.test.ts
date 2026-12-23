@@ -9,6 +9,7 @@ const previewRenderer = readFileSync(new URL("../src/features/templates/template
 const editorWorkspace = readFileSync(new URL("../src/features/templates/original-editor-workspace.tsx", import.meta.url), "utf8");
 const api = readFileSync(new URL("../src/app/api/gym/[siteId]/route.ts", import.meta.url), "utf8");
 const joinApi = readFileSync(new URL("../src/app/api/gym/[siteId]/join/route.ts", import.meta.url), "utf8");
+const joinForm = readFileSync(new URL("../src/features/gym/gym-join-form.tsx", import.meta.url), "utf8");
 const integrityMigration = readFileSync(new URL("../supabase/migrations/20261223071057_gym_integrity_and_registration.sql", import.meta.url), "utf8");
 const registrySyncMigration = readFileSync(new URL("../supabase/migrations/20261223071307_sync_gym_registry_defaults.sql", import.meta.url), "utf8");
 const packageRegistry = readFileSync(new URL("../src/features/templates/template-registry.ts", import.meta.url), "utf8");
@@ -387,4 +388,24 @@ describe("complete Gym overview and expiry coverage", () => {
     expect(gymWorkspace).toContain("expiredMembers.length<summary.expired");
     expect(gymWorkspace).toContain("expiringMembers.length<summary.expiring_soon");
   });
+
+  it("requires confirmed results for Gym mutations and public registration", () => {
+    expect(api).toContain("result.ok !== true");
+    expect(api).toContain("The payment record could not be confirmed");
+    expect(api).toContain("The membership activation could not be confirmed");
+    expect(api).toContain("The reminder log could not be confirmed");
+    expect(joinApi).toContain("return json({ok:data===true},201)");
+    expect(joinForm).toContain("result.ok !== true");
+  });
+
+  it("locks Gym changes during pending website deletion while preserving read-only records", () => {
+    const deletionGuard = readFileSync(new URL("../supabase/migrations/20261223230000_gym_write_guard_site_deletion.sql", import.meta.url), "utf8");
+    expect(deletionGuard).toContain("public.is_site_deletion_pending(s.id)");
+    expect(deletionGuard).toContain("public.gym_owner_write_allowed(site_id)");
+    expect(api).toContain("A website deletion request is pending");
+    expect(gymPage).toContain('readOnlyReason={deletionPending ? "deletion-pending" : "subscription-expired"}');
+    expect(gymWorkspace).toContain('readOnlyReason === "deletion-pending"');
+    expect(gymWorkspace).toContain("Cancel deletion to manage reminders");
+  });
+
 });
