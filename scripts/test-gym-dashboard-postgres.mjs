@@ -7,6 +7,10 @@ const migration = readFileSync(
   new URL("../supabase/migrations/20261223220000_gym_complete_expiry_and_financial_overviews.sql", import.meta.url),
   "utf8",
 );
+const deletionMigration = readFileSync(
+  new URL("../supabase/migrations/20261223230000_gym_write_guard_site_deletion.sql", import.meta.url),
+  "utf8",
+);
 const db = await PGlite.create({ dataDir: "memory://" });
 const owner = "10000000-0000-4000-8000-000000000001";
 const otherOwner = "10000000-0000-4000-8000-000000000002";
@@ -27,6 +31,7 @@ try {
   await db.exec(`
     CREATE ROLE anon;
     CREATE ROLE authenticated;
+    CREATE ROLE service_role;
     CREATE SCHEMA auth;
     CREATE FUNCTION auth.uid() RETURNS uuid
       LANGUAGE sql STABLE
@@ -66,12 +71,43 @@ try {
       amount_inr integer NOT NULL,
       status text NOT NULL
     );
+    CREATE TABLE public.site_publish_entitlements (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      site_id uuid NOT NULL,
+      owner_id uuid NOT NULL,
+      starts_at timestamptz NOT NULL,
+      expires_at timestamptz NOT NULL
+    );
+    CREATE TABLE public.site_deletion_requests (
+      site_id uuid NOT NULL,
+      owner_id uuid NOT NULL,
+      status text NOT NULL
+    );
+    CREATE TABLE public.gym_profiles (
+      site_id uuid PRIMARY KEY,
+      owner_id uuid NOT NULL
+    );
+    CREATE TABLE public.gym_membership_plans (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      site_id uuid NOT NULL,
+      owner_id uuid NOT NULL
+    );
+    ALTER TABLE public.gym_members ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE public.gym_profiles ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE public.gym_membership_plans ENABLE ROW LEVEL SECURITY;
+    CREATE FUNCTION public.is_site_deletion_pending(p_site_id uuid) RETURNS boolean
+      LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+      AS $f$ SELECT EXISTS (SELECT 1 FROM public.site_deletion_requests d WHERE d.site_id=p_site_id AND d.status='pending') $f$;
+    GRANT INSERT, UPDATE, DELETE ON public.gym_members TO authenticated;
     GRANT USAGE ON SCHEMA auth, public TO anon, authenticated;
     GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
   `);
 
   await db.exec(migration);
+  await db.exec(deletionMigration);
   await db.query("INSERT INTO public.sites(id,user_id,template_id) VALUES ($1::uuid,$2::uuid,'tpl_gym_membership_manager_v1'),($3::uuid,$4::uuid,'tpl_gym_membership_manager_v1')",
+    [site, owner, otherSite, otherOwner]);
+  await db.query("INSERT INTO public.site_publish_entitlements(site_id,owner_id,starts_at,expires_at) VALUES ($1::uuid,$2::uuid,now()-interval '1 day',now()+interval '30 days'),($3::uuid,$4::uuid,now()-interval '1 day',now()+interval '30 days')",
     [site, owner, otherSite, otherOwner]);
 
   await db.exec("SET TIME ZONE 'Asia/Kolkata'");
@@ -135,6 +171,26 @@ try {
       ($1::uuid,$2::uuid,200,'cancelled'),
       ($3::uuid,$4::uuid,9999,'paid')
   `, [site, owner, otherSite, otherOwner]);
+
+  const writeAccess = await asOwner(owner,
+    "SELECT public.gym_owner_write_allowed($1::uuid) AS allowed", [site]);
+  assert.equal(writeAccess.rows[0].allowed, true, "active owners can edit while deletion is not pending");
+  await asOwner(owner,
+    "INSERT INTO public.gym_members(site_id,owner_id,name,whatsapp_number,email,location) VALUES ($1::uuid,$2::uuid,'Allowed write','+919999111111','allowed@example.test','Jabalpur')",
+    [site, owner]);
+  await db.query("INSERT INTO public.site_deletion_requests(site_id,owner_id,status) VALUES ($1::uuid,$2::uuid,'pending')", [site, owner]);
+  const deletionBlocked = await asOwner(owner,
+    "SELECT public.gym_owner_write_allowed($1::uuid) AS allowed", [site]);
+  assert.equal(deletionBlocked.rows[0].allowed, false, "pending deletion must disable Gym mutations");
+  let deletionWriteError;
+  try {
+    await asOwner(owner,
+      "INSERT INTO public.gym_members(site_id,owner_id,name,whatsapp_number,email,location) VALUES ($1::uuid,$2::uuid,'Blocked write','+919999111112','blocked@example.test','Jabalpur')",
+      [site, owner]);
+  } catch (error) {
+    deletionWriteError = error;
+  }
+  assert.equal(deletionWriteError?.code, "42501", "RLS must block writes during pending deletion");
 
   const firstPage = await asOwner(owner,
     "SELECT * FROM public.gym_membership_expiry_readonly($1::uuid,'expiring',100,0)", [site]);
