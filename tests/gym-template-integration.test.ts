@@ -48,7 +48,7 @@ describe("Gym Membership Manager integration contract", () => {
     expect(template).toContain("hero.primaryCtaHref");
     expect(template).toContain("hero.secondaryCtaHref");
     expect(template).toContain("actionHref");
-    expect(template).toContain(String.raw`sign\s*up`);
+    expect(template).toContain("sign\\s*up");
   });
 
   it("keeps Gym preview membership plans identical to the active public plan catalogue", () => {
