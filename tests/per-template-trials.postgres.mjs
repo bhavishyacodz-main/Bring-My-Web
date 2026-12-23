@@ -122,6 +122,28 @@ try {
     [ownerD]
   )).rows[0].count === 1, "successful publication must create exactly one trial redemption");
 
+  // Simulate the authorized site-purge sequence: remove site-scoped records,
+  // but keep the immutable owner/template redemption with no site foreign key.
+  await db.exec("alter table public.site_publications disable trigger user");
+  await db.query("delete from public.site_publications where site_id=$1::uuid", [failedSite.id]);
+  await db.exec("alter table public.site_publications enable trigger user");
+  await db.query("delete from public.site_publish_entitlements where site_id=$1::uuid", [failedSite.id]);
+  await db.query("delete from public.sites where id=$1::uuid", [failedSite.id]);
+  check((await db.query(
+    "select count(*)::integer as count from public.site_template_trial_redemptions where owner_id=$1::uuid and template_id='tpl_biostudio_v1'",
+    [ownerD]
+  )).rows[0].count === 1, "website deletion must not delete the lifetime trial redemption");
+  const recreated = await createSite(ownerD, "tpl_biostudio_v1", "1.1.0", 2, "Recreated Bio");
+  await assert.rejects(
+    publish(ownerD, recreated.id),
+    (error) => error.code === "P0001" && String(error.message).includes("TEMPLATE_TRIAL_ALREADY_USED"),
+  );
+  checks += 1;
+  check((await db.query(
+    "select count(*)::integer as count from public.site_template_trial_redemptions where owner_id=$1::uuid and template_id='tpl_biostudio_v1'",
+    [ownerD]
+  )).rows[0].count === 1, "recreating a deleted website must not grant a second lifetime trial");
+
   // Direct paid purchase before a trial does not silently consume the free trial.
   const paidSite = await createSite(ownerE, "tpl_biostudio_v1", "1.1.0", 2, "Paid First");
   await service(
