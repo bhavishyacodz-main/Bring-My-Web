@@ -2,29 +2,43 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { signInAction, signUpAction, type AuthFormState } from "./actions";
-
-type AuthFormProps = {
-  mode: "login" | "signup";
-  nextPath?: string;
-};
+import {
+  signInAction,
+  signInWithGoogleAction,
+  type AuthFormState,
+} from "./actions";
 
 const initialState: AuthFormState = {};
 
-export function AuthForm({ mode, nextPath = "/dashboard" }: AuthFormProps) {
-  const isSignup = mode === "signup";
-  const action = isSignup ? signUpAction : signInAction;
-  const [state, formAction, pending] = useActionState(action, initialState);
+export function AuthForm({ nextPath = "/dashboard" }: { nextPath?: string }) {
+  const [state, formAction, pending] = useActionState(signInAction, initialState);
+  const [googleState, googleAction, googlePending] = useActionState(
+    signInWithGoogleAction,
+    initialState,
+  );
 
   return (
     <section className="auth-panel" aria-labelledby="auth-title">
       <p className="eyebrow">BringMyWeb account</p>
-      <h1 id="auth-title">{isSignup ? "Create your account" : "Welcome back"}</h1>
-      <p className="auth-intro">
-        {isSignup
-          ? "Start with an account. You can create your first website after signing in."
-          : "Sign in to continue to your workspace."}
+      <h1 id="auth-title">Welcome to BringMyWeb</h1>
+      <p className="auth-intro">Sign in to build and manage your websites.</p>
+
+      <form action={googleAction} className="auth-form">
+        <input type="hidden" name="next" value={nextPath} />
+        {googleState.error ? (
+          <p className="form-message form-error" role="alert">{googleState.error}</p>
+        ) : null}
+        <button className="primary-button" disabled={googlePending} type="submit">
+          {googlePending ? "Connecting…" : "Continue with Google"}
+        </button>
+      </form>
+
+      <p className="auth-switch">
+        New here? Continue with Google to create your account.
       </p>
+      <div className="auth-divider" role="separator" aria-label="or sign in with email">
+        <span>or sign in with email</span>
+      </div>
 
       <form action={formAction} className="auth-form">
         <input type="hidden" name="next" value={nextPath} />
@@ -40,51 +54,28 @@ export function AuthForm({ mode, nextPath = "/dashboard" }: AuthFormProps) {
 
         <label htmlFor="password">Password</label>
         <input
-          autoComplete={isSignup ? "new-password" : "current-password"}
+          autoComplete="current-password"
           id="password"
           maxLength={128}
-          minLength={isSignup ? 12 : undefined}
           name="password"
           required
           type="password"
         />
 
-        {isSignup ? (
-          <>
-            <label htmlFor="confirmPassword">Confirm password</label>
-            <input
-              autoComplete="new-password"
-              id="confirmPassword"
-              maxLength={128}
-              minLength={12}
-              name="confirmPassword"
-              required
-              type="password"
-            />
-            <p className="field-hint">Use at least 12 characters.</p>
-          </>
-        ) : null}
-
         {state.error ? (
-          <p className="form-message form-error" role="alert">
-            {state.error}
-          </p>
+          <p className="form-message form-error" role="alert">{state.error}</p>
         ) : null}
 
         <button className="primary-button" disabled={pending} type="submit">
-          {pending ? "Please wait…" : isSignup ? "Create account" : "Sign in"}
+          {pending ? "Please wait…" : "Sign in"}
         </button>
       </form>
 
-      {!isSignup ? (
-        <p className="auth-switch"><Link href="/forgot-password">Forgot password?</Link></p>
-      ) : null}
-
       <p className="auth-switch">
-        {isSignup ? "Already have an account?" : "New to BringMyWeb?"}{" "}
-        <Link href={(isSignup ? "/login" : "/signup") + (nextPath !== "/dashboard" ? "?next=" + encodeURIComponent(nextPath) : "")}>
-          {isSignup ? "Sign in" : "Create an account"}
-        </Link>
+        <Link href="/forgot-password">Forgot password?</Link>
+      </p>
+      <p className="auth-switch">
+        By continuing, you agree to our Terms of Service and Privacy Policy.
       </p>
     </section>
   );
