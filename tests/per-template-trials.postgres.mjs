@@ -9,6 +9,7 @@ const ownerC = "30000000-0000-4000-8000-000000000003";
 const ownerD = "40000000-0000-4000-8000-000000000004";
 const ownerE = "50000000-0000-4000-8000-000000000005";
 const ownerF = "60000000-0000-4000-8000-000000000006";
+const ownerG = "70000000-0000-4000-8000-000000000007";
 const templates = [
   ["tpl_biostudio_v1", "1.1.0", 2, "Trial Bio"],
   ["tpl_skillbridge_education_v1", "1.1.0", 2, "Trial School"],
@@ -34,7 +35,7 @@ async function publish(subject, siteId, revision = 0, version = null) {
   return customer(subject, "select * from public.publish_site_snapshot($1::uuid,$2::bigint,$3::bigint)", [siteId, revision, version]);
 }
 try {
-  await db.query("insert into auth.users(id) values ($1::uuid),($2::uuid),($3::uuid),($4::uuid)", [ownerC, ownerD, ownerE, ownerF]);
+  await db.query("insert into auth.users(id) values ($1::uuid),($2::uuid),($3::uuid),($4::uuid),($5::uuid)", [ownerC, ownerD, ownerE, ownerF, ownerG]);
 
   // One account can own one site and redeem one independent trial per template.
   const created = [];
@@ -225,6 +226,27 @@ try {
     "select count(*)::integer as count from public.site_template_first_publications where owner_id=$1::uuid and template_id='tpl_biostudio_v1'",
     [ownerE]
   )).rows[0].count === 1, "paid-first publication history must survive website deletion");
+
+  // An account-wide complimentary override remains sufficient for first publication.
+  // It must not be rejected by the later site-entitlement-only validation.
+  const overrideSite = await createSite(ownerG, "tpl_biostudio_v1", "1.1.0", 2, "Complimentary Override");
+  await db.query(
+    "insert into public.site_publish_account_overrides(owner_id,reason,starts_at,expires_at) values ($1::uuid,'trial regression test',pg_catalog.now()-interval '1 minute',pg_catalog.now()+interval '1 day')",
+    [ownerG]
+  );
+  const overridePublication = await publish(ownerG, overrideSite.id);
+  check(Number(overridePublication.rows[0]?.publication_version) === 1,
+    "active account-wide complimentary override must permit first publication");
+  check((await db.query(
+    "select count(*)::integer as count from public.site_template_trial_redemptions where owner_id=$1::uuid",
+    [ownerG]
+  )).rows[0].count === 0,
+    "complimentary override publication must not consume a free trial");
+  check((await db.query(
+    "select entitlement_source from public.site_template_first_publications where owner_id=$1::uuid and template_id='tpl_biostudio_v1'",
+    [ownerG]
+  )).rows[0]?.entitlement_source === "complimentary_override",
+    "first publication must preserve the complimentary override source");
 
   // Paid conversion during an active trial is queued after its remaining value.
   const gym = created[2];
