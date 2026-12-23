@@ -198,7 +198,7 @@ export async function POST(request:Request){
       p_site_id:completion.site_id,
     });
     const publication=Array.isArray(publicationRows)?publicationRows[0] as Record<string,unknown>|undefined:undefined;
-    if(publicationError||!publication){
+    if(publicationError||!publication||!["published","already_published"].includes(String(publication.disposition))){
       return NextResponse.json({error:"Payment was confirmed. Website publication is being retried; do not pay again."},{status:503,headers:{"Cache-Control":"no-store"}});
     }
     return NextResponse.json({
