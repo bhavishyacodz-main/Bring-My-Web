@@ -79,6 +79,7 @@ export default async function PublicSitePage({ params }: PageProps) {
         document={publication.document}
         assetUrls={assetUrls}
         membershipPlans={membershipPlans}
+        membershipPlansStatus={membershipPlansStatus}
       />
     </div>
   );
