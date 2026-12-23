@@ -32,7 +32,8 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const [payments, setPayments] = useState(initialPayments);
   const [memberships, setMemberships] = useState(initialMemberships);
   const [reminders, setReminders] = useState(initialReminders);
-  const [summary, setSummary] = useState(initialSummary);\n  useEffect(() => { setProfile(initialProfile); setPlans(initialPlans); setMembers(initialMembers); setPayments(initialPayments); setMemberships(initialMemberships); setReminders(initialReminders); setSummary(initialSummary); setProfileDraft({gymName:initialProfile?.gym_name??siteName,whatsappNumber:initialProfile?.whatsapp_number??"",email:initialProfile?.email??"",location:initialProfile?.location??""}); }, [initialProfile,initialPlans,initialMembers,initialPayments,initialMemberships,initialReminders,initialSummary,siteName]);
+  const [summary, setSummary] = useState(initialSummary);
+  useEffect(() => { setProfile(initialProfile); setPlans(initialPlans); setMembers(initialMembers); setPayments(initialPayments); setMemberships(initialMemberships); setReminders(initialReminders); setSummary(initialSummary); setProfileDraft({gymName:initialProfile?.gym_name??siteName,whatsappNumber:initialProfile?.whatsapp_number??"",email:initialProfile?.email??"",location:initialProfile?.location??""}); }, [initialProfile,initialPlans,initialMembers,initialPayments,initialMemberships,initialReminders,initialSummary,siteName]);
   const publicOrigin = useSyncExternalStore(() => () => undefined, () => window.location.origin, () => "");
   const joinUrl = publicOrigin ? publicOrigin + "/gym/" + siteId + "/join" : "";
   const [query, setQuery] = useState("");
