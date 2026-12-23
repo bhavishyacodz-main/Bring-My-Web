@@ -104,6 +104,13 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         p_payment_method:body.paymentMethod,p_status:body.status,p_starts_on:body.startsOn||null,p_note:body.note??"",p_idempotency_key:body.idempotencyKey});
       if(error) throw error; return json({ok:true,paymentId:data});
     }
+    if(body.action==="cancel_payment"){
+      if(typeof body.paymentId!=="string"||!UUID.test(body.paymentId))
+        return json({error:"The payment identifier is invalid."},400);
+      const {data,error}=await supabase.rpc("gym_cancel_pending_payment",{p_payment_id:body.paymentId});
+      if(error) throw error;
+      return json({ok:data===true});
+    }
     if(body.action==="confirm_payment"){
       if(typeof body.paymentId!=="string"||!UUID.test(body.paymentId)||(body.startsOn!==null&&body.startsOn!==""&&!validDate(body.startsOn)))
         return json({error:"The payment confirmation is invalid."},400);
