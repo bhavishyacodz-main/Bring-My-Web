@@ -36,7 +36,7 @@ export function getCustomerPlanBenefits(plan: CustomerPlan, category: "business"
     if (limits.enquiriesMode === "limited" && limits.enquiriesPer30Days !== null && limits.enquiriesPer30Days > 0) {
       benefits.push("Up to " + limits.enquiriesPer30Days + " admission enquiries per 30 days");
     }
-  } else if (limits.productsOrServices !== null && limits.productsOrServices > 0) {
+  } else if (plan.templateId !== "tpl_gym_membership_manager_v1" && limits.productsOrServices !== null && limits.productsOrServices > 0) {
     benefits.push("Up to " + limits.productsOrServices + " products or services");
   }
   if (limits.enquiriesMode === "whatsapp-based") benefits.push("Direct WhatsApp enquiries");
