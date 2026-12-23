@@ -28,17 +28,17 @@ export async function GET(request: Request){
   }
   let historyQuery = supabase.from("billing_orders")
     .select("id,site_id,template_id,duration_days,base_price_inr,discount_percent,amount_due_inr,currency,status,razorpay_payment_id,created_at,paid_at,failure_code")
-    .eq("owner_id",auth.user.id)
-    .order("created_at",{ascending:false})
-    .order("id",{ascending:false})
-    .limit(requestedLimit + 1);
+    .eq("owner_id",auth.user.id);
   if (cursor) {
     historyQuery = historyQuery.or(
       "created_at.lt." + cursor.createdAt +
       ",and(created_at.eq." + cursor.createdAt + ",id.lt." + cursor.id + ")",
     );
   }
-  const {data,error}=await historyQuery;
+  const {data,error}=await historyQuery
+    .order("created_at",{ascending:false})
+    .order("id",{ascending:false})
+    .limit(requestedLimit + 1);
   if(error)return NextResponse.json({error:"Payment history is temporarily unavailable."},{status:503});
   const page = data ?? [];
   const hasMore = page.length > requestedLimit;
