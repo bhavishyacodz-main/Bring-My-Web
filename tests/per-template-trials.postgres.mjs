@@ -156,6 +156,11 @@ try {
     "select count(*)::integer as count from public.site_template_trial_redemptions where owner_id=$1::uuid",
     [ownerE]
   )).rows[0].count === 0, "direct paid purchase must leave the unused trial available");
+  const paidFirstState = (await customer(ownerE,
+    "select trial_eligible,trial_used,entitled from public.get_my_site_publication_entitlement($1::uuid)", [paidSite.id]
+  )).rows[0];
+  check(paidFirstState.trial_used === false && paidFirstState.trial_eligible === false && paidFirstState.entitled === true,
+    "paid first publication must not create or offer a trial after the first publication");
 
   // Paid conversion during an active trial is queued after its remaining value.
   const gym = created[2];
