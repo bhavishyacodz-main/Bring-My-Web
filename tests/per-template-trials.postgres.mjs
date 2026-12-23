@@ -152,6 +152,12 @@ try {
     (error) => error.code === "P0001" && String(error.message).includes("TEMPLATE_TRIAL_ALREADY_USED"),
   );
   checks += 1;
+  const recreatedState = (await customer(ownerD,
+    "select trial_eligible,trial_used,trial_expires_at from public.get_my_site_publication_entitlement($1::uuid)",
+    [recreated.id]
+  )).rows[0];
+  check(recreatedState.trial_eligible === false && recreatedState.trial_used === true,
+    "recreated website must inherit the template's used trial status");
   check((await db.query(
     "select count(*)::integer as count from public.site_template_trial_redemptions where owner_id=$1::uuid and template_id='tpl_biostudio_v1'",
     [ownerD]
