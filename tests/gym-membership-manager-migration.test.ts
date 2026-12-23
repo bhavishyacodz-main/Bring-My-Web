@@ -5,6 +5,7 @@ const schemaSql = readFileSync(new URL("../supabase/migrations/20261222203529_gy
 const pricingSql = readFileSync(new URL("../supabase/migrations/20261222203626_gym_template_registry_and_pricing.sql", import.meta.url), "utf8");
 const enquirySql = readFileSync(new URL("../supabase/migrations/20261222210253_gym_public_enquiries.sql", import.meta.url), "utf8");
 const deletionGuardSql = readFileSync(new URL("../supabase/migrations/20261223230000_gym_write_guard_site_deletion.sql", import.meta.url), "utf8");
+const reminderReconciliationSql = readFileSync(new URL("../supabase/migrations/20261224000200_reconcile_gym_reminder_rpc.sql", import.meta.url), "utf8");
 const trialAndIdentitySql = readFileSync(new URL("../supabase/migrations/20261224000100_per_template_free_trials_and_site_identity.sql", import.meta.url), "utf8");
 
 describe("Gym Membership Manager database contract", () => {
@@ -79,6 +80,13 @@ describe("Gym Membership Manager database contract", () => {
     expect(trialAndIdentitySql).toContain("sites_one_per_template");
     expect(trialAndIdentitySql).toContain("private.is_public_site_media_object(text,text)");
     expect(trialAndIdentitySql).toContain("public.gym_preview_payment_period(uuid,uuid,uuid,date)");
+  });
+
+  it("reconciles reminder validation, active-membership selection and resend timestamps", () => {
+    expect(reminderReconciliationSql).toContain("p_reminder_type IS NULL");
+    expect(reminderReconciliationSql).toContain("CASE WHEN expires_on >= v_today THEN 0 ELSE 1 END");
+    expect(reminderReconciliationSql).toContain("DO UPDATE SET recorded_at = EXCLUDED.recorded_at");
+    expect(reminderReconciliationSql).toContain("SET search_path = ''");
   });
 
   it("makes Gym workspaces read-only while website deletion is pending", () => {
