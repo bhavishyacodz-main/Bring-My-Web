@@ -28,7 +28,7 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
   const collection = url.searchParams.get("collection");
   const offsetValue = Number(url.searchParams.get("offset") ?? 0);
   const limitValue = Number(url.searchParams.get("limit") ?? 50);
-  if (!["members","payments","memberships","reminders"].includes(String(collection)) ||
+  if (!["members","payments","memberships","reminders","plans"].includes(String(collection)) ||
     !Number.isSafeInteger(offsetValue) || offsetValue < 0 || offsetValue > 1000000 ||
     !Number.isSafeInteger(limitValue) || limitValue < 1 || limitValue > 100) {
     return json({ error: "The requested page is invalid." },400);
@@ -39,16 +39,18 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
     members: "id,name,whatsapp_number,email,location,whatsapp_consent,created_at",
     payments: "id,member_id,plan_id,amount_inr,payment_method,status,note,created_at,paid_at,cancelled_at",
     memberships: "id,member_id,plan_id,payment_id,starts_on,expires_on,created_at",
-    reminders: "id,member_id,membership_id,reminder_type,recorded_at"
+    reminders: "id,member_id,membership_id,reminder_type,recorded_at",
+    plans: "id,name,duration_months,price_inr,is_active"
   } as const;
-  const table = { members:"gym_members",payments:"gym_payments",memberships:"gym_memberships",reminders:"gym_reminder_logs" } as const;
+  const table = { members:"gym_members",payments:"gym_payments",memberships:"gym_memberships",reminders:"gym_reminder_logs",plans:"gym_membership_plans" } as const;
   let query = supabase.from(table[collection as keyof typeof table]).select(columns[collection as keyof typeof columns],{count:"exact"})
     .eq("site_id",siteId);
+  if (collection==="plans") query=query.eq("is_active",true);
   if (collection==="members") {
     const term=(url.searchParams.get("q")??"").replace(/[^a-zA-Z0-9@.+ -]/g," ").trim().slice(0,80);
     if(term) query=query.or("name.ilike.%"+term+"%,email.ilike.%"+term+"%,whatsapp_number.ilike.%"+term+"%");
   }
-  const orderColumn = collection==="members"?"created_at":collection==="payments"?"created_at":collection==="memberships"?"created_at":"recorded_at";
+  const orderColumn = collection==="members"?"created_at":collection==="payments"?"created_at":collection==="memberships"?"created_at":collection==="reminders"?"recorded_at":"duration_months";
   const {data,error,count}=await query.order(orderColumn,{ascending:false}).range(offset,offset+limit-1);
   if(error) return json({error:"The requested gym records could not be loaded."},503);
   const items=data??[];
