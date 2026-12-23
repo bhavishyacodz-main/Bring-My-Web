@@ -127,7 +127,9 @@ export async function getSitePublicationReadiness(
     blockers.push(publishedVersion === null
       ? trialUsed
         ? "Your free trial for this template has already been used. Choose a paid publishing plan to publish this website."
-        : "Choose a publishing plan or request owner-approved complimentary access before publishing this website."
+        : publicationSchemaAvailable
+          ? "This template was previously published on this account without activating a free trial. Continue with a paid plan."
+          : "Choose a publishing plan or request owner-approved complimentary access before publishing this website."
       : trialUsed
         ? "Your free trial has expired. Your website and data are safe. Choose a paid plan to publish again."
         : "This website was previously published without activating its free trial. Your website and data are safe; choose a paid plan to publish again.");
