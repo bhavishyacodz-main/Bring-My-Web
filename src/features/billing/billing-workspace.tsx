@@ -346,7 +346,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
           siteId: order.site_id,
         });
         setMessage("Your previous payment is confirmed. No further payment is needed. We are checking the next step.");
-        await publishVerifiedSite(order.site_id);
+        await completeVerifiedPayment(order.site_id, verification.result.publicationStatus);
         await loadHistory();
         return;
       }
@@ -534,7 +534,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 setPaymentVerifying(false);
                 setVerifiedSiteId(pending.siteId);
                 setVerifiedPayment({ orderId: pending.response.orderId, paymentId: verification.result.paymentId ?? null, amountInr: pending.amountInr, durationDays: pending.durationDays, siteId: pending.siteId });
-                await publishVerifiedSite(pending.siteId);
+                await completeVerifiedPayment(pending.siteId, verification.result.publicationStatus);
                 setMessage(pending.templateId === "tpl_gym_membership_manager_v1" ? "Payment verified. Your Gym Manager dashboard is ready." : "Payment verified. We are publishing your saved website and confirming its public link.");
                 await loadHistory();
                 return;
