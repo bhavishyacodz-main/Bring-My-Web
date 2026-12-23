@@ -28,8 +28,10 @@ const appUrl = process.env.APP_URL ?? "http://localhost:3000";
 const mailpitUrl = process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
 const bioStudioDocument = JSON.parse(readFileSync(new URL("../src/features/templates/packages/bio-studio/v1/default-document.json", import.meta.url), "utf8"));
 const skillBridgeDocument = JSON.parse(readFileSync(new URL("../src/features/templates/packages/skillbridge-education/v1/default-document.json", import.meta.url), "utf8"));
+const gymDocument = JSON.parse(readFileSync(new URL("../src/features/templates/packages/gym-membership-manager/v1/default-document.json", import.meta.url), "utf8"));
 const bioStudioSchema = JSON.parse(readFileSync(new URL("../src/features/templates/packages/bio-studio/v1/source-schema.json", import.meta.url), "utf8"));
 const skillBridgeSchema = JSON.parse(readFileSync(new URL("../src/features/templates/packages/skillbridge-education/v1/source-schema.json", import.meta.url), "utf8"));
+const gymSchema = JSON.parse(readFileSync(new URL("../src/features/templates/packages/gym-membership-manager/v1/source-schema.json", import.meta.url), "utf8"));
 
 assert.ok(supabaseUrl, "NEXT_PUBLIC_SUPABASE_URL is required");
 assertLoopbackHttpUrl(supabaseUrl, "Supabase URL");
@@ -196,18 +198,19 @@ async function main() {
   const launchTemplates = [
     { id: "tpl_biostudio_v1", name: "Synthetic BioStudio website", document: bioStudioDocument, schema: bioStudioSchema },
     { id: "tpl_skillbridge_education_v1", name: "Synthetic SkillBridge website", document: skillBridgeDocument, schema: skillBridgeSchema },
+    { id: "tpl_gym_membership_manager_v1", name: "Synthetic Gym website", document: gymDocument, schema: gymSchema },
   ];
   const launchTemplateIds = launchTemplates.map((template) => template.id);
   const registeredTemplates = await admin.from("site_template_registry")
     .select("template_id, template_version, content_schema_version, publication_status, default_document")
     .in("template_id", launchTemplateIds);
   assert.ifError(registeredTemplates.error);
-  assert.equal(registeredTemplates.data.length, 2, "Local migrations did not publish both launch templates");
+  assert.equal(registeredTemplates.data.length, 3, "Local migrations did not publish all three launch templates");
   const registeredSchemas = await admin.from("site_template_schema_registry")
     .select("template_id, template_version, content_schema_version, validation_schema")
     .in("template_id", launchTemplateIds);
   assert.ifError(registeredSchemas.error);
-  assert.equal(registeredSchemas.data.length, 2, "Local migrations did not register both immutable template schemas");
+  assert.equal(registeredSchemas.data.length, 3, "Local migrations did not register all three immutable template schemas");
 
   for (const template of launchTemplates) {
     const registryRow = registeredTemplates.data.find((row) => row.template_id === template.id);
