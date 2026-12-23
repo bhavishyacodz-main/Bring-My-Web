@@ -19,6 +19,7 @@ import { SiteDeletionRecovery } from "./site-deletion-recovery";
 import { SitePublicId } from "./site-public-id";
 import { SitePublicLink } from "./site-public-link";
 import { SiteDeletionStatusSync } from "./site-deletion-status-sync";
+import { SiteTrialCountdown } from "./site-trial-countdown";
 import { WorkspaceNavigation } from "./workspace-navigation";
 
 type View = "grid" | "list";
@@ -130,6 +131,9 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, isPlatformOwner = f
                   <p className="workspace-site-updated">Updated {dateLabel(site.updatedAt)}</p>
                   {site.status === "expired" && !site.deletion ? <p className="workspace-site-expiry-note">{site.templateId === "tpl_gym_membership_manager_v1" ? "Gym Manager access" : "Publishing access"} {expiryDate ? "expired on " + expiryDate : "has expired"}. {site.templateId === "tpl_gym_membership_manager_v1" ? "Your member, payment and renewal records remain saved. Renew access to continue managing the gym." : "Your saved website remains in your account. Editing stays free; renew publishing to make it public again."}</p> : null}
                   {published && expiryDate && daysRemaining !== null ? <p className="workspace-site-expiry-note">{site.templateId === "tpl_gym_membership_manager_v1" ? "Gym Manager access" : "Publishing access"} ends {expiryDate} · {daysRemaining} {daysRemaining === 1 ? "day" : "days"} remaining.</p> : null}
+                  {site.trialUsed && site.trialStartedAt && site.trialExpiresAt && site.publishingEntitlementSource !== "payment"
+                    ? <SiteTrialCountdown startedAt={site.trialStartedAt} expiresAt={site.trialExpiresAt} />
+                    : null}
                   {site.deletion ? <SiteDeletionRecovery compact siteId={site.id} ownerId={ownerId} ownerEmail={ownerEmail} requestedAt={site.deletion.requestedAt} graceUntil={site.deletion.graceUntil} /> : <div className="workspace-site-actions"><Link className={site.status === "expired" ? "sites-secondary-button sites-secondary-button--small" : "sites-primary-button sites-primary-button--small"} href={site.templateId === "tpl_gym_membership_manager_v1" ? `/dashboard/sites/${site.id}/gym` : `/dashboard/sites/${site.id}/edit`}>{site.templateId === "tpl_gym_membership_manager_v1" ? "Open Gym Manager" : "Edit website"} <span aria-hidden="true">→</span></Link>{site.status === "expired" ? <Link className="sites-primary-button sites-primary-button--small" href={`/dashboard/billing?site=${encodeURIComponent(site.id)}`}>{site.templateId === "tpl_gym_membership_manager_v1" ? "Renew Gym Manager access" : "Renew publishing"} <span aria-hidden="true">→</span></Link> : null}{published ? <SitePublicLink siteId={site.id} /> : null}</div>}
                 </div>
               </li>;
