@@ -48,6 +48,7 @@ const core = [
   ["Storage quotas PostgreSQL contract", process.execPath, ["scripts/test-storage-quotas-postgres.mjs"]],
   ["Commercial resource limits PostgreSQL contract", process.execPath, ["scripts/test-commercial-resource-limits-postgres.mjs"]],
   ["Billing orders PostgreSQL contract", process.execPath, ["scripts/test-billing-orders-postgres.mjs"]],
+  ["Gym dashboard PostgreSQL contract", process.execPath, ["scripts/test-gym-dashboard-postgres.mjs"]],
   ["Latest billing full-migration PostgreSQL contract", process.execPath, ["tests/billing-latest.postgres.mjs"]],
   ["Rental availability PostgreSQL contract", process.execPath, ["tests/rentals/availability.postgres.mjs"]],
   ["Rental operations PostgreSQL contract", process.execPath, ["tests/rentals/operations.postgres.mjs"]],
