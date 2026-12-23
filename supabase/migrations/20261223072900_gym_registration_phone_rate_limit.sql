@@ -21,7 +21,8 @@ AS $$
 DECLARE
   v_profile public.gym_profiles%ROWTYPE;
   v_inserted integer;
-  v_attempts integer;\n  v_rate_key_hash text;
+  v_attempts integer;
+  v_rate_key_hash text;
   v_phone text;
   v_today date := (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date;
 BEGIN
