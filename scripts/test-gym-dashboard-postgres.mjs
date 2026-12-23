@@ -15,6 +15,10 @@ const reminderMigration = readFileSync(
   new URL("../supabase/migrations/20261223240000_gym_reminder_resend_timestamp.sql", import.meta.url),
   "utf8",
 );
+const reminderReconciliationMigration = readFileSync(
+  new URL("../supabase/migrations/20261224000200_reconcile_gym_reminder_rpc.sql", import.meta.url),
+  "utf8",
+);
 const db = await PGlite.create({ dataDir: "memory://" });
 const owner = "10000000-0000-4000-8000-000000000001";
 const otherOwner = "10000000-0000-4000-8000-000000000002";
@@ -126,6 +130,7 @@ try {
   await db.exec(migration);
   await db.exec(deletionMigration);
   await db.exec(reminderMigration);
+  await db.exec(reminderReconciliationMigration);
   await db.query("INSERT INTO public.sites(id,user_id,template_id) VALUES ($1::uuid,$2::uuid,'tpl_gym_membership_manager_v1'),($3::uuid,$4::uuid,'tpl_gym_membership_manager_v1')",
     [site, owner, otherSite, otherOwner]);
   await db.query("INSERT INTO public.site_publish_entitlements(site_id,owner_id,starts_at,expires_at) VALUES ($1::uuid,$2::uuid,now()-interval '1 day',now()+interval '30 days'),($3::uuid,$4::uuid,now()-interval '1 day',now()+interval '30 days')",
@@ -212,6 +217,13 @@ try {
   assert.equal(secondReminder.rows[0].id, reminderId, "re-marking a reminder must update the existing record");
   const reminderTimestamp = await db.query("SELECT recorded_at FROM public.gym_reminder_logs WHERE id=$1::uuid", [reminderId]);
   assert.ok(new Date(reminderTimestamp.rows[0].recorded_at).getTime() > Date.now() - 60_000, "resent reminder timestamp must refresh");
+  let nullReminderTypeError;
+  try {
+    await asOwner(owner, "SELECT public.gym_log_reminder($1::uuid,NULL)", [memberId]);
+  } catch (error) {
+    nullReminderTypeError = error;
+  }
+  assert.equal(nullReminderTypeError?.code, "22023", "null reminder types must be rejected explicitly");
 
   await db.query("UPDATE public.gym_members SET whatsapp_consent=true WHERE site_id=$1::uuid AND name='Future renewal'", [site]);
   const futureRenewalMember = await db.query("SELECT id FROM public.gym_members WHERE site_id=$1::uuid AND name='Future renewal'", [site]);
