@@ -96,7 +96,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         if(error) throw error; return json({ok:true,member:data},201);
       }
       if(typeof body.memberId!=="string"||!UUID.test(body.memberId)) return json({error:"The member identifier is invalid."},400);
-      const {error}=await supabase.from("gym_members").update(values).eq("id",body.memberId).eq("site_id",siteId).eq("owner_id",auth.user.id);
+      const {data,error}=await supabase.from("gym_members").update(values).eq("id",body.memberId).eq("site_id",siteId).eq("owner_id",auth.user.id).select("id").maybeSingle();
       if(error?.code==="23505") return json({error:"That WhatsApp number is already used by another member."},409);
       if(error) throw error; return json({ok:true});
     }
