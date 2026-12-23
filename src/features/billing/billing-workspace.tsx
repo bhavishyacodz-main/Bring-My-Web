@@ -746,7 +746,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     {selectedPlan.limits.productsOrServices !== null ? <div><span>Products or services</span><strong>{selectedPlan.limits.productsOrServices}</strong></div> : null}
                     {selectedPlan.limits.courses !== null ? <div><span>Courses</span><strong>{selectedPlan.limits.courses}</strong></div> : null}
                     {selectedPlan.limits.faculty !== null ? <div><span>Faculty</span><strong>{selectedPlan.limits.faculty}</strong></div> : null}
-                    {selectedPlan.limits.enquiriesMode === "whatsapp-based" ? <div><span>Enquiries</span><strong>WhatsApp-based</strong></div> : selectedPlan.limits.enquiriesPer30Days !== null ? <div><span>Enquiries</span><strong>{selectedPlan.limits.enquiriesPer30Days} / 30 days</strong></div> : null}
+                    {selectedPlan.limits.enquiriesMode === "whatsapp-based" ? <div><span>Enquiries</span><strong>WhatsApp-based</strong></div> : selectedPlan.limits.enquiriesMode === "in-app" ? <div><span>Enquiries</span><strong>In-app enquiry form · rate-limited</strong></div> : selectedPlan.limits.enquiriesPer30Days !== null ? <div><span>Enquiries</span><strong>{selectedPlan.limits.enquiriesPer30Days} / 30 days</strong></div> : null}
                     {selectedPlan.limits.bookingRequestsPer30Days !== null ? <div><span>Booking requests</span><strong>{selectedPlan.limits.bookingRequestsPer30Days} / 30 days</strong></div> : null}
                   </div>}
                   
