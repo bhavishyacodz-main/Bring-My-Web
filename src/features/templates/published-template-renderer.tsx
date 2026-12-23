@@ -23,13 +23,13 @@ export default function PublishedTemplateRenderer({
   templateId,
   document,
   assetUrls,
-  membershipPlans = null,
+  membershipPlans = [],
 }: {
   siteId?: string;
   templateId: string;
   document: SiteDocument;
   assetUrls: Record<string, string>;
-  membershipPlans?: Array<{ id: string; name: string; duration_months: number; price_inr: number }> | null;
+  membershipPlans?: Array<{ id: string; name: string; duration_months: number; price_inr: number }>;
 }) {
   switch (templateId) {
     case "tpl_rentanything_auto_v1":
@@ -37,7 +37,7 @@ export default function PublishedTemplateRenderer({
     case "tpl_biostudio_v1":
       return <BioStudioTemplate document={document} assetUrls={assetUrls} preview={false} previewContextDocument={document} onSubmitEnquiry={(payload: Record<string, unknown>) => submitPublishedEnquiry(siteId, payload)} />;
     case "tpl_gym_membership_manager_v1":
-      return siteId ? <GymMembershipTemplate document={document} assetUrls={assetUrls} membershipPlans={membershipPlans} preview={false} onSubmitEnquiry={(payload: Record<string, unknown>) => submitPublishedEnquiry(siteId, payload)} /> : null;
+      return siteId ? <GymMembershipTemplate siteId={siteId} document={document} assetUrls={assetUrls} membershipPlans={membershipPlans} preview={false} onSubmitEnquiry={(payload: Record<string, unknown>) => submitPublishedEnquiry(siteId, payload)} /> : null;
     case "tpl_skillbridge_education_v1":
       return (
         <SkillBridgeEducationTemplate
