@@ -13,6 +13,16 @@ type Member = { id: string; name: string; whatsapp_number: string; email: string
 type Payment = { id: string; member_id: string; plan_id: string; amount_inr: number; payment_method: string; status: "paid" | "pending" | "cancelled"; note: string; created_at: string; paid_at: string | null; cancelled_at?: string | null };
 type Membership = { id: string; member_id: string; plan_id: string; payment_id: string; starts_on: string; expires_on: string; created_at: string };
 type Reminder = { id: string; member_id: string; membership_id: string; reminder_type: string; recorded_at: string };
+type ExpiryRow = { member_id: string; member_name: string; whatsapp_number: string; email: string; location: string; whatsapp_consent: boolean; member_created_at: string; membership_id: string; plan_id: string; payment_id: string; starts_on: string; expires_on: string; membership_created_at: string; days_remaining: number; total_count: number };
+type ExpiryRecord = { member: Member; item: Membership; days: number };
+type FinancialSummary = { paid_total_inr: number; paid_count: number; pending_count: number; total_payment_count: number };
+function toExpiryRecord(row: ExpiryRow): ExpiryRecord {
+  return {
+    member: { id: row.member_id, name: row.member_name, whatsapp_number: row.whatsapp_number, email: row.email, location: row.location, whatsapp_consent: row.whatsapp_consent, created_at: row.member_created_at },
+    item: { id: row.membership_id, member_id: row.member_id, plan_id: row.plan_id, payment_id: row.payment_id, starts_on: row.starts_on, expires_on: row.expires_on, created_at: row.membership_created_at },
+    days: Number(row.days_remaining),
+  };
+}
 type Summary = { total_members: number; active_members: number; expiring_soon: number; expired: number };
 type Tab = "overview" | "members" | "expiring" | "payments" | "settings";
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
@@ -20,9 +30,9 @@ const money = (amount: number) => "₹" + amount.toLocaleString("en-IN");
 const dateLabel = (value: string) => new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value + "T00:00:00Z"));
 const dayDiff = (value: string, base: string) => Math.round((Date.parse(value + "T00:00:00Z") - Date.parse(base + "T00:00:00Z")) / 86400000);
 
-export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, initialMembers, initialPayments, initialMemberships, initialReminders, initialSummary, initialMemberCount, initialPaymentCount, initialMembershipCount, initialReminderCount, subscriptionExpiresAt, readOnly }: {
+export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, initialMembers, initialPayments, initialMemberships, initialReminders, initialSummary, initialExpiringMembers, initialExpiredMembers, initialFinancialSummary, initialMemberCount, initialPaymentCount, initialMembershipCount, initialReminderCount, subscriptionExpiresAt, readOnly }: {
   siteId: string; siteName: string; initialProfile: Profile | null; initialPlans: Plan[]; initialMembers: Member[];
-  initialPayments: Payment[]; initialMemberships: Membership[]; initialReminders: Reminder[]; initialSummary: Summary; initialMemberCount: number; initialPaymentCount: number; initialMembershipCount: number; initialReminderCount: number; subscriptionExpiresAt: string; readOnly: boolean;
+  initialPayments: Payment[]; initialMemberships: Membership[]; initialReminders: Reminder[]; initialSummary: Summary; initialExpiringMembers: ExpiryRecord[]; initialExpiredMembers: ExpiryRecord[]; initialFinancialSummary: FinancialSummary; initialMemberCount: number; initialPaymentCount: number; initialMembershipCount: number; initialReminderCount: number; subscriptionExpiresAt: string; readOnly: boolean;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>(initialProfile ? "overview" : "settings");
@@ -38,6 +48,9 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const [memberships, setMemberships] = useState(initialMemberships);
   const [reminders, setReminders] = useState(initialReminders);
   const [summary, setSummary] = useState(initialSummary);
+  const [expiringMembers, setExpiringMembers] = useState(initialExpiringMembers);
+  const [expiredMembers, setExpiredMembers] = useState(initialExpiredMembers);
+  const [financialSummary] = useState(initialFinancialSummary);
 
   const publicOrigin = useSyncExternalStore(() => () => undefined, () => window.location.origin, () => "");
   const joinUrl = publicOrigin ? publicOrigin + "/gym/" + siteId + "/join" : "";
@@ -84,16 +97,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     });
     return latest;
   }, [memberships, currentDay]);
-  const expiredMembers = members.filter((member) => {
-    const item = latestMembershipByMember.get(member.id);
-    return !!item && item.expires_on < currentDay;
-  });
-  const expiringMembers = members.flatMap((member) => {
-    const item = latestMembershipByMember.get(member.id);
-    if (!item || item.starts_on > currentDay) return [];
-    const days = dayDiff(item.expires_on, currentDay);
-    return days >= 0 && days <= 7 ? [{ member, item, days }] : [];
-  }).sort((a, b) => a.days - b.days);
+
   const filteredMembers = members.filter((member) => [member.name, member.whatsapp_number, member.email]
     .some((value) => value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
   const activePlans = plans.filter((plan) => plan.is_active);
@@ -106,7 +110,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
         method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload),
       });
       const result = await response.json() as Record<string, unknown>;
-      if (!response.ok || result.ok === false) throw new Error(typeof result.error === "string" ? result.error : "The change could not be confirmed. Refresh the page and check the record before retrying.");
+      if (!response.ok || result.ok !== true) throw new Error(typeof result.error === "string" ? result.error : "The change could not be confirmed. Refresh the page and check the record before retrying.");
       setMessage("Saved successfully.");
       return result;
     } catch (cause) {
