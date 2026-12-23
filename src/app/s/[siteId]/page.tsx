@@ -93,7 +93,7 @@ export default async function PublicSitePage({ params }: PageProps) {
     "@type": structuredType,
     name: gymProfile?.gym_name ?? publication.document.site.title,
     description: publication.document.site.description,
-    ...(appOrigin ? { url: new URL("/s/" + encodeURIComponent(publication.siteId), appOrigin).toString() } : {}),
+    ...(appOrigin ? { url: new URL("/s/" + encodeURIComponent(publication.publicSlug), appOrigin).toString() } : {}),
     ...(gymProfile?.location ? {
       address: { "@type": "PostalAddress", addressLocality: gymProfile.location },
     } : {}),
