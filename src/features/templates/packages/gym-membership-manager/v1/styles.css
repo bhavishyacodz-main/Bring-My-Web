@@ -72,3 +72,5 @@
 .gym-public-hero-copy>p:not(.gym-public-eyebrow){color:color-mix(in srgb,var(--gym-white) 78%,transparent)}
 .gym-public-nav{border-color:color-mix(in srgb,var(--gym-white) 16%,transparent);background:color-mix(in srgb,var(--gym-bg) 76%,transparent)}
 .gym-public-contact{border-color:color-mix(in srgb,var(--gym-white) 14%,transparent)}
+
+.gym-public-nav-cta,.gym-public-button,.gym-public-enquiry button,.gym-public-plan-grid .featured a{color:var(--gym-accent-text,#fff)}
