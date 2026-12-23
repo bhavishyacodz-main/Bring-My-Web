@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 const schemaSql = readFileSync(new URL("../supabase/migrations/20261223100000_gym_membership_manager.sql", import.meta.url), "utf8");
 const pricingSql = readFileSync(new URL("../supabase/migrations/20261223110000_gym_template_registry_and_pricing.sql", import.meta.url), "utf8");
 const enquirySql = readFileSync(new URL("../supabase/migrations/20261223120000_gym_public_enquiries.sql", import.meta.url), "utf8");
+const deletionGuardSql = readFileSync(new URL("../supabase/migrations/20261223230000_gym_write_guard_site_deletion.sql", import.meta.url), "utf8");
 
 describe("Gym Membership Manager database contract", () => {
   it("keeps the first-release data model limited to gym operations", () => {
@@ -58,4 +59,14 @@ describe("Gym Membership Manager database contract", () => {
     expect(pricingSql).toContain("'tpl_gym_membership_manager_v1',180,749");
     expect(schemaSql).toContain("public.site_publish_entitlements");
   });
+
+  it("makes Gym workspaces read-only while website deletion is pending", () => {
+    expect(deletionGuardSql).toContain("public.is_site_deletion_pending(s.id)");
+    expect(deletionGuardSql).toContain("public.gym_owner_write_allowed(p_site_id)");
+    expect(deletionGuardSql).toContain("CREATE POLICY gym_members_owner_update");
+    expect(deletionGuardSql).toContain("CREATE POLICY gym_plans_owner_insert");
+    expect(deletionGuardSql).toContain("CREATE POLICY gym_profiles_owner_delete");
+    expect(deletionGuardSql).toContain("GRANT EXECUTE ON FUNCTION public.gym_owner_write_allowed(uuid) TO authenticated");
+  });
+
 });
