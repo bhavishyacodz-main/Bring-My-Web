@@ -11,17 +11,24 @@ const nextConfig: NextConfig = {
     process.env.PREFIX?.startsWith("/data/data/com.termux"))
     ? {
         webpack(config) {
-          const existingIgnored = config.watchOptions.ignored;
+          const existingIgnored = config.watchOptions?.ignored;
           const ignored = Array.isArray(existingIgnored)
             ? existingIgnored
             : existingIgnored
               ? [existingIgnored]
               : [];
-          config.watchOptions.ignored = [
-            ...ignored,
-            /^(?:\/|\/data\/?|\/data\/data\/?)$/,
-          ];
-          return config;
+          // Next may freeze nested defaults; return a cloned object rather
+          // than mutating config.watchOptions in place.
+          return {
+            ...config,
+            watchOptions: {
+              ...config.watchOptions,
+              ignored: [
+                ...ignored,
+                /^(?:\/|\/data\/?|\/data\/data\/?)$/,
+              ],
+            },
+          };
         },
       }
     : {}),
