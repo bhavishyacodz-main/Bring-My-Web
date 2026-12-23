@@ -30,7 +30,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const [plans, setPlans] = useState(initialPlans);
   const [members, setMembers] = useState(initialMembers);
   const [payments, setPayments] = useState(initialPayments);
-  const [memberCount] = useState(initialMemberCount);
+  const [memberCount, setMemberCount] = useState(initialMemberCount);
   const [paymentCount] = useState(initialPaymentCount);
   const [membershipCount] = useState(initialMembershipCount);
   const [reminderCount] = useState(initialReminderCount);
@@ -145,6 +145,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     const result = await sendAction({ action: "add_member", ...memberDraft });
     if (result?.member) {
       setMembers((items) => [result.member as Member, ...items]);
+      setMemberCount((count) => count + 1);
       setSummary((current) => ({ ...current, total_members: current.total_members + 1 }));
       setMemberDraft({ name: "", whatsappNumber: "", email: "", location: "", whatsappConsent: false });
       setMessage("Member added. Record their payment to activate a membership.");
@@ -302,7 +303,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
             <button className="gym-button gym-button--primary" disabled={busy}>Save member</button>
           </form>:null}
         </article>;
-      })}{members.length<memberCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("members")}>{loadingMore?"Loading…":"Load more members ("+members.length+" of "+memberCount+")"}</button>:null}{!filteredMembers.length?<p className="gym-empty">{query.trim()?<>No matching members. <button type="button" className="gym-text-button" onClick={()=>setQuery("")}>Clear search</button></>:"No members yet. Add your first member above."}</p>:null}</div>
+      })}{members.length<memberCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("members")}>{loadingMore?"Loading…":"Load more members ("+members.length+" of "+memberCount+")"}</button>:null}{memberships.length<membershipCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("memberships")}>{loadingMore?"Loading…":"Load more renewal history ("+memberships.length+" of "+membershipCount+")"}</button>:null}{!filteredMembers.length?<p className="gym-empty">{query.trim()?<>No matching members. <button type="button" className="gym-text-button" onClick={()=>setQuery("")}>Clear search</button></>:"No members yet. Add your first member above."}</p>:null}</div>
     </section>:null}
 
     {tab==="expiring"?<section className="gym-panel" id="gym-panel-expiring" role="tabpanel" aria-labelledby="gym-tab-expiring">
@@ -312,7 +313,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       {!expiringMembers.length?<p className="gym-empty">No upcoming expiries.</p>:null}
       <h3 className="gym-group-title">Expired memberships</h3>
       {expiredMembers.map(member=>{const item=latestMembershipByMember.get(member.id)!;const days=dayDiff(item.expires_on,currentDay);return <article className="gym-row-card" key={item.id}><div><strong>{member.name}</strong><span>Expired {dateLabel(item.expires_on)}</span></div>{reminderControls(member,item,days)}</article>;})}
-      {!expiredMembers.length?<p className="gym-empty">No expired memberships.</p>:null}
+      {!expiredMembers.length?<p className="gym-empty">No expired memberships.</p>:null}{reminders.length<reminderCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("reminders")}>{loadingMore?"Loading…":"Load more reminder history ("+reminders.length+" of "+reminderCount+")"}</button>:null}
     </section>:null}
 
     {tab==="payments"?<section className="gym-panel" id="gym-panel-payments" role="tabpanel" aria-labelledby="gym-tab-payments">
