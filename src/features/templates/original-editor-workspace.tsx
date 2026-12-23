@@ -36,7 +36,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
   const [assetReload, setAssetReload] = useState(0);
   const [membershipPlans, setMembershipPlans] = useState<GymPlanPreview[]>([]);
   const [membershipPlansReload, setMembershipPlansReload] = useState(0);
-  const [membershipPlansStatus, setMembershipPlansStatus] = useState<"loading" | "loaded" | "unavailable">("loading");
+  const [membershipPlansStatus, setMembershipPlansStatus] = useState<"loading" | "loaded" | "unavailable">(() => templateId === "tpl_gym_membership_manager_v1" ? "loading" : "loaded");
   const [recoveryReady, setRecoveryReady] = useState(false);
   const [recoveredDocument, setRecoveredDocument] = useState<SiteDocument>();
   const [recoveryStatus, setRecoveryStatus] = useState<RecoveryStatus>("none");
@@ -94,11 +94,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
     };
   }, []);
   useEffect(() => {
-    if (templateId !== "tpl_gym_membership_manager_v1") {
-      setMembershipPlans([]);
-      setMembershipPlansStatus("loaded");
-      return;
-    }
+    if (templateId !== "tpl_gym_membership_manager_v1") return;
     let active = true;
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 20000);
