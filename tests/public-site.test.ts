@@ -10,7 +10,7 @@ vi.mock("@/server/sites/public-supabase-client", () => ({
 }));
 
 import { getTemplatePackage } from "@/features/templates/template-registry";
-import { getPublicSiteAsset, getPublicSitePublication } from "@/server/sites/public-site";
+import { getPublicSiteAsset, getPublicSiteAssetUrls, getPublicSitePublication } from "@/server/sites/public-site";
 
 const siteId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const assetId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -118,4 +118,41 @@ describe("public site publication resolution", () => {
     }]);
     await expect(getPublicSiteAsset(siteId, assetId)).resolves.toBeNull();
   });
+  it("authorizes the publication asset manifest once and batch-signs approved private objects", async () => {
+    const objectPath = siteId + "/" + assetId + "/image.webp";
+    const rpc = vi.fn().mockResolvedValue({
+      data: [{ asset_id: assetId, object_path: objectPath, mime_type: "image/webp", alt_text: "Product image" }],
+      error: null,
+    });
+    const createSignedUrls = vi.fn().mockResolvedValue({
+      data: [{ path: objectPath, signedUrl: "https://storage.example.test/object/sign/image.webp?token=short-lived" }],
+      error: null,
+    });
+    const from = vi.fn().mockReturnValue({ createSignedUrls });
+    createPublicSupabaseClientMock.mockReturnValue({ rpc, storage: { from } });
+
+    const result = await getPublicSiteAssetUrls(siteId, [assetId, assetId]);
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith("get_public_site_assets", { p_site_id: siteId, p_asset_ids: [assetId] });
+    expect(from).toHaveBeenCalledWith("site-media");
+    expect(createSignedUrls).toHaveBeenCalledWith([objectPath], 300);
+    expect(result[assetId]).toBe("https://storage.example.test/object/sign/image.webp?token=short-lived");
+  });
+
+  it("uses the existing per-asset authorization route when the batch RPC is unavailable", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: null, error: { message: "RPC unavailable" } });
+    createPublicSupabaseClientMock.mockReturnValue({ rpc });
+    const result = await getPublicSiteAssetUrls(siteId, [assetId]);
+    expect(result[assetId]).toBe("/api/public/sites/" + siteId + "/assets/" + assetId);
+  });
+
+  it("does not attempt a batch request for an invalid site or an oversized asset manifest", async () => {
+    await expect(getPublicSiteAssetUrls("not-a-site", [assetId])).resolves.toEqual({});
+    const oversized = Array.from({ length: 501 }, (_, index) =>
+      "bbbbbbbb-bbbb-4bbb-8bbb-" + String(index).padStart(12, "0"));
+    const result = await getPublicSiteAssetUrls(siteId, oversized);
+    expect(Object.keys(result)).toHaveLength(501);
+    expect(createPublicSupabaseClientMock).not.toHaveBeenCalled();
+  });
+
 });

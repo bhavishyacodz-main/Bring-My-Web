@@ -125,3 +125,67 @@ export async function getPublicSiteAsset(siteId: string, assetId: string): Promi
       typeof row.alt_text !== "string") return null;
   return { objectPath: row.object_path, mimeType: row.mime_type, altText: row.alt_text };
 }
+
+const PUBLIC_SITE_ASSET_BATCH_LIMIT = 500;
+const PUBLIC_SITE_ASSET_URL_TTL_SECONDS = 5 * 60;
+
+function publicSiteAssetRouteUrl(siteId: string, assetId: string) {
+  return "/api/public/sites/" + encodeURIComponent(siteId) + "/assets/" + encodeURIComponent(assetId);
+}
+
+/**
+ * Authorize the immutable publication's media manifest once, then sign all
+ * approved private Storage objects in one request. If batching is unavailable,
+ * retain the existing per-asset route as a safe compatibility fallback.
+ */
+export async function getPublicSiteAssetUrls(siteId: string, assetIds: string[]): Promise<Record<string, string>> {
+  if (!UUID_PATTERN.test(siteId) || !Array.isArray(assetIds)) return {};
+  const canonicalSiteId = siteId.toLowerCase();
+  const uniqueAssetIds = [...new Set(assetIds
+    .filter((id): id is string => typeof id === "string" && UUID_PATTERN.test(id))
+    .map((id) => id.toLowerCase()))];
+  if (!uniqueAssetIds.length) return {};
+
+  const fallback = () => Object.fromEntries(
+    uniqueAssetIds.map((assetId) => [assetId, publicSiteAssetRouteUrl(canonicalSiteId, assetId)]),
+  );
+  if (uniqueAssetIds.length > PUBLIC_SITE_ASSET_BATCH_LIMIT) return fallback();
+
+  const supabase = createPublicSupabaseClient();
+  const { data, error } = await supabase.rpc("get_public_site_assets", {
+    p_site_id: canonicalSiteId,
+    p_asset_ids: uniqueAssetIds,
+  });
+  if (error || !Array.isArray(data)) return fallback();
+
+  const approved = data.filter((row): row is {
+    asset_id: string; object_path: string; mime_type: string; alt_text: string;
+  } => Boolean(row && typeof row === "object" &&
+    typeof row.asset_id === "string" && uniqueAssetIds.includes(row.asset_id.toLowerCase()) &&
+    typeof row.object_path === "string" &&
+    row.object_path.startsWith(canonicalSiteId + "/" + row.asset_id.toLowerCase() + "/") &&
+    ["image/jpeg", "image/png", "image/webp", "image/avif"].includes(row.mime_type) &&
+    typeof row.alt_text === "string"));
+
+  if (!approved.length) return {};
+  const pathToAssetId = new Map(approved.map((row) => [row.object_path, row.asset_id.toLowerCase()]));
+  const { data: signedRows, error: signingError } = await supabase.storage
+    .from("site-media")
+    .createSignedUrls(approved.map((row) => row.object_path), PUBLIC_SITE_ASSET_URL_TTL_SECONDS);
+  if (signingError || !Array.isArray(signedRows)) return fallback();
+
+  const urls: Record<string, string> = {};
+  for (const signed of signedRows) {
+    const assetId = typeof signed.path === "string" ? pathToAssetId.get(signed.path) : undefined;
+    if (assetId && typeof signed.signedUrl === "string" && signed.signedUrl.length <= 4096) {
+      urls[assetId] = signed.signedUrl;
+    }
+  }
+  // A single failed object must not prevent the remaining published images
+  // from rendering; the legacy route rechecks publication access per object.
+  for (const row of approved) {
+    const assetId = row.asset_id.toLowerCase();
+    if (!urls[assetId]) urls[assetId] = publicSiteAssetRouteUrl(canonicalSiteId, assetId);
+  }
+  return urls;
+}

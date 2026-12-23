@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import PublishedTemplateRenderer from "@/features/templates/published-template-renderer";
-import { getPublicSitePublication } from "@/server/sites/public-site";
+import { getPublicSiteAssetUrls, getPublicSitePublication } from "@/server/sites/public-site";
 import { getAppOrigin } from "@/server/auth/app-url";
 import { createClient } from "@/lib/supabase/server";
 
@@ -100,10 +100,7 @@ export default async function PublicSitePage({ params }: PageProps) {
   };
   const structuredDataJson = JSON.stringify(structuredData).replace(/</g, "\\u003c");
 
-  const assetUrls = Object.fromEntries(publication.assetIds.map((assetId) => [
-    assetId,
-    "/api/public/sites/" + encodeURIComponent(publication.siteId) + "/assets/" + encodeURIComponent(assetId),
-  ]));
+  const assetUrls = await getPublicSiteAssetUrls(publication.siteId, publication.assetIds);
 
   return (
     <div className="published-site-shell" data-publication-version={publication.publicationVersion}>

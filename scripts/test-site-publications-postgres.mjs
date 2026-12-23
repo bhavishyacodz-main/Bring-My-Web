@@ -8,6 +8,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const migration = readFileSync(resolve(root, "supabase/migrations/20261221210000_immutable_site_publications.sql"), "utf8");
 const entitlementMigration = readFileSync(resolve(root, "supabase/migrations/20261221235930_site_publish_entitlements.sql"), "utf8");
 const trialPolicyMigration = readFileSync(resolve(root, "supabase/migrations/20261222004000_account_trial_and_commercial_policy.sql"), "utf8");
+const assetBatchMigration = readFileSync(resolve(root, "supabase/migrations/20261223160607_public_site_asset_batch.sql"), "utf8");
 let PGlite;
 try {
   ({ PGlite } = await import("@electric-sql/pglite"));
@@ -72,6 +73,7 @@ try {
   await db.exec(migration);
   await db.exec(entitlementMigration);
   await db.exec(trialPolicyMigration);
+  await db.exec(assetBatchMigration);
   await db.query("INSERT INTO auth.users (id) VALUES ($1::uuid), ($2::uuid)", [ownerA, ownerB]);
   const document = { site: { title: "Owner A" }, heroAssetId: assetA };
   await db.query(
@@ -129,6 +131,8 @@ try {
   assert(expiredSnapshot.rows.length === 0, "expired entitlement must hide the public site");
   const expiredAsset = await asAnon("SELECT public.is_public_site_asset($1::uuid,$2::uuid) AS allowed", [siteA, assetA]);
   assert(expiredAsset.rows[0]?.allowed === false, "expired entitlement must hide published media");
+  const expiredBatchAssets = await asAnon("SELECT asset_id FROM public.get_public_site_assets($1::uuid,$2::uuid[])", [siteA, [assetA]]);
+  assert(expiredBatchAssets.rows.length === 0, "batch resolver must hide assets after entitlement expiry");
   await rejected("rollback without active entitlement", () =>
     asUser(ownerA, "SELECT * FROM public.rollback_site_publication($1::uuid,1,2)", [siteA]), "P0001");
   await db.exec("SET ROLE service_role");
@@ -172,6 +176,19 @@ try {
   assert(anonSnapshot.rows.length === 1 && Number(anonSnapshot.rows[0].publication_version) === 4, "anonymous read must resolve only current publication");
   const anonAsset = await asAnon("SELECT public.is_public_site_asset($1::uuid,$2::uuid) AS allowed", [siteA, assetA]);
   assert(anonAsset.rows[0]?.allowed === true, "current publication media must be public");
+  const batchAssets = await asAnon("SELECT asset_id, object_path FROM public.get_public_site_assets($1::uuid,$2::uuid[])", [siteA, [assetA]]);
+  assert(batchAssets.rows.length === 1 && batchAssets.rows[0].asset_id === assetA,
+    "batch resolver must return the approved asset from the current publication");
+  assert(batchAssets.rows[0].object_path === assetPath, "batch resolver must return only the approved private object path");
+  const batchForeign = await asAnon("SELECT asset_id FROM public.get_public_site_assets($1::uuid,$2::uuid[])", [siteB, [assetA]]);
+  assert(batchForeign.rows.length === 0, "batch resolver must not cross site boundaries");
+  const batchTooLarge = await asAnon("SELECT asset_id FROM public.get_public_site_assets($1::uuid,$2::uuid[])", [siteA, Array(501).fill(assetA)]);
+  assert(batchTooLarge.rows.length === 0, "batch resolver must reject oversized manifests without returning paths");
+  const batchPrivileges = await db.query(
+    "SELECT pg_catalog.has_function_privilege('anon','public.get_public_site_assets(uuid,uuid[])','EXECUTE') AS anon_can_execute, pg_catalog.has_function_privilege('authenticated','public.get_public_site_assets(uuid,uuid[])','EXECUTE') AS authenticated_can_execute",
+  );
+  assert(batchPrivileges.rows[0].anon_can_execute === true && batchPrivileges.rows[0].authenticated_can_execute === true,
+    "only the public-facing roles should receive the batch resolver grant");
   const anonForeignAsset = await asAnon("SELECT public.is_public_site_asset($1::uuid,$2::uuid) AS allowed", [siteB, assetA]);
   assert(anonForeignAsset.rows[0]?.allowed === false, "asset cannot cross site boundaries");
 
@@ -182,6 +199,8 @@ try {
   assert(publicAfterTamper.rows.length === 0, "public resolver must fail closed when snapshot checksum mismatches");
   const assetAfterTamper = await asAnon("SELECT public.is_public_site_asset($1::uuid,$2::uuid) AS allowed", [siteA, assetA]);
   assert(assetAfterTamper.rows[0]?.allowed === false, "public asset access must fail closed when current snapshot checksum mismatches");
+  const batchAfterTamper = await asAnon("SELECT asset_id FROM public.get_public_site_assets($1::uuid,$2::uuid[])", [siteA, [assetA]]);
+  assert(batchAfterTamper.rows.length === 0, "batch resolver must fail closed when the current snapshot checksum mismatches");
 
   process.stdout.write("Publication PostgreSQL/PGlite contracts: " + checks + " assertions passed in disposable memory database. Not hosted Supabase verification.\n");
 } finally {
