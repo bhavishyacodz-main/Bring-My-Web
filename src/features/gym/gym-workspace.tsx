@@ -144,10 +144,10 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       const response=await fetch("/api/gym/"+encodeURIComponent(siteId)+"?collection="+collection+"&offset="+offsets[collection]+"&limit=50"+searchSuffix);
       const result=await response.json() as {items?:unknown[];error?:string};
       if(!response.ok||!Array.isArray(result.items)) throw new Error(result.error??"More records could not be loaded.");
-      if(collection==="members") setMembers(items=>[...items,...result.items as Member[]]);
-      if(collection==="payments") setPayments(items=>[...items,...result.items as Payment[]]);
-      if(collection==="memberships") setMemberships(items=>[...items,...result.items as Membership[]]);
-      if(collection==="reminders") setReminders(items=>[...items,...result.items as Reminder[]]);
+      if(collection==="members") setMembers(items=>[...items,...(result.items as Member[])]);
+      if(collection==="payments") setPayments(items=>[...items,...(result.items as Payment[])]);
+      if(collection==="memberships") setMemberships(items=>[...items,...(result.items as Membership[])]);
+      if(collection==="reminders") setReminders(items=>[...items,...(result.items as Reminder[])]);
     } catch(cause) { setError(cause instanceof Error?cause.message:"More records could not be loaded."); }
     finally { setLoadingMore(false); }
   }
@@ -209,7 +209,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   async function cancelPayment(paymentId: string) {
     if (!window.confirm("Cancel this pending payment record? No membership will be activated.")) return;
     const result = await sendAction({ action: "cancel_payment", paymentId });
-    if (result) router.refresh();
+    if (result) { setPayments(items=>items.map(item=>item.id===paymentId?{...item,status:"cancelled",cancelled_at:new Date().toISOString()}:item)); router.refresh(); }
   }
   async function confirmPayment(paymentId: string) {
     if (!window.confirm("Confirm that you have received this payment and activate the membership?")) return;
@@ -230,7 +230,13 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       whatsappNumber: form.get("whatsappNumber"), email: form.get("email"), location: form.get("location"),
       whatsappConsent: form.get("whatsappConsent") === "on",
     });
-    if (result) router.refresh();
+    if (result) {
+      const digits=String(form.get("whatsappNumber")??"").replace(/\\D/g,"");
+      const normalized=digits.length===10?"+91"+digits:"+"+digits;
+      setMembers(items=>items.map(item=>item.id===member.id?{...item,name:String(form.get("name")??"").trim(),whatsapp_number:normalized,email:String(form.get("email")??"").trim().toLowerCase(),location:String(form.get("location")??"").trim(),whatsapp_consent:form.get("whatsappConsent")==="on"}:item));
+      setEditMember("");
+      router.refresh();
+    }
   }
   function dueType(days: number): string | null {
     if (days < 0) return "expired";
