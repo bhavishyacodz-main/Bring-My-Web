@@ -489,6 +489,7 @@ describe("six-draft free-account policy restoration", () => {
   });
 
   it("covers the sixth-draft boundary, idempotent retries, and paid-account exemption", () => {
+    expect(freeDraftCapPostgres).toContain("await db.exec(removeFreeDraftCapMigration)");
     expect(freeDraftCapPostgres).toContain("await db.exec(restoreSixDraftCapMigration)");
     expect(freeDraftCapPostgres).toContain("the seventh free draft must be rejected");
     expect(freeDraftCapPostgres).toContain("paid accounts remain exempt from the six-draft free cap");
