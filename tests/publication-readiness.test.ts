@@ -15,6 +15,16 @@ const siteId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const userId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const assetId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 
+function entitlement(overrides: Record<string, unknown>) {
+  return {
+    total_expires_at: null,
+    next_starts_at: null,
+    next_expires_at: null,
+    upcoming_entitlement_count: 0,
+    ...overrides,
+  };
+}
+
 function configureDatabase(options: {
   site?: unknown;
   siteError?: unknown;
@@ -53,7 +63,7 @@ function configureDatabase(options: {
   const rpc = vi.fn(async (name: string) => {
     if (name === "get_public_site_snapshot") return { data: null, error: options.rpcError ?? null };
     if (name === "get_my_site_publication_entitlement") return {
-      data: options.entitlementData ?? [{ entitled: Boolean(activeEntitlement), expires_at: activeEntitlement?.expires_at ?? null }],
+      data: options.entitlementData ?? [entitlement({\n        entitled: Boolean(activeEntitlement), expires_at: activeEntitlement?.expires_at ?? null,\n        trial_eligible: false, trial_used: false, trial_started_at: null, trial_expires_at: null, entitlement_source: null,\n      })],
       error: options.entitlementError ?? null,
     };
     if (name === "site_media_references_available") return { data: options.mediaAvailable ?? true, error: options.mediaError ?? null };
@@ -113,7 +123,7 @@ describe("read-only site publication readiness", () => {
   });
 
   it("recognizes account-level complimentary access without an expiry", async () => {
-    configureDatabase({ entitlementData: [{ entitled: true, expires_at: null }] });
+    configureDatabase({ entitlementData: [entitlement({ entitled: true, expires_at: null, trial_eligible: false, trial_used: false, trial_started_at: null, trial_expires_at: null, entitlement_source: "complimentary" })] });
     const result = await getSitePublicationReadiness(userId, siteId);
     expect(result?.publishingEntitled).toBe(true);
     expect(result?.complimentaryPublishing).toBe(true);
