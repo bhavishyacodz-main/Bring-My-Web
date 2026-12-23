@@ -535,7 +535,7 @@ BEGIN
   END IF;
 
   v_version := COALESCE(v_site.published_version, 0) + 1;
-  INSERT INTO public.site_publications (
+  INSERT INTO public.site_publications AS publication (
     site_id, publication_version, source_draft_revision,
     template_id, template_version, content_schema_version,
     snapshot, snapshot_checksum, asset_ids, action, based_on_publication_version, created_by
@@ -544,7 +544,7 @@ BEGIN
     v_site.template_id, v_site.template_version, v_site.content_schema_version,
     v_site.draft_content, v_checksum, v_asset_ids, 'publish', NULL, v_user_id
   )
-  RETURNING created_at INTO v_publication_created_at;
+  RETURNING publication.created_at INTO v_publication_created_at;
 
   UPDATE public.sites
   SET published_version = v_version
