@@ -18,6 +18,7 @@ const summaryMigration = readFileSync(new URL("../supabase/migrations/2026122307
 const reminderResendMigration = readFileSync(new URL("../supabase/migrations/20261223072759_gym_reminder_resend_marker.sql", import.meta.url), "utf8");
 const phoneMigration = readFileSync(new URL("../supabase/migrations/20261223072625_normalize_existing_gym_phone_numbers.sql", import.meta.url), "utf8");
 const phoneRateLimitMigration = readFileSync(new URL("../supabase/migrations/20261223072943_gym_registration_phone_rate_limit.sql", import.meta.url), "utf8");
+const removeUnsafeRegistrationOverloadMigration = readFileSync(new URL("../supabase/migrations/20261223073023_remove_unsafe_gym_registration_overload.sql", import.meta.url), "utf8");
 const inAppEnquiriesMigration = readFileSync(new URL("../supabase/migrations/20261223072344_gym_in_app_enquiries.sql", import.meta.url), "utf8");
 const billingWorkspace = readFileSync(new URL("../src/features/billing/billing-workspace.tsx", import.meta.url), "utf8");
 const gymPage = readFileSync(new URL("../src/app/dashboard/sites/[siteId]/gym/page.tsx", import.meta.url), "utf8");
