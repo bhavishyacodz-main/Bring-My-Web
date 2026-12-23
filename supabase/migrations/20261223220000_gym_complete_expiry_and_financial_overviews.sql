@@ -32,7 +32,7 @@ DECLARE
   v_today date := (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date;
 BEGIN
   IF v_owner IS NULL OR p_site_id IS NULL
-     OR p_status NOT IN ('expiring', 'expired')
+     OR p_status IS NULL OR p_status NOT IN ('expiring', 'expired')
      OR p_limit IS NULL OR p_limit NOT BETWEEN 1 AND 100
      OR p_offset IS NULL OR p_offset NOT BETWEEN 0 AND 1000000 THEN
     RAISE EXCEPTION 'Invalid Gym expiry query' USING ERRCODE = '22023';
@@ -84,7 +84,7 @@ BEGIN
   SELECT e.member_id, e.member_name, e.whatsapp_number, e.email, e.location,
     e.whatsapp_consent, e.member_created_at, e.membership_id, e.plan_id,
     e.payment_id, e.starts_on, e.expires_on, e.membership_created_at,
-    e.days_remaining, pg_catalog.count(*) OVER ()::bigint
+    e.days_remaining, pg_catalog.count(*) OVER ()
   FROM eligible e
   ORDER BY e.expires_on ASC, e.member_name ASC, e.member_id ASC
   LIMIT p_limit OFFSET p_offset;
