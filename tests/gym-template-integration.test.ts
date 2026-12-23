@@ -52,7 +52,7 @@ describe("Gym Membership Manager integration contract", () => {
     const repair = readFileSync(new URL("../supabase/migrations/20261223080000_fix_gym_phone_normalization.sql", import.meta.url), "utf8");
     expect(repair).toContain("regexp_replace(p_whatsapp_number, '[^0-9]', '', 'g')");
     expect(repair).toContain("regexp_replace(p_whatsapp, '[^0-9]', '', 'g')");
-    expect(repair).toContain("v_phone !~ '^[+][1-9][0-9]{7,14}
+    expect(repair).toContain("v_phone !~ '^[+][1-9][0-9]{7,14}$'");
     expect(api).toContain(String.raw`/^[^\s@]+@[^\s@]+\.[^\s@]+$/`);
     expect(workspace).toContain("profile&&joinUrl");
     expect(workspace).toContain("Save your gym details in Settings to activate the member registration QR.");
