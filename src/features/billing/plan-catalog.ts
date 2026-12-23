@@ -2,6 +2,7 @@ export const COMMERCIAL_TEMPLATE_IDS = {
   bioStudio: "tpl_biostudio_v1",
   skillBridge: "tpl_skillbridge_education_v1",
   rentAnything: "tpl_rentanything_auto_v1",
+  gymMembershipManager: "tpl_gym_membership_manager_v1",
 } as const;
 
 export type CommercialTemplateId = (typeof COMMERCIAL_TEMPLATE_IDS)[keyof typeof COMMERCIAL_TEMPLATE_IDS];
@@ -35,47 +36,37 @@ export const FREE_ACCOUNT_LIMITS = Object.freeze({
   complimentaryTrialPerAccount: 1,
 });
 
-const durations = [7, 30, 90, 180, 365] as const;
-
-const templateDefinitions = {
-  [COMMERCIAL_TEMPLATE_IDS.bioStudio]: {
-    prices: [79, 199, 499, 899, 1499],
-    limits: {
-      storageMb: 100,
-      trafficGbPer30Days: 5,
-      productsOrServices: 50,
-      enquiriesPer30Days: "whatsapp-based" as const,
-    },
-    support: "standard" as const,
-  },
-  [COMMERCIAL_TEMPLATE_IDS.skillBridge]: {
-    prices: [129, 349, 899, 1599, 2799],
-    limits: {
-      storageMb: 250,
-      trafficGbPer30Days: 10,
-      courses: 30,
-      faculty: 20,
-      enquiriesPer30Days: 500,
-    },
-    support: "standard" as const,
-  },
-  [COMMERCIAL_TEMPLATE_IDS.rentAnything]: {
-    prices: [199, 599, 1499, 2699, 4999],
-    limits: {
-      storageMb: 500,
-      trafficGbPer30Days: 20,
-      vehicles: 30,
-      drivers: 20,
-      enquiriesPer30Days: 1000,
-      bookingRequestsPer30Days: 300,
-    },
-    support: "priority" as const,
-  },
-} satisfies Record<CommercialTemplateId, {
+const templateDefinitions: Record<CommercialTemplateId, {
+  durations: readonly PlanDurationDays[];
   prices: readonly number[];
   limits: CommercialPlan["limits"];
   support: CommercialPlan["support"];
-}>;
+}> = {
+  [COMMERCIAL_TEMPLATE_IDS.bioStudio]: {
+    durations: [7, 30, 90, 180, 365],
+    prices: [79, 199, 499, 899, 1499],
+    limits: { storageMb: 100, trafficGbPer30Days: 5, productsOrServices: 50, enquiriesPer30Days: "whatsapp-based" },
+    support: "standard",
+  },
+  [COMMERCIAL_TEMPLATE_IDS.skillBridge]: {
+    durations: [7, 30, 90, 180, 365],
+    prices: [129, 349, 899, 1599, 2799],
+    limits: { storageMb: 250, trafficGbPer30Days: 10, courses: 30, faculty: 20, enquiriesPer30Days: 500 },
+    support: "standard",
+  },
+  [COMMERCIAL_TEMPLATE_IDS.rentAnything]: {
+    durations: [7, 30, 90, 180, 365],
+    prices: [199, 599, 1499, 2699, 4999],
+    limits: { storageMb: 500, trafficGbPer30Days: 20, vehicles: 30, drivers: 20, enquiriesPer30Days: 1000, bookingRequestsPer30Days: 300 },
+    support: "priority",
+  },
+  [COMMERCIAL_TEMPLATE_IDS.gymMembershipManager]: {
+    durations: [30, 90, 180],
+    prices: [299, 499, 749],
+    limits: { storageMb: 100, trafficGbPer30Days: 5, productsOrServices: 50, enquiriesPer30Days: "whatsapp-based" },
+    support: "standard",
+  },
+};
 
 function makePlan(templateId: CommercialTemplateId, durationDays: PlanDurationDays, index: number): CommercialPlan {
   const definition = templateDefinitions[templateId];
@@ -92,7 +83,7 @@ function makePlan(templateId: CommercialTemplateId, durationDays: PlanDurationDa
 
 export const COMMERCIAL_PLANS: readonly CommercialPlan[] = Object.freeze(
   (Object.keys(templateDefinitions) as CommercialTemplateId[]).flatMap((templateId) =>
-    durations.map((duration, index) => makePlan(templateId, duration, index)),
+    templateDefinitions[templateId].durations.map((duration, index) => makePlan(templateId, duration, index)),
   ),
 );
 
