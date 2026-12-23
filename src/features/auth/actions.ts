@@ -55,9 +55,20 @@ export async function signInAction(
     return { error: genericAuthError };
   }
 
+  const captchaValue = formData.get("captchaToken");
+  const captchaToken = typeof captchaValue === "string" ? captchaValue.trim() : "";
+  const captchaEnabled = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim());
+
+  if (captchaEnabled && (!captchaToken || captchaToken.length > 4096)) {
+    return { error: "Complete the security check before signing in." };
+  }
+
   try {
     const supabase = await createClient();
-    const { error } = await supabase.auth.signInWithPassword(credentials);
+    const { error } = await supabase.auth.signInWithPassword({
+      ...credentials,
+      ...(captchaToken ? { options: { captchaToken } } : {}),
+    });
 
     if (error) {
       if (error.code === "invalid_credentials" || error.message.toLowerCase().includes("invalid login credentials")) {
