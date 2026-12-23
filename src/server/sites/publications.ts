@@ -148,6 +148,9 @@ export async function publishSiteSnapshot(input: {
     if (error.code === "P0001" && error.message === "PUBLISH_ENTITLEMENT_REQUIRED") {
       return { ok: false, reason: "entitlement-required", message: "Your complimentary publishing period has ended. Renew publishing access to make this website public again." };
     }
+    if (error.code === "P0001" && error.message === "TEMPLATE_UNAVAILABLE") {
+      return { ok: false, reason: "invalid", message: "This template is no longer available for publishing." };
+    }
     if (error.code === "55000") {
       return { ok: false, reason: "conflict", message: "This website has a pending deletion request. Cancel it before publishing." };
     }
