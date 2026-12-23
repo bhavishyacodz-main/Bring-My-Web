@@ -118,7 +118,9 @@ export default async function TemplatesPage({
                   ? "Free trial active"
                   : trial
                     ? "Free trial used"
-                    : "Free trial available";
+                    : existingSite?.status === "expired"
+                      ? "Website already created · Trial not activated"
+                      : "Free trial available";
             const existingSitePath = existingSite
               ? existingSite.templateId === "tpl_gym_membership_manager_v1"
                 ? "/dashboard/sites/" + encodeURIComponent(existingSite.id) + "/gym"
