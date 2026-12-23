@@ -104,6 +104,29 @@ describe("createSiteDraft persistence response contract", () => {
     });
   });
 
+  it("returns the existing website when the account already owns this template", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: null,
+      error: { code: "P0001", message: "SITE_TEMPLATE_ALREADY_EXISTS" },
+    });
+    const existing = { id: siteId, name: "Existing studio", slug: "existing-studio", template_id: template.manifest.id };
+    const maybeSingle = vi.fn().mockResolvedValue({ data: existing, error: null });
+    const limit = vi.fn().mockReturnValue({ maybeSingle });
+    const order2 = vi.fn().mockReturnValue({ limit });
+    const order1 = vi.fn().mockReturnValue({ order: order2 });
+    const eq = vi.fn().mockReturnValue({ order: order1 });
+    const select = vi.fn().mockReturnValue({ eq });
+    createClientMock.mockResolvedValue({ rpc, from: vi.fn().mockReturnValue({ select }) });
+
+    await expect(createSiteDraft({
+      templateId: template.manifest.id,
+      name: "Another studio",
+      requestKey,
+    })).resolves.toEqual({
+      ok: true, siteId, name: "Existing studio", slug: "existing-studio", existing: true,
+    });
+  });
+
   it("reports a code-published template missing from the database registry as unavailable, not as an uncertain write", async () => {
     const rpc = vi.fn().mockResolvedValue({
       data: null,
