@@ -8,7 +8,7 @@ import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
 import { listPublicCommercialPlans } from "@/server/billing/list-commercial-plans";
 import { requireUser } from "@/server/auth/require-user";
 import { listSitesForUser } from "@/server/sites/list-sites";
-import { listTemplateTrialRedemptions } from "@/server/sites/list-template-trial-redemptions";
+import { listTemplateFirstPublications, listTemplateTrialRedemptions } from "@/server/sites/list-template-trial-redemptions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -22,9 +22,10 @@ export default async function TemplatesPage({
   searchParams: Promise<{ q?: string; category?: string; draftName?: string; draftTemplate?: string }>;
 }) {
   const user = await requireUser();
-  const [sites, trialRedemptions] = await Promise.all([
+  const [sites, trialRedemptions, firstPublications] = await Promise.all([
     listSitesForUser(user.id),
     listTemplateTrialRedemptions(user.id),
+    listTemplateFirstPublications(user.id),
   ]);
   const params = await searchParams;
   const category = params.category === "business" || params.category === "education" ? params.category : undefined;
@@ -105,6 +106,7 @@ export default async function TemplatesPage({
             }
             const existingSite = sites.find((site) => site.templateId === template.id);
             const trial = trialRedemptions?.find((item) => item.template_id === template.id);
+            const firstPublication = firstPublications?.find((item) => item.template_id === template.id);
             const trialActive = Boolean(trial && Date.parse(trial.expires_at) > Date.now());
             const paidActive = existingSite?.publishingEntitlementSource === "payment";
             const complimentaryActive = existingSite?.publishingEntitlementSource?.startsWith("complimentary");
@@ -112,15 +114,17 @@ export default async function TemplatesPage({
               ? "Paid plan active"
               : complimentaryActive
                 ? "Publishing access active"
-                : trialRedemptions === null
+                : trialRedemptions === null || firstPublications === null
                   ? "Trial availability temporarily unavailable"
                   : trialActive
                   ? "Free trial active"
                   : trial
                     ? "Free trial used"
-                    : existingSite?.status === "expired"
-                      ? "Website already created · Trial not activated"
-                      : "Free trial available";
+                    : firstPublication
+                      ? "Trial not activated"
+                      : existingSite?.status === "expired"
+                        ? "Website already created · Trial not activated"
+                        : "Free trial available";
             const existingSitePath = existingSite
               ? existingSite.templateId === "tpl_gym_membership_manager_v1"
                 ? "/dashboard/sites/" + encodeURIComponent(existingSite.id) + "/gym"
