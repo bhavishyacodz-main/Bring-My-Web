@@ -12,7 +12,7 @@ export type SiteRecord = {
 export type SiteSummary = {
   id: string;
   publicId: string;
-  publicSlug: string;
+  publicSlug?: string;
   name: string;
   slug: string;
   templateId: string;
