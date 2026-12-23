@@ -130,7 +130,8 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     if(code==="42501") return json({error:"Active Gym Manager access or WhatsApp consent is required for this action."},403);
     if(code==="22023") return json({error:"The selected dates or details are not valid for this action."},400);
     if(code==="P0002") return json({error:"The selected member, payment or plan is unavailable."},404);
-    if(code==="23505") return json({error:"This record already exists."},409);\n    if(code==="23P01") return json({error:(error as {message?:string})?.message??"The selected membership dates overlap an existing membership."},409);
+    if(code==="23505") return json({error:"This record already exists."},409);
+    if(code==="23P01") return json({error:(error as {message?:string})?.message??"The selected membership dates overlap an existing membership."},409);
     return json({error:"That change could not be saved. Check the details and try again."},500);
   }
 }
