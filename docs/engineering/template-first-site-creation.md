@@ -53,7 +53,7 @@ The site-creation RPC is `public.create_site_draft_idempotent(text, text, text, 
 The repository has complementary unit, disposable PostgreSQL and local integration layers:
 
 1. **Unit tests:** package identity and validation, safe catalogue projection/filtering, unpublished fail-closed behavior, and the application creation-service contract.
-2. **Disposable PostgreSQL contract tests:** `npm run test:postgres` runs the PGlite template/schema/RPC contract harness and the separate site-media policy harness. The template harness applies the relevant site/template migration subset and checks package schemas, trusted creation RPCs, versions, grants and rejection paths. The full-migration billing contract and `tests/per-template-trials.postgres.mjs` cover independent 24-hour trials, duplicate-site enforcement, activation atomicity, retries, expiry, paid conversion and RLS. The media migration has its own focused PGlite harness; these are separate isolated databases, not a single complete migration-chain replay.
+2. **Disposable PostgreSQL contract tests:** `npm run test:postgres` runs the PGlite template/schema/RPC contract harness and the separate site-media policy harness. The template harness applies the relevant site/template migration subset and checks package schemas, trusted creation RPCs, versions, grants and rejection paths. The full-migration billing contract and `tests/per-template-trials.postgres.mjs` cover independent 24-hour trials, duplicate-site enforcement, activation atomicity, retries, expiry, paid conversion and RLS. The media migration has its own focused PGlite harness. These contracts use separate isolated databases; the full-migration trial contract replays the complete migration chain.
 3. **Real local Supabase/Auth integration:** `npm run test:local-auth` starts against a disposable local Supabase stack in CI. It verifies GoTrue signup/PKCE, then checks all three authoritative registry rows and submits the actual same-origin `POST /api/sites` route for BioStudio, SkillBridge and Gym. It verifies the authenticated owner, exact version metadata, revision zero and full initial starter snapshot for each created site before exercising draft writes, ownership isolation and editor access.
 
 The verification workflow contains `npm run test:postgres` in its read-only verification job and `npm run test:local-auth` against its disposable local Supabase stack. Its trigger is currently `workflow_dispatch` only so branch commits do not start Actions while execution is unauthorized. Test execution must be reported from an actual run and must not be inferred from the presence of test code.
@@ -62,7 +62,7 @@ The verification workflow contains `npm run test:postgres` in its read-only veri
 
 - Keep this implementation on `work/unified-studio-replacement` and keep `main` untouched.
 - Apply the reviewed migration to an intended database before deploying the application code that marks the packages published.
-- Verify both authoritative registry rows and authenticated creation against the exact package versions in that environment before directing customer traffic.
+- Verify all three authoritative registry rows and authenticated creation against the exact package versions in that environment before directing customer traffic.
 - Hosted Supabase migrations, deployments, Render configuration, Auto-Deploy settings and Production `main` are outside this document's implementation scope and require separate explicit authorization.
 
 ## Explicit non-goals
