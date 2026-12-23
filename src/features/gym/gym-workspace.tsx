@@ -299,9 +299,59 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     if (result) { setPayments(items=>items.map(item=>item.id===paymentId?{...item,status:"cancelled",cancelled_at:new Date().toISOString()}:item)); router.refresh(); }
   }
   async function confirmPayment(paymentId: string) {
-    if (!window.confirm("Confirm that you have received this payment and activate the membership?")) return;
-    const result = await sendAction({ action: "confirm_payment", paymentId, startsOn: null });
-    if (result) router.refresh();
+    const payment = payments.find((item) => item.id === paymentId);
+    if (!payment) {
+      setError("The payment record is no longer available. Refresh payment history.");
+      return;
+    }
+    setPaymentPreviewLoading(true);
+    setError("");
+    try {
+      const previewResponse = await fetch("/api/gym/" + encodeURIComponent(siteId), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          action: "preview_payment",
+          memberId: payment.member_id,
+          planId: payment.plan_id,
+          startsOn: payment.requested_starts_on ?? null,
+        }),
+      });
+      const previewResult = await previewResponse.json() as {
+        error?: string;
+        preview?: { starts_on: string; expires_on: string; current_expires_on: string | null; duration_months: number };
+      };
+      if (!previewResponse.ok || !previewResult.preview) {
+        throw new Error(previewResult.error ?? "The membership period could not be calculated.");
+      }
+      const preview = previewResult.preview;
+      const memberName = payment.member?.name ?? memberById.get(payment.member_id)?.name ?? "Member";
+      const planName = payment.plan?.name ?? planById.get(payment.plan_id)?.name ?? "Membership plan";
+      const confirmed = window.confirm([
+        "Confirm membership renewal",
+        "Member: " + memberName,
+        "Membership: " + planName + " · " + preview.duration_months + " month(s)",
+        "Amount received: " + money(payment.amount_inr),
+        "Current expiry: " + (preview.current_expires_on ? dateLabel(preview.current_expires_on) : "No previous membership"),
+        "New expiry: " + dateLabel(preview.expires_on),
+        "New membership period: " + dateLabel(preview.starts_on) + " – " + dateLabel(preview.expires_on),
+        "",
+        "Confirm only if the payment has been received.",
+      ].join("\n"));
+      if (!confirmed) return;
+      const result = await sendAction({
+        action: "confirm_payment",
+        paymentId,
+        startsOn: preview.starts_on,
+        expectedStartsOn: preview.starts_on,
+        expectedExpiresOn: preview.expires_on,
+      });
+      if (result) router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The payment could not be confirmed.");
+    } finally {
+      setPaymentPreviewLoading(false);
+    }
   }
   async function logReminder(memberId: string, reminderType: string) {
     setReminderBusy(memberId + reminderType);
