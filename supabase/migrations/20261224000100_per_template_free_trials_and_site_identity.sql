@@ -383,7 +383,11 @@ RETURNS TABLE (
   trial_used boolean,
   trial_started_at timestamptz,
   trial_expires_at timestamptz,
-  entitlement_source text
+  entitlement_source text,
+  total_expires_at timestamptz,
+  next_starts_at timestamptz,
+  next_expires_at timestamptz,
+  upcoming_entitlement_count integer
 )
 LANGUAGE sql
 STABLE
@@ -404,7 +408,14 @@ AS $function$
     trial.id IS NOT NULL,
     trial.activated_at,
     trial.expires_at,
-    CASE WHEN o.owner_id IS NOT NULL THEN 'complimentary_override' ELSE active_entitlement.source END
+    CASE WHEN o.owner_id IS NOT NULL THEN 'complimentary_override' ELSE active_entitlement.source END,
+    CASE
+      WHEN o.owner_id IS NOT NULL AND o.expires_at IS NULL THEN NULL
+      ELSE GREATEST(o.expires_at, entitlement_totals.total_expires_at)
+    END,
+    next_entitlement.starts_at,
+    next_entitlement.expires_at,
+    COALESCE(entitlement_totals.upcoming_count, 0)::integer
   FROM public.sites s
   LEFT JOIN public.site_publish_account_overrides o
     ON o.owner_id = s.user_id
@@ -419,6 +430,23 @@ AS $function$
     ORDER BY pg_catalog.max(e.expires_at) DESC
     LIMIT 1
   ) active_entitlement ON true
+  LEFT JOIN LATERAL (
+    SELECT
+      pg_catalog.max(e.expires_at) AS total_expires_at,
+      pg_catalog.count(*) FILTER (
+        WHERE e.starts_at > pg_catalog.now() AND e.expires_at > pg_catalog.now()
+      )::integer AS upcoming_count
+    FROM public.site_publish_entitlements e
+    WHERE e.site_id = s.id AND e.owner_id = s.user_id
+  ) entitlement_totals ON true
+  LEFT JOIN LATERAL (
+    SELECT e.starts_at, e.expires_at
+    FROM public.site_publish_entitlements e
+    WHERE e.site_id = s.id AND e.owner_id = s.user_id
+      AND e.starts_at > pg_catalog.now() AND e.expires_at > pg_catalog.now()
+    ORDER BY e.starts_at ASC, e.expires_at DESC
+    LIMIT 1
+  ) next_entitlement ON true
   LEFT JOIN public.site_template_trial_redemptions trial
     ON trial.owner_id = s.user_id AND trial.template_id = s.template_id
   WHERE s.id = p_site_id AND s.user_id = auth.uid()
