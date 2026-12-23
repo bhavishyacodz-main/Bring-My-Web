@@ -125,6 +125,7 @@ const date = (value: string | null) => {
 
 export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId, initialDurationDays = 30, siteSelectionNotice = "", complimentaryPublishing = false, returnTo = "" }: { sites: SiteSummary[]; plans: Plan[]; plansError?: string; initialSiteId?: string; initialDurationDays?: number; siteSelectionNotice?: string; complimentaryPublishing?: boolean; returnTo?: string }) {
   const [siteId, setSiteId] = useState(initialSiteId ?? sites[0]?.id ?? "");
+  const [showSitePicker, setShowSitePicker] = useState(!initialSiteId);
   const [availablePlans, setAvailablePlans] = useState(plans);
   const [planLoadError, setPlanLoadError] = useState(plansError);
   const [plansLoading, setPlansLoading] = useState(false);
@@ -761,15 +762,19 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     <p className="billing-section-copy">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "One simple subscription for your gym membership manager. No member accounts or automatic renewals." : "Create and edit for free. Choose a publishing duration only when you are ready to go live."}</p></div>
                   <span className="billing-free-editing">Free editing</span>
                 </div>
-                <div className="billing-site-picker" role="group" aria-label="Choose a website">
+                {showSitePicker ? <div className="billing-site-picker" role="group" aria-label="Choose a website">
                   {sites.map((site) => <button key={site.id} type="button"
                     className={"billing-site-choice" + (site.id === siteId ? " is-selected" : "")}
-                    disabled={loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout) || Boolean(existingPendingOrder)} aria-pressed={site.id === siteId} onClick={() => { setSiteId(site.id); setMessage(""); const url = new URL(window.location.href); url.searchParams.set("site", site.id); window.history.replaceState(window.history.state, "", url); }}>
+                    disabled={loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout) || Boolean(existingPendingOrder)} aria-pressed={site.id === siteId} onClick={() => { setSiteId(site.id); setShowSitePicker(false); setMessage(""); const url = new URL(window.location.href); url.searchParams.set("site", site.id); window.history.replaceState(window.history.state, "", url); }}>
                     <span className="billing-site-choice__icon" aria-hidden="true">{site.templateId === "tpl_biostudio_v1" ? "B" : site.templateId === "tpl_skillbridge_education_v1" ? "S" : site.templateId === "tpl_gym_membership_manager_v1" ? "G" : "R"}</span>
                     <span className="billing-site-choice__body"><strong>{site.name}</strong><small>{templateNames[site.templateId] ?? "Website"}</small></span>
-                    <span className={"billing-site-state " + (site.status === "published" ? "is-published" : "is-draft")}>{site.status === "published" ? "Publication saved" : "Draft"}</span>
+                    <span className={"billing-site-state " + (site.status === "published" ? "is-published" : "is-draft")}>{site.publishingEntitlementSource === "trial" ? "Trial active" : site.status === "published" && site.publishingEntitlementSource ? "Live" : site.status === "published" ? "Offline" : site.status === "expired" ? "Expired" : "Draft"}</span>
                   </button>)}
-                </div>
+                </div> : selectedSite ? <div className="billing-confirmation" aria-label="Selected website">
+                  <div><span>Selected website</span><strong>{selectedSite.name}</strong></div>
+                  <div><span>Website status</span><strong>{selectedSite.publishingEntitlementSource === "trial" ? "Trial active" : selectedSite.status === "published" && selectedSite.publishingEntitlementSource ? "Live" : selectedSite.status === "published" ? "Offline" : selectedSite.status === "expired" ? "Expired" : "Draft"}</strong></div>
+                  <button className="sites-secondary-button" type="button" disabled={loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout) || Boolean(existingPendingOrder)} onClick={() => setShowSitePicker(true)}>Change website</button>
+                </div> : null}
                 <p className="billing-smallprint">“Published” means a saved publication exists; current public access is checked separately before publishing or renewal.</p>
                 {selectedSite && (selectedSite.currentPublishingExpiresAt || selectedSite.upcomingPublishingPlans?.length) ? <section className="billing-confirmation" aria-labelledby="billing-validity-title">
                   <p className="sites-eyebrow">PUBLISHING VALIDITY</p>
@@ -812,8 +817,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <div><span>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Subscription" : "Selected plan"}</span><strong>{templateNames[selectedPlan.templateId]} · {formatCommercialDuration(selectedPlan.templateId, durationDays)}</strong></div>
                   <div><span>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Access price" : "Regular plan price"}</span><strong>{money(selectedPlan.priceInr)}</strong></div>
                   {selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? <p>Includes the owner dashboard, member records, payment confirmation, membership renewals, QR registration and manual WhatsApp reminders.</p> : <div className="billing-plan-benefits" aria-label="Included plan limits">
-                    <div><span>Storage</span><strong>{selectedPlan.limits.storageMb} MB</strong></div>
-                    {selectedPlan.limits.productsOrServices !== null ? <div><span>Products or services</span><strong>{selectedPlan.limits.productsOrServices}</strong></div> : null}
+                    <div><span>Images and file storage</span><strong>{selectedPlan.limits.storageMb} MB</strong></div>
+                    {selectedPlan.limits.productsOrServices !== null ? <div><span>Items you can list</span><strong>{selectedPlan.limits.productsOrServices}</strong></div> : null}
                     {selectedPlan.limits.courses !== null ? <div><span>Courses</span><strong>{selectedPlan.limits.courses}</strong></div> : null}
                     {selectedPlan.limits.faculty !== null ? <div><span>Faculty</span><strong>{selectedPlan.limits.faculty}</strong></div> : null}
                     {selectedPlan.limits.enquiriesMode === "whatsapp-based" ? <div><span>Enquiries</span><strong>WhatsApp-based</strong></div> : selectedPlan.limits.enquiriesMode === "in-app" ? <div><span>Enquiries</span><strong>In-app enquiry form · rate-limited</strong></div> : selectedPlan.limits.enquiriesPer30Days !== null ? <div><span>Enquiries</span><strong>{selectedPlan.limits.enquiriesPer30Days} / 30 days</strong></div> : null}
