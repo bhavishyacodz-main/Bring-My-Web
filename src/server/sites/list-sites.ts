@@ -131,8 +131,13 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
       summary.status = "expired";
     }
     const activeExpiry = activeExpiryBySite.get(record.id);
-    const publishingExpiresAt = activeExpiry ?? latestExpiryBySite.get(record.id);
-    const expiryTimestamp = activeExpiry ? Date.parse(activeExpiry) : Number.NaN;
+    const latestExpiry = latestExpiryBySite.get(record.id);
+    const activeExpiryTimestamp = activeExpiry ? Date.parse(activeExpiry) : Number.NaN;
+    const latestExpiryTimestamp = latestExpiry ? Date.parse(latestExpiry) : Number.NaN;
+    const publishingExpiresAt = activeExpiry
+      ? (Number.isFinite(latestExpiryTimestamp) && latestExpiryTimestamp > activeExpiryTimestamp ? latestExpiry : activeExpiry)
+      : Number.isFinite(latestExpiryTimestamp) && latestExpiryTimestamp <= Date.now() ? latestExpiry : undefined;
+    const expiryTimestamp = activeExpiry && publishingExpiresAt ? Date.parse(publishingExpiresAt) : Number.NaN;
     const publishingDaysRemaining = Number.isFinite(expiryTimestamp)
       ? Math.max(0, Math.ceil((expiryTimestamp - Date.now()) / 86_400_000))
       : undefined;
