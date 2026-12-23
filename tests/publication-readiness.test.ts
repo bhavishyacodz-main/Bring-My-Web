@@ -63,7 +63,10 @@ function configureDatabase(options: {
   const rpc = vi.fn(async (name: string) => {
     if (name === "get_public_site_snapshot") return { data: null, error: options.rpcError ?? null };
     if (name === "get_my_site_publication_entitlement") return {
-      data: options.entitlementData ?? [entitlement({\n        entitled: Boolean(activeEntitlement), expires_at: activeEntitlement?.expires_at ?? null,\n        trial_eligible: false, trial_used: false, trial_started_at: null, trial_expires_at: null, entitlement_source: null,\n      })],
+      data: options.entitlementData ?? [entitlement({
+        entitled: Boolean(activeEntitlement), expires_at: activeEntitlement?.expires_at ?? null,
+        trial_eligible: false, trial_used: false, trial_started_at: null, trial_expires_at: null, entitlement_source: null,
+      })],
       error: options.entitlementError ?? null,
     };
     if (name === "site_media_references_available") return { data: options.mediaAvailable ?? true, error: options.mediaError ?? null };
