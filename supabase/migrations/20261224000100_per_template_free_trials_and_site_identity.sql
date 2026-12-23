@@ -836,6 +836,18 @@ AS $function$
     )
     AND pg_catalog.to_regprocedure('public.activate_site_template_trial(uuid)') IS NOT NULL
     AND pg_catalog.to_regprocedure('public.get_my_site_publication_entitlement(uuid)') IS NOT NULL
+    AND pg_catalog.pg_get_function_result(
+      'public.get_my_site_publication_entitlement(uuid)'::regprocedure
+    ) LIKE '%trial_eligible boolean%'
+    AND pg_catalog.pg_get_function_result(
+      'public.get_my_site_publication_entitlement(uuid)'::regprocedure
+    ) LIKE '%trial_used boolean%'
+    AND pg_catalog.pg_get_function_result(
+      'public.get_my_site_publication_entitlement(uuid)'::regprocedure
+    ) LIKE '%entitlement_source text%'
+    AND pg_catalog.pg_get_function_result(
+      'public.get_my_site_publication_entitlement(uuid)'::regprocedure
+    ) LIKE '%upcoming_entitlement_count integer%'
     AND pg_catalog.to_regprocedure('public.publish_site_snapshot(uuid,bigint,bigint)') IS NOT NULL
     AND pg_catalog.to_regprocedure('public.gym_owner_write_allowed(uuid)') IS NOT NULL
     AND pg_catalog.to_regprocedure('private.is_public_site_media_object(text,text)') IS NOT NULL
