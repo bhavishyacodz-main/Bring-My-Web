@@ -16,7 +16,7 @@ The migration `supabase/migrations/20261224000300_google_only_signup_policy.sql`
 
 The migration does not enable the hook automatically. Before enabling the new onboarding flow in a hosted environment:
 
-1. Apply the migration to the intended Supabase project through the normal reviewed migration process.
+1. Reconcile the target project's migration history against the complete migration directory on the release branch. Apply every pending migration in chronological order through the normal reviewed migration process; do not cherry-pick this Auth migration ahead of earlier pending schema changes. Verify the target project ID and final migration version before enabling the hook.
 2. In Supabase Dashboard → Authentication → Hooks, enable **Before User Created** and select `public.hook_bringmyweb_google_only_signup`.
 3. Keep the Email provider enabled so existing password accounts can sign in. Do not globally disable signups; the hook must allow Google and reject non-Google account creation.
 4. Enable Google as an OAuth provider and configure its client ID and secret.
