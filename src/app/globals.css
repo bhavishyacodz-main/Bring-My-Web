@@ -105,6 +105,13 @@ h1 {
   white-space: nowrap;
 }
 
+.auth-captcha {
+  display: flex;
+  justify-content: center;
+  margin: 10px 0;
+  min-height: 65px;
+}
+
 .home-actions {
   display: flex;
   flex-wrap: wrap;
