@@ -11,6 +11,10 @@ const deletionMigration = readFileSync(
   new URL("../supabase/migrations/20261223230000_gym_write_guard_site_deletion.sql", import.meta.url),
   "utf8",
 );
+const reminderMigration = readFileSync(
+  new URL("../supabase/migrations/20261223240000_gym_reminder_resend_timestamp.sql", import.meta.url),
+  "utf8",
+);
 const db = await PGlite.create({ dataDir: "memory://" });
 const owner = "10000000-0000-4000-8000-000000000001";
 const otherOwner = "10000000-0000-4000-8000-000000000002";
@@ -71,6 +75,16 @@ try {
       amount_inr integer NOT NULL,
       status text NOT NULL
     );
+    CREATE TABLE public.gym_reminder_logs (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      site_id uuid NOT NULL,
+      owner_id uuid NOT NULL,
+      member_id uuid NOT NULL,
+      membership_id uuid NOT NULL,
+      reminder_type text NOT NULL,
+      recorded_at timestamptz NOT NULL DEFAULT now(),
+      UNIQUE (membership_id, reminder_type)
+    );
     CREATE TABLE public.site_publish_entitlements (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       site_id uuid NOT NULL,
@@ -105,6 +119,7 @@ try {
 
   await db.exec(migration);
   await db.exec(deletionMigration);
+  await db.exec(reminderMigration);
   await db.query("INSERT INTO public.sites(id,user_id,template_id) VALUES ($1::uuid,$2::uuid,'tpl_gym_membership_manager_v1'),($3::uuid,$4::uuid,'tpl_gym_membership_manager_v1')",
     [site, owner, otherSite, otherOwner]);
   await db.query("INSERT INTO public.site_publish_entitlements(site_id,owner_id,starts_at,expires_at) VALUES ($1::uuid,$2::uuid,now()-interval '1 day',now()+interval '30 days'),($3::uuid,$4::uuid,now()-interval '1 day',now()+interval '30 days')",
@@ -178,6 +193,20 @@ try {
   await asOwner(owner,
     "INSERT INTO public.gym_members(site_id,owner_id,name,whatsapp_number,email,location) VALUES ($1::uuid,$2::uuid,'Allowed write','+919999111111','allowed@example.test','Jabalpur')",
     [site, owner]);
+
+  await db.query("UPDATE public.gym_members SET whatsapp_consent=true WHERE site_id=$1::uuid AND name='Expiring 001'", [site]);
+  const reminderMember = await db.query("SELECT id FROM public.gym_members WHERE site_id=$1::uuid AND name='Expiring 001'", [site]);
+  const memberId = reminderMember.rows[0].id;
+  const firstReminder = await asOwner(owner,
+    "SELECT public.gym_log_reminder($1::uuid,'3_day') AS id", [memberId]);
+  const reminderId = firstReminder.rows[0].id;
+  await db.query("UPDATE public.gym_reminder_logs SET recorded_at=now()-interval '1 day' WHERE id=$1::uuid", [reminderId]);
+  const secondReminder = await asOwner(owner,
+    "SELECT public.gym_log_reminder($1::uuid,'3_day') AS id", [memberId]);
+  assert.equal(secondReminder.rows[0].id, reminderId, "re-marking a reminder must update the existing record");
+  const reminderTimestamp = await db.query("SELECT recorded_at FROM public.gym_reminder_logs WHERE id=$1::uuid", [reminderId]);
+  assert.ok(new Date(reminderTimestamp.rows[0].recorded_at).getTime() > Date.now() - 60_000, "resent reminder timestamp must refresh");
+
   await db.query("INSERT INTO public.site_deletion_requests(site_id,owner_id,status) VALUES ($1::uuid,$2::uuid,'pending')", [site, owner]);
   const deletionBlocked = await asOwner(owner,
     "SELECT public.gym_owner_write_allowed($1::uuid) AS allowed", [site]);
