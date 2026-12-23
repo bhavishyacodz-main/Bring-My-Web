@@ -162,6 +162,18 @@ describe("Billing Centre", () => {
     expect(source).not.toContain("Date.now() > refundDeadline");
   });
 
+  it("keeps free trial history separate from paid payment records", () => {
+    const source = readFileSync("src/features/billing/billing-workspace.tsx", "utf8");
+    const historyRoute = readFileSync("src/app/api/billing/history/route.ts", "utf8");
+    expect(source).toContain("Free trial history");
+    expect(source).toContain("Free trial");
+    expect(source).toContain("Trial active");
+    expect(source).toContain("Trial expired");
+    expect(historyRoute).toContain('record_type: "trial"');
+    expect(historyRoute).toContain("amount_inr: 0");
+    expect(historyRoute).toContain("site_template_trial_redemptions");
+  });
+
   it("provides a dedicated retry instead of requiring a page reload when plans fail", () => {
     const html = renderToStaticMarkup(<BillingWorkspace sites={sites} plans={[]} plansError="Plans unavailable" />);
     expect(html).toContain("Retry loading plans");
