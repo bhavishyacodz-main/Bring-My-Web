@@ -498,6 +498,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     </nav>
     {error?<p className="gym-alert gym-alert--error" role="alert">{error}</p>:null}
     {message?<p className="gym-alert gym-alert--success" role="status">{message}</p>:null}
+    {tabDataLoading?<p className="gym-muted" role="status">Loading workspace records…</p>:null}
 
     {tab==="overview"?<section className="gym-panel" id="gym-panel-overview" role="tabpanel" aria-labelledby="gym-tab-overview">
       <div className="gym-stat-grid">
