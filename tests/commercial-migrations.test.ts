@@ -388,7 +388,7 @@ describe("Gym in-app enquiry commercial lifecycle compatibility", () => {
   });
 
   it("makes the commercial readiness gate verify all three enquiry-mode constraints", () => {
-    expect(gymEnquiryContract.match(/pg_catalog\.pg_get_constraintdef\(oid\) LIKE '%in-app%'/g)).toHaveLength(3);
+    expect(gymEnquiryContract.match(/pg_catalog\.pg_get_constraintdef\(oid\) LIKE '%in-app%'/g)).toHaveLength(5);
     expect(gymEnquiryContract).toContain("Commercial lifecycle readiness failed after enquiry-mode alignment");
   });
 });
