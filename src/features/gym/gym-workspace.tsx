@@ -183,7 +183,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     const whatsappNumber = digits.length === 10 ? "91" + digits : digits;
     const href = "https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent(text);
     return <div className="gym-reminder-actions">
-      <a className="gym-button gym-button--soft" href={href} target="_blank" rel="noopener noreferrer">Open WhatsApp</a>
+      <a className="gym-button gym-button--soft" href={href} target="_blank" rel="noopener noreferrer">{sent?"Resend WhatsApp reminder":"Open WhatsApp"}</a>
       <button className="gym-button gym-button--plain" type="button" disabled={sent || busy || reminderBusy === member.id + type} onClick={() => void logReminder(member.id, type)}>
         {sent ? "Already sent" : reminderBusy === member.id + type ? "Saving…" : "Mark sent"}
       </button>
