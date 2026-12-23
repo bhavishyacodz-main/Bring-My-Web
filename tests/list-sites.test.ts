@@ -172,6 +172,45 @@ describe("listSitesForUser publishing status", () => {
   });
 
 
+  it("separates current validity from future purchased renewal time", async () => {
+    const currentExpiry = isoAfterDays(29);
+    const scheduledExpiry = isoAfterDays(209);
+    const scheduledStart = currentExpiry;
+    configureClient({
+      siteEntitlements: [
+        {
+          site_id: siteId,
+          source: "payment",
+          starts_at: isoBeforeDays(1),
+          expires_at: currentExpiry,
+          plan_duration_days: 30,
+          price_paid_inr: 299,
+        },
+        {
+          site_id: siteId,
+          source: "payment",
+          starts_at: scheduledStart,
+          expires_at: scheduledExpiry,
+          plan_duration_days: 180,
+          price_paid_inr: 749,
+        },
+      ],
+    });
+
+    const [summary] = await listSitesForUser(userId);
+
+    expect(summary.currentPublishingExpiresAt).toBe(currentExpiry);
+    expect(summary.currentPublishingDaysRemaining).toBeGreaterThan(0);
+    expect(summary.publishingExpiresAt).toBe(scheduledExpiry);
+    expect(summary.publishingDaysRemaining).toBeGreaterThan(summary.currentPublishingDaysRemaining!);
+    expect(summary.upcomingPublishingPlans).toEqual([{
+      startsAt: scheduledStart,
+      expiresAt: scheduledExpiry,
+      durationDays: 180,
+      amountInr: 749,
+    }]);
+  });
+
   it("shows the furthest scheduled renewal expiry while current access remains active", async () => {
     const activeExpiry = isoAfterDays(30);
     const scheduledExpiry = isoAfterDays(60);
