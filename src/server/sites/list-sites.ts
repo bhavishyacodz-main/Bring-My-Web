@@ -124,7 +124,7 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
           );
           accountComplimentaryAccess = accountOverrideApplies;
           if (accountOverrideApplies) {
-            activeSourceBySite.set(overrideProbe.id, "complimentary_override");
+            for (const record of records) activeSourceBySite.set(record.id, "complimentary_override");
             if (!override.expiresAt) {
               // A permanent account override has no expiry date to display.
               activeExpiryBySite.clear();
