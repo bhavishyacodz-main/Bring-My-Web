@@ -63,7 +63,8 @@ try {
     "CREATE TABLE auth.users (id uuid PRIMARY KEY); " +
     "CREATE TABLE public.profiles (id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE, display_name text); " +
     "CREATE TABLE public.site_template_registry (id integer PRIMARY KEY); " +
-    "CREATE TABLE public.site_template_schema_registry (id integer PRIMARY KEY); " +
+    "CREATE TABLE public.site_template_schema_registry (template_id text NOT NULL, template_version text NOT NULL, content_schema_version integer NOT NULL, validation_schema jsonb NOT NULL, PRIMARY KEY (template_id,template_version,content_schema_version)); " +
+    "CREATE FUNCTION public.validate_template_document(jsonb,jsonb) RETURNS boolean LANGUAGE sql IMMUTABLE AS $ SELECT true $; " +
     "CREATE TABLE public.site_enquiries (id integer PRIMARY KEY); " +
     "CREATE SCHEMA rental; CREATE TABLE rental.trips (id integer PRIMARY KEY); " +
     "CREATE TABLE public.sites (" +
@@ -96,6 +97,7 @@ try {
   await db.exec(assetDeletionMigration);
   await db.exec(deletionDraftGateMigration);
 
+  await db.query("INSERT INTO public.site_template_schema_registry (template_id,template_version,content_schema_version,validation_schema) VALUES ('tpl_biostudio_v1','1.1.0',2,'{\"sections\":[],\"registration\":{}}'::jsonb)");
   await db.query("INSERT INTO auth.users (id) VALUES ($1::uuid),($2::uuid),($3::uuid)", [ownerA, ownerB, ownerC]);
   await db.query("INSERT INTO public.profiles (id,display_name) VALUES ($1::uuid,$2)", [ownerC,"Disposable account"]);
   await db.query(
