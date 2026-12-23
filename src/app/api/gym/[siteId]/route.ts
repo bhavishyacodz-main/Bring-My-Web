@@ -41,7 +41,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         !validText(body.email,3,254) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email) || !validText(body.location,2,160))
         return json({ error: "Enter a gym name, valid WhatsApp number, email and location." },400);
       const { data, error } = await supabase.from("gym_profiles").upsert({
-        site_id:siteId, owner_id:auth.user.id, gym_name:body.gymName.trim(), whatsapp_number:body.whatsappNumber,
+        site_id:siteId, owner_id:auth.user.id, gym_name:body.gymName.trim(), whatsapp_number:normalizePhone(body.whatsappNumber),
         email:body.email.trim().toLowerCase(), location:body.location.trim()
       },{onConflict:"site_id"}).select("site_id,gym_name,whatsapp_number,email,location").single();
       if(error) throw error;
@@ -75,7 +75,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       if(Object.keys(body).some(k=>!allowed.includes(k)) || !validText(body.name,2,100) ||
         !validText(body.whatsappNumber,8,16)||!PHONE.test(body.whatsappNumber)||!validText(body.email,3,254)||
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)||!validText(body.location,2,160)||typeof body.whatsappConsent!=="boolean")
-        return json({error:"Complete all four member fields and choose WhatsApp consent."},400);
+        return json({error:"Complete all four member fields. WhatsApp reminders are optional."},400);
       const values={name:body.name.trim(),whatsapp_number:body.whatsappNumber,email:body.email.trim().toLowerCase(),
         location:body.location.trim(),whatsapp_consent:body.whatsappConsent,whatsapp_consent_at:body.whatsappConsent?now:null,updated_at:now};
       if(body.action==="add_member"){
