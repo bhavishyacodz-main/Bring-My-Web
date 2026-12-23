@@ -29,10 +29,10 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const [profile, setProfile] = useState<Profile | null>(initialProfile);
   const [plans, setPlans] = useState(initialPlans);
   const [members, setMembers] = useState(initialMembers);
-  const [payments] = useState(initialPayments);
-  const [memberships] = useState(initialMemberships);
-  const [reminders] = useState(initialReminders);
-  const [summary, setSummary] = useState(initialSummary);
+  const [payments, setPayments] = useState(initialPayments);
+  const [memberships, setMemberships] = useState(initialMemberships);
+  const [reminders, setReminders] = useState(initialReminders);
+  const [summary, setSummary] = useState(initialSummary);\n  useEffect(() => { setProfile(initialProfile); setPlans(initialPlans); setMembers(initialMembers); setPayments(initialPayments); setMemberships(initialMemberships); setReminders(initialReminders); setSummary(initialSummary); setProfileDraft({gymName:initialProfile?.gym_name??siteName,whatsappNumber:initialProfile?.whatsapp_number??"",email:initialProfile?.email??"",location:initialProfile?.location??""}); }, [initialProfile,initialPlans,initialMembers,initialPayments,initialMemberships,initialReminders,initialSummary,siteName]);
   const publicOrigin = useSyncExternalStore(() => () => undefined, () => window.location.origin, () => "");
   const joinUrl = publicOrigin ? publicOrigin + "/gym/" + siteId + "/join" : "";
   const [query, setQuery] = useState("");
@@ -113,7 +113,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     if (result?.profile) {
       setProfile(result.profile as Profile);
       setMessage("Gym details saved. Your Monthly, Quarterly and Yearly plans are ready.");
-      window.location.reload();
+      router.refresh();
     }
   }
   async function addMember(event: FormEvent<HTMLFormElement>) {
@@ -142,7 +142,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       paymentMethod: paymentDraft.paymentMethod, status: paymentDraft.status,
       startsOn: paymentDraft.startsOn || null, note: paymentDraft.note,
     });
-    if (result) window.location.reload();
+    if (result) router.refresh();
   }
   async function confirmPayment(paymentId: string) {
     if (!window.confirm("Confirm that you have received this payment and activate the membership?")) return;
@@ -185,7 +185,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     return <div className="gym-reminder-actions">
       <a className="gym-button gym-button--soft" href={href} target="_blank" rel="noopener noreferrer">Open WhatsApp</a>
       <button className="gym-button gym-button--plain" type="button" disabled={sent || busy || reminderBusy === member.id + type} onClick={() => void logReminder(member.id, type)}>
-        {sent ? "Reminder logged" : reminderBusy === member.id + type ? "Saving…" : "Mark sent"}
+        {sent ? "Already sent" : reminderBusy === member.id + type ? "Saving…" : "Mark sent"}
       </button>
     </div>;
   }
@@ -200,7 +200,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       <div className="gym-heading-actions"><Link className="gym-button gym-button--soft" href={"/dashboard/sites/"+encodeURIComponent(siteId)+"/edit"}>Edit website</Link><Link className="gym-button gym-button--soft" href="/dashboard">My Sites</Link><button className="gym-button gym-button--primary" type="button" disabled={!profile} onClick={() => setTab("members")}>＋ Add member</button></div>
     </section>
     <nav className="gym-tabs" aria-label="Gym Manager sections">
-      {(["overview","members","expiring","payments","settings"] as const).map((key) => <button key={key} type="button" disabled={!profile && key!=="settings"} className={tab===key?"active":""} onClick={() => setTab(key)}>
+      {(["overview","members","expiring","payments","settings"] as const).map((key) => <button key={key} type="button" disabled={!profile && key!=="settings"} className={tab===key?"active":""} aria-pressed={tab===key} onClick={() => setTab(key)}>
         {({overview:"Overview",members:"Members",expiring:"Expiring Soon",payments:"Payments",settings:"Settings"})[key]}
       </button>)}
       <Link href={"/dashboard/enquiries?site="+encodeURIComponent(siteId)} className="gym-enquiries-link">Enquiries ↗</Link>
@@ -256,7 +256,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
             <button className="gym-button gym-button--primary" disabled={busy}>Save member</button>
           </form>:null}
         </article>;
-      })}{!filteredMembers.length?<p className="gym-empty">No members found. Add your first member above.</p>:null}</div>
+      })}{!filteredMembers.length?<p className="gym-empty">{query.trim()?<>No matching members. <button type="button" className="gym-text-button" onClick={()=>setQuery("")}>Clear search</button></>:"No members yet. Add your first member above."}</p>:null}</div>
     </section>:null}
 
     {tab==="expiring"?<section className="gym-panel">
@@ -276,15 +276,15 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
           <label>Member<select required value={selectedMember} onChange={e=>setSelectedMember(e.target.value)}><option value="">Choose member</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
           <label>Plan<select required value={selectedPlan} onChange={e=>setSelectedPlan(e.target.value)}><option value="">Choose plan</option>{activePlans.map(p=><option key={p.id} value={p.id}>{p.name} · {money(p.price_inr)}</option>)}</select></label>
           <label>Payment method<select value={paymentDraft.paymentMethod} onChange={e=>setPaymentDraft({...paymentDraft,paymentMethod:e.target.value})}><option value="cash">Cash</option><option value="upi">UPI</option><option value="bank">Bank transfer</option><option value="other">Other</option></select></label>
-          <label>Payment status<select value={paymentDraft.status} onChange={e=>setPaymentDraft({...paymentDraft,status:e.target.value})}><option value="paid">Paid — verified</option><option value="pending">Pending</option></select></label>
+          <label>Payment status<select value={paymentDraft.status} onChange={e=>setPaymentDraft({...paymentDraft,status:e.target.value})}><option value="paid">Payment received — manually confirmed</option><option value="pending">Pending</option></select></label>
           <label>Start date (optional)<input type="date" value={paymentDraft.startsOn} onChange={e=>setPaymentDraft({...paymentDraft,startsOn:e.target.value})}/></label>
           <label>Note (optional)<input maxLength={300} value={paymentDraft.note} onChange={e=>setPaymentDraft({...paymentDraft,note:e.target.value})}/></label>
         </div><p className="gym-muted">Leave the start date blank to continue an active membership from the following day, or start an expired membership today.</p>
         <button className="gym-button gym-button--primary" disabled={busy||!members.length||!activePlans.length}>{paymentDraft.status==="paid"?"Confirm payment & activate":"Save pending payment"}</button>
       </form>
-      <h3 className="gym-group-title">Payment history</h3><div className="gym-table-wrap"><table className="gym-table"><thead><tr><th>Member</th><th>Plan</th><th>Amount</th><th>Method</th><th>Status</th><th>Action</th></tr></thead><tbody>
+      <h3 className="gym-group-title">Payment history</h3><div className="gym-table-wrap"><table className="gym-table"><thead><tr><th>Member</th><th>Plan</th><th>Amount</th><th>Method</th><th>Status</th><th>Payment date</th><th>Reference / note</th><th>Action</th></tr></thead><tbody>
         {payments.map(payment=><tr key={payment.id}><td>{memberById.get(payment.member_id)?.name??"Member"}</td><td>{planById.get(payment.plan_id)?.name??"Plan"}</td><td>{money(payment.amount_inr)}</td><td>{payment.payment_method.toUpperCase()}</td><td><span className={payment.status==="paid"?"gym-status gym-status--paid":"gym-status gym-status--pending"}>{payment.status==="paid"?"Paid":"Pending"}</span></td><td>{payment.status==="pending"?<button className="gym-text-button" type="button" disabled={busy} onClick={()=>void confirmPayment(payment.id)}>Confirm & activate</button>:<span className="gym-muted">Recorded</span>}</td></tr>)}
-        {!payments.length?<tr><td colSpan={6}>No payments recorded yet.</td></tr>:null}
+        {!payments.length?<tr><td colSpan={8}>No payments recorded yet.</td></tr>:null}
       </tbody></table></div>
     </section>:null}
 
@@ -296,7 +296,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
         <label>Email<input required type="email" value={profileDraft.email} onChange={e=>setProfileDraft({...profileDraft,email:e.target.value})}/></label>
         <label>Location<input required maxLength={160} value={profileDraft.location} onChange={e=>setProfileDraft({...profileDraft,location:e.target.value})}/></label>
       </div><button className="gym-button gym-button--primary" disabled={busy}>Save gym details</button></form>
-      <section className="gym-form"><h3>Membership plans</h3><p className="gym-muted">Starter plans: Monthly ₹1,500 · Quarterly ₹4,000 · Yearly ₹14,000. To change a plan price, disable it and add a replacement; past membership records keep their original plan.</p>
+      <section className="gym-form"><h3>Membership plans</h3><p className="gym-muted">Your active plans and prices are shown below. Disable a plan to stop offering it; existing membership records retain their original terms.</p>
         {plans.map(plan=><div className="gym-plan-row" key={plan.id}><div><strong>{plan.name}</strong><span>{plan.duration_months} month{plan.duration_months===1?"":"s"} · {money(plan.price_inr)}</span></div>
           <button className="gym-text-button" type="button" disabled={busy} onClick={()=>void sendAction({action:"toggle_plan",planId:plan.id,active:!plan.is_active}).then(result=>{if(result)setPlans(items=>items.map(item=>item.id===plan.id?{...item,is_active:!item.is_active}:item));})}>{plan.is_active?"Disable":"Enable"}</button></div>)}
         <form className="gym-plan-create" onSubmit={addPlan}><label>Plan name<input required minLength={2} maxLength={60} value={planDraft.name} onChange={e=>setPlanDraft({...planDraft,name:e.target.value})}/></label>
