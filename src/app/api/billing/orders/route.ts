@@ -147,6 +147,7 @@ export async function POST(request: Request) {
     let activeProviderRetryable=false;
     let activeProviderRetryableAttempts=0;
     let historicalCaptureDetected=false;
+    let historicalFulfilledPaymentId:string|null=null;
     let historicalDuplicateCaptureDetected=false;
     let historicalPaidWithoutCapture=false;
     const historicalReusableProviderOrders:Array<{orderId:string;status:"created"|"attempted";attempts:number}>=[];
@@ -203,6 +204,8 @@ export async function POST(request: Request) {
           }
           if(result.disposition==="duplicate_capture"||result.disposition==="refund_review_required"){
             historicalDuplicateCaptureDetected=true;
+          }else{
+            historicalFulfilledPaymentId=payment.id;
           }
         }
         continue;
@@ -236,11 +239,22 @@ export async function POST(request: Request) {
     }
 
     if(historicalCaptureDetected){
+      if(historicalFulfilledPaymentId){
+        const {data:publicationRows,error:publicationError}=await service.rpc("publish_paid_site_snapshot",{p_site_id:order.site_id});
+        const publication=Array.isArray(publicationRows)?publicationRows[0] as Record<string,unknown>|undefined:undefined;
+        if(publicationError||!publication||!["published","already_published"].includes(String(publication.disposition))){
+          return NextResponse.json({status:"paid",orderId:order.order_id,siteId:order.site_id,amountInr:order.amount_due_inr,currency:"INR",paymentId:historicalFulfilledPaymentId,publicationStatus:"pending",manualReviewRequired:historicalDuplicateCaptureDetected},{status:200,headers:{"Cache-Control":"no-store"}});
+        }
+        return NextResponse.json({
+          status:"paid",orderId:order.order_id,siteId:order.site_id,amountInr:order.amount_due_inr,
+          currency:"INR",paymentId:historicalFulfilledPaymentId,publicationStatus:publication.disposition,
+          publicationVersion:typeof publication.publication_version==="number"?publication.publication_version:null,
+          manualReviewRequired:historicalDuplicateCaptureDetected,
+        },{status:200,headers:{"Cache-Control":"no-store"}});
+      }
       return NextResponse.json({
-        error:historicalDuplicateCaptureDetected
-          ?"Multiple captured payments were detected and recorded for manual reconciliation. Do not pay again."
-          :"A previous payment was captured and reconciled. Refresh your billing page; do not pay again.",
-        manualReviewRequired:historicalDuplicateCaptureDetected,
+        error:"An additional captured payment was detected and recorded for reconciliation. The original purchase remains protected. Do not pay again.",
+        manualReviewRequired:true,
       },{status:409,headers:{"Cache-Control":"no-store"}});
     }
     if(historicalPaidWithoutCapture){
@@ -360,10 +374,10 @@ export async function POST(request: Request) {
             manualReviewRequired:true,
           },{status:409,headers:{"Cache-Control":"no-store"}});
         }
-        const {error:recoveredAttachError}=await service.rpc("attach_razorpay_order",{
+        const {data:recoveredAttached,error:recoveredAttachError}=await service.rpc("attach_razorpay_order",{
           p_order_id:order.order_id,p_razorpay_order_id:recovered.id,
         });
-        if(recoveredAttachError){
+        if(recoveredAttachError||recoveredAttached!==true){
           console.error("[billing.checkout] recovered Razorpay order could not be attached",{
             stage:"provider_order_attach_recovery",
             errorCode:typeof recoveredAttachError.code==="string"?recoveredAttachError.code:"UNKNOWN",
@@ -476,10 +490,10 @@ export async function POST(request: Request) {
 
         razorpayOrderId=providerOrder.id;
         checkoutStage = "provider_order_attach";
-        const {error:attachError}=await service.rpc("attach_razorpay_order",{
+        const {data:attached,error:attachError}=await service.rpc("attach_razorpay_order",{
           p_order_id:order.order_id,p_razorpay_order_id:razorpayOrderId,
         });
-        if(attachError){
+        if(attachError||attached!==true){
           console.error("[billing.checkout] Razorpay order created but Supabase attachment failed", {
             stage: "supabase_order_attach",
             errorCode: typeof attachError.code === "string" ? attachError.code : "UNKNOWN",
