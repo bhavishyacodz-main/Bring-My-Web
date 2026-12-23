@@ -149,13 +149,34 @@ AS $function$
   LIMIT 1;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.get_public_site_sitemap()
+RETURNS TABLE(site_id uuid, public_slug text, last_modified timestamptz)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT s.id, s.public_slug, COALESCE(p.created_at, s.updated_at)
+  FROM public.sites s
+  JOIN public.site_publications p
+    ON p.site_id = s.id
+   AND p.publication_version = s.published_version
+   AND p.action = 'publish'
+  WHERE s.published_version IS NOT NULL
+    AND public.is_site_publication_entitled(s.id)
+    AND NOT public.is_site_deletion_pending(s.id)
+    AND public.is_site_template_publicly_available(s.id)
+  ORDER BY COALESCE(p.created_at, s.updated_at) DESC;
+$function$;
+
 DO $verify$
 BEGIN
   IF pg_catalog.to_regprocedure('public.is_site_template_publicly_available(uuid)') IS NULL
      OR pg_catalog.to_regprocedure('public.get_public_site_snapshot(uuid)') IS NULL
      OR pg_catalog.to_regprocedure('public.is_public_site_asset(uuid,uuid)') IS NULL
      OR pg_catalog.to_regprocedure('public.gym_get_public_membership_plans(uuid)') IS NULL
-     OR pg_catalog.to_regprocedure('public.gym_get_public_profile(uuid)') IS NULL THEN
+     OR pg_catalog.to_regprocedure('public.gym_get_public_profile(uuid)') IS NULL
+     OR pg_catalog.to_regprocedure('public.get_public_site_sitemap()') IS NULL THEN
     RAISE EXCEPTION 'Paused-template public read guards were not installed';
   END IF;
 END;
