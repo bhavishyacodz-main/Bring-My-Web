@@ -393,6 +393,8 @@ export async function POST(request: Request) {
           if(captured.length===0||captured.some(payment=>payment.amount!==order.amount_due_inr*100||payment.currency!=="INR")){
             return NextResponse.json({error:"Razorpay reports this recovered order as paid, but its captured payment is not fully confirmed. Do not pay again."},{status:503,headers:{"Cache-Control":"no-store"}});
           }
+          let recoveredFulfilledPaymentId:string|null=null;
+          let recoveredDuplicateCaptureDetected=false;
           for(const payment of captured){
             const {data:completionRows,error:completionError}=await service.rpc("complete_billing_order",{
               p_razorpay_order_id:recovered.id,p_razorpay_payment_id:payment.id,
@@ -403,10 +405,24 @@ export async function POST(request: Request) {
               return NextResponse.json({error:"The recovered payment is captured and is still being reconciled. Do not pay again."},{status:503,headers:{"Cache-Control":"no-store"}});
             }
             if(completion.disposition==="duplicate_capture"||completion.disposition==="refund_review_required"){
-              return NextResponse.json({error:"A recovered payment needs manual reconciliation. Do not pay again.",manualReviewRequired:true},{status:409,headers:{"Cache-Control":"no-store"}});
+              recoveredDuplicateCaptureDetected=true;
+            }else{
+              recoveredFulfilledPaymentId=payment.id;
             }
           }
-          return NextResponse.json({error:"A previous payment was recovered and reconciled. Refresh Billing Centre; do not pay again."},{status:409,headers:{"Cache-Control":"no-store"}});
+          if(!recoveredFulfilledPaymentId){
+            return NextResponse.json({error:"A recovered captured payment needs manual reconciliation. Do not pay again.",manualReviewRequired:true},{status:409,headers:{"Cache-Control":"no-store"}});
+          }
+          const {data:publicationRows,error:publicationError}=await service.rpc("publish_paid_site_snapshot",{p_site_id:order.site_id});
+          const publication=Array.isArray(publicationRows)?publicationRows[0] as Record<string,unknown>|undefined:undefined;
+          const publicationConfirmed=!publicationError&&publication&&["published","already_published"].includes(String(publication.disposition));
+          return NextResponse.json({
+            status:"paid",orderId:order.order_id,siteId:order.site_id,amountInr:order.amount_due_inr,
+            currency:"INR",paymentId:recoveredFulfilledPaymentId,
+            publicationStatus:publicationConfirmed?publication.disposition:"pending",
+            publicationVersion:typeof publication?.publication_version==="number"?publication.publication_version:null,
+            manualReviewRequired:recoveredDuplicateCaptureDetected,
+          },{status:200,headers:{"Cache-Control":"no-store"}});
         }
       }else{
         let providerOrder: Awaited<ReturnType<typeof createRazorpayOrder>>;
