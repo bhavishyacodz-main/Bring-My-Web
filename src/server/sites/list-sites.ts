@@ -64,6 +64,7 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
   }]));
   let entitlementBySite: Map<string, boolean> | null = null;
   const activeExpiryBySite = new Map<string, string>();
+  const latestExpiryBySite = new Map<string, string>();
   let accountComplimentaryAccess = false;
   if (hasPublishedVersionColumn) {
     const { data: entitlements, error: entitlementError } = await supabase
@@ -76,6 +77,10 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
       for (const item of entitlements) {
         const startsAt = Date.parse(item.starts_at);
         const expiresAt = Date.parse(item.expires_at);
+        if (Number.isFinite(expiresAt)) {
+          const latest = latestExpiryBySite.get(item.site_id);
+          if (!latest || expiresAt > Date.parse(latest)) latestExpiryBySite.set(item.site_id, item.expires_at);
+        }
         if (Number.isFinite(startsAt) && Number.isFinite(expiresAt) && startsAt <= now && expiresAt > now) {
           activeSiteIds.add(item.site_id);
           const previous = activeExpiryBySite.get(item.site_id);
@@ -97,6 +102,7 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
             if (!override.expiresAt) {
               // A permanent account override has no expiry date to display.
               activeExpiryBySite.clear();
+              latestExpiryBySite.clear();
             } else {
               const overrideExpiry = Date.parse(override.expiresAt);
               if (Number.isFinite(overrideExpiry) && overrideExpiry > Date.now()) {
@@ -124,8 +130,9 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
         !entitlementBySite.get(record.id) && !accountComplimentaryAccess) {
       summary.status = "expired";
     }
-    const publishingExpiresAt = activeExpiryBySite.get(record.id);
-    const expiryTimestamp = publishingExpiresAt ? Date.parse(publishingExpiresAt) : Number.NaN;
+    const activeExpiry = activeExpiryBySite.get(record.id);
+    const publishingExpiresAt = activeExpiry ?? latestExpiryBySite.get(record.id);
+    const expiryTimestamp = activeExpiry ? Date.parse(activeExpiry) : Number.NaN;
     const publishingDaysRemaining = Number.isFinite(expiryTimestamp)
       ? Math.max(0, Math.ceil((expiryTimestamp - Date.now()) / 86_400_000))
       : undefined;
