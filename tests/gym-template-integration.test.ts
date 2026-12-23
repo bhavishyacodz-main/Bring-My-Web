@@ -14,6 +14,9 @@ const rateLimitMigration = readFileSync(new URL("../supabase/migrations/20261223
 const readOnlyMigration = readFileSync(new URL("../supabase/migrations/20261223071623_gym_read_only_expired_access.sql", import.meta.url), "utf8");
 const reminderMigration = readFileSync(new URL("../supabase/migrations/20261223071810_gym_reminder_membership_selection.sql", import.meta.url), "utf8");
 const cancellationMigration = readFileSync(new URL("../supabase/migrations/20261223072016_gym_pending_payment_cancellation.sql", import.meta.url), "utf8");
+const summaryMigration = readFileSync(new URL("../supabase/migrations/20261223072719_gym_readonly_dashboard_summary.sql", import.meta.url), "utf8");
+const reminderResendMigration = readFileSync(new URL("../supabase/migrations/20261223072800_gym_reminder_resend_marker.sql", import.meta.url), "utf8");
+const phoneMigration = readFileSync(new URL("../supabase/migrations/20261223072625_normalize_existing_gym_phone_numbers.sql", import.meta.url), "utf8");
 const inAppEnquiriesMigration = readFileSync(new URL("../supabase/migrations/20261223072344_gym_in_app_enquiries.sql", import.meta.url), "utf8");
 const billingWorkspace = readFileSync(new URL("../src/features/billing/billing-workspace.tsx", import.meta.url), "utf8");
 const gymPage = readFileSync(new URL("../src/app/dashboard/sites/[siteId]/gym/page.tsx", import.meta.url), "utf8");
@@ -52,6 +55,12 @@ describe("Gym Membership Manager integration contract", () => {
 
   it("uses an idempotent payment RPC and serializes renewal dates per member", () => {
     expect(api).toContain("p_idempotency_key:body.idempotencyKey");
+    expect(api).toContain("export async function GET");
+    expect(api).toContain("hasMore:offset+items.length");
+    expect(gymWorkspace).toContain("Search all members");
+    expect(gymWorkspace).toContain("Load more payments");
+    expect(gymWorkspace).toContain("Share link");
+    expect(gymWorkspace).toContain("Download QR");
     expect(integrityMigration).toContain("pg_advisory_xact_lock");
     expect(integrityMigration).toContain("FOR UPDATE");
     expect(integrityMigration).toContain("request_fingerprint");
@@ -94,6 +103,7 @@ describe("Gym Membership Manager integration contract", () => {
     expect(gymPage).toContain("readOnly={!hasAccess}");
     expect(gymWorkspace).toContain("if (readOnly)");
     expect(gymWorkspace).toContain("Read-only access");
+    expect(summaryMigration).toContain("gym_dashboard_summary_readonly");
   });
 
   it("creates gym profile and starter plans atomically and versions immutable schema", () => {
@@ -106,6 +116,7 @@ describe("Gym Membership Manager integration contract", () => {
 
   it("normalizes member phone numbers and preserves original consent timestamps", () => {
     expect(api).toContain("const normalizePhone");
+    expect(phoneMigration).toContain("UPDATE public.gym_members");
     expect(api).toContain("whatsapp_number:normalizedPhone");
     expect(api).toContain("previous.whatsapp_consent_at");
     expect(api).toContain("WhatsApp reminders are optional");
@@ -122,5 +133,7 @@ describe("Gym Membership Manager integration contract", () => {
     expect(workspace).toContain("Payment received — manually confirmed");
     expect(workspace).toContain("Already sent");
     expect(workspace).toContain("Resend WhatsApp reminder");
+    expect(workspace).toContain("Mark resent");
+    expect(reminderResendMigration).toContain("DO UPDATE SET recorded_at=pg_catalog.now()");
   });
 });
