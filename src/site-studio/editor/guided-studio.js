@@ -52,18 +52,18 @@ export function applyGuidedAnswer(packageId,doc,manifest,id,value){
 }
 export function guidedPalettes(packageId){
  if(packageId===GYM)return [
-  {id:"midnight",label:"Midnight Performance",background:"#101114",foreground:"#f8fafc",accent:"#d9f43b",surface:"#24272d",muted:"#b5bac4"},
-  {id:"power-red",label:"Power Red",background:"#171717",foreground:"#f5f5f5",accent:"#e63946",surface:"#292929",muted:"#b8b8b8"},
-  {id:"ocean",label:"Ocean Strength",background:"#071d2b",foreground:"#f0fafa",accent:"#00b8a9",surface:"#123b50",muted:"#a8c4ca"},
-  {id:"royal",label:"Royal Energy",background:"#17132b",foreground:"#faf9ff",accent:"#a78bfa",surface:"#30245b",muted:"#c4b9e6"},
-  {id:"clean",label:"Clean Fitness",background:"#f8fafc",foreground:"#172033",accent:"#2563eb",surface:"#ffffff",muted:"#526176"},
-  {id:"inferno",label:"Inferno",background:"#19110d",foreground:"#fff7ed",accent:"#f97316",surface:"#392017",muted:"#d2b9a8"},
-  {id:"electric-blue",label:"Electric Blue",background:"#0b1220",foreground:"#eff6ff",accent:"#38bdf8",surface:"#17263c",muted:"#a9bfd5"},
-  {id:"emerald",label:"Emerald Drive",background:"#071a16",foreground:"#ecfdf5",accent:"#34d399",surface:"#123329",muted:"#a8c9bb"},
-  {id:"violet",label:"Neon Violet",background:"#160d24",foreground:"#faf5ff",accent:"#c084fc",surface:"#2b1940",muted:"#c5b1d8"},
-  {id:"crimson",label:"Crimson Pro",background:"#1b1018",foreground:"#fff1f2",accent:"#fb7185",surface:"#35202b",muted:"#d0b2bd"},
-  {id:"sandstone",label:"Sandstone",background:"#211b16",foreground:"#fffaf2",accent:"#e8b66a",surface:"#352b22",muted:"#c8b9a5"},
-  {id:"arctic",label:"Arctic Minimal",background:"#eef4f8",foreground:"#142536",accent:"#0e7490",surface:"#ffffff",muted:"#526879"}
+  {id:"midnight",label:"Midnight Performance",background:"#101114",foreground:"#f8fafc",accent:"#d9f43b",surface:"#24272d",muted:"#b5bac4",accentText:"#17191f"},
+  {id:"power-red",label:"Power Red",background:"#171717",foreground:"#f5f5f5",accent:"#e63946",surface:"#292929",muted:"#b8b8b8",accentText:"#ffffff"},
+  {id:"ocean",label:"Ocean Strength",background:"#071d2b",foreground:"#f0fafa",accent:"#00b8a9",surface:"#123b50",muted:"#a8c4ca",accentText:"#071d2b"},
+  {id:"royal",label:"Royal Energy",background:"#17132b",foreground:"#faf9ff",accent:"#a78bfa",surface:"#30245b",muted:"#c4b9e6",accentText:"#17132b"},
+  {id:"clean",label:"Clean Fitness",background:"#f8fafc",foreground:"#172033",accent:"#2563eb",surface:"#ffffff",muted:"#526176",accentText:"#ffffff"},
+  {id:"inferno",label:"Inferno",background:"#19110d",foreground:"#fff7ed",accent:"#f97316",surface:"#392017",muted:"#d2b9a8",accentText:"#ffffff"},
+  {id:"electric-blue",label:"Electric Blue",background:"#0b1220",foreground:"#eff6ff",accent:"#38bdf8",surface:"#17263c",muted:"#a9bfd5",accentText:"#0b1220"},
+  {id:"emerald",label:"Emerald Drive",background:"#071a16",foreground:"#ecfdf5",accent:"#34d399",surface:"#123329",muted:"#a8c9bb",accentText:"#071a16"},
+  {id:"violet",label:"Neon Violet",background:"#160d24",foreground:"#faf5ff",accent:"#c084fc",surface:"#2b1940",muted:"#c5b1d8",accentText:"#160d24"},
+  {id:"crimson",label:"Crimson Pro",background:"#1b1018",foreground:"#fff1f2",accent:"#fb7185",surface:"#35202b",muted:"#d0b2bd",accentText:"#1b1018"},
+  {id:"sandstone",label:"Sandstone",background:"#211b16",foreground:"#fffaf2",accent:"#e8b66a",surface:"#352b22",muted:"#c8b9a5",accentText:"#211b16"},
+  {id:"arctic",label:"Arctic Minimal",background:"#eef4f8",foreground:"#142536",accent:"#0e7490",surface:"#ffffff",muted:"#526879",accentText:"#eef4f8"}
  ];
  if(packageId===RENTAL)return [{id:"River",label:"River",background:"#e8f2f5",foreground:"#164b5a"},{id:"Sunset",label:"Sunset",background:"#fff0e5",foreground:"#713b27"},{id:"Orchid",label:"Orchid",background:"#f2eafa",foreground:"#52366d"}];
  const ids=packageId===BIO?["warm","sage","cobalt"]:packageId===SKILL?["sand","sage","academy"]:[];
@@ -77,7 +77,7 @@ export function guidedCurrentPalette(packageId,doc){
 }
 export function applyGuidedPalette(packageId,doc,id){
  if(!guidedPalettes(packageId).some(p=>p.id===id))return doc;
- if(packageId===GYM){const palette=guidedPalettes(GYM).find(item=>item.id===id);if(!palette)return doc;return {...doc,metadata:{...doc.metadata,themeTokens:{...(doc.metadata?.themeTokens||{}),"gym.palette":id,"gym.background":palette.background,"gym.foreground":palette.foreground,"gym.accent":palette.accent,"gym.surface":palette.surface,"gym.muted":palette.muted}}};}
+ if(packageId===GYM){const palette=guidedPalettes(GYM).find(item=>item.id===id);if(!palette)return doc;return {...doc,metadata:{...doc.metadata,themeTokens:{...(doc.metadata?.themeTokens||{}),"gym.palette":id,"gym.background":palette.background,"gym.foreground":palette.foreground,"gym.accent":palette.accent,"gym.surface":palette.surface,"gym.muted":palette.muted,"gym.accentText":palette.accentText}}};}
  if(packageId===RENTAL){const identity=unique(doc,"identity");if(!identity||identity.props?.palette===id)return doc;return {...doc,sections:doc.sections.map(s=>s===identity?{...s,props:{...s.props,palette:id}}:s),metadata:{...doc.metadata,theme:{...(doc.metadata?.theme||{}),preset:id}}};}
  if(doc?.metadata?.theme?.preset===id)return doc;
  return packageId===BIO?applyBioDesign(doc,{palette:id}):applySkillPalette(doc,id);
