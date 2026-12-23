@@ -87,9 +87,26 @@ export async function getSitePublicationReadiness(
       "get_my_site_publication_entitlement",
       { p_site_id: siteId },
     );
-    publicationSchemaAvailable = !publicationError && !snapshotRpcError && !entitlementError;
     const entitlement = Array.isArray(entitlementRows) ? entitlementRows[0] : null;
-    if (!entitlementError && entitlement && typeof entitlement === "object") {
+    const requiredEntitlementFields = [
+      "entitled",
+      "expires_at",
+      "trial_eligible",
+      "trial_used",
+      "trial_started_at",
+      "trial_expires_at",
+      "entitlement_source",
+      "total_expires_at",
+      "next_starts_at",
+      "next_expires_at",
+      "upcoming_entitlement_count",
+    ] as const;
+    const entitlementContractAvailable = !entitlementError &&
+      Boolean(entitlement && typeof entitlement === "object" &&
+        requiredEntitlementFields.every((field) =>
+          Object.prototype.hasOwnProperty.call(entitlement, field)));
+    publicationSchemaAvailable = !publicationError && !snapshotRpcError && entitlementContractAvailable;
+    if (entitlementContractAvailable && entitlement && typeof entitlement === "object") {
       const value = entitlement as { entitled?: unknown; expires_at?: unknown; trial_eligible?: unknown; trial_used?: unknown; trial_started_at?: unknown; trial_expires_at?: unknown; entitlement_source?: unknown };
       publishingEntitled = value.entitled === true;
       // Permanent account overrides are represented by an active entitlement
