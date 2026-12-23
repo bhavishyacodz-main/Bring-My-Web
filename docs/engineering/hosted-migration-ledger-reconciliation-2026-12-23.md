@@ -1,19 +1,43 @@
-# Hosted migration ledger reconciliation — 2026-12-23
+# Hosted migration ledger reconciliation — 2026-12-23 (updated)
 
 Project: `noclvtkwkgyxatfjokra`  
 Branch: `work/unified-studio-replacement`
 
-## Verified state
+## Current live verification
 
-- Latest read-only comparison: 126 SQL migration files in the branch and 119 migration entries in the hosted database.
-- Three new paused-template migrations are aligned to the exact hosted versions:
-  - `20261223153236_gate_public_reads_for_paused_templates.sql`
-  - `20261223153258_gate_public_writes_for_paused_templates.sql`
-  - `20261223153319_gate_paused_template_public_sitemap.sql`
-- The old future-dated filenames for the first two migrations were removed.
-- The paused-template PGlite regression script now references the aligned filenames and is included in `scripts/check-all.mjs`.
+Read-only checks against the connected hosted project on 2026-12-23 confirm:
 
-## Remaining migration-history differences
+- 121 migration-history entries.
+- Zero duplicate migration version numbers in the live ledger.
+- `public.billing_commercial_schema_status()` returns `true`.
+- BioStudio, SkillBridge Education and Gym Membership Manager are published.
+- RentAnything remains unpublished.
+- Active commercial plans: BioStudio 5, SkillBridge 5, Gym 3; RentAnything 0 active.
+- The live `create_site_draft_idempotent` function enforces the six-draft free-account limit (`v_draft_count >= 6`).
+
+No hosted schema, migration-history or customer-data changes were made during this cleanup audit.
+
+## Reconciled migration entries
+
+The following later migrations are present in both the current branch and the live migration ledger:
+
+- `20261223151756_reconcile_gym_reminder_rpc` — the replacement for the invalid hour-24 reminder migration.
+- `20261223154151_restore_free_account_draft_cap_six` — restores the documented six-draft limit and is applied.
+- `20261223154217_gym_profile_optional_email` — applied.
+
+The previous report's `20261223153400_restore_free_account_draft_cap_six` filename is stale; the current source and applied ledger use `20261223154151`.
+
+The following earlier filenames are not present in the current branch:
+
+- `20261223240000_gym_reminder_resend_timestamp.sql`
+- `20261224000200_reconcile_gym_reminder_rpc.sql`
+- `20261224000200_remove_free_draft_cap.sql`
+
+The conflicting 20261224000200 pair and the hour-24 filename therefore do not represent current branch files. The replacement reminder migration is already applied. The live ledger has no duplicate version numbers.
+
+Two Razorpay retry migration files, `20261222152036_reuse_razorpay_order_for_safe_retry.sql` and `20261222152105_reuse_razorpay_order_for_safe_retry.sql`, have identical contents but distinct versions. Both versions are present in the hosted ledger. Preserve both historical files; do not delete or rewrite an applied migration merely to remove duplicate SQL content.
+
+## Remaining historical timestamp drift
 
 Ten source migrations have the same logical name as a hosted migration but a different timestamp:
 
@@ -28,16 +52,12 @@ Ten source migrations have the same logical name as a hosted migration but a dif
 - `align_gym_commercial_enquiry_constraints`: source `20261223210000`, hosted `20261223090537`.
 - `gym_complete_expiry_and_financial_overviews`: source `20261223220000`, hosted `20261223090540`.
 
-Five source migrations have no matching hosted version or same-name hosted record. Four are already superseded in the live schema: BioStudio public enquiries, optional Gym profile email, the older Gym reminder resend update, and the old billing-order return-contract migration. Do not reapply these older definitions over newer hosted functions.
+These are historical version-label differences, not proof that the live schema is missing the changes. Do not bulk-rename, mark versions applied, or re-run their SQL over the hosted database. The live commercial readiness check and critical function definitions were verified separately. A future migration-ledger repair should use a supported Supabase CLI migration-repair workflow after a per-migration source/schema comparison; the connected Supabase tools do not expose that repair operation.
 
-The fifth is `20261223153400_restore_free_account_draft_cap_six.sql`. The hosted `remove_free_draft_cap` migration is applied and the live function currently has no six-draft restriction. The branch now contains a forward migration to restore the documented six-draft policy. **It has not been applied to Supabase.** Applying it would reverse the previously applied removal, so it requires an explicit commercial-policy decision. Do not apply it automatically.
+## Safety and test gate
 
-## Important safety decision
-
-Do not run `supabase db push` against the hosted project until the remaining version drift has been reconciled. Several pending source files redefine functions or constraints, and blindly applying them could overwrite newer hosted implementations. Do not mark all pending versions applied or rename them in bulk without comparing each SQL definition and its dependencies.
-
-The available connected Supabase tools can inspect and apply migrations but do not expose the CLI's migration-repair operation. This is a migration-history/tooling limitation, not a reason to upgrade the Supabase plan.
-
-## Test gate
-
-The paused-template PGlite contract has been added to the consolidated runner. Run `npm run check:all` from the Termux checkout after pulling the latest branch. Browser acceptance and disposable local Supabase integration remain separate checks; do not use the hosted production database as a test database.
+- Preserve all applied migration files and their exact contents.
+- Keep the duplicate-content Razorpay migration pair because both versions are applied.
+- Do not use the hosted project as a disposable integration-test database.
+- The permanent `npm run check:dead-code` command now checks local import targets, migration timestamp validity, duplicate migration versions, duplicate source content, and emits review-only candidates for unreferenced files/exports.
+- Run `npm run check:all` from the Termux checkout after pulling the branch. This remains necessary because the GitHub connector cannot execute the repository's local Node/Vitest/PGlite/Next build suite.
