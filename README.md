@@ -51,6 +51,7 @@ Individual checks are also available:
 npm run typecheck
 npm test
 npm run lint
+npm run check:dead-code
 npm run test:local-safety
 npm run test:postgres
 npm run build
@@ -82,7 +83,7 @@ Rental browser checks additionally require `BMW_BROWSER_BASE_URL` to point to an
 - `tests/` and `scripts/` — unit, integration, browser and database contract checks.
 - `docs/` — architecture, launch decisions and project reports.
 
-The launch editor is the guided Easy Editor. The current launch template set includes BioStudio and SkillBridge Education only. RentAnything remains registered but unpublished and is excluded from customer creation, checkout and publication; its separate rental functionality and acceptance tests are retained for a future, separately approved release. Template publication and customer data access are controlled by database-backed registry and authorization rules.
+The customer-facing launch editor is the guided Easy Editor. The active launch template set is BioStudio, SkillBridge Education and Gym Membership Manager. Each template has a versioned package and database-backed publication, entitlement and customer-data access controls. The internal `/dev/template-previews` route is development-only and edits an in-memory fixture; it is not the customer editor. RentAnything remains registered but unpublished and is excluded from customer creation, checkout and public access; its rental implementation and regression coverage are retained for a future, separately approved release.
 
 ## Release and security policy
 
