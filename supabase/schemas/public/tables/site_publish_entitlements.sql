@@ -17,8 +17,8 @@ CREATE TABLE public.site_publish_entitlements (
   )
 );
 
-CREATE UNIQUE INDEX site_publish_entitlements_one_complimentary_per_site
-  ON public.site_publish_entitlements (site_id) WHERE source = 'complimentary';
+CREATE UNIQUE INDEX site_publish_entitlements_one_complimentary_per_account
+  ON public.site_publish_entitlements (owner_id) WHERE source = 'complimentary';
 CREATE UNIQUE INDEX site_publish_entitlements_one_trial_per_site
   ON public.site_publish_entitlements (site_id) WHERE source = 'trial';
 CREATE UNIQUE INDEX site_publish_entitlements_payment_reference_unique
