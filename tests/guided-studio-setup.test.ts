@@ -54,6 +54,7 @@ describe("Guided Studio customer setup", () => {
         "gym.accent": palette.accent,
         "gym.surface": palette.surface,
         "gym.muted": palette.muted,
+        "gym.accentText": palette.accentText,
       });
       expect(guidedCurrentPalette(template.manifest.id, updated)).toBe(palette.id);
     }
