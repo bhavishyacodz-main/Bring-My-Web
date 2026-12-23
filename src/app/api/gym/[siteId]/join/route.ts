@@ -20,7 +20,7 @@ export async function POST(request:Request,context:{params:Promise<{siteId:strin
     typeof body.whatsapp!=="string"||!PHONE.test(body.whatsapp)||
     typeof body.email!=="string"||body.email.length>254||!EMAIL.test(body.email)||
     typeof body.location!=="string"||body.location.trim().length<2||body.location.length>160||typeof body.whatsappConsent!=="boolean")
-    return json({error:"Complete all four fields and agree to WhatsApp reminders."},400);
+    return json({error:"Complete all four required fields. WhatsApp reminders are optional."},400);
   const supabase=await createClient();
   const {data,error}=await supabase.rpc("gym_public_register_member",{p_site_id:siteId,p_name:body.name.trim(),
     p_whatsapp:body.whatsapp,p_email:body.email.trim().toLowerCase(),p_location:body.location.trim(),p_whatsapp_consent:body.whatsappConsent});
