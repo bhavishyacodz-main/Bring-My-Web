@@ -28,6 +28,8 @@ Supabase project: `noclvtkwkgyxatfjokra`
 - Active catalogue counts are BioStudio 5, SkillBridge 5 and Gym 3.
 - The live site-creation RPC contains the six-draft free-account cap.
 - Security Advisor currently reports 9 public and 42 authenticated executable `SECURITY DEFINER` functions plus the Free-plan leaked-password-protection warning. These RPCs were not blanket-revoked: the current security review documents the required public use cases and owner checks. The project is on the Free plan, so native leaked-password protection remains unavailable.
+- The nine anonymous `SECURITY DEFINER` RPCs are limited to public-site reads (`get_public_site_asset`, `get_public_site_sitemap`, `get_public_site_snapshot`, `get_public_site_snapshot_by_identifier`), rental vehicle photos gated by a published entitled rental site, public Gym profile/plan reads, public Gym registration, and public enquiries. Their grants were retained because these are customer-facing unauthenticated flows; do not revoke them without replacing the corresponding route contract. Authenticated-only owner RPCs remain unavailable to anon.
+- The no-policy RLS advisor entries include Supabase-managed `auth` and `storage` tables. Public application tables without policies were checked for anon/auth table SELECT: the billing attempt/capture/refund event tables, commercial plan versions, customer offers and owner audit log are service-role-only. No broad policy or grant changes were made.
 - Performance Advisor reports unused-index candidates. No indexes were dropped because usage counters alone do not establish that a new or foreign-key index is unnecessary.
 - No hosted schema, migration-history, customer-data, payment or Auth settings were changed during this cleanup.
 
