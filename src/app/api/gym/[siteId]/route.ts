@@ -96,6 +96,10 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     .eq("id", siteId).eq("user_id", auth.user.id).eq("template_id", "tpl_gym_membership_manager_v1").maybeSingle();
   if (siteError) return json({ error: "Gym access could not be checked." }, 503);
   if (!site) return json({ error: "This gym workspace is unavailable." }, 404);
+  const deletionRequest = await supabase.from("site_deletion_requests").select("site_id")
+    .eq("site_id", siteId).eq("owner_id", auth.user.id).eq("status", "pending").maybeSingle();
+  if (deletionRequest.error) return json({ error: "Website deletion status could not be checked." }, 503);
+  if (deletionRequest.data) return json({ error: "A website deletion request is pending. Cancel it from My Sites before making changes." }, 409);
   const now = new Date().toISOString();
   const { data: entitlements, error: entitlementError } = await supabase.from("site_publish_entitlements").select("id")
     .eq("site_id", siteId).eq("owner_id", auth.user.id).lte("starts_at", now).gt("expires_at", now).limit(1);
@@ -201,7 +205,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
   } catch(error) {
     const code=(error as {code?:string})?.code;
     console.error("[gym-manager] action failed",{siteId,userId:auth.user.id,action:body.action,code});
-    if(code==="42501") return json({error:"Active Gym Manager access or WhatsApp consent is required for this action."},403);
+    if(code==="42501") return json({error:"Active Gym Manager access, required consent, and a website not pending deletion are required for this action."},403);
     if(code==="22023") return json({error:"The selected dates or details are not valid for this action."},400);
     if(code==="P0002") return json({error:"The selected member, payment or plan is unavailable."},404);
     if(code==="23505") return json({error:"This record already exists."},409);
