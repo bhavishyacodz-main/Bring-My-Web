@@ -153,6 +153,12 @@ describe("publication controls UI contracts", () => {
     expect(getPublicationOfferLabel(false)).toBe("Publish website");
     expect(getPublicationOfferLabel(undefined)).toBe("Publish website");
   });
+  
+  it("offers the free 24-hour trial only when the server confirms eligibility", () => {
+    expect(getPublicationOfferLabel(false, false, true)).toBe("Publish free for 24 hours");
+    expect(getPublicationOfferLabel(false, true, true)).toBe("Update website");
+    expect(getPublicationOfferLabel(false, false, false)).toBe("Publish website");
+  });
 
   it("keeps validity separate from unsaved state", () => {
     const html = renderToStaticMarkup(
