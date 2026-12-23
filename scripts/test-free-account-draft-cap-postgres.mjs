@@ -63,6 +63,8 @@ try {
         sites.template_version, sites.content_schema_version, sites.revision, sites.updated_at;
     END
     $function$;
+    REVOKE ALL ON FUNCTION public.create_site_draft(text,text,text,text,integer)
+      FROM PUBLIC, anon, authenticated, service_role;
   `);
   await db.exec(migration);
   await db.exec(restoreSixDraftCapMigration);
