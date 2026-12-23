@@ -6,6 +6,9 @@ import { getTemplatePackage } from "@/features/templates/template-registry";
 import TemplatePreviewFrame from "@/features/templates/template-preview-frame";
 import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
 import { listPublicCommercialPlans } from "@/server/billing/list-commercial-plans";
+import { requireUser } from "@/server/auth/require-user";
+import { listSitesForUser } from "@/server/sites/list-sites";
+import { listTemplateTrialRedemptions } from "@/server/sites/list-template-trial-redemptions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -18,6 +21,11 @@ export default async function TemplatesPage({
 }: {
   searchParams: Promise<{ q?: string; category?: string; draftName?: string; draftTemplate?: string }>;
 }) {
+  const user = await requireUser();
+  const [sites, trialRedemptions] = await Promise.all([
+    listSitesForUser(user.id),
+    listTemplateTrialRedemptions(user.id),
+  ]);
   const params = await searchParams;
   const category = params.category === "business" || params.category === "education" ? params.category : undefined;
   const query = typeof params.q === "string" ? params.q.slice(0, 80) : "";
@@ -95,12 +103,31 @@ export default async function TemplatesPage({
                 </li>
               );
             }
+            const existingSite = sites.find((site) => site.templateId === template.id);
+            const trial = trialRedemptions?.find((item) => item.template_id === template.id);
+            const trialActive = Boolean(trial && Date.parse(trial.expires_at) > Date.now());
+            const paidActive = existingSite?.status === "published" && existingSite.publishingEntitlementSource === "payment";
+            const trialStateLabel = trialRedemptions === null
+              ? "Trial availability temporarily unavailable"
+              : paidActive
+                ? "Paid plan active"
+                : trialActive
+                  ? "Free trial active"
+                  : trial
+                    ? "Free trial used"
+                    : "Free trial available";
+            const existingSitePath = existingSite
+              ? existingSite.templateId === "tpl_gym_membership_manager_v1"
+                ? "/dashboard/sites/" + encodeURIComponent(existingSite.id) + "/gym"
+                : "/dashboard/sites/" + encodeURIComponent(existingSite.id) + "/edit"
+              : "";
             return (
               <li className="customer-template-card" key={template.id}>
                 <TemplatePreviewFrame templateId={template.id} document={templatePackage.defaultDocument} compact />
                 <div className="customer-template-card-copy">
                   <p className="template-dev-meta">{template.category === "education" ? "Education" : "Business"} website</p>
                   <h2>{template.name}</h2>
+                  <p className="customer-template-trial-state" aria-live="polite">{trialStateLabel}</p>
                   <p>{template.description}</p>
                   {(() => {
                     const templatePlans = plans.filter((plan) => plan.templateId === template.id);
@@ -114,8 +141,11 @@ export default async function TemplatesPage({
                     returnTo: galleryReturnTo,
                     ...(draftName ? { draftName } : {}),
                     ...(draftTemplate ? { draftTemplate } : {}),
-                  }).toString()}>Preview template</Link>
-                  <CreateSiteForm templateId={template.id} templateName={template.name} nextPath={galleryReturnTo} initialName={draftTemplate === template.id ? draftName : undefined} />
+                  }).toString()}>Preview Website</Link>
+                  {existingSite
+                    ? <Link className="primary-button" href={existingSitePath}>Open existing website</Link>
+                    : <CreateSiteForm templateId={template.id} templateName={template.name} nextPath={galleryReturnTo} initialName={draftTemplate === template.id ? draftName : undefined} />}
+                  {trialRedemptions !== null && !trial && !existingSite ? <p className="customer-catalogue-note">24-hour free publishing trial available. It starts only when your first publication succeeds.</p> : null}
                 </div>
               </li>
             );
