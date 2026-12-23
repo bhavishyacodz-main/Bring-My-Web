@@ -43,11 +43,19 @@ export async function GET(request: Request) {
     if (attemptsError) throw attemptsError;
 
     const summary = { scanned: attempts?.length ?? 0, reconciled: 0, duplicateCaptures: 0, manualReviewRequired: 0, unchanged: 0 };
+    const markAttemptChecked = async (attemptId: string) => {
+      const { error } = await service
+        .from("billing_payment_attempts")
+        .update({ last_reconciled_at: new Date().toISOString() })
+        .eq("id", attemptId);
+      if (error) throw error;
+    };
     for (const attempt of attempts ?? []) {
       if (typeof attempt.razorpay_order_id !== "string" ||
           !/^order_[A-Za-z0-9]{8,40}$/.test(attempt.razorpay_order_id) ||
           !Number.isSafeInteger(attempt.amount_inr) || attempt.currency !== "INR") {
         summary.manualReviewRequired += 1;
+        await markAttemptChecked(attempt.id);
         continue;
       }
 
@@ -59,6 +67,7 @@ export async function GET(request: Request) {
       if (billingOrderError) throw billingOrderError;
       if (!billingOrder || billingOrder.amount_due_inr !== attempt.amount_inr || billingOrder.currency !== "INR") {
         summary.manualReviewRequired += 1;
+        await markAttemptChecked(attempt.id);
         continue;
       }
 
@@ -69,18 +78,19 @@ export async function GET(request: Request) {
       ]);
       if (providerOrder.amount !== attempt.amount_inr * 100 || providerOrder.currency !== "INR") {
         summary.manualReviewRequired += 1;
+        await markAttemptChecked(attempt.id);
         continue;
       }
       const captured = payments.filter((payment) =>
         payment.order_id === attempt.razorpay_order_id && payment.status === "captured"
       );
       if (captured.length === 0 || providerOrder.status !== "paid") {
-        const { error: markCheckedError } = await service
-          .from("billing_payment_attempts")
-          .update({ last_reconciled_at: new Date().toISOString() })
-          .eq("id", attempt.id);
-        if (markCheckedError) throw markCheckedError;
-        summary.unchanged += 1;
+        if (providerOrder.status === "paid" || captured.length > 0) {
+          summary.manualReviewRequired += 1;
+        } else {
+          summary.unchanged += 1;
+        }
+        await markAttemptChecked(attempt.id);
         continue;
       }
 
@@ -107,11 +117,7 @@ export async function GET(request: Request) {
           summary.reconciled += 1;
         }
       }
-      const { error: markReconciledError } = await service
-        .from("billing_payment_attempts")
-        .update({ last_reconciled_at: new Date().toISOString() })
-        .eq("id", attempt.id);
-      if (markReconciledError) throw markReconciledError;
+      await markAttemptChecked(attempt.id);
     }
 
     return NextResponse.json(summary, { status: 200, headers: { "Cache-Control": "no-store" } });
