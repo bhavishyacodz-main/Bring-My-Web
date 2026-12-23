@@ -36,6 +36,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     ? new URL(imagePath, appOrigin).toString()
     : undefined;
   return {
+    referrer: "no-referrer",
     title: { absolute: publication.document.site.title },
     description: publication.document.site.description,
     alternates: canonicalUrl ? { canonical: canonicalUrl } : undefined,

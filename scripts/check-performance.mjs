@@ -77,6 +77,7 @@ verify("Public API route bypasses session refresh", proxy.includes('pathname.sta
 
 const publicPage = read("src/app/s/[siteId]/page.tsx");
 verify("Public pages retain live entitlement checks", publicPage.includes('export const dynamic = "force-dynamic"') && publicPage.includes("export const revalidate = 0"));
+verify("Public signed image URLs suppress referrer disclosure", publicPage.includes('referrer: "no-referrer"'));
 verify("Published images use the batched asset resolver", publicPage.includes("getPublicSiteAssetUrls(publication.siteId, publication.assetIds)"));
 const publicSite = read("src/server/sites/public-site.ts");
 verify("Published assets are batch-authorized and batch-signed", publicSite.includes('rpc("get_public_site_assets"') && publicSite.includes(".createSignedUrls("));
