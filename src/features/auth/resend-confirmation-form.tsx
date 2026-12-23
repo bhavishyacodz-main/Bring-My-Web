@@ -1,12 +1,18 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
+import { TurnstileCaptcha } from "./turnstile-captcha";
 import { resendSignupConfirmationAction, type AuthFormState } from "./actions";
 
 const initialState: AuthFormState = {};
+const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
 
 export function ResendConfirmationForm({ nextPath = "/dashboard", defaultEmail = "" }: { nextPath?: string; defaultEmail?: string }) {
   const [state, formAction, pending] = useActionState(resendSignupConfirmationAction, initialState);
+  const [captchaToken, setCaptchaToken] = useState("");
+  useEffect(() => {
+    if (!pending) setCaptchaToken("");
+  }, [pending]);
 
   return (
     <form action={formAction} className="auth-form" aria-label="Resend confirmation email">
@@ -21,6 +27,16 @@ export function ResendConfirmationForm({ nextPath = "/dashboard", defaultEmail =
         defaultValue={defaultEmail}
         required
       />
+      {turnstileSiteKey ? (
+        <>
+          <TurnstileCaptcha
+            key={pending ? "captcha-pending" : "captcha-ready"}
+            siteKey={turnstileSiteKey}
+            onVerify={setCaptchaToken}
+          />
+          <input type="hidden" name="captchaToken" value={captchaToken} />
+        </>
+      ) : null}
       {state.error ? <p className="form-message form-error" role="alert">{state.error}</p> : null}
       {state.success ? <p className="form-message form-success" role="status">{state.success}</p> : null}
       <button className="secondary-button" type="submit" disabled={pending}>
