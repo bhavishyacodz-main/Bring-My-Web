@@ -207,3 +207,10 @@ This file is a register, not a claim that any listed item is complete. Update st
 - Added a disposable PGlite regression script covering published-versus-paused snapshot, media, Gym profile and membership-plan reads, and wired it into `npm run test:postgres`.
 - The migration and tests are committed to the rebuild branch only. The PGlite and Vitest suites have not yet been run. This migration has **not** been applied to hosted Supabase; the live project remains unchanged by this follow-up.
 - Public write endpoints (Gym member registration and public enquiries) were not changed in this migration. They remain a separate pause-enforcement review item.
+
+## Paused-template public write hardening — 2026-12-23
+
+- Added `20261224000500_gate_public_writes_for_paused_templates.sql`. Gym public member registration and public site enquiries now require the site's exact template ID, template version and content-schema version to remain registered with `publication_status = 'published'`.
+- Function bodies were based on the live hosted definitions and retain existing input validation, WhatsApp consent handling, honeypot behavior, rate limits, duplicate-registration protection, and enquiry validation.
+- Extended the disposable PGlite regression script to apply the write-guard migration and assert that paused Gym registration raises the unavailable error and paused public enquiries return false. Added Vitest source-contract checks.
+- Source changes are committed to `work/unified-studio-replacement`. The PGlite/Vitest suites have not been run. This migration has **not** been applied to hosted Supabase; no additional hosted mutation was performed.
