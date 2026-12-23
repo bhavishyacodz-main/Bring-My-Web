@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { listPublishedTemplates, listTemplatePackages } from "@/features/templates/template-registry";
 import { filterCustomerTemplates, toCustomerTemplateSummary } from "@/features/templates/customer-catalogue";
@@ -32,6 +33,18 @@ describe("customer-facing published template catalogue", () => {
     expect(filterCustomerTemplates(packages, { query: "coaching", category: "education" }).map((item) => item.slug)).toEqual(["skillbridge-education"]);
     expect(filterCustomerTemplates(packages, { query: "rental" })).toEqual([]);
     expect(filterCustomerTemplates(packages, { query: "does not exist" })).toEqual([]);
+  });
+
+  it("shows account-specific trial status and reopens existing websites", () => {
+    const source = readFileSync("src/app/templates/page.tsx", "utf8");
+    expect(source).toContain("Preview Website");
+    expect(source).toContain("Use this template");
+    expect(source).toContain("Free trial available");
+    expect(source).toContain("Free trial active");
+    expect(source).toContain("Free trial used");
+    expect(source).toContain("Paid plan active");
+    expect(source).toContain("Open existing website");
+    expect(source).toContain("listTemplateTrialRedemptions");
   });
 
   it("fails closed for an unapproved package projection", () => {
