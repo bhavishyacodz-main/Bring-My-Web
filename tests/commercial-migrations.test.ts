@@ -415,6 +415,8 @@ describe("paused-template public read enforcement", () => {
     expect(pausedPublicReads).toContain("CREATE OR REPLACE FUNCTION public.is_public_site_asset");
     expect(pausedPublicReads).toContain("CREATE OR REPLACE FUNCTION public.gym_get_public_membership_plans");
     expect(pausedPublicReads).toContain("CREATE OR REPLACE FUNCTION public.gym_get_public_profile");
+    expect(pausedPublicReads).toContain("CREATE OR REPLACE FUNCTION public.get_public_site_sitemap");
+    expect(pausedPublicReads).toContain("AND public.is_site_template_publicly_available(s.id)");
   });
 
   it("preserves publication entitlement, deletion, checksum, and rental asset safeguards", () => {
@@ -464,5 +466,6 @@ describe("paused-template Storage policy regression coverage", () => {
     expect(pausedPublicReadPostgres).toContain("CREATE FUNCTION private.is_public_site_media_object");
     expect(pausedPublicReadPostgres).toContain("public.is_public_site_asset(a.site_id,a.id)");
     expect(pausedPublicReadPostgres).toContain("paused Storage object is blocked through the live policy helper");
+    expect(pausedPublicReadPostgres).toContain("paused templates must be omitted from the public sitemap");
   });
 });
