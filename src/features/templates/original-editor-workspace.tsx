@@ -91,6 +91,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
     }
     let active = true;
     const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 20000);
     (async () => {
       const allPlans: GymPlanPreview[] = [];
       let offset = 0;
@@ -111,12 +112,12 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
         setMembershipPlansStatus("loaded");
       }
     })().catch(() => {
-      if (active && !controller.signal.aborted) {
+      if (active) {
         setMembershipPlans([]);
         setMembershipPlansStatus("unavailable");
       }
-    });
-    return () => { active = false; controller.abort(); };
+    }).finally(() => window.clearTimeout(timeout));
+    return () => { active = false; window.clearTimeout(timeout); controller.abort(); };
   }, [templateId, siteId]);
   useEffect(() => {
     let active = true;
