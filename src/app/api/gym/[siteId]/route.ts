@@ -222,12 +222,22 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       return json({ok:data===true});
     }
     if(body.action==="confirm_payment"){
-      if(typeof body.paymentId!=="string"||!UUID.test(body.paymentId)||(body.startsOn!==null&&body.startsOn!==""&&!validDate(body.startsOn)))
-        return json({error:"The payment confirmation is invalid."},400);
-      const {data,error}=await supabase.rpc("gym_confirm_payment",{p_payment_id:body.paymentId,p_starts_on:body.startsOn||null});
+      if(typeof body.paymentId!=="string"||!UUID.test(body.paymentId)||
+        (body.startsOn!==null&&body.startsOn!==""&&!validDate(body.startsOn))||
+        !validDate(body.expectedStartsOn)||!validDate(body.expectedExpiresOn))
+        return json({error:"Review the server-calculated membership period before confirming this payment."},400);
+      const {data,error}=await supabase.rpc("gym_confirm_payment_with_period",{
+        p_payment_id:body.paymentId,
+        p_starts_on:body.startsOn||null,
+        p_expected_starts_on:body.expectedStartsOn,
+        p_expected_expires_on:body.expectedExpiresOn,
+      });
       if(error) throw error;
-      if(typeof data!=="string"||!UUID.test(data)) return json({error:"The membership activation could not be confirmed. Check payment history before retrying."},503);
-      return json({ok:true,membershipId:data});
+      const row=Array.isArray(data)?data[0]:data;
+      if(!row||typeof row.membership_id!=="string"||!UUID.test(row.membership_id)||
+        typeof row.starts_on!=="string"||typeof row.expires_on!=="string")
+        return json({error:"The membership activation could not be confirmed. Check payment history before retrying."},503);
+      return json({ok:true,membershipId:row.membership_id,startsOn:row.starts_on,expiresOn:row.expires_on});
     }
     if(body.action==="log_reminder"){
       if(typeof body.memberId!=="string"||!UUID.test(body.memberId)||!["7_day","3_day","1_day","expired"].includes(String(body.reminderType)))
