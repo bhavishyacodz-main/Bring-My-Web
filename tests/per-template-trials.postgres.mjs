@@ -265,6 +265,10 @@ try {
     "select count(*)::integer as count from information_schema.key_column_usage where table_schema='public' and table_name='site_template_trial_redemptions' and column_name='site_id' and position_in_unique_constraint is not null"
   );
   check(siteForeignKeys.rows[0].count === 0, "trial history site_id must not cascade or block site deletion");
+  const firstPublicationForeignKeys = await db.query(
+    "select count(*)::integer as count from information_schema.key_column_usage where table_schema='public' and table_name='site_template_first_publications' and column_name='site_id' and position_in_unique_constraint is not null"
+  );
+  check(firstPublicationForeignKeys.rows[0].count === 0, "first-publication history must survive website deletion too");
   await assert.rejects(
     db.query("update public.site_template_trial_redemptions set expires_at=expires_at+interval '1 hour' where owner_id=$1::uuid", [ownerC]),
     /immutable/i,
