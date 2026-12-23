@@ -492,5 +492,6 @@ describe("six-draft free-account policy restoration", () => {
     expect(freeDraftCapPostgres).toContain("await db.exec(restoreSixDraftCapMigration)");
     expect(freeDraftCapPostgres).toContain("the seventh free draft must be rejected");
     expect(freeDraftCapPostgres).toContain("paid accounts remain exempt from the six-draft free cap");
+    expect(freeDraftCapPostgres).toContain("authenticated users must not bypass the capped idempotent RPC");
   });
 });
