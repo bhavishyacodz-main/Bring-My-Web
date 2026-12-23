@@ -231,7 +231,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       whatsappConsent: form.get("whatsappConsent") === "on",
     });
     if (result) {
-      const digits=String(form.get("whatsappNumber")??"").replace(/\\D/g,"");
+      const digits=String(form.get("whatsappNumber")??"").replace(/\D/g,"");
       const normalized=digits.length===10?"+91"+digits:"+"+digits;
       setMembers(items=>items.map(item=>item.id===member.id?{...item,name:String(form.get("name")??"").trim(),whatsapp_number:normalized,email:String(form.get("email")??"").trim().toLowerCase(),location:String(form.get("location")??"").trim(),whatsapp_consent:form.get("whatsappConsent")==="on"}:item));
       setEditMember("");
