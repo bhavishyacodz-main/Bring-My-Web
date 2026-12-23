@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { createServiceClientMock, fetchRazorpayOrderMock, fetchRazorpayOrderPaymentsMock, isRazorpayKeyIdMock } = vi.hoisted(() => ({
+const { createServiceClientMock, fetchRazorpayOrderMock, fetchRazorpayOrderPaymentsMock, isRazorpayKeyIdMock, serviceRpcMock } = vi.hoisted(() => ({
   createServiceClientMock: vi.fn(),
   fetchRazorpayOrderMock: vi.fn(),
   fetchRazorpayOrderPaymentsMock: vi.fn(),
   isRazorpayKeyIdMock: vi.fn(),
+  serviceRpcMock: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/service", () => ({ createServiceClient: createServiceClientMock }));
@@ -53,9 +54,10 @@ beforeEach(() => {
     eq: vi.fn().mockReturnThis(),
     maybeSingle: vi.fn().mockResolvedValue({ data: { id: attempt.billing_order_id, status: "pending", amount_due_inr: 199, currency: "INR" }, error: null }),
   };
+  serviceRpcMock.mockResolvedValue({ data: [{ disposition: "fulfilled" }], error: null });
   createServiceClientMock.mockReturnValue({
     from: vi.fn((table: string) => table === "billing_payment_attempts" ? query : orderQuery),
-    rpc: vi.fn().mockResolvedValue({ data: [{ disposition: "fulfilled" }], error: null }),
+    rpc: serviceRpcMock,
   });
 });
 
@@ -73,7 +75,7 @@ describe("scheduled Razorpay payment reconciliation", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ scanned: 1, reconciled: 1, duplicateCaptures: 0 });
     expect(fetchRazorpayOrderMock).toHaveBeenCalledWith(expect.objectContaining({ orderId: attempt.razorpay_order_id }));
-    expect(createServiceClientMock.mock.results[0].value.rpc).toHaveBeenCalledWith("complete_billing_order", {
+    expect(serviceRpcMock).toHaveBeenCalledWith("complete_billing_order", {
       p_razorpay_order_id: attempt.razorpay_order_id,
       p_razorpay_payment_id: "pay_1234567890abcdef",
       p_amount_paise: 19900,
@@ -86,24 +88,18 @@ describe("scheduled Razorpay payment reconciliation", () => {
     const response = await GET(request());
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ unchanged: 1, reconciled: 0 });
-    expect(createServiceClientMock.mock.results[0].value.rpc).not.toHaveBeenCalled();
+    expect(serviceRpcMock).not.toHaveBeenCalled();
   });
 
   it("records duplicate captures for manual review without granting a second fulfilment", async () => {
-    const service = createServiceClientMock.mock.results[0]?.value;
-    const rpc = vi.fn().mockResolvedValue({ data: [{ disposition: "duplicate_capture" }], error: null });
-    createServiceClientMock.mockImplementation(() => ({ ...service, rpc }));
+    serviceRpcMock.mockResolvedValue({ data: [{ disposition: "duplicate_capture" }], error: null });
     const response = await GET(request());
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ duplicateCaptures: 1, manualReviewRequired: 1 });
   });
 
   it("returns retryable failure when the fulfilment RPC fails", async () => {
-    const service = createServiceClientMock.mock.results[0]?.value;
-    createServiceClientMock.mockImplementation(() => ({
-      ...service,
-      rpc: vi.fn().mockResolvedValue({ data: null, error: new Error("database unavailable") }),
-    }));
+    serviceRpcMock.mockResolvedValue({ data: null, error: new Error("database unavailable") });
     const response = await GET(request());
     expect(response.status).toBe(503);
   });
