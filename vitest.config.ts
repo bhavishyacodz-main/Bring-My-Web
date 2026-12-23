@@ -15,6 +15,6 @@ export default defineConfig({
     restoreMocks: true,
     // Keep the suite stable on constrained Android/Termux environments.
     // The default worker count can otherwise spawn one process per test file.
-    maxWorkers: 4,
+    maxWorkers: 2,
   },
 });
