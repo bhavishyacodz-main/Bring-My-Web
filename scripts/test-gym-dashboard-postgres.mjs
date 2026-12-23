@@ -237,6 +237,13 @@ try {
   assert.deepEqual(expired.rows.map((row) => row.member_name).sort(), ["Expired A", "Expired B"]);
   assert.ok(expired.rows.every((row) => Number(row.days_remaining) < 0));
 
+  const dashboard = await asOwner(owner,
+    "SELECT * FROM public.gym_dashboard_summary_readonly($1::uuid)", [site]);
+  assert.equal(Number(dashboard.rows[0].total_members), 105);
+  assert.equal(Number(dashboard.rows[0].active_members), 102);
+  assert.equal(Number(dashboard.rows[0].expiring_soon), 102);
+  assert.equal(Number(dashboard.rows[0].expired), 2, "overview counts must match the complete paginated expiry lists");
+
   const financial = await asOwner(owner,
     "SELECT * FROM public.gym_dashboard_financial_summary_readonly($1::uuid)", [site]);
   assert.equal(Number(financial.rows[0].paid_total_inr), 798, "paid total must include every paid payment");
