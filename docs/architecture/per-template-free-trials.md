@@ -6,6 +6,7 @@
 - The database serializes site creation by owner and canonical template ID. New duplicate websites are rejected at the database boundary; a retry with an existing site is resolved to that site by the application.
 - Existing duplicate owner/template pairs are copied to `site_template_identity_conflicts`. The migration does not delete, merge, hide or rewrite those websites. Operators must review each recorded conflict before any future cleanup.
 - `site_template_trial_redemptions` has a unique `(owner_id, template_id)` key. Its `site_id` is intentionally not a foreign key, so removing a website cannot erase the account's lifetime trial history.
+- `site_template_first_publications` separately records the first successful publication source for each owner/template pair. This is not a trial redemption: a paid-first publication creates no ₹0 trial record, but it cannot reopen a first-publication trial after unpublishing or deleting/recreating the website.
 
 ## Activation and expiry
 
