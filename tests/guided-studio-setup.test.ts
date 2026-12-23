@@ -79,6 +79,13 @@ it.each(cases)("keeps website metadata in sync when the business name changes fo
 });
 
 
+  it("starts the shared guided setup for an untouched Gym starter", () => {
+    const template = getTemplatePackage("gym-membership-manager")!;
+    const manifest = { ...template.schema, packageId: template.manifest.id, name: template.manifest.name };
+    expect(guidedQuestions(template.manifest.id, structuredClone(template.defaultDocument), manifest)).toHaveLength(3);
+    expect(shouldStartGuided(template.manifest.id, structuredClone(template.defaultDocument), manifest)).toBe(true);
+  });
+
   it("exposes Gym Manager fields through shared content shortcuts", () => {
     const template = getTemplatePackage("gym-membership-manager")!;
     const editing = createUniversalSimpleEditingManifest(template.schema, template.defaultDocument);
