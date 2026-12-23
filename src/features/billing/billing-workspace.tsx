@@ -37,6 +37,17 @@ type RefundRequest = {
   refund_reference: string | null;
   created_at: string;
 };
+type TrialHistoryItem = {
+  id: string;
+  site_id: string;
+  site_name: string;
+  template_id: string;
+  amount_inr: 0;
+  record_type: "trial";
+  activated_at: string;
+  expires_at: string;
+  status: "active" | "expired";
+};
 type BillingOrder = {
   id: string;
   site_id: string;
@@ -129,6 +140,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [pendingCheckout, setPendingCheckout] = useState<{ response: CheckoutResponse; amountInr: number; basePriceInr: number; siteName: string; templateId: string; siteId: string; durationDays: number } | null>(null);
   const [message, setMessage] = useState("");
   const [orders, setOrders] = useState<BillingOrder[]>([]);
+  const [trials, setTrials] = useState<TrialHistoryItem[]>([]);
+  const [trialHistoryAvailable, setTrialHistoryAvailable] = useState(true);
   const [refunds, setRefunds] = useState<RefundRequest[]>([]);
   const [refundOrderId, setRefundOrderId] = useState("");
   const [refundReason, setRefundReason] = useState("");
@@ -161,7 +174,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         fetch("/api/billing/refunds?offset=0", { cache: "no-store" }).catch(() => null),
       ]);
       const [ordersResult, refundsResult] = await Promise.all([
-        ordersResponse?.json().catch(() => null) as Promise<{ orders?: BillingOrder[] } | null> | undefined,
+        ordersResponse?.json().catch(() => null) as Promise<{ orders?: BillingOrder[]; trials?: TrialHistoryItem[]; trialHistoryAvailable?: boolean } | null> | undefined,
         refundsResponse?.json().catch(() => null) as Promise<{ refunds?: RefundRequest[]; nextOffset?: number | null } | null> | undefined,
       ]);
       if (!ordersResponse?.ok || !ordersResult || !Array.isArray(ordersResult.orders)) {
@@ -169,6 +182,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         return null;
       }
       setOrders(ordersResult.orders);
+      setTrials(Array.isArray(ordersResult.trials) ? ordersResult.trials : []);
+      setTrialHistoryAvailable(ordersResult.trialHistoryAvailable === true);
       setHistoryError("");
       if (refundsResponse?.ok && refundsResult && Array.isArray(refundsResult.refunds)) {
         setRefunds(refundsResult.refunds);
@@ -805,6 +820,25 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 </section> : null}
               </section>
             )}
+
+            <section className="billing-history-section" aria-labelledby="billing-trial-history-title">
+              <h2 id="billing-trial-history-title">Free trial history</h2>
+              {!trialHistoryAvailable ? <p className="billing-notice" role="status">Trial history is temporarily unavailable. Your payment history remains separate and unchanged.</p> : trials.length ? (
+                <div className="billing-history-table-wrap">
+                  <table className="billing-history-table">
+                    <thead><tr><th>Website</th><th>Template</th><th>Amount</th><th>Activated</th><th>Expiry</th><th>Status</th></tr></thead>
+                    <tbody>{trials.map((trial) => <tr key={trial.id}>
+                      <td data-label="Website">{trial.site_name}</td>
+                      <td data-label="Template">{templateNames[trial.template_id] ?? trial.template_id}</td>
+                      <td data-label="Amount">{money(0)} · Free trial</td>
+                      <td data-label="Activated">{date(trial.activated_at)}</td>
+                      <td data-label="Expiry">{date(trial.expires_at)}</td>
+                      <td data-label="Status"><span className={"billing-status billing-status--" + trial.status}>{trial.status === "active" ? "Trial active" : "Trial expired"}</span></td>
+                    </tr>)}</tbody>
+                  </table>
+                </div>
+              ) : <p>No free trials have been activated yet. Your trial starts only when your first website publication succeeds.</p>}
+            </section>
 
             <section className="billing-history-section" aria-labelledby="billing-history-title">
               <h2 id="billing-history-title">Payment history</h2>
