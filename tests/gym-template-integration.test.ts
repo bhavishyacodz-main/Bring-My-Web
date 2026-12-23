@@ -353,3 +353,38 @@ describe("Gym Membership Manager integration contract", () => {
     expect(reminderResendMigration).toContain("DO UPDATE SET recorded_at=pg_catalog.now()");
   });
 });
+
+
+const completeOverviewMigration = readFileSync(
+  new URL("../supabase/migrations/20261223220000_gym_complete_expiry_and_financial_overviews.sql", import.meta.url),
+  "utf8",
+);
+
+describe("complete Gym overview and expiry coverage", () => {
+  it("selects each member's effective latest membership across all records", () => {
+    expect(completeOverviewMigration).toContain("gym_membership_expiry_readonly");
+    expect(completeOverviewMigration).toContain("SELECT DISTINCT ON (gm.member_id)");
+    expect(completeOverviewMigration).toContain("p_status = 'expiring'");
+    expect(completeOverviewMigration).toContain("p_status = 'expired'");
+    expect(completeOverviewMigration).toContain("LIMIT p_limit OFFSET p_offset");
+    expect(gymPage).toContain('p_status: "expiring"');
+    expect(gymPage).toContain('p_status: "expired"');
+    expect(api).toContain('collection === "expiring" || collection === "expired"');
+  });
+
+  it("calculates lifetime payment totals in the database rather than from the latest 50 rows", () => {
+    expect(completeOverviewMigration).toContain("gym_dashboard_financial_summary_readonly");
+    expect(completeOverviewMigration).toContain("sum(p.amount_inr) FILTER (WHERE p.status = 'paid')");
+    expect(gymPage).toContain('supabase.rpc("gym_dashboard_financial_summary_readonly"');
+    expect(gymWorkspace).toContain("financialSummary.paid_total_inr");
+    expect(gymWorkspace).toContain("financialSummary.pending_count");
+    expect(gymWorkspace).not.toContain("Paid total · latest 50");
+  });
+
+  it("paginates expiry lists without dropping members outside the first member page", () => {
+    expect(gymWorkspace).toContain("loadMoreExpiryRecords");
+    expect(gymWorkspace).toContain('collection + "&offset=" + current.length');
+    expect(gymWorkspace).toContain("expiredMembers.length<summary.expired");
+    expect(gymWorkspace).toContain("expiringMembers.length<summary.expiring_soon");
+  });
+});
