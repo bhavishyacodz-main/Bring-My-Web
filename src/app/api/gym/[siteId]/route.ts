@@ -134,7 +134,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     if (body.action === "add_member" || body.action === "update_member") {
       const allowed=["action","memberId","name","whatsappNumber","email","location","whatsappConsent"];
       if(Object.keys(body).some(k=>!allowed.includes(k)) || !validText(body.name,2,100) ||
-        !validText(body.whatsappNumber,8,24)||!PHONE.test(normalizePhone(body.whatsappNumber))||!validText(body.email,3,254)||
+        !validText(body.whatsappNumber,8,24)||!/^[0-9+\\s()-]{8,24}$/.test(body.whatsappNumber)||!PHONE.test(normalizePhone(body.whatsappNumber))||!validText(body.email,3,254)||
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)||!validText(body.location,2,160)||typeof body.whatsappConsent!=="boolean")
         return json({error:"Complete all four member fields. WhatsApp reminders are optional."},400);
       const normalizedPhone=normalizePhone(body.whatsappNumber);
@@ -170,7 +170,9 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         return json({error:"The payment details or request key are invalid."},400);
       const {data,error}=await supabase.rpc("gym_record_payment",{p_site_id:siteId,p_member_id:body.memberId,p_plan_id:body.planId,
         p_payment_method:body.paymentMethod,p_status:body.status,p_starts_on:body.startsOn||null,p_note:body.note??"",p_idempotency_key:body.idempotencyKey});
-      if(error) throw error; return json({ok:true,paymentId:data});
+      if(error) throw error;
+      if(typeof data!=="string"||!UUID.test(data)) return json({error:"The payment record could not be confirmed. Refresh the page before retrying."},503);
+      return json({ok:true,paymentId:data});
     }
     if(body.action==="cancel_payment"){
       if(typeof body.paymentId!=="string"||!UUID.test(body.paymentId))
@@ -183,13 +185,17 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       if(typeof body.paymentId!=="string"||!UUID.test(body.paymentId)||(body.startsOn!==null&&body.startsOn!==""&&!validDate(body.startsOn)))
         return json({error:"The payment confirmation is invalid."},400);
       const {data,error}=await supabase.rpc("gym_confirm_payment",{p_payment_id:body.paymentId,p_starts_on:body.startsOn||null});
-      if(error) throw error; return json({ok:true,membershipId:data});
+      if(error) throw error;
+      if(typeof data!=="string"||!UUID.test(data)) return json({error:"The membership activation could not be confirmed. Check payment history before retrying."},503);
+      return json({ok:true,membershipId:data});
     }
     if(body.action==="log_reminder"){
       if(typeof body.memberId!=="string"||!UUID.test(body.memberId)||!["7_day","3_day","1_day","expired"].includes(String(body.reminderType)))
         return json({error:"The reminder details are invalid."},400);
       const {data,error}=await supabase.rpc("gym_log_reminder",{p_member_id:body.memberId,p_reminder_type:body.reminderType});
-      if(error) throw error; return json({ok:true,reminderId:data});
+      if(error) throw error;
+      if(typeof data!=="string"||!UUID.test(data)) return json({error:"The reminder log could not be confirmed. Check the reminder history before retrying."},503);
+      return json({ok:true,reminderId:data});
     }
     return json({error:"This Gym Manager action is not supported."},400);
   } catch(error) {
