@@ -28,13 +28,29 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
   const collection = url.searchParams.get("collection");
   const offsetValue = Number(url.searchParams.get("offset") ?? 0);
   const limitValue = Number(url.searchParams.get("limit") ?? 50);
-  if (!["members","payments","memberships","reminders","plans"].includes(String(collection)) ||
+  if (!["members","payments","memberships","reminders","plans","expiring","expired"].includes(String(collection)) ||
     !Number.isSafeInteger(offsetValue) || offsetValue < 0 || offsetValue > 1000000 ||
     !Number.isSafeInteger(limitValue) || limitValue < 1 || limitValue > 100) {
     return json({ error: "The requested page is invalid." },400);
   }
   const offset = offsetValue;
   const limit = limitValue;
+  if (collection === "expiring" || collection === "expired") {
+    const { data, error } = await supabase.rpc("gym_membership_expiry_readonly", {
+      p_site_id: siteId,
+      p_status: collection,
+      p_limit: limit,
+      p_offset: offset,
+    });
+    if (error || !Array.isArray(data)) {
+      return json({ error: "Membership expiry records could not be loaded." }, 503);
+    }
+    const items = data as Array<Record<string, unknown>>;
+    const count = items.length > 0 && typeof items[0].total_count === "number"
+      ? items[0].total_count
+      : offset + items.length;
+    return json({ items, count, offset, limit, hasMore: offset + items.length < count });
+  }
   const columns = {
     members: "id,name,whatsapp_number,email,location,whatsapp_consent,created_at",
     payments: "id,member_id,plan_id,amount_inr,payment_method,status,note,created_at,paid_at,cancelled_at",
