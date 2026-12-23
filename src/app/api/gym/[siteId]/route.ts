@@ -6,6 +6,7 @@ import { classifySupabaseAuthFailure } from "@/lib/supabase/auth-failure";
 export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PHONE = /^\+?[1-9][0-9]{7,14}$/;
+const normalizePhone = (value: string) => { const digits = value.replace(/\D/g, ""); return digits.length === 10 ? "+91" + digits : "+" + digits; };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 const validText = (v: unknown, min: number, max: number): v is string => typeof v === "string" && v.trim().length >= min && v.length <= max;
@@ -76,8 +77,18 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         !validText(body.whatsappNumber,8,16)||!PHONE.test(body.whatsappNumber)||!validText(body.email,3,254)||
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)||!validText(body.location,2,160)||typeof body.whatsappConsent!=="boolean")
         return json({error:"Complete all four member fields. WhatsApp reminders are optional."},400);
-      const values={name:body.name.trim(),whatsapp_number:body.whatsappNumber,email:body.email.trim().toLowerCase(),
-        location:body.location.trim(),whatsapp_consent:body.whatsappConsent,whatsapp_consent_at:body.whatsappConsent?now:null,updated_at:now};
+      const normalizedPhone=normalizePhone(body.whatsappNumber);
+      let consentAt: string | null = body.whatsappConsent ? now : null;
+      if(body.action==="update_member"){
+        const {data:previous,error:previousError}=await supabase.from("gym_members")
+          .select("whatsapp_consent,whatsapp_consent_at").eq("id",body.memberId)
+          .eq("site_id",siteId).eq("owner_id",auth.user.id).maybeSingle();
+        if(previousError) throw previousError;
+        if(!previous) return json({error:"The member no longer exists."},404);
+        if(body.whatsappConsent && previous.whatsapp_consent) consentAt=previous.whatsapp_consent_at;
+      }
+      const values={name:body.name.trim(),whatsapp_number:normalizedPhone,email:body.email.trim().toLowerCase(),
+        location:body.location.trim(),whatsapp_consent:body.whatsappConsent,whatsapp_consent_at:consentAt,updated_at:now};
       if(body.action==="add_member"){
         const {data,error}=await supabase.from("gym_members").insert({...values,site_id:siteId,owner_id:auth.user.id,created_at:now})
           .select("id,name,whatsapp_number,email,location,whatsapp_consent,created_at").single();
