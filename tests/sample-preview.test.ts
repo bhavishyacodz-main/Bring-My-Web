@@ -65,7 +65,7 @@ describe("sample preview image fallbacks", () => {
     expect(hero.props.heroImageAssetId).toBe("__bmw_sample_gym-training");
     expect(catalogueHero.props.heroImageAssetId).toBe("__bmw_sample_gym-training");
     expect(gym.defaultDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "hero")!.props.heroImageAssetId).toBe("");
-    expect(preview.assetUrls["__bmw_sample_gym-training"]).toContain("images.pexels.com");
+    expect((preview.assetUrls as Record<string, string>)["__bmw_sample_gym-training"]).toContain("images.pexels.com");
   });
 
   it("preserves a configured customer image while filling only an empty sample slot", () => {
