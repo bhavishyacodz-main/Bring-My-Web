@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 
 const migration = readFileSync(new URL("../supabase/migrations/20261222006000_free_account_draft_cap.sql", import.meta.url), "utf8");
-const unlimitedMigration = readFileSync(new URL("../supabase/migrations/20261224000200_remove_free_draft_cap.sql", import.meta.url), "utf8");
+const restoreSixDraftCapMigration = readFileSync(new URL("../supabase/migrations/20261223153400_restore_free_account_draft_cap_six.sql", import.meta.url), "utf8");
 const db = await PGlite.create({ dataDir: "memory://" });
 const owner = "10000000-0000-4000-8000-000000000001";
 
@@ -65,7 +65,7 @@ try {
     GRANT EXECUTE ON FUNCTION public.create_site_draft(text,text,text,text,integer) TO authenticated;
   `);
   await db.exec(migration);
-  await db.exec(unlimitedMigration);
+  await db.exec(restoreSixDraftCapMigration);
   await db.query("INSERT INTO auth.users(id) VALUES ($1)", [owner]);
   await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub',$1,false)", [owner]);
   await db.exec("SET ROLE authenticated");
@@ -103,15 +103,19 @@ try {
   const fourth = await create(4);
   const fifth = await create(5);
   const sixth = await create(6);
-  const seventh = await create(7);
-  assert.ok([fourth, fifth, sixth, seventh].every((result) => result.rows[0]?.id),
-    "free accounts can create a draft for each distinct available template without an arbitrary account-wide cap");
+  assert.ok([fourth, fifth, sixth].every((result) => result.rows[0]?.id),
+    "free accounts can create up to six draft websites");
+  await assert.rejects(
+    create(7),
+    (error) => error.code === "P0001" && String(error.message).includes("FREE_DRAFT_LIMIT_REACHED"),
+    "the seventh free draft must be rejected",
+  );
   // Inspect aggregate fixture state as the test administrator, not as the
   // authenticated application role whose table access is intentionally restricted.
   await db.exec("RESET ROLE");
   const count = await db.query("SELECT pg_catalog.count(*)::integer AS count FROM public.sites");
-  assert.equal(count.rows[0].count, 7, "seven distinct templates should permit seven free draft websites");
-  console.log("PASS free draft creation across seven distinct template identities and idempotent retries");
+  assert.equal(count.rows[0].count, 6, "the account must retain exactly six free drafts after rejecting the seventh");
+  console.log("PASS six-draft free-account limit, paid-account exemption and idempotent retries");
 } finally {
   await db.close();
 }
