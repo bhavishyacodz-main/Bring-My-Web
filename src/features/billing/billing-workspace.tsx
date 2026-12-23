@@ -357,10 +357,10 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       }
       if (verification.result.status === "retryable" || verification.result.status === "failed" || verification.result.status === "order_prepared") {
         setMessage("Razorpay confirms that the existing order has no captured payment. You can review that same order; no payment has been started.");
-        await resumeExistingCheckout(order);
+        await resumeExistingCheckout(order, true);
         return;
       }
-      setMessage(verification.result.error ?? verification.result.message ?? "This payment is still being reconciled. Do not pay again. Check this same order again shortly.");
+      setMessage(verification.result.error ?? "This payment is still being reconciled. Do not pay again. Check this same order again shortly.");
     } catch {
       setMessage("The existing payment is still unconfirmed. Do not pay again; check this same order again shortly.");
     } finally {
@@ -368,10 +368,10 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     }
   }
 
-  async function resumeExistingCheckout(order: BillingOrder) {
+  async function resumeExistingCheckout(order: BillingOrder, afterReconciliation = false) {
     const site = sites.find((item) => item.id === order.site_id);
     if (!site || order.status !== "pending" || order.template_id !== site.templateId ||
-        ![7, 30, 90, 180, 365].includes(order.duration_days) || loading || checkoutActive || paymentVerifying || pendingCheckout) {
+        ![7, 30, 90, 180, 365].includes(order.duration_days) || (loading && !afterReconciliation) || checkoutActive || paymentVerifying || pendingCheckout) {
       setMessage("This checkout is no longer available to resume. Refresh payment history and check its latest status.");
       await loadHistory();
       return;
