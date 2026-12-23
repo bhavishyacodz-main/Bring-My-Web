@@ -210,7 +210,7 @@ try {
   );
   assert.equal(pausedEnquiry.rows[0].accepted, false, "paused template must reject public enquiries");
 
-  console.log("PASS paused-template public snapshot, media, Gym profile, membership-plan and public-write gates");
+  console.log("PASS paused-template sitemap, snapshot, Storage media, Gym profile, membership-plan and public-write gates");
 } finally {
   await db.close();
 }
