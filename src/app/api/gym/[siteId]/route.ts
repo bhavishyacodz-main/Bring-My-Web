@@ -53,7 +53,7 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
   }
   const columns = {
     members: "id,name,whatsapp_number,email,location,whatsapp_consent,created_at",
-    payments: "id,member_id,plan_id,amount_inr,payment_method,status,note,created_at,paid_at,cancelled_at,member:gym_members!gym_payments_member_id_site_id_owner_id_fkey(name),plan:gym_membership_plans!gym_payments_plan_id_site_id_owner_id_fkey(name)",
+    payments: "id,member_id,plan_id,amount_inr,payment_method,status,note,requested_starts_on,created_at,paid_at,cancelled_at,member:gym_members!gym_payments_member_id_site_id_owner_id_fkey(name),plan:gym_membership_plans!gym_payments_plan_id_site_id_owner_id_fkey(name)",
     memberships: "id,member_id,plan_id,payment_id,starts_on,expires_on,created_at",
     reminders: "id,member_id,membership_id,reminder_type,recorded_at",
     plans: "id,name,duration_months,price_inr,is_active"
