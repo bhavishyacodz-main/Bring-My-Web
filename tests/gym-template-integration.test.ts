@@ -41,7 +41,7 @@ describe("Gym Membership Manager integration contract", () => {
     expect(api).toContain("const normalizePhone");
     expect(api).toContain("whatsapp_number:normalizedPhone");
     expect(api).toContain("previous.whatsapp_consent_at");
-    expect(api).toContain("WhatsApp reminders are optional");
+    expect(api).toContain("WhatsApp reminders are optional");\n    expect(api).toContain("if(!data) return json({error:\"The membership plan no longer exists.\"},404)");\n    expect(api).toContain("if(!data) return json({error:\"The member no longer exists.\"},404)");
   });
 
   it("keeps dashboard state in sync without full-page reloads", () => {
@@ -50,6 +50,6 @@ describe("Gym Membership Manager integration contract", () => {
     expect(workspace).not.toContain("window.location.reload()");
     expect(workspace).toContain('aria-pressed={tab===key}');
     expect(workspace).toContain("No matching members.");
-    expect(workspace).toContain("Payment received — manually confirmed");
+    expect(workspace).toContain("Payment received — manually confirmed");\n    expect(workspace).toContain("Already sent");\n    expect(workspace).toContain("Resend WhatsApp reminder");
   });
 });
