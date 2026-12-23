@@ -555,7 +555,7 @@ async function main() {
   console.log("PASS: email verification returned a PKCE code and the application callback exchanged it");
   console.log("PASS: SSR verifier/session cookies persisted and auth.getUser verified the synthetic identity");
   console.log("PASS: cross-origin cookie-authenticated site creation and draft writes were rejected with HTTP 403");
-  console.log("PASS: local migrations published both launch templates with exact starter documents and immutable schema rows");
+  console.log("PASS: local migrations published all three launch templates with exact starter documents and immutable schema rows");
   console.log("PASS: authenticated same-origin POST /api/sites created BioStudio and SkillBridge with owner-scoped versioned starter snapshots");
   console.log("PASS: authenticated owner opened the BioStudio Easy Editor with Save draft");
   console.log("PASS: authenticated draft save persisted a versioned snapshot and incremented its revision");
