@@ -512,7 +512,16 @@ BEGIN
       RAISE EXCEPTION 'PUBLISH_ENTITLEMENT_REQUIRED' USING ERRCODE = 'P0001';
     END IF;
   END IF;
-  IF NOT public.is_site_publication_entitled(v_site.id) THEN
+  -- The trial entitlement was inserted earlier in this same function call.
+  -- is_site_publication_entitled() is STABLE and therefore keeps the outer
+  -- statement snapshot; use a fresh PL/pgSQL query to observe the new row.
+  IF NOT EXISTS (
+    SELECT 1 FROM public.site_publish_entitlements e
+    WHERE e.site_id = v_site.id
+      AND e.owner_id = v_user_id
+      AND e.starts_at <= pg_catalog.now()
+      AND e.expires_at > pg_catalog.now()
+  ) THEN
     RAISE EXCEPTION 'PUBLISH_ENTITLEMENT_REQUIRED' USING ERRCODE = 'P0001';
   END IF;
 
