@@ -7,6 +7,7 @@ Supabase project: `noclvtkwkgyxatfjokra`
 
 - Public `/s/*` pages and `/api/public/*` requests bypass the Supabase session-refresh proxy. Private application routes retain the proxy and server-side user authorization.
 - Published BioStudio, Gym and SkillBridge templates are dynamically imported as separate SSR-capable chunks.
+- The template gallery defers compact preview rendering until a card is near the viewport and loads its preview renderer as a separate client chunk. Full previews still load immediately when explicitly opened.
 - Gym dashboard first render uses the owner-scoped `gym_dashboard_bootstrap(uuid)` RPC. The RPC is `SECURITY INVOKER`, has a fixed empty search path, checks `auth.uid()` and the site owner, and is granted only to authenticated users.
 - Public site media uses a bounded batch authorization RPC followed by Supabase Storage `createSignedUrls`. The batch RPC returns only assets still referenced by the current entitled publication, and rejects manifests larger than 500 IDs. The existing per-asset endpoint remains as a fallback and for social metadata.
 - Published pages remain force-dynamic with `revalidate = 0`: entitlement, deletion and publication availability are checked live. Signed media URLs expire after five minutes.

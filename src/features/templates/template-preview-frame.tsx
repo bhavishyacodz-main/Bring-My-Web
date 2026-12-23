@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import TemplatePreviewRenderer from "./template-renderers";
+import dynamic from "next/dynamic";
+
+const TemplatePreviewRenderer = dynamic(() => import("./template-renderers"), {
+  ssr: false,
+  loading: () => <div className="customer-template-preview-loading" role="status">Loading preview…</div>,
+});
 import type { SiteDocument } from "./template-types";
 
 type Viewport = "desktop" | "tablet" | "mobile";
@@ -43,6 +48,25 @@ export default function TemplatePreviewFrame({
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const documentRef = useRef<HTMLDivElement | null>(null);
   const width = viewport === "mobile" ? 390 : viewport === "tablet" ? 768 : 1200;
+  const [compactPreviewVisible, setCompactPreviewVisible] = useState(!compact);
+
+  useEffect(() => {
+    if (!compact || compactPreviewVisible) return undefined;
+    const target = viewportRef.current;
+    if (!target) return undefined;
+    if (typeof IntersectionObserver === "undefined") {
+      setCompactPreviewVisible(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setCompactPreviewVisible(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: "320px 0px" });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [compact, compactPreviewVisible]);
 
   useEffect(() => {
     if (compact) return undefined;
@@ -77,13 +101,21 @@ export default function TemplatePreviewFrame({
       ) : null}
       <div className="customer-template-preview-viewport" ref={viewportRef}>
         {compact ? (
-          <div
-            className="customer-template-preview-document customer-template-preview-document--compact"
-            inert
-            style={{ width: "1200px", maxWidth: "none" }}
-          >
-            <TemplatePreviewRenderer templateId={templateId} document={document} cataloguePreview />
-          </div>
+          compactPreviewVisible ? (
+            <div
+              className="customer-template-preview-document customer-template-preview-document--compact"
+              inert
+              style={{ width: "1200px", maxWidth: "none" }}
+            >
+              <TemplatePreviewRenderer templateId={templateId} document={document} cataloguePreview />
+            </div>
+          ) : (
+            <div
+              className="customer-template-preview-document customer-template-preview-document--compact"
+              aria-hidden="true"
+              style={{ width: "1200px", maxWidth: "none", minHeight: "600px" }}
+            />
+          )
         ) : (
           <div
             className="customer-template-preview-stage"
