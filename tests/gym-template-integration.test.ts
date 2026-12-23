@@ -202,7 +202,7 @@ describe("Gym Membership Manager integration contract", () => {
 });
 ");
     expect(repair).toContain("GRANT EXECUTE ON FUNCTION public.gym_public_register_member");
-    expect(api.result.content).not.toContain(String.raw`/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/`);
+    expect(api).toContain(String.raw`/^[^\s@]+@[^\s@]+\.[^\s@]+$/`);
   });
 
   it("normalizes the Gym profile email validator and prevents QR links before profile setup", () => {
