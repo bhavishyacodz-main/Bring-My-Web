@@ -194,6 +194,24 @@ try {
   check(paidFirstState.trial_used === false && paidFirstState.trial_eligible === false && paidFirstState.entitled === true,
     "paid first publication must not create or offer a trial after the first publication");
 
+  // A paid-first publication is not a trial redemption, but deletion/recreation
+  // cannot turn that already-published template into a first-publication trial.
+  await db.exec("alter table public.site_publications disable trigger user");
+  await db.query("delete from public.site_publications where site_id=$1::uuid", [paidSite.id]);
+  await db.exec("alter table public.site_publications enable trigger user");
+  await db.query("delete from public.site_publish_entitlements where site_id=$1::uuid", [paidSite.id]);
+  await db.query("delete from public.sites where id=$1::uuid", [paidSite.id]);
+  const paidRecreated = await createSite(ownerE, "tpl_biostudio_v1", "1.1.0", 2, "Paid First Recreated");
+  await assert.rejects(
+    publish(ownerE, paidRecreated.id),
+    (error) => error.code === "P0001" && String(error.message).includes("TEMPLATE_TRIAL_ALREADY_USED"),
+  );
+  checks += 1;
+  check((await db.query(
+    "select count(*)::integer as count from public.site_template_trial_redemptions where owner_id=$1::uuid",
+    [ownerE]
+  )).rows[0].count === 0, "paid-first publication must remain separate from trial redemption history");
+
   // Paid conversion during an active trial is queued after its remaining value.
   const gym = created[2];
   const gymTrial = (await db.query(
