@@ -52,7 +52,7 @@ describe("Gym Membership Manager integration contract", () => {
   });
 
   it("keeps Gym preview membership plans identical to the active public plan catalogue", () => {
-    expect(api).toContain('"plans":"gym_membership_plans"');
+    expect(api).toContain('plans:"gym_membership_plans"');
     expect(api).toContain('collection==="plans") query=query.eq("is_active",true)');
     expect(editorWorkspace).toContain('?collection=plans&offset=');
     expect(editorWorkspace).toContain('membershipPlans={membershipPlans}');
