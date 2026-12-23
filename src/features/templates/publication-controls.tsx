@@ -188,18 +188,31 @@ export default function PublicationControls({
 
   useEffect(() => {
     const controller = new AbortController();
+    let timedOut = false;
+    const deadline = window.setTimeout(() => {
+      if (controller.signal.aborted) return;
+      timedOut = true;
+      controller.abort();
+      setReadiness(null);
+      setCurrentVersion(null);
+      setPublications([]);
+      setLatestPublication(undefined);
+      setNextBeforeVersion(null);
+      setError("Publication status took too long to load. Refresh status to retry.");
+      setLoading(false);
+    }, 15_250);
     const timeout = window.setTimeout(() => {
       if (controller.signal.aborted) return;
       setLoading(true);
       setError("");
       Promise.resolve().then(() => refresh(controller.signal))
         .then((refreshed) => {
+          window.clearTimeout(deadline);
           if (refreshed && !controller.signal.aborted) setLoading(false);
         })
         .catch((cause: unknown) => {
-          if (!controller.signal.aborted) {
-            // Never leave an old green readiness result actionable after a
-            // failed recheck for a newer draft revision.
+          window.clearTimeout(deadline);
+          if (!controller.signal.aborted && !timedOut) {
             setReadiness(null);
             setCurrentVersion(null);
             setPublications([]);
@@ -212,6 +225,7 @@ export default function PublicationControls({
     }, 250);
     return () => {
       window.clearTimeout(timeout);
+      window.clearTimeout(deadline);
       controller.abort();
     };
   }, [siteId, draftRevision, refresh]);
@@ -243,17 +257,21 @@ export default function PublicationControls({
     };
   }, [historyOpen, readiness?.publicationEnabled, refreshHistory]);
 
-  const refreshStatus = async () => {
+  const refreshStatus = useCallback(async () => {
     setLoading(true);
     setError("");
+    const controller = new AbortController();
+    let timedOut = false;
+    const deadline = window.setTimeout(() => { timedOut = true; controller.abort(); }, 15_000);
     try {
-      const refreshed = await refresh();
+      const refreshed = await refresh(controller.signal);
+      if (timedOut) throw new Error("Publication status took too long to refresh. Please retry.");
       if (refreshed && historyOpen && refreshed.publicationEnabled) {
         setHistoryLoading(true);
-        try { await refreshHistory(); } catch (cause) {
-          setHistoryError(cause instanceof Error ? cause.message : "Publication history could not be refreshed.");
+        try { await refreshHistory(controller.signal); } catch (cause) {
+          if (!controller.signal.aborted) setHistoryError(cause instanceof Error ? cause.message : "Publication history could not be refreshed.");
         } finally {
-          setHistoryLoading(false);
+          if (!controller.signal.aborted) setHistoryLoading(false);
         }
       }
     } catch (cause) {
@@ -264,9 +282,26 @@ export default function PublicationControls({
       setNextBeforeVersion(null);
       setError(cause instanceof Error ? cause.message : "Publication status could not be refreshed.");
     } finally {
+      window.clearTimeout(deadline);
       setLoading(false);
     }
-  };
+  }, [refresh, refreshHistory, historyOpen]);
+
+  useEffect(() => {
+    const refreshOnReturn = () => { void refreshStatus(); };
+    window.addEventListener("focus", refreshOnReturn);
+    window.addEventListener("online", refreshOnReturn);
+    let expiryTimer: number | undefined;
+    if (readiness?.trialExpiresAt) {
+      const expiry = Date.parse(readiness.trialExpiresAt);
+      if (Number.isFinite(expiry)) expiryTimer = window.setTimeout(refreshOnReturn, Math.max(0, expiry - Date.now() + 1_000));
+    }
+    return () => {
+      window.removeEventListener("focus", refreshOnReturn);
+      window.removeEventListener("online", refreshOnReturn);
+      if (expiryTimer !== undefined) window.clearTimeout(expiryTimer);
+    };
+  }, [readiness?.trialExpiresAt, refreshStatus]);
 
   const loadOlder = async () => {
     if (nextBeforeVersion === null || loadingOlder || working) return;
@@ -427,7 +462,7 @@ export default function PublicationControls({
   };
 
   const presentation = getPublicationPresentation(currentVersion, readiness?.publishingEntitled, readiness?.publicationEnabled);
-  const alreadyPublished = isDraftAlreadyPublished(currentVersion, latestPublication, draftRevision);
+  const alreadyPublished = readiness?.publishingEntitled === true && isDraftAlreadyPublished(currentVersion, latestPublication, draftRevision);
   const visibleStatus = loading ? "Checking status…" : error && !readiness ? "Status unavailable" : presentation.status;
   const publicUrl = getPublicSitePath(siteId, currentVersion, readiness?.publishingEntitled, readiness?.publicationEnabled);
 
@@ -476,7 +511,7 @@ export default function PublicationControls({
       <div className="bmw-publication-actions">
         <button type="button" onClick={() => void refreshStatus()} disabled={loading || working}>Refresh status</button>
         <button type="button" onClick={publish} disabled={disabled || loading || working || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid || alreadyPublished}>
-          {working ? (currentVersion === null ? "Publishing…" : "Updating website…") : alreadyPublished ? "Website is up to date" : getPublicationOfferLabel(readiness?.complimentaryPublishing, currentVersion !== null, readiness?.trialEligible === true)}
+          {working ? (currentVersion === null ? "Publishing…" : "Updating website…") : alreadyPublished ? "Website is up to date" : currentVersion !== null && readiness?.publicationEnabled && readiness.publishingEntitled !== true ? "Renew publishing to go live" : getPublicationOfferLabel(readiness?.complimentaryPublishing, currentVersion !== null, readiness?.trialEligible === true)}
         </button>
         {readiness?.publicationEnabled && !readiness.publishingEntitled && !disabled ? (hasUnsavedChanges || saving ? <button type="button" disabled>Save your draft before choosing a plan</button> : <Link href={"/dashboard/billing?site=" + encodeURIComponent(siteId) + "&returnTo=" + encodeURIComponent("/dashboard/sites/" + siteId + "/edit")}>Continue with a paid plan</Link>) : null}
         {publicUrl ? (
