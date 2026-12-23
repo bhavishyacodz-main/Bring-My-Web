@@ -166,6 +166,24 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       if(error?.code==="23505") return json({error:"That WhatsApp number is already used by another member."},409);
       if(error) throw error; if(!data) return json({error:"The member no longer exists."},404); return json({ok:true});
     }
+    if(body.action==="preview_payment"){
+      if(typeof body.memberId!=="string"||!UUID.test(body.memberId)||
+        typeof body.planId!=="string"||!UUID.test(body.planId)||
+        (body.startsOn!==undefined&&body.startsOn!==null&&body.startsOn!==""&&!validDate(body.startsOn)))
+        return json({error:"Choose a valid member, plan and start date."},400);
+      const {data,error}=await supabase.rpc("gym_preview_payment_period",{
+        p_site_id:siteId,
+        p_member_id:body.memberId,
+        p_plan_id:body.planId,
+        p_starts_on:body.startsOn||null,
+      });
+      if(error) throw error;
+      const preview=Array.isArray(data)?data[0]:data;
+      if(!preview||typeof preview.starts_on!=="string"||typeof preview.expires_on!=="string"||
+        !Number.isSafeInteger(preview.amount_inr)||!Number.isSafeInteger(preview.duration_months))
+        return json({error:"The server could not calculate the membership period. Refresh and try again."},503);
+      return json({ok:true,preview});
+    }
     if(body.action==="record_payment"){
       if(typeof body.memberId!=="string"||!UUID.test(body.memberId)||typeof body.planId!=="string"||!UUID.test(body.planId)||
         typeof body.idempotencyKey!=="string"||!UUID.test(body.idempotencyKey)||
