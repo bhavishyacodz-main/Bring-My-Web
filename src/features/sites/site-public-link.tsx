@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 
-export function SitePublicLink({ siteId }: { siteId: string }) {
+export function SitePublicLink({ siteId, publicSlug }: { siteId: string; publicSlug?: string }) {
   const [feedback, setFeedback] = useState("");
-  const publicPath = "/s/" + siteId;
+  const publicPath = "/s/" + encodeURIComponent(publicSlug ?? siteId);
 
   const copy = async () => {
     try {
