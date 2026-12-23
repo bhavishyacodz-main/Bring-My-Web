@@ -23,7 +23,8 @@
     "test:next-wasm-code-frame-patch": "node --test tests/next-wasm-code-frame-patch.test.mjs",
     "test:next-wasm-code-frame": "node scripts/test-next-wasm-code-frame-wasm.mjs",
     "test:browser:rentals-preview": "node tests/rentals/preview.browser.mjs",
-    "test:browser:rentals-operations": "node tests/rentals/operations.browser.mjs"
+    "test:browser:rentals-operations": "node tests/rentals/operations.browser.mjs",
+    "check:dead-code": "node scripts/check-dead-code.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
