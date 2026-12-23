@@ -42,9 +42,18 @@ export async function GET(){
     : { data: [] };
   const siteNames = new Map((trialSites ?? []).map((site) => [site.id, site.name]));
   const entitlementChecks = await Promise.all(trialSiteIds.map(async (siteId) => {
-    const { data: entitlement } = await supabase.rpc("get_my_site_publication_entitlement", { p_site_id: siteId });
+    const { data: entitlement, error: entitlementError } = await supabase.rpc("get_my_site_publication_entitlement", { p_site_id: siteId });
     const value = Array.isArray(entitlement) ? entitlement[0] : entitlement;
-    return [siteId, value && typeof value.entitlement_source === "string" ? value.entitlement_source : null] as const;
+    const contractAvailable = !entitlementError && Boolean(
+      value && typeof value === "object" &&
+      Object.prototype.hasOwnProperty.call(value, "entitlement_source"),
+    );
+    return [siteId, {
+      available: contractAvailable,
+      source: contractAvailable && value && typeof value.entitlement_source === "string"
+        ? value.entitlement_source
+        : null,
+    }] as const;
   }));
   const activeSourceBySite = new Map(entitlementChecks);
   const trials = trialHistoryAvailable ? trialRows.map((trial) => ({
@@ -57,13 +66,15 @@ export async function GET(){
     activated_at: trial.activated_at,
     expires_at: trial.expires_at,
     status: Date.parse(trial.expires_at) > now ? "active" as const : "expired" as const,
-    current_entitlement_status: activeSourceBySite.get(trial.site_id) === "payment"
-      ? "Paid plan active"
-      : activeSourceBySite.get(trial.site_id) === "trial"
-        ? "Trial active"
-        : activeSourceBySite.get(trial.site_id) === "complimentary" || activeSourceBySite.get(trial.site_id) === "complimentary_override"
-          ? "Complimentary access active"
-          : "No active publishing entitlement",
+    current_entitlement_status: activeSourceBySite.get(trial.site_id)?.available === false
+      ? "Status unavailable — refresh Billing Centre"
+      : activeSourceBySite.get(trial.site_id)?.source === "payment"
+        ? "Paid plan active"
+        : activeSourceBySite.get(trial.site_id)?.source === "trial"
+          ? "Trial active"
+          : activeSourceBySite.get(trial.site_id)?.source === "complimentary" || activeSourceBySite.get(trial.site_id)?.source === "complimentary_override"
+            ? "Complimentary access active"
+            : "No active publishing entitlement",
   })) : [];
   return NextResponse.json({orders,trials,trialHistoryAvailable},{headers:{"Cache-Control":"private,no-store"}});
 }
