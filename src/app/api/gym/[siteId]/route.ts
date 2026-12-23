@@ -74,7 +74,13 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
   }
   const {data,error,count}=await query.range(offset,offset+limit-1);
   if(error) return json({error:"The requested gym records could not be loaded."},503);
-  const items=data??[];
+  const items = collection === "payments"
+    ? (data ?? []).map((value) => {
+      const payment = value as Record<string, unknown>;
+      const relation = (item: unknown) => Array.isArray(item) ? item[0] ?? null : item ?? null;
+      return { ...payment, member: relation(payment.member), plan: relation(payment.plan) };
+    })
+    : data ?? [];
   return json({items,count:count??items.length,offset,limit,hasMore:offset+items.length<(count??items.length)});
 }
 
