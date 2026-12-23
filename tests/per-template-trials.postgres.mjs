@@ -242,6 +242,16 @@ try {
   )).rows[0];
   check(paidAfterTrial.starts_at === gymTrial.expires_at,
     "paid conversion during a trial must begin after the remaining trial window");
+  const stackedValidity = (await customer(ownerC,
+    "select expires_at,total_expires_at,next_starts_at,next_expires_at,upcoming_entitlement_count from public.get_my_site_publication_entitlement($1::uuid)",
+    [gym.id]
+  )).rows[0];
+  check(stackedValidity.expires_at === gymTrial.expires_at &&
+    stackedValidity.total_expires_at === paidAfterTrial.expires_at &&
+    stackedValidity.next_starts_at === paidAfterTrial.starts_at &&
+    stackedValidity.next_expires_at === paidAfterTrial.expires_at &&
+    Number(stackedValidity.upcoming_entitlement_count) === 1,
+    "entitlement read must distinguish active expiry from total and scheduled purchased validity");
 
   // Expiry enforcement is synchronous on public reads; owner records remain stored.
   const expiredSite = created[1];
