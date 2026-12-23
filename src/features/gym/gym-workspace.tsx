@@ -41,6 +41,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [selectedMember, setSelectedMember] = useState("");
+  const [memberSelector, setMemberSelector] = useState("");
   const [selectedPlan, setSelectedPlan] = useState("");
   const [editMember, setEditMember] = useState("");
   const [reminderBusy, setReminderBusy] = useState("");
@@ -108,6 +109,8 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     } finally { setBusy(false); }
   }
 
+  async function copyJoinLink() { try { await navigator.clipboard.writeText(joinUrl); setMessage("Registration link copied."); } catch { setError("Could not copy the link. Open the registration page and copy its address."); } }
+  function downloadRegistrationQr() { const svg=document.getElementById("gym-registration-qr"); if(!(svg instanceof SVGSVGElement)) { setError("The registration QR is not ready yet."); return; } const blob=new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml;charset=utf-8"}); const url=URL.createObjectURL(blob); const anchor=document.createElement("a"); anchor.href=url; anchor.download="gym-registration-qr.svg"; anchor.click(); URL.revokeObjectURL(url); }
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const result = await sendAction({ action: "save_profile", ...profileDraft });
@@ -241,7 +244,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
           {!expiringMembers.length?<p className="gym-empty">No memberships are expiring in the next 7 days.</p>:null}
         </section>
         <section className="gym-quick-card"><h2>Member registration QR</h2><p>Members scan this code to submit their details. You activate their membership after confirming payment.</p>
-          {joinUrl?<><div className="gym-qr"><QRCodeSVG value={joinUrl} size={148} includeMargin title="Scan to register as a gym member"/></div><a className="gym-text-link" href={joinUrl} target="_blank" rel="noopener noreferrer">Open registration page ↗</a></>:<p className="gym-muted">Preparing registration QR…</p>}
+          {joinUrl?<><div className="gym-qr"><QRCodeSVG id="gym-registration-qr" value={joinUrl} size={148} includeMargin title="Scan to register as a gym member"/></div><div className="gym-qr-actions"><a className="gym-text-link" href={joinUrl} target="_blank" rel="noopener noreferrer">Open registration page ↗</a><button type="button" className="gym-button gym-button--soft" onClick={()=>void copyJoinLink()}>Copy link</button><button type="button" className="gym-button gym-button--soft" onClick={downloadRegistrationQr}>Download QR</button></div></>:<p className="gym-muted">Preparing registration QR…</p>}
         </section>
       </div>
     </section>:null}
@@ -291,7 +294,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       <div className="gym-section-heading"><div><h2>Payments & renewals</h2><p>Record the payment and activate only after confirming it is paid.</p></div></div>
       <form className="gym-form" onSubmit={recordPayment}>
         <h3>Record a membership payment</h3><div className="gym-form-grid">
-          <label>Member<select required value={selectedMember} onChange={e=>setSelectedMember(e.target.value)}><option value="">Choose member</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
+          <label>Search member<input required list="gym-member-options" value={memberSelector} placeholder="Type a name or WhatsApp number" onChange={e=>{const value=e.target.value;setMemberSelector(value);const match=members.find(m=>(m.name+" — "+m.whatsapp_number).toLowerCase()===value.toLowerCase());setSelectedMember(match?.id??"");}}/><datalist id="gym-member-options">{members.map(m=><option key={m.id} value={m.name+" — "+m.whatsapp_number}/>)}</datalist></label>
           <label>Plan<select required value={selectedPlan} onChange={e=>setSelectedPlan(e.target.value)}><option value="">Choose plan</option>{activePlans.map(p=><option key={p.id} value={p.id}>{p.name} · {money(p.price_inr)}</option>)}</select></label>
           <label>Payment method<select value={paymentDraft.paymentMethod} onChange={e=>setPaymentDraft({...paymentDraft,paymentMethod:e.target.value})}><option value="cash">Cash</option><option value="upi">UPI</option><option value="bank">Bank transfer</option><option value="other">Other</option></select></label>
           <label>Payment status<select value={paymentDraft.status} onChange={e=>setPaymentDraft({...paymentDraft,status:e.target.value})}><option value="paid">Payment received — manually confirmed</option><option value="pending">Pending</option></select></label>
@@ -301,7 +304,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
         <button className="gym-button gym-button--primary" disabled={busy||!members.length||!activePlans.length}>{paymentDraft.status==="paid"?"Confirm payment & activate":"Save pending payment"}</button>
       </form>
       <h3 className="gym-group-title">Payment history</h3><div className="gym-table-wrap"><table className="gym-table"><thead><tr><th>Member</th><th>Plan</th><th>Amount</th><th>Method</th><th>Status</th><th>Payment date</th><th>Reference / note</th><th>Action</th></tr></thead><tbody>
-        {payments.map(payment=><tr key={payment.id}><td>{memberById.get(payment.member_id)?.name??"Member"}</td><td>{planById.get(payment.plan_id)?.name??"Plan"}</td><td>{money(payment.amount_inr)}</td><td>{payment.payment_method.toUpperCase()}</td><td><span className={payment.status==="paid"?"gym-status gym-status--paid":"gym-status gym-status--pending"}>{payment.status==="paid"?"Paid":"Pending"}</span></td><td>{payment.status==="pending"?<button className="gym-text-button" type="button" disabled={busy} onClick={()=>void confirmPayment(payment.id)}>Confirm & activate</button>:<span className="gym-muted">Recorded</span>}</td></tr>)}
+        {payments.map(payment=><tr key={payment.id}><td>{memberById.get(payment.member_id)?.name??"Member"}</td><td>{planById.get(payment.plan_id)?.name??"Plan"}</td><td>{money(payment.amount_inr)}</td><td>{payment.payment_method.toUpperCase()}</td><td><span className={payment.status==="paid"?"gym-status gym-status--paid":"gym-status gym-status--pending"}>{payment.status==="paid"?"Manually confirmed":"Pending"}</span></td><td>{dateLabel((payment.paid_at??payment.created_at).slice(0,10))}</td><td>{payment.note||payment.id.slice(0,8)}</td><td>{payment.status==="pending"?<button className="gym-text-button" type="button" disabled={busy||readOnly} onClick={()=>void confirmPayment(payment.id)}>Confirm & activate</button>:<span className="gym-muted">—</span>}</td></tr>)}
         {!payments.length?<tr><td colSpan={8}>No payments recorded yet.</td></tr>:null}
       </tbody></table></div>
     </section>:null}
