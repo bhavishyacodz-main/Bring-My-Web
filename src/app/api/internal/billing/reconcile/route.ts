@@ -38,6 +38,7 @@ export async function GET(request: Request) {
       .select("id,billing_order_id,razorpay_order_id,amount_inr,currency,provider_status")
       .in("provider_status", ["unknown", "created", "attempted", "failed", "expired", "paid", "duplicate_capture"])
       .or(`last_reconciled_at.is.null,last_reconciled_at.lt.${reconciliationCutoff}`)
+      .order("last_reconciled_at", { ascending: true, nullsFirst: true })
       .order("created_at", { ascending: true })
       .limit(MAX_ATTEMPTS_PER_RUN);
     if (attemptsError) throw attemptsError;
