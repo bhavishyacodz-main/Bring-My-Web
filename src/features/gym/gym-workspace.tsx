@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import type { FormEvent } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import "./gym-workspace.css";
@@ -33,7 +33,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const [memberships, setMemberships] = useState(initialMemberships);
   const [reminders, setReminders] = useState(initialReminders);
   const [summary, setSummary] = useState(initialSummary);
-  useEffect(() => { setProfile(initialProfile); setPlans(initialPlans); setMembers(initialMembers); setPayments(initialPayments); setMemberships(initialMemberships); setReminders(initialReminders); setSummary(initialSummary); setProfileDraft({gymName:initialProfile?.gym_name??siteName,whatsappNumber:initialProfile?.whatsapp_number??"",email:initialProfile?.email??"",location:initialProfile?.location??""}); }, [initialProfile,initialPlans,initialMembers,initialPayments,initialMemberships,initialReminders,initialSummary,siteName]);
+
   const publicOrigin = useSyncExternalStore(() => () => undefined, () => window.location.origin, () => "");
   const joinUrl = publicOrigin ? publicOrigin + "/gym/" + siteId + "/join" : "";
   const [query, setQuery] = useState("");
