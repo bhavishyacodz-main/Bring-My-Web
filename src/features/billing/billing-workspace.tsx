@@ -737,9 +737,9 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 </div>
                 <p className="billing-smallprint">“Published” means a saved publication exists; current public access is checked separately before publishing or renewal.</p>
                 {selectedSite && (selectedSite.currentPublishingExpiresAt || selectedSite.upcomingPublishingPlans?.length) ? <section className="billing-confirmation" aria-labelledby="billing-validity-title">
-                  <p className="sites-eyebrow">PURCHASED PUBLISHING VALIDITY</p>
+                  <p className="sites-eyebrow">PUBLISHING VALIDITY</p>
                   <h3 id="billing-validity-title">Current and upcoming access</h3>
-                  {selectedSite.currentPublishingExpiresAt ? <div><span>Current access ends</span><strong>{date(selectedSite.currentPublishingExpiresAt)}</strong></div> : <div><span>Current plan</span><strong>No active paid period</strong></div>}
+                  {selectedSite.currentPublishingExpiresAt ? <div><span>Current access ends</span><strong>{date(selectedSite.currentPublishingExpiresAt)}</strong></div> : <div><span>Current access</span><strong>Not active</strong></div>}
                   {selectedSite.upcomingPublishingPlans?.map((plan, index) => <div key={plan.startsAt + "-" + index}>
                     <span>{plan.durationDays ? formatCommercialDuration(selectedSite.templateId, plan.durationDays) : "Upcoming plan"} starts</span>
                     <strong>{date(plan.startsAt)}{plan.amountInr !== null ? " · " + money(plan.amountInr) : ""}</strong>
