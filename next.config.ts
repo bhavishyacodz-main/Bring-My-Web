@@ -37,6 +37,10 @@ const nextConfig: NextConfig = {
           // than mutating config.watchOptions in place.
           return {
             ...config,
+            // Termux's WASM-backed filesystem cannot reliably snapshot
+            // dependency resolution for Webpack's persistent pack cache.
+            // Keep normal Webpack caching on other platforms.
+            cache: false,
             watchOptions: {
               ...config.watchOptions,
               ignored,
