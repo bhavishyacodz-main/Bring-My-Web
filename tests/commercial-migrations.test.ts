@@ -394,7 +394,7 @@ describe("Gym in-app enquiry commercial lifecycle compatibility", () => {
 });
 
 const pausedPublicReads = readFileSync(
-  resolve(process.cwd(), "supabase/migrations/20261224000100_gate_public_reads_for_paused_templates.sql"),
+  resolve(process.cwd(), "supabase/migrations/20261223153236_gate_public_reads_for_paused_templates.sql"),
   "utf8",
 );
 
@@ -434,7 +434,7 @@ const pausedPublicReadPostgres = readFileSync(
 );
 
 const pausedPublicWrites = readFileSync(
-  resolve(process.cwd(), "supabase/migrations/20261224000500_gate_public_writes_for_paused_templates.sql"),
+  resolve(process.cwd(), "supabase/migrations/20261223153258_gate_public_writes_for_paused_templates.sql"),
   "utf8",
 );
 
@@ -467,5 +467,30 @@ describe("paused-template Storage policy regression coverage", () => {
     expect(pausedPublicReadPostgres).toContain("public.is_public_site_asset(a.site_id,a.id)");
     expect(pausedPublicReadPostgres).toContain("paused Storage object is blocked through the live policy helper");
     expect(pausedPublicReadPostgres).toContain("paused templates must be omitted from the public sitemap");
+  });
+});
+
+const restoreSixDraftCap = readFileSync(
+  resolve(process.cwd(), "supabase/migrations/20261223153400_restore_free_account_draft_cap_six.sql"),
+  "utf8",
+);
+const freeDraftCapPostgres = readFileSync(
+  resolve(process.cwd(), "scripts/test-free-account-draft-cap-postgres.mjs"),
+  "utf8",
+);
+
+describe("six-draft free-account policy restoration", () => {
+  it("restores the six-draft cap after the previously applied removal migration", () => {
+    expect(restoreSixDraftCap).toContain("v_draft_count >= 6");
+    expect(restoreSixDraftCap).toContain("FREE_DRAFT_LIMIT_REACHED");
+    expect(restoreSixDraftCap).toContain("A free account can keep up to six draft websites.");
+    expect(restoreSixDraftCap).toContain("pg_advisory_xact_lock");
+    expect(restoreSixDraftCap).toContain("e.source = 'payment'");
+  });
+
+  it("covers the sixth-draft boundary, idempotent retries, and paid-account exemption", () => {
+    expect(freeDraftCapPostgres).toContain("await db.exec(restoreSixDraftCapMigration)");
+    expect(freeDraftCapPostgres).toContain("the seventh free draft must be rejected");
+    expect(freeDraftCapPostgres).toContain("paid accounts remain exempt from the six-draft free cap");
   });
 });
