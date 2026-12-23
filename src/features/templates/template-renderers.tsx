@@ -111,7 +111,6 @@ export default function TemplatePreviewRenderer({ templateId, document, assetUrl
   const styles = legacyLayoutCss ? <style>{legacyLayoutCss}</style> : null;
   switch (templateId) {
     case "tpl_biostudio_v1":
-    case "gym-membership-manager":
     case "bio-studio":
       return <>{styles}<BioStudioTemplate document={sample.document} assetUrls={sample.assetUrls} preview previewContextDocument={undefined} /></>;
     case "tpl_gym_membership_manager_v1":

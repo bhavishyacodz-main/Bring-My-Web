@@ -438,7 +438,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         siteId: site.id,
         durationDays: order.duration_days,
       });
-      setMessage("Existing order recovered. Review its confirmed amount below before continuing to secure payment.");
+      setMessage("Existing order recovered. Review its confirmed amount below before continuing to secure payment. Recovering it will not open payment automatically.");
     } catch {
       setMessage("The existing checkout could not be recovered. No payment was started; refresh payment history and try again.");
     } finally {

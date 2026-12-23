@@ -56,6 +56,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
   const modeValue = process.env.RAZORPAY_MODE ?? "test";
   const keyId = process.env.RAZORPAY_KEY_ID;
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  const keyIdPresent = typeof keyId === "string" && keyId.length > 0;
   if ((modeValue !== "test" && modeValue !== "live") || typeof keySecret !== "string" || !keySecret || keySecret.trim() !== keySecret) {
     console.error("[billing.verify] Razorpay verification configuration is incomplete", {
       stage: "credential_configuration",
@@ -71,7 +72,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
     console.error("[billing.verify] Razorpay key ID does not match the configured mode", {
       stage: "credential_configuration",
       mode,
-      keyIdPresent: typeof keyId === "string" && keyId.length > 0,
+      keyIdPresent,
     });
     return NextResponse.json({ error: "Payment verification is not configured for this environment. Do not pay again while status is unknown." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
