@@ -237,6 +237,35 @@ describe("listSitesForUser publishing status", () => {
   });
 
 
+  it("shows a future-only purchased entitlement without treating it as active access", async () => {
+    const startsAt = isoAfterDays(10);
+    const expiresAt = isoAfterDays(190);
+    configureClient({
+      siteEntitlements: [{
+        site_id: siteId,
+        source: "payment",
+        starts_at: startsAt,
+        expires_at: expiresAt,
+        plan_duration_days: 180,
+        price_paid_inr: 749,
+      }],
+      accountEntitlement: [{ entitled: false, expires_at: null }],
+    });
+
+    const [summary] = await listSitesForUser(userId);
+
+    expect(summary.status).toBe("expired");
+    expect(summary.currentPublishingExpiresAt).toBeUndefined();
+    expect(summary.publishingExpiresAt).toBe(expiresAt);
+    expect(summary.publishingDaysRemaining).toBeGreaterThan(0);
+    expect(summary.upcomingPublishingPlans?.[0]).toMatchObject({
+      startsAt,
+      expiresAt,
+      durationDays: 180,
+      amountInr: 749,
+    });
+  });
+
   it("does not show a false expiry countdown when a permanent account override is active", async () => {
     configureClient({
       siteEntitlements: [{
