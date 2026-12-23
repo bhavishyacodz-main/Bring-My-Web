@@ -40,7 +40,7 @@ export function isDraftAlreadyPublished(
 
 export function getPublicationOfferLabel(complimentaryPublishing: boolean | undefined, hasPublishedVersion = false) {
   if (hasPublishedVersion) return "Update website";
-  return complimentaryPublishing ? "Publish now · Free" : "Publish website";
+  return complimentaryPublishing ? "Publish website · Free" : "Publish website";
 }
 
 export function getPublicationBlockers(

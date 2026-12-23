@@ -45,7 +45,7 @@ describe("customer navigation context", () => {
     expect(publication).toContain("Save your draft before choosing a plan");
     expect(billing).toContain("setVerifiedSiteId(pending.siteId)");
     expect(billing).toContain("setVerifiedSiteId(pendingCheckout.siteId)");
-    expect(billing).toContain("Open editor to finish publication");
+    expect(billing).toContain("Open editor to resolve publication");
     expect(billing).toContain("url.searchParams.set(\"duration\", String(days))");
     expect(billing).toContain("url.searchParams.set(\"site\", site.id)");
     expect(billing).toContain("Back to website editor");

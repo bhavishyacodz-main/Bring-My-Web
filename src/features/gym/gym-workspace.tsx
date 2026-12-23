@@ -29,9 +29,9 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const [profile, setProfile] = useState<Profile | null>(initialProfile);
   const [plans, setPlans] = useState(initialPlans);
   const [members, setMembers] = useState(initialMembers);
-  const [payments, setPayments] = useState(initialPayments);
-  const [memberships, setMemberships] = useState(initialMemberships);
-  const [reminders, setReminders] = useState(initialReminders);
+  const [payments] = useState(initialPayments);
+  const [memberships] = useState(initialMemberships);
+  const [reminders] = useState(initialReminders);
   const [summary, setSummary] = useState(initialSummary);
   const [joinUrl, setJoinUrl] = useState("");
   const [query, setQuery] = useState("");
