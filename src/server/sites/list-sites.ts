@@ -65,11 +65,13 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
   let entitlementBySite: Map<string, boolean> | null = null;
   const activeExpiryBySite = new Map<string, string>();
   const latestExpiryBySite = new Map<string, string>();
+  const activeSourceBySite = new Map<string, string>();
+  const latestSourceBySite = new Map<string, string>();
   let accountComplimentaryAccess = false;
   if (hasPublishedVersionColumn) {
     const { data: entitlements, error: entitlementError } = await supabase
       .from("site_publish_entitlements")
-      .select("site_id, starts_at, expires_at")
+      .select("site_id, source, starts_at, expires_at")
       .eq("owner_id", userId);
     if (!entitlementError && Array.isArray(entitlements)) {
       const now = Date.now();
@@ -79,10 +81,15 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
         const expiresAt = Date.parse(item.expires_at);
         if (Number.isFinite(expiresAt)) {
           const latest = latestExpiryBySite.get(item.site_id);
-          if (!latest || expiresAt > Date.parse(latest)) latestExpiryBySite.set(item.site_id, item.expires_at);
+          if (!latest || expiresAt > Date.parse(latest)) {
+            latestExpiryBySite.set(item.site_id, item.expires_at);
+            latestSourceBySite.set(item.site_id, item.source);
+          }
         }
         if (Number.isFinite(startsAt) && Number.isFinite(expiresAt) && startsAt <= now && expiresAt > now) {
           activeSiteIds.add(item.site_id);
+          const previousActive = activeExpiryBySite.get(item.site_id);
+          if (!previousActive || expiresAt > Date.parse(previousActive)) activeSourceBySite.set(item.site_id, item.source);
           const previous = activeExpiryBySite.get(item.site_id);
           if (!previous || expiresAt > Date.parse(previous)) activeExpiryBySite.set(item.site_id, item.expires_at);
         }
@@ -117,6 +124,7 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
           );
           accountComplimentaryAccess = accountOverrideApplies;
           if (accountOverrideApplies) {
+            activeSourceBySite.set(overrideProbe.id, "complimentary_override");
             if (!override.expiresAt) {
               // A permanent account override has no expiry date to display.
               activeExpiryBySite.clear();
@@ -137,6 +145,23 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
       }
     } else if (entitlementError?.code !== "42P01" && entitlementError?.code !== "PGRST205") {
       throw new Error("Your publishing status could not be loaded. Please try again.");
+    }
+  }
+  const trialBySite = new Map<string, { activated_at: string; expires_at: string }>();
+  if (hasPublishedVersionColumn) {
+    const { data: trials, error: trialError } = await supabase
+      .from("site_template_trial_redemptions")
+      .select("site_id, activated_at, expires_at")
+      .eq("owner_id", userId);
+    if (!trialError && Array.isArray(trials)) {
+      for (const trial of trials) {
+        if (typeof trial.site_id === "string" && typeof trial.activated_at === "string" &&
+            typeof trial.expires_at === "string") {
+          trialBySite.set(trial.site_id, { activated_at: trial.activated_at, expires_at: trial.expires_at });
+        }
+      }
+    } else if (trialError?.code !== "42P01" && trialError?.code !== "PGRST205") {
+      throw new Error("Your free-trial status could not be loaded. Please try again.");
     }
   }
   return records.map((record) => {
@@ -162,6 +187,10 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
       // entitlement. Permanent account overrides intentionally have no countdown.
       publishingExpiresAt,
       publishingDaysRemaining,
+      publishingEntitlementSource: activeSourceBySite.get(record.id) ?? latestSourceBySite.get(record.id),
+      trialStartedAt: trialBySite.get(record.id)?.activated_at,
+      trialExpiresAt: trialBySite.get(record.id)?.expires_at,
+      trialUsed: trialBySite.has(record.id),
       deletion: deletionBySite.get(record.id),
     };
   });
