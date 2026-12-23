@@ -59,7 +59,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
   if (!site) notFound();
 
   const now = new Date().toISOString();
-  const [activeEntitlementResult, latestEntitlementResult, deletionRequestResult] = await Promise.all([
+  const [activeEntitlementResult, latestEntitlementResult, upcomingEntitlementsResult, deletionRequestResult] = await Promise.all([
     supabase.from("site_publish_entitlements").select("id,starts_at,expires_at")
       .eq("site_id", siteId).eq("owner_id", user.id)
       .lte("starts_at", now).gt("expires_at", now)
@@ -67,10 +67,13 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
     supabase.from("site_publish_entitlements").select("id,starts_at,expires_at")
       .eq("site_id", siteId).eq("owner_id", user.id)
       .order("expires_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("site_publish_entitlements").select("id,starts_at,expires_at,plan_duration_days,price_paid_inr")
+      .eq("site_id", siteId).eq("owner_id", user.id).gt("starts_at", now)
+      .order("starts_at", { ascending: true }),
     supabase.from("site_deletion_requests").select("site_id")
       .eq("site_id", siteId).eq("owner_id", user.id).eq("status", "pending").maybeSingle(),
   ]);
-  if (activeEntitlementResult.error || latestEntitlementResult.error || deletionRequestResult.error) {
+  if (activeEntitlementResult.error || latestEntitlementResult.error || upcomingEntitlementsResult.error || deletionRequestResult.error) {
     throw new Error("Gym subscription and website status could not be checked.");
   }
   const activeEntitlement = activeEntitlementResult.data;
@@ -128,6 +131,13 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
       pending_count: Number(financialValues.pending_count ?? 0),
       total_payment_count: Number(financialValues.total_payment_count ?? 0),
     }}
+    subscriptionCurrentExpiresAt={activeEntitlement?.expires_at ?? null}
     subscriptionExpiresAt={latestEntitlement?.expires_at ?? activeEntitlement?.expires_at ?? null}
+    upcomingSubscriptionPlans={(upcomingEntitlementsResult.data ?? []).map((item) => ({
+      startsAt: item.starts_at,
+      expiresAt: item.expires_at,
+      durationDays: item.plan_duration_days,
+      amountInr: item.price_paid_inr,
+    }))}
   />;
 }
