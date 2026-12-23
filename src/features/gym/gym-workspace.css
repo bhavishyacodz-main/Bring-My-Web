@@ -17,3 +17,24 @@
 
 .gym-search-row{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
 .gym-search-row .gym-search{flex:1;min-width:220px}
+
+/* Workspace surfaces follow BringMyWeb's persisted global theme tokens. */
+.gym-shell{--ffl-muted:var(--muted,#a4a7b3);--ffl-card:var(--surface,#1e2028)}
+:root[data-theme="light"] .gym-shell{background:var(--background,#f8fafc);color:var(--text,#0f172a)}
+:root[data-theme="light"] .gym-shell .gym-header{border-color:var(--border,#e2e8f0)}
+:root[data-theme="light"] .gym-shell .gym-brand,:root[data-theme="light"] .gym-shell .gym-heading h1,:root[data-theme="light"] .gym-shell .gym-section-heading h2,:root[data-theme="light"] .gym-shell .gym-quick-card h2,:root[data-theme="light"] .gym-shell .gym-form h3,:root[data-theme="light"] .gym-shell .gym-group-title{color:var(--text,#0f172a)}
+:root[data-theme="light"] .gym-shell .gym-subscription,:root[data-theme="light"] .gym-shell .gym-muted,:root[data-theme="light"] .gym-shell .gym-stat-grid span,:root[data-theme="light"] .gym-shell .gym-row-card span,:root[data-theme="light"] .gym-shell .gym-member-main span,:root[data-theme="light"] .gym-shell .gym-member-main small,:root[data-theme="light"] .gym-shell .gym-plan-row span,:root[data-theme="light"] .gym-shell .gym-heading p:last-child,:root[data-theme="light"] .gym-shell .gym-section-heading p,:root[data-theme="light"] .gym-shell .gym-quick-card p{color:var(--muted,#64748b)}
+:root[data-theme="light"] .gym-shell .gym-tabs{border-color:var(--border,#e2e8f0);background:var(--surface,#fff);box-shadow:0 12px 32px rgb(15 23 42 / 8%)}
+:root[data-theme="light"] .gym-shell .gym-tabs button{color:var(--muted,#64748b)}
+:root[data-theme="light"] .gym-shell .gym-tabs button.active{border-color:#ff571a55;background:#fff1eb;color:var(--text,#0f172a)}
+:root[data-theme="light"] .gym-shell .gym-stat-grid article,:root[data-theme="light"] .gym-shell .gym-quick-card,:root[data-theme="light"] .gym-shell .gym-form,:root[data-theme="light"] .gym-shell .gym-member-card{border-color:var(--border,#e2e8f0);background:var(--surface,#fff);box-shadow:0 10px 28px rgb(15 23 42 / 6%)}
+:root[data-theme="light"] .gym-shell .gym-stat-grid strong,:root[data-theme="light"] .gym-shell .gym-table td{color:var(--text,#0f172a)}
+:root[data-theme="light"] .gym-shell .gym-button{border-color:var(--border,#e2e8f0);background:var(--surface,#fff);color:var(--text,#0f172a)}
+:root[data-theme="light"] .gym-shell .gym-button--primary{border-color:#ff571a;background:#ff571a;color:#fff}
+:root[data-theme="light"] .gym-shell .gym-button--soft{border-color:#ff571a55;background:#fff1eb;color:#9a3412}
+:root[data-theme="light"] .gym-shell .gym-form input:not([type=checkbox]),:root[data-theme="light"] .gym-shell .gym-form select,:root[data-theme="light"] .gym-shell .gym-edit-form input,:root[data-theme="light"] .gym-shell .gym-plan-create input,:root[data-theme="light"] .gym-shell .gym-plan-create select,:root[data-theme="light"] .gym-shell .gym-search input{border-color:var(--border,#cbd5e1);background:var(--background,#f8fafc);color:var(--text,#0f172a)}
+:root[data-theme="light"] .gym-shell .gym-form label,:root[data-theme="light"] .gym-shell .gym-edit-form label,:root[data-theme="light"] .gym-shell .gym-plan-create label,:root[data-theme="light"] .gym-shell .gym-search{color:var(--text,#334155)}
+:root[data-theme="light"] .gym-shell .gym-table-wrap,:root[data-theme="light"] .gym-shell .gym-table th,:root[data-theme="light"] .gym-shell .gym-table td{border-color:var(--border,#e2e8f0)}
+:root[data-theme="light"] .gym-shell .gym-table th{background:#f1f5f9;color:var(--muted,#64748b)}
+:root[data-theme="light"] .gym-shell .gym-footer{border-color:var(--border,#e2e8f0);color:var(--muted,#64748b)}
+:root[data-theme="light"] .gym-shell .gym-qr{border-color:var(--border,#e2e8f0);background:#fff}
