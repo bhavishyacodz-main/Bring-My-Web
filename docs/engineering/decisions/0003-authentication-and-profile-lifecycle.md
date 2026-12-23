@@ -15,7 +15,7 @@ Creating a profile only after a browser redirect or after the first authenticate
 ### Identity and sessions
 
 - Supabase Auth is the identity provider for the initial release.
-- Start with email/password signup and sign-in; keep the application boundary open to future OAuth providers without implementing speculative provider flows now.
+- New accounts are created through Google OAuth only. Existing email/password identities remain supported for sign-in. The Supabase Before User Created hook is the backend enforcement boundary; the application must not expose an email/password signup action or rely on hiding the signup page.
 - Use `@supabase/ssr` with cookie-backed PKCE sessions for Next.js App Router.
 - Create separate browser and server client factories. Server clients are request-scoped; never keep a user-scoped Supabase client in module-global state.
 - Server Components, Server Actions, and Route Handlers must verify the current identity with `supabase.auth.getUser()` before protected work. Do not authorize with client-supplied user IDs or `getSession()` alone.
@@ -37,7 +37,7 @@ Creating a profile only after a browser redirect or after the first authenticate
 - Auth UI and request handlers live under the auth feature and Next.js route boundary.
 - Shared Supabase client factories live in infrastructure code; business/domain modules do not depend on Next.js or Supabase SDK types.
 - Auth errors are mapped to safe, user-readable messages; do not expose raw provider internals or credentials.
-- Signup, sign-in, sign-out, callback exchange, and profile retrieval/update are separate use cases with explicit input validation.
+- Google OAuth initiation, existing-customer password sign-in, password recovery/update, sign-out, callback exchange, and profile retrieval/update are separate use cases with explicit input validation. Password sign-in may carry a Supabase-verified CAPTCHA token.
 - Passwords are handled only by Supabase Auth and are never stored in BringMyWeb tables or logs.
 
 ## Consequences
@@ -45,6 +45,9 @@ Creating a profile only after a browser redirect or after the first authenticate
 - Profile existence is atomic with Auth user creation and does not depend on email confirmation redirects.
 - The database trigger is privileged code and must remain minimal, reviewed, and locally tested.
 - Authenticated routes require correct cookie refresh and cache isolation.
+- Google OAuth identity creation is linked by Supabase Auth to an existing user with the same verified email, preserving the existing user ID and related customer data.
+- Public email/password registration remains blocked by the Before User Created hook even when callers bypass the Next.js UI.
+- The Free plan does not expose Supabase's Password Verification Attempt hook; no per-account three-hour password lockout is claimed. Use Auth CAPTCHA and IP-based Auth rate limits as the Free-plan baseline.
 - Future identity providers can be added without making application authorization depend on provider-specific metadata.
 
 ## Verification gates
