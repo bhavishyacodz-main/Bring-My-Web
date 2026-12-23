@@ -207,6 +207,21 @@ try {
   const reminderTimestamp = await db.query("SELECT recorded_at FROM public.gym_reminder_logs WHERE id=$1::uuid", [reminderId]);
   assert.ok(new Date(reminderTimestamp.rows[0].recorded_at).getTime() > Date.now() - 60_000, "resent reminder timestamp must refresh");
 
+  await db.query("UPDATE public.gym_members SET whatsapp_consent=true WHERE site_id=$1::uuid AND name='Future renewal'", [site]);
+  const futureRenewalMember = await db.query("SELECT id FROM public.gym_members WHERE site_id=$1::uuid AND name='Future renewal'", [site]);
+  const futureMemberId = futureRenewalMember.rows[0].id;
+  const currentMembership = await db.query(
+    "SELECT id FROM public.gym_memberships WHERE site_id=$1::uuid AND member_id=$2::uuid AND starts_on<=CURRENT_DATE ORDER BY expires_on DESC LIMIT 1",
+    [site, futureMemberId],
+  );
+  const scheduledReminder = await asOwner(owner,
+    "SELECT public.gym_log_reminder($1::uuid,'3_day') AS id", [futureMemberId]);
+  const scheduledReminderMembership = await db.query(
+    "SELECT membership_id FROM public.gym_reminder_logs WHERE id=$1::uuid", [scheduledReminder.rows[0].id],
+  );
+  assert.equal(scheduledReminderMembership.rows[0].membership_id, currentMembership.rows[0].id,
+    "reminder must attach to the active membership rather than the scheduled future renewal");
+
   await db.query("INSERT INTO public.site_deletion_requests(site_id,owner_id,status) VALUES ($1::uuid,$2::uuid,'pending')", [site, owner]);
   const deletionBlocked = await asOwner(owner,
     "SELECT public.gym_owner_write_allowed($1::uuid) AS allowed", [site]);
