@@ -5,6 +5,7 @@ const schemaSql = readFileSync(new URL("../supabase/migrations/20261222203529_gy
 const pricingSql = readFileSync(new URL("../supabase/migrations/20261222203626_gym_template_registry_and_pricing.sql", import.meta.url), "utf8");
 const enquirySql = readFileSync(new URL("../supabase/migrations/20261222210253_gym_public_enquiries.sql", import.meta.url), "utf8");
 const deletionGuardSql = readFileSync(new URL("../supabase/migrations/20261223230000_gym_write_guard_site_deletion.sql", import.meta.url), "utf8");
+const trialAndIdentitySql = readFileSync(new URL("../supabase/migrations/20261224000100_per_template_free_trials_and_site_identity.sql", import.meta.url), "utf8");
 
 describe("Gym Membership Manager database contract", () => {
   it("keeps the first-release data model limited to gym operations", () => {
@@ -58,6 +59,26 @@ describe("Gym Membership Manager database contract", () => {
     expect(pricingSql).toContain("'tpl_gym_membership_manager_v1',90,499");
     expect(pricingSql).toContain("'tpl_gym_membership_manager_v1',180,749");
     expect(schemaSql).toContain("public.site_publish_entitlements");
+  });
+
+  it("previews and atomically confirms server-calculated membership dates", () => {
+    expect(trialAndIdentitySql).toContain("FUNCTION public.gym_preview_payment_period(");
+    expect(trialAndIdentitySql).toContain("AT TIME ZONE 'Asia/Kolkata'");
+    expect(trialAndIdentitySql).toContain("FUNCTION public.gym_record_payment_with_period(");
+    expect(trialAndIdentitySql).toContain("p_expected_starts_on");
+    expect(trialAndIdentitySql).toContain("p_expected_expires_on");
+    expect(trialAndIdentitySql).toContain("Membership dates changed. Review the updated server-calculated period");
+    expect(trialAndIdentitySql).toContain("FUNCTION public.gym_confirm_payment_with_period(");
+    expect(trialAndIdentitySql).toContain("FOR UPDATE");
+  });
+
+  it("requires versioned readiness for trial, identity, media and Gym contracts", () => {
+    expect(trialAndIdentitySql).toContain("FUNCTION public.billing_commercial_schema_status_v2()");
+    expect(trialAndIdentitySql).toContain("site_template_trial_redemptions");
+    expect(trialAndIdentitySql).toContain("site_template_first_publications");
+    expect(trialAndIdentitySql).toContain("sites_one_per_template");
+    expect(trialAndIdentitySql).toContain("private.is_public_site_media_object(text,text)");
+    expect(trialAndIdentitySql).toContain("public.gym_preview_payment_period(uuid,uuid,uuid,date)");
   });
 
   it("makes Gym workspaces read-only while website deletion is pending", () => {
