@@ -151,6 +151,9 @@ export async function publishSiteSnapshot(input: {
     if (error.code === "P0001" && error.message === "TEMPLATE_TRIAL_ALREADY_USED") {
       return { ok: false, reason: "entitlement-required", message: "Your free trial for this template has already been used. Continue with a paid plan to publish this website." };
     }
+    if (error.code === "P0001" && error.message === "TEMPLATE_FIRST_PUBLICATION_ALREADY_EXISTS") {
+      return { ok: false, reason: "entitlement-required", message: "This template was previously published without activating a free trial. Continue with a paid plan to publish this website." };
+    }
     if (error.code === "P0001" && error.message === "TEMPLATE_UNAVAILABLE") {
       return { ok: false, reason: "invalid", message: "This template is no longer available for publishing." };
     }
