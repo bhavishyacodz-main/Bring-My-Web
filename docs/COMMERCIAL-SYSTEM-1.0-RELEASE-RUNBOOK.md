@@ -7,7 +7,7 @@ This runbook separates repository implementation from external acceptance. Compl
 - [ ] Confirm the release branch and review its complete diff.
 - [ ] Confirm the migration directory contains the full ordered migration sequence and that the target database has the expected preceding schema.
 - [ ] Apply the complete migration set to a disposable PostgreSQL/PGlite environment and run all commercial and template database assertions.
-- [ ] Confirm hosted migration history is reconciled with source. The paused-template read/write/sitemap migrations are recorded as applied in the connected project; the forward `20261223153400_restore_free_account_draft_cap_six.sql` migration is source-only and must be separately approved before hosted application.
+- [ ] Confirm hosted migration history is reconciled with source. The paused-template read/write/sitemap migrations are recorded as applied in the connected project. The forward `20261223153400_restore_free_account_draft_cap_six.sql` and `20261223153410_gym_profile_optional_email.sql` migrations follow the current hosted history and are source-only; approve them separately before hosted application.
 - [ ] Run `npm run check:all` once after implementation is frozen.
 - [ ] Review the resulting test, typecheck, lint, PostgreSQL and production-build output. Record failures without weakening tests or suppressing errors.
 - [ ] Confirm the customer catalogue shows only the two approved launch templates: BioStudio and My SkillBridge. RentAnything remains unpublished and excluded from customer creation, checkout and publication until a separate release approval.
