@@ -191,7 +191,21 @@ export async function POST(request:Request){
     if(completion.disposition==="duplicate_capture"||completion.disposition==="refund_review_required"){
       return NextResponse.json({received:true,reconciled:false,manualReviewRequired:true,disposition:completion.disposition},{status:200,headers:{"Cache-Control":"no-store"}});
     }
-    return NextResponse.json({received:true,reconciled:true},{status:200,headers:{"Cache-Control":"no-store"}});
+    if(typeof completion.site_id!=="string"){
+      return NextResponse.json({error:"Payment was recorded, but publication recovery is pending."},{status:503,headers:{"Cache-Control":"no-store"}});
+    }
+    const {data:publicationRows,error:publicationError}=await service.rpc("publish_paid_site_snapshot",{
+      p_site_id:completion.site_id,
+    });
+    const publication=Array.isArray(publicationRows)?publicationRows[0] as Record<string,unknown>|undefined:undefined;
+    if(publicationError||!publication){
+      return NextResponse.json({error:"Payment was confirmed. Website publication is being retried; do not pay again."},{status:503,headers:{"Cache-Control":"no-store"}});
+    }
+    return NextResponse.json({
+      received:true,reconciled:true,
+      publicationStatus:publication.disposition,
+      publicationVersion:typeof publication.publication_version==="number"?publication.publication_version:null,
+    },{status:200,headers:{"Cache-Control":"no-store"}});
   }catch{
     return NextResponse.json({error:"Payment fulfilment is temporarily unavailable."},{status:503});
   }
