@@ -98,7 +98,9 @@ describe("Billing Centre", () => {
     const source = readFileSync("src/features/billing/billing-workspace.tsx", "utf8");
     expect(source).toContain('result.error?.includes("different publishing duration")');
     expect(source).toContain('order.site_id === siteId && order.status === "pending"');
-    expect(source).toContain('onClick={() => void resumeExistingCheckout(existingPendingOrder)}');
+    expect(source).toContain('onClick={() => void checkExistingPendingOrder(existingPendingOrder)}');
+    expect(source).toContain('verification.result.status === "paid"');
+    expect(source).toContain('"Check payment status · Do not pay again"');
     expect(source).toContain('"/api/billing/orders/" + encodeURIComponent(orderId) + "/verify"');
     expect(source).toContain("verificationInFlight.current");
     expect(source).toContain('disabled={loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout)}');

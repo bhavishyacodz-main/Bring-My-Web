@@ -326,6 +326,48 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     }
   }
 
+  async function checkExistingPendingOrder(order: BillingOrder) {
+    if (loading || checkoutActive || paymentVerifying || pendingCheckout) return;
+    setLoading(true);
+    setMessage("Checking the existing payment with Razorpay. Do not pay again while its status is being confirmed.");
+    try {
+      const verification = await verifyPaymentOrder(order.id);
+      if (!verification) {
+        setMessage("The existing payment could not be checked. Do not pay again; check the same order again shortly.");
+        return;
+      }
+      if (verification.result.status === "paid") {
+        setVerifiedSiteId(order.site_id);
+        setVerifiedPayment({
+          orderId: order.id,
+          paymentId: verification.result.paymentId ?? null,
+          amountInr: order.amount_due_inr,
+          durationDays: order.duration_days,
+          siteId: order.site_id,
+        });
+        setMessage("Your previous payment is confirmed. No further payment is needed. We are checking the next step.");
+        await publishVerifiedSite(order.site_id);
+        await loadHistory();
+        return;
+      }
+      if (verification.result.status === "refunded") {
+        setMessage(verification.result.error ?? "This payment was refunded. No further payment is needed.");
+        await loadHistory();
+        return;
+      }
+      if (verification.result.status === "retryable" || verification.result.status === "failed" || verification.result.status === "order_prepared") {
+        setMessage("Razorpay confirms that the existing order has no captured payment. You can review that same order; no payment has been started.");
+        await resumeExistingCheckout(order);
+        return;
+      }
+      setMessage(verification.result.error ?? verification.result.message ?? "This payment is still being reconciled. Do not pay again. Check this same order again shortly.");
+    } catch {
+      setMessage("The existing payment is still unconfirmed. Do not pay again; check this same order again shortly.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function resumeExistingCheckout(order: BillingOrder) {
     const site = sites.find((item) => item.id === order.site_id);
     if (!site || order.status !== "pending" || order.template_id !== site.templateId ||
@@ -639,11 +681,11 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <div><span>Website</span><strong>{selectedSite?.name ?? "Selected website"}</strong></div>
                   <div><span>Pending duration</span><strong>{existingPendingOrder.duration_days} days</strong></div>
                   <div><span>Order amount</span><strong>{money(existingPendingOrder.amount_due_inr)}</strong></div>
-                  <p>Review this existing order before choosing another duration. Recovering it will not open payment automatically.</p>
-                  <button className="sites-primary-button billing-checkout-button" type="button"
+                  <p>Review this existing order before choosing another duration. We check Razorpay first so a captured payment is never presented as a new checkout.</p>
+                  <button className="sites-secondary-button billing-checkout-button" type="button"
                     disabled={loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout)}
-                    onClick={() => void resumeExistingCheckout(existingPendingOrder)}>
-                    {loading ? "Recovering existing order…" : "Review existing " + (existingPendingOrder.template_id === "tpl_gym_membership_manager_v1" ? (existingPendingOrder.duration_days === 30 ? "1-month" : existingPendingOrder.duration_days === 90 ? "3-month" : "6-month") : existingPendingOrder.duration_days + "-day") + " checkout"}
+                    onClick={() => void checkExistingPendingOrder(existingPendingOrder)}>
+                    {loading ? "Checking existing payment…" : "Check payment status · Do not pay again"}
                   </button>
                 </section> : null}
                 <div className="billing-duration-heading"><div><p className="sites-eyebrow">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "SUBSCRIPTION DURATION" : "PUBLISHING DURATION"}</p><h3>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Choose your access period" : "Choose how long to publish"}</h3></div><span>One-time payment · No auto-renewal</span></div>
