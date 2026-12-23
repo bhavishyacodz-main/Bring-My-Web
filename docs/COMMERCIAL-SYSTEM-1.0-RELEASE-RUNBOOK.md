@@ -8,7 +8,8 @@ This runbook separates repository implementation from external acceptance. Compl
 - [ ] Confirm the migration directory contains the full ordered migration sequence and that the target database has the expected preceding schema.
 - [ ] Apply the complete migration set to a disposable PostgreSQL/PGlite environment and run all commercial and template database assertions.
 - [x] Confirm the forward migrations `20261223154151_restore_free_account_draft_cap_six.sql` and `20261223154217_gym_profile_optional_email.sql` are recorded in the connected hosted project's migration history and their exact source files exist on this branch.
-- [ ] Reconcile hosted migration `20261223160344` (`gym_dashboard_bootstrap`) with the branch migration source. The live function was reviewed and is owner-scoped SECURITY INVOKER, but the expected source file could not be fetched from the branch. Do not claim complete source-to-hosted filename parity until the exact source migration is located or restored and a full comparison is generated.
+- [x] Confirm hosted migration `20261223160344` (`gym_dashboard_bootstrap`) has its exact source file on this branch. The live function and migration SQL agree on SECURITY INVOKER, empty `search_path`, owner scoping and authenticated-only execution.
+- [ ] Generate a complete automated 122-to-source migration filename parity report before release.
 - [ ] Run `npm run check:all` once after implementation is frozen.
 - [ ] Review the resulting test, typecheck, lint, PostgreSQL and production-build output. Record failures without weakening tests or suppressing errors.
 - [ ] Confirm the customer catalogue shows exactly the three approved launch templates: BioStudio, My SkillBridge and Gym Membership Manager. RentAnything remains unpublished and excluded from customer creation, checkout and publication until a separate release approval.
