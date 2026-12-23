@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 
 const migration = readFileSync(new URL("../supabase/migrations/20261222006000_free_account_draft_cap.sql", import.meta.url), "utf8");
+const unlimitedMigration = readFileSync(new URL("../supabase/migrations/20261224000200_remove_free_draft_cap.sql", import.meta.url), "utf8");
 const db = await PGlite.create({ dataDir: "memory://" });
 const owner = "10000000-0000-4000-8000-000000000001";
 
@@ -64,6 +65,7 @@ try {
     GRANT EXECUTE ON FUNCTION public.create_site_draft(text,text,text,text,integer) TO authenticated;
   `);
   await db.exec(migration);
+  await db.exec(unlimitedMigration);
   await db.query("INSERT INTO auth.users(id) VALUES ($1)", [owner]);
   await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub',$1,false)", [owner]);
   await db.exec("SET ROLE authenticated");
@@ -73,6 +75,10 @@ try {
     "tpl_skillbridge_education_v1",
     "tpl_gym_membership_manager_v1",
     "tpl_future_template_v1",
+    "tpl_future_template_two_v1",
+    "tpl_future_template_three_v1",
+    "tpl_future_template_four_v1",
+    "tpl_future_template_five_v1",
   ];
   const create = async (index) => db.query(
     "SELECT * FROM public.create_site_draft_idempotent($1,$2,$3,$4,$5,$6::uuid)",
@@ -94,17 +100,15 @@ try {
   assert.equal(first.rows[0].id, retry.rows[0].id, "retrying a request must not consume another draft slot");
   await create(2);
   await create(3);
-  await assert.rejects(create(4), (error) => error.code === "P0001" && error.message.includes("FREE_DRAFT_LIMIT_REACHED"));
-
-  await db.exec("RESET ROLE");
-  await db.query(
-    "INSERT INTO public.site_publish_entitlements(site_id, owner_id, source) VALUES ($1,$2,'payment')",
-    [first.rows[0].id, owner],
-  );
-  await db.exec("SET ROLE authenticated");
   const fourth = await create(4);
-  assert.ok(fourth.rows[0].id, "a customer with a paid entitlement can create more websites");
-  console.log("PASS free-account draft cap and paid-account allowance database checks");
+  const fifth = await create(5);
+  const sixth = await create(6);
+  const seventh = await create(7);
+  assert.ok([fourth, fifth, sixth, seventh].every((result) => result.rows[0]?.id),
+    "free accounts can create a draft for each distinct available template without an arbitrary account-wide cap");
+  const count = await db.query("SELECT pg_catalog.count(*)::integer AS count FROM public.sites");
+  assert.equal(count.rows[0].count, 7, "seven distinct templates should permit seven free draft websites");
+  console.log("PASS free draft creation across seven distinct template identities and idempotent retries");
 } finally {
   await db.close();
 }
