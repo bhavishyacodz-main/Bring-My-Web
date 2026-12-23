@@ -682,4 +682,21 @@ describe("customer billing order API", () => {
     await expect(response.json()).resolves.toMatchObject({ error: expect.stringContaining("payment record is still syncing") });
     expect(createRazorpayOrderMock).toHaveBeenCalledOnce();
   });
+
+  it("returns a structured paid result when historical capture is recovered during checkout", async () => {
+    const attempts = [{ razorpay_order_id: "order_previous123456", amount_inr: 199, currency: "INR" }];
+    const serviceRpc = vi.fn()
+      .mockResolvedValueOnce({ data: [{ order_id: orderId, site_id: siteId, disposition: "fulfilled" }], error: null })
+      .mockResolvedValueOnce({ data: [{ disposition: "published", publication_version: 1 }], error: null });
+    createServiceClientMock.mockReturnValue(serviceClient(serviceRpc, attempts));
+    fetchOrderMock.mockResolvedValue({ id: "order_previous123456", amount: 19900, currency: "INR", status: "paid", attempts: 1 });
+    fetchPaymentsMock.mockResolvedValue([{ id: "pay_previous123456", order_id: "order_previous123456", amount: 19900, currency: "INR", status: "captured" }]);
+    const response = await POST(request({ siteId, durationDays: 30, requestKey }));
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      status: "paid", orderId, siteId, amountInr: 199, paymentId: "pay_previous123456",
+      publicationStatus: "published", publicationVersion: 1,
+    });
+    expect(createRazorpayOrderMock).not.toHaveBeenCalled();
+  });
 });
