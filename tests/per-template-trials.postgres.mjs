@@ -217,6 +217,14 @@ try {
   );
   checks += 1;
 
+  const trialIdentityColumns = (await db.query(
+    "select pg_catalog.array_agg(column_name order by ordinal_position) as columns from information_schema.columns where table_schema='public' and table_name='site_template_trial_redemptions'"
+  )).rows[0].columns;
+  check(trialIdentityColumns.includes("template_id") &&
+    !trialIdentityColumns.includes("template_version") &&
+    !trialIdentityColumns.includes("template_name"),
+    "template renames and version changes must not change canonical trial identity");
+
   // New template IDs use the same registry-backed entitlement logic without code changes.
   const trialFunction = (await db.query(
     "select pg_get_functiondef('public.activate_site_template_trial(uuid)'::regprocedure) as definition"
