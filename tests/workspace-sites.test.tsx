@@ -43,7 +43,7 @@ describe("workspace sites dashboard", () => {
     expect(html).toContain('href="/dashboard/billing?site=gym-expired"');
     expect(html).toContain('href="/dashboard/billing?site=four"');
     expect(html).toContain("workspace-site-art--rentanything");
-    expect(html).toContain("Not confirmed live");
+    expect(html).toContain("Published · checking availability");
     expect(html).toContain("Create website");
     expect(html).toContain("Refresh");
     expect(html).toContain('role="group" aria-label="Filter websites"');
