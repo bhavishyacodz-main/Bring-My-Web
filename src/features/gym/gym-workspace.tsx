@@ -487,7 +487,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       </span>)}
       {subscriptionExpiresAt ? <span>Total purchased access currently ends {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(subscriptionExpiresAt))}.</span> : null}
     </section> : null}
-    {subscriptionSource === "trial" && subscriptionCurrentStartsAt && subscriptionCurrentExpiresAt ? <SiteTrialCountdown startedAt={subscriptionCurrentStartsAt} expiresAt={subscriptionCurrentExpiresAt} serverNow={trialServerNow} /> : null}
+    {subscriptionSource === "trial" && subscriptionCurrentStartsAt && subscriptionCurrentExpiresAt ? <SiteTrialCountdown startedAt={subscriptionCurrentStartsAt} expiresAt={subscriptionCurrentExpiresAt} serverNow={trialServerNow} onExpire={() => router.refresh()} /> : null}
     <section className="gym-heading">
       <div><p className="gym-eyebrow">GYM MEMBERSHIP MANAGER</p><h1>{profile?.gym_name ?? siteName}</h1><p>Members, renewals and payments — without complicated gym software.</p></div>
       <div className="gym-heading-actions">{readOnlyReason !== "deletion-pending" ? <Link className="gym-button gym-button--soft" href={"/dashboard/sites/"+encodeURIComponent(siteId)+"/edit"}>Edit website</Link> : null}<Link className="gym-button gym-button--soft" href="/dashboard">My Sites</Link><button className="gym-button gym-button--primary" type="button" disabled={!profile||readOnly} onClick={() => setTab("members")}>＋ Add member</button></div>
