@@ -390,7 +390,7 @@ describe("complete Gym overview and expiry coverage", () => {
   });
 
   it("requires confirmed results for Gym mutations and public registration", () => {
-    expect(api).toContain("result.ok !== true");
+    expect(gymWorkspace).toContain("result.ok !== true");
     expect(api).toContain("The payment record could not be confirmed");
     expect(api).toContain("The membership activation could not be confirmed");
     expect(api).toContain("The reminder log could not be confirmed");
