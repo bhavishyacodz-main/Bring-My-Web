@@ -43,6 +43,12 @@ Free-plan fallback:
 
 ## Verification limits and next checks
 
+A follow-up check on 2026-12-23 confirms the hosted project is still on the Free plan and healthy, and its migration history contains 121 records. The two forward migrations for six-draft enforcement and optional Gym email are present in both hosted history and this branch. The latest security advisor still reports 17 RLS-enabled tables with no policies (with no direct `anon` or `authenticated` table grants), 9 intentionally public `SECURITY DEFINER` RPCs, 42 authenticated-callable `SECURITY DEFINER` RPCs, and leaked-password protection disabled. The no-policy tables are not directly exposed through table grants; the RPC warnings require continued function-by-function review rather than blanket revocation.
+
+Supabase's current password-security documentation states that native leaked-password protection is available on Pro and above. It cannot be enabled while this project remains on Free. Do not treat this as a dashboard toggle still waiting to be clicked, and do not replace it with a browser-only password check.
+
+The Google-only signup function is directly callable by `supabase_auth_admin` and rejects non-Google provider input, but the Auth Before User Created hook must still be enabled under Authentication → Hooks using `pg-functions://postgres/public/hook_bringmyweb_google_only_signup`. OAuth client credentials and redirect allowlists must also be configured in the Auth and Google Cloud dashboards.
+
 This was a static database-definition/ACL review plus current Supabase Advisor checks. It did not execute adversarial RPC calls under real anon and authenticated JWTs, test cross-account ownership boundaries end-to-end, or run the repository test suite. The full `npm run check:all` remains required before release. Do not treat this report as launch approval.
 
 ## Follow-up: paused-template public access gates
