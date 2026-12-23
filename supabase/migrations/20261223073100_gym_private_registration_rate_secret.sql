@@ -84,5 +84,5 @@ BEGIN
   RETURN true;
 END;
 $$;
-REVOKE ALL ON FUNCTION public.gym_public_register_member(uuid,text,text,text,text,boolean,text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.gym_public_register_member(uuid,text,text,text,text,boolean,text) TO anon, authenticated;
+REVOKE ALL ON FUNCTION public.gym_public_register_member(uuid,text,text,text,text,boolean) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.gym_public_register_member(uuid,text,text,text,text,boolean) TO anon, authenticated;
