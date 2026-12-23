@@ -17,11 +17,10 @@ type LoginPageProps = {
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const { message, next, error } = await searchParams;
   const nextPath = getSafeNextPath(typeof next === "string" ? next : null, "https://bringmyweb.invalid");
-  if (!message && !error) {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) redirect(nextPath);
-  }
+  const supabase = await createClient();
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (user) redirect(nextPath);
+  const authUnavailable = Boolean(authError && (authError.status === 0 || authError.status === 429 || authError.status >= 500));
 
   const backHref = nextPath.startsWith("/templates") ? nextPath : "/";
   const backLabel = nextPath.startsWith("/templates") ? "Back to template selection" : "Back to home";
@@ -29,6 +28,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   return (
     <main className="page-shell">
       <div className="auth-layout">
+        {authUnavailable ? (
+          <p className="form-message form-error" role="alert">We could not verify your session because the sign-in service is temporarily unavailable. Please retry in a moment; your account has not been signed out.</p>
+        ) : null}
         {error === "auth_callback_failed" ? (
           <p className="form-message form-error" role="alert">Your sign-in link could not be verified or has expired. Sign in again to continue.</p>
         ) : error === "google_signin_failed" ? (
