@@ -111,10 +111,16 @@ describe("scheduled Razorpay payment reconciliation", () => {
     expect(await response.json()).toMatchObject({ scanned: 1, reconciled: 0, deferred: 1 });
   });
 
-  it("continues the batch when one provider lookup fails", async () => {
+  it("continues to later attempts when an earlier provider lookup fails", async () => {
+    const secondAttempt = { ...attempt, id: "attempt-id-2", billing_order_id: "billing-order-id-2" };
+    const service = createServiceClientMock();
+    const attemptsQuery = service.from("billing_payment_attempts");
+    attemptsQuery.limit.mockResolvedValue({ data: [attempt, secondAttempt], error: null });
     fetchRazorpayOrderMock.mockRejectedValueOnce(new Error("provider unavailable"));
     const response = await GET(request());
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ scanned: 1, deferred: 1, reconciled: 0 });
+    expect(await response.json()).toMatchObject({ scanned: 2, deferred: 1, reconciled: 1 });
+    expect(fetchRazorpayOrderMock).toHaveBeenCalledTimes(2);
+    expect(serviceRpcMock).toHaveBeenCalledTimes(1);
   });
 });
