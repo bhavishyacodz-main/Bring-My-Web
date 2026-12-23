@@ -264,7 +264,8 @@ REVOKE ALL ON FUNCTION public.activate_site_template_trial(uuid) FROM PUBLIC, an
 
 -- Extend the existing owner-scoped entitlement read with per-template trial
 -- state. Existing callers remain compatible with the original first two fields.
-CREATE OR REPLACE FUNCTION public.get_my_site_publication_entitlement(p_site_id uuid)
+DROP FUNCTION IF EXISTS public.get_my_site_publication_entitlement(uuid);
+CREATE FUNCTION public.get_my_site_publication_entitlement(p_site_id uuid)
 RETURNS TABLE (
   entitled boolean,
   expires_at timestamptz,
