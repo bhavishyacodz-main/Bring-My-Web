@@ -1,6 +1,6 @@
 import {normalizeBioPanel} from "../packages/bio-studio/draft-recovery.js";
 export function canAutoSave(state){
- return Boolean(state.enabled&&state.scope&&state.dirty&&state.online&&!state.busy&&!state.invalid&&!state.blocked&&!state.panelOpen&&!state.customizing&&!state.preview);
+ return Boolean(state.enabled&&state.scope&&state.dirty&&state.online&&!state.busy&&!state.invalid&&!state.blocked&&!state.preview);
 }
 export function flowSaveStatus({online,dirty,protectedDraft,busy,conflict,failed}){
  if(busy)return "Saving draft…";
