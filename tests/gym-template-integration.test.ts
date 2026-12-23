@@ -10,6 +10,7 @@ const editorWorkspace = readFileSync(new URL("../src/features/templates/original
 const api = readFileSync(new URL("../src/app/api/gym/[siteId]/route.ts", import.meta.url), "utf8");
 const joinApi = readFileSync(new URL("../src/app/api/gym/[siteId]/join/route.ts", import.meta.url), "utf8");
 const joinForm = readFileSync(new URL("../src/features/gym/gym-join-form.tsx", import.meta.url), "utf8");
+const reminderResendMigration = readFileSync(new URL("../supabase/migrations/20261223240000_gym_reminder_resend_timestamp.sql", import.meta.url), "utf8");
 const integrityMigration = readFileSync(new URL("../supabase/migrations/20261223071057_gym_integrity_and_registration.sql", import.meta.url), "utf8");
 const registrySyncMigration = readFileSync(new URL("../supabase/migrations/20261223071307_sync_gym_registry_defaults.sql", import.meta.url), "utf8");
 const packageRegistry = readFileSync(new URL("../src/features/templates/template-registry.ts", import.meta.url), "utf8");
@@ -408,6 +409,14 @@ describe("complete Gym overview and expiry coverage", () => {
     expect(gymPage).toContain('readOnlyReason={deletionPending ? "deletion-pending" : "subscription-expired"}');
     expect(gymWorkspace).toContain('readOnlyReason === "deletion-pending"');
     expect(gymWorkspace).toContain("Cancel deletion to manage reminders");
+  });
+
+
+  it("updates the reminder audit timestamp when a reminder is marked resent", () => {
+    expect(reminderResendMigration).toContain("ON CONFLICT (membership_id, reminder_type)");
+    expect(reminderResendMigration).toContain("DO UPDATE SET recorded_at = EXCLUDED.recorded_at");
+    expect(reminderResendMigration).toContain("RETURNING id INTO v_log_id");
+    expect(gymWorkspace).toContain("Mark resent");
   });
 
 });
