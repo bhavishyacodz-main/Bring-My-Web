@@ -202,6 +202,7 @@ DECLARE
   v_trial_id uuid;
   v_started_at timestamptz;
   v_expires_at timestamptz;
+  v_first_source text;
   v_created boolean := false;
 BEGIN
   IF v_owner_id IS NULL OR p_site_id IS NULL THEN
@@ -229,14 +230,20 @@ BEGIN
     pg_catalog.hashtextextended(v_owner_id::text || ':' || v_site.template_id, 0)
   );
 
-  IF EXISTS (
-    SELECT 1 FROM public.site_template_first_publications first_publication
-    WHERE first_publication.owner_id = v_owner_id
-      AND first_publication.template_id = v_site.template_id
-  ) THEN
-    RAISE EXCEPTION 'TEMPLATE_TRIAL_ALREADY_USED'
-      USING ERRCODE = 'P0001',
-            HINT = 'This template already had its first public publication on this account.';
+  SELECT first_publication.entitlement_source INTO v_first_source
+  FROM public.site_template_first_publications first_publication
+  WHERE first_publication.owner_id = v_owner_id
+    AND first_publication.template_id = v_site.template_id;
+  IF FOUND THEN
+    IF v_first_source = 'trial' THEN
+      RAISE EXCEPTION 'TEMPLATE_TRIAL_ALREADY_USED'
+        USING ERRCODE = 'P0001',
+              HINT = 'This account has already used its free trial for this template.';
+    ELSE
+      RAISE EXCEPTION 'TEMPLATE_FIRST_PUBLICATION_ALREADY_EXISTS'
+        USING ERRCODE = 'P0001',
+              HINT = 'This template was previously published under a different entitlement.';
+    END IF;
   END IF;
 
   v_started_at := pg_catalog.clock_timestamp();
