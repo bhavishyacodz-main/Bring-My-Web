@@ -47,6 +47,7 @@ type TrialHistoryItem = {
   activated_at: string;
   expires_at: string;
   status: "active" | "expired";
+  current_entitlement_status: string;
 };
 type BillingOrder = {
   id: string;
@@ -826,14 +827,14 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
               {!trialHistoryAvailable ? <p className="billing-notice" role="status">Trial history is temporarily unavailable. Your payment history remains separate and unchanged.</p> : trials.length ? (
                 <div className="billing-history-table-wrap">
                   <table className="billing-history-table">
-                    <thead><tr><th>Website</th><th>Template</th><th>Amount</th><th>Activated</th><th>Expiry</th><th>Status</th></tr></thead>
+                    <thead><tr><th>Website</th><th>Template</th><th>Amount</th><th>Activated</th><th>Expiry</th><th>Trial status</th><th>Current access</th></tr></thead>
                     <tbody>{trials.map((trial) => <tr key={trial.id}>
                       <td data-label="Website">{trial.site_name}</td>
                       <td data-label="Template">{templateNames[trial.template_id] ?? trial.template_id}</td>
                       <td data-label="Amount">{money(0)} · Free trial</td>
                       <td data-label="Activated">{date(trial.activated_at)}</td>
                       <td data-label="Expiry">{date(trial.expires_at)}</td>
-                      <td data-label="Status"><span className={"billing-status billing-status--" + trial.status}>{trial.status === "active" ? "Trial active" : "Trial expired"}</span></td>
+                      <td data-label="Trial status"><span className={"billing-status billing-status--" + trial.status}>{trial.status === "active" ? "Trial active" : "Trial expired"}</span></td><td data-label="Current access">{trial.current_entitlement_status}</td>
                     </tr>)}</tbody>
                   </table>
                 </div>
