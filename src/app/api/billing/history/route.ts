@@ -28,5 +28,29 @@ export async function GET(){
             : "The three-day refund request window has expired.",
     };
   });
-  return NextResponse.json({orders},{headers:{"Cache-Control":"private,no-store"}});
+  const { data: trialRows, error: trialError } = await supabase
+    .from("site_template_trial_redemptions")
+    .select("id,site_id,template_id,activated_at,expires_at")
+    .eq("owner_id", auth.user.id)
+    .order("activated_at", { ascending: false });
+  const trialHistoryAvailable = !trialError && Array.isArray(trialRows);
+  const trialSiteIds = trialHistoryAvailable
+    ? [...new Set(trialRows.map((trial) => trial.site_id).filter((id): id is string => typeof id === "string"))]
+    : [];
+  const { data: trialSites } = trialSiteIds.length
+    ? await supabase.from("sites").select("id,name").eq("user_id", auth.user.id).in("id", trialSiteIds)
+    : { data: [] };
+  const siteNames = new Map((trialSites ?? []).map((site) => [site.id, site.name]));
+  const trials = trialHistoryAvailable ? trialRows.map((trial) => ({
+    id: trial.id,
+    site_id: trial.site_id,
+    site_name: siteNames.get(trial.site_id) ?? "Website (may have been deleted)",
+    template_id: trial.template_id,
+    amount_inr: 0,
+    record_type: "trial" as const,
+    activated_at: trial.activated_at,
+    expires_at: trial.expires_at,
+    status: Date.parse(trial.expires_at) > now ? "active" as const : "expired" as const,
+  })) : [];
+  return NextResponse.json({orders,trials,trialHistoryAvailable},{headers:{"Cache-Control":"private,no-store"}});
 }
