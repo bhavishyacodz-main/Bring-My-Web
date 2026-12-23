@@ -164,7 +164,27 @@ try {
   assert.equal(liveProfile.rows.length, 1);
   assert.equal(pausedProfile.rows.length, 0, "paused Gym profile is hidden");
 
-  console.log("PASS paused-template public snapshot, media, Gym profile and membership-plan gates");
+  const writeMigration = readFileSync(
+    new URL("../supabase/migrations/20261224000500_gate_public_writes_for_paused_templates.sql", import.meta.url),
+    "utf8",
+  );
+  await db.exec(writeMigration);
+
+  await assert.rejects(
+    db.query(
+      "SELECT public.gym_public_register_member($1::uuid,'Test Member','9876543210','member@example.com','Jabalpur',false)",
+      [pausedSite],
+    ),
+    (error) => error.code === "P0002",
+    "paused Gym template must reject public member registration",
+  );
+  const pausedEnquiry = await db.query(
+    "SELECT public.submit_public_site_enquiry($1::uuid,'Test Visitor','visitor@example.com','9876543210','Please contact me',true,'') AS accepted",
+    [pausedSite],
+  );
+  assert.equal(pausedEnquiry.rows[0].accepted, false, "paused template must reject public enquiries");
+
+  console.log("PASS paused-template public snapshot, media, Gym profile, membership-plan and public-write gates");
 } finally {
   await db.close();
 }
