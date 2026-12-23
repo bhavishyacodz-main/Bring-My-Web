@@ -19,6 +19,11 @@ export type SitePublicationReadiness = {
   publicationEnabled: boolean;
   publishingEntitled: boolean;
   complimentaryPublishing: boolean;
+  trialEligible: boolean;
+  trialUsed: boolean;
+  trialStartedAt: string | null;
+  trialExpiresAt: string | null;
+  entitlementSource: string | null;
   entitlementExpiresAt: string | null;
   currentPublicationVersion: number | null;
   checks: {
@@ -55,6 +60,11 @@ export async function getSitePublicationReadiness(
   let publicationSchemaAvailable = false;
   let publishingEntitled = false;
   let complimentaryPublishing = false;
+  let trialEligible = false;
+  let trialUsed = false;
+  let trialStartedAt: string | null = null;
+  let trialExpiresAt: string | null = null;
+  let entitlementSource: string | null = null;
   let entitlementExpiresAt: string | null = null;
   const { data: site, error: siteError } = await supabase
     .from("sites")
@@ -80,12 +90,17 @@ export async function getSitePublicationReadiness(
     publicationSchemaAvailable = !publicationError && !snapshotRpcError && !entitlementError;
     const entitlement = Array.isArray(entitlementRows) ? entitlementRows[0] : null;
     if (!entitlementError && entitlement && typeof entitlement === "object") {
-      const value = entitlement as { entitled?: unknown; expires_at?: unknown };
+      const value = entitlement as { entitled?: unknown; expires_at?: unknown; trial_eligible?: unknown; trial_used?: unknown; trial_started_at?: unknown; trial_expires_at?: unknown; entitlement_source?: unknown };
       publishingEntitled = value.entitled === true;
       // Permanent account overrides are represented by an active entitlement
       // with no expiry. Paid and trial entitlements have explicit expiry dates.
       complimentaryPublishing = publishingEntitled && value.expires_at === null;
       entitlementExpiresAt = typeof value.expires_at === "string" ? value.expires_at : null;
+      trialEligible = value.trial_eligible === true;
+      trialUsed = value.trial_used === true;
+      trialStartedAt = typeof value.trial_started_at === "string" ? value.trial_started_at : null;
+      trialExpiresAt = typeof value.trial_expires_at === "string" ? value.trial_expires_at : null;
+      entitlementSource = typeof value.entitlement_source === "string" ? value.entitlement_source : null;
     }
   }
 
@@ -107,7 +122,7 @@ export async function getSitePublicationReadiness(
   if (!publicationSchemaAvailable) {
     blockerCodes.push("PUBLICATION_SCHEMA_UNAVAILABLE");
     blockers.push("Publishing remains disabled until the publication and entitlement database contracts are deployed.");
-  } else if (!publishingEntitled) {
+  } else if (!publishingEntitled && !trialEligible) {
     blockerCodes.push("PUBLISHING_ENTITLEMENT_REQUIRED");
     blockers.push(publishedVersion === null
       ? "Choose a publishing plan or request owner-approved complimentary access before publishing this website."
@@ -121,10 +136,15 @@ export async function getSitePublicationReadiness(
     name: draft.name,
     slug: draft.slug,
     status: publishedVersion !== null && Number.isSafeInteger(publishedVersion) && publishedVersion > 0 ? "published" : "draft",
-    canPublish: publicationSchemaAvailable && mediaReferencesValid && publishingEntitled,
+    canPublish: publicationSchemaAvailable && mediaReferencesValid && (publishingEntitled || trialEligible),
     publicationEnabled: publicationSchemaAvailable,
     publishingEntitled,
     complimentaryPublishing,
+    trialEligible,
+    trialUsed,
+    trialStartedAt,
+    trialExpiresAt,
+    entitlementSource,
     entitlementExpiresAt,
     currentPublicationVersion: publicationSchemaAvailable && publishedVersion !== null && Number.isSafeInteger(publishedVersion) && publishedVersion > 0 ? publishedVersion : null,
     checks: {
