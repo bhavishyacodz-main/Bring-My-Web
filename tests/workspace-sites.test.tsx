@@ -51,6 +51,22 @@ describe("workspace sites dashboard", () => {
     expect(html).toContain("workspace-site-cards--grid");
   });
 
+  it("shows the exact active trial expiry and progress on My Sites", () => {
+    const startedAt = new Date(Date.now() - 60_000).toISOString();
+    const expiresAt = new Date(Date.now() + 23 * 60 * 60 * 1000).toISOString();
+    const trialSite: SiteSummary = {
+      id: "trial-site", publicId: "BMW-WEB-TRIAL", name: "Trial Website", slug: "trial-website",
+      templateId: "tpl_biostudio_v1", status: "published", updatedAt: startedAt,
+      trialUsed: true, trialStartedAt: startedAt, trialExpiresAt: expiresAt,
+      publishingEntitlementSource: "trial",
+    };
+    const html = renderToStaticMarkup(<WorkspaceSites sites={[trialSite]} ownerId="test-owner" ownerEmail="owner@example.test" />);
+    expect(html).toContain("Trial active");
+    expect(html).toContain("remaining");
+    expect(html).toContain("Exact expiry:");
+    expect(html).toContain("<progress");
+  });
+
   it("renders a useful empty state without inventing sample websites", () => {
     const html = renderToStaticMarkup(<WorkspaceSites sites={[]} ownerId="test-owner" ownerEmail="owner@example.test" />);
     expect(html).toContain("Your first website starts here");
