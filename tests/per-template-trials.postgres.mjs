@@ -96,6 +96,12 @@ try {
   check(afterRepublish.activated_at === beforeRetry.activated_at && afterRepublish.expires_at === beforeRetry.expires_at,
     "republishing must not extend the 24-hour trial");
 
+  await assert.rejects(
+    db.query("update public.sites set template_id='tpl_skillbridge_education_v1' where id=$1::uuid", [bio.id]),
+    (error) => error.code === "42501",
+  );
+  checks += 1;
+
   // Trial activation cannot be called by a browser before publication.
   check((await db.query(
     "select has_function_privilege('authenticated','public.activate_site_template_trial(uuid)','execute') as allowed"
