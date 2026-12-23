@@ -814,6 +814,73 @@ $function$;
 REVOKE ALL ON FUNCTION public.publish_paid_site_snapshot(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.publish_paid_site_snapshot(uuid) TO service_role;
 
+-- Versioned readiness gate: the legacy billing check alone cannot prove that
+-- the per-template trial, identity, media-helper and deletion contracts exist.
+CREATE OR REPLACE FUNCTION public.billing_commercial_schema_status_v2()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT
+    public.billing_commercial_schema_status()
+    AND pg_catalog.to_regclass('public.site_template_trial_redemptions') IS NOT NULL
+    AND pg_catalog.to_regclass('public.site_template_first_publications') IS NOT NULL
+    AND pg_catalog.to_regclass('public.site_template_identity_conflicts') IS NOT NULL
+    AND EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'site_publish_entitlements'
+        AND column_name = 'trial_template_id'
+    )
+    AND pg_catalog.to_regprocedure('public.activate_site_template_trial(uuid)') IS NOT NULL
+    AND pg_catalog.to_regprocedure('public.get_my_site_publication_entitlement(uuid)') IS NOT NULL
+    AND pg_catalog.to_regprocedure('public.publish_site_snapshot(uuid,bigint,bigint)') IS NOT NULL
+    AND pg_catalog.to_regprocedure('public.gym_owner_write_allowed(uuid)') IS NOT NULL
+    AND pg_catalog.to_regprocedure('private.is_public_site_media_object(text,text)') IS NOT NULL
+    AND pg_catalog.to_regprocedure('public.is_public_site_media_object(text,text)') IS NULL
+    AND pg_catalog.has_function_privilege(
+      'authenticated',
+      'public.get_my_site_publication_entitlement(uuid)',
+      'EXECUTE'
+    )
+    AND NOT pg_catalog.has_function_privilege(
+      'authenticated',
+      'public.activate_site_template_trial(uuid)',
+      'EXECUTE'
+    )
+    AND pg_catalog.has_table_privilege(
+      'authenticated',
+      'public.site_template_trial_redemptions',
+      'SELECT'
+    )
+    AND pg_catalog.has_table_privilege(
+      'authenticated',
+      'public.site_template_first_publications',
+      'SELECT'
+    )
+    AND EXISTS (
+      SELECT 1 FROM pg_catalog.pg_trigger
+      WHERE tgrelid = 'public.sites'::regclass
+        AND tgname = 'sites_one_per_template'
+        AND NOT tgisinternal
+    )
+    AND EXISTS (
+      SELECT 1 FROM pg_catalog.pg_trigger
+      WHERE tgrelid = 'public.gym_members'::regclass
+        AND NOT tgisinternal
+    )
+    AND pg_catalog.has_function_privilege(
+      'anon',
+      'private.is_public_site_media_object(text,text)',
+      'EXECUTE'
+    );
+$function$;
+
+REVOKE ALL ON FUNCTION public.billing_commercial_schema_status_v2() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.billing_commercial_schema_status_v2() TO service_role;
+
 DO $verify$
 BEGIN
   IF EXISTS (
