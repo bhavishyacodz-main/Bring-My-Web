@@ -5,16 +5,20 @@ import { toSiteSummary, type SiteRecord, type SiteSummary } from "@/features/sit
 
 const WORKSPACE_SITE_PAGE_SIZE = 500;
 
-function readAccountPublishingOverride(value: unknown): { entitled: boolean; expiresAt: string | null } {
+function readAccountPublishingOverride(value: unknown): {
+  entitled: boolean;
+  expiresAt: string | null;
+  source: string | null;
+} {
   const row = Array.isArray(value) ? value[0] : value;
-  if (!row || typeof row !== "object" || Array.isArray(row)) return { entitled: false, expiresAt: null };
-  const entitlement = row as { entitled?: unknown; expires_at?: unknown };
-  // The caller prefers a site without active site-level access. If every
-  // site is active, it probes the one expiring first and compares this expiry
-  // with the site entitlement to detect a permanent or later account override.
+  if (!row || typeof row !== "object" || Array.isArray(row)) {
+    return { entitled: false, expiresAt: null, source: null };
+  }
+  const entitlement = row as { entitled?: unknown; expires_at?: unknown; entitlement_source?: unknown };
   return {
     entitled: entitlement.entitled === true,
     expiresAt: typeof entitlement.expires_at === "string" ? entitlement.expires_at : null,
+    source: typeof entitlement.entitlement_source === "string" ? entitlement.entitlement_source : null,
   };
 }
 
@@ -105,7 +109,7 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
     const probeHasSiteAccess = activeSiteIds.has(overrideProbe.id);
     const probeSiteExpiry = activeExpiryBySite.get(overrideProbe.id);
     const overrideExpiry = override.expiresAt ? Date.parse(override.expiresAt) : Number.NaN;
-    const accountOverrideApplies = override.entitled && (
+    const accountOverrideApplies = override.entitled && override.source === "complimentary_override" && (
       !probeHasSiteAccess ||
       !override.expiresAt ||
       (Number.isFinite(overrideExpiry) && probeSiteExpiry !== undefined &&
@@ -119,7 +123,7 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
         activeExpiryBySite.clear();
         latestExpiryBySite.clear();
         upcomingPlansBySite.clear();
-      } else if (Number.isFinite(overrideExpiry) && overrideExpiry > Date.now()) {
+      } else if (Number.isFinite(overrideExpiry) && overrideExpiry > now) {
         for (const record of records) {
           const currentExpiry = activeExpiryBySite.get(record.id);
           if (!currentExpiry || overrideExpiry > Date.parse(currentExpiry)) {
@@ -146,7 +150,12 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
 
   return records.map((record) => {
     const summary = toSiteSummary(record);
-    if (summary.status === "published" && !entitlementBySite.get(record.id) && !accountComplimentaryAccess) {
+    const templateTrial = trialByTemplate.get(record.template_id);
+    const templateTrialActive = Boolean(templateTrial &&
+      Date.parse(templateTrial.activated_at) <= now &&
+      Date.parse(templateTrial.expires_at) > now);
+    if (summary.status === "published" && !entitlementBySite.get(record.id) &&
+        !accountComplimentaryAccess && !templateTrialActive) {
       summary.status = "expired";
     }
     const activeExpiry = activeExpiryBySite.get(record.id);

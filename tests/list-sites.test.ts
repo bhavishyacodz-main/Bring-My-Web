@@ -57,7 +57,7 @@ describe("listSitesForUser publishing status", () => {
   });
 
   it("keeps a published site active when the owner has a permanent account-level complimentary override", async () => {
-    configureClient({ accountEntitlement: { entitled: true, expires_at: null } });
+    configureClient({ accountEntitlement: { entitled: true, expires_at: null, entitlement_source: "complimentary_override" } });
     const sites = await listSitesForUser(userId);
     expect(sites).toHaveLength(1);
     expect(sites[0].status).toBe("published");
@@ -67,7 +67,7 @@ describe("listSitesForUser publishing status", () => {
 
   it("keeps a published site active when the owner has a time-limited account-level override", async () => {
     const overrideExpiresAt = isoAfterDays(30);
-    configureClient({ accountEntitlement: { entitled: true, expires_at: overrideExpiresAt } });
+    configureClient({ accountEntitlement: { entitled: true, expires_at: overrideExpiresAt, entitlement_source: "complimentary_override" } });
     const sites = await listSitesForUser(userId);
     expect(sites[0].status).toBe("published");
     expect(sites[0].publishingExpiresAt).toBe(overrideExpiresAt);
@@ -180,17 +180,41 @@ describe("listSitesForUser publishing status", () => {
     });
   });
 
-  it("preserves per-template trial and first-publication status", async () => {
+  it("keeps a site published during its own active template trial", async () => {
     configureClient({
       trials: [{ template_id: "tpl_biostudio_v1", activated_at: isoBeforeDays(1), expires_at: isoAfterDays(1) }],
       firstPublications: [{ template_id: "tpl_biostudio_v1", entitlement_source: "trial" }],
+      accountEntitlement: { entitled: true, expires_at: null, entitlement_source: null },
     });
     const [summary] = await listSitesForUser(userId);
+    expect(summary.status).toBe("published");
     expect(summary.trialUsed).toBe(true);
     expect(summary.trialStartedAt).toBeTruthy();
     expect(summary.trialExpiresAt).toBeTruthy();
     expect(summary.firstPublicationSource).toBe("trial");
     expect(summary.trialStatusAvailable).toBe(true);
+    expect(summary.accountComplimentaryPermanent).toBe(false);
+  });
+
+  it("does not let one template's trial extend another template's published site", async () => {
+    configureClient({
+      sites: [
+        {
+          id: siteId, public_id: "BMW-WEB-BBBB", name: "Bio site", slug: "bio-site",
+          template_id: "tpl_biostudio_v1", status: "draft",
+          updated_at: "2026-12-22T00:00:00.000Z", published_version: 1,
+        },
+        {
+          id: secondSiteId, public_id: "BMW-WEB-CCCC", name: "Skill site", slug: "skill-site",
+          template_id: "tpl_skillbridge_education_v1", status: "draft",
+          updated_at: "2026-12-21T00:00:00.000Z", published_version: 1,
+        },
+      ],
+      trials: [{ template_id: "tpl_biostudio_v1", activated_at: isoBeforeDays(1), expires_at: isoAfterDays(1) }],
+      accountEntitlement: { entitled: false, expires_at: null, entitlement_source: null },
+    });
+    const sites = await listSitesForUser(userId);
+    expect(sites.map((site) => site.status)).toEqual(["published", "expired"]);
   });
 
   it("preserves pending deletion metadata", async () => {

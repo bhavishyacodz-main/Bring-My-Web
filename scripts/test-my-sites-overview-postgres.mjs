@@ -86,12 +86,13 @@ try {
       public.site_template_trial_redemptions, public.site_template_first_publications TO authenticated;
 
     CREATE FUNCTION public.get_my_site_publication_entitlement(p_site_id uuid)
-    RETURNS TABLE(entitled boolean, expires_at timestamptz)
+    RETURNS TABLE(entitled boolean, expires_at timestamptz, entitlement_source text)
     LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
     AS $function$
       SELECT
         (o.owner_id IS NOT NULL OR active_entitlement.expires_at IS NOT NULL),
-        CASE WHEN o.owner_id IS NOT NULL THEN o.expires_at ELSE active_entitlement.expires_at END
+        CASE WHEN o.owner_id IS NOT NULL THEN o.expires_at ELSE active_entitlement.expires_at END,
+        CASE WHEN o.owner_id IS NOT NULL THEN 'complimentary_override' ELSE NULL END
       FROM public.sites s
       LEFT JOIN LATERAL (
         SELECT override.owner_id, override.expires_at
