@@ -107,6 +107,19 @@ try {
 
   await db.exec(migration);
 
+  // Mirror the live Storage SELECT policy's private helper: the policy calls
+  // this function, which delegates authorization to public.is_public_site_asset.
+  await db.exec(`
+    CREATE SCHEMA private;
+    CREATE FUNCTION private.is_public_site_media_object(p_bucket_id text, p_object_path text)
+    RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
+    AS $f$ SELECT EXISTS (
+      SELECT 1 FROM public.site_assets a
+      WHERE a.bucket_id=p_bucket_id AND a.object_path=p_object_path
+        AND public.is_public_site_asset(a.site_id,a.id)
+    ) $f$;
+  `);
+
   const snapshot = { title: "Published gym" };
   const checksum = await db.query("SELECT pg_catalog.md5($1::jsonb::text) AS value", [JSON.stringify(snapshot)]);
   await db.query(
@@ -153,6 +166,15 @@ try {
   const pausedMedia = await db.query("SELECT public.is_public_site_asset($1::uuid,$2::uuid) AS allowed", [pausedSite, pausedAsset]);
   assert.equal(liveMedia.rows[0].allowed, true, "published template media remains public");
   assert.equal(pausedMedia.rows[0].allowed, false, "paused template media is blocked");
+
+  const liveStorageObject = await db.query(
+    "SELECT private.is_public_site_media_object('site-media','live/image.png') AS allowed",
+  );
+  const pausedStorageObject = await db.query(
+    "SELECT private.is_public_site_media_object('site-media','paused/image.png') AS allowed",
+  );
+  assert.equal(liveStorageObject.rows[0].allowed, true, "published Storage object remains readable");
+  assert.equal(pausedStorageObject.rows[0].allowed, false, "paused Storage object is blocked through the live policy helper");
 
   const livePlans = await db.query("SELECT * FROM public.gym_get_public_membership_plans($1::uuid)", [liveSite]);
   const pausedPlans = await db.query("SELECT * FROM public.gym_get_public_membership_plans($1::uuid)", [pausedSite]);
