@@ -199,6 +199,10 @@ try {
   )).rows[0];
   check(paidFirstState.trial_used === false && paidFirstState.trial_eligible === false && paidFirstState.entitled === true,
     "paid first publication must not create or offer a trial after the first publication");
+  check((await db.query(
+    "select entitlement_source from public.site_template_first_publications where owner_id=$1::uuid and template_id='tpl_biostudio_v1'",
+    [ownerE]
+  )).rows[0]?.entitlement_source === "payment", "paid-first publication must record its source without a trial redemption");
 
   // A paid-first publication is not a trial redemption, but deletion/recreation
   // cannot turn that already-published template into a first-publication trial.
