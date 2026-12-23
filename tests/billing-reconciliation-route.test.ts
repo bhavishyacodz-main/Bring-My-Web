@@ -46,8 +46,11 @@ beforeEach(() => {
   const query = {
     select: vi.fn().mockReturnThis(),
     in: vi.fn().mockReturnThis(),
+    or: vi.fn().mockReturnThis(),
     order: vi.fn().mockReturnThis(),
     limit: vi.fn().mockResolvedValue({ data: [attempt], error: null }),
+    update: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockResolvedValue({ error: null }),
   };
   const orderQuery = {
     select: vi.fn().mockReturnThis(),
@@ -83,7 +86,7 @@ describe("scheduled Razorpay payment reconciliation", () => {
     });
   });
 
-  it("leaves an order unchanged when Razorpay has no captured payment", async () => {
+  it("leaves an order unchanged and records its inspection time when Razorpay has no captured payment", async () => {
     fetchRazorpayOrderPaymentsMock.mockResolvedValue([]);
     const response = await GET(request());
     expect(response.status).toBe(200);
