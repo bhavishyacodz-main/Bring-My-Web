@@ -33,13 +33,13 @@ describe("Gym Membership Manager public membership plans", () => {
       <GymMembershipTemplate document={template.defaultDocument} assetUrls={{}} preview={false} membershipPlans={[]} />
     );
 
-    expect(html).toContain("Membership plans are being updated");
+    expect(html).toContain("No active membership plans are available");
     expect(html).not.toContain("₹1,500");
   });
 
   it("keeps the public plan RPC limited to active, published gym plans", () => {
     const sql = readFileSync(
-      new URL("../supabase/migrations/20261223130000_gym_public_membership_plans.sql", import.meta.url),
+      new URL("../supabase/migrations/20261222211356_gym_public_membership_plans.sql", import.meta.url),
       "utf8"
     );
     expect(sql).toContain("gym_get_public_membership_plans");

@@ -18,12 +18,13 @@ DECLARE
   v_email text := COALESCE(NULLIF(pg_catalog.lower(pg_catalog.btrim(p_email)), ''), '');
 BEGIN
   v_owner := public.gym_assert_owner_access(p_site_id);
-  v_phone := CASE WHEN pg_catalog.length(regexp_replace(p_whatsapp_number, '\D', '', 'g')) = 10
-    THEN '+91' || regexp_replace(p_whatsapp_number, '\D', '', 'g')
-    ELSE '+' || regexp_replace(p_whatsapp_number, '\D', '', 'g') END;
+  v_phone := CASE WHEN p_whatsapp_number IS NULL THEN NULL
+    WHEN pg_catalog.length(regexp_replace(p_whatsapp_number, '[^0-9]', '', 'g')) = 10
+    THEN '+91' || regexp_replace(p_whatsapp_number, '[^0-9]', '', 'g')
+    ELSE '+' || regexp_replace(p_whatsapp_number, '[^0-9]', '', 'g') END;
   IF p_gym_name IS NULL OR char_length(btrim(p_gym_name)) NOT BETWEEN 2 AND 100
-    OR v_phone !~ '^\+[1-9][0-9]{7,14}$'
-    OR (v_email <> '' AND v_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$')
+    OR v_phone IS NULL OR v_phone !~ '^[+][1-9][0-9]{7,14}$'
+    OR (v_email <> '' AND v_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+[.][A-Z]{2,}$')
     OR p_location IS NULL OR char_length(btrim(p_location)) NOT BETWEEN 2 AND 160 THEN
     RAISE EXCEPTION 'Enter a gym name, valid WhatsApp number and location' USING ERRCODE = '22023';
   END IF;

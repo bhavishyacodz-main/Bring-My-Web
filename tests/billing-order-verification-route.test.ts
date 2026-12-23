@@ -199,7 +199,8 @@ describe("authenticated billing order verification", () => {
     };
     const rpc=vi.fn()
       .mockResolvedValueOnce({data:[{order_id:orderId,disposition:"fulfilled"}],error:null})
-      .mockResolvedValueOnce({data:[{order_id:orderId,disposition:"duplicate_capture"}],error:null});
+      .mockResolvedValueOnce({data:[{order_id:orderId,disposition:"duplicate_capture"}],error:null})
+      .mockResolvedValueOnce({data:[{disposition:"published",publication_version:1}],error:null});
     createServiceClientMock.mockReturnValue({from:vi.fn().mockReturnValue(attemptQuery),rpc});
     fetchOrderMock.mockImplementation(async ({orderId:id}:{orderId:string})=>({
       id,amount:19900,currency:"INR",status:"paid",attempts:1,
@@ -227,7 +228,8 @@ describe("authenticated billing order verification", () => {
     const response = await POST(request(), context());
     expect(response.status).toBe(200);
     expect(fetchOrderMock).not.toHaveBeenCalled();
-    expect(createServiceClientMock).not.toHaveBeenCalled();
+    expect(createServiceClientMock).toHaveBeenCalledOnce();
+    expect(createServiceClientMock.mock.results[0].value.rpc).toHaveBeenCalledWith("publish_paid_site_snapshot", { p_site_id: siteId });
     await expect(response.json()).resolves.toMatchObject({ status: "paid", orderId, siteId });
   });
 

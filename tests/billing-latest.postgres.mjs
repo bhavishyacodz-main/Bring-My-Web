@@ -35,7 +35,7 @@ try {
     [randomUUID()],
   ))).id;
   const gymSite = (await one(customer(
-    "select id from public.create_site_draft_idempotent('Test gym','test-gym','tpl_gym_membership_manager_v1','1.0.0',2,$1)",
+    "select id from public.create_site_draft_idempotent('Test gym','test-gym','tpl_gym_membership_manager_v1','1.0.1',2,$1)",
     [randomUUID()],
   ))).id;
   const launchPrices = await db.query(
@@ -55,6 +55,8 @@ try {
     [gymSite,randomUUID()],
   ));
   assert.equal(gymOrder.amount_due_inr,499);
+  await service("select public.claim_billing_order_checkout($1)", [gymOrder.order_id]);
+  await service("select public.attach_razorpay_order($1,'order_gymcontract123')", [gymOrder.order_id]);
   const gymCapture = await one(service(
     "select * from public.complete_billing_order($1,$2,49900,'INR')",
     ["order_gymcontract123","pay_gymcontract123"],
@@ -69,15 +71,15 @@ try {
     price_paid_inr:499,
     products_or_services_limit:50,
     courses_limit:null,
-    enquiries_mode:"whatsapp-based",
+    enquiries_mode:"in-app",
   });
   const futureTemplateSnapshot = await db.query(
     `insert into public.site_publish_entitlements(
       site_id,owner_id,source,payment_reference,starts_at,expires_at,
       plan_template_id,plan_duration_days,price_paid_inr,storage_limit_mb,
-      traffic_gb_per_30_days,products_or_services_limit,enquiries_mode,support_tier
+      traffic_gb_per_30_days,products_or_services_limit,enquiries_per_30_days,enquiries_mode,support_tier
     ) values($1,$2,'payment','pay_future_template_contract',now(),now()+interval '30 days',
-      'tpl_future_template_v1',30,100,100,5,10,'limited','standard')
+      'tpl_future_template_v1',30,100,100,5,10,20,'limited','standard')
     returning plan_template_id`,
     [gymSite,owner],
   );

@@ -246,14 +246,27 @@ describe("customer billing order API", () => {
 
     const response = await POST(request({ siteId, durationDays: 30, requestKey }));
 
-    expect(response.status).toBe(409);
-    await expect(response.json()).resolves.toMatchObject({ error: expect.stringContaining("previous payment was captured") });
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ status: "paid", paymentId: "pay_previous123456", publicationStatus: "pending" });
     expect(serviceRpc).toHaveBeenCalledWith("complete_billing_order", {
       p_razorpay_order_id: "order_previous123456",
       p_razorpay_payment_id: "pay_previous123456",
       p_amount_paise: 19900,
       p_currency: "INR",
     });
+    expect(createRazorpayOrderMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a provider response for a different historical order before fulfilling or opening checkout", async () => {
+    const rpc = vi.fn();
+    createServiceClientMock.mockReturnValue(serviceClient(rpc, [
+      { razorpay_order_id: "order_previous123456", amount_inr: 199, currency: "INR" },
+    ]));
+    fetchOrderMock.mockResolvedValue({ id: "order_different123456", amount: 19900, currency: "INR", status: "paid", attempts: 1 });
+    fetchPaymentsMock.mockResolvedValue([{ id: "pay_previous123456", order_id: "order_previous123456", amount: 19900, currency: "INR", status: "captured" }]);
+    const response = await POST(request({ siteId, durationDays: 30, requestKey }));
+    expect(response.status).toBe(409);
+    expect(rpc).not.toHaveBeenCalled();
     expect(createRazorpayOrderMock).not.toHaveBeenCalled();
   });
 
@@ -264,7 +277,8 @@ describe("customer billing order API", () => {
     ];
     const serviceRpc=vi.fn()
       .mockResolvedValueOnce({data:[{order_id:orderId,disposition:"fulfilled"}],error:null})
-      .mockResolvedValueOnce({data:[{order_id:orderId,disposition:"duplicate_capture"}],error:null});
+      .mockResolvedValueOnce({data:[{order_id:orderId,disposition:"duplicate_capture"}],error:null})
+      .mockResolvedValueOnce({data:[{disposition:"published",publication_version:1}],error:null});
     createServiceClientMock.mockReturnValue(serviceClient(serviceRpc,attempts));
     fetchOrderMock.mockImplementation(async ({orderId:providerId}: {orderId:string})=>({
       id:providerId,amount:19900,currency:"INR",status:"paid",attempts:1,
@@ -274,9 +288,9 @@ describe("customer billing order API", () => {
       order_id:providerId,amount:19900,currency:"INR",status:"captured",
     }]);
     const response=await POST(request({siteId,durationDays:30,requestKey}));
-    expect(response.status).toBe(409);
-    await expect(response.json()).resolves.toMatchObject({manualReviewRequired:true});
-    expect(serviceRpc).toHaveBeenCalledTimes(2);
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({status:"paid",manualReviewRequired:true,publicationStatus:"published"});
+    expect(serviceRpc).toHaveBeenCalledTimes(3);
     expect(createRazorpayOrderMock).not.toHaveBeenCalled();
   });
 
@@ -573,7 +587,8 @@ describe("customer billing order API", () => {
     const serviceRpc = vi.fn().mockResolvedValue({ data: [{ order_id: orderId, disposition: "fulfilled" }], error: null });
     createServiceClientMock.mockReturnValue(serviceClient(serviceRpc, [{ razorpay_order_id: "order_1234567890abcdef", amount_inr: 199, currency: "INR" }]));
     const response = await POST(request({ siteId, durationDays: 30, requestKey }));
-    expect(response.status).toBe(409);
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({status:"paid",publicationStatus:"pending"});
     expect(serviceRpc).toHaveBeenCalledWith("complete_billing_order", {
       p_razorpay_order_id: "order_1234567890abcdef",
       p_razorpay_payment_id: "pay_1234567890abcdef",

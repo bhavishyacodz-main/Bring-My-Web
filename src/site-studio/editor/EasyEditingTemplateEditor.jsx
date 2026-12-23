@@ -123,7 +123,7 @@ function EasyField({ field, value, id, assetUrls, uploading, uploadDisabled = fa
 }
 
 export default function EasyEditingTemplateEditor({
-  manifest, Renderer, templateName = "Website", initialDocument, initialAssetUrls = {}, assetUrlUpdates = {}, membershipPlans = [], gymManagerHref = "",
+  manifest, Renderer, templateName = "Website", initialDocument, initialAssetUrls = {}, assetUrlUpdates = {}, membershipPlans = /** @type {Array<{id:string,name:string,duration_months:number,price_inr:number}>} */ ([]), gymManagerHref = "",
   onUploadImage, onSave, onPublish, onExit, onDirtyChange, onValidationChange=/** @type {((valid: boolean) => void) | undefined} */ (undefined), recoveryScope="", recoveryRevision, recoveredDocument=/** @type {import("../../features/templates/template-types").SiteDocument | undefined} */ (undefined), recoveryStatus="none"
 }) {
   const isBio=CREATIVE_PACKAGES.includes(manifest.packageId);

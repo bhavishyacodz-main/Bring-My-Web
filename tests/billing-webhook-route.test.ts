@@ -98,7 +98,7 @@ beforeEach(() => {
     status: "processed",
   });
   createServiceClientMock.mockReturnValue({
-    rpc: vi.fn().mockResolvedValue({ data: [{ order_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", disposition: "fulfilled" }], error: null }),
+    rpc: vi.fn().mockImplementation(async (name: string) => name === "publish_paid_site_snapshot" ? { data: [{ disposition: "published", publication_version: 1 }], error: null } : { data: [{ order_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", site_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", disposition: "fulfilled" }], error: null }),
   });
 });
 
@@ -173,7 +173,7 @@ describe("Razorpay captured-payment webhook", () => {
   });
 
   it("fulfils only after signature and provider order checks succeed", async () => {
-    const rpc = vi.fn().mockResolvedValue({ data: [{ order_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", disposition: "fulfilled" }], error: null });
+    const rpc = vi.fn().mockImplementation(async (name: string) => name === "publish_paid_site_snapshot" ? { data: [{ disposition: "published", publication_version: 1 }], error: null } : { data: [{ order_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", site_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", disposition: "fulfilled" }], error: null });
     createServiceClientMock.mockReturnValue({ rpc });
     const response = await POST(request());
     expect(response.status).toBe(200);

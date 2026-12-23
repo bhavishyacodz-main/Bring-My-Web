@@ -184,7 +184,7 @@ export async function POST(request: Request) {
       const historicalOrder=history.order;
       const historicalPayments=history.payments;
       checkoutStage = "historical_provider_reconciliation";
-      if(historicalOrder.amount!==attempt.amount_inr*100||historicalOrder.currency!=="INR"){
+      if(historicalOrder.id!==attempt.razorpay_order_id||historicalOrder.amount!==attempt.amount_inr*100||historicalOrder.currency!=="INR"){
         return NextResponse.json({error:"A provider order does not match the stored purchase amount. Do not pay again; manual reconciliation is required."},{status:409,headers:{"Cache-Control":"no-store"}});
       }
       const capturedPayments=historicalPayments.filter((payment)=>payment.order_id===attempt.razorpay_order_id&&payment.status==="captured");

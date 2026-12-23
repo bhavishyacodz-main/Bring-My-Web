@@ -1,12 +1,12 @@
--- Keep the billing-order RPC response aligned with the persisted launch-pricing
--- contract: callers receive an explicit NULL offer_id when no offer is attached.
+-- Keep the original billing RPC return contract stable; offer_id remains in the
+-- persisted billing row. Changing OUT parameters breaks migration replay.
 CREATE OR REPLACE FUNCTION public.create_billing_order(
   p_site_id uuid,p_duration_days integer,p_request_key uuid
 )
 RETURNS TABLE(
   order_id uuid,site_id uuid,template_id text,duration_days integer,
   base_price_inr integer,discount_percent integer,amount_due_inr integer,
-  currency text,razorpay_order_id text,status text,expires_at timestamptz,offer_id uuid
+  currency text,razorpay_order_id text,status text,expires_at timestamptz
 )
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $$
@@ -48,7 +48,7 @@ BEGIN
     END IF;
     RETURN QUERY SELECT v_order.id,v_order.site_id,v_order.template_id,v_order.duration_days,
       v_order.base_price_inr,v_order.discount_percent,v_order.amount_due_inr,v_order.currency,
-      v_order.razorpay_order_id,v_order.status,v_order.expires_at,v_order.offer_id;
+      v_order.razorpay_order_id,v_order.status,v_order.expires_at;
     RETURN;
   END IF;
 
@@ -68,7 +68,7 @@ BEGIN
     END IF;
     RETURN QUERY SELECT v_order.id,v_order.site_id,v_order.template_id,v_order.duration_days,
       v_order.base_price_inr,v_order.discount_percent,v_order.amount_due_inr,v_order.currency,
-      v_order.razorpay_order_id,v_order.status,v_order.expires_at,v_order.offer_id;
+      v_order.razorpay_order_id,v_order.status,v_order.expires_at;
     RETURN;
   END IF;
 
@@ -94,7 +94,7 @@ BEGIN
 
   RETURN QUERY SELECT v_order.id,v_order.site_id,v_order.template_id,v_order.duration_days,
     v_order.base_price_inr,v_order.discount_percent,v_order.amount_due_inr,v_order.currency,
-    v_order.razorpay_order_id,v_order.status,v_order.expires_at,v_order.offer_id;
+    v_order.razorpay_order_id,v_order.status,v_order.expires_at;
 END;
 $$;
 REVOKE ALL ON FUNCTION public.create_billing_order(uuid,integer,uuid) FROM PUBLIC,anon,service_role;

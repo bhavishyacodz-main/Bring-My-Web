@@ -61,7 +61,7 @@ try{
  assert.equal(first.rows[0].base_price_inr,199);
  assert.equal(first.rows[0].discount_percent,0,"launch checkout must not apply an unapproved personalized discount");
  assert.equal(first.rows[0].amount_due_inr,199,"checkout must snapshot the active catalogue price");
- assert.equal(first.rows[0].offer_id,null,"offers are not automatically attached under the launch pricing policy");
+ assert.equal((await db.query("SELECT offer_id FROM public.billing_orders WHERE id=$1::uuid",[first.rows[0].order_id])).rows[0].offer_id,null,"offers are not automatically attached under the launch pricing policy");
  const duplicate=await asRole("authenticated",owner,
   "SELECT * FROM public.create_billing_order($1::uuid,30,$2::uuid)",[site,requestOne]);
  assert.equal(first.rows[0].order_id,duplicate.rows[0].order_id,"same request key must be idempotent");

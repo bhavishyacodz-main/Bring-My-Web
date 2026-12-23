@@ -117,6 +117,7 @@ try {
     GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
   `);
 
+  await db.exec(readFileSync(new URL("../supabase/migrations/20261223072719_gym_readonly_dashboard_summary.sql", import.meta.url), "utf8"));
   await db.exec(migration);
   await db.exec(deletionMigration);
   await db.exec(reminderMigration);

@@ -90,6 +90,7 @@ describe("scheduled Razorpay payment reconciliation", () => {
   });
 
   it("leaves an order unchanged and records its inspection time when Razorpay has no captured payment", async () => {
+    fetchRazorpayOrderMock.mockResolvedValue({ id: attempt.razorpay_order_id, amount: 19900, currency: "INR", status: "created", attempts: 0 });
     fetchRazorpayOrderPaymentsMock.mockResolvedValue([]);
     const response = await GET(request());
     expect(response.status).toBe(200);
