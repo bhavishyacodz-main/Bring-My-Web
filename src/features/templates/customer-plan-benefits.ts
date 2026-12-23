@@ -1,4 +1,5 @@
 type CustomerPlan = {
+  templateId?: string;
   limits: {
     storageMb: number;
     trafficGbPer30Days: number;
@@ -11,6 +12,14 @@ type CustomerPlan = {
 };
 
 export function getCustomerPlanBenefits(plan: CustomerPlan, category: "business" | "education"): string[] {
+  if (plan.templateId === "tpl_gym_membership_manager_v1") {
+    return [
+      "Gym owner dashboard and private member records",
+      "Payment confirmation and membership renewals",
+      "QR-based member registration",
+      "Membership expiry tracking and manual WhatsApp reminders",
+    ];
+  }
   const benefits: string[] = [];
   const { limits } = plan;
   if (Number.isFinite(limits.storageMb) && limits.storageMb > 0) {
@@ -31,5 +40,6 @@ export function getCustomerPlanBenefits(plan: CustomerPlan, category: "business"
     benefits.push("Up to " + limits.productsOrServices + " products or services");
   }
   if (limits.enquiriesMode === "whatsapp-based") benefits.push("Direct WhatsApp enquiries");
+  if (limits.enquiriesMode === "in-app") benefits.push("In-app enquiry form");
   return benefits;
 }
