@@ -132,9 +132,11 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, isPlatformOwner = f
                       ? "Trial status unavailable"
                       : site.trialUsed
                         ? "Free trial used"
-                        : site.status === "expired"
+                        : site.firstPublicationSource
                           ? "Trial not activated"
-                          : "Free trial available";
+                          : site.status === "expired"
+                            ? "Trial not activated"
+                            : "Free trial available";
               return <li className="workspace-site-card" key={site.id}>
                 <div className={`workspace-site-art workspace-site-art--${templateArt(site.templateId)}`} aria-hidden="true"><span className="workspace-site-art-mark">{templateMark(site.templateId)}</span><span className="workspace-site-art-lines"><i/><i/><i/></span><span className="workspace-site-art-orb"/></div>
                 <div className="workspace-site-card-copy">
