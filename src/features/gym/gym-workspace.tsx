@@ -20,9 +20,9 @@ const money = (amount: number) => "₹" + amount.toLocaleString("en-IN");
 const dateLabel = (value: string) => new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value + "T00:00:00Z"));
 const dayDiff = (value: string, base: string) => Math.round((Date.parse(value + "T00:00:00Z") - Date.parse(base + "T00:00:00Z")) / 86400000);
 
-export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, initialMembers, initialPayments, initialMemberships, initialReminders, initialSummary, subscriptionExpiresAt, readOnly }: {
+export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, initialMembers, initialPayments, initialMemberships, initialReminders, initialSummary, initialMemberCount, initialPaymentCount, initialMembershipCount, initialReminderCount, subscriptionExpiresAt, readOnly }: {
   siteId: string; siteName: string; initialProfile: Profile | null; initialPlans: Plan[]; initialMembers: Member[];
-  initialPayments: Payment[]; initialMemberships: Membership[]; initialReminders: Reminder[]; initialSummary: Summary; subscriptionExpiresAt: string; readOnly: boolean;
+  initialPayments: Payment[]; initialMemberships: Membership[]; initialReminders: Reminder[]; initialSummary: Summary; initialMemberCount: number; initialPaymentCount: number; initialMembershipCount: number; initialReminderCount: number; subscriptionExpiresAt: string; readOnly: boolean;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>(initialProfile ? "overview" : "settings");
@@ -30,6 +30,11 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const [plans, setPlans] = useState(initialPlans);
   const [members, setMembers] = useState(initialMembers);
   const [payments, setPayments] = useState(initialPayments);
+  const [memberCount] = useState(initialMemberCount);
+  const [paymentCount] = useState(initialPaymentCount);
+  const [membershipCount] = useState(initialMembershipCount);
+  const [reminderCount] = useState(initialReminderCount);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [memberships, setMemberships] = useState(initialMemberships);
   const [reminders, setReminders] = useState(initialReminders);
   const [summary, setSummary] = useState(initialSummary);
@@ -111,6 +116,21 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
 
   async function copyJoinLink() { try { await navigator.clipboard.writeText(joinUrl); setMessage("Registration link copied."); } catch { setError("Could not copy the link. Open the registration page and copy its address."); } }
   function downloadRegistrationQr() { const svg=document.getElementById("gym-registration-qr"); if(!(svg instanceof SVGSVGElement)) { setError("The registration QR is not ready yet."); return; } const blob=new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml;charset=utf-8"}); const url=URL.createObjectURL(blob); const anchor=document.createElement("a"); anchor.href=url; anchor.download="gym-registration-qr.svg"; anchor.click(); URL.revokeObjectURL(url); }
+  async function loadMoreRecords(collection: "members"|"payments"|"memberships"|"reminders") {
+    const offsets={members:members.length,payments:payments.length,memberships:memberships.length,reminders:reminders.length};
+    setLoadingMore(true);setError("");
+    try {
+      const response=await fetch("/api/gym/"+encodeURIComponent(siteId)+"?collection="+collection+"&offset="+offsets[collection]+"&limit=50");
+      const result=await response.json() as {items?:unknown[];error?:string};
+      if(!response.ok||!Array.isArray(result.items)) throw new Error(result.error??"More records could not be loaded.");
+      if(collection==="members") setMembers(items=>[...items,...result.items as Member[]]);
+      if(collection==="payments") setPayments(items=>[...items,...result.items as Payment[]]);
+      if(collection==="memberships") setMemberships(items=>[...items,...result.items as Membership[]]);
+      if(collection==="reminders") setReminders(items=>[...items,...result.items as Reminder[]]);
+    } catch(cause) { setError(cause instanceof Error?cause.message:"More records could not be loaded."); }
+    finally { setLoadingMore(false); }
+  }
+
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const result = await sendAction({ action: "save_profile", ...profileDraft });
@@ -282,7 +302,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
             <button className="gym-button gym-button--primary" disabled={busy}>Save member</button>
           </form>:null}
         </article>;
-      })}{!filteredMembers.length?<p className="gym-empty">{query.trim()?<>No matching members. <button type="button" className="gym-text-button" onClick={()=>setQuery("")}>Clear search</button></>:"No members yet. Add your first member above."}</p>:null}</div>
+      })}{members.length<memberCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("members")}>{loadingMore?"Loading…":"Load more members ("+members.length+" of "+memberCount+")"}</button>:null}{!filteredMembers.length?<p className="gym-empty">{query.trim()?<>No matching members. <button type="button" className="gym-text-button" onClick={()=>setQuery("")}>Clear search</button></>:"No members yet. Add your first member above."}</p>:null}</div>
     </section>:null}
 
     {tab==="expiring"?<section className="gym-panel" id="gym-panel-expiring" role="tabpanel" aria-labelledby="gym-tab-expiring">
