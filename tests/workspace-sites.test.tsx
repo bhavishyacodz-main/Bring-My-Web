@@ -35,7 +35,7 @@ describe("workspace sites dashboard", () => {
     expect(html).toContain("Share ID");
     expect(html).toContain("Expired Landing");
     expect(html).toContain("Expired");
-    expect(html).toContain("Publishing access has expired. Your saved records and website remain in your account");
+    expect(html).toContain("Publishing access has expired. Your saved website remains in your account. Editing stays free");
     expect(html).toContain("Renew publishing");
     expect(html).toContain("Gym Manager access expired on");
     expect(html).toContain("Renew Gym Manager access");
