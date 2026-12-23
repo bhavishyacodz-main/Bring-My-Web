@@ -115,6 +115,14 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   }
 
   async function copyJoinLink() { try { await navigator.clipboard.writeText(joinUrl); setMessage("Registration link copied."); } catch { setError("Could not copy the link. Open the registration page and copy its address."); } }
+  async function shareJoinLink() {
+    try {
+      if (navigator.share) await navigator.share({title:"Gym member registration",text:"Register with "+(profile?.gym_name??siteName),url:joinUrl});
+      else await copyJoinLink();
+    } catch(cause) {
+      if (cause instanceof Error && cause.name!=="AbortError") setError("Could not share the registration link. You can copy it instead.");
+    }
+  }
   function downloadRegistrationQr() { const svg=document.getElementById("gym-registration-qr"); if(!(svg instanceof SVGSVGElement)) { setError("The registration QR is not ready yet."); return; } const blob=new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml;charset=utf-8"}); const url=URL.createObjectURL(blob); const anchor=document.createElement("a"); anchor.href=url; anchor.download="gym-registration-qr.svg"; anchor.click(); URL.revokeObjectURL(url); }
   async function searchAllMembers(term=query) {
     setLoadingMore(true);setError("");
@@ -282,7 +290,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
           {!expiringMembers.length?<p className="gym-empty">No memberships are expiring in the next 7 days.</p>:null}
         </section>
         <section className="gym-quick-card"><h2>Member registration QR</h2><p>Members scan this code to submit their details. You activate their membership after confirming payment.</p>
-          {joinUrl?<><div className="gym-qr"><QRCodeSVG id="gym-registration-qr" value={joinUrl} size={148} includeMargin title="Scan to register as a gym member"/></div><div className="gym-qr-actions"><a className="gym-text-link" href={joinUrl} target="_blank" rel="noopener noreferrer">Open registration page ↗</a><button type="button" className="gym-button gym-button--soft" onClick={()=>void copyJoinLink()}>Copy link</button><button type="button" className="gym-button gym-button--soft" onClick={downloadRegistrationQr}>Download QR</button></div></>:<p className="gym-muted">Preparing registration QR…</p>}
+          {joinUrl?<><div className="gym-qr"><QRCodeSVG id="gym-registration-qr" value={joinUrl} size={148} includeMargin title="Scan to register as a gym member"/></div><div className="gym-qr-actions"><a className="gym-text-link" href={joinUrl} target="_blank" rel="noopener noreferrer">Open registration page ↗</a><button type="button" className="gym-button gym-button--soft" onClick={()=>void copyJoinLink()}>Copy link</button><button type="button" className="gym-button gym-button--soft" onClick={()=>void shareJoinLink()}>Share link</button><button type="button" className="gym-button gym-button--soft" onClick={downloadRegistrationQr}>Download QR</button></div></>:<p className="gym-muted">Preparing registration QR…</p>}
         </section>
       </div>
     </section>:null}
