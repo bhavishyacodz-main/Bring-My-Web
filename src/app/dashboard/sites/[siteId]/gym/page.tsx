@@ -59,7 +59,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
   if (!site) notFound();
 
   const now = new Date().toISOString();
-  const [activeEntitlementResult, latestEntitlementResult] = await Promise.all([
+  const [activeEntitlementResult, latestEntitlementResult, deletionRequestResult] = await Promise.all([
     supabase.from("site_publish_entitlements").select("id,starts_at,expires_at")
       .eq("site_id", siteId).eq("owner_id", user.id)
       .lte("starts_at", now).gt("expires_at", now)
@@ -67,13 +67,16 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
     supabase.from("site_publish_entitlements").select("id,starts_at,expires_at")
       .eq("site_id", siteId).eq("owner_id", user.id)
       .order("expires_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("site_deletion_requests").select("site_id")
+      .eq("site_id", siteId).eq("owner_id", user.id).eq("status", "pending").maybeSingle(),
   ]);
-  if (activeEntitlementResult.error || latestEntitlementResult.error) {
-    throw new Error("Gym subscription status could not be checked.");
+  if (activeEntitlementResult.error || latestEntitlementResult.error || deletionRequestResult.error) {
+    throw new Error("Gym subscription and website status could not be checked.");
   }
   const activeEntitlement = activeEntitlementResult.data;
   const latestEntitlement = latestEntitlementResult.data;
-  const hasAccess = Boolean(activeEntitlement);
+  const deletionPending = Boolean(deletionRequestResult.data);
+  const hasAccess = Boolean(activeEntitlement) && !deletionPending;
 
   const [profile, plans, members, payments, memberships, reminders, summary, expiring, expired, financial] = await Promise.all([
     supabase.from("gym_profiles").select("site_id,gym_name,whatsapp_number,email,location").eq("site_id", siteId).maybeSingle(),
@@ -98,6 +101,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
   return <GymWorkspace
     key={JSON.stringify([profile.data, plans.data, members.data, payments.data, memberships.data, reminders.data, summaryValues, expiringRows, expiredRows, financialValues])}
     readOnly={!hasAccess}
+    readOnlyReason={deletionPending ? "deletion-pending" : "subscription-expired"}
     siteId={siteId}
     siteName={site.name}
     initialProfile={profile.data}
