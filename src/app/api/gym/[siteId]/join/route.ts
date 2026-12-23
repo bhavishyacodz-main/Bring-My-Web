@@ -18,7 +18,7 @@ export async function POST(request:Request,context:{params:Promise<{siteId:strin
   const body=parsed as Record<string,unknown>;
   if(Object.keys(body).some(k=>!["name","whatsapp","email","location","whatsappConsent"].includes(k))||
     typeof body.name!=="string"||body.name.trim().length<2||body.name.length>100||
-    typeof body.whatsapp!=="string"||!/^[0-9+\\s()-]{8,24}$/.test(body.whatsapp)||!PHONE.test(normalizePhone(body.whatsapp))||
+    typeof body.whatsapp!=="string"||!/^[0-9+\s()-]{8,24}$/.test(body.whatsapp)||!PHONE.test(normalizePhone(body.whatsapp))||
     typeof body.email!=="string"||body.email.length>254||!EMAIL.test(body.email)||
     typeof body.location!=="string"||body.location.trim().length<2||body.location.length>160||typeof body.whatsappConsent!=="boolean")
     return json({error:"Complete all four required fields. WhatsApp reminders are optional."},400);
