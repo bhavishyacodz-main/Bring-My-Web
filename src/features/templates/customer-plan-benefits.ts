@@ -6,7 +6,7 @@ type CustomerPlan = {
     courses: number | null;
     faculty: number | null;
     enquiriesPer30Days: number | null;
-    enquiriesMode: "limited" | "whatsapp-based";
+    enquiriesMode: "limited" | "whatsapp-based" | "in-app";
   };
 };
 
