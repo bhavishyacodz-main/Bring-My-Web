@@ -141,6 +141,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [pendingCheckout, setPendingCheckout] = useState<{ response: CheckoutResponse; amountInr: number; basePriceInr: number; siteName: string; templateId: string; siteId: string; durationDays: number } | null>(null);
   const [message, setMessage] = useState("");
   const [orders, setOrders] = useState<BillingOrder[]>([]);
+  const [ordersNextCursor, setOrdersNextCursor] = useState<string | null>(null);
+  const [ordersLoadingMore, setOrdersLoadingMore] = useState(false);
   const [trials, setTrials] = useState<TrialHistoryItem[]>([]);
   const [trialHistoryAvailable, setTrialHistoryAvailable] = useState(true);
   const [refunds, setRefunds] = useState<RefundRequest[]>([]);
@@ -175,7 +177,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         fetch("/api/billing/refunds?offset=0", { cache: "no-store" }).catch(() => null),
       ]);
       const [ordersResult, refundsResult] = await Promise.all([
-        ordersResponse?.json().catch(() => null) as Promise<{ orders?: BillingOrder[]; trials?: TrialHistoryItem[]; trialHistoryAvailable?: boolean } | null> | undefined,
+        ordersResponse?.json().catch(() => null) as Promise<{ orders?: BillingOrder[]; trials?: TrialHistoryItem[]; trialHistoryAvailable?: boolean; nextCursor?: string | null } | null> | undefined,
         refundsResponse?.json().catch(() => null) as Promise<{ refunds?: RefundRequest[]; nextOffset?: number | null } | null> | undefined,
       ]);
       if (!ordersResponse?.ok || !ordersResult || !Array.isArray(ordersResult.orders)) {
@@ -183,6 +185,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         return null;
       }
       setOrders(ordersResult.orders);
+      setOrdersNextCursor(typeof ordersResult.nextCursor === "string" ? ordersResult.nextCursor : null);
       setTrials(Array.isArray(ordersResult.trials) ? ordersResult.trials : []);
       setTrialHistoryAvailable(ordersResult.trialHistoryAvailable === true);
       setHistoryError("");
@@ -203,6 +206,26 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       setHistoryLoading(false);
     }
   }, []);
+
+  const loadMoreOrders = useCallback(async () => {
+    if (!ordersNextCursor || ordersLoadingMore) return;
+    setOrdersLoadingMore(true);
+    try {
+      const response = await fetch("/api/billing/history?limit=50&cursor=" + encodeURIComponent(ordersNextCursor), { cache: "no-store" });
+      const result = await response.json() as { orders?: BillingOrder[]; nextCursor?: string | null };
+      if (!response.ok || !Array.isArray(result.orders)) throw new Error("Payment history is temporarily unavailable.");
+      setOrders((current) => {
+        const merged = new Map(current.map((order) => [order.id, order]));
+        result.orders?.forEach((order) => merged.set(order.id, order));
+        return [...merged.values()];
+      });
+      setOrdersNextCursor(typeof result.nextCursor === "string" ? result.nextCursor : null);
+    } catch {
+      setHistoryError("More payment history could not be loaded. Retry when your connection is available.");
+    } finally {
+      setOrdersLoadingMore(false);
+    }
+  }, [ordersNextCursor, ordersLoadingMore]);
 
   useEffect(() => {
     const timer = setTimeout(() => { void loadHistory(); }, 0);
@@ -877,6 +900,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   </tr>)}</tbody>
                 </table>
               </div> : <p>No payment records yet.</p>}
+              {ordersNextCursor ? <button className="billing-refund-button" type="button" disabled={ordersLoadingMore} onClick={() => void loadMoreOrders()}>{ordersLoadingMore ? "Loading payment history…" : "Load more payment history"}</button> : null}
               {refundOrderId ? <div className="billing-refund-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !refundSubmitting) { setRefundOrderId(""); setRefundReason(""); setRefundMobile(""); } }}>
                 <section ref={refundDialogRef} tabIndex={-1} className="billing-refund-dialog" role="dialog" aria-modal="true" aria-labelledby="billing-refund-dialog-title" onKeyDown={(event) => { if (event.key === "Escape" && !refundSubmitting) { setRefundOrderId(""); setRefundReason(""); setRefundMobile(""); } }}>
                   <p className="sites-eyebrow">PAYMENT SUPPORT</p>
