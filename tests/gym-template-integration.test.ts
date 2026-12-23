@@ -110,7 +110,7 @@ describe("Gym Membership Manager integration contract", () => {
     expect(gymPage).toContain("key={JSON.stringify([profile.data,plans.data,members.data");
     expect(workspace).toContain("router.refresh()");
     expect(workspace).not.toContain("window.location.reload()");
-    expect(workspace).toContain('aria-pressed={tab===key}');
+    expect(workspace).toContain('role="tab" aria-selected={tab===key}');
     expect(workspace).toContain("No matching members.");
     expect(workspace).toContain("Payment received — manually confirmed");
     expect(workspace).toContain("Already sent");
