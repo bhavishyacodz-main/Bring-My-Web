@@ -256,6 +256,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     if(code==="P0002") return json({error:"The selected member, payment or plan is unavailable."},404);
     if(code==="23505") return json({error:"This record already exists."},409);
     if(code==="23P01") return json({error:(error as {message?:string})?.message??"The selected membership dates overlap an existing membership."},409);
+    if(code==="40001") return json({error:(error as {message?:string})?.message??"Membership dates changed. Preview the updated period before confirming."},409);
     return json({error:"That change could not be saved. Check the details and try again."},500);
   }
 }
