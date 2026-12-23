@@ -138,7 +138,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [verifiedSiteId, setVerifiedSiteId] = useState("");
   const [publishedUrl, setPublishedUrl] = useState("");
   const [publicationMessage, setPublicationMessage] = useState("");
-  const [publicationRetryBusy, setPublicationRetryBusy] = useState(false);
+  const [publicationBusy, setPublicationBusy] = useState(false);
   const [verifiedPayment, setVerifiedPayment] = useState<{ orderId: string; paymentId: string | null; amountInr: number; durationDays: number; siteId: string } | null>(null);
   const [pendingCheckout, setPendingCheckout] = useState<{ response: CheckoutResponse; amountInr: number; basePriceInr: number; siteName: string; templateId: string; siteId: string; durationDays: number } | null>(null);
   const [message, setMessage] = useState("");
@@ -338,7 +338,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   }
 
   async function startCheckout() {
-    if (!selectedSite || !selectedPlan || loading || historyLoading || checkoutActive || paymentVerifying || pendingCheckout || existingPendingOrder) return;
+    if (!selectedSite || !selectedPlan || loading || historyLoading || checkoutActive || paymentVerifying || publicationBusy || pendingCheckout || existingPendingOrder) return;
     setLoading(true);
     setMessage("");
     setPendingCheckout(null);
@@ -542,17 +542,18 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       setPublicationMessage("Your website is now live.");
       return;
     }
-    await publishVerifiedSite(siteId);
+    setPublicationBusy(true);
+    setPublicationMessage("Publishing your website…");
+    try {
+      await publishVerifiedSite(siteId);
+    } finally {
+      setPublicationBusy(false);
+    }
   }
 
   async function retryPublication() {
-    if (!verifiedSiteId || publicationRetryBusy) return;
-    setPublicationRetryBusy(true);
-    try {
-      await publishVerifiedSite(verifiedSiteId);
-    } finally {
-      setPublicationRetryBusy(false);
-    }
+    if (!verifiedSiteId || publicationBusy) return;
+    await completeVerifiedPayment(verifiedSiteId);
   }
 
   async function verifyPaymentOrder(orderId: string): Promise<{ ok: boolean; status: number; result: { status?: string; error?: string; paymentId?: string; publicationStatus?: string } } | null> {
@@ -573,7 +574,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   }
 
   function confirmCheckout() {
-    if (!pendingCheckout || checkoutActive || paymentVerifying) return;
+    if (!pendingCheckout || checkoutActive || paymentVerifying || publicationBusy) return;
     const Checkout = (window as RazorpayWindow).Razorpay;
     if (!Checkout) {
       setCheckoutReady(false);
@@ -697,7 +698,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   }
 
   async function checkPaymentStatus() {
-    if (!pendingCheckout) return;
+    if (!pendingCheckout || publicationBusy) return;
     setMessage("Checking this exact Razorpay order with the server…");
     const verification = await verifyPaymentOrder(pendingCheckout.response.orderId);
     if (!verification) {
@@ -777,7 +778,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 {showSitePicker ? <div className="billing-site-picker" role="group" aria-label="Choose a website">
                   {sites.map((site) => <button key={site.id} type="button"
                     className={"billing-site-choice" + (site.id === siteId ? " is-selected" : "")}
-                    disabled={loading || historyLoading || checkoutActive || paymentVerifying || Boolean(pendingCheckout) || Boolean(existingPendingOrder)} aria-pressed={site.id === siteId} onClick={() => { setSiteId(site.id); setShowSitePicker(false); setMessage(""); const url = new URL(window.location.href); url.searchParams.set("site", site.id); window.history.replaceState(window.history.state, "", url); }}>
+                    disabled={loading || historyLoading || checkoutActive || paymentVerifying || Boolean(pendingCheckout) || Boolean(existingPendingOrder) || publicationBusy} aria-pressed={site.id === siteId} onClick={() => { setSiteId(site.id); setShowSitePicker(false); setMessage(""); const url = new URL(window.location.href); url.searchParams.set("site", site.id); window.history.replaceState(window.history.state, "", url); }}>
                     <span className="billing-site-choice__icon" aria-hidden="true">{site.templateId === "tpl_biostudio_v1" ? "B" : site.templateId === "tpl_skillbridge_education_v1" ? "S" : site.templateId === "tpl_gym_membership_manager_v1" ? "G" : "R"}</span>
                     <span className="billing-site-choice__body"><strong>{site.name}</strong><small>{templateNames[site.templateId] ?? "Website"}</small></span>
                     <span className={"billing-site-state " + (site.status === "published" ? "is-published" : "is-draft")}>{site.publishingEntitlementSource === "trial" ? "Trial active" : site.status === "published" && site.publishingEntitlementSource ? "Live" : site.status === "published" ? "Offline" : site.status === "expired" ? "Expired" : "Draft"}</span>
@@ -807,7 +808,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <div><span>Order amount</span><strong>{money(existingPendingOrder.amount_due_inr)}</strong></div>
                   <p>Review this existing order before choosing another duration. We check Razorpay first so a captured payment is never presented as a new checkout.</p>
                   <button className="sites-secondary-button billing-checkout-button" type="button"
-                    disabled={loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout)}
+                    disabled={loading || checkoutActive || paymentVerifying || publicationBusy || Boolean(pendingCheckout)}
                     onClick={() => void checkExistingPendingOrder(existingPendingOrder)}>
                     {loading ? "Checking existing payment…" : "Check payment status · Do not pay again"}
                   </button>
@@ -818,7 +819,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     const plan = availablePlans.find((item) => item.templateId === selectedSite?.templateId && item.durationDays === days);
                     return <button key={days} type="button"
                       className={"billing-duration-choice" + (durationDays === days ? " is-selected" : "")}
-                      disabled={!plan || loading || historyLoading || checkoutActive || paymentVerifying || Boolean(pendingCheckout) || Boolean(existingPendingOrder)} aria-pressed={durationDays === days} onClick={() => { setDurationDays(days); setMessage(""); const url = new URL(window.location.href); url.searchParams.set("duration", String(days)); window.history.replaceState(window.history.state, "", url); }}>
+                      disabled={!plan || loading || historyLoading || checkoutActive || paymentVerifying || Boolean(pendingCheckout) || Boolean(existingPendingOrder) || publicationBusy} aria-pressed={durationDays === days} onClick={() => { setDurationDays(days); setMessage(""); const url = new URL(window.location.href); url.searchParams.set("duration", String(days)); window.history.replaceState(window.history.state, "", url); }}>
                       <span>{formatCommercialDuration(selectedSite?.templateId ?? "", days)}</span>
                       <strong>{plan ? money(plan.priceInr) : "Unavailable"}</strong>
                       {plan && selectedSite?.templateId !== "tpl_gym_membership_manager_v1" ? <small>{money(plan.priceInr / days)} / day</small> : null}
@@ -841,8 +842,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <p>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "One-time payment. Your Gym Manager access will not renew automatically." : "The published catalogue price applies to every customer. There is no automatic first-purchase discount; any separately issued personal discount is confirmed before payment."}</p>
                 </div> : !pendingCheckout && !existingPendingOrder ? <p className="billing-notice">This plan is not currently available.</p> : null}
                 {!existingPendingOrder && !pendingCheckout ? <button className="sites-primary-button billing-checkout-button" type="button"
-                  disabled={!selectedPlan || loading || historyLoading || checkoutActive || paymentVerifying} onClick={() => void startCheckout()}>
-                  {historyLoading ? "Checking existing orders…" : loading ? "Preparing order…" : checkoutActive ? "Checkout is open…" : paymentVerifying ? "Verifying payment…" : selectedPlan ? "Prepare order · " + money(selectedPlan.priceInr) : "Select an available plan"}
+                  disabled={!selectedPlan || loading || historyLoading || checkoutActive || paymentVerifying || publicationBusy} onClick={() => void startCheckout()}>
+                  {historyLoading ? "Checking existing orders…" : loading ? "Preparing order…" : checkoutActive ? "Checkout is open…" : paymentVerifying ? "Verifying payment…" : publicationBusy ? "Publishing website…" : selectedPlan ? "Prepare order · " + money(selectedPlan.priceInr) : "Select an available plan"}
                 </button> : null}
                 <p className="billing-smallprint">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Your member and payment records remain private to your gym. Payment is verified securely before access changes." : "Your website and saved content remain yours after publishing access expires. Payment is verified securely before access changes."}</p>
                 {!checkoutReady ? <button className="billing-refund-button" type="button" onClick={() => { setCheckoutReady(false); setCheckoutScriptAttempt((attempt) => attempt + 1); setMessage("Retrying secure checkout…"); }}>Retry secure checkout</button> : null}
@@ -861,7 +862,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   {pendingCheckout.amountInr < pendingCheckout.basePriceInr ? <div><span>Personal offer savings</span><strong>Save {money(pendingCheckout.basePriceInr - pendingCheckout.amountInr)}{pendingCheckout.response.discountPercent > 0 ? " · " + pendingCheckout.response.discountPercent + "% off" : ""}</strong></div> : null}
                   <div className="billing-confirmation-total"><span>Payable now</span><strong>{money(pendingCheckout.amountInr)}</strong></div>
                   <p>One-time payment. No automatic renewal. Your order amount is confirmed; payment is verified only after you complete secure checkout.</p>
-                  <button className="sites-primary-button billing-checkout-button" type="button" disabled={checkoutActive || paymentVerifying} onClick={confirmCheckout}>
+                  <button className="sites-primary-button billing-checkout-button" type="button" disabled={checkoutActive || paymentVerifying || publicationBusy} onClick={confirmCheckout}>
                     {checkoutActive ? "Secure checkout is open…" : paymentVerifying ? "Payment verification in progress…" : "Continue to secure payment · " + money(pendingCheckout.amountInr)}
                   </button>
                   <button className="billing-refund-cancel" type="button" disabled={checkoutActive || paymentVerifying} onClick={() => { setPendingCheckout(null); setMessage("Order review closed. If a payment was submitted, its status must be confirmed before another checkout."); }}>Cancel order review</button>
@@ -877,7 +878,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <p>Payment reference: {verifiedPayment.paymentId ?? "Available in payment history"}</p>
                   {publicationMessage ? <p role="status">{publicationMessage}</p> : null}
                   <p>{publishedUrl ? "Your website is live and ready to share." : "Your payment and publishing access are confirmed. If publication is still pending, retry it here without making another payment."}</p>
-                  {publishedUrl ? <div><a className="sites-primary-button billing-checkout-button" href={publishedUrl} target="_blank" rel="noopener noreferrer">View published website ↗</a><button className="sites-secondary-button" type="button" onClick={() => { void navigator.clipboard.writeText(publishedUrl).then(() => setPublicationMessage("Public link copied."), () => setPublicationMessage("Copy is unavailable in this browser.")); }}>Copy public link</button></div> : <div><button className="sites-primary-button billing-checkout-button" type="button" disabled={publicationRetryBusy} onClick={() => void retryPublication()}>{publicationRetryBusy ? "Retrying publication…" : "Retry publishing · No new payment"}</button><Link className="sites-secondary-button" href={returnTo === "/dashboard/sites/" + verifiedSiteId + "/edit" ? returnTo : "/dashboard/sites/" + encodeURIComponent(verifiedSiteId) + "/edit"}>Open editor to resolve publication</Link></div>}
+                  {publishedUrl ? <div><a className="sites-primary-button billing-checkout-button" href={publishedUrl} target="_blank" rel="noopener noreferrer">View published website ↗</a><button className="sites-secondary-button" type="button" onClick={() => { void navigator.clipboard.writeText(publishedUrl).then(() => setPublicationMessage("Public link copied."), () => setPublicationMessage("Copy is unavailable in this browser.")); }}>Copy public link</button></div> : <div><button className="sites-primary-button billing-checkout-button" type="button" disabled={publicationBusy} onClick={() => void retryPublication()}>{publicationBusy ? "Publishing website…" : "Retry publishing · No new payment"}</button><Link className="sites-secondary-button" href={returnTo === "/dashboard/sites/" + verifiedSiteId + "/edit" ? returnTo : "/dashboard/sites/" + encodeURIComponent(verifiedSiteId) + "/edit"}>Open editor to resolve publication</Link></div>}
                   {sites.find((site) => site.id === verifiedPayment.siteId)?.templateId === "tpl_gym_membership_manager_v1"
                     ? <Link className="sites-secondary-button" href={"/dashboard/sites/" + encodeURIComponent(verifiedPayment.siteId) + "/gym"}>Open Gym Manager</Link>
                     : null}
