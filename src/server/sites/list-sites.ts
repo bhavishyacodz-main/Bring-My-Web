@@ -148,6 +148,7 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
     }
   }
   const trialBySite = new Map<string, { activated_at: string; expires_at: string }>();
+  let trialStatusAvailable = hasPublishedVersionColumn;
   if (hasPublishedVersionColumn) {
     const { data: trials, error: trialError } = await supabase
       .from("site_template_trial_redemptions")
@@ -160,7 +161,9 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
           trialBySite.set(trial.site_id, { activated_at: trial.activated_at, expires_at: trial.expires_at });
         }
       }
-    } else if (trialError?.code !== "42P01" && trialError?.code !== "PGRST205") {
+    } else if (trialError?.code === "42P01" || trialError?.code === "PGRST205") {
+      trialStatusAvailable = false;
+    } else {
       throw new Error("Your free-trial status could not be loaded. Please try again.");
     }
   }
@@ -191,6 +194,7 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
       trialStartedAt: trialBySite.get(record.id)?.activated_at,
       trialExpiresAt: trialBySite.get(record.id)?.expires_at,
       trialUsed: trialBySite.has(record.id),
+      trialStatusAvailable,
       deletion: deletionBySite.get(record.id),
     };
   });
