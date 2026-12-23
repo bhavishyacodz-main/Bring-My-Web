@@ -124,7 +124,7 @@ function EasyField({ field, value, id, assetUrls, uploading, uploadDisabled = fa
 
 export default function EasyEditingTemplateEditor({
   manifest, Renderer, templateName = "Website", initialDocument, initialAssetUrls = {}, assetUrlUpdates = {}, membershipPlans = /** @type {Array<{id:string,name:string,duration_months:number,price_inr:number}>} */ ([]), gymManagerHref = "",
-  onUploadImage, onSave, onPublish, onExit, onDirtyChange, onValidationChange=/** @type {((valid: boolean) => void) | undefined} */ (undefined), recoveryScope="", recoveryRevision, recoveredDocument=/** @type {import("../../features/templates/template-types").SiteDocument | undefined} */ (undefined), recoveryStatus="none"
+  onUploadImage, onSave, onPublish, onExit, onDirtyChange, onWorkflowModeChange, onValidationChange=/** @type {((valid: boolean) => void) | undefined} */ (undefined), recoveryScope="", recoveryRevision, recoveredDocument=/** @type {import("../../features/templates/template-types").SiteDocument | undefined} */ (undefined), recoveryStatus="none"
 }) {
   const isBio=CREATIVE_PACKAGES.includes(manifest.packageId);
   const isSkill=isBio&&manifest.packageId!=="tpl_biostudio_v1";
@@ -159,6 +159,7 @@ export default function EasyEditingTemplateEditor({
   const [uploading, setUploading] = useState("");
   const bioNav = useBioPanelNavigation(isBio,recoveryScope,document,saving||Boolean(uploading));
   const bioCustomizing = isBio && Boolean(bioNav.panel);
+  useEffect(()=>{onWorkflowModeChange?.(!(guidedOpen||flowPreview||flowPublishReview||bioCustomizing||Boolean(flowConflict)));},[onWorkflowModeChange,guidedOpen,flowPreview,flowPublishReview,bioCustomizing,flowConflict]);
   const [introOpen,setIntroOpen]=useState(false);
   const [tourStep,setTourStep]=useState(0);
   const finishTour=()=>{setTourStep(0);setIntroOpen(false);try{window.localStorage.setItem("bmw-creative-intro-v1","1");}catch{}};
