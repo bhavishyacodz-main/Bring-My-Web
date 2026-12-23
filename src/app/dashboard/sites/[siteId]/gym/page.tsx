@@ -116,9 +116,9 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
     supabase.rpc("gym_membership_expiry_readonly", { p_site_id: siteId, p_status: "expired", p_limit: 5, p_offset: 0 }),
     supabase.rpc("gym_dashboard_financial_summary_readonly", { p_site_id: siteId }),
   ]);
-  if ([profile, plans, summary, expiring, expired, financial].some(x => x.error)) {
-    throw new Error("Gym membership data could not be loaded.");
-  }
+  const initialLoadWarning = [profile, plans, summary, expiring, expired, financial].some(x => x.error)
+    ? "Some Gym Manager information is temporarily unavailable. Your website editor and saved records remain available; refresh to retry the dashboard data."
+    : "";
   const summaryValues = summary.data?.[0] ?? { total_members: 0, active_members: 0, expiring_soon: 0, expired: 0 };
   const expiringRows = (expiring.data ?? []) as ExpiryRow[];
   const expiredRows = (expired.data ?? []) as ExpiryRow[];
@@ -129,8 +129,9 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
     readOnlyReason={readOnlyReason}
     siteId={siteId}
     siteName={site.name}
-    initialProfile={profile.data}
-    initialPlans={plans.data ?? []}
+    initialProfile={profile.error ? null : profile.data}
+    initialPlans={plans.error ? [] : plans.data ?? []}
+    initialLoadWarning={initialLoadWarning}
     initialMembers={[]}
     initialPayments={[]}
     initialMemberCount={0}
