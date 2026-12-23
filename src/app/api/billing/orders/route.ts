@@ -383,7 +383,7 @@ export async function POST(request: Request) {
         if(recoveredAttachError||recoveredAttached!==true){
           console.error("[billing.checkout] recovered Razorpay order could not be attached",{
             stage:"provider_order_attach_recovery",
-            errorCode:typeof recoveredAttachError.code==="string"?recoveredAttachError.code:"UNKNOWN",
+            errorCode:typeof recoveredAttachError?.code==="string"?recoveredAttachError.code:"UNKNOWN",
           });
           return NextResponse.json({
             error:"A provider order was found and is being safely reconciled. Do not retry payment until Billing Centre refreshes.",
@@ -515,7 +515,7 @@ export async function POST(request: Request) {
         if(attachError||attached!==true){
           console.error("[billing.checkout] Razorpay order created but Supabase attachment failed", {
             stage: "supabase_order_attach",
-            errorCode: typeof attachError.code === "string" ? attachError.code : "UNKNOWN",
+            errorCode: typeof attachError?.code === "string" ? attachError.code : "UNKNOWN",
           });
           // The deterministic receipt is used to recover this provider order on retry.
           return NextResponse.json({
