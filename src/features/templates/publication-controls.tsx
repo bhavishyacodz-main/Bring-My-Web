@@ -462,7 +462,7 @@ export default function PublicationControls({
       {readiness?.complimentaryPublishing ? <div className="bmw-publication-success" role="status"><strong>Free publishing — No payment required.</strong></div> : null}
       {readiness?.trialEligible ? <div className="bmw-publication-success" role="status">
         <strong>Start your free 24-hour publishing trial.</strong>
-        <p>No payment or payment method is required. Your trial starts only after this website is successfully published. You can edit and republish during the trial; editing remains free after it expires. There are no automatic charges or subscriptions.</p>
+        <p>No payment or payment method is required. Your trial starts only after this website is successfully published. During the trial, visitors can use the published website and you can use the template's existing supported dashboard and business tools. You can edit and republish during the trial; editing remains free after it expires. There are no automatic charges or subscriptions.</p>
       </div> : null}
       {readiness?.entitlementSource === "trial" && readiness.trialExpiresAt ? <div className="bmw-publication-success" role="status">
         <strong>Trial active</strong>
