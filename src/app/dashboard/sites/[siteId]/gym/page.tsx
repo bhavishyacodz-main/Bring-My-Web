@@ -113,7 +113,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
     supabase.from("gym_membership_plans").select("id,name,duration_months,price_inr,is_active").eq("site_id", siteId).order("duration_months"),
     supabase.rpc("gym_dashboard_summary_readonly", { p_site_id: siteId }),
     supabase.rpc("gym_membership_expiry_readonly", { p_site_id: siteId, p_status: "expiring", p_limit: 5, p_offset: 0 }),
-    supabase.rpc("gym_membership_expiry_readonly", { p_site_id: siteId, p_status: "expired", p_limit: 0, p_offset: 0 }),
+    supabase.rpc("gym_membership_expiry_readonly", { p_site_id: siteId, p_status: "expired", p_limit: 5, p_offset: 0 }),
     supabase.rpc("gym_dashboard_financial_summary_readonly", { p_site_id: siteId }),
   ]);
   if ([profile, plans, summary, expiring, expired, financial].some(x => x.error)) {
