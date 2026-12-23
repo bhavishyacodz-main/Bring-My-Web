@@ -32,6 +32,14 @@ for (const file of files) {
   catch (error) { errors.push("Cannot read " + file + ": " + error.message); }
 }
 
+const packageManifest = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
+const sourceCorpus = [...contents.values()].join("\n");
+for (const dependency of Object.keys(packageManifest.dependencies ?? {})) {
+  if (!sourceCorpus.includes(dependency)) {
+    warnings.push("Potentially unused production dependency (review config and dynamic loading): " + dependency);
+  }
+}
+
 function resolveLocalImport(importer, specifier) {
   if (specifier.startsWith("@/")) return resolveCandidate("src/" + specifier.slice(2));
   if (specifier.startsWith("~/")) return resolveCandidate("src/" + specifier.slice(2));
