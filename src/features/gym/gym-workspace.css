@@ -10,3 +10,7 @@
 .gym-readonly-banner a{color:inherit;font-weight:750;text-decoration:underline;text-underline-offset:3px}
 .gym-shell--readonly form button,.gym-shell--readonly form input,.gym-shell--readonly form select,.gym-shell--readonly form textarea{cursor:not-allowed}
 .gym-shell--readonly form button{opacity:.55}
+
+.gym-qr-actions{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;margin-top:12px}
+.gym-qr-actions .gym-button{font-size:.78rem}
+.gym-shell--readonly .gym-member-add,.gym-shell--readonly .gym-form{opacity:.82}
