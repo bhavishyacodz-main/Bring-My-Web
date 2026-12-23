@@ -89,7 +89,13 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
       }
       entitlementBySite = new Map(records.map((record) => [record.id, activeSiteIds.has(record.id)]));
 
-      const overrideProbe = records.find((record) => !activeSiteIds.has(record.id));
+      const inactiveProbe = records.find((record) => !activeSiteIds.has(record.id));
+      const earliestActiveProbe = records
+        .filter((record) => activeSiteIds.has(record.id))
+        .sort((left, right) =>
+          Date.parse(activeExpiryBySite.get(left.id) ?? "") - Date.parse(activeExpiryBySite.get(right.id) ?? "")
+        )[0];
+      const overrideProbe = inactiveProbe ?? earliestActiveProbe;
       if (overrideProbe) {
         const { data: accountEntitlement, error: accountEntitlementError } = await supabase.rpc(
           "get_my_site_publication_entitlement",
@@ -97,20 +103,29 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
         );
         if (!accountEntitlementError) {
           const override = readAccountPublishingOverride(accountEntitlement);
-          accountComplimentaryAccess = override.entitled;
-          if (override.entitled) {
+          const probeHasSiteAccess = activeSiteIds.has(overrideProbe.id);
+          const probeSiteExpiry = activeExpiryBySite.get(overrideProbe.id);
+          const overrideExpiry = override.expiresAt ? Date.parse(override.expiresAt) : Number.NaN;
+          // When every site has an active entitlement, probe the one expiring
+          // first. An account override only changes the countdown if it extends
+          // access beyond that site's own entitlement (or is permanent).
+          const accountOverrideApplies = override.entitled && (
+            !probeHasSiteAccess ||
+            !override.expiresAt ||
+            (Number.isFinite(overrideExpiry) && probeSiteExpiry !== undefined &&
+              overrideExpiry > Date.parse(probeSiteExpiry))
+          );
+          accountComplimentaryAccess = accountOverrideApplies;
+          if (accountOverrideApplies) {
             if (!override.expiresAt) {
               // A permanent account override has no expiry date to display.
               activeExpiryBySite.clear();
               latestExpiryBySite.clear();
-            } else {
-              const overrideExpiry = Date.parse(override.expiresAt);
-              if (Number.isFinite(overrideExpiry) && overrideExpiry > Date.now()) {
-                for (const record of records) {
-                  const currentExpiry = activeExpiryBySite.get(record.id);
-                  if (!currentExpiry || overrideExpiry > Date.parse(currentExpiry)) {
-                    activeExpiryBySite.set(record.id, override.expiresAt);
-                  }
+            } else if (Number.isFinite(overrideExpiry) && overrideExpiry > Date.now()) {
+              for (const record of records) {
+                const currentExpiry = activeExpiryBySite.get(record.id);
+                if (!currentExpiry || overrideExpiry > Date.parse(currentExpiry)) {
+                  activeExpiryBySite.set(record.id, override.expiresAt);
                 }
               }
             }
