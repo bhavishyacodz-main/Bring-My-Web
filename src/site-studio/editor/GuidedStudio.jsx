@@ -11,7 +11,7 @@ export default function GuidedStudio({manifest,document,display,Renderer,device,
  const packageId=manifest.packageId;
  const questions=guidedQuestions(packageId,document,manifest),palettes=guidedPalettes(packageId),currentPalette=guidedCurrentPalette(packageId,document);
  const progressStorageKey=progressKey?"bmw-guided-progress-v1:"+progressKey:"";
- const [step,setStep]=useState(()=>{try{const value=Number(bioTabStorage()?.getItem(progressStorageKey));return progressStorageKey&&Number.isInteger(value)&&value>=0?Math.min(value,questions.length+1):0;}catch{return 0;}}),[touched,setTouched]=useState({}),[mount,setMount]=useState(null),[frameError,setFrameError]=useState(false),[availableSize,setAvailableSize]=useState({width:0,height:0});
+ const [step,setStep]=useState(()=>{const firstIncomplete=questions.findIndex(q=>!guidedAnswerValid(packageId,q,q.value===q.starter?"":q.value));return firstIncomplete>=0?firstIncomplete:questions.length;}),[touched,setTouched]=useState({}),[mount,setMount]=useState(null),[frameError,setFrameError]=useState(false),[availableSize,setAvailableSize]=useState({width:0,height:0});
  useEffect(()=>{if(!progressStorageKey)return;try{bioTabStorage()?.setItem(progressStorageKey,String(step));}catch{}},[progressStorageKey,step]);
  const headingRef=useRef(null),previousStep=useRef(step);
  useEffect(()=>{focusGuidedStep(headingRef.current,previousStep.current,step);previousStep.current=step;},[step]);
