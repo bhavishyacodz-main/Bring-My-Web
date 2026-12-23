@@ -138,12 +138,28 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   async function recordPayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedMember || !selectedPlan) { setError("Choose a member and a plan first."); return; }
-    const result = await sendAction({
+    const payload = {
       action: "record_payment", memberId: selectedMember, planId: selectedPlan,
       paymentMethod: paymentDraft.paymentMethod, status: paymentDraft.status,
       startsOn: paymentDraft.startsOn || null, note: paymentDraft.note,
-    });
-    if (result) router.refresh();
+    };
+    const fingerprintBytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(payload)));
+    const fingerprint = Array.from(new Uint8Array(fingerprintBytes)).map(value => value.toString(16).padStart(2, "0")).join("");
+    const storageKey = "gym-payment-request:" + siteId;
+    let idempotencyKey = crypto.randomUUID();
+    try {
+      const saved = sessionStorage.getItem(storageKey);
+      const parsed = saved ? JSON.parse(saved) as { fingerprint?: string; key?: string } : null;
+      if (parsed?.fingerprint === fingerprint && typeof parsed.key === "string") idempotencyKey = parsed.key;
+      sessionStorage.setItem(storageKey, JSON.stringify({ fingerprint, key: idempotencyKey }));
+    } catch {
+      // The API still validates the key; the request remains safe for retries in this page session.
+    }
+    const result = await sendAction({ ...payload, idempotencyKey });
+    if (result) {
+      try { sessionStorage.removeItem(storageKey); } catch { /* Storage can be unavailable in restricted browsers. */ }
+      router.refresh();
+    }
   }
   async function confirmPayment(paymentId: string) {
     if (!window.confirm("Confirm that you have received this payment and activate the membership?")) return;
