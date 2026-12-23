@@ -222,7 +222,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
       <EasyEditingTemplateEditor
         key={recoveryScope + ":" + manifest.packageId}
         manifest={manifest} Renderer={Renderer} templateName={template.manifest.name}
-        initialDocument={editorInitialDocument} initialAssetUrls={assetUrls} membershipPlans={membershipPlans}
+        initialDocument={editorInitialDocument} initialAssetUrls={assetUrls} membershipPlans={membershipPlans} gymManagerHref={"/dashboard/sites/" + encodeURIComponent(siteId) + "/gym"}
         assetUrlUpdates={assetUrls} onUploadImage={onUploadImage} onSave={onSave} onPublish={onPublish}
         onExit={() => router.replace(returnTo)} onDirtyChange={setHasUnsavedChanges} onValidationChange={setDocumentValid}
         recoveryScope={recoveryScope} recoveryRevision={initialRevision}
