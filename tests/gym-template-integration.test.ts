@@ -10,6 +10,9 @@ const integrityMigration = readFileSync(new URL("../supabase/migrations/20261223
 const registrySyncMigration = readFileSync(new URL("../supabase/migrations/20261223071307_sync_gym_registry_defaults.sql", import.meta.url), "utf8");
 const packageRegistry = readFileSync(new URL("../src/features/templates/template-registry.ts", import.meta.url), "utf8");
 const packageSchema = readFileSync(new URL("../src/features/templates/packages/gym-membership-manager/v1/source-schema.json", import.meta.url), "utf8");
+const easyEditor = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
+const guidedStudio = readFileSync(new URL("../src/site-studio/editor/guided-studio.js", import.meta.url), "utf8");
+const flowContent = readFileSync(new URL("../src/site-studio/editor/flow-content.js", import.meta.url), "utf8");
 const rateLimitMigration = readFileSync(new URL("../supabase/migrations/20261223071523_gym_registration_rate_limit.sql", import.meta.url), "utf8");
 const readOnlyMigration = readFileSync(new URL("../supabase/migrations/20261223071623_gym_read_only_expired_access.sql", import.meta.url), "utf8");
 const reminderMigration = readFileSync(new URL("../supabase/migrations/20261223071810_gym_reminder_membership_selection.sql", import.meta.url), "utf8");
@@ -26,6 +29,16 @@ const gymWorkspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx
 const workspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx", import.meta.url), "utf8");
 
 describe("Gym Membership Manager integration contract", () => {
+  it("includes Gym in the shared guided editor and palette system", () => {
+    expect(easyEditor).toContain('manifest.packageId === "tpl_gym_membership_manager_v1"');
+    expect(easyEditor).toContain("const flowEnabled =");
+    expect(guidedStudio).toContain('id:"forge"');
+    expect(guidedStudio).toContain('"gym.palette"');
+    expect(flowContent).toContain('"tpl_gym_membership_manager_v1"');
+    expect(flowContent).toContain('gym?"Gym name"');
+    expect(template).toContain('themeTokens["gym.accent"]');
+  });
+
   it("renders the saved logo, CTA destinations and CTA visibility", () => {
     expect(template).toContain("header.logoAssetId");
     expect(template).toContain("header.showCta!==false");
