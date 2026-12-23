@@ -12,7 +12,7 @@ const nextConfig: NextConfig = {
     ? {
         webpack(config) {
           const existingIgnored = config.watchOptions?.ignored;
-          const ancestorPattern = /^(?:\\/|\\/data\\/?|\\/data\\/data\\/?)$/;
+          const ancestorPattern = /^(?:\/|\/data\/?|\/data\/data\/?)$/;
 
           // Webpack accepts a RegExp or an array of strings, not an array
           // containing RegExp instances.
