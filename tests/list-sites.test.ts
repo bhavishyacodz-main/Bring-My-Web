@@ -142,4 +142,22 @@ describe("listSitesForUser publishing status", () => {
     expect(sites[0].publishingExpiresAt).toBe("2027-12-22T00:00:00.000Z");
     expect(sites[1].publishingExpiresAt).toBeUndefined();
   });
+
+  it("retains the most recent expiry date when a published site has expired", async () => {
+    configureClient({
+      accountEntitlement: [{ entitled: false, expires_at: null }],
+      siteEntitlements: [{
+        site_id: siteId,
+        starts_at: "2026-11-01T00:00:00.000Z",
+        expires_at: "2026-12-20T00:00:00.000Z",
+      }],
+    });
+
+    const sites = await listSitesForUser(userId);
+
+    expect(sites[0].status).toBe("expired");
+    expect(sites[0].publishingExpiresAt).toBe("2026-12-20T00:00:00.000Z");
+    expect(sites[0].publishingDaysRemaining).toBeUndefined();
+  });
+
 });
