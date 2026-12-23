@@ -57,7 +57,7 @@ export default async function PublicSitePage({ params }: PageProps) {
   const publication = await getPublicSitePublication(siteId);
   if (!publication) notFound();
 
-  let membershipPlans: Array<{ id: string; name: string; duration_months: number; price_inr: number }> | null = null;
+  let membershipPlans: Array<{ id: string; name: string; duration_months: number; price_inr: number }> = [];
   if (publication.templateId === "tpl_gym_membership_manager_v1") {
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("gym_get_public_membership_plans", { p_site_id: publication.siteId });
