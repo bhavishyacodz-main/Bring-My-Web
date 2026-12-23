@@ -65,12 +65,13 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
   let entitlementBySite: Map<string, boolean> | null = null;
   const activeExpiryBySite = new Map<string, string>();
   const latestExpiryBySite = new Map<string, string>();
+  const upcomingPlansBySite = new Map<string, Array<{ startsAt: string; expiresAt: string; durationDays: number | null; amountInr: number | null }>>();
   const activeSourceBySite = new Map<string, string>();
   let accountComplimentaryAccess = false;
   if (hasPublishedVersionColumn) {
     const { data: entitlements, error: entitlementError } = await supabase
       .from("site_publish_entitlements")
-      .select("site_id, source, starts_at, expires_at")
+      .select("site_id, source, starts_at, expires_at, plan_duration_days, price_paid_inr")
       .eq("owner_id", userId);
     if (!entitlementError && Array.isArray(entitlements)) {
       const now = Date.now();
@@ -83,6 +84,16 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
           if (!latest || expiresAt > Date.parse(latest)) {
             latestExpiryBySite.set(item.site_id, item.expires_at);
           }
+        }
+        if (Number.isFinite(startsAt) && Number.isFinite(expiresAt) && startsAt > now && expiresAt > now) {
+          const plans = upcomingPlansBySite.get(item.site_id) ?? [];
+          plans.push({
+            startsAt: item.starts_at,
+            expiresAt: item.expires_at,
+            durationDays: Number.isInteger(item.plan_duration_days) && item.plan_duration_days > 0 ? item.plan_duration_days : null,
+            amountInr: Number.isFinite(Number(item.price_paid_inr)) ? Number(item.price_paid_inr) : null,
+          });
+          upcomingPlansBySite.set(item.site_id, plans);
         }
         if (Number.isFinite(startsAt) && Number.isFinite(expiresAt) && startsAt <= now && expiresAt > now) {
           activeSiteIds.add(item.site_id);
@@ -127,6 +138,7 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
               // A permanent account override has no expiry date to display.
               activeExpiryBySite.clear();
               latestExpiryBySite.clear();
+              upcomingPlansBySite.clear();
             } else if (Number.isFinite(overrideExpiry) && overrideExpiry > Date.now()) {
               for (const record of records) {
                 const currentExpiry = activeExpiryBySite.get(record.id);
@@ -196,16 +208,25 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
     const publishingExpiresAt = activeExpiry
       ? (Number.isFinite(latestExpiryTimestamp) && latestExpiryTimestamp > activeExpiryTimestamp ? latestExpiry : activeExpiry)
       : Number.isFinite(latestExpiryTimestamp) && latestExpiryTimestamp <= Date.now() ? latestExpiry : undefined;
-    const expiryTimestamp = activeExpiry && publishingExpiresAt ? Date.parse(publishingExpiresAt) : Number.NaN;
-    const publishingDaysRemaining = Number.isFinite(expiryTimestamp)
-      ? Math.max(0, Math.ceil((expiryTimestamp - Date.now()) / 86_400_000))
+    const currentExpiryTimestamp = activeExpiry ? Date.parse(activeExpiry) : Number.NaN;
+    const totalExpiryTimestamp = publishingExpiresAt ? Date.parse(publishingExpiresAt) : Number.NaN;
+    const currentPublishingDaysRemaining = Number.isFinite(currentExpiryTimestamp)
+      ? Math.max(0, Math.ceil((currentExpiryTimestamp - Date.now()) / 86_400_000))
       : undefined;
+    const publishingDaysRemaining = Number.isFinite(totalExpiryTimestamp) && totalExpiryTimestamp > Date.now()
+      ? Math.max(0, Math.ceil((totalExpiryTimestamp - Date.now()) / 86_400_000))
+      : undefined;
+    const upcomingPublishingPlans = (upcomingPlansBySite.get(record.id) ?? [])
+      .sort((left, right) => Date.parse(left.startsAt) - Date.parse(right.startsAt));
     return {
       ...summary,
       // The expiry map contains the latest active site or time-limited account
       // entitlement. Permanent account overrides intentionally have no countdown.
+      currentPublishingExpiresAt: activeExpiry,
+      currentPublishingDaysRemaining,
       publishingExpiresAt,
       publishingDaysRemaining,
+      upcomingPublishingPlans,
       publishingEntitlementSource: activeSourceBySite.get(record.id),
       trialStartedAt: trialByTemplate.get(record.template_id)?.activated_at,
       trialExpiresAt: trialByTemplate.get(record.template_id)?.expires_at,
