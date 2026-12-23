@@ -40,7 +40,7 @@ const nextConfig: NextConfig = {
             // Termux's WASM-backed filesystem cannot reliably snapshot
             // dependency resolution for Webpack's persistent pack cache.
             // Keep normal Webpack caching on other platforms.
-            cache: false,
+            cache: { type: "memory" },
             watchOptions: {
               ...config.watchOptions,
               ignored,
