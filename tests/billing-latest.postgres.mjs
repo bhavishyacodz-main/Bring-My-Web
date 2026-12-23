@@ -42,6 +42,16 @@ try {
     "select template_id,duration_days,price_inr from public.commercial_plan_catalog where is_active and template_id in ('tpl_biostudio_v1','tpl_skillbridge_education_v1') order by template_id,duration_days",
   );
   assert.equal(launchPrices.rows.length,10,"both launch templates must expose all five publishing durations");
+  assert.deepEqual(
+    launchPrices.rows.filter((row) => row.template_id === "tpl_biostudio_v1").map((row) => row.price_inr),
+    [79, 199, 499, 899, 1499],
+    "BioStudio prices must come from the authoritative database catalogue",
+  );
+  assert.deepEqual(
+    launchPrices.rows.filter((row) => row.template_id === "tpl_skillbridge_education_v1").map((row) => row.price_inr),
+    [129, 349, 899, 1599, 2799],
+    "SkillBridge prices must come from the authoritative database catalogue",
+  );
   const gymPrices = await db.query(
     "select duration_days,price_inr from public.commercial_plan_catalog where is_active and template_id='tpl_gym_membership_manager_v1' order by duration_days",
   );
