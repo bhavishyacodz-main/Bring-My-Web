@@ -41,7 +41,7 @@ const nextConfig: NextConfig = {
               ...config.watchOptions,
               ignored,
             },
-          };;
+          }
         },
       }
     : {}),
