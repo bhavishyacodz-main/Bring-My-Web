@@ -177,7 +177,7 @@ describe("read-only site publication readiness", () => {
       entitled: false, expires_at: null, trial_eligible: false, trial_used: true,
       trial_started_at: "2026-12-20T10:00:00.000Z", trial_expires_at: "2026-12-21T10:00:00.000Z",
       entitlement_source: null,
-    }] });
+    })] });
     const result = await getSitePublicationReadiness(userId, siteId);
     expect(result?.trialEligible).toBe(false);
     expect(result?.trialUsed).toBe(true);
