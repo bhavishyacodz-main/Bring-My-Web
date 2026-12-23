@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";\nimport { createHash } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
 import { readBoundedRequestText } from "@/lib/security/read-bounded-request-text";
@@ -25,7 +25,7 @@ export async function POST(request:Request,context:{params:Promise<{siteId:strin
   const {data,error}=await supabase.rpc("gym_public_register_member",{p_site_id:siteId,p_name:body.name.trim(),
     p_whatsapp:body.whatsapp,p_email:body.email.trim().toLowerCase(),p_location:body.location.trim(),p_whatsapp_consent:body.whatsappConsent});
   if(error){if(error.code==="23505")return json({error:"This WhatsApp number is already registered with this gym."},409);
-    if(error.code==="P0001")return json({error:"Registration is temporarily full or this number is already registered."},409);
+    if(error.code==="P0001")return json({error:"Too many registration attempts. Please try again tomorrow."},429);
     if(error.code==="P0002")return json({error:"This gym is not accepting registrations right now."},404);
     if(error.code==="22023")return json({error:"Check the registration details and try again."},400);
     return json({error:"Your details could not be submitted. Please try again."},503);}
