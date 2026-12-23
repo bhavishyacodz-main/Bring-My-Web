@@ -80,7 +80,7 @@ BEGIN
     'first_publications', COALESCE((
       SELECT pg_catalog.jsonb_agg(pg_catalog.to_jsonb(p) ORDER BY p.template_id, p.first_published_at)
       FROM (
-        SELECT template_id, first_published_at, entitlement_source
+        SELECT template_id, entitlement_source
         FROM public.site_template_first_publications
         WHERE owner_id = v_owner
       ) p

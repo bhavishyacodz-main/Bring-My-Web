@@ -1,5 +1,4 @@
--- Batch the My Sites card data without returning draft or publication documents.
--- The authenticated caller's RLS policies remain the source of table access.
+-- Correct the first-publication ordering projection for the My Sites overview.
 CREATE OR REPLACE FUNCTION public.get_my_sites_overview()
 RETURNS jsonb
 LANGUAGE plpgsql

@@ -89,6 +89,12 @@ verify("Gym dashboard has one bootstrap request", gymCalls.length === 1 && !gymP
 verify("Gym dashboard no longer fans out entitlement and summary reads", !gymPage.includes('from("site_publish_entitlements")') && !gymPage.includes('rpc("gym_dashboard_summary_readonly"'));
 const gymMigration = read("supabase/migrations/20261223160344_gym_dashboard_bootstrap.sql");
 verify("Gym bootstrap respects caller RLS", gymMigration.includes("SECURITY INVOKER") && gymMigration.includes("auth.uid()") && gymMigration.includes("REVOKE ALL ON FUNCTION public.gym_dashboard_bootstrap(uuid) FROM PUBLIC, anon"));
+const sitesPage = read("src/server/sites/list-sites.ts");
+verify("My Sites uses one authenticated overview request", (sitesPage.match(/rpc\("get_my_sites_overview"/g) ?? []).length === 1);
+const billingPage = read("src/app/dashboard/billing/page.tsx");
+verify("Billing reuses My Sites entitlement summary", billingPage.includes("accountComplimentaryPermanent") && !billingPage.includes('rpc("get_my_site_publication_entitlement"'));
+const editorWorkspace = read("src/features/templates/original-editor-workspace.tsx");
+verify("Editor starts with draft-referenced images only", editorWorkspace.includes("collectSiteAssetIds(initialDocument)") && !editorWorkspace.includes("/assets?offset="));
 
 const imageExtensions = /\.(?:png|jpe?g|webp|avif|gif)$/i;
 const imageFiles = [...walk("public"), ...walk("src/features/templates/packages")].filter((path) => imageExtensions.test(path));
