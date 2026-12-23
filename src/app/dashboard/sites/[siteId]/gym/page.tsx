@@ -124,7 +124,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
   const expiredRows = (expired.data ?? []) as ExpiryRow[];
   const financialValues = financial.data?.[0] ?? { paid_total_inr: 0, paid_count: 0, pending_count: 0, total_payment_count: 0 };
   return <GymWorkspace
-    key={JSON.stringify([profile.data, plans.data, summaryValues, expiringRows, expiredRows, financialValues])}
+    key={siteId}
     readOnly={!hasAccess}
     readOnlyReason={readOnlyReason}
     siteId={siteId}
