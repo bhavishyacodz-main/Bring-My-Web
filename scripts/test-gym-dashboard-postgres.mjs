@@ -1,0 +1,173 @@
+// Disposable PGlite coverage for owner-scoped Gym expiry lists and lifetime totals.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+
+const migration = readFileSync(
+  new URL("../supabase/migrations/20261223220000_gym_complete_expiry_and_financial_overviews.sql", import.meta.url),
+  "utf8",
+);
+const db = await PGlite.create({ dataDir: "memory://" });
+const owner = "10000000-0000-4000-8000-000000000001";
+const otherOwner = "10000000-0000-4000-8000-000000000002";
+const site = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const otherSite = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+
+async function asOwner(userId, sql, params = []) {
+  await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub',$1,false)", [userId]);
+  await db.exec("SET ROLE authenticated");
+  try {
+    return await db.query(sql, params);
+  } finally {
+    await db.exec("RESET ROLE");
+  }
+}
+
+try {
+  await db.exec(`
+    CREATE ROLE anon;
+    CREATE ROLE authenticated;
+    CREATE SCHEMA auth;
+    CREATE FUNCTION auth.uid() RETURNS uuid
+      LANGUAGE sql STABLE
+      AS $f$ SELECT NULLIF(pg_catalog.current_setting('request.jwt.claim.sub',true),'')::uuid $f$;
+
+    CREATE TABLE public.sites (
+      id uuid PRIMARY KEY,
+      user_id uuid NOT NULL,
+      template_id text NOT NULL
+    );
+    CREATE TABLE public.gym_members (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      site_id uuid NOT NULL,
+      owner_id uuid NOT NULL,
+      name text NOT NULL,
+      whatsapp_number text NOT NULL,
+      email text NOT NULL,
+      location text NOT NULL,
+      whatsapp_consent boolean NOT NULL DEFAULT false,
+      created_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE TABLE public.gym_memberships (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      site_id uuid NOT NULL,
+      owner_id uuid NOT NULL,
+      member_id uuid NOT NULL,
+      plan_id uuid NOT NULL,
+      payment_id uuid NOT NULL,
+      starts_on date NOT NULL,
+      expires_on date NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now()
+    );
+    CREATE TABLE public.gym_payments (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      site_id uuid NOT NULL,
+      owner_id uuid NOT NULL,
+      amount_inr integer NOT NULL,
+      status text NOT NULL
+    );
+    GRANT USAGE ON SCHEMA auth, public TO anon, authenticated;
+    GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
+  `);
+
+  await db.exec(migration);
+  await db.query("INSERT INTO public.sites(id,user_id,template_id) VALUES ($1::uuid,$2::uuid,'tpl_gym_membership_manager_v1'),($3::uuid,$4::uuid,'tpl_gym_membership_manager_v1')",
+    [site, owner, otherSite, otherOwner]);
+
+  await db.query(`
+    SET TIME ZONE 'Asia/Kolkata';
+    INSERT INTO public.gym_members(site_id,owner_id,name,whatsapp_number,email,location)
+    SELECT $1::uuid,$2::uuid,
+      'Expiring '||pg_catalog.lpad(n::text,3,'0'),
+      '+91987654'||pg_catalog.lpad(n::text,4,'0'),
+      'member'||n||'@example.test','Jabalpur'
+    FROM pg_catalog.generate_series(1,101) n
+  `, [site, owner]);
+
+  await db.query(`
+    INSERT INTO public.gym_memberships(site_id,owner_id,member_id,plan_id,payment_id,starts_on,expires_on,created_at)
+    SELECT $1::uuid,$2::uuid,m.id,gen_random_uuid(),gen_random_uuid(),
+      CURRENT_DATE-30,CURRENT_DATE+3,now()-interval '90 days'
+    FROM public.gym_members m
+    WHERE m.site_id=$1::uuid AND m.name LIKE 'Expiring %'
+  `, [site, owner]);
+
+  await db.query(`
+    INSERT INTO public.gym_members(site_id,owner_id,name,whatsapp_number,email,location)
+    VALUES
+      ($1::uuid,$2::uuid,'Expired A','+919999000001','expired-a@example.test','Jabalpur'),
+      ($1::uuid,$2::uuid,'Expired B','+919999000002','expired-b@example.test','Jabalpur'),
+      ($1::uuid,$2::uuid,'Future renewal','+919999000003','future@example.test','Jabalpur'),
+      ($3::uuid,$4::uuid,'Other owner member','+919999000004','other@example.test','Jabalpur')
+  `, [site, owner, otherSite, otherOwner]);
+
+  await db.query(`
+    INSERT INTO public.gym_memberships(site_id,owner_id,member_id,plan_id,payment_id,starts_on,expires_on)
+    SELECT $1::uuid,$2::uuid,m.id,gen_random_uuid(),gen_random_uuid(),CURRENT_DATE-30,CURRENT_DATE-10
+    FROM public.gym_members m WHERE m.site_id=$1::uuid AND m.name IN ('Expired A','Expired B');
+
+    INSERT INTO public.gym_memberships(site_id,owner_id,member_id,plan_id,payment_id,starts_on,expires_on)
+    SELECT $1::uuid,$2::uuid,m.id,gen_random_uuid(),gen_random_uuid(),CURRENT_DATE-20,CURRENT_DATE+3
+    FROM public.gym_members m WHERE m.site_id=$1::uuid AND m.name='Future renewal';
+
+    -- The current membership remains the effective record while a renewal is scheduled.
+    INSERT INTO public.gym_memberships(site_id,owner_id,member_id,plan_id,payment_id,starts_on,expires_on)
+    SELECT $1::uuid,$2::uuid,m.id,gen_random_uuid(),gen_random_uuid(),CURRENT_DATE+4,CURRENT_DATE+34
+    FROM public.gym_members m WHERE m.site_id=$1::uuid AND m.name='Future renewal';
+
+    INSERT INTO public.gym_memberships(site_id,owner_id,member_id,plan_id,payment_id,starts_on,expires_on)
+    SELECT $3::uuid,$4::uuid,m.id,gen_random_uuid(),gen_random_uuid(),CURRENT_DATE-30,CURRENT_DATE+2
+    FROM public.gym_members m WHERE m.owner_id=$4::uuid;
+
+    INSERT INTO public.gym_payments(site_id,owner_id,amount_inr,status)
+    VALUES
+      ($1::uuid,$2::uuid,299,'paid'),
+      ($1::uuid,$2::uuid,499,'paid'),
+      ($1::uuid,$2::uuid,100,'pending'),
+      ($1::uuid,$2::uuid,200,'cancelled'),
+      ($3::uuid,$4::uuid,9999,'paid')
+  `, [site, owner, otherSite, otherOwner]);
+
+  const firstPage = await asOwner(owner,
+    "SELECT * FROM public.gym_membership_expiry_readonly($1::uuid,'expiring',100,0)", [site]);
+  assert.equal(firstPage.rows.length, 100, "expiry list must return the requested first page");
+  assert.equal(Number(firstPage.rows[0].total_count), 102, "expiry count must include records beyond the initial member page");
+  assert.ok(firstPage.rows.every((row) => Number(row.days_remaining) >= 0 && Number(row.days_remaining) <= 7));
+
+  const secondPage = await asOwner(owner,
+    "SELECT * FROM public.gym_membership_expiry_readonly($1::uuid,'expiring',100,100)", [site]);
+  assert.equal(secondPage.rows.length, 2, "expiry pagination must return remaining records without duplication");
+  assert.ok(secondPage.rows.every((row) => row.member_name !== "Other owner member"));
+
+  const expired = await asOwner(owner,
+    "SELECT * FROM public.gym_membership_expiry_readonly($1::uuid,'expired',50,0)", [site]);
+  assert.deepEqual(expired.rows.map((row) => row.member_name).sort(), ["Expired A", "Expired B"]);
+  assert.ok(expired.rows.every((row) => Number(row.days_remaining) < 0));
+
+  const financial = await asOwner(owner,
+    "SELECT * FROM public.gym_dashboard_financial_summary_readonly($1::uuid)", [site]);
+  assert.equal(Number(financial.rows[0].paid_total_inr), 798, "paid total must include every paid payment");
+  assert.equal(Number(financial.rows[0].paid_count), 2);
+  assert.equal(Number(financial.rows[0].pending_count), 1);
+  assert.equal(Number(financial.rows[0].total_payment_count), 4, "other owners' payments must not enter the summary");
+
+  let ownerIsolationError;
+  try {
+    await asOwner(owner, "SELECT * FROM public.gym_membership_expiry_readonly($1::uuid,'expiring',50,0)", [otherSite]);
+  } catch (error) {
+    ownerIsolationError = error;
+  }
+  assert.equal(ownerIsolationError?.code, "P0002", "a customer must not read another owner's expiry records");
+
+  let invalidStatusError;
+  try {
+    await asOwner(owner, "SELECT * FROM public.gym_membership_expiry_readonly($1::uuid,'all',50,0)", [site]);
+  } catch (error) {
+    invalidStatusError = error;
+  }
+  assert.equal(invalidStatusError?.code, "22023", "expiry RPC must reject unsupported filters");
+
+  console.log("PASS Gym expiry pagination, scheduled renewal selection, owner isolation and lifetime financial summaries");
+} finally {
+  await db.close();
+}
