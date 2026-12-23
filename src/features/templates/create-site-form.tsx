@@ -45,7 +45,7 @@ export default function CreateSiteForm({ templateId, templateName, nextPath = "/
               setRequestKey(pending.requestKey);
               setName(pending.name);
               setRequestUncertain(true);
-              setError("A previous attempt may already have created this draft. Retry to safely confirm the original request.");
+              setError("A previous attempt may already have created this website. Retry to check before starting another one.");
             } else {
               sessionStorage.removeItem(recoveryStorageKey);
             }
@@ -90,7 +90,7 @@ export default function CreateSiteForm({ templateId, templateName, nextPath = "/
         result = JSON.parse(responseText) as { siteId?: string; error?: string };
       } catch {
         setRequestUncertain(true);
-        setError("We couldn't confirm the creation response. Retry to check the same request; don't start another website yet.");
+        setError("We couldn't confirm whether your website was created. Retry to check before starting another one.");
         return;
       }
 
@@ -104,7 +104,7 @@ export default function CreateSiteForm({ templateId, templateName, nextPath = "/
       if (!response.ok) {
         if (response.status >= 500) {
           setRequestUncertain(true);
-          setError(result.error ?? "The server could not confirm whether the draft was created. Retry to safely check the same request.");
+          setError(result.error ?? "The server could not confirm whether your website was created. Retry to check before starting another one.");
         } else {
           setRequestUncertain(false);
           try { sessionStorage.removeItem(recoveryStorageKey); } catch { /* ignore unavailable storage */ }
@@ -115,7 +115,7 @@ export default function CreateSiteForm({ templateId, templateName, nextPath = "/
 
       if (typeof result.siteId !== "string" || !REQUEST_KEY_PATTERN.test(result.siteId)) {
         setRequestUncertain(true);
-        setError("The server response did not confirm the new draft. Retry to safely check the same request.");
+        setError("We couldn't confirm your new website. Retry to check whether it was created.");
         return;
       }
 
@@ -128,7 +128,7 @@ export default function CreateSiteForm({ templateId, templateName, nextPath = "/
       router.push(destination);
     } catch {
       setRequestUncertain(true);
-      setError("The connection ended before creation could be confirmed. Retry to safely check the original request; it won't create a duplicate.");
+      setError("The connection ended before we could confirm your website. Retry to check the original attempt; it won't create a duplicate.");
     } finally {
       window.clearTimeout(timeoutId);
       setBusy(false);
@@ -161,7 +161,7 @@ export default function CreateSiteForm({ templateId, templateName, nextPath = "/
       <button className="primary-button" type="submit" disabled={busy || !recoveryReady || !name.trim()}>
         {busy ? "Creating draft…" : requestUncertain ? "Retry creation check" : "Use this template"}
       </button>
-      {requestUncertain ? <><p role="status">This attempt is protected by the same request key. Retrying checks for the original draft before creating anything new.</p><button className="secondary-button" type="button" disabled={busy} onClick={() => router.push("/dashboard")}>Go to My Sites to check</button></> : null}
+      {requestUncertain ? <><p role="status">This attempt is protected against duplicate websites. Retrying checks for the original draft before creating anything new.</p><button className="secondary-button" type="button" disabled={busy} onClick={() => router.push("/dashboard")}>Go to My Sites to check</button></> : null}
       {error ? <p role="alert">{error}</p> : null}
       <p className="customer-catalogue-note">This creates a private, unpublished draft. It does not publish a website or connect a domain.</p>
     </form>
