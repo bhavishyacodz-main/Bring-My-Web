@@ -74,8 +74,8 @@ try {
   await db.query("INSERT INTO public.sites(id,user_id,template_id) VALUES ($1::uuid,$2::uuid,'tpl_gym_membership_manager_v1'),($3::uuid,$4::uuid,'tpl_gym_membership_manager_v1')",
     [site, owner, otherSite, otherOwner]);
 
+  await db.exec("SET TIME ZONE 'Asia/Kolkata'");
   await db.query(`
-    SET TIME ZONE 'Asia/Kolkata';
     INSERT INTO public.gym_members(site_id,owner_id,name,whatsapp_number,email,location)
     SELECT $1::uuid,$2::uuid,
       'Expiring '||pg_catalog.lpad(n::text,3,'0'),
@@ -104,21 +104,29 @@ try {
   await db.query(`
     INSERT INTO public.gym_memberships(site_id,owner_id,member_id,plan_id,payment_id,starts_on,expires_on)
     SELECT $1::uuid,$2::uuid,m.id,gen_random_uuid(),gen_random_uuid(),CURRENT_DATE-30,CURRENT_DATE-10
-    FROM public.gym_members m WHERE m.site_id=$1::uuid AND m.name IN ('Expired A','Expired B');
+    FROM public.gym_members m WHERE m.site_id=$1::uuid AND m.name IN ('Expired A','Expired B')
+  `, [site, owner]);
 
+  await db.query(`
     INSERT INTO public.gym_memberships(site_id,owner_id,member_id,plan_id,payment_id,starts_on,expires_on)
     SELECT $1::uuid,$2::uuid,m.id,gen_random_uuid(),gen_random_uuid(),CURRENT_DATE-20,CURRENT_DATE+3
-    FROM public.gym_members m WHERE m.site_id=$1::uuid AND m.name='Future renewal';
+    FROM public.gym_members m WHERE m.site_id=$1::uuid AND m.name='Future renewal'
+  `, [site, owner]);
 
-    -- The current membership remains the effective record while a renewal is scheduled.
+  // The current membership remains the effective record while a renewal is scheduled.
+  await db.query(`
     INSERT INTO public.gym_memberships(site_id,owner_id,member_id,plan_id,payment_id,starts_on,expires_on)
     SELECT $1::uuid,$2::uuid,m.id,gen_random_uuid(),gen_random_uuid(),CURRENT_DATE+4,CURRENT_DATE+34
-    FROM public.gym_members m WHERE m.site_id=$1::uuid AND m.name='Future renewal';
+    FROM public.gym_members m WHERE m.site_id=$1::uuid AND m.name='Future renewal'
+  `, [site, owner]);
 
+  await db.query(`
     INSERT INTO public.gym_memberships(site_id,owner_id,member_id,plan_id,payment_id,starts_on,expires_on)
-    SELECT $3::uuid,$4::uuid,m.id,gen_random_uuid(),gen_random_uuid(),CURRENT_DATE-30,CURRENT_DATE+2
-    FROM public.gym_members m WHERE m.owner_id=$4::uuid;
+    SELECT $1::uuid,$2::uuid,m.id,gen_random_uuid(),gen_random_uuid(),CURRENT_DATE-30,CURRENT_DATE+2
+    FROM public.gym_members m WHERE m.owner_id=$2::uuid
+  `, [otherSite, otherOwner]);
 
+  await db.query(`
     INSERT INTO public.gym_payments(site_id,owner_id,amount_inr,status)
     VALUES
       ($1::uuid,$2::uuid,299,'paid'),
