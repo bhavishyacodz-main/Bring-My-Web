@@ -59,6 +59,8 @@ export default async function GymManagerPage({params}:{params:Promise<{siteId:st
 
   return <GymWorkspace key={JSON.stringify([profile.data,plans.data,members.data,payments.data,memberships.data,reminders.data,summaryValues])} readOnly={!hasAccess} siteId={siteId} siteName={site.name} initialProfile={profile.data}
     initialPlans={plans.data??[]} initialMembers={members.data??[]} initialPayments={payments.data??[]}
+    initialMemberCount={members.count??members.data?.length??0} initialPaymentCount={payments.count??payments.data?.length??0}
+    initialMembershipCount={memberships.count??memberships.data?.length??0} initialReminderCount={reminders.count??reminders.data?.length??0}
     initialMemberships={memberships.data??[]} initialReminders={reminders.data??[]} initialSummary={{
       total_members:Number(summaryValues.total_members??0),active_members:Number(summaryValues.active_members??0),
       expiring_soon:Number(summaryValues.expiring_soon??0),expired:Number(summaryValues.expired??0)
