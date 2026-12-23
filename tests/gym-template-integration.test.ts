@@ -9,6 +9,10 @@ const integrityMigration = readFileSync(new URL("../supabase/migrations/20261223
 const registrySyncMigration = readFileSync(new URL("../supabase/migrations/20261223071307_sync_gym_registry_defaults.sql", import.meta.url), "utf8");
 const packageRegistry = readFileSync(new URL("../src/features/templates/template-registry.ts", import.meta.url), "utf8");
 const packageSchema = readFileSync(new URL("../src/features/templates/packages/gym-membership-manager/v1/source-schema.json", import.meta.url), "utf8");
+const rateLimitMigration = readFileSync(new URL("../supabase/migrations/20261223071523_gym_registration_rate_limit.sql", import.meta.url), "utf8");
+const readOnlyMigration = readFileSync(new URL("../supabase/migrations/20261223071623_gym_read_only_expired_access.sql", import.meta.url), "utf8");
+const gymPage = readFileSync(new URL("../src/app/dashboard/sites/[siteId]/gym/page.tsx", import.meta.url), "utf8");
+const gymWorkspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx", import.meta.url), "utf8");
 const workspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx", import.meta.url), "utf8");
 
 describe("Gym Membership Manager integration contract", () => {
@@ -53,6 +57,21 @@ describe("Gym Membership Manager integration contract", () => {
     expect(integrityMigration).toContain("publication.publication_version = s.published_version");
     expect(integrityMigration).toContain("NOT public.is_site_deletion_pending(s.id)");
     expect(integrityMigration).toContain("WhatsApp reminders are optional");
+  });
+
+  it("rate-limits public registration by a hashed source identifier", () => {
+    expect(rateLimitMigration).toContain("rate_key_hash");
+    expect(rateLimitMigration).toContain("attempt_count");
+    expect(api).toContain("createHash");
+    expect(api).toContain("p_rate_key_hash:rateKeyHash");
+  });
+
+  it("keeps expired gym owners read-only while preserving their records", () => {
+    expect(readOnlyMigration).toContain("gym_members_owner_select");
+    expect(readOnlyMigration).toContain("gym_plans_owner_select");
+    expect(gymPage).toContain("readOnly={!hasAccess}");
+    expect(gymWorkspace).toContain("if (readOnly)");
+    expect(gymWorkspace).toContain("Read-only access");
   });
 
   it("creates gym profile and starter plans atomically and versions immutable schema", () => {
