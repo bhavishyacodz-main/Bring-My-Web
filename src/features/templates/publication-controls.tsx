@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 type PublicationBlockerCode = "MEDIA_REFERENCES_INVALID" | "PUBLICATION_SCHEMA_UNAVAILABLE" | "PUBLISHING_ENTITLEMENT_REQUIRED";
 
@@ -116,7 +116,7 @@ export default function PublicationControls({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
-  const [publicOrigin, setPublicOrigin] = useState("");
+  const publicOrigin = useSyncExternalStore(() => () => undefined, () => window.location.origin, () => "");
   const [currentVersion, setCurrentVersion] = useState<number | null>(null);
   const [rollbackTarget, setRollbackTarget] = useState<number | null>(null);
   const refreshSequence = useRef(0);
@@ -209,10 +209,6 @@ export default function PublicationControls({
       controller.abort();
     };
   }, [siteId, draftRevision, refresh]);
-
-  useEffect(() => {
-    setPublicOrigin(window.location.origin);
-  }, []);
 
   useEffect(() => {
     if (!linkCopied) return undefined;
