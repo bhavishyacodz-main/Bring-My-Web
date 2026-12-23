@@ -23,3 +23,17 @@ GRANT SELECT ON public.site_template_trial_redemptions TO authenticated;
 CREATE POLICY site_template_trial_redemptions_select_own
   ON public.site_template_trial_redemptions FOR SELECT TO authenticated
   USING (owner_id = (SELECT auth.uid()));
+
+CREATE OR REPLACE FUNCTION public.reject_site_trial_redemption_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'Trial redemption history is immutable' USING ERRCODE = '42501';
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.reject_site_trial_redemption_mutation() FROM PUBLIC, anon, authenticated, service_role;
+CREATE TRIGGER site_template_trial_redemptions_immutable
+  BEFORE UPDATE OR DELETE ON public.site_template_trial_redemptions
+  FOR EACH ROW EXECUTE FUNCTION public.reject_site_trial_redemption_mutation();
