@@ -32,4 +32,31 @@ describe("customer-facing starting plan benefits", () => {
       "Up to 100 admission enquiries per 30 days",
     ]);
   });
+
+  it("describes Gym Manager capabilities instead of generic product limits", () => {
+    expect(getCustomerPlanBenefits({
+      templateId: "tpl_gym_membership_manager_v1",
+      limits: {
+        storageMb: 100, trafficGbPer30Days: 5, productsOrServices: 50,
+        courses: null, faculty: null, enquiriesPer30Days: null,
+        enquiriesMode: "in-app",
+      },
+    }, "business")).toEqual([
+      "Gym owner dashboard and private member records",
+      "Payment confirmation and membership renewals",
+      "QR-based member registration",
+      "Membership expiry tracking and manual WhatsApp reminders",
+    ]);
+  });
+
+  it("explains in-app enquiry handling for other eligible templates", () => {
+    expect(getCustomerPlanBenefits({
+      limits: {
+        storageMb: 100, trafficGbPer30Days: 5, productsOrServices: 10,
+        courses: null, faculty: null, enquiriesPer30Days: null,
+        enquiriesMode: "in-app",
+      },
+    }, "business")).toContain("In-app enquiry form");
+  });
+
 });
