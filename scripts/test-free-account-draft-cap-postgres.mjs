@@ -68,12 +68,18 @@ try {
   await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub',$1,false)", [owner]);
   await db.exec("SET ROLE authenticated");
 
+  const templateIds = [
+    "tpl_biostudio_v1",
+    "tpl_skillbridge_education_v1",
+    "tpl_gym_membership_manager_v1",
+    "tpl_future_template_v1",
+  ];
   const create = async (index) => db.query(
     "SELECT * FROM public.create_site_draft_idempotent($1,$2,$3,$4,$5,$6::uuid)",
     [
       "Draft " + index,
       "draft-" + index,
-      "tpl_biostudio_v1",
+      templateIds[index - 1],
       "1.1.0",
       2,
       "20000000-0000-4000-8000-" + String(index).padStart(12, "0"),
@@ -83,7 +89,7 @@ try {
   const first = await create(1);
   const retry = await db.query(
     "SELECT * FROM public.create_site_draft_idempotent($1,$2,$3,$4,$5,$6::uuid)",
-    ["Draft 1", "draft-1", "tpl_biostudio_v1", "1.1.0", 2, "20000000-0000-4000-8000-000000000001"],
+    ["Draft 1", "draft-1", templateIds[0], "1.1.0", 2, "20000000-0000-4000-8000-000000000001"],
   );
   assert.equal(first.rows[0].id, retry.rows[0].id, "retrying a request must not consume another draft slot");
   await create(2);
