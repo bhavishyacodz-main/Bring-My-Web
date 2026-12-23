@@ -93,7 +93,7 @@ describe("Gym Membership Manager integration contract", () => {
   });
 
   it("keeps dashboard state in sync without full-page reloads", () => {
-    expect(workspace).toContain("useEffect(() => { setProfile(initialProfile)");
+    expect(gymPage).toContain("key={JSON.stringify([profile.data,plans.data,members.data");
     expect(workspace).toContain("router.refresh()");
     expect(workspace).not.toContain("window.location.reload()");
     expect(workspace).toContain('aria-pressed={tab===key}');
