@@ -66,7 +66,7 @@ export async function createSiteDraft(input: {
       return { ok: false, reason: "invalid", message: "This creation attempt was changed while it was being processed. Start a new website creation request." };
     }
     if (error.code === "P0001" && error.message.includes("FREE_DRAFT_LIMIT_REACHED")) {
-      return { ok: false, reason: "limit", message: "Website creation is temporarily unavailable. Please refresh the template gallery and try again." };
+      return { ok: false, reason: "limit", message: "Free accounts can keep up to six unpublished websites. Publish or delete an existing draft before creating another." };
     }
     if (error.code === "22023") {
       return { ok: false, reason: "unavailable", message: "This template version is no longer available. Refresh the template catalogue and try again." };
