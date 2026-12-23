@@ -1,6 +1,6 @@
 // Explicit, session-scoped brand synchronization. No new stored metadata,
 // global preferences, or renderer overrides. Independent fields remain independent.
-const supported = new Set(["tpl_biostudio_v1","tpl_skillbridge_education_v1","tpl_rentanything_auto_v1"]);
+const supported = new Set(["tpl_biostudio_v1","tpl_skillbridge_education_v1","tpl_rentanything_auto_v1","tpl_gym_membership_manager_v1"]);
 const brandSupported = new Set([...supported,"tpl_rentanything_auto_v1"]);
 const unique = (doc,type) => {const rows=Array.isArray(doc?.sections)?doc.sections.filter(s=>s?.type===type):[];return rows.length===1?rows[0]:null;};
 export function brandFooterMatch(packageId,doc) {
