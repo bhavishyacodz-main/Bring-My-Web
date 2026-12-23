@@ -59,6 +59,7 @@ describe("workspace sites dashboard", () => {
       id: "trial-site", publicId: "BMW-WEB-TRIAL", name: "Trial Website", slug: "trial-website",
       templateId: "tpl_biostudio_v1", status: "published", updatedAt: startedAt,
       trialUsed: true, trialStartedAt: startedAt, trialExpiresAt: expiresAt,
+      trialStatusAvailable: true, serverNow: new Date().toISOString(), firstPublicationSource: "trial",
       publishingEntitlementSource: "trial",
     };
     const html = renderToStaticMarkup(<WorkspaceSites sites={[trialSite]} ownerId="test-owner" ownerEmail="owner@example.test" />);
