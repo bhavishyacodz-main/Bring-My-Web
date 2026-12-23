@@ -5,7 +5,7 @@ import { dirname, resolve } from "node:path";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const migration = readFileSync(
-  resolve(root, "supabase/migrations/20261224000300_google_only_signup_policy.sql"),
+  resolve(root, "supabase/migrations/20261223151745_google_only_signup_policy.sql"),
   "utf8",
 );
 
