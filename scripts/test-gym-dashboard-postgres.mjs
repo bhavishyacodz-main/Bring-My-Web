@@ -8,7 +8,7 @@ const migration = readFileSync(
   "utf8",
 );
 const deletionMigration = readFileSync(
-  new URL("../supabase/migrations/20261223230000_gym_write_guard_site_deletion.sql", import.meta.url),
+  new URL("../supabase/migrations/20261223141620_gym_write_guard_site_deletion.sql", import.meta.url),
   "utf8",
 );
 const reminderMigration = readFileSync(
