@@ -91,7 +91,7 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
             startsAt: item.starts_at,
             expiresAt: item.expires_at,
             durationDays: Number.isInteger(item.plan_duration_days) && item.plan_duration_days > 0 ? item.plan_duration_days : null,
-            amountInr: Number.isFinite(Number(item.price_paid_inr)) ? Number(item.price_paid_inr) : null,
+            amountInr: item.price_paid_inr !== null && item.price_paid_inr !== undefined && Number.isFinite(Number(item.price_paid_inr)) ? Number(item.price_paid_inr) : null,
           });
           upcomingPlansBySite.set(item.site_id, plans);
         }
