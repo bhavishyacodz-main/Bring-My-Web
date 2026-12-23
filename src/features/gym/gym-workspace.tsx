@@ -11,6 +11,7 @@ type Profile = { site_id: string; gym_name: string; whatsapp_number: string; ema
 type Plan = { id: string; name: string; duration_months: number; price_inr: number; is_active: boolean };
 type Member = { id: string; name: string; whatsapp_number: string; email: string; location: string; whatsapp_consent: boolean; created_at: string };
 type Payment = { id: string; member_id: string; plan_id: string; amount_inr: number; payment_method: string; status: "paid" | "pending" | "cancelled"; note: string; created_at: string; paid_at: string | null; cancelled_at?: string | null; member?: { name: string } | null; plan?: { name: string } | null };
+type PaymentPreview = { memberId: string; planId: string; requestedStartsOn: string; starts_on: string; expires_on: string; amount_inr: number; duration_months: number; current_expires_on: string | null };
 type Membership = { id: string; member_id: string; plan_id: string; payment_id: string; starts_on: string; expires_on: string; created_at: string };
 type Reminder = { id: string; member_id: string; membership_id: string; reminder_type: string; recorded_at: string };
 type ExpiryRow = { member_id: string; member_name: string; whatsapp_number: string; email: string; location: string; whatsapp_consent: boolean; member_created_at: string; membership_id: string; plan_id: string; payment_id: string; starts_on: string; expires_on: string; membership_created_at: string; days_remaining: number; total_count: number };
@@ -73,6 +74,8 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   });
   const [memberDraft, setMemberDraft] = useState({ name: "", whatsappNumber: "", email: "", location: "", whatsappConsent: false });
   const [paymentDraft, setPaymentDraft] = useState({ paymentMethod: "cash", status: "pending", startsOn: "", note: "" });
+  const [paymentPreview, setPaymentPreview] = useState<PaymentPreview | null>(null);
+  const [paymentPreviewLoading, setPaymentPreviewLoading] = useState(false);
   const currentDay = today();
 
   const planById = useMemo(() => {
@@ -207,13 +210,63 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       setPlanDraft({ name: "", duration: "1", price: "" });
     }
   }
+  const currentPaymentPreview = paymentPreview &&
+    paymentPreview.memberId === selectedMember &&
+    paymentPreview.planId === selectedPlan &&
+    paymentPreview.requestedStartsOn === paymentDraft.startsOn
+      ? paymentPreview
+      : null;
+
+  async function previewPayment() {
+    if (!selectedMember || !selectedPlan || paymentPreviewLoading || readOnly) {
+      setError("Choose a member and an active plan before previewing the membership period.");
+      return;
+    }
+    setPaymentPreviewLoading(true);
+    setError("");
+    try {
+      const response = await fetch("/api/gym/" + encodeURIComponent(siteId), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          action: "preview_payment",
+          memberId: selectedMember,
+          planId: selectedPlan,
+          startsOn: paymentDraft.startsOn || null,
+        }),
+      });
+      const result = await response.json() as {
+        error?: string;
+        preview?: Omit<PaymentPreview, "memberId" | "planId" | "requestedStartsOn">;
+      };
+      if (!response.ok || !result.preview) throw new Error(result.error ?? "Membership dates could not be calculated.");
+      setPaymentPreview({
+        ...result.preview,
+        memberId: selectedMember,
+        planId: selectedPlan,
+        requestedStartsOn: paymentDraft.startsOn,
+      });
+    } catch (cause) {
+      setPaymentPreview(null);
+      setError(cause instanceof Error ? cause.message : "Membership dates could not be calculated.");
+    } finally {
+      setPaymentPreviewLoading(false);
+    }
+  }
+
   async function recordPayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedMember || !selectedPlan) { setError("Choose a member and a plan first."); return; }
+    if (paymentDraft.status === "paid" && !currentPaymentPreview) {
+      setError("Calculate and review the server-provided membership dates before confirming payment.");
+      return;
+    }
     const payload = {
       action: "record_payment", memberId: selectedMember, planId: selectedPlan,
       paymentMethod: paymentDraft.paymentMethod, status: paymentDraft.status,
       startsOn: paymentDraft.startsOn || null, note: paymentDraft.note,
+      expectedStartsOn: currentPaymentPreview?.starts_on ?? null,
+      expectedExpiresOn: currentPaymentPreview?.expires_on ?? null,
     };
     const fingerprintBytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(payload)));
     const fingerprint = Array.from(new Uint8Array(fingerprintBytes)).map(value => value.toString(16).padStart(2, "0")).join("");
@@ -416,7 +469,17 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
           <label>Start date (optional)<input type="date" value={paymentDraft.startsOn} onChange={e=>setPaymentDraft({...paymentDraft,startsOn:e.target.value})}/></label>
           <label>Note (optional)<input maxLength={300} value={paymentDraft.note} onChange={e=>setPaymentDraft({...paymentDraft,note:e.target.value})}/></label>
         </div><p className="gym-muted">Leave the start date blank to continue an active membership from the following day, or start an expired membership today.</p>
-        <button className="gym-button gym-button--primary" disabled={busy||readOnly||!members.length||!activePlans.length}>{paymentDraft.status==="paid"?"Confirm payment & activate":"Save pending payment"}</button>
+        {paymentDraft.status === "paid" ? <button type="button" className="gym-button gym-button--soft" disabled={paymentPreviewLoading||busy||readOnly||!selectedMember||!selectedPlan} onClick={() => void previewPayment()}>{paymentPreviewLoading ? "Calculating dates…" : "Calculate membership period"}</button> : null}
+        {currentPaymentPreview ? <section className="gym-readonly-banner" aria-live="polite" aria-label="Server-calculated membership period">
+          <strong>Confirm membership renewal</strong>
+          <span>Member: {memberById.get(currentPaymentPreview.memberId)?.name ?? "Selected member"}</span>
+          <span>Membership: {currentPaymentPreview.duration_months} month{currentPaymentPreview.duration_months === 1 ? "" : "s"}</span>
+          <span>Amount received: {money(currentPaymentPreview.amount_inr)}</span>
+          <span>Current expiry: {currentPaymentPreview.current_expires_on ? dateLabel(currentPaymentPreview.current_expires_on) : "No previous membership"}</span>
+          <span>New membership period: {dateLabel(currentPaymentPreview.starts_on)} – {dateLabel(currentPaymentPreview.expires_on)}</span>
+          <span>The server will recheck these dates during confirmation. If another renewal changes the period, you will be asked to review it again.</span>
+        </section> : null}
+        <button className="gym-button gym-button--primary" disabled={busy||readOnly||!members.length||!activePlans.length||(paymentDraft.status==="paid"&&!currentPaymentPreview)}>{paymentDraft.status==="paid"?"Confirm payment & renew":"Save pending payment"}</button>
       </form>
       <h3 className="gym-group-title">Payment history</h3><div className="gym-table-wrap"><table className="gym-table"><thead><tr><th>Member</th><th>Plan</th><th>Amount</th><th>Method</th><th>Status</th><th>Payment date</th><th>Reference / note</th><th>Action</th></tr></thead><tbody>
         {payments.map(payment=><tr key={payment.id}><td>{payment.member?.name??memberById.get(payment.member_id)?.name??"Member"}</td><td>{payment.plan?.name??planById.get(payment.plan_id)?.name??"Plan"}</td><td>{money(payment.amount_inr)}</td><td>{payment.payment_method.toUpperCase()}</td><td><span className={payment.status==="paid"?"gym-status gym-status--paid":payment.status==="cancelled"?"gym-status":"gym-status gym-status--pending"}>{payment.status==="paid"?"Manually confirmed":payment.status==="cancelled"?"Cancelled":"Pending"}</span></td><td>{dateLabel((payment.paid_at??payment.cancelled_at??payment.created_at).slice(0,10))}</td><td>{payment.note||payment.id.slice(0,8)}</td><td>{payment.status==="pending"?<><button className="gym-text-button" type="button" disabled={busy||readOnly} onClick={()=>void confirmPayment(payment.id)}>Confirm</button><button className="gym-text-button" type="button" disabled={busy||readOnly} onClick={()=>void cancelPayment(payment.id)}>Cancel</button></>:<span className="gym-muted">—</span>}</td></tr>)}
