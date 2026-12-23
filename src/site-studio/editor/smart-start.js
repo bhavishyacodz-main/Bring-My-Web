@@ -9,7 +9,7 @@ import {whatsappLink} from "../packages/bio-studio/whatsapp.js";
 const STARTERS = {"tpl_biostudio_v1":bio,"tpl_skillbridge_education_v1":skill,"tpl_rentanything_auto_v1":rental,"tpl_gym_membership_manager_v1":gym};
 const clean = value => typeof value === "string" ? value.trim() : "";
 const normalized = value => clean(value).replace(/\s+/g," ").toLowerCase();
-const placeholder = new Set(["new product","new course","new service","untitled","untitled product","untitled course","untitled service"]);
+const placeholder = new Set(["new product","new course","new service","untitled","untitled product","untitled course","untitled service","your business","your gym","your academy","business name","gym name","academy name"]);
 export function getSmartStartSteps(packageId, document, definitions, { membershipPlans } = {}) {
   if (!Object.hasOwn(STARTERS,packageId) || !Array.isArray(document?.sections) || !Array.isArray(definitions)) return [];
   const starter=STARTERS[packageId], isBio=packageId==="tpl_biostudio_v1", isGym=packageId==="tpl_gym_membership_manager_v1";
@@ -33,7 +33,9 @@ export function getSmartStartSteps(packageId, document, definitions, { membershi
   const header=find("header");
   if(header&&editable("header","props.brandName")){
     const name=normalized(header.props?.brandName);
-    steps.push({id:"brand",target:"header",label:isBio?"Business name":isGym?"Gym name":"Academy name",action:isBio?"Add your business name":isGym?"Add your gym name":"Add your academy name",detail:"Give your website an identity.",complete:Boolean(name&&name!==normalized(defaults("header").brandName))});
+    const starterName=normalized(defaults("header").brandName);
+    const validName=name.length>=2&&name.length<=80&&!placeholder.has(name)&&name!==starterName;
+    steps.push({id:"brand",target:"header",label:isBio?"Business name":isGym?"Gym name":"Academy name",action:isBio?"Add your business name":isGym?"Add your gym name":"Add your academy name",detail:"Use the real name customers know your business by.",complete:validName});
   }
   const collectionTypes=isGym?[]:isBio?["products","services"]:["services"];
   // If the owner has chosen to hide a collection, never require restoring it.
@@ -45,8 +47,14 @@ export function getSmartStartSteps(packageId, document, definitions, { membershi
     const items=Array.isArray(section.props?.items)?section.props.items:[];
     const hasOwnItem=isGym&&type==="products"
       ? Array.isArray(membershipPlans)&&membershipPlans.length>0
-      : items.some(item=>{const title=normalized(item?.title);return title&&!placeholder.has(title)&&!starterTitles.has(title);});
+      : items.some(item=>{const title=normalized(item?.title);return title.length>=2&&!placeholder.has(title)&&!starterTitles.has(title);});
     steps.push({id:type,target:type,label:"Your first "+word,action:items.length?"Edit your "+word+" details":"Add "+(word==="course"?"a course":word==="service"?"a service":word==="membership plan"?"a membership plan":"a product"),detail:isGym?"Show members the plans and training you offer.":isBio?"Show customers what you offer.":"Show learners what you teach.",complete:hasOwnItem});
+  }
+  const hero=find("hero");
+  if(hero&&editable("hero","props.heroImageAssetId")){
+    const hasLogo=Boolean(clean(header?.props?.logoAssetId));
+    const hasHeroImage=Boolean(clean(hero.props?.heroImageAssetId));
+    steps.push({id:"image",target:"hero",label:"Website photo or logo",action:"Add your own photo or logo",detail:"Replace the starter visual with an image customers recognize.",complete:hasLogo||hasHeroImage});
   }
   const contact=find("contact_info"),field=isBio||isGym?"whatsapp":"phone";
   if(contact&&editable("contact_info","props."+field)){
