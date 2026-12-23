@@ -101,7 +101,7 @@ export function LandingPage() {
           <h1>Create your website for free.<span> Get customer enquiries.</span></h1>
           <p className="lp-hero-description">Build and edit your website for free. Pay once only when you want to publish, choose how long it stays online, and renew only when you decide.</p>
           <div className="lp-hero-actions"><Link className="lp-button lp-button-primary" href="/login?next=%2Ftemplates&message=google-only-signup">Create my website — free <span aria-hidden="true">→</span></Link><a className="lp-button lp-button-secondary" href="#demo">Try live demo <span aria-hidden="true">↓</span></a></div>
-          <div className="lp-trust-row"><span>✓ Free to build and edit</span><span>✓ One-time publishing payment</span><span>✓ No automatic renewal</span><span>✓ Saved drafts retained after expiry</span></div>
+          <div className="lp-trust-row"><span>✓ Free to build and edit</span><span>✓ Eligible accounts can request an owner-approved 24-hour publishing trial</span><span>✓ One-time publishing payment</span><span>✓ No automatic renewal</span><span>✓ Saved drafts retained after expiry</span></div>
         </div>
         <div className="lp-hero-art" aria-label="Website and customer dashboard illustration">
           <div className="lp-art-window"><div className="lp-art-bar"><i/><i/><i/><span>YOUR WEBSITE · LIVE PREVIEW</span></div><div className="lp-art-site"><span className="lp-art-kicker">A SPACE TO GROW</span><strong>Make room<br/>for your <em>next.</em></strong><p>Thoughtful design for ideas worth sharing.</p><span className="lp-art-link">DISCOVER MORE ↗</span></div></div>
