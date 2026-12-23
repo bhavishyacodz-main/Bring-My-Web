@@ -12,6 +12,8 @@ import { listSitesForUser } from "@/server/sites/list-sites";
 const userId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const siteId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const secondSiteId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const isoAfterDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+const isoBeforeDays = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 
 function makeQuery(result: { data: unknown; error: unknown }) {
   const query: Record<string, unknown> = {};
@@ -74,14 +76,15 @@ describe("listSitesForUser publishing status", () => {
   });
 
   it("keeps a published site active when the owner has a time-limited account-level override", async () => {
+    const overrideExpiresAt = isoAfterDays(30);
     configureClient({
-      accountEntitlement: [{ entitled: true, expires_at: "2027-12-22T00:00:00.000Z" }],
+      accountEntitlement: [{ entitled: true, expires_at: overrideExpiresAt }],
     });
 
     const sites = await listSitesForUser(userId);
 
     expect(sites[0].status).toBe("published");
-    expect(sites[0].publishingExpiresAt).toBe("2027-12-22T00:00:00.000Z");
+    expect(sites[0].publishingExpiresAt).toBe(overrideExpiresAt);
     expect(sites[0].publishingDaysRemaining).toBeGreaterThan(0);
   });
 
@@ -97,24 +100,25 @@ describe("listSitesForUser publishing status", () => {
   });
 
   it("keeps a published site active when its own publishing entitlement is current", async () => {
+    const expiresAt = isoAfterDays(30);
     const { rpc } = configureClient({
-      accountEntitlement: [{ entitled: true, expires_at: "2027-12-22T00:00:00.000Z" }],
       siteEntitlements: [{
         site_id: siteId,
-        starts_at: "2026-12-20T00:00:00.000Z",
-        expires_at: "2027-12-22T00:00:00.000Z",
+        starts_at: isoBeforeDays(3),
+        expires_at: expiresAt,
       }],
     });
 
     const sites = await listSitesForUser(userId);
 
     expect(sites[0].status).toBe("published");
-    expect(sites[0].publishingExpiresAt).toBe("2027-12-22T00:00:00.000Z");
+    expect(sites[0].publishingExpiresAt).toBe(expiresAt);
     expect(sites[0].publishingDaysRemaining).toBeGreaterThan(0);
-    expect(rpc).not.toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledWith("get_my_site_publication_entitlement", { p_site_id: siteId });
   });
 
   it("does not extend one site's paid entitlement to another site without an account override", async () => {
+    const expiresAt = isoAfterDays(30);
     configureClient({
       sites: [
         {
@@ -130,8 +134,8 @@ describe("listSitesForUser publishing status", () => {
       ],
       siteEntitlements: [{
         site_id: siteId,
-        starts_at: "2026-12-20T00:00:00.000Z",
-        expires_at: "2027-12-22T00:00:00.000Z",
+        starts_at: isoBeforeDays(3),
+        expires_at: expiresAt,
       }],
       accountEntitlement: [{ entitled: false, expires_at: null }],
     });
@@ -139,40 +143,43 @@ describe("listSitesForUser publishing status", () => {
     const sites = await listSitesForUser(userId);
 
     expect(sites.map((site) => site.status)).toEqual(["published", "expired"]);
-    expect(sites[0].publishingExpiresAt).toBe("2027-12-22T00:00:00.000Z");
+    expect(sites[0].publishingExpiresAt).toBe(expiresAt);
     expect(sites[1].publishingExpiresAt).toBeUndefined();
   });
 
   it("retains the most recent expiry date when a published site has expired", async () => {
+    const expiredAt = isoBeforeDays(3);
     configureClient({
       accountEntitlement: [{ entitled: false, expires_at: null }],
       siteEntitlements: [{
         site_id: siteId,
-        starts_at: "2026-11-01T00:00:00.000Z",
-        expires_at: "2026-12-20T00:00:00.000Z",
+        starts_at: isoBeforeDays(30),
+        expires_at: expiredAt,
       }],
     });
 
     const sites = await listSitesForUser(userId);
 
     expect(sites[0].status).toBe("expired");
-    expect(sites[0].publishingExpiresAt).toBe("2026-12-20T00:00:00.000Z");
+    expect(sites[0].publishingExpiresAt).toBe(expiredAt);
     expect(sites[0].publishingDaysRemaining).toBeUndefined();
   });
 
 
   it("shows the furthest scheduled renewal expiry while current access remains active", async () => {
+    const activeExpiry = isoAfterDays(30);
+    const scheduledExpiry = isoAfterDays(60);
     configureClient({
       siteEntitlements: [
         {
           site_id: siteId,
-          starts_at: "2026-12-20T00:00:00.000Z",
-          expires_at: "2027-01-20T00:00:00.000Z",
+          starts_at: isoBeforeDays(3),
+          expires_at: activeExpiry,
         },
         {
           site_id: siteId,
-          starts_at: "2027-01-20T00:00:00.000Z",
-          expires_at: "2027-02-19T00:00:00.000Z",
+          starts_at: activeExpiry,
+          expires_at: scheduledExpiry,
         },
       ],
     });
@@ -180,7 +187,7 @@ describe("listSitesForUser publishing status", () => {
     const sites = await listSitesForUser(userId);
 
     expect(sites[0].status).toBe("published");
-    expect(sites[0].publishingExpiresAt).toBe("2027-02-19T00:00:00.000Z");
+    expect(sites[0].publishingExpiresAt).toBe(scheduledExpiry);
     expect(sites[0].publishingDaysRemaining).toBeGreaterThan(0);
   });
 
@@ -189,8 +196,8 @@ describe("listSitesForUser publishing status", () => {
     configureClient({
       siteEntitlements: [{
         site_id: siteId,
-        starts_at: "2026-12-01T00:00:00.000Z",
-        expires_at: "2026-12-30T00:00:00.000Z",
+        starts_at: isoBeforeDays(30),
+        expires_at: isoAfterDays(7),
       }],
       accountEntitlement: [{ entitled: true, expires_at: null }],
     });
@@ -203,19 +210,20 @@ describe("listSitesForUser publishing status", () => {
   });
 
   it("uses a later time-limited account override for the expiry countdown", async () => {
+    const overrideExpiresAt = isoAfterDays(30);
     configureClient({
       siteEntitlements: [{
         site_id: siteId,
-        starts_at: "2026-12-01T00:00:00.000Z",
-        expires_at: "2026-12-30T00:00:00.000Z",
+        starts_at: isoBeforeDays(30),
+        expires_at: isoAfterDays(7),
       }],
-      accountEntitlement: [{ entitled: true, expires_at: "2027-01-15T00:00:00.000Z" }],
+      accountEntitlement: [{ entitled: true, expires_at: overrideExpiresAt }],
     });
 
     const sites = await listSitesForUser(userId);
 
     expect(sites[0].status).toBe("published");
-    expect(sites[0].publishingExpiresAt).toBe("2027-01-15T00:00:00.000Z");
+    expect(sites[0].publishingExpiresAt).toBe(overrideExpiresAt);
     expect(sites[0].publishingDaysRemaining).toBeGreaterThan(0);
   });
 
