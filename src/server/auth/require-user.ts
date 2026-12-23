@@ -10,6 +10,9 @@ export async function requireUser(nextPath = "/dashboard") {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
 
+  if (error && (error.status === 0 || error.status === 429 || error.status >= 500)) {
+    redirect("/auth-unavailable?next=" + encodeURIComponent(safeNextPath));
+  }
   if (error || !data.user) {
     redirect("/login?next=" + encodeURIComponent(safeNextPath));
   }
