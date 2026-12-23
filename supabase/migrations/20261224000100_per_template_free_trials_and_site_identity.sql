@@ -331,7 +331,9 @@ BEGIN
     END IF;
   END IF;
 
-  v_started_at := pg_catalog.clock_timestamp();
+  -- Use the transaction timestamp so the entitlement is immediately visible
+  -- to the publication's subsequent now()-based validity check.
+  v_started_at := pg_catalog.now();
   v_expires_at := v_started_at + interval '24 hours';
   INSERT INTO public.site_template_trial_redemptions (
     owner_id, template_id, site_id, activated_at, expires_at
