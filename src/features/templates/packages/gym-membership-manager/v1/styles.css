@@ -66,3 +66,9 @@
 .gym-public-plan-grid .featured a{background:var(--gym-orange)}
 .gym-public-contact{background:linear-gradient(120deg,var(--gym-card),color-mix(in srgb,var(--gym-bg) 65%,var(--gym-card)))}
 .gym-public-plan-grid a{background:color-mix(in srgb,var(--gym-card) 72%,var(--gym-white) 8%);color:var(--gym-white)}
+
+/* Maintain readable foregrounds for both dark and light Gym palettes. */
+.gym-public-hero,.gym-public-hero h1,.gym-public-hero h2,.gym-public-hero h3,.gym-public-brand,.gym-public-nav nav a,.gym-public-secondary{color:var(--gym-white)}
+.gym-public-hero-copy>p:not(.gym-public-eyebrow){color:color-mix(in srgb,var(--gym-white) 78%,transparent)}
+.gym-public-nav{border-color:color-mix(in srgb,var(--gym-white) 16%,transparent);background:color-mix(in srgb,var(--gym-bg) 76%,transparent)}
+.gym-public-contact{border-color:color-mix(in srgb,var(--gym-white) 14%,transparent)}
