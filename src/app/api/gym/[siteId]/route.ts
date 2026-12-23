@@ -108,7 +108,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
   try {
     if (body.action === "save_profile") {
       if (Object.keys(body).some(k => !["action","gymName","whatsappNumber","email","location"].includes(k)) ||
-        !validText(body.gymName,2,100) || !validText(body.whatsappNumber,8,24) || !/^[0-9+\\s()-]{8,24}$/.test(body.whatsappNumber) || !PHONE.test(normalizePhone(body.whatsappNumber)) ||
+        !validText(body.gymName,2,100) || !validText(body.whatsappNumber,8,24) || !/^[0-9+\s()-]{8,24}$/.test(body.whatsappNumber) || !PHONE.test(normalizePhone(body.whatsappNumber)) ||
         !(body.email === undefined || (typeof body.email === "string" && (body.email.trim() === "" || (validText(body.email.trim(),3,254) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim()))))) || !validText(body.location,2,160))
         return json({ error: "Enter a gym name, valid WhatsApp number and location. Email is optional." },400);
       const {data,error}=await supabase.rpc("gym_setup_workspace",{
@@ -138,7 +138,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     if (body.action === "add_member" || body.action === "update_member") {
       const allowed=["action","memberId","name","whatsappNumber","email","location","whatsappConsent"];
       if(Object.keys(body).some(k=>!allowed.includes(k)) || !validText(body.name,2,100) ||
-        !validText(body.whatsappNumber,8,24)||!/^[0-9+\\s()-]{8,24}$/.test(body.whatsappNumber)||!PHONE.test(normalizePhone(body.whatsappNumber))||!validText(body.email,3,254)||
+        !validText(body.whatsappNumber,8,24)||!/^[0-9+\s()-]{8,24}$/.test(body.whatsappNumber)||!PHONE.test(normalizePhone(body.whatsappNumber))||!validText(body.email,3,254)||
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)||!validText(body.location,2,160)||typeof body.whatsappConsent!=="boolean")
         return json({error:"Complete all four member fields. WhatsApp reminders are optional."},400);
       const normalizedPhone=normalizePhone(body.whatsappNumber);
