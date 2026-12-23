@@ -11,7 +11,7 @@ import type { SiteSummary } from "@/features/sites/site-types";
 
 const sites: SiteSummary[] = [
   { id:"one", publicId:"BMW-WEB-00000000-0000-4000-8000-000000000001", name:"Olive Studio", slug:"olive-studio", templateId:"biostudio", status:"draft", updatedAt:"2026-12-15T00:00:00.000Z" },
-  { id:"two", publicId:"BMW-WEB-00000000-0000-4000-8000-000000000002", name:"Published Portfolio", slug:"published-portfolio", templateId:"skillbridge", status:"published", updatedAt:"2026-12-14T00:00:00.000Z", currentPublishingExpiresAt:"2027-01-09T00:00:00.000Z", currentPublishingDaysRemaining:18, publishingExpiresAt:"2027-01-09T00:00:00.000Z", publishingDaysRemaining:18 },
+  { id:"two", publicId:"BMW-WEB-00000000-0000-4000-8000-000000000002", publicSlug:"published-portfolio-00000000", name:"Published Portfolio", slug:"published-portfolio", templateId:"skillbridge", status:"published", updatedAt:"2026-12-14T00:00:00.000Z", currentPublishingExpiresAt:"2027-01-09T00:00:00.000Z", currentPublishingDaysRemaining:18, publishingExpiresAt:"2027-01-09T00:00:00.000Z", publishingDaysRemaining:18 },
   { id:"three", publicId:"BMW-WEB-00000000-0000-4000-8000-000000000003", name:"North Star Rentals", slug:"north-star-rentals", templateId:"tpl_rentanything_auto_v1", status:"draft", updatedAt:"2026-12-13T00:00:00.000Z" },
   { id:"four", publicId:"BMW-WEB-00000000-0000-4000-8000-000000000004", name:"Expired Landing", slug:"expired-landing", templateId:"biostudio", status:"expired", updatedAt:"2026-12-12T00:00:00.000Z" },
   { id:"gym-expired", publicId:"BMW-WEB-00000000-0000-4000-8000-000000000005", name:"Expired Gym", slug:"expired-gym", templateId:"tpl_gym_membership_manager_v1", status:"expired", updatedAt:"2026-12-11T00:00:00.000Z", publishingExpiresAt:"2026-12-20T00:00:00.000Z" },
@@ -26,7 +26,7 @@ describe("workspace sites dashboard", () => {
     expect(html).toContain("Publishing access ends");
     expect(html).toContain("days remaining");
     expect(html).toContain("View live");
-    expect(html).toContain('href="/s/two"');
+    expect(html).toContain('href="/s/published-portfolio-00000000"');
     expect(html).toContain("Copy public link");
     expect(html).toContain("Share public link");
     expect(html).not.toContain('href="/s/one"');
