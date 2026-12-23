@@ -56,6 +56,18 @@ describe("sample preview image fallbacks", () => {
     expect(previewFaculty.props.items[0].id).toBe("sample_mentor_1");
   });
 
+  it("adds Gym imagery only to editor and catalogue preview copies", () => {
+    const gym = getTemplatePackage("gym-membership-manager")!;
+    const preview = buildSamplePreview("tpl_gym_membership_manager_v1", gym.defaultDocument, {}, true);
+    const catalogue = buildCatalogueSamplePreview("tpl_gym_membership_manager_v1", gym.defaultDocument, {}, true);
+    const hero = preview.document.sections.find((section: SiteDocument["sections"][number]) => section.type === "hero")!;
+    const catalogueHero = catalogue.document.sections.find((section: SiteDocument["sections"][number]) => section.type === "hero")!;
+    expect(hero.props.heroImageAssetId).toBe("__bmw_sample_gym-training");
+    expect(catalogueHero.props.heroImageAssetId).toBe("__bmw_sample_gym-training");
+    expect(gym.defaultDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "hero")!.props.heroImageAssetId).toBe("");
+    expect(preview.assetUrls["__bmw_sample_gym-training"]).toContain("images.pexels.com");
+  });
+
   it("preserves a configured customer image while filling only an empty sample slot", () => {
     const document = {
       sections: [{
