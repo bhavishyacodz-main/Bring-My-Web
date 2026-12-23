@@ -109,7 +109,7 @@ try {
     "select pg_get_functiondef('public.enforce_one_site_per_template()'::regprocedure) as definition"
   )).rows[0].definition;
   check(activationDefinition.includes("pg_advisory_xact_lock") &&
-    activationDefinition.includes("site_template_trial_redemptions_owner_template_unique"),
+    activationDefinition.includes("ON CONFLICT (owner_id, template_id)"),
     "concurrent trial requests must serialize and use a unique owner/template redemption");
   check(siteIdentityDefinition.includes("pg_advisory_xact_lock"),
     "concurrent site creation must serialize by owner and canonical template identity");
