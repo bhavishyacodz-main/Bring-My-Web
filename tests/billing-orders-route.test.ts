@@ -683,6 +683,34 @@ describe("customer billing order API", () => {
     expect(createRazorpayOrderMock).toHaveBeenCalledOnce();
   });
 
+  it("returns a structured paid result when a captured orphan receipt order is recovered", async () => {
+    const serviceRpc = vi.fn(async (name: string) => {
+      if (name === "attach_razorpay_order") return { data: true, error: null };
+      if (name === "complete_billing_order") return { data: [{ disposition: "fulfilled" }], error: null };
+      if (name === "publish_paid_site_snapshot") return { data: [{ disposition: "published", publication_version: 2 }], error: null };
+      return { data: true, error: null };
+    });
+    createServiceClientMock.mockReturnValue(serviceClient(serviceRpc, []));
+    fetchOrdersByReceiptMock.mockResolvedValue([{
+      id: "order_1234567890abcdef", amount: 19900, currency: "INR", status: "paid",
+      attempts: 1, receipt: orderId, notes: { billing_order_id: orderId, site_id: siteId },
+    }]);
+    fetchPaymentsMock.mockResolvedValue([{
+      id: "pay_recovered123456", order_id: "order_1234567890abcdef",
+      amount: 19900, currency: "INR", status: "captured",
+    }]);
+
+    const response = await POST(request({ siteId, durationDays: 30, requestKey }));
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      status: "paid", orderId, siteId, amountInr: 199,
+      paymentId: "pay_recovered123456", publicationStatus: "published", publicationVersion: 2,
+    });
+    expect(serviceRpc).toHaveBeenCalledWith("publish_paid_site_snapshot", { p_site_id: siteId });
+    expect(createRazorpayOrderMock).not.toHaveBeenCalled();
+  });
+
   it("returns a structured paid result when historical capture is recovered during checkout", async () => {
     const attempts = [{ razorpay_order_id: "order_previous123456", amount_inr: 199, currency: "INR" }];
     const serviceRpc = vi.fn()
