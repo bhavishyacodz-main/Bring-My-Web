@@ -64,6 +64,7 @@ try {
     "CREATE TABLE public.profiles (id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE, display_name text); " +
     "CREATE TABLE public.site_template_registry (id integer PRIMARY KEY); " +
     "CREATE TABLE public.site_template_schema_registry (template_id text NOT NULL, template_version text NOT NULL, content_schema_version integer NOT NULL, validation_schema jsonb NOT NULL, PRIMARY KEY (template_id,template_version,content_schema_version)); " +
+    // This harness exercises media lifecycle, not template-document validation. Keep a minimal validator stub so draft writes reach media-reference checks.
     "CREATE FUNCTION public.validate_template_document(jsonb,jsonb) RETURNS boolean LANGUAGE sql IMMUTABLE AS $ SELECT true $; " +
     "CREATE TABLE public.site_enquiries (id integer PRIMARY KEY); " +
     "CREATE SCHEMA rental; CREATE TABLE rental.trips (id integer PRIMARY KEY); " +
