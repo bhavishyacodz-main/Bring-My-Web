@@ -569,13 +569,20 @@ BEGIN
       RAISE EXCEPTION 'PUBLISH_ENTITLEMENT_REQUIRED' USING ERRCODE = 'P0001';
     END IF;
   END IF;
-  IF NOT v_trial_activated AND NOT EXISTS (
-    SELECT 1 FROM public.site_publish_entitlements e
-    WHERE e.site_id = v_site.id
-      AND e.owner_id = v_user_id
-      AND e.starts_at <= pg_catalog.now()
-      AND e.expires_at > pg_catalog.now()
-  ) THEN
+  IF NOT v_trial_activated
+     AND NOT EXISTS (
+       SELECT 1 FROM public.site_publish_entitlements e
+       WHERE e.site_id = v_site.id
+         AND e.owner_id = v_user_id
+         AND e.starts_at <= pg_catalog.now()
+         AND e.expires_at > pg_catalog.now()
+     )
+     AND NOT EXISTS (
+       SELECT 1 FROM public.site_publish_account_overrides o
+       WHERE o.owner_id = v_user_id
+         AND o.starts_at <= pg_catalog.now()
+         AND (o.expires_at IS NULL OR o.expires_at > pg_catalog.now())
+     ) THEN
     RAISE EXCEPTION 'PUBLISH_ENTITLEMENT_REQUIRED' USING ERRCODE = 'P0001';
   END IF;
 
