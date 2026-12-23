@@ -156,6 +156,26 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     finally { setLoadingMore(false); }
   }
 
+  async function loadMoreExpiryRecords(collection: "expiring" | "expired") {
+    const current = collection === "expiring" ? expiringMembers : expiredMembers;
+    const total = collection === "expiring" ? summary.expiring_soon : summary.expired;
+    if (current.length >= total || loadingMore) return;
+    setLoadingMore(true);
+    setError("");
+    try {
+      const response = await fetch("/api/gym/" + encodeURIComponent(siteId) + "?collection=" + collection + "&offset=" + current.length + "&limit=50");
+      const result = await response.json() as { items?: ExpiryRow[]; error?: string };
+      if (!response.ok || !Array.isArray(result.items)) throw new Error(result.error ?? "Membership expiry records could not be loaded.");
+      const records = result.items.map(toExpiryRecord);
+      if (collection === "expiring") setExpiringMembers(items => [...items, ...records]);
+      else setExpiredMembers(items => [...items, ...records]);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Membership expiry records could not be loaded.");
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const result = await sendAction({ action: "save_profile", ...profileDraft });
@@ -294,8 +314,8 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
         <article><span>Active members</span><strong>{summary.active_members}</strong></article>
         <article><span>Expiring soon</span><strong>{summary.expiring_soon}</strong></article>
         <article><span>Expired</span><strong>{summary.expired}</strong></article>
-        <article><span>Paid total · latest 50</span><strong>{money(payments.filter((item) => item.status === "paid").reduce((total, item) => total + item.amount_inr, 0))}</strong></article>
-        <article><span>Pending · latest 50</span><strong>{payments.filter((item) => item.status === "pending").length}</strong></article>
+        <article><span>Paid total · all records</span><strong>{money(financialSummary.paid_total_inr)}</strong></article>
+        <article><span>Pending payments · all records</span><strong>{financialSummary.pending_count}</strong></article>
       </div>
       <div className="gym-overview-grid">
         <section><div className="gym-section-heading"><div><h2>Needs attention</h2><p>Memberships expiring in the next 7 days.</p></div><button className="gym-text-button" type="button" onClick={() => setTab("expiring")}>View all →</button></div>
@@ -344,9 +364,12 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       <h3 className="gym-group-title">Due in the next 7 days</h3>
       {expiringMembers.map(({member,item,days})=><article className="gym-row-card" key={item.id}><div><strong>{member.name}</strong><span>{dateLabel(item.expires_on)} · {days===0?"Today":days+" days left"}</span></div>{reminderControls(member,item,days)}</article>)}
       {!expiringMembers.length?<p className="gym-empty">No upcoming expiries.</p>:null}
+      {expiringMembers.length<summary.expiring_soon?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreExpiryRecords("expiring")}>{loadingMore?"Loading…":"Load more expiring memberships ("+expiringMembers.length+" of "+summary.expiring_soon+")"}</button>:null}
       <h3 className="gym-group-title">Expired memberships</h3>
-      {expiredMembers.map(member=>{const item=latestMembershipByMember.get(member.id)!;const days=dayDiff(item.expires_on,currentDay);return <article className="gym-row-card" key={item.id}><div><strong>{member.name}</strong><span>Expired {dateLabel(item.expires_on)}</span></div>{reminderControls(member,item,days)}</article>;})}
-      {!expiredMembers.length?<p className="gym-empty">No expired memberships.</p>:null}{reminders.length<reminderCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("reminders")}>{loadingMore?"Loading…":"Load more reminder history ("+reminders.length+" of "+reminderCount+")"}</button>:null}
+      {expiredMembers.map(({member,item,days})=><article className="gym-row-card" key={item.id}><div><strong>{member.name}</strong><span>Expired {dateLabel(item.expires_on)}</span></div>{reminderControls(member,item,days)}</article>)}
+      {!expiredMembers.length?<p className="gym-empty">No expired memberships.</p>:null}
+      {expiredMembers.length<summary.expired?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreExpiryRecords("expired")}>{loadingMore?"Loading…":"Load more expired memberships ("+expiredMembers.length+" of "+summary.expired+")"}</button>:null}
+      {reminders.length<reminderCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("reminders")}>{loadingMore?"Loading…":"Load more reminder history ("+reminders.length+" of "+reminderCount+")"}</button>:null}
     </section>:null}
 
     {tab==="payments"?<section className="gym-panel" id="gym-panel-payments" role="tabpanel" aria-labelledby="gym-tab-payments">
