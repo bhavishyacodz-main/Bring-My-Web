@@ -59,7 +59,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
   if (!site) notFound();
 
   const now = new Date().toISOString();
-  const [activeEntitlementResult, latestEntitlementResult, upcomingEntitlementsResult, deletionRequestResult] = await Promise.all([
+  const [activeEntitlementResult, latestEntitlementResult, upcomingEntitlementsResult, deletionRequestResult, publicationEntitlementResult] = await Promise.all([
     supabase.from("site_publish_entitlements").select("id,starts_at,expires_at")
       .eq("site_id", siteId).eq("owner_id", user.id)
       .lte("starts_at", now).gt("expires_at", now)
@@ -72,6 +72,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
       .order("starts_at", { ascending: true }),
     supabase.from("site_deletion_requests").select("site_id")
       .eq("site_id", siteId).eq("owner_id", user.id).eq("status", "pending").maybeSingle(),
+    supabase.rpc("get_my_site_publication_entitlement", { p_site_id: siteId }),
   ]);
   if (activeEntitlementResult.error || latestEntitlementResult.error || upcomingEntitlementsResult.error || deletionRequestResult.error) {
     throw new Error("Gym subscription and website status could not be checked.");
@@ -79,7 +80,31 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
   const activeEntitlement = activeEntitlementResult.data;
   const latestEntitlement = latestEntitlementResult.data;
   const deletionPending = Boolean(deletionRequestResult.data);
-  const hasAccess = Boolean(activeEntitlement) && !deletionPending;
+  const publicationEntitlement = Array.isArray(publicationEntitlementResult.data)
+    ? publicationEntitlementResult.data[0]
+    : publicationEntitlementResult.data;
+  const trialContractAvailable = !publicationEntitlementResult.error &&
+    Boolean(publicationEntitlement && typeof publicationEntitlement === "object" &&
+      Object.prototype.hasOwnProperty.call(publicationEntitlement, "trial_eligible") &&
+      Object.prototype.hasOwnProperty.call(publicationEntitlement, "trial_used"));
+  const trialAvailable = trialContractAvailable && publicationEntitlement.trial_eligible === true;
+  const trialUsed = trialContractAvailable && publicationEntitlement.trial_used === true;
+  const entitlementSource = trialContractAvailable && typeof publicationEntitlement.entitlement_source === "string"
+    ? publicationEntitlement.entitlement_source
+    : null;
+  const entitlementExpiry = trialContractAvailable && typeof publicationEntitlement.expires_at === "string"
+    ? publicationEntitlement.expires_at
+    : activeEntitlement?.expires_at ?? null;
+  const hasAccess = (publicationEntitlement?.entitled === true || Boolean(activeEntitlement)) && !deletionPending;
+  const readOnlyReason = deletionPending
+    ? "deletion-pending"
+    : trialAvailable
+      ? "trial-available"
+      : !trialContractAvailable && !activeEntitlement
+        ? "status-unavailable"
+        : trialUsed && (!entitlementExpiry || Date.parse(entitlementExpiry) <= Date.now())
+          ? "trial-expired"
+          : "subscription-expired";
 
   const [profile, plans, members, payments, memberships, reminders, summary, expiring, expired, financial] = await Promise.all([
     supabase.from("gym_profiles").select("site_id,gym_name,whatsapp_number,email,location").eq("site_id", siteId).maybeSingle(),
@@ -104,7 +129,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
   return <GymWorkspace
     key={JSON.stringify([profile.data, plans.data, members.data, payments.data, memberships.data, reminders.data, summaryValues, expiringRows, expiredRows, financialValues])}
     readOnly={!hasAccess}
-    readOnlyReason={deletionPending ? "deletion-pending" : "subscription-expired"}
+    readOnlyReason={readOnlyReason}
     siteId={siteId}
     siteName={site.name}
     initialProfile={profile.data}
@@ -131,7 +156,8 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
       pending_count: Number(financialValues.pending_count ?? 0),
       total_payment_count: Number(financialValues.total_payment_count ?? 0),
     }}
-    subscriptionCurrentExpiresAt={activeEntitlement?.expires_at ?? null}
+    subscriptionCurrentExpiresAt={hasAccess ? entitlementExpiry : null}
+    subscriptionSource={entitlementSource}
     subscriptionExpiresAt={latestEntitlement?.expires_at ?? activeEntitlement?.expires_at ?? null}
     upcomingSubscriptionPlans={(upcomingEntitlementsResult.data ?? []).map((item) => ({
       startsAt: item.starts_at,
