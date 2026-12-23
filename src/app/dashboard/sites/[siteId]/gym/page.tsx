@@ -119,7 +119,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
   if ([profile, plans, summary, expiring, expired, financial].some(x => x.error)) {
     throw new Error("Gym membership data could not be loaded.");
   }
-  const summaryValues = summary.data?.[0] ?? { total_members: members.count ?? 0, active_members: 0, expiring_soon: 0, expired: 0 };
+  const summaryValues = summary.data?.[0] ?? { total_members: 0, active_members: 0, expiring_soon: 0, expired: 0 };
   const expiringRows = (expiring.data ?? []) as ExpiryRow[];
   const expiredRows = (expired.data ?? []) as ExpiryRow[];
   const financialValues = financial.data?.[0] ?? { paid_total_inr: 0, paid_count: 0, pending_count: 0, total_payment_count: 0 };
