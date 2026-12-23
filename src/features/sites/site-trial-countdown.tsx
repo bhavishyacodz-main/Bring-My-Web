@@ -9,7 +9,7 @@ function formatExpiry(value: string) {
     : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(date);
 }
 
-export function SiteTrialCountdown({ startedAt, expiresAt, serverNow }: { startedAt: string; expiresAt: string; serverNow?: string }) {
+export function SiteTrialCountdown({ startedAt, expiresAt, serverNow, onExpire }: { startedAt: string; expiresAt: string; serverNow?: string; onExpire?: () => void }) {
   const [now, setNow] = useState(() => {
     const timestamp = serverNow ? Date.parse(serverNow) : Number.NaN;
     return Number.isFinite(timestamp) ? timestamp : Date.now();
@@ -23,6 +23,13 @@ export function SiteTrialCountdown({ startedAt, expiresAt, serverNow }: { starte
   }, [serverNow]);
   const start = Date.parse(startedAt);
   const end = Date.parse(expiresAt);
+  const [expiryNotified, setExpiryNotified] = useState(false);
+  useEffect(() => {
+    if (now > 0 && Number.isFinite(end) && now >= end && !expiryNotified) {
+      setExpiryNotified(true);
+      onExpire?.();
+    }
+  }, [now, end, expiryNotified, onExpire]);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
   const remaining = Math.max(0, end - now);
   const progress = Math.max(0, Math.min(100, ((now - start) / (end - start)) * 100));
