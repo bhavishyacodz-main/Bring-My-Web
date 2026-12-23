@@ -361,6 +361,8 @@ DECLARE
   v_version bigint;
   v_asset_ids uuid[];
   v_checksum text;
+  v_publication_created_at timestamptz;
+  v_first_source text;
 BEGIN
   IF v_user_id IS NULL THEN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
@@ -449,11 +451,38 @@ BEGIN
     p_site_id, v_version, v_site.revision,
     v_site.template_id, v_site.template_version, v_site.content_schema_version,
     v_site.draft_content, v_checksum, v_asset_ids, 'publish', NULL, v_user_id
-  );
+  )
+  RETURNING created_at INTO v_publication_created_at;
 
   UPDATE public.sites
   SET published_version = v_version
   WHERE id = p_site_id AND user_id = v_user_id;
+
+  SELECT CASE
+    WHEN EXISTS (
+      SELECT 1 FROM public.site_publish_account_overrides o
+      WHERE o.owner_id = v_user_id
+        AND o.starts_at <= v_publication_created_at
+        AND (o.expires_at IS NULL OR o.expires_at > v_publication_created_at)
+    ) THEN 'complimentary_override'
+    ELSE COALESCE((
+      SELECT e.source
+      FROM public.site_publish_entitlements e
+      WHERE e.site_id = p_site_id AND e.owner_id = v_user_id
+        AND e.starts_at <= v_publication_created_at
+        AND e.expires_at > v_publication_created_at
+      ORDER BY e.expires_at DESC
+      LIMIT 1
+    ), 'payment')
+  END INTO v_first_source;
+
+  INSERT INTO public.site_template_first_publications (
+    owner_id, template_id, site_id, first_published_at, entitlement_source
+  )
+  VALUES (
+    v_user_id, v_site.template_id, p_site_id, v_publication_created_at, v_first_source
+  )
+  ON CONFLICT (owner_id, template_id) DO NOTHING;
 
   RETURN QUERY SELECT p_site_id, v_version, v_site.revision, v_checksum,
     (SELECT p.created_at FROM public.site_publications p
