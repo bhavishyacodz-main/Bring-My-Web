@@ -20,6 +20,8 @@ export interface TemplatePreviewRendererProps {
   customerTest?: boolean;
   onCustomerTest?: () => void;
   preview?: boolean;
+  membershipPlans?: Array<{ id: string; name: string; duration_months: number; price_inr: number }>;
+  membershipPlansStatus?: "loading" | "loaded" | "unavailable";
 }
 
 type JsonRecord = Record<string, JsonValue>;
@@ -98,7 +100,7 @@ function legacyEditorLayoutCss(document: SiteDocument): string {
   return rules.join(" ");
 }
 
-export default function TemplatePreviewRenderer({ templateId, document, assetUrls = {}, cataloguePreview = false, includeSampleContent = true, customerTest = false, onCustomerTest, preview = false }: TemplatePreviewRendererProps) {
+export default function TemplatePreviewRenderer({ templateId, document, assetUrls = {}, cataloguePreview = false, includeSampleContent = true, customerTest = false, onCustomerTest, preview = false, membershipPlans, membershipPlansStatus }: TemplatePreviewRendererProps) {
   if (templateId === "tpl_rentanything_auto_v1" || templateId === "rent-anything-auto") {
     return <RentalPreview document={document} preview={preview || cataloguePreview} />;
   }
@@ -115,7 +117,7 @@ export default function TemplatePreviewRenderer({ templateId, document, assetUrl
       return <>{styles}<BioStudioTemplate document={sample.document} assetUrls={sample.assetUrls} preview previewContextDocument={undefined} /></>;
     case "tpl_gym_membership_manager_v1":
     case "gym-membership-manager":
-      return <>{styles}<GymMembershipTemplate document={sample.document} assetUrls={sample.assetUrls} preview /></>;
+      return <>{styles}<GymMembershipTemplate document={sample.document} assetUrls={sample.assetUrls} preview membershipPlans={membershipPlans} membershipPlansStatus={membershipPlansStatus} /></>;
     case "tpl_skillbridge_education_v1":
     case "skillbridge-education":
       return <>{styles}<SkillBridgeEducationTemplate document={sample.document} assetUrls={sample.assetUrls} preview onSubmitEnquiry={undefined} onSubmitUnifiedForm={undefined} customerTest={customerTest} onCustomerTest={onCustomerTest} /></>;
