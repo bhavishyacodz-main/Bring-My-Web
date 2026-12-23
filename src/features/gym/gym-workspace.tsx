@@ -284,7 +284,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     {error?<p className="gym-alert gym-alert--error" role="alert">{error}</p>:null}
     {message?<p className="gym-alert gym-alert--success" role="status">{message}</p>:null}
 
-    {tab==="overview"?<section className="gym-panel">
+    {tab==="overview"?<section className="gym-panel" id="gym-panel-overview" role="tabpanel" aria-labelledby="gym-tab-overview">
       <div className="gym-stat-grid">
         <article><span>Total members</span><strong>{summary.total_members}</strong></article>
         <article><span>Active members</span><strong>{summary.active_members}</strong></article>
@@ -323,7 +323,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
         const history=memberships.filter(m=>m.member_id===member.id);
         return <article className="gym-member-card" key={member.id}>
           <div className="gym-member-main"><div className="gym-avatar">{member.name.slice(0,1).toUpperCase()}</div><div><strong>{member.name}</strong><span>{member.whatsapp_number} · {member.email}</span><small>{item?(plan?.name??"Membership")+" · "+(active?"Active":item.expires_on<currentDay?"Expired":"Not started")+" · expires "+dateLabel(item.expires_on):"No membership yet"}</small></div></div>
-          <div className="gym-member-actions"><button className="gym-text-button" type="button" onClick={()=>setEditMember(editMember===member.id?"":member.id)}>{editMember===member.id?"Close":"Edit"}</button><button className="gym-button gym-button--soft" type="button" onClick={()=>{setSelectedMember(member.id);setTab("payments");}}>Renew / add plan</button></div>
+          <div className="gym-member-actions"><button className="gym-text-button" type="button" onClick={()=>setEditMember(editMember===member.id?"":member.id)}>{editMember===member.id?"Close":"Edit"}</button><button className="gym-button gym-button--soft" type="button" onClick={()=>{setSelectedMember(member.id);setMemberSelector(member.name+" — "+member.whatsapp_number);setTab("payments");}}>Renew / add plan</button></div>
           {history.length?<details className="gym-history"><summary>Renewal history ({history.length})</summary>{history.map(h=><p key={h.id}>{planById.get(h.plan_id)?.name??"Plan"} · {dateLabel(h.starts_on)} – {dateLabel(h.expires_on)}</p>)}</details>:null}
           {editMember===member.id?<form className="gym-edit-form" onSubmit={event=>void updateMember(event,member)}>
             <label>Name<input name="name" defaultValue={member.name} required/></label><label>WhatsApp<input name="whatsappNumber" defaultValue={member.whatsapp_number} required/></label>
