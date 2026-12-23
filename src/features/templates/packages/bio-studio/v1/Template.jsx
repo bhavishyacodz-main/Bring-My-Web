@@ -6,7 +6,7 @@ import { recoverSampleImage, sampleImageFallback } from "../../../sample-preview
 import { imagePlaceholderLabel } from "../../../image-accessibility.js";
 
 import {resolveBioDesign,bioThemeVariables} from "./design-presets.js";
-import { whatsappLink } from "./whatsapp.js";
+import { whatsappLink } from "@/lib/whatsapp-link.js";
 import "./styles.css";
 const bind = path => ({"data-av-path":path,"data-bmw-id":"bio-"+path.replace(/[^a-z0-9]+/gi,"-")});
 const safeHref = value => safeCustomerHref(value, "");
