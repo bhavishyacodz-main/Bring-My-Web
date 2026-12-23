@@ -163,9 +163,22 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
     }
     return NextResponse.json({ status: "awaiting_confirmation", orderId: order.id }, { status: 202, headers: { "Cache-Control": "no-store" } });
   } catch (cause) {
+    const providerError = cause instanceof Error && cause.name === "RazorpayApiError"
+      ? cause as Error & { status?: unknown; providerCode?: unknown; providerField?: unknown; providerReason?: unknown; providerSource?: unknown; providerStep?: unknown }
+      : null;
+    const safeToken = (value: unknown) =>
+      typeof value === "string" && /^[A-Z0-9_]{1,80}$/i.test(value) ? value : "UNKNOWN";
     console.error("[billing.verify] payment reconciliation failed", {
       stage: verificationStage,
       errorName: cause instanceof Error ? cause.name : "UnknownError",
+      ...(providerError ? {
+        providerStatus: typeof providerError.status === "number" && Number.isInteger(providerError.status) ? providerError.status : "UNKNOWN",
+        providerCode: safeToken(providerError.providerCode),
+        providerField: safeToken(providerError.providerField),
+        providerReason: safeToken(providerError.providerReason),
+        providerSource: safeToken(providerError.providerSource),
+        providerStep: safeToken(providerError.providerStep),
+      } : {}),
     });
     return NextResponse.json({ error: "Payment status could not be confirmed with Razorpay. Do not pay again; check again shortly." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
