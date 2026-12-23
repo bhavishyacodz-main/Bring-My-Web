@@ -14,6 +14,7 @@ vi.mock("@/lib/supabase/env", () => ({
 }));
 
 import { updateSession } from "@/lib/supabase/proxy";
+import { config, proxy, shouldUseSessionProxy } from "@/proxy";
 
 describe("Supabase session proxy", () => {
   beforeEach(() => {
@@ -46,5 +47,35 @@ describe("Supabase session proxy", () => {
     expect(response.cookies.get("sb-project-auth-token")?.value).toBe("rotated-session");
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(response.headers.get("vary")).toBe("Cookie");
+  });
+
+  it("skips session refresh for public published websites and public APIs", async () => {
+    const publicPaths = [
+      "/s/example-gym",
+      "/s",
+      "/api/public/sites/example/assets/image",
+      "/api/public/sites/example/enquiries",
+      "/api/public",
+    ];
+
+    for (const pathname of publicPaths) {
+      expect(shouldUseSessionProxy(pathname)).toBe(false);
+      const response = await proxy(new NextRequest("http://localhost:3000" + pathname));
+      expect(response.headers.get("x-middleware-next")).toBe("1");
+    }
+
+    expect(createServerClientMock).not.toHaveBeenCalled();
+  });
+
+  it("continues refreshing sessions for private application routes", () => {
+    for (const pathname of ["/dashboard", "/templates", "/login", "/api/sites", "/api/sites/example/draft"]) {
+      expect(shouldUseSessionProxy(pathname)).toBe(true);
+    }
+  });
+
+  it("excludes public website and public API paths in the Next matcher", () => {
+    expect(config.matcher).toHaveLength(1);
+    expect(config.matcher[0]).toContain("s(?:/|$)");
+    expect(config.matcher[0]).toContain("api/public(?:/|$)");
   });
 });

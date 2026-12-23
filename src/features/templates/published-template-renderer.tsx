@@ -3,9 +3,11 @@
 import dynamic from "next/dynamic";
 
 const Storefront = dynamic(() => import("../rentals/storefront"), { ssr: true });
-import BioStudioTemplate from "./packages/bio-studio/v1/Template.jsx";
-import GymMembershipTemplate from "./packages/gym-membership-manager/v1/Template.jsx";
-import SkillBridgeEducationTemplate from "./packages/skillbridge-education/v1/Template.jsx";
+// Keep each published template in its own client chunk. A visitor should
+// download only the implementation selected by the published snapshot.
+const BioStudioTemplate = dynamic(() => import("./packages/bio-studio/v1/Template.jsx"), { ssr: true });
+const GymMembershipTemplate = dynamic(() => import("./packages/gym-membership-manager/v1/Template.jsx"), { ssr: true });
+const SkillBridgeEducationTemplate = dynamic(() => import("./packages/skillbridge-education/v1/Template.jsx"), { ssr: true });
 import type { SiteDocument } from "./template-types";
 import { toPublicEnquiryPayload } from "./public-enquiry-payload";
 
