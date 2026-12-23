@@ -29,11 +29,12 @@ const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" 
 const money = (amount: number) => "₹" + amount.toLocaleString("en-IN");
 const dateLabel = (value: string) => new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value + "T00:00:00Z"));
 
-export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, initialMembers, initialPayments, initialMemberships, initialReminders, initialSummary, initialExpiringMembers, initialExpiredMembers, initialFinancialSummary, initialMemberCount, initialPaymentCount, initialMembershipCount, initialReminderCount, subscriptionCurrentExpiresAt, subscriptionExpiresAt, upcomingSubscriptionPlans = [], readOnly, readOnlyReason = "subscription-expired" }: {
+export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, initialMembers, initialPayments, initialMemberships, initialReminders, initialSummary, initialExpiringMembers, initialExpiredMembers, initialFinancialSummary, initialMemberCount, initialPaymentCount, initialMembershipCount, initialReminderCount, subscriptionCurrentExpiresAt, subscriptionExpiresAt, subscriptionSource = null, upcomingSubscriptionPlans = [], readOnly, readOnlyReason = "subscription-expired" }: {
   siteId: string; siteName: string; initialProfile: Profile | null; initialPlans: Plan[]; initialMembers: Member[];
   initialPayments: Payment[]; initialMemberships: Membership[]; initialReminders: Reminder[]; initialSummary: Summary; initialExpiringMembers: ExpiryRecord[]; initialExpiredMembers: ExpiryRecord[]; initialFinancialSummary: FinancialSummary; initialMemberCount: number; initialPaymentCount: number; initialMembershipCount: number; initialReminderCount: number; subscriptionCurrentExpiresAt: string | null; subscriptionExpiresAt: string | null;
   upcomingSubscriptionPlans?: Array<{ startsAt: string; expiresAt: string; durationDays: number | null; amountInr: number | null }>;
-  readOnly: boolean; readOnlyReason?: "subscription-expired" | "deletion-pending";
+  subscriptionSource?: string | null;
+  readOnly: boolean; readOnlyReason?: "subscription-expired" | "deletion-pending" | "trial-available" | "trial-expired" | "status-unavailable";
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>(initialProfile ? "overview" : "settings");
@@ -301,9 +302,24 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   return <main className={readOnly?"gym-shell gym-shell--readonly":"gym-shell"}>
     <header className="gym-header">
       <Link href="/dashboard" className="gym-brand"><span className="gym-brand-mark">B</span> BringMyWeb <span>/</span> Gym Manager</Link>
-      <div><span className="gym-subscription">{subscriptionCurrentExpiresAt ? "Current plan until " + new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(subscriptionCurrentExpiresAt)) : "No active access"}{upcomingSubscriptionPlans.length ? " · " + upcomingSubscriptionPlans.length + " upcoming plan" + (upcomingSubscriptionPlans.length === 1 ? "" : "s") : ""}{subscriptionExpiresAt && upcomingSubscriptionPlans.length ? " · Total access through " + new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(subscriptionExpiresAt)) : ""}</span><button className="gym-button gym-button--plain" type="button" onClick={() => router.refresh()}>Refresh</button><Link href={"/dashboard/billing?site=" + encodeURIComponent(siteId)} className="gym-top-link">Billing</Link></div>
+      <div><span className="gym-subscription">{subscriptionSource === "trial" && subscriptionCurrentExpiresAt ? "24-hour free trial until " + new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(subscriptionCurrentExpiresAt)) : subscriptionSource === "complimentary_override" || subscriptionSource === "complimentary" ? "Complimentary publishing access active" : subscriptionCurrentExpiresAt ? "Paid publishing access until " + new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(subscriptionCurrentExpiresAt)) : "No active access"}{upcomingSubscriptionPlans.length ? " · " + upcomingSubscriptionPlans.length + " upcoming plan" + (upcomingSubscriptionPlans.length === 1 ? "" : "s") : ""}{subscriptionExpiresAt && upcomingSubscriptionPlans.length ? " · Total access through " + new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(subscriptionExpiresAt)) : ""}</span><button className="gym-button gym-button--plain" type="button" onClick={() => router.refresh()}>Refresh</button><Link href={"/dashboard/billing?site=" + encodeURIComponent(siteId)} className="gym-top-link">Billing</Link></div>
     </header>
-    {readOnly?<div className="gym-readonly-banner" role="status"><strong>Read-only access</strong><span>{readOnlyReason === "deletion-pending" ? "A website deletion request is pending. Your members, payments and renewal history remain available. Cancel the deletion request from My Sites to resume changes." : "Your Gym Manager subscription has expired. Your members, payments and renewal history are still available. Renew to make changes."}</span>{readOnlyReason === "deletion-pending" ? <Link href="/dashboard">Open My Sites</Link> : <Link href={"/dashboard/billing?site="+encodeURIComponent(siteId)+"&duration=30"}>Renew Gym Manager access</Link>}</div>:null}
+    {readOnly?<div className="gym-readonly-banner" role="status">
+      <strong>{readOnlyReason === "trial-available" ? "Your Gym Manager workspace is ready" : readOnlyReason === "trial-expired" ? "Your 24-hour trial has ended" : readOnlyReason === "status-unavailable" ? "Access status unavailable" : "Read-only access"}</strong>
+      <span>{readOnlyReason === "deletion-pending"
+        ? "A website deletion request is pending. Your members, payments and renewal history remain available. Cancel the deletion request from My Sites to resume changes."
+        : readOnlyReason === "trial-available"
+          ? "Customize your website first. Your free 24-hour Gym Manager trial begins when you publish — no payment or owner approval required. Publishing unlocks member management, payment records, enquiries and membership renewals for 24 hours."
+          : readOnlyReason === "trial-expired"
+            ? "Your free trial has ended. Your gym records remain saved. Choose a publishing plan to restore member management."
+            : readOnlyReason === "status-unavailable"
+              ? "We could not verify your publishing entitlement. This does not mean your subscription has expired. Refresh this page or check Billing Centre before making a payment."
+              : "Your Gym Manager subscription has expired. Your members, payments and renewal history are still available. Renew to make changes."}</span>
+      {readOnlyReason === "deletion-pending" ? <Link href="/dashboard">Open My Sites</Link>
+        : readOnlyReason === "trial-available" ? <Link href={"/dashboard/sites/"+encodeURIComponent(siteId)+"/edit"}>Customize website</Link>
+          : readOnlyReason === "status-unavailable" ? <button className="gym-text-button" type="button" onClick={() => router.refresh()}>Refresh status</button>
+            : <Link href={"/dashboard/billing?site="+encodeURIComponent(siteId)+"&duration=30"}>View publishing plans</Link>}
+    </div>:null}
     {upcomingSubscriptionPlans.length ? <section className="gym-readonly-banner" aria-label="Upcoming subscription validity">
       <strong>Upcoming purchased access</strong>
       {upcomingSubscriptionPlans.map((plan, index) => <span key={plan.startsAt + "-" + index}>
