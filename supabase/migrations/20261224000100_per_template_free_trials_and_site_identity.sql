@@ -150,9 +150,13 @@ BEGIN
   IF NEW.user_id IS NULL OR NEW.template_id IS NULL THEN
     RAISE EXCEPTION 'Website owner and template are required' USING ERRCODE = '22023';
   END IF;
-  IF TG_OP = 'UPDATE'
-     AND NEW.user_id IS NOT DISTINCT FROM OLD.user_id
-     AND NEW.template_id IS NOT DISTINCT FROM OLD.template_id THEN
+  IF TG_OP = 'UPDATE' THEN
+    IF NEW.user_id IS DISTINCT FROM OLD.user_id
+       OR NEW.template_id IS DISTINCT FROM OLD.template_id THEN
+      RAISE EXCEPTION 'SITE_TEMPLATE_IDENTITY_IMMUTABLE'
+        USING ERRCODE = '42501',
+              HINT = 'Website owner and canonical template identity cannot be changed after creation.';
+    END IF;
     RETURN NEW;
   END IF;
 
