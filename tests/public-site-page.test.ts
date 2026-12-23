@@ -19,6 +19,7 @@ const assetId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 function publication(heroImageAssetId = assetId, assetIds = [assetId]) {
   return {
     siteId,
+    publicSlug: "sample-website-bbbbbbbb",
     document: {
       site: { title: "Sample website", description: "A sample description" },
       sections: [{ id: "hero", type: "hero", enabled: true, props: { heroImageAssetId } }],
