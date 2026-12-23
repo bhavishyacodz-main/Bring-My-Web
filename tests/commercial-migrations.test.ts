@@ -392,3 +392,36 @@ describe("Gym in-app enquiry commercial lifecycle compatibility", () => {
     expect(gymEnquiryContract).toContain("Commercial lifecycle readiness failed after enquiry-mode alignment");
   });
 });
+
+const pausedPublicReads = readFileSync(
+  resolve(process.cwd(), "supabase/migrations/20261224000100_gate_public_reads_for_paused_templates.sql"),
+  "utf8",
+);
+
+describe("paused-template public read enforcement", () => {
+  it("requires an exact published template version and schema before exposing a site", () => {
+    expect(pausedPublicReads).toContain("CREATE OR REPLACE FUNCTION public.is_site_template_publicly_available(p_site_id uuid)");
+    expect(pausedPublicReads).toContain("registry.template_id = s.template_id");
+    expect(pausedPublicReads).toContain("registry.template_version = s.template_version");
+    expect(pausedPublicReads).toContain("registry.content_schema_version = s.content_schema_version");
+    expect(pausedPublicReads).toContain("registry.publication_status = 'published'");
+    expect(pausedPublicReads).toContain("REVOKE ALL ON FUNCTION public.is_site_template_publicly_available(uuid)");
+  });
+
+  it("blocks paused templates from public snapshots, media, and Gym public catalogue reads", () => {
+    expect(pausedPublicReads).toContain("AND public.is_site_template_publicly_available(s.id)");
+    expect(pausedPublicReads).toContain("AND public.is_site_template_publicly_available(site.id)");
+    expect(pausedPublicReads).toContain("CREATE OR REPLACE FUNCTION public.get_public_site_snapshot");
+    expect(pausedPublicReads).toContain("CREATE OR REPLACE FUNCTION public.is_public_site_asset");
+    expect(pausedPublicReads).toContain("CREATE OR REPLACE FUNCTION public.gym_get_public_membership_plans");
+    expect(pausedPublicReads).toContain("CREATE OR REPLACE FUNCTION public.gym_get_public_profile");
+  });
+
+  it("preserves publication entitlement, deletion, checksum, and rental asset safeguards", () => {
+    expect(pausedPublicReads).toContain("public.is_site_publication_entitled(s.id)");
+    expect(pausedPublicReads).toContain("public.is_site_deletion_pending(s.id)");
+    expect(pausedPublicReads).toContain("p.snapshot_checksum = pg_catalog.md5(p.snapshot::text)");
+    expect(pausedPublicReads).toContain("JOIN rental.access access");
+    expect(pausedPublicReads).toContain("a.deletion_token IS NULL");
+  });
+});
