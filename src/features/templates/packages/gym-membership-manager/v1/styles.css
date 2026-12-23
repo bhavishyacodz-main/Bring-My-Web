@@ -28,3 +28,12 @@
 .gym-public-section[data-layout="featured"] .gym-public-service-grid article:first-child{grid-column:span 2}
 .gym-public-section[data-layout="featured"] .gym-public-service-grid article:first-child>.gym-public-image{height:280px}
 @media(max-width:850px){.gym-public-hero-grid[data-layout="image-left"] .gym-public-hero-image,.gym-public-hero-grid[data-layout="image-left"] .gym-public-hero-copy{grid-column:auto;grid-row:auto}.gym-public-section[data-layout="featured"] .gym-public-service-grid article:first-child{grid-column:auto}}
+
+/* Keep saved section order inside the public site and allow theme overrides. */
+.gym-public-main{display:flex;flex-direction:column}
+.gym-public{--gym-bg:var(--site-background,#131419);--gym-card:var(--site-surface,#1e2028);--gym-white:var(--site-text,#fff);--gym-muted:var(--site-muted,#a4a7b3);--gym-orange:var(--site-accent,#ff571a)}
+.gym-public-plan-empty{padding:18px;border:1px dashed #ffffff40;border-radius:12px;color:var(--gym-muted);text-align:center}
+.gym-public-footer nav{display:flex;gap:14px;flex-wrap:wrap}
+.gym-public-footer nav a,.gym-public-contact a{color:var(--gym-white);text-decoration:underline;text-underline-offset:3px}
+@media(prefers-reduced-motion:reduce){.gym-public *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+@media(prefers-color-scheme:light){.gym-public[data-theme="auto"]{--gym-bg:#f6f7f9;--gym-card:#fff;--gym-white:#17191f;--gym-muted:#5f6470}}
