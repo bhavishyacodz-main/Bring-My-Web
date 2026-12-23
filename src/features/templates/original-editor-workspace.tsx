@@ -46,6 +46,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
   const [saving, setSaving] = useState(false);
   const [draftSizeWarning, setDraftSizeWarning] = useState("");
   const [publicationRefreshKey, setPublicationRefreshKey] = useState(0);
+  const [showPublicationControls, setShowPublicationControls] = useState(true);
   const revisionRef = useRef(initialRevision);
   const lastSavedEditorDocument = useRef(JSON.stringify(editorInitialDocument));
   const recoveryScope = "bringmyweb:site-studio:v1:" + siteId;
@@ -238,13 +239,13 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
         key={recoveryScope + ":" + manifest.packageId}
         manifest={manifest} Renderer={Renderer} templateName={template.manifest.name}
         initialDocument={editorInitialDocument} initialAssetUrls={assetUrls} membershipPlans={membershipPlans} gymManagerHref={"/dashboard/sites/" + encodeURIComponent(siteId) + "/gym"}
-        assetUrlUpdates={assetUrls} onUploadImage={onUploadImage} onSave={onSave} onPublish={onPublish}
+        assetUrlUpdates={assetUrls} onUploadImage={onUploadImage} onSave={onSave} onPublish={onPublish} onWorkflowModeChange={setShowPublicationControls}
         onExit={() => router.replace(returnTo)} onDirtyChange={setHasUnsavedChanges} onValidationChange={setDocumentValid}
         recoveryScope={recoveryScope} recoveryRevision={initialRevision}
         recoveredDocument={recoveredDocument} recoveryStatus={recoveryStatus}
       />
     </fieldset>
-    <PublicationControls key={publicationRefreshKey} siteId={siteId} draftRevision={revision}
-      hasUnsavedChanges={hasUnsavedChanges} saving={saving} documentValid={documentValid} disabled={deletionPending} />
+    {showPublicationControls ? <PublicationControls key={publicationRefreshKey} siteId={siteId} draftRevision={revision}
+      hasUnsavedChanges={hasUnsavedChanges} saving={saving} documentValid={documentValid} disabled={deletionPending} /> : null}
   </div>;
 }
