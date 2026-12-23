@@ -1,16 +1,4 @@
--- Per-source registration throttling. Store only a site-scoped digest, never a raw IP address.
-CREATE TABLE public.gym_public_registration_limits (
-  site_id uuid NOT NULL REFERENCES public.sites(id) ON DELETE CASCADE,
-  registration_day date NOT NULL,
-  rate_key_hash text NOT NULL CHECK (rate_key_hash ~ '^[a-f0-9]{64}$'),
-  attempt_count integer NOT NULL DEFAULT 0 CHECK (attempt_count BETWEEN 0 AND 6),
-  updated_at timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (site_id, registration_day, rate_key_hash)
-);
-ALTER TABLE public.gym_public_registration_limits ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.gym_public_registration_limits FROM PUBLIC, anon, authenticated;
-
-DROP FUNCTION public.gym_public_register_member(uuid,text,text,text,text,boolean);
+-- Rate limit public registrations by a stable digest of the normalized phone number.
 CREATE OR REPLACE FUNCTION public.gym_public_register_member(
   p_site_id uuid, p_name text, p_whatsapp text, p_email text, p_location text,
   p_whatsapp_consent boolean
@@ -51,8 +39,9 @@ BEGIN
   FOR UPDATE OF p;
   IF NOT FOUND THEN RAISE EXCEPTION 'Gym registration is unavailable' USING ERRCODE = 'P0002'; END IF;
 
+  v_rate_key_hash := pg_catalog.md5(p_site_id::text || ':' || v_phone) || pg_catalog.md5(v_phone || ':' || p_site_id::text);
   INSERT INTO public.gym_public_registration_limits(site_id, registration_day, rate_key_hash, attempt_count)
-  VALUES (p_site_id, v_today, p_rate_key_hash, 1)
+  VALUES (p_site_id, v_today, v_rate_key_hash, 1)
   ON CONFLICT (site_id, registration_day, rate_key_hash)
   DO UPDATE SET attempt_count = public.gym_public_registration_limits.attempt_count + 1,
     updated_at = pg_catalog.now()
