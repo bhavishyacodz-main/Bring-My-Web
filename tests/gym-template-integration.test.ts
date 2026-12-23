@@ -60,6 +60,8 @@ describe("Gym Membership Manager integration contract", () => {
     expect(editorWorkspace).toContain('initialAssetUrls={assetUrls} membershipPlans={membershipPlans}');
     expect(previewRenderer).toContain('membershipPlans={membershipPlans}');
     expect(easyEditor).toContain('definition.type === "products" && field.path === "props.items"');
+    expect(easyEditor).toContain('window.location.assign(gymManagerHref)');
+    expect(editorWorkspace).toContain('gymManagerHref={"/dashboard/sites/"');
     expect(template).toContain('membershipPlansStatus==="loading"');
   });
 
