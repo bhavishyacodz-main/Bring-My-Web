@@ -194,6 +194,7 @@ DECLARE
   v_trial_id uuid;
   v_started_at timestamptz;
   v_expires_at timestamptz;
+  v_created boolean := false;
 BEGIN
   IF v_owner_id IS NULL OR p_site_id IS NULL THEN
     RAISE EXCEPTION 'Authenticated website owner required' USING ERRCODE = '42501';
@@ -220,17 +221,19 @@ BEGIN
     pg_catalog.hashtextextended(v_owner_id::text || ':' || v_site.template_id, 0)
   );
 
+  v_started_at := pg_catalog.clock_timestamp();
+  v_expires_at := v_started_at + interval '24 hours';
   INSERT INTO public.site_template_trial_redemptions (
     owner_id, template_id, site_id, activated_at, expires_at
   )
   VALUES (
-    v_owner_id, v_site.template_id, v_site.id,
-    pg_catalog.clock_timestamp(), pg_catalog.clock_timestamp() + interval '24 hours'
+    v_owner_id, v_site.template_id, v_site.id, v_started_at, v_expires_at
   )
   ON CONFLICT (owner_id, template_id) DO NOTHING
   RETURNING id, site_template_trial_redemptions.activated_at,
     site_template_trial_redemptions.expires_at
   INTO v_trial_id, v_started_at, v_expires_at;
+  v_created := v_trial_id IS NOT NULL;
 
   IF v_trial_id IS NULL THEN
     SELECT r.* INTO v_trial
@@ -254,8 +257,7 @@ BEGIN
   )
   ON CONFLICT (site_id) WHERE source = 'trial' DO NOTHING;
 
-  RETURN QUERY SELECT v_trial_id, v_started_at, v_expires_at,
-    v_started_at < pg_catalog.clock_timestamp() - interval '1 microsecond';
+  RETURN QUERY SELECT v_trial_id, v_started_at, v_expires_at, NOT v_created;
 END;
 $function$;
 REVOKE ALL ON FUNCTION public.activate_site_template_trial(uuid) FROM PUBLIC, anon, authenticated, service_role;
@@ -352,25 +354,6 @@ BEGIN
   IF v_site.revision <> p_expected_draft_revision THEN
     RAISE EXCEPTION 'Draft revision conflict' USING ERRCODE = '40001';
   END IF;
-  IF v_site.published_version IS DISTINCT FROM p_expected_publication_version
-     AND NOT (
-       v_site.published_version IS NOT NULL
-       AND p_expected_publication_version IS DISTINCT FROM v_site.published_version
-       AND EXISTS (
-         SELECT 1 FROM public.site_publications p
-         WHERE p.site_id = p_site_id
-           AND p.publication_version = v_site.published_version
-           AND p.source_draft_revision = v_site.revision
-           AND p.snapshot_checksum = pg_catalog.md5(v_site.draft_content::text)
-           AND p.action = 'publish'
-       )
-     ) THEN
-    -- A stale retry is accepted below only if it matches the committed snapshot.
-    IF v_site.published_version IS DISTINCT FROM p_expected_publication_version THEN
-      RAISE EXCEPTION 'Publication version conflict' USING ERRCODE = '40001';
-    END IF;
-  END IF;
-
   IF NOT EXISTS (
     SELECT 1 FROM public.site_template_registry t
     WHERE t.template_id = v_site.template_id
@@ -425,6 +408,10 @@ BEGIN
     RETURN QUERY SELECT p_site_id, v_existing.publication_version,
       v_existing.source_draft_revision, v_existing.snapshot_checksum, v_existing.created_at;
     RETURN;
+  END IF;
+
+  IF v_site.published_version IS DISTINCT FROM p_expected_publication_version THEN
+    RAISE EXCEPTION 'Publication version conflict' USING ERRCODE = '40001';
   END IF;
 
   v_version := COALESCE(v_site.published_version, 0) + 1;
