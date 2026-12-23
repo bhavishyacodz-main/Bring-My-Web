@@ -21,7 +21,7 @@ export type CommercialPlan = Readonly<{
     faculty?: number;
     vehicles?: number;
     drivers?: number;
-    enquiriesPer30Days: number | "whatsapp-based";
+    enquiriesPer30Days: number | "whatsapp-based" | "in-app";
     bookingRequestsPer30Days?: number;
   }>;
   support: "standard" | "priority";
