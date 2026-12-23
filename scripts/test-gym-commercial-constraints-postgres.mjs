@@ -66,7 +66,7 @@ try {
   );
   await assert.rejects(
     () => db.query("INSERT INTO public.billing_orders(storage_limit_mb,traffic_gb_per_30_days,enquiries_per_30_days,enquiries_mode,support_tier) VALUES (100,5,10,'in-app','standard')"),
-    "in-app enquiries must not carry a monthly cap",
+    /check constraint/i, "in-app enquiries must not carry a monthly cap",
   );
 
   await db.query(`
@@ -102,7 +102,7 @@ try {
         'in-app','standard'
       )
     `),
-    "in-app entitlement snapshots must not carry a monthly cap",
+    /check constraint/i, "in-app entitlement snapshots must not carry a monthly cap",
   );
 
   const orders = await db.query("SELECT count(*)::integer AS count FROM public.billing_orders");
