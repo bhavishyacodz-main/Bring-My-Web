@@ -12,6 +12,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 
 export type PublicSitePublication = {
   siteId: string;
+  publicSlug: string;
   slug: string;
   name: string;
   publicationVersion: number;
@@ -36,15 +37,28 @@ function firstRow(data: unknown): Record<string, unknown> | null {
 }
 
 export const getPublicSitePublication = cache(async (siteId: string): Promise<PublicSitePublication | null> => {
-  if (!UUID_PATTERN.test(siteId)) return null;
+  const identifier = siteId.trim().toLowerCase();
+  const isUuid = UUID_PATTERN.test(identifier);
+  const isPublicSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(identifier) && identifier.length <= 160;
+  if (!isUuid && !isPublicSlug) return null;
 
-  const canonicalSiteId = siteId.toLowerCase();
   const supabase = createPublicSupabaseClient();
-  const { data, error } = await supabase.rpc("get_public_site_snapshot", { p_site_id: canonicalSiteId });
+  let { data, error } = await supabase.rpc("get_public_site_snapshot_by_identifier", { p_identifier: identifier });
+  // Keep existing UUID links working while a deployment is being migrated.
+  if (error && isUuid) {
+    const fallback = await supabase.rpc("get_public_site_snapshot", { p_site_id: identifier });
+    data = fallback.data;
+    error = fallback.error;
+  }
   if (error) throw new Error("The published website could not be loaded.");
   const row = firstRow(data);
   if (!row) return null;
 
+  const canonicalSiteId = typeof row.site_id === "string" ? row.site_id.toLowerCase() : "";
+  const publicSlug = typeof row.public_slug === "string" &&
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.public_slug)
+    ? row.public_slug
+    : canonicalSiteId;
   const publicationVersion = Number(row.publication_version);
   const contentSchemaVersion = Number(row.content_schema_version);
   if (typeof row.site_id !== "string" || row.site_id.toLowerCase() !== canonicalSiteId ||
@@ -81,6 +95,7 @@ export const getPublicSitePublication = cache(async (siteId: string): Promise<Pu
 
   return {
     siteId: canonicalSiteId,
+    publicSlug,
     slug: row.slug,
     name: row.name,
     publicationVersion,
