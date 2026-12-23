@@ -163,8 +163,24 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
       }
     }
 
+    if (duplicateCaptureDetected && fulfilledPaymentId) {
+      // The original captured payment has already fulfilled the purchase. Keep
+      // publication recovery independent from the extra-capture review outcome.
+      const { data: publicationRows, error: publicationError } = await service.rpc("publish_paid_site_snapshot", { p_site_id: order.site_id });
+      const publication = Array.isArray(publicationRows) ? publicationRows[0] as Record<string, unknown> | undefined : undefined;
+      const publicationConfirmed = !publicationError && publication &&
+        ["published", "already_published"].includes(String(publication.disposition));
+      return NextResponse.json({
+        status: "paid", orderId: order.id, siteId: order.site_id, amountInr: order.amount_due_inr,
+        currency: "INR", paymentId: fulfilledPaymentId,
+        publicationStatus: publicationConfirmed ? publication.disposition : "pending",
+        publicationVersion: typeof publication?.publication_version === "number" ? publication.publication_version : null,
+        manualReviewRequired: true,
+        duplicateCaptureDetected: true,
+      }, { headers: { "Cache-Control": "no-store" } });
+    }
     if (duplicateCaptureDetected) {
-      return NextResponse.json({ status: "manual_review", orderId: order.id, disposition: "duplicate_capture", message: "One or more captured payments need manual reconciliation. Do not pay again." }, { status: 409, headers: { "Cache-Control": "no-store" } });
+      return NextResponse.json({ status: "manual_review", orderId: order.id, disposition: "duplicate_capture", message: "An additional captured payment needs reconciliation. The original purchase is protected. Do not pay again." }, { status: 409, headers: { "Cache-Control": "no-store" } });
     }
     if (fulfilledPaymentId) {
       const { data: publicationRows, error: publicationError } = await service.rpc("publish_paid_site_snapshot", { p_site_id: order.site_id });
