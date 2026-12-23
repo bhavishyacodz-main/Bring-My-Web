@@ -1,4 +1,3 @@
-export const BIO_PACKAGE = "tpl_biostudio_v1";
 export function updateBioSection(document, type, update) {
   if (!["products","contact_info"].includes(type)) throw new Error("Unsupported BioStudio section.");
   const matches = document.sections.filter(s => s.type === type);
