@@ -20,7 +20,7 @@ export default async function GymManagerPage({params}:{params:Promise<{siteId:st
     .select("id,starts_at,expires_at").eq("site_id",siteId).eq("owner_id",user.id)
     .order("expires_at",{ascending:false}).limit(1);
   if(entitlementError) throw new Error("Gym subscription status could not be checked.");
-  const entitlement=entitlements?.[0]??null;
+  const entitlement=entitlements?.find(item=>item.starts_at<=now&&item.expires_at>now)??entitlements?.[0]??null;
   const hasAccess=Boolean(entitlement&&entitlement.starts_at<=now&&entitlement.expires_at>now);
 
   const [profile,plans,members,payments,memberships,reminders]=await Promise.all([
