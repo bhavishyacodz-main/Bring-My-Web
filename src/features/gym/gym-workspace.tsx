@@ -29,9 +29,11 @@ const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" 
 const money = (amount: number) => "₹" + amount.toLocaleString("en-IN");
 const dateLabel = (value: string) => new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value + "T00:00:00Z"));
 
-export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, initialMembers, initialPayments, initialMemberships, initialReminders, initialSummary, initialExpiringMembers, initialExpiredMembers, initialFinancialSummary, initialMemberCount, initialPaymentCount, initialMembershipCount, initialReminderCount, subscriptionExpiresAt, readOnly, readOnlyReason = "subscription-expired" }: {
+export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, initialMembers, initialPayments, initialMemberships, initialReminders, initialSummary, initialExpiringMembers, initialExpiredMembers, initialFinancialSummary, initialMemberCount, initialPaymentCount, initialMembershipCount, initialReminderCount, subscriptionCurrentExpiresAt, subscriptionExpiresAt, upcomingSubscriptionPlans = [], readOnly, readOnlyReason = "subscription-expired" }: {
   siteId: string; siteName: string; initialProfile: Profile | null; initialPlans: Plan[]; initialMembers: Member[];
-  initialPayments: Payment[]; initialMemberships: Membership[]; initialReminders: Reminder[]; initialSummary: Summary; initialExpiringMembers: ExpiryRecord[]; initialExpiredMembers: ExpiryRecord[]; initialFinancialSummary: FinancialSummary; initialMemberCount: number; initialPaymentCount: number; initialMembershipCount: number; initialReminderCount: number; subscriptionExpiresAt: string | null; readOnly: boolean; readOnlyReason?: "subscription-expired" | "deletion-pending";
+  initialPayments: Payment[]; initialMemberships: Membership[]; initialReminders: Reminder[]; initialSummary: Summary; initialExpiringMembers: ExpiryRecord[]; initialExpiredMembers: ExpiryRecord[]; initialFinancialSummary: FinancialSummary; initialMemberCount: number; initialPaymentCount: number; initialMembershipCount: number; initialReminderCount: number; subscriptionCurrentExpiresAt: string | null; subscriptionExpiresAt: string | null;
+  upcomingSubscriptionPlans?: Array<{ startsAt: string; expiresAt: string; durationDays: number | null; amountInr: number | null }>;
+  readOnly: boolean; readOnlyReason?: "subscription-expired" | "deletion-pending";
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>(initialProfile ? "overview" : "settings");
@@ -299,9 +301,17 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   return <main className={readOnly?"gym-shell gym-shell--readonly":"gym-shell"}>
     <header className="gym-header">
       <Link href="/dashboard" className="gym-brand"><span className="gym-brand-mark">B</span> BringMyWeb <span>/</span> Gym Manager</Link>
-      <div><span className="gym-subscription">{subscriptionExpiresAt ? "Access until " + new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(subscriptionExpiresAt)) : "No active access"}</span><button className="gym-button gym-button--plain" type="button" onClick={() => router.refresh()}>Refresh</button><Link href={"/dashboard/billing?site=" + encodeURIComponent(siteId)} className="gym-top-link">Billing</Link></div>
+      <div><span className="gym-subscription">{subscriptionCurrentExpiresAt ? "Current plan until " + new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(subscriptionCurrentExpiresAt)) : "No active access"}{upcomingSubscriptionPlans.length ? " · " + upcomingSubscriptionPlans.length + " upcoming plan" + (upcomingSubscriptionPlans.length === 1 ? "" : "s") : ""}{subscriptionExpiresAt && upcomingSubscriptionPlans.length ? " · Total access through " + new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(subscriptionExpiresAt)) : ""}</span><button className="gym-button gym-button--plain" type="button" onClick={() => router.refresh()}>Refresh</button><Link href={"/dashboard/billing?site=" + encodeURIComponent(siteId)} className="gym-top-link">Billing</Link></div>
     </header>
     {readOnly?<div className="gym-readonly-banner" role="status"><strong>Read-only access</strong><span>{readOnlyReason === "deletion-pending" ? "A website deletion request is pending. Your members, payments and renewal history remain available. Cancel the deletion request from My Sites to resume changes." : "Your Gym Manager subscription has expired. Your members, payments and renewal history are still available. Renew to make changes."}</span>{readOnlyReason === "deletion-pending" ? <Link href="/dashboard">Open My Sites</Link> : <Link href={"/dashboard/billing?site="+encodeURIComponent(siteId)+"&duration=30"}>Renew Gym Manager access</Link>}</div>:null}
+    {upcomingSubscriptionPlans.length ? <section className="gym-readonly-banner" aria-label="Upcoming subscription validity">
+      <strong>Upcoming purchased access</strong>
+      {upcomingSubscriptionPlans.map((plan, index) => <span key={plan.startsAt + "-" + index}>
+        {plan.durationDays ? plan.durationDays + " days" : "Subscription"} starts {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(plan.startsAt))}
+        {plan.amountInr !== null ? " · ₹" + new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(plan.amountInr) : ""}
+      </span>)}
+      {subscriptionExpiresAt ? <span>Total purchased access currently ends {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(subscriptionExpiresAt))}.</span> : null}
+    </section> : null}
     <section className="gym-heading">
       <div><p className="gym-eyebrow">GYM MEMBERSHIP MANAGER</p><h1>{profile?.gym_name ?? siteName}</h1><p>Members, renewals and payments — without complicated gym software.</p></div>
       <div className="gym-heading-actions">{readOnlyReason !== "deletion-pending" ? <Link className="gym-button gym-button--soft" href={"/dashboard/sites/"+encodeURIComponent(siteId)+"/edit"}>Edit website</Link> : null}<Link className="gym-button gym-button--soft" href="/dashboard">My Sites</Link><button className="gym-button gym-button--primary" type="button" disabled={!profile||readOnly} onClick={() => setTab("members")}>＋ Add member</button></div>
