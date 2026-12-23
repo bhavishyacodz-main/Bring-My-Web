@@ -79,7 +79,7 @@ The verification workflow contains `npm run test:postgres` in its read-only veri
 - Each owner/template pair has one immutable lifetime trial redemption. The first successful public publication creates a 24-hour entitlement in the same transaction as the publication snapshot. Draft creation, editing and preview never start the clock.
 - A trial redemption stores the canonical template ID and deliberately has no foreign key to the website row. A website purge must remove site-scoped entitlements and business records according to the deletion policy while retaining the lifetime redemption.
 - The migration records pre-existing duplicate owner/template pairs in the site_template_identity_conflicts table; it does not delete or merge them. New duplicate creation is blocked and the customer gallery opens an existing website.
-- A verified paid entitlement purchased during a trial starts after the trial's current expiry. A direct paid purchase leaves an unused trial unredeemed.
+- A verified paid entitlement purchased during a trial starts after the trial's current expiry. A direct paid first publication leaves trial redemption history untouched but records the first-publication source separately; it cannot be used to reset eligibility through unpublishing or website recreation.
 - See the Per-template free trials architecture note for the full entitlement and expiry contract.
 
 ## Legacy editor reference
