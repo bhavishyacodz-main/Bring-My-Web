@@ -82,7 +82,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
 
   // Load large histories only when the owner opens the relevant workspace tab.
   useEffect(() => {
-    if (loadedTabs.includes(tab)) return;
+    if (loadedTabs.includes(tab)) { setTabDataLoading(false); return; }
     let active = true;
     const load = async () => {
       setTabDataLoading(true);
@@ -548,7 +548,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
             <button className="gym-button gym-button--primary" disabled={busy||readOnly}>Save member</button>
           </form>:null}
         </article>;
-      })}{members.length<memberCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("members")}>{loadingMore?"Loading…":"Load more members ("+members.length+" of "+memberCount+")"}</button>:null}{memberships.length<membershipCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("memberships")}>{loadingMore?"Loading…":"Load more renewal history ("+memberships.length+" of "+membershipCount+")"}</button>:null}{!filteredMembers.length?<p className="gym-empty">{query.trim()?<>No matching members. <button type="button" className="gym-text-button" onClick={()=>{setQuery("");void searchAllMembers("");}}>Clear search</button></>:"No members yet. Add your first member above."}</p>:null}</div>
+      })}{members.length<memberCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("members")}>{loadingMore?"Loading…":"Load more members ("+members.length+" of "+memberCount+")"}</button>:null}{memberships.length<membershipCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("memberships")}>{loadingMore?"Loading…":"Load more renewal history ("+memberships.length+" of "+membershipCount+")"}</button>:null}{!tabDataLoading&&!filteredMembers.length?<p className="gym-empty">{query.trim()?<>No matching members. <button type="button" className="gym-text-button" onClick={()=>{setQuery("");void searchAllMembers("");}}>Clear search</button></>:"No members yet. Add your first member above."}</p>:null}</div>
     </section>:null}
 
     {tab==="expiring"?<section className="gym-panel" id="gym-panel-expiring" role="tabpanel" aria-labelledby="gym-tab-expiring">
@@ -589,7 +589,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       </form>
       <h3 className="gym-group-title">Payment history</h3><div className="gym-table-wrap"><table className="gym-table"><thead><tr><th>Member</th><th>Plan</th><th>Amount</th><th>Method</th><th>Status</th><th>Payment date</th><th>Reference / note</th><th>Action</th></tr></thead><tbody>
         {payments.map(payment=><tr key={payment.id}><td>{payment.member?.name??memberById.get(payment.member_id)?.name??"Member"}</td><td>{payment.plan?.name??planById.get(payment.plan_id)?.name??"Plan"}</td><td>{money(payment.amount_inr)}</td><td>{payment.payment_method.toUpperCase()}</td><td><span className={payment.status==="paid"?"gym-status gym-status--paid":payment.status==="cancelled"?"gym-status":"gym-status gym-status--pending"}>{payment.status==="paid"?"Manually confirmed":payment.status==="cancelled"?"Cancelled":"Pending"}</span></td><td>{dateLabel((payment.paid_at??payment.cancelled_at??payment.created_at).slice(0,10))}</td><td>{payment.note||payment.id.slice(0,8)}</td><td>{payment.status==="pending"?<><button className="gym-text-button" type="button" disabled={busy||readOnly} onClick={()=>void confirmPayment(payment.id)}>Confirm</button><button className="gym-text-button" type="button" disabled={busy||readOnly} onClick={()=>void cancelPayment(payment.id)}>Cancel</button></>:<span className="gym-muted">—</span>}</td></tr>)}
-        {!payments.length?<tr><td colSpan={8}>No payments recorded yet.</td></tr>:null}
+        {!tabDataLoading&&!payments.length?<tr><td colSpan={8}>No payments recorded yet.</td></tr>:null}
       </tbody></table></div>{payments.length<paymentCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("payments")}>{loadingMore?"Loading…":"Load more payments ("+payments.length+" of "+paymentCount+")"}</button>:null}
     </section>:null}
 
