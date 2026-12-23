@@ -9,6 +9,7 @@ const migrations=[
  "20261222009000_enforce_template_resource_limits.sql",
  "20261222010000_billing_orders_and_offers.sql",
  "20261222011000_billing_refunds.sql",
+ "20261222027000_return_offer_id_from_billing_order.sql",
 ].map((name)=>readFileSync(new URL(name,migrationRoot),"utf8"));
 const db=await PGlite.create({dataDir:"memory://"});
 const owner="10000000-0000-4000-8000-000000000001";
