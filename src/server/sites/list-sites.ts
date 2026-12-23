@@ -66,7 +66,6 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
   const activeExpiryBySite = new Map<string, string>();
   const latestExpiryBySite = new Map<string, string>();
   const activeSourceBySite = new Map<string, string>();
-  const latestSourceBySite = new Map<string, string>();
   let accountComplimentaryAccess = false;
   if (hasPublishedVersionColumn) {
     const { data: entitlements, error: entitlementError } = await supabase
@@ -83,7 +82,6 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
           const latest = latestExpiryBySite.get(item.site_id);
           if (!latest || expiresAt > Date.parse(latest)) {
             latestExpiryBySite.set(item.site_id, item.expires_at);
-            latestSourceBySite.set(item.site_id, item.source);
           }
         }
         if (Number.isFinite(startsAt) && Number.isFinite(expiresAt) && startsAt <= now && expiresAt > now) {
@@ -191,7 +189,7 @@ export async function listSitesForUser(userId: string): Promise<SiteSummary[]> {
       // entitlement. Permanent account overrides intentionally have no countdown.
       publishingExpiresAt,
       publishingDaysRemaining,
-      publishingEntitlementSource: activeSourceBySite.get(record.id) ?? latestSourceBySite.get(record.id),
+      publishingEntitlementSource: activeSourceBySite.get(record.id),
       trialStartedAt: trialBySite.get(record.id)?.activated_at,
       trialExpiresAt: trialBySite.get(record.id)?.expires_at,
       trialUsed: trialBySite.has(record.id),
