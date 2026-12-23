@@ -24,6 +24,7 @@ export type SiteSummary = {
   trialExpiresAt?: string;
   trialUsed?: boolean;
   trialStatusAvailable?: boolean;
+  serverNow?: string;
   deletion?: { requestedAt: string; graceUntil: string };
 };
 
