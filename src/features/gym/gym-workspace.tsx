@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { FormEvent } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import "./gym-workspace.css";
@@ -33,7 +33,8 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const [memberships] = useState(initialMemberships);
   const [reminders] = useState(initialReminders);
   const [summary, setSummary] = useState(initialSummary);
-  const [joinUrl, setJoinUrl] = useState("");
+  const publicOrigin = useSyncExternalStore(() => () => undefined, () => window.location.origin, () => "");
+  const joinUrl = publicOrigin ? publicOrigin + "/gym/" + siteId + "/join" : "";
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -51,7 +52,6 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const [paymentDraft, setPaymentDraft] = useState({ paymentMethod: "cash", status: "pending", startsOn: "", note: "" });
   const currentDay = today();
 
-  useEffect(() => { setJoinUrl(window.location.origin + "/gym/" + siteId + "/join"); }, [siteId]);
   const planById = useMemo(() => {
     const result = new Map<string, Plan>();
     plans.forEach((plan) => result.set(plan.id, plan));
