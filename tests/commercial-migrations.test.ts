@@ -426,6 +426,11 @@ describe("paused-template public read enforcement", () => {
   });
 });
 
+const pausedPublicReadPostgres = readFileSync(
+  resolve(process.cwd(), "scripts/test-paused-template-public-reads-postgres.mjs"),
+  "utf8",
+);
+
 const pausedPublicWrites = readFileSync(
   resolve(process.cwd(), "supabase/migrations/20261224000500_gate_public_writes_for_paused_templates.sql"),
   "utf8",
@@ -450,5 +455,14 @@ describe("paused-template public write enforcement", () => {
     expect(pausedPublicWrites).toContain("ON CONFLICT (site_id, whatsapp_number) DO NOTHING");
     expect(pausedPublicWrites).toContain("p_consent IS DISTINCT FROM true");
     expect(pausedPublicWrites).toContain("Enquiry rate limit reached");
+  });
+});
+
+
+describe("paused-template Storage policy regression coverage", () => {
+  it("exercises the private helper used by the live Storage SELECT policy", () => {
+    expect(pausedPublicReadPostgres).toContain("CREATE FUNCTION private.is_public_site_media_object");
+    expect(pausedPublicReadPostgres).toContain("public.is_public_site_asset(a.site_id,a.id)");
+    expect(pausedPublicReadPostgres).toContain("paused Storage object is blocked through the live policy helper");
   });
 });
