@@ -6,7 +6,7 @@ import {BIO_STYLES,BIO_PALETTES,BIO_FONTS,BIO_BUTTONS,resolveBioDesign,applyBioD
 import {changeBioProducts,newBioProduct,updateBioSection} from "./business-document.js";
 import {bioFrameRatio} from "./crop-geometry.js";
 import {selectedPaletteLabel} from "../../editor/creative-tool-presentation.mjs";
-import {whatsappLink} from "./whatsapp.js";
+import {whatsappLink} from "@/lib/whatsapp-link.js";
 import BioPublishingGuide from "./BioPublishingGuide.jsx";
 const label=s=>s.replace(/-/g," ").replace(/^./,c=>c.toUpperCase());
 const styleCover=(d,s,id)=>applyBioStyle(d,id);
