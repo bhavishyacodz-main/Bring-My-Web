@@ -476,9 +476,9 @@ export default function PublicationControls({
       <div className="bmw-publication-actions">
         <button type="button" onClick={() => void refreshStatus()} disabled={loading || working}>Refresh status</button>
         <button type="button" onClick={publish} disabled={disabled || loading || working || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid || alreadyPublished}>
-          {working ? (currentVersion === null ? "Publishing…" : "Updating website…") : alreadyPublished ? "Website is up to date" : getPublicationOfferLabel(readiness?.complimentaryPublishing, currentVersion !== null)}
+          {working ? (currentVersion === null ? "Publishing…" : "Updating website…") : alreadyPublished ? "Website is up to date" : getPublicationOfferLabel(readiness?.complimentaryPublishing, currentVersion !== null, readiness?.trialEligible === true)}
         </button>
-        {readiness?.publicationEnabled && !readiness.publishingEntitled && !disabled ? (hasUnsavedChanges || saving ? <button type="button" disabled>Save your draft before choosing a plan</button> : <Link href={"/dashboard/billing?site=" + encodeURIComponent(siteId) + "&returnTo=" + encodeURIComponent("/dashboard/sites/" + siteId + "/edit")}>Choose publishing plan</Link>) : null}
+        {readiness?.publicationEnabled && !readiness.publishingEntitled && !disabled ? (hasUnsavedChanges || saving ? <button type="button" disabled>Save your draft before choosing a plan</button> : <Link href={"/dashboard/billing?site=" + encodeURIComponent(siteId) + "&returnTo=" + encodeURIComponent("/dashboard/sites/" + siteId + "/edit")}>Continue with a paid plan</Link>) : null}
         {publicUrl ? (
           <>
             <span className="bmw-publication-url">{publicOrigin}{publicUrl}</span>
