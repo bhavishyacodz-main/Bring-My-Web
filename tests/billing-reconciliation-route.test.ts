@@ -101,9 +101,17 @@ describe("scheduled Razorpay payment reconciliation", () => {
     expect(await response.json()).toMatchObject({ duplicateCaptures: 1, manualReviewRequired: 1 });
   });
 
-  it("returns retryable failure when the fulfilment RPC fails", async () => {
+  it("defers an attempt whose fulfilment RPC fails without blocking the batch", async () => {
     serviceRpcMock.mockResolvedValue({ data: null, error: new Error("database unavailable") });
     const response = await GET(request());
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ scanned: 1, reconciled: 0, deferred: 1 });
+  });
+
+  it("continues the batch when one provider lookup fails", async () => {
+    fetchRazorpayOrderMock.mockRejectedValueOnce(new Error("provider unavailable"));
+    const response = await GET(request());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ scanned: 1, deferred: 1, reconciled: 0 });
   });
 });
