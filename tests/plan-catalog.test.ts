@@ -41,7 +41,7 @@ describe("BringMyWeb Version 1.0 plan catalogue", () => {
     expect(skill?.limits).toMatchObject({ storageMb: 250, trafficGbPer30Days: 10, courses: 30, faculty: 20, enquiriesPer30Days: 500 });
     expect(rental?.limits).toMatchObject({ storageMb: 500, trafficGbPer30Days: 20, vehicles: 30, drivers: 20, enquiriesPer30Days: 1000, bookingRequestsPer30Days: 300 });
     expect(rental?.support).toBe("priority");
-    expect(gym?.limits).toMatchObject({ storageMb: 100, trafficGbPer30Days: 5, productsOrServices: 50, enquiriesPer30Days: "whatsapp-based" });
+    expect(gym?.limits).toMatchObject({ storageMb: 100, trafficGbPer30Days: 5, productsOrServices: 50, enquiriesPer30Days: "in-app" });
   });
 
   it("defines free account limits separately from paid website limits", () => {
