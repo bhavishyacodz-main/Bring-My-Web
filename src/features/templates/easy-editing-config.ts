@@ -31,6 +31,17 @@ const SKILLBRIDGE_GROUPS: readonly EasyEditingGroup[] = [
 ];
 
 export function getEasyEditingGroups(templateId: string, document: SiteDocument): EasyEditingGroup[] {
+  if (templateId === "tpl_gym_membership_manager_v1" || templateId === "gym-membership-manager") {
+    return [
+      { id: "design", label: "Gym website style", description: "Choose the visual direction for your gym", sectionTypes: [] },
+      { id: "colours", label: "Brand colours", description: "Set the colours used across your gym website", sectionTypes: [] },
+      { id: "profile", label: "Gym identity", description: "Set your gym name, introduction and story", sectionTypes: ["header", "hero", "about"] },
+      { id: "services", label: "Training & services", description: "Show the training and coaching you offer", sectionTypes: ["services"] },
+      { id: "products", label: "Membership plans", description: "Control membership plan presentation", sectionTypes: ["products"] },
+      { id: "reviews", label: "Member testimonials", description: "Show member feedback", sectionTypes: ["testimonials"] },
+      { id: "contact", label: "Contact & footer", description: "Help members reach your gym", sectionTypes: ["contact_info", "footer"] },
+    ];
+  }
   if (templateId === "tpl_rentanything_auto_v1" || templateId === "rent-anything-auto") {
     return [
       { id: "identity", label: "Rental brand", description: "Business name, city and palette", sectionTypes: ["identity"] },
