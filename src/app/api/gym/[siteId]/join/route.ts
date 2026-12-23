@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";\nimport { createHash } from "node:crypto";
+import { NextResponse } from "next/server";
+import { createHash } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
 import { readBoundedRequestText } from "@/lib/security/read-bounded-request-text";
