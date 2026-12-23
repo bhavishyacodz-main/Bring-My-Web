@@ -140,21 +140,23 @@ export default function PublicationControls({
     if (!response.ok) throw new Error(result.error ?? "Publication readiness could not be checked.");
     setReadiness(result);
     setCurrentVersion(result.currentPublicationVersion);
-    // Keep duplicate-publication detection independent of the expandable history.
-    try {
-      const latestResponse = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publications?limit=1", {
-        cache: "no-store",
-        signal,
-      });
+    // Publication readiness is essential; the latest history row is optional.
+    // Load it independently so a slow history endpoint cannot leave readiness
+    // stuck in a loading state.
+    setLatestPublication(undefined);
+    void fetch("/api/sites/" + encodeURIComponent(siteId) + "/publications?limit=1", {
+      cache: "no-store",
+      signal,
+    }).then(async (latestResponse) => {
       const latestResult = await latestResponse.json() as { publications?: Publication[] };
       if (isCurrent()) {
         setLatestPublication(latestResponse.ok && Array.isArray(latestResult.publications)
           ? latestResult.publications[0]
           : undefined);
       }
-    } catch {
+    }).catch(() => {
       if (isCurrent()) setLatestPublication(undefined);
-    }
+    });
     if (!result.publicationEnabled) {
       setPublications([]);
       setNextBeforeVersion(null);
