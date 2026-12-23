@@ -12,6 +12,49 @@ const json = (body: unknown, status = 200) => NextResponse.json(body, { status, 
 const validText = (v: unknown, min: number, max: number): v is string => typeof v === "string" && v.trim().length >= min && v.length <= max;
 const validDate = (v: unknown) => { if (typeof v !== "string" || !DATE.test(v)) return false; const date = new Date(v + "T00:00:00Z"); return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === v; };
 
+
+export async function GET(request: Request, context: { params: Promise<{ siteId: string }> }) {
+  if (!isSameOriginRequest(request)) return json({ error: "This request origin is not allowed." }, 403);
+  const supabase = await createClient();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user) { const failure = classifySupabaseAuthFailure(authError); return json({ error: failure.message }, failure.status); }
+  const { siteId } = await context.params;
+  if (!UUID.test(siteId)) return json({ error: "The gym identifier is invalid." }, 400);
+  const siteCheck = await supabase.from("sites").select("id").eq("id",siteId).eq("user_id",auth.user.id)
+    .eq("template_id","tpl_gym_membership_manager_v1").maybeSingle();
+  if (siteCheck.error) return json({ error: "Gym access could not be checked." },503);
+  if (!siteCheck.data) return json({ error: "This gym workspace is unavailable." },404);
+  const url = new URL(request.url);
+  const collection = url.searchParams.get("collection");
+  const offsetValue = Number(url.searchParams.get("offset") ?? 0);
+  const limitValue = Number(url.searchParams.get("limit") ?? 50);
+  if (!["members","payments","memberships","reminders"].includes(String(collection)) ||
+    !Number.isSafeInteger(offsetValue) || offsetValue < 0 || offsetValue > 1000000 ||
+    !Number.isSafeInteger(limitValue) || limitValue < 1 || limitValue > 100) {
+    return json({ error: "The requested page is invalid." },400);
+  }
+  const offset = offsetValue;
+  const limit = limitValue;
+  const columns = {
+    members: "id,name,whatsapp_number,email,location,whatsapp_consent,created_at",
+    payments: "id,member_id,plan_id,amount_inr,payment_method,status,note,created_at,paid_at,cancelled_at",
+    memberships: "id,member_id,plan_id,payment_id,starts_on,expires_on,created_at",
+    reminders: "id,member_id,membership_id,reminder_type,recorded_at"
+  } as const;
+  const table = { members:"gym_members",payments:"gym_payments",memberships:"gym_memberships",reminders:"gym_reminder_logs" } as const;
+  let query = supabase.from(table[collection as keyof typeof table]).select(columns[collection as keyof typeof columns],{count:"exact"})
+    .eq("site_id",siteId);
+  if (collection==="members") {
+    const term=(url.searchParams.get("q")??"").replace(/[^a-zA-Z0-9@.+ -]/g," ").trim().slice(0,80);
+    if(term) query=query.or("name.ilike.%"+term+"%,email.ilike.%"+term+"%,whatsapp_number.ilike.%"+term+"%");
+  }
+  const orderColumn = collection==="members"?"created_at":collection==="payments"?"created_at":collection==="memberships"?"created_at":"recorded_at";
+  const {data,error,count}=await query.order(orderColumn,{ascending:false}).range(offset,offset+limit-1);
+  if(error) return json({error:"The requested gym records could not be loaded."},503);
+  const items=data??[];
+  return json({items,count:count??items.length,offset,limit,hasMore:offset+items.length<(count??items.length)});
+}
+
 export async function POST(request: Request, context: { params: Promise<{ siteId: string }> }) {
   if (!isSameOriginRequest(request)) return json({ error: "This request origin is not allowed." }, 403);
   const supabase = await createClient();
