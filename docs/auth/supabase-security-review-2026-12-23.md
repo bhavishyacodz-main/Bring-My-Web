@@ -44,3 +44,21 @@ Free-plan fallback:
 ## Verification limits and next checks
 
 This was a static database-definition/ACL review plus current Supabase Advisor checks. It did not execute adversarial RPC calls under real anon and authenticated JWTs, test cross-account ownership boundaries end-to-end, or run the repository test suite. The full `npm run check:all` remains required before release. Do not treat this report as launch approval.
+
+## Follow-up: paused-template public access gates
+
+After this review, two missing branch migrations were reconciled and applied to the hosted project:
+
+- `20261223153236_gate_public_reads_for_paused_templates`
+- `20261223153258_gate_public_writes_for_paused_templates`
+- `20261223153319_gate_paused_template_public_sitemap`
+
+The guards now cover published snapshots, public sitemap entries, public site assets, Gym public profile and membership-plan reads, Gym member registration, and public enquiries. The identifier-based public snapshot RPC delegates to the guarded snapshot function. The internal template-availability helper is not executable by `anon` or `authenticated`; public wrapper RPCs remain callable where required.
+
+Live database verification returned:
+- Public snapshot and sitemap RPCs remain callable by `anon`.
+- The internal availability helper cannot be called directly by `anon`.
+- The identifier wrapper delegates to the guarded snapshot RPC.
+- Zero paused published sites were visible through the snapshot or sitemap queries at verification time.
+
+The PGlite regression script `scripts/test-paused-template-public-reads-postgres.mjs` is now included in the consolidated `check:all` runner. It still needs to be executed in the user's Termux checkout; no GitHub Actions workflow was run.
