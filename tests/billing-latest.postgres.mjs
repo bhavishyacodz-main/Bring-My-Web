@@ -13,6 +13,8 @@ const customer = (query, args) => asRole("authenticated", owner, query, args);
 const service = (query, args) => asRole("service_role", null, query, args);
 const one = async (result) => (await result).rows[0];
 try {
+  assert.equal((await db.query("select public.billing_commercial_schema_status() as ready")).rows[0].ready, true,
+    "checkout readiness must include reconciliation, atomic publication and active template-plan alignment");
   const site = (await one(customer("select id from public.create_site_draft_idempotent('Test studio','test-studio','tpl_biostudio_v1','1.1.0',2,$1)", [randomUUID()]))).id;
   assert.equal((await db.query("select has_function_privilege('authenticated','public.request_billing_refund(uuid,text)','execute') as allowed")).rows[0].allowed, false,
     "the legacy two-argument refund RPC must not bypass the three-day eligibility and mobile-number checks");
