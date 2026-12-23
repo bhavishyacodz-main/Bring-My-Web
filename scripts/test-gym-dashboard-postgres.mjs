@@ -19,6 +19,10 @@ const reminderReconciliationMigration = readFileSync(
   new URL("../supabase/migrations/20261223151756_reconcile_gym_reminder_rpc.sql", import.meta.url),
   "utf8",
 );
+const bootstrapMigration = readFileSync(
+  new URL("../supabase/migrations/20261223160344_gym_dashboard_bootstrap.sql", import.meta.url),
+  "utf8",
+);
 const db = await PGlite.create({ dataDir: "memory://" });
 const owner = "10000000-0000-4000-8000-000000000001";
 const otherOwner = "10000000-0000-4000-8000-000000000002";
@@ -48,7 +52,8 @@ try {
     CREATE TABLE public.sites (
       id uuid PRIMARY KEY,
       user_id uuid NOT NULL,
-      template_id text NOT NULL
+      template_id text NOT NULL,
+      name text NOT NULL DEFAULT 'Test Gym'
     );
     CREATE TABLE public.gym_members (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -94,7 +99,9 @@ try {
       site_id uuid NOT NULL,
       owner_id uuid NOT NULL,
       starts_at timestamptz NOT NULL,
-      expires_at timestamptz NOT NULL
+      expires_at timestamptz NOT NULL,
+      plan_duration_days integer NOT NULL DEFAULT 30,
+      price_paid_inr integer NOT NULL DEFAULT 0
     );
     CREATE TABLE public.site_publish_account_overrides (
       owner_id uuid NOT NULL,
@@ -108,16 +115,68 @@ try {
     );
     CREATE TABLE public.gym_profiles (
       site_id uuid PRIMARY KEY,
-      owner_id uuid NOT NULL
+      owner_id uuid NOT NULL,
+      gym_name text NOT NULL DEFAULT 'Test Gym',
+      whatsapp_number text NOT NULL DEFAULT '+919876543210',
+      email text NOT NULL DEFAULT '',
+      location text NOT NULL DEFAULT 'Jabalpur'
     );
     CREATE TABLE public.gym_membership_plans (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       site_id uuid NOT NULL,
-      owner_id uuid NOT NULL
+      owner_id uuid NOT NULL,
+      name text NOT NULL DEFAULT 'Monthly',
+      duration_months integer NOT NULL DEFAULT 1,
+      price_inr integer NOT NULL DEFAULT 1500,
+      is_active boolean NOT NULL DEFAULT true
     );
+    ALTER TABLE public.sites ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE public.site_publish_entitlements ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE public.site_deletion_requests ENABLE ROW LEVEL SECURITY;
     ALTER TABLE public.gym_members ENABLE ROW LEVEL SECURITY;
     ALTER TABLE public.gym_profiles ENABLE ROW LEVEL SECURITY;
     ALTER TABLE public.gym_membership_plans ENABLE ROW LEVEL SECURITY;
+    CREATE POLICY sites_owner_select ON public.sites FOR SELECT TO authenticated
+      USING (user_id = (SELECT auth.uid()));
+    CREATE POLICY entitlements_owner_select ON public.site_publish_entitlements FOR SELECT TO authenticated
+      USING (owner_id = (SELECT auth.uid()));
+    CREATE POLICY deletion_requests_owner_select ON public.site_deletion_requests FOR SELECT TO authenticated
+      USING (owner_id = (SELECT auth.uid()));
+    CREATE POLICY profiles_owner_select ON public.gym_profiles FOR SELECT TO authenticated
+      USING (owner_id = (SELECT auth.uid()));
+    CREATE POLICY plans_owner_select ON public.gym_membership_plans FOR SELECT TO authenticated
+      USING (owner_id = (SELECT auth.uid()));
+    GRANT SELECT ON public.sites, public.site_publish_entitlements, public.site_deletion_requests,
+      public.gym_profiles, public.gym_membership_plans TO authenticated;
+    CREATE FUNCTION public.get_my_site_publication_entitlement(p_site_id uuid)
+    RETURNS TABLE(
+      entitled boolean, expires_at timestamptz, trial_eligible boolean, trial_used boolean,
+      trial_started_at timestamptz, trial_expires_at timestamptz, entitlement_source text,
+      total_expires_at timestamptz, next_starts_at timestamptz, next_expires_at timestamptz,
+      upcoming_entitlement_count integer
+    )
+    LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+    AS $f$
+      SELECT
+        EXISTS (SELECT 1 FROM public.site_publish_entitlements e
+          WHERE e.site_id=p_site_id AND e.owner_id=auth.uid()
+            AND e.starts_at<=pg_catalog.now() AND e.expires_at>pg_catalog.now()),
+        (SELECT e.expires_at FROM public.site_publish_entitlements e
+          WHERE e.site_id=p_site_id AND e.owner_id=auth.uid()
+            AND e.starts_at<=pg_catalog.now() AND e.expires_at>pg_catalog.now()
+          ORDER BY e.expires_at DESC LIMIT 1),
+        false, false, NULL::timestamptz, NULL::timestamptz, 'subscription',
+        (SELECT pg_catalog.max(e.expires_at) FROM public.site_publish_entitlements e
+          WHERE e.site_id=p_site_id AND e.owner_id=auth.uid()),
+        (SELECT pg_catalog.min(e.starts_at) FROM public.site_publish_entitlements e
+          WHERE e.site_id=p_site_id AND e.owner_id=auth.uid() AND e.starts_at>pg_catalog.now()),
+        (SELECT pg_catalog.min(e.expires_at) FROM public.site_publish_entitlements e
+          WHERE e.site_id=p_site_id AND e.owner_id=auth.uid() AND e.starts_at>pg_catalog.now()),
+        (SELECT pg_catalog.count(*)::integer FROM public.site_publish_entitlements e
+          WHERE e.site_id=p_site_id AND e.owner_id=auth.uid() AND e.starts_at>pg_catalog.now())
+      WHERE EXISTS (SELECT 1 FROM public.sites s WHERE s.id=p_site_id AND s.user_id=auth.uid());
+    $f$;
+    GRANT EXECUTE ON FUNCTION public.get_my_site_publication_entitlement(uuid) TO authenticated;
     CREATE FUNCTION public.is_site_deletion_pending(p_site_id uuid) RETURNS boolean
       LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
       AS $f$ SELECT EXISTS (SELECT 1 FROM public.site_deletion_requests d WHERE d.site_id=p_site_id AND d.status='pending') $f$;
@@ -131,10 +190,17 @@ try {
   await db.exec(deletionMigration);
   await db.exec(reminderMigration);
   await db.exec(reminderReconciliationMigration);
+  await db.exec(bootstrapMigration);
   await db.query("INSERT INTO public.sites(id,user_id,template_id) VALUES ($1::uuid,$2::uuid,'tpl_gym_membership_manager_v1'),($3::uuid,$4::uuid,'tpl_gym_membership_manager_v1')",
     [site, owner, otherSite, otherOwner]);
   await db.query("INSERT INTO public.site_publish_entitlements(site_id,owner_id,starts_at,expires_at) VALUES ($1::uuid,$2::uuid,now()-interval '1 day',now()+interval '30 days'),($3::uuid,$4::uuid,now()-interval '1 day',now()+interval '30 days')",
     [site, owner, otherSite, otherOwner]);
+  await db.query("INSERT INTO public.site_publish_entitlements(site_id,owner_id,starts_at,expires_at,plan_duration_days,price_paid_inr) VALUES ($1::uuid,$2::uuid,now()+interval '30 days',now()+interval '60 days',30,299)",
+    [site, owner]);
+  await db.query("INSERT INTO public.gym_profiles(site_id,owner_id,gym_name,whatsapp_number,email,location) VALUES ($1::uuid,$2::uuid,'Performance Test Gym','+919876543210','gym@example.test','Jabalpur')",
+    [site, owner]);
+  await db.query("INSERT INTO public.gym_membership_plans(site_id,owner_id,name,duration_months,price_inr,is_active) VALUES ($1::uuid,$2::uuid,'Monthly',1,1500,true)",
+    [site, owner]);
 
   await db.exec("SET TIME ZONE 'Asia/Kolkata'");
   await db.query(`
@@ -284,6 +350,29 @@ try {
   assert.equal(Number(financial.rows[0].pending_count), 1);
   assert.equal(Number(financial.rows[0].total_payment_count), 4, "other owners' payments must not enter the summary");
 
+  const bootstrapResult = await asOwner(owner,
+    "SELECT public.gym_dashboard_bootstrap($1::uuid) AS data", [site]);
+  const bootstrap = bootstrapResult.rows[0].data;
+  assert.equal(bootstrap.site.id, site, "bootstrap must include the owner's Gym site");
+  assert.equal(bootstrap.site.name, "Test Gym");
+  assert.equal(bootstrap.active_entitlement !== null, true, "bootstrap must include active access");
+  assert.equal(bootstrap.latest_entitlement !== null, true, "bootstrap must include the latest entitlement");
+  assert.equal(bootstrap.upcoming_entitlements.length, 1, "bootstrap must include future renewals");
+  assert.equal(bootstrap.deletion_pending, false);
+  assert.equal(bootstrap.publication_entitlement.entitled, true);
+  assert.equal(bootstrap.profile.gym_name, "Performance Test Gym");
+  assert.equal(bootstrap.plans.length, 1);
+  assert.equal(Number(bootstrap.summary.total_members), 105);
+  assert.equal(bootstrap.expiring.length, 5, "bootstrap should return only the first five expiring records");
+  assert.equal(bootstrap.expired.length, 2);
+  assert.equal(Number(bootstrap.financial.paid_total_inr), 798);
+
+  const bootstrapPrivileges = await db.query(
+    "SELECT has_function_privilege('anon','public.gym_dashboard_bootstrap(uuid)','EXECUTE') AS anon_can_execute, has_function_privilege('authenticated','public.gym_dashboard_bootstrap(uuid)','EXECUTE') AS authenticated_can_execute",
+  );
+  assert.equal(bootstrapPrivileges.rows[0].anon_can_execute, false, "anonymous visitors must not execute the private bootstrap");
+  assert.equal(bootstrapPrivileges.rows[0].authenticated_can_execute, true);
+
   let ownerIsolationError;
   try {
     await asOwner(owner, "SELECT * FROM public.gym_membership_expiry_readonly($1::uuid,'expiring',50,0)", [otherSite]);
@@ -291,6 +380,13 @@ try {
     ownerIsolationError = error;
   }
   assert.equal(ownerIsolationError?.code, "P0002", "a customer must not read another owner's expiry records");
+  let bootstrapOwnerIsolationError;
+  try {
+    await asOwner(owner, "SELECT public.gym_dashboard_bootstrap($1::uuid)", [otherSite]);
+  } catch (error) {
+    bootstrapOwnerIsolationError = error;
+  }
+  assert.equal(bootstrapOwnerIsolationError?.code, "P0002", "bootstrap must not return another owner's dashboard");
 
   let invalidStatusError;
   try {
@@ -300,7 +396,7 @@ try {
   }
   assert.equal(invalidStatusError?.code, "22023", "expiry RPC must reject unsupported filters");
 
-  console.log("PASS Gym expiry pagination, scheduled renewal selection, owner isolation and lifetime financial summaries");
+  console.log("PASS Gym dashboard bootstrap, owner/RLS isolation, expiry pagination and lifetime financial summaries");
 } finally {
   await db.close();
 }

@@ -24,6 +24,56 @@ type ExpiryRow = {
   total_count: number;
 };
 
+type Entitlement = { id: string; starts_at: string; expires_at: string };
+type PublicationEntitlement = {
+  entitled?: boolean;
+  expires_at?: string | null;
+  trial_eligible?: boolean;
+  trial_used?: boolean;
+  entitlement_source?: string | null;
+};
+type GymDashboardBootstrap = {
+  site: { id: string; name: string };
+  active_entitlement: Entitlement | null;
+  latest_entitlement: Entitlement | null;
+  upcoming_entitlements: Array<{
+    starts_at: string;
+    expires_at: string;
+    plan_duration_days: number;
+    price_paid_inr: number;
+  }>;
+  deletion_pending: boolean;
+  publication_entitlement: PublicationEntitlement | null;
+  profile: {
+    site_id: string;
+    gym_name: string;
+    whatsapp_number: string;
+    email: string;
+    location: string;
+  } | null;
+  plans: Array<{
+    id: string;
+    name: string;
+    duration_months: number;
+    price_inr: number;
+    is_active: boolean;
+  }>;
+  summary: {
+    total_members: number;
+    active_members: number;
+    expiring_soon: number;
+    expired: number;
+  } | null;
+  expiring: ExpiryRow[];
+  expired: ExpiryRow[];
+  financial: {
+    paid_total_inr: number;
+    paid_count: number;
+    pending_count: number;
+    total_payment_count: number;
+  } | null;
+};
+
 function toExpiryRecords(rows: ExpiryRow[] | null | undefined) {
   return (rows ?? []).map((row) => ({
     member: {
@@ -51,48 +101,35 @@ function toExpiryRecords(rows: ExpiryRow[] | null | undefined) {
 export default async function GymManagerPage({ params }: { params: Promise<{ siteId: string }> }) {
   const { siteId } = await params;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(siteId)) notFound();
-  const user = await requireUser("/dashboard/sites/" + encodeURIComponent(siteId) + "/gym");
+
+  await requireUser("/dashboard/sites/" + encodeURIComponent(siteId) + "/gym");
   const supabase = await createClient();
-  const { data: site, error: siteError } = await supabase.from("sites").select("id,name")
-    .eq("id", siteId).eq("user_id", user.id).eq("template_id", "tpl_gym_membership_manager_v1").maybeSingle();
-  if (siteError) throw new Error("The gym workspace could not be loaded.");
-  if (!site) notFound();
+  const { data, error } = await supabase.rpc("gym_dashboard_bootstrap", { p_site_id: siteId });
+  if (error) {
+    if (error.code === "P0002") notFound();
+    throw new Error("The Gym Manager dashboard could not be loaded.");
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error("The Gym Manager dashboard returned an invalid response.");
+  }
+
+  const bootstrap = data as unknown as GymDashboardBootstrap;
+  if (!bootstrap.site?.id || bootstrap.site.id !== siteId || typeof bootstrap.site.name !== "string") notFound();
 
   const now = new Date().toISOString();
-  const [activeEntitlementResult, latestEntitlementResult, upcomingEntitlementsResult, deletionRequestResult, publicationEntitlementResult] = await Promise.all([
-    supabase.from("site_publish_entitlements").select("id,starts_at,expires_at")
-      .eq("site_id", siteId).eq("owner_id", user.id)
-      .lte("starts_at", now).gt("expires_at", now)
-      .order("expires_at", { ascending: false }).limit(1).maybeSingle(),
-    supabase.from("site_publish_entitlements").select("id,starts_at,expires_at")
-      .eq("site_id", siteId).eq("owner_id", user.id)
-      .order("expires_at", { ascending: false }).limit(1).maybeSingle(),
-    supabase.from("site_publish_entitlements").select("id,starts_at,expires_at,plan_duration_days,price_paid_inr")
-      .eq("site_id", siteId).eq("owner_id", user.id).gt("starts_at", now)
-      .order("starts_at", { ascending: true }),
-    supabase.from("site_deletion_requests").select("site_id")
-      .eq("site_id", siteId).eq("owner_id", user.id).eq("status", "pending").maybeSingle(),
-    supabase.rpc("get_my_site_publication_entitlement", { p_site_id: siteId }),
-  ]);
-  if (activeEntitlementResult.error || latestEntitlementResult.error || upcomingEntitlementsResult.error || deletionRequestResult.error) {
-    throw new Error("Gym subscription and website status could not be checked.");
-  }
-  const activeEntitlement = activeEntitlementResult.data;
-  const latestEntitlement = latestEntitlementResult.data;
-  const deletionPending = Boolean(deletionRequestResult.data);
-  const publicationEntitlement = Array.isArray(publicationEntitlementResult.data)
-    ? publicationEntitlementResult.data[0]
-    : publicationEntitlementResult.data;
-  const trialContractAvailable = !publicationEntitlementResult.error &&
-    Boolean(publicationEntitlement && typeof publicationEntitlement === "object" &&
-      Object.prototype.hasOwnProperty.call(publicationEntitlement, "trial_eligible") &&
-      Object.prototype.hasOwnProperty.call(publicationEntitlement, "trial_used"));
-  const trialAvailable = trialContractAvailable && publicationEntitlement.trial_eligible === true;
-  const trialUsed = trialContractAvailable && publicationEntitlement.trial_used === true;
-  const entitlementSource = trialContractAvailable && typeof publicationEntitlement.entitlement_source === "string"
+  const activeEntitlement = bootstrap.active_entitlement;
+  const latestEntitlement = bootstrap.latest_entitlement;
+  const deletionPending = bootstrap.deletion_pending === true;
+  const publicationEntitlement = bootstrap.publication_entitlement;
+  const trialContractAvailable = Boolean(publicationEntitlement &&
+    Object.prototype.hasOwnProperty.call(publicationEntitlement, "trial_eligible") &&
+    Object.prototype.hasOwnProperty.call(publicationEntitlement, "trial_used"));
+  const trialAvailable = trialContractAvailable && publicationEntitlement?.trial_eligible === true;
+  const trialUsed = trialContractAvailable && publicationEntitlement?.trial_used === true;
+  const entitlementSource = trialContractAvailable && typeof publicationEntitlement?.entitlement_source === "string"
     ? publicationEntitlement.entitlement_source
     : null;
-  const entitlementExpiry = trialContractAvailable && typeof publicationEntitlement.expires_at === "string"
+  const entitlementExpiry = trialContractAvailable && typeof publicationEntitlement?.expires_at === "string"
     ? publicationEntitlement.expires_at
     : activeEntitlement?.expires_at ?? null;
   const hasAccess = (publicationEntitlement?.entitled === true || Boolean(activeEntitlement)) && !deletionPending;
@@ -106,32 +143,17 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
           ? "trial-expired"
           : "subscription-expired";
 
-  // Keep the first render focused on the overview. Large member/payment/
-  // renewal/reminder histories are fetched by the client only when their tab opens.
-  const [profile, plans, summary, expiring, expired, financial] = await Promise.all([
-    supabase.from("gym_profiles").select("site_id,gym_name,whatsapp_number,email,location").eq("site_id", siteId).maybeSingle(),
-    supabase.from("gym_membership_plans").select("id,name,duration_months,price_inr,is_active").eq("site_id", siteId).order("duration_months"),
-    supabase.rpc("gym_dashboard_summary_readonly", { p_site_id: siteId }),
-    supabase.rpc("gym_membership_expiry_readonly", { p_site_id: siteId, p_status: "expiring", p_limit: 5, p_offset: 0 }),
-    supabase.rpc("gym_membership_expiry_readonly", { p_site_id: siteId, p_status: "expired", p_limit: 5, p_offset: 0 }),
-    supabase.rpc("gym_dashboard_financial_summary_readonly", { p_site_id: siteId }),
-  ]);
-  const initialLoadWarning = [profile, plans, summary, expiring, expired, financial].some(x => x.error)
-    ? "Some Gym Manager information is temporarily unavailable. Your website editor and saved records remain available; refresh to retry the dashboard data."
-    : "";
-  const summaryValues = summary.data?.[0] ?? { total_members: 0, active_members: 0, expiring_soon: 0, expired: 0 };
-  const expiringRows = (expiring.data ?? []) as ExpiryRow[];
-  const expiredRows = (expired.data ?? []) as ExpiryRow[];
-  const financialValues = financial.data?.[0] ?? { paid_total_inr: 0, paid_count: 0, pending_count: 0, total_payment_count: 0 };
+  const summaryValues = bootstrap.summary ?? { total_members: 0, active_members: 0, expiring_soon: 0, expired: 0 };
+  const financialValues = bootstrap.financial ?? { paid_total_inr: 0, paid_count: 0, pending_count: 0, total_payment_count: 0 };
   return <GymWorkspace
     key={siteId}
     readOnly={!hasAccess}
     readOnlyReason={readOnlyReason}
     siteId={siteId}
-    siteName={site.name}
-    initialProfile={profile.error ? null : profile.data}
-    initialPlans={plans.error ? [] : plans.data ?? []}
-    initialLoadWarning={initialLoadWarning}
+    siteName={bootstrap.site.name}
+    initialProfile={bootstrap.profile}
+    initialPlans={bootstrap.plans ?? []}
+    initialLoadWarning=""
     initialMembers={[]}
     initialPayments={[]}
     initialMemberCount={0}
@@ -146,8 +168,8 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
       expiring_soon: Number(summaryValues.expiring_soon ?? 0),
       expired: Number(summaryValues.expired ?? 0),
     }}
-    initialExpiringMembers={toExpiryRecords(expiringRows)}
-    initialExpiredMembers={toExpiryRecords(expiredRows)}
+    initialExpiringMembers={toExpiryRecords(bootstrap.expiring)}
+    initialExpiredMembers={toExpiryRecords(bootstrap.expired)}
     initialFinancialSummary={{
       paid_total_inr: Number(financialValues.paid_total_inr ?? 0),
       paid_count: Number(financialValues.paid_count ?? 0),
@@ -159,7 +181,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
     trialServerNow={now}
     subscriptionSource={entitlementSource}
     subscriptionExpiresAt={latestEntitlement?.expires_at ?? activeEntitlement?.expires_at ?? null}
-    upcomingSubscriptionPlans={(upcomingEntitlementsResult.data ?? []).map((item) => ({
+    upcomingSubscriptionPlans={(bootstrap.upcoming_entitlements ?? []).map((item) => ({
       startsAt: item.starts_at,
       expiresAt: item.expires_at,
       durationDays: item.plan_duration_days,
