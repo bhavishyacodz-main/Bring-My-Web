@@ -32,12 +32,13 @@ The hook checks the trusted `user.app_metadata.provider` value supplied by Supab
 The application supports Cloudflare Turnstile on the existing-customer password sign-in form:
 
 - Set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in each application environment. The login page renders the Turnstile widget when this key is present.
-- The Server Action requires a non-empty token whenever the public site key is configured and forwards it to `signInWithPassword({ options: { captchaToken } })`.
+- The sign-in, password-reset, and legacy confirmation-resend forms render Turnstile when the public site key is configured.
+- Their Server Actions require a non-empty token whenever the public site key is configured and forward it to the matching Supabase Auth endpoint (`signInWithPassword`, `resetPasswordForEmail`, or `resend`).
 - In Supabase Dashboard → Authentication → Settings → Bot and Abuse Protection, enable CAPTCHA, select Cloudflare Turnstile, and enter the Turnstile **secret key**. Keep the secret only in Supabase; never put it in a `NEXT_PUBLIC_` variable or commit it.
 - Configure the Turnstile widget's hostname allowlist for the production hostname and `localhost` for local testing.
 - Configure Supabase Auth's available per-IP rate limits conservatively and monitor Auth logs.
 
-The widget integration is committed, but it is not active until the public site key and Supabase's matching secret are configured. If Supabase CAPTCHA is enabled while the app's site key is missing, password sign-in will fail closed at Supabase because no valid token is supplied.
+The widget integration is committed, but it is not active until the public site key and Supabase's matching secret are configured. If Supabase CAPTCHA is enabled while the app's site key is missing, password sign-in and password recovery will fail at Supabase because no valid token is supplied. Verify all protected Auth endpoints before enabling CAPTCHA in production.
 
 ### Three-hour account lockout limitation
 
