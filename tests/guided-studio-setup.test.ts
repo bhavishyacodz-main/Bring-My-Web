@@ -40,6 +40,7 @@ describe("Guided Studio customer setup", () => {
     const template = getTemplatePackage("gym-membership-manager")!;
     const document = structuredClone(template.defaultDocument);
     const palettes = guidedPalettes(template.manifest.id);
+    expect(guidedCurrentPalette(template.manifest.id, document)).toBe("midnight");
     expect(palettes).toHaveLength(12);
     expect(new Set(palettes.map((palette) => palette.id)).size).toBe(12);
     for (const palette of palettes) {
