@@ -28,7 +28,6 @@ type Tab = "overview" | "members" | "expiring" | "payments" | "settings";
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 const money = (amount: number) => "₹" + amount.toLocaleString("en-IN");
 const dateLabel = (value: string) => new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value + "T00:00:00Z"));
-const dayDiff = (value: string, base: string) => Math.round((Date.parse(value + "T00:00:00Z") - Date.parse(base + "T00:00:00Z")) / 86400000);
 
 export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, initialMembers, initialPayments, initialMemberships, initialReminders, initialSummary, initialExpiringMembers, initialExpiredMembers, initialFinancialSummary, initialMemberCount, initialPaymentCount, initialMembershipCount, initialReminderCount, subscriptionExpiresAt, readOnly, readOnlyReason = "subscription-expired" }: {
   siteId: string; siteName: string; initialProfile: Profile | null; initialPlans: Plan[]; initialMembers: Member[];
