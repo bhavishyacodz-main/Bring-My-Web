@@ -44,7 +44,7 @@ export function getSmartStartSteps(packageId, document, definitions) {
     const starterTitles=new Set((defaults(type).items||[]).map(item=>normalized(item.title)));
     const items=Array.isArray(section.props?.items)?section.props.items:[];
     const hasOwnItem=items.some(item=>{const title=normalized(item?.title);return title&&!placeholder.has(title)&&!starterTitles.has(title);});
-    steps.push({id:type,target:type,label:"Your first "+word,action:items.length?"Edit your "+word+" details":"Add "+(word==="course"?"a course":word==="service"?"a service":"a product"),detail:isBio?"Show customers what you offer.":"Show learners what you teach.",complete:hasOwnItem});
+    steps.push({id:type,target:type,label:"Your first "+word,action:items.length?"Edit your "+word+" details":"Add "+(word==="course"?"a course":word==="service"?"a service":word==="membership plan"?"a membership plan":"a product"),detail:isGym?"Show members the plans and training you offer.":isBio?"Show customers what you offer.":"Show learners what you teach.",complete:hasOwnItem});
   }
   const contact=find("contact_info"),field=isBio||isGym?"whatsapp":"phone";
   if(contact&&editable("contact_info","props."+field)){
