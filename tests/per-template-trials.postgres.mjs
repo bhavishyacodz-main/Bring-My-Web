@@ -283,6 +283,18 @@ try {
     !trialIdentityColumns.includes("template_name"),
     "template renames and version changes must not change canonical trial identity");
 
+  const ownerFirstPublications = await customer(ownerE,
+    "select template_id from public.site_template_first_publications");
+  const foreignFirstPublications = await customer(other,
+    "select template_id from public.site_template_first_publications");
+  check(ownerFirstPublications.rows.length === 1 && foreignFirstPublications.rows.length === 0,
+    "first-publication history must be private to its owner");
+  await assert.rejects(
+    db.query("update public.site_template_first_publications set first_published_at=first_published_at+interval '1 second' where owner_id=$1::uuid", [ownerE]),
+    /immutable/i,
+  );
+  checks += 1;
+
   // New template IDs use the same registry-backed entitlement logic without code changes.
   const trialFunction = (await db.query(
     "select pg_get_functiondef('public.activate_site_template_trial(uuid)'::regprocedure) as definition"
