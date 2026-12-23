@@ -1,0 +1,37 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+function formatExpiry(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "Date unavailable"
+    : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(date);
+}
+
+export function SiteTrialCountdown({ startedAt, expiresAt }: { startedAt: string; expiresAt: string }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const start = Date.parse(startedAt);
+  const end = Date.parse(expiresAt);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
+  const remaining = Math.max(0, end - now);
+  const progress = Math.max(0, Math.min(100, ((now - start) / (end - start)) * 100));
+  const hours = Math.floor(remaining / 3_600_000);
+  const minutes = Math.floor((remaining % 3_600_000) / 60_000);
+  const seconds = Math.floor((remaining % 60_000) / 1000);
+  if (remaining <= 0) {
+    return <section className="site-trial-countdown site-trial-countdown--expired" aria-live="polite">
+      <strong>Trial expired</strong>
+      <p>Expired {formatExpiry(expiresAt)}. Your website and data are safe. Editing remains free; purchase a plan to publish again.</p>
+    </section>;
+  }
+  return <section className="site-trial-countdown" aria-label="Free publishing trial status">
+    <div><strong>Trial active</strong><span>{hours}h {minutes}m {seconds}s remaining</span></div>
+    <progress max={100} value={progress} aria-label="Trial time elapsed" />
+    <p>Exact expiry: {formatExpiry(expiresAt)}. Republishing will not extend your trial.</p>
+  </section>;
+}
