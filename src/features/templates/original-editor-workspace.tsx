@@ -13,6 +13,8 @@ import { MAX_SITE_DRAFT_BYTES, SITE_DRAFT_WARNING_BYTES, measureSiteDraftBytes }
 type RecoveryStatus = "none" | "conflict" | "invalid" | "unavailable";
 type AssetRecord = { id: string; signedUrl: string | null };
 type AssetListResponse = { assets?: AssetRecord[]; nextOffset?: number | null; error?: string };
+type GymPlanPreview = { id: string; name: string; duration_months: number; price_inr: number };
+type GymPlanListResponse = { items?: GymPlanPreview[]; hasMore?: boolean; error?: string };
 type SaveResponse = { revision?: number; updatedAt?: string; currentRevision?: number; message?: string; error?: string };
 type PublishReadiness = { canPublish: boolean; publicationEnabled: boolean; currentPublicationVersion: number | null; blockers: string[] };
 export interface OriginalEditorWorkspaceProps {
@@ -32,6 +34,8 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
   const [assetLoading, setAssetLoading] = useState(true);
   const [assetError, setAssetError] = useState("");
   const [assetReload, setAssetReload] = useState(0);
+  const [membershipPlans, setMembershipPlans] = useState<GymPlanPreview[]>([]);
+  const [membershipPlansStatus, setMembershipPlansStatus] = useState<"loading" | "loaded" | "unavailable">("loading");
   const [recoveryReady, setRecoveryReady] = useState(false);
   const [recoveredDocument, setRecoveredDocument] = useState<SiteDocument>();
   const [recoveryStatus, setRecoveryStatus] = useState<RecoveryStatus>("none");
@@ -80,6 +84,41 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
     return () => { active = false; window.clearTimeout(timeout); controller.abort(); };
   }, [siteId, assetReload]);
   useEffect(() => {
+    if (templateId !== "tpl_gym_membership_manager_v1") {
+      setMembershipPlans([]);
+      setMembershipPlansStatus("loaded");
+      return;
+    }
+    let active = true;
+    const controller = new AbortController();
+    (async () => {
+      const allPlans: GymPlanPreview[] = [];
+      let offset = 0;
+      while (true) {
+        const response = await fetch("/api/gym/" + encodeURIComponent(siteId) + "?collection=plans&offset=" + offset + "&limit=100", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const result = await response.json() as GymPlanListResponse;
+        if (!response.ok || !Array.isArray(result.items)) throw new Error(result.error ?? "Gym membership plans could not be loaded.");
+        allPlans.push(...result.items);
+        if (result.hasMore !== true) break;
+        offset += result.items.length;
+        if (result.items.length === 0) throw new Error("Gym membership plan pagination returned an empty page.");
+      }
+      if (active) {
+        setMembershipPlans(allPlans);
+        setMembershipPlansStatus("loaded");
+      }
+    })().catch(() => {
+      if (active && !controller.signal.aborted) {
+        setMembershipPlans([]);
+        setMembershipPlansStatus("unavailable");
+      }
+    });
+    return () => { active = false; controller.abort(); };
+  }, [templateId, siteId]);
+  useEffect(() => {
     let active = true;
     Promise.resolve().then(() => {
       if (!active) return;
@@ -97,8 +136,8 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
     return () => { active = false; };
   }, [manifest, template, recoveryScope, initialRevision, editorInitialDocument]);
   const Renderer = useMemo(() => template ? function OriginalTemplateRenderer({ document, assetUrls: rendererAssetUrls, customerTest, onCustomerTest }: { document: SiteDocument; assetUrls?: Record<string, string>; customerTest?: boolean; onCustomerTest?: () => void }) {
-    return <TemplatePreviewRenderer templateId={template.manifest.id} document={document} assetUrls={rendererAssetUrls} includeSampleContent={false} customerTest={customerTest} onCustomerTest={onCustomerTest} />;
-  } : null, [template]);
+    return <TemplatePreviewRenderer templateId={template.manifest.id} document={document} assetUrls={rendererAssetUrls} includeSampleContent={false} customerTest={customerTest} onCustomerTest={onCustomerTest} membershipPlans={membershipPlans} membershipPlansStatus={membershipPlansStatus} />;
+  } : null, [template, membershipPlans, membershipPlansStatus]);
   const onSave = useCallback(async (editorDocument: SiteDocument) => {
     const serialized = JSON.stringify(editorDocument);
     if (serialized === lastSavedEditorDocument.current) return { revision: revisionRef.current };
