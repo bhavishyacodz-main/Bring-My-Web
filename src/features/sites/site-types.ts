@@ -19,6 +19,10 @@ export type SiteSummary = {
   updatedAt: string;
   publishingExpiresAt?: string;
   publishingDaysRemaining?: number;
+  publishingEntitlementSource?: string;
+  trialStartedAt?: string;
+  trialExpiresAt?: string;
+  trialUsed?: boolean;
   deletion?: { requestedAt: string; graceUntil: string };
 };
 
