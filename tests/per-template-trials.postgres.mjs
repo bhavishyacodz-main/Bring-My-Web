@@ -1,0 +1,199 @@
+// Full-migration, disposable PGlite contract for per-template 24-hour publishing trials.
+// Synthetic accounts and provider references only. Never connects to hosted Supabase.
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { setup, owner, other } from "./rentals/database.mjs";
+
+const db = await setup();
+const ownerC = "30000000-0000-4000-8000-000000000003";
+const ownerD = "40000000-0000-4000-8000-000000000004";
+const ownerE = "50000000-0000-4000-8000-000000000005";
+const templates = [
+  ["tpl_biostudio_v1", "1.1.0", 2, "Trial Bio"],
+  ["tpl_skillbridge_education_v1", "1.1.0", 2, "Trial School"],
+  ["tpl_gym_membership_manager_v1", "1.0.1", 2, "Trial Gym"],
+];
+let checks = 0;
+function check(value, message) { assert.ok(value, message); checks += 1; }
+async function asRole(role, subject, query, args = []) {
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [subject ?? ""]);
+  await db.exec("set role " + role);
+  try { return await db.query(query, args); }
+  finally { await db.exec("reset role"); }
+}
+const customer = (subject, query, args = []) => asRole("authenticated", subject, query, args);
+const service = (query, args = []) => asRole("service_role", null, query, args);
+async function createSite(subject, templateId, version, schemaVersion, name) {
+  return (await customer(subject,
+    "select * from public.create_site_draft_idempotent($1,$2,$3,$4,$5,$6::uuid)",
+    [name, name.toLowerCase().replace(/[^a-z0-9]+/g,"-"), templateId, version, schemaVersion, randomUUID()]
+  )).rows[0];
+}
+async function publish(subject, siteId, revision = 0, version = null) {
+  return customer(subject, "select * from public.publish_site_snapshot($1::uuid,$2::bigint,$3::bigint)", [siteId, revision, version]);
+}
+try {
+  await db.query("insert into auth.users(id) values ($1::uuid),($2::uuid),($3::uuid)", [ownerC, ownerD, ownerE]);
+
+  // One account can own one site and redeem one independent trial per template.
+  const created = [];
+  for (const [templateId, templateVersion, schemaVersion, name] of templates) {
+    const site = await createSite(ownerC, templateId, templateVersion, schemaVersion, name);
+    created.push(site);
+    const before = (await customer(ownerC,
+      "select trial_eligible,trial_used,entitled from public.get_my_site_publication_entitlement($1::uuid)", [site.id]
+    )).rows[0];
+    check(before.trial_eligible === true && before.trial_used === false && before.entitled === false,
+      templateId + " must start with an unused, independent trial");
+    const first = await publish(ownerC, site.id);
+    check(Number(first.rows[0]?.publication_version) === 1, templateId + " first publication should succeed on its trial");
+    const redemption = (await db.query(
+      "select id,template_id,site_id,activated_at,expires_at,extract(epoch from (expires_at-activated_at))::integer as duration_seconds from public.site_template_trial_redemptions where owner_id=$1::uuid and template_id=$2",
+      [ownerC, templateId]
+    )).rows[0];
+    check(redemption?.site_id === site.id && redemption.duration_seconds === 86400,
+      templateId + " trial must start at publication and last exactly 24 hours");
+    const entitlement = (await db.query(
+      "select source,trial_template_id,starts_at,expires_at from public.site_publish_entitlements where site_id=$1::uuid and source='trial'",
+      [site.id]
+    )).rows[0];
+    check(entitlement?.source === "trial" && entitlement.trial_template_id === templateId &&
+      entitlement.starts_at === redemption.activated_at && entitlement.expires_at === redemption.expires_at,
+      templateId + " must have one matching publishing entitlement");
+    const after = (await customer(ownerC,
+      "select trial_eligible,trial_used,entitled,entitlement_source from public.get_my_site_publication_entitlement($1::uuid)", [site.id]
+    )).rows[0];
+    check(after.trial_eligible === false && after.trial_used === true && after.entitled === true &&
+      after.entitlement_source === "trial", templateId + " trial state must be consumed and active");
+  }
+
+  // Same-template creation is rejected atomically; other template identities remain independent.
+  await assert.rejects(
+    createSite(ownerC, "tpl_biostudio_v1", "1.1.0", 2, "Second Bio"),
+    (error) => error.code === "P0001" && String(error.message).includes("SITE_TEMPLATE_ALREADY_EXISTS"),
+  );
+  checks += 1;
+  const trialCount = (await db.query(
+    "select count(*)::integer as count from public.site_template_trial_redemptions where owner_id=$1::uuid", [ownerC]
+  )).rows[0].count;
+  check(trialCount === 3, "three templates must create exactly three independent trial redemptions");
+
+  // A lost response and republishing the same saved draft do not extend or duplicate the trial.
+  const bio = created[0];
+  const beforeRetry = (await db.query(
+    "select activated_at,expires_at from public.site_template_trial_redemptions where owner_id=$1::uuid and template_id=$2",
+    [ownerC, templates[0][0]]
+  )).rows[0];
+  const retry = await publish(ownerC, bio.id, 0, 0);
+  check(Number(retry.rows[0]?.publication_version) === 1, "same-revision publication retry must return the original snapshot");
+  await db.query("update public.sites set revision=revision+1 where id=$1::uuid", [bio.id]);
+  const republished = await publish(ownerC, bio.id, 1, 1);
+  check(Number(republished.rows[0]?.publication_version) === 2, "republish during an active trial should append a snapshot");
+  const afterRepublish = (await db.query(
+    "select activated_at,expires_at from public.site_template_trial_redemptions where owner_id=$1::uuid and template_id=$2",
+    [ownerC, templates[0][0]]
+  )).rows[0];
+  check(afterRepublish.activated_at === beforeRetry.activated_at && afterRepublish.expires_at === beforeRetry.expires_at,
+    "republishing must not extend the 24-hour trial");
+
+  // Trial activation cannot be called by a browser before publication.
+  check((await db.query(
+    "select has_function_privilege('authenticated','public.activate_site_template_trial(uuid)','execute') as allowed"
+  )).rows[0].allowed === false, "direct client trial activation must be revoked");
+
+  // Failed publication attempts do not consume eligibility.
+  const failedSite = await createSite(ownerD, "tpl_biostudio_v1", "1.1.0", 2, "Failed Trial");
+  await assert.rejects(publish(ownerD, failedSite.id, 1, null), (error) => error.code === "40001");
+  checks += 1;
+  check((await db.query(
+    "select count(*)::integer as count from public.site_template_trial_redemptions where owner_id=$1::uuid",
+    [ownerD]
+  )).rows[0].count === 0, "failed publication must leave trial eligibility untouched");
+  const firstSuccessful = await publish(ownerD, failedSite.id);
+  check(Number(firstSuccessful.rows[0]?.publication_version) === 1, "first successful publication should activate the trial");
+  check((await db.query(
+    "select count(*)::integer as count from public.site_template_trial_redemptions where owner_id=$1::uuid",
+    [ownerD]
+  )).rows[0].count === 1, "successful publication must create exactly one trial redemption");
+
+  // Direct paid purchase before a trial does not silently consume the free trial.
+  const paidSite = await createSite(ownerE, "tpl_biostudio_v1", "1.1.0", 2, "Paid First");
+  await service(
+    "select * from public.grant_site_publish_entitlement($1::uuid,$2::uuid,'pay_trial_direct_001',2592000)",
+    [paidSite.id, ownerE]
+  );
+  const paidFirstPublish = await publish(ownerE, paidSite.id);
+  check(Number(paidFirstPublish.rows[0]?.publication_version) === 1, "direct paid entitlement should publish without a trial");
+  check((await db.query(
+    "select count(*)::integer as count from public.site_template_trial_redemptions where owner_id=$1::uuid",
+    [ownerE]
+  )).rows[0].count === 0, "direct paid purchase must leave the unused trial available");
+
+  // Paid conversion during an active trial is queued after its remaining value.
+  const gym = created[2];
+  const gymTrial = (await db.query(
+    "select expires_at from public.site_template_trial_redemptions where owner_id=$1::uuid and template_id=$2",
+    [ownerC, templates[2][0]]
+  )).rows[0];
+  await service(
+    "select * from public.grant_site_publish_entitlement($1::uuid,$2::uuid,'pay_trial_conversion_001',2592000)",
+    [gym.id, ownerC]
+  );
+  const paidAfterTrial = (await db.query(
+    "select starts_at,expires_at from public.site_publish_entitlements where site_id=$1::uuid and source='payment' and payment_reference='pay_trial_conversion_001'",
+    [gym.id]
+  )).rows[0];
+  check(paidAfterTrial.starts_at === gymTrial.expires_at,
+    "paid conversion during a trial must begin after the remaining trial window");
+
+  // Expiry enforcement is synchronous on public reads; owner records remain stored.
+  const expiredSite = created[1];
+  await db.query(
+    "update public.site_publish_entitlements set starts_at=pg_catalog.now()-interval '25 hours', expires_at=pg_catalog.now()-interval '1 second' where site_id=$1::uuid and source='trial'",
+    [expiredSite.id]
+  );
+  const publicAfterExpiry = await asRole("anon", null,
+    "select * from public.get_public_site_snapshot($1::uuid)", [expiredSite.id]);
+  check(publicAfterExpiry.rows.length === 0, "expired trial must hide the public website without a background job");
+  const ownerSite = (await customer(ownerC,
+    "select id,draft_content,published_version from public.sites where id=$1::uuid", [expiredSite.id]
+  )).rows[0];
+  check(ownerSite?.id === expiredSite.id && Number(ownerSite.published_version) === 1,
+    "expiry must preserve the owner's website, draft and publication history");
+  const expiredStatus = (await customer(ownerC,
+    "select entitled,trial_eligible,trial_used from public.get_my_site_publication_entitlement($1::uuid)", [expiredSite.id]
+  )).rows[0];
+  check(expiredStatus.entitled === false && expiredStatus.trial_eligible === false && expiredStatus.trial_used === true,
+    "expired trial remains used and cannot be reactivated");
+
+  // Trial history is account-private and deliberately has no site foreign key,
+  // so website deletion cannot cascade into lifetime redemption history.
+  const ownHistory = await customer(ownerC,
+    "select template_id from public.site_template_trial_redemptions order by template_id");
+  const foreignHistory = await customer(other,
+    "select template_id from public.site_template_trial_redemptions");
+  check(ownHistory.rows.length === 3 && foreignHistory.rows.length === 0,
+    "trial history RLS must isolate accounts");
+  const siteForeignKeys = await db.query(
+    "select count(*)::integer as count from information_schema.key_column_usage where table_schema='public' and table_name='site_template_trial_redemptions' and column_name='site_id' and position_in_unique_constraint is not null"
+  );
+  check(siteForeignKeys.rows[0].count === 0, "trial history site_id must not cascade or block site deletion");
+  await assert.rejects(
+    db.query("update public.site_template_trial_redemptions set expires_at=expires_at+interval '1 hour' where owner_id=$1::uuid", [ownerC]),
+    /immutable/i,
+  );
+  checks += 1;
+
+  // New template IDs use the same registry-backed entitlement logic without code changes.
+  const trialFunction = (await db.query(
+    "select pg_get_functiondef('public.activate_site_template_trial(uuid)'::regprocedure) as definition"
+  )).rows[0].definition;
+  check(!trialFunction.includes("tpl_biostudio_v1") &&
+    !trialFunction.includes("tpl_skillbridge_education_v1") &&
+    !trialFunction.includes("tpl_gym_membership_manager_v1"),
+    "trial activation must not hardcode the current template catalogue");
+
+  console.log("PASS " + checks + " per-template trial, duplicate-site, idempotency, expiry, paid-conversion, RLS and template-agnostic PostgreSQL checks");
+} finally {
+  await db.close();
+}
