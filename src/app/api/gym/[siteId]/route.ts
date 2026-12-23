@@ -68,8 +68,8 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     }
     if (body.action === "toggle_plan") {
       if(typeof body.planId!=="string"||!UUID.test(body.planId)||typeof body.active!=="boolean") return json({error:"The plan update is invalid."},400);
-      const {error}=await supabase.from("gym_membership_plans").update({is_active:body.active}).eq("id",body.planId).eq("site_id",siteId).eq("owner_id",auth.user.id);
-      if(error) throw error; return json({ok:true});
+      const {data,error}=await supabase.from("gym_membership_plans").update({is_active:body.active}).eq("id",body.planId).eq("site_id",siteId).eq("owner_id",auth.user.id).select("id").maybeSingle();
+      if(error) throw error; if(!data) return json({error:"The membership plan no longer exists."},404); return json({ok:true});
     }
     if (body.action === "add_member" || body.action === "update_member") {
       const allowed=["action","memberId","name","whatsappNumber","email","location","whatsappConsent"];
@@ -98,7 +98,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       if(typeof body.memberId!=="string"||!UUID.test(body.memberId)) return json({error:"The member identifier is invalid."},400);
       const {data,error}=await supabase.from("gym_members").update(values).eq("id",body.memberId).eq("site_id",siteId).eq("owner_id",auth.user.id).select("id").maybeSingle();
       if(error?.code==="23505") return json({error:"That WhatsApp number is already used by another member."},409);
-      if(error) throw error; return json({ok:true});
+      if(error) throw error; if(!data) return json({error:"The member no longer exists."},404); return json({ok:true});
     }
     if(body.action==="record_payment"){
       if(typeof body.memberId!=="string"||!UUID.test(body.memberId)||typeof body.planId!=="string"||!UUID.test(body.planId)||
