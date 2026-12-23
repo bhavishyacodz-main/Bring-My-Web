@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { FormEvent } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import "./gym-workspace.css";
@@ -44,9 +44,11 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const [members, setMembers] = useState(initialMembers);
   const [payments, setPayments] = useState(initialPayments);
   const [memberCount, setMemberCount] = useState(initialMemberCount);
-  const [paymentCount] = useState(initialPaymentCount);
-  const [membershipCount] = useState(initialMembershipCount);
-  const [reminderCount] = useState(initialReminderCount);
+  const [paymentCount, setPaymentCount] = useState(initialPaymentCount);
+  const [membershipCount, setMembershipCount] = useState(initialMembershipCount);
+  const [reminderCount, setReminderCount] = useState(initialReminderCount);
+  const [loadedTabs, setLoadedTabs] = useState<string[]>([]);
+  const [tabDataLoading, setTabDataLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [memberships, setMemberships] = useState(initialMemberships);
   const [reminders, setReminders] = useState(initialReminders);
@@ -77,6 +79,59 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const [paymentPreview, setPaymentPreview] = useState<PaymentPreview | null>(null);
   const [paymentPreviewLoading, setPaymentPreviewLoading] = useState(false);
   const currentDay = today();
+
+  // Load large histories only when the owner opens the relevant workspace tab.
+  useEffect(() => {
+    if (loadedTabs.includes(tab)) return;
+    let active = true;
+    const load = async () => {
+      setTabDataLoading(true);
+      try {
+        const getCollection = async (collection: string) => {
+          const response = await fetch("/api/gym/" + encodeURIComponent(siteId) + "?collection=" + collection + "&offset=0&limit=" + (collection === "reminders" ? "100" : "50"));
+          const result = await response.json() as { items?: unknown[]; count?: number; error?: string };
+          if (!response.ok || !Array.isArray(result.items)) throw new Error(result.error ?? "Gym records could not be loaded.");
+          return result;
+        };
+        if (tab === "overview") {
+          const result = await getCollection("reminders");
+          if (active) {
+            setReminders(result.items as Reminder[]);
+            setReminderCount(result.count ?? result.items.length);
+          }
+        } else if (tab === "members") {
+          const [memberResult, membershipResult] = await Promise.all([getCollection("members"), getCollection("memberships")]);
+          if (active) {
+            setMembers(memberResult.items as Member[]);
+            setMemberCount(memberResult.count ?? memberResult.items.length);
+            setMemberships(membershipResult.items as Membership[]);
+            setMembershipCount(membershipResult.count ?? membershipResult.items.length);
+          }
+        } else if (tab === "payments") {
+          const [memberResult, paymentResult] = await Promise.all([getCollection("members"), getCollection("payments")]);
+          if (active) {
+            setMembers(memberResult.items as Member[]);
+            setMemberCount(memberResult.count ?? memberResult.items.length);
+            setPayments(paymentResult.items as Payment[]);
+            setPaymentCount(paymentResult.count ?? paymentResult.items.length);
+          }
+        } else if (tab === "expiring") {
+          const result = await getCollection("reminders");
+          if (active) {
+            setReminders(result.items as Reminder[]);
+            setReminderCount(result.count ?? result.items.length);
+          }
+        }
+        if (active) setLoadedTabs(current => current.includes(tab) ? current : [...current, tab]);
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? cause.message : "Gym records could not be loaded.");
+      } finally {
+        if (active) setTabDataLoading(false);
+      }
+    };
+    void load();
+    return () => { active = false; };
+  }, [tab, loadedTabs, siteId]);
 
   const planById = useMemo(() => {
     const result = new Map<string, Plan>();
