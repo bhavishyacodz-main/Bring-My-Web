@@ -65,8 +65,8 @@ describe("Gym Membership Manager integration contract", () => {
   it("rate-limits public registration by a hashed source identifier", () => {
     expect(rateLimitMigration).toContain("rate_key_hash");
     expect(rateLimitMigration).toContain("attempt_count");
-    expect(api).toContain("createHash");
-    expect(api).toContain("p_rate_key_hash:rateKeyHash");
+    expect(joinApi).toContain("createHash");
+    expect(joinApi).toContain("p_rate_key_hash:rateKeyHash");
   });
 
   it("does not send expiry reminders for future renewals", () => {
