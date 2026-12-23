@@ -34,7 +34,11 @@ function includedFeatures(templateId: string, plan: PublicCommercialPlan): strin
   if (templateId === "tpl_biostudio_v1") {
     features.push(`Up to ${limits.productsOrServices ?? "—"} products or services`);
     features.push("WhatsApp-based customer enquiries");
-  } else if (templateId === "tpl_gym_membership_manager_v1") {\n    features.push("Gym member registration and enquiry management");\n    features.push("Membership plans, renewals and manual payment records");\n    features.push("WhatsApp reminder logging (messages are sent by the gym owner)");\n  } else if (templateId === "tpl_skillbridge_education_v1") {
+  } else if (templateId === "tpl_gym_membership_manager_v1") {
+    features.push("Gym member registration and enquiry management");
+    features.push("Membership plans, renewals and manual payment records");
+    features.push("WhatsApp reminder logging (messages are sent by the gym owner)");
+  } else if (templateId === "tpl_skillbridge_education_v1") {
     features.push(`Up to ${limits.courses ?? "—"} courses`);
     features.push(`Up to ${limits.faculty ?? "—"} faculty profiles`);
     if (limits.enquiriesPer30Days !== null) {
