@@ -21,7 +21,7 @@ const summaryMigration = readFileSync(new URL("../supabase/migrations/2026122307
 const reminderResendMigration = readFileSync(new URL("../supabase/migrations/20261223072759_gym_reminder_resend_marker.sql", import.meta.url), "utf8");
 const phoneMigration = readFileSync(new URL("../supabase/migrations/20261223072625_normalize_existing_gym_phone_numbers.sql", import.meta.url), "utf8");
 const phoneRateLimitMigration = readFileSync(new URL("../supabase/migrations/20261223072943_gym_registration_phone_rate_limit.sql", import.meta.url), "utf8");
-const removeUnsafeRegistrationOverloadMigration = readFileSync(new URL("../supabase/migrations/20261223073023_remove_unsafe_gym_registration_overload.sql", import.meta.url), "utf8");
+const removeUnsafeRegistrationOverloadMigration = readFileSync(new URL("../supabase/migrations/20261223073023_remove_unsafe_gym_registration_overload.sql", import.meta.url), "utf8");\nconst privateRateSecretMigration = readFileSync(new URL("../supabase/migrations/20261223074608_gym_private_registration_rate_secret.sql", import.meta.url), "utf8");
 const inAppEnquiriesMigration = readFileSync(new URL("../supabase/migrations/20261223072344_gym_in_app_enquiries.sql", import.meta.url), "utf8");
 const billingWorkspace = readFileSync(new URL("../src/features/billing/billing-workspace.tsx", import.meta.url), "utf8");
 const gymPage = readFileSync(new URL("../src/app/dashboard/sites/[siteId]/gym/page.tsx", import.meta.url), "utf8");
@@ -96,7 +96,7 @@ describe("Gym Membership Manager integration contract", () => {
     expect(rateLimitMigration).toContain("attempt_count");
     expect(joinApi).toContain("normalizePhone");
     expect(joinApi).not.toContain("p_rate_key_hash");
-    expect(phoneRateLimitMigration).toContain("v_rate_key_hash := pg_catalog.md5");
+    expect(privateRateSecretMigration).toContain("private.gym_registration_rate_secret");\n    expect(privateRateSecretMigration).toContain("pg_catalog.sha256");
     expect(removeUnsafeRegistrationOverloadMigration).toContain("DROP FUNCTION IF EXISTS public.gym_public_register_member");
   });
 
