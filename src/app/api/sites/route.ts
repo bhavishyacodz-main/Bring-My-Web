@@ -90,7 +90,7 @@ export async function POST(request: Request) {
         : "TEMPLATE_UNAVAILABLE";
       return privateJson({ code, error: result.message }, requestId, status);
     }
-    return privateJson(result, requestId, 201);
+    return privateJson(result, requestId, result.existing === true ? 200 : 201);
   } catch {
     console.error("[site-create] outcome unconfirmed", { requestId, userId: auth.user.id });
     return privateJson({
