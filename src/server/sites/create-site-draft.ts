@@ -6,7 +6,7 @@ import { validateTemplateDocument } from "@/features/templates/validate-template
 import { makeSiteSlug } from "./site-slug";
 
 export type CreateSiteDraftResult =
-  | { ok: true; siteId: string; name: string; slug: string }
+  | { ok: true; siteId: string; name: string; slug: string; existing?: boolean }
   | { ok: false; reason: "unavailable" | "invalid" | "limit"; message: string };
 
 export async function createSiteDraft(input: {
@@ -43,6 +43,21 @@ export async function createSiteDraft(input: {
   });
 
   if (error) {
+    if (error.code === "P0001" && error.message.includes("SITE_TEMPLATE_ALREADY_EXISTS")) {
+      const { data: existing, error: existingError } = await supabase
+        .from("sites")
+        .select("id,name,slug,template_id")
+        .eq("template_id", template.manifest.id)
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      if (!existingError && existing && typeof existing.id === "string" &&
+          existing.template_id === template.manifest.id &&
+          typeof existing.name === "string" && typeof existing.slug === "string") {
+        return { ok: true, siteId: existing.id, name: existing.name, slug: existing.slug, existing: true };
+      }
+      throw new Error("The existing website for this template could not be confirmed.");
+    }
     if (error.code === "23505") {
       return { ok: false, reason: "unavailable", message: "A website with this generated address already exists. Please try again." };
     }
