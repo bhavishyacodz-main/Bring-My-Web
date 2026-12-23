@@ -10,7 +10,7 @@ import "./gym-workspace.css";
 type Profile = { site_id: string; gym_name: string; whatsapp_number: string; email: string; location: string };
 type Plan = { id: string; name: string; duration_months: number; price_inr: number; is_active: boolean };
 type Member = { id: string; name: string; whatsapp_number: string; email: string; location: string; whatsapp_consent: boolean; created_at: string };
-type Payment = { id: string; member_id: string; plan_id: string; amount_inr: number; payment_method: string; status: "paid" | "pending" | "cancelled"; note: string; created_at: string; paid_at: string | null; cancelled_at?: string | null };
+type Payment = { id: string; member_id: string; plan_id: string; amount_inr: number; payment_method: string; status: "paid" | "pending" | "cancelled"; note: string; created_at: string; paid_at: string | null; cancelled_at?: string | null; member?: { name: string } | null; plan?: { name: string } | null };
 type Membership = { id: string; member_id: string; plan_id: string; payment_id: string; starts_on: string; expires_on: string; created_at: string };
 type Reminder = { id: string; member_id: string; membership_id: string; reminder_type: string; recorded_at: string };
 type ExpiryRow = { member_id: string; member_name: string; whatsapp_number: string; email: string; location: string; whatsapp_consent: boolean; member_created_at: string; membership_id: string; plan_id: string; payment_id: string; starts_on: string; expires_on: string; membership_created_at: string; days_remaining: number; total_count: number };
