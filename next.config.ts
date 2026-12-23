@@ -12,23 +12,38 @@ const nextConfig: NextConfig = {
     ? {
         webpack(config) {
           const existingIgnored = config.watchOptions?.ignored;
-          const ignored = Array.isArray(existingIgnored)
+          const ancestorPattern = /^(?:\\/|\\/data\\/?|\\/data\\/data\\/?)$/;
+          const existingPatterns = Array.isArray(existingIgnored)
             ? existingIgnored
             : existingIgnored
               ? [existingIgnored]
               : [];
+
+          // Webpack accepts either a single RegExp or an array of strings,
+          // but not an array containing RegExp instances.
+          const ignored =
+            existingPatterns.some((pattern) => pattern instanceof RegExp)
+              ? new RegExp(
+                  [
+                    ...existingPatterns.map((pattern) =>
+                      pattern instanceof RegExp
+                        ? pattern.source
+                        : String(pattern).replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&"),
+                    ),
+                    ancestorPattern.source,
+                  ].map((pattern) => `(?:${pattern})`).join("|"),
+                )
+              : [...existingPatterns.map(String), ancestorPattern.source];
+
           // Next may freeze nested defaults; return a cloned object rather
           // than mutating config.watchOptions in place.
           return {
             ...config,
             watchOptions: {
               ...config.watchOptions,
-              ignored: [
-                ...ignored,
-                /^(?:\/|\/data\/?|\/data\/data\/?)$/,
-              ],
+              ignored,
             },
-          };
+          };;
         },
       }
     : {}),
