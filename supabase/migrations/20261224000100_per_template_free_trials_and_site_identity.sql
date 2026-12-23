@@ -814,16 +814,70 @@ $function$;
 REVOKE ALL ON FUNCTION public.publish_paid_site_snapshot(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.publish_paid_site_snapshot(uuid) TO service_role;
 
+-- Add a memorable, globally unique public alias while preserving UUID routes.
+-- The short suffix prevents collisions between customers who choose the same slug.
+ALTER TABLE public.sites
+  ADD COLUMN IF NOT EXISTS public_slug text
+  GENERATED ALWAYS AS (
+    slug || '-' || lower(pg_catalog.substr(pg_catalog.replace(public_id, 'BMW-WEB-', ''), 1, 8))
+  ) STORED;
+CREATE UNIQUE INDEX IF NOT EXISTS sites_public_slug_unique
+  ON public.sites (public_slug);
+
+CREATE OR REPLACE FUNCTION public.get_public_site_snapshot_by_identifier(p_identifier text)
+RETURNS TABLE (
+  site_id uuid,
+  slug text,
+  name text,
+  publication_version bigint,
+  template_id text,
+  template_version text,
+  content_schema_version integer,
+  snapshot jsonb,
+  asset_ids uuid[],
+  public_slug text
+)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_site_id uuid;
+  v_public_slug text;
+BEGIN
+  IF p_identifier IS NULL OR pg_catalog.length(p_identifier) > 160 THEN
+    RETURN;
+  END IF;
+  SELECT s.id, s.public_slug
+  INTO v_site_id, v_public_slug
+  FROM public.sites s
+  WHERE pg_catalog.lower(s.id::text) = pg_catalog.lower(p_identifier)
+     OR s.public_slug = pg_catalog.lower(p_identifier)
+  LIMIT 1;
+  IF NOT FOUND THEN
+    RETURN;
+  END IF;
+  RETURN QUERY
+  SELECT snapshot.site_id, snapshot.slug, snapshot.name, snapshot.publication_version,
+    snapshot.template_id, snapshot.template_version, snapshot.content_schema_version,
+    snapshot.snapshot, snapshot.asset_ids, v_public_slug
+  FROM public.get_public_site_snapshot(v_site_id) AS snapshot;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.get_public_site_snapshot_by_identifier(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_public_site_snapshot_by_identifier(text) TO anon, authenticated;
+
 -- Expose only currently entitled, published website identifiers to the sitemap.
 -- Customer names, content and account identifiers are never returned here.
 CREATE OR REPLACE FUNCTION public.get_public_site_sitemap()
-RETURNS TABLE (site_id uuid, last_modified timestamptz)
+RETURNS TABLE (site_id uuid, public_slug text, last_modified timestamptz)
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $function$
-  SELECT s.id, COALESCE(p.created_at, s.updated_at)
+  SELECT s.id, s.public_slug, COALESCE(p.created_at, s.updated_at)
   FROM public.sites s
   JOIN public.site_publications p
     ON p.site_id = s.id
@@ -877,6 +931,7 @@ AS $function$
     ) LIKE '%upcoming_entitlement_count integer%'
     AND pg_catalog.to_regprocedure('public.publish_site_snapshot(uuid,bigint,bigint)') IS NOT NULL
     AND pg_catalog.to_regprocedure('public.get_public_site_sitemap()') IS NOT NULL
+    AND pg_catalog.to_regprocedure('public.get_public_site_snapshot_by_identifier(text)') IS NOT NULL
     AND pg_catalog.to_regprocedure('public.gym_owner_write_allowed(uuid)') IS NOT NULL
     AND pg_catalog.to_regprocedure('private.is_public_site_media_object(text,text)') IS NOT NULL
     AND pg_catalog.to_regprocedure('public.is_public_site_media_object(text,text)') IS NULL
