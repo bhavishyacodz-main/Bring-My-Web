@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -65,6 +66,16 @@ describe("workspace sites dashboard", () => {
     expect(html).toContain("remaining");
     expect(html).toContain("Exact expiry:");
     expect(html).toContain("<progress");
+  });
+
+  it("keeps trial status responsive and bound to the app light/dark theme tokens", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+    expect(css).toContain(".site-trial-countdown");
+    expect(css).toContain("flex-wrap:wrap");
+    expect(css).toContain("var(--surface");
+    expect(css).toContain("var(--text");
+    expect(css).toContain("var(--border");
+    expect(css).toContain(".workspace-site-trial-status");
   });
 
   it("renders a useful empty state without inventing sample websites", () => {
