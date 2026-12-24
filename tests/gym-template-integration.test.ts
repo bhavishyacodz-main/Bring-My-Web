@@ -15,6 +15,7 @@ const joinApi = readFileSync(new URL("../src/app/api/gym/[siteId]/join/route.ts"
 const joinForm = readFileSync(new URL("../src/features/gym/gym-join-form.tsx", import.meta.url), "utf8");
 const manualReminderMigration = readFileSync(new URL("../supabase/migrations/20261224100000_flexible_manual_gym_reminders.sql", import.meta.url), "utf8");
 const exactMembershipReminderMigration = readFileSync(new URL("../supabase/migrations/20261225120000_gym_exact_membership_manual_reminders.sql", import.meta.url), "utf8");
+const paymentRequestRecoveryMigration = readFileSync(new URL("../supabase/migrations/20261225121000_gym_payment_request_recovery.sql", import.meta.url), "utf8");
 const memberSummaryMigration = readFileSync(new URL("../supabase/migrations/20261224101000_gym_member_latest_membership_summary.sql", import.meta.url), "utf8");
 const integrityMigration = readFileSync(new URL("../supabase/migrations/20261223071057_gym_integrity_and_registration.sql", import.meta.url), "utf8");
 const registrySyncMigration = readFileSync(new URL("../supabase/migrations/20261223071307_sync_gym_registry_defaults.sql", import.meta.url), "utf8");
@@ -280,6 +281,19 @@ describe("Gym Membership Manager integration contract", () => {
     expect(gymWorkspace).toContain("setQuery(e.target.value)");
     expect(gymWorkspace).toContain("if(requestId===memberSearchRequestIdRef.current) setLoadingMore(false)");
     expect(gymWorkspace).toContain("if(collection===\"members\"&&searchVersion!==memberSearchRequestIdRef.current) return");
+  });
+
+  it("recovers payment idempotency keys across browser restarts", () => {
+    expect(paymentRequestRecoveryMigration).toContain("gym_payment_request_keys");
+    expect(paymentRequestRecoveryMigration).toContain("gym_get_payment_request_key");
+    expect(paymentRequestRecoveryMigration).toContain("gym_complete_payment_request");
+    expect(paymentRequestRecoveryMigration).toContain("pg_advisory_xact_lock");
+    expect(paymentRequestRecoveryMigration).toContain("NOT EXISTS");
+    expect(api).toContain('supabase.rpc("gym_get_payment_request_key"');
+    expect(api).toContain('supabase.rpc("gym_complete_payment_request"');
+    expect(gymWorkspace).toContain('action: "get_payment_request_key"');
+    expect(gymWorkspace).toContain('action: "complete_payment_request"');
+    expect(gymWorkspace).not.toContain("sessionStorage");
   });
 
   it("binds manual reminders to the exact membership and makes request retries idempotent", () => {
