@@ -99,7 +99,7 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
     })
     : (data ?? []) as unknown[];
   if (collection === "members" && items.length) {
-    const memberRows = items as Array<{ id: string }>;
+    const memberRows = items as unknown as Array<{ id: string }>;
     const { data: summaries, error: summaryError } = await supabase.rpc("gym_member_latest_memberships_readonly", {
       p_site_id: siteId,
       p_member_ids: memberRows.map(member => member.id),
