@@ -116,7 +116,7 @@ function Services({ section, assetUrls }) {
     <h3 {...bind("props.items.@"+item.id+".title")}>{item.title}</h3>
     <p {...bind("props.items.@"+item.id+".description")}>{item.description}</p>
     {item.priceOrMeta ? <span className="dimw-card-meta" {...bind("props.items.@"+item.id+".priceOrMeta")}>{item.priceOrMeta}</span> : null}
-    <CustomerPreviewLink className="dimw-inline-link" href={safeHref(item.ctaHref)} {...bind("props.items.@"+item.id+".ctaHref")} {...bind("props.items.@"+item.id+".ctaLabel")}>{item.ctaLabel||"Course details"} <span aria-hidden="true">↗</span></CustomerPreviewLink>
+    <CustomerPreviewLink className="dimw-inline-link" href={safeHref(item.ctaHref)} {...bind("props.items.@"+item.id+".ctaLabel")}>{item.ctaLabel||"Course details"} <span aria-hidden="true">↗</span><span hidden {...bind("props.items.@"+item.id+".ctaHref")}/></CustomerPreviewLink>
   </article>)}</div>
  </section>;
 }
