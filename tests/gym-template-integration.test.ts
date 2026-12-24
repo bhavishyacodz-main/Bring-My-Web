@@ -20,6 +20,7 @@ const api = readFileSync(new URL("../src/app/api/gym/[siteId]/route.ts", import.
 const page = readFileSync(new URL("../src/app/dashboard/sites/[siteId]/gym/page.tsx", import.meta.url), "utf8");
 const joinApi = readFileSync(new URL("../src/app/api/gym/[siteId]/join/route.ts", import.meta.url), "utf8");
 const joinForm = readFileSync(new URL("../src/features/gym/gym-join-form.tsx", import.meta.url), "utf8");
+const joinPage = readFileSync(new URL("../src/app/gym/[siteId]/join/page.tsx", import.meta.url), "utf8");
 const manualReminderMigration = readFileSync(new URL("../supabase/migrations/20261224100000_flexible_manual_gym_reminders.sql", import.meta.url), "utf8");
 const exactMembershipReminderMigration = readFileSync(new URL("../supabase/migrations/20261225120000_gym_exact_membership_manual_reminders.sql", import.meta.url), "utf8");
 const paymentRequestRecoveryMigration = readFileSync(new URL("../supabase/migrations/20261225121000_gym_payment_request_recovery.sql", import.meta.url), "utf8");
@@ -87,6 +88,9 @@ describe("Gym template preview text editing", () => {
     expect(joinForm).toContain('gymName.trim().slice(0,1).toUpperCase()');
     expect(joinForm).toContain("brandLogoUrl");
     expect(joinForm).toContain("--gym-join-accent");
+    expect(joinPage).toContain("getPublicSitePublication(siteId)");
+    expect(joinPage).toContain("publication?.assetIds.includes(headerProps.logoAssetId)");
+    expect(joinPage).toContain("gym.accent");
     expect(joinForm).toContain("gym-join-privacy");
     expect(joinForm).toContain("Registration received");
     expect(joinForm).toContain('href={"/s/"+encodeURIComponent(siteId)}');
