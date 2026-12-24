@@ -47,6 +47,10 @@ describe("Gym Creative Studio navigation and responsive defaults", () => {
     expect(source).toContain('Gym & contact details');
     expect(source).toContain('!smartStartDismissed');
     expect(source).toContain('<ThemeToggleButton className="easy-editing__secondary" />');
+    const guidedSource = readFileSync(new URL("../src/site-studio/editor/GuidedStudio.jsx", import.meta.url), "utf8");
+    expect(guidedSource).toContain("background:transparent}#guided-site-root{min-height:100vh;background:transparent}");
+    const editorStyles = readFileSync(new URL("../src/site-studio/editor/easy-editing.css", import.meta.url), "utf8");
+    expect(editorStyles).toContain("height:clamp(240px,40dvh,360px)");
     expect(source).not.toContain('Gym &amp; contact details');
     expect(source).toContain('window.requestAnimationFrame(()=>window.requestAnimationFrame');
     const editPage = readFileSync(new URL("../src/app/dashboard/sites/[siteId]/edit/page.tsx", import.meta.url), "utf8");
