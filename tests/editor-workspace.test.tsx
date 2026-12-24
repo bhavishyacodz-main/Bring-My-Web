@@ -76,7 +76,10 @@ describe("Easy Editor workspace", () => {
     expect(persisted).toContain("Save draft");
     expect(persisted).toContain("Website publishing");
     expect(persisted).toContain("Checking your website status…");
-    expect(persisted).toContain("Publish website");
+    // Readiness is fetched after mount; server-rendered markup must not offer
+    // publishing until the entitlement and document gates have been checked.
+    expect(persisted).toContain("Check status to publish");
+    expect(persisted).not.toContain("Publish website");
     expect(persisted).toContain("disabled");
     expect(preview).not.toContain("Publishing and version history");
   });
