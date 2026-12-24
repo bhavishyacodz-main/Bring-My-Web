@@ -319,10 +319,19 @@ export default function EasyEditingTemplateEditor({
     if (flowEnabled && flowPreview) return;
     const target = event.target.closest?.("[data-av-path]");
     if (!target) return;
-    const sectionNode = target.closest?.("[data-av-section-root]") || target.closest?.('[id^="sec_"]');
-    const sectionId = sectionNode?.getAttribute?.("data-av-section-id")
+    // Template renderers may expose the owning section with either the
+    // editor-specific marker or the shared data-section-id contract. A
+    // field can also explicitly target another section (for example, the
+    // gym name repeated in the footer but stored in the header section).
+    const sectionNode = target.closest?.("[data-av-section-root]")
+      || target.closest?.("[data-section-id]")
+      || target.closest?.('[id^="sec_"]');
+    const sectionId = target.getAttribute?.("data-av-section-id")
+      || sectionNode?.getAttribute?.("data-av-section-id")
+      || sectionNode?.getAttribute?.("data-section-id")
       || sectionNode?.id
       || sectionNode?.getAttribute?.("data-av-section-type")
+      || sectionNode?.getAttribute?.("data-section-type")
       || "";
     const next = resolveSimpleEditorPreviewSelection(
       editingContract, document, sectionId, target.getAttribute("data-av-path") || ""
