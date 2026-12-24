@@ -3,10 +3,8 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 
-export function ThemeControl() {
-  const pathname = usePathname();
+export function ThemeToggleButton({ className = "bmw-global-theme-toggle" }: { className?: string }) {
   const [theme, setTheme] = useState<"light" | "dark">("light");
-  const isPublicSite = pathname.startsWith("/s/");
 
   useEffect(() => {
     const syncTheme = () => {
@@ -14,10 +12,8 @@ export function ThemeControl() {
     };
     syncTheme();
     window.addEventListener("bmw-theme-change", syncTheme);
-    return () => {
-      window.removeEventListener("bmw-theme-change", syncTheme);
-    };
-  }, [pathname]);
+    return () => window.removeEventListener("bmw-theme-change", syncTheme);
+  }, []);
 
   function toggleTheme() {
     const current = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
@@ -33,19 +29,22 @@ export function ThemeControl() {
     window.dispatchEvent(new Event("bmw-theme-change"));
   }
 
-  if (isPublicSite) return null;
   return (
-    <button
-      className="bmw-global-theme-toggle"
-      type="button"
-      onClick={toggleTheme}
+    <button className={className} type="button" onClick={toggleTheme}
       aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-      aria-pressed={theme === "dark"}
-    >
+      aria-pressed={theme === "dark"}>
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         {theme === "light" ? <path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5 8.5 8.5 0 1 0 20.5 15.2Z" /> : <><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></>}
       </svg>
       {theme === "light" ? "Dark mode" : "Light mode"}
     </button>
   );
+}
+
+export function ThemeControl() {
+  const pathname = usePathname();
+  const isPublicSite = pathname.startsWith("/s/");
+  const isCreativeStudio = /^\/dashboard\/sites\/[^/]+\/edit(?:\/|$)/.test(pathname);
+  if (isPublicSite || isCreativeStudio) return null;
+  return <ThemeToggleButton />;
 }
