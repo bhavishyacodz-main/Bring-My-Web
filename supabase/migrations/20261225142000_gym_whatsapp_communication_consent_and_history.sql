@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS public.gym_communication_logs (
   owner_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   member_id uuid NOT NULL REFERENCES public.gym_members(id) ON DELETE CASCADE,
   message_type text NOT NULL CHECK (message_type IN (
-    'welcome', 'payment_reminder', 'renewal_reminder',
+    'welcome', 'payment_reminder',
     'announcement', 'holiday', 'membership_offer', 'custom'
   )),
   message_text text NOT NULL CHECK (length(btrim(message_text)) BETWEEN 1 AND 1000),
