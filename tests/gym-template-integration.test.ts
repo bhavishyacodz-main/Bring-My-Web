@@ -266,6 +266,18 @@ describe("Gym Membership Manager integration contract", () => {
     expect(api).toContain("Rename one of the plans or disable the other plan");
   });
 
+  it("loads the latest owner-recorded reminder timestamp for every visible expiry membership", () => {
+    const reminderMetadataMigration = readFileSync(new URL("../supabase/migrations/20261224102000_gym_latest_reminder_metadata_readonly.sql", import.meta.url), "utf8");
+    expect(reminderMetadataMigration).toContain("gym_latest_reminder_metadata_readonly");
+    expect(reminderMetadataMigration).toContain("pg_catalog.cardinality(p_membership_ids) NOT BETWEEN 1 AND 100");
+    expect(reminderMetadataMigration).toContain("s.user_id = v_owner");
+    expect(reminderMetadataMigration).toContain("logs.membership_id = ANY (p_membership_ids)");
+    expect(reminderMetadataMigration).toContain("ORDER BY logs.membership_id, logs.recorded_at DESC, logs.id DESC");
+    expect(api).toContain('supabase.rpc("gym_latest_reminder_metadata_readonly"');
+    expect(api).toContain("item.latest_reminder_at = latestByMembership.get(item.membership_id) ?? null");
+    expect(gymWorkspace).toContain("membership.latest_reminder_at ?? latest?.recorded_at ?? null");
+  });
+
   it("keeps dashboard state in sync without full-page reloads", () => {
     expect(gymPage).toContain("key={siteId}");
     expect(workspace).toContain("setSummary(initialSummary)");
