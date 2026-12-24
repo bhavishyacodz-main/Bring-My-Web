@@ -64,7 +64,7 @@ export default async function TemplatesPage({
       <form className="customer-catalogue-filters" action="/templates" method="get" role="search">
         <label>
           <span>Search templates</span>
-          <input type="search" name="q" maxLength={80} placeholder="Try coaching, products or business" defaultValue={query} />
+          <input type="search" name="q" maxLength={80} placeholder="Try coaching, gym, vehicle rental or products" defaultValue={query} />
         </label>
         <label>
           <span>Category</span>
