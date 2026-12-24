@@ -674,7 +674,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
           <button type="button" className="gym-button gym-button--soft" disabled={busy} onClick={() => setConfirmation(null)}>Go back</button>
           <button type="button" className="gym-button gym-button--primary" disabled={busy} onClick={() => void applyConfirmation()}>{busy ? "Saving…" : confirmation.kind === "cancel" ? "Confirm cancellation" : "Confirm payment & renew"}</button>
         </div>
-      </>}
+      </> : null}
     </dialog>
     <footer className="gym-footer"><span>Simple membership management by BringMyWeb</span><Link href="/dashboard">Back to My Sites</Link></footer>
   </main>;
