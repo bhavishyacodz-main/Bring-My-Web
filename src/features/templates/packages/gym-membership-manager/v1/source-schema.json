@@ -1,6 +1,6 @@
 {
   "packageId": "tpl_gym_membership_manager_v1",
-  "packageVersion": "1.0.1",
+  "packageVersion": "1.1.0",
   "documentSchemaVersion": 2,
   "rendererCompatibility": {
     "minimum": "1.0.0"
@@ -937,6 +937,15 @@
               "above",
               "below"
             ]
+          },
+          "serviceChipIds": {
+            "type": "array",
+            "minItems": 0,
+            "maxItems": 12,
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            }
           }
         },
         "required": [
@@ -982,7 +991,12 @@
         "avatarTwoAssetId": "",
         "avatarThreeAssetId": "",
         "showServiceChips": true,
-        "mobileImagePosition": "below"
+        "mobileImagePosition": "below",
+        "serviceChipIds": [
+          "service_personal",
+          "service_strength",
+          "service_group"
+        ]
       },
       "editor": [
         {
@@ -1219,6 +1233,12 @@
             "above",
             "below"
           ]
+        },
+        {
+          "id": "service_chip_ids",
+          "path": "props.serviceChipIds",
+          "control": "multi-select",
+          "label": "Choose hero service chips"
         }
       ]
     },
