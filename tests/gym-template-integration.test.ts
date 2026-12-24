@@ -61,6 +61,27 @@ describe("Gym Membership Manager integration contract", () => {
     expect(gymWorkspace).toContain("historyCount=member.membership_summary?.membership_count??history.length");
   });
 
+  it("keeps unavailable dashboard aggregates distinct from genuine zero values", () => {
+    expect(gymPage).toContain("const summaryValues = bootstrap.summary &&");
+    expect(gymPage).toContain("const financialValues = bootstrap.financial &&");
+    expect(gymPage).toContain("initialLoadWarning={initialLoadWarning}");
+    expect(gymPage).toContain("} : null}");
+    expect(gymWorkspace).toContain('summary ? summary.total_members : "Unavailable"');
+    expect(gymWorkspace).toContain('financialSummary ? money(financialSummary.paid_total_inr) : "Unavailable"');
+    expect(gymWorkspace).toContain("Membership totals unavailable");
+  });
+
+  it("does not fail dashboard bootstrap when secondary reminder metadata is unavailable", () => {
+    expect(gymPage).toContain("if (!reminderMetadataError && Array.isArray(reminderMetadata))");
+    expect(gymPage).not.toContain("Gym reminder history could not be verified. Refresh the dashboard to try again.");
+  });
+
+  it("returns public registration success only after a confirmed RPC result", () => {
+    expect(joinApi).toContain("if(data!==true) return json({error:");
+    expect(joinApi).toContain("return json({ok:true},201)");
+    expect(joinApi).not.toContain("\\n  return json({ok:true},201)");
+  });
+
   it("uses saved Gym identity instead of the starter brand and keeps empty image prompts editor-only", () => {
     expect(gymDefaultDocument).not.toContain("Peak Fitness");
     expect(gymDefaultDocument).toContain('"brandName": "Your Gym"');
