@@ -603,11 +603,6 @@ body:has(.guided-studio){margin:0}
 
 /* Creative Studio: dedicated Gym shortcut and keep the global theme control clear of the dock. */
 .flow-studio-dock--gym { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-body:has(.easy-editing[data-flow-edition="true"]) .bmw-global-theme-toggle {
-  right: 14px;
-  bottom: calc(96px + env(safe-area-inset-bottom));
-  z-index: 25;
-}
 @media (max-width: 760px) {
   .flow-studio-dock--gym { gap: 4px; padding-inline: 6px; }
   .flow-studio-dock--gym > button { min-height: 56px; padding-inline: 2px; }
