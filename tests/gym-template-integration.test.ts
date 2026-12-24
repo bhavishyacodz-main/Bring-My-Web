@@ -77,6 +77,12 @@ describe("Gym template preview text editing", () => {
     expect(joinForm).toContain('href={"/s/"+encodeURIComponent(siteId)}');
     expect(joinForm).toContain("does not activate a membership");
   });
+  it("focuses the member form from the dashboard add-member action and avoids duplicate retry controls", () => {
+    expect(workspace).toContain("focusMemberFormRef.current=true;setTab(\"members\")");
+    expect(workspace).toContain('document.getElementById("gym-add-member-name")?.focus()');
+    expect(workspace).toContain('id="gym-add-member-name"');
+    expect(workspace).toContain("!error && tabLoadError && failedTab===tab");
+  });
   it("filters loaded payment history by query and status", () => {
     expect(workspace).toContain("const filteredPayments = useMemo(() =>");
     expect(workspace).toContain("paymentStatusFilter !== \"all\"");
