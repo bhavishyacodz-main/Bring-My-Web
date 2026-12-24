@@ -401,7 +401,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       return json({ok:true,membershipId:row.membership_id,startsOn:row.starts_on,expiresOn:row.expires_on});
     }
     if(body.action==="log_communication"){
-      const allowedTypes=["welcome","payment_reminder","renewal_reminder","announcement","holiday","membership_offer","custom"];
+      const allowedTypes=["welcome","payment_reminder","announcement","holiday","membership_offer","custom"];
       if(Object.keys(body).some(k=>!["action","memberId","messageType","messageText","idempotencyKey"].includes(k))||
         typeof body.memberId!=="string"||!UUID.test(body.memberId)||
         typeof body.messageType!=="string"||!allowedTypes.includes(body.messageType)||
@@ -415,17 +415,6 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       if(!member.whatsapp_general_consent) return json({error:"General WhatsApp communication consent is required."},403);
       if(body.messageType==="membership_offer"&&!member.whatsapp_marketing_consent)
         return json({error:"Separate promotional WhatsApp consent is required for membership offers."},403);
-      if(body.messageType==="renewal_reminder") {
-        if(!member.whatsapp_consent) return json({error:"Membership renewal reminder consent is required."},403);
-        const {data:latestMembership,error:membershipError}=await supabase.from("gym_memberships").select("starts_on,expires_on")
-          .eq("site_id",siteId).eq("owner_id",auth.user.id).eq("member_id",body.memberId)
-          .order("expires_on",{ascending:false}).limit(1).maybeSingle();
-        if(membershipError) throw membershipError;
-        if(!latestMembership) return json({error:"A membership is required before sending a renewal reminder."},409);
-        const todayIst=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-        const daysLeft=Math.floor((Date.parse(latestMembership.expires_on+"T00:00:00Z")-Date.parse(todayIst+"T00:00:00Z"))/86400000);
-        if(latestMembership.starts_on>todayIst||daysLeft>7) return json({error:"Renewal reminders are available only during the final seven days, on expiry day, or after expiry."},409);
-      }
       if(body.messageType==="payment_reminder") {
         const {data:pendingPayment,error:paymentError}=await supabase.from("gym_payments").select("id").eq("site_id",siteId)
           .eq("owner_id",auth.user.id).eq("member_id",body.memberId).eq("status","pending").limit(1);
