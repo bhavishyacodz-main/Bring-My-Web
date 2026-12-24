@@ -279,7 +279,6 @@ function Carousel({section,assetUrls}) {
    onPointerEnter={()=>setPaused(true)} onPointerLeave={()=>setPaused(false)} onFocusCapture={()=>setPaused(true)} onBlurCapture={(event)=>{if(!event.currentTarget.contains(event.relatedTarget))setPaused(false);}}
    onTouchStart={()=>setPaused(true)} onKeyDown={(event)=>{if(event.key==="ArrowRight"){event.preventDefault();moveBy(1);}if(event.key==="ArrowLeft"){event.preventDefault();moveBy(-1);}}}>
    {slides.map((slide,index)=>{
-    const image=asset(slide.imageAssetId,assetUrls);
     const title=slide.title||slide.authorName||"";
     return <article className="dimw-carousel-card" key={slide.id} data-bmw-id={"carousel-slide-"+slide.id} role="group" aria-roledescription="slide" aria-label={(index+1)+" of "+slides.length}>
      <CarouselImage slide={slide} assetUrls={assetUrls} variant={variant} index={index} visibleDesktop={visibleDesktop}/>
