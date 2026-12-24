@@ -50,7 +50,7 @@ function LogoImage({assetId,alt,assetUrls}) {
   const failed=Boolean(src&&failedSource===src);
   if(!src||failed)return null;
   return <Image key={src} src={src} alt={alt||""} width={42} height={42} unoptimized sizes="42px"
-    onError={event=>{if(!recoverSampleImage(event,assetId))setFailed(true);}}
+    onError={event=>{if(!recoverSampleImage(event,assetId))setFailedSource(src);}}
     {...bind("props.logoAssetId","header-logo")}/>;
 }
 function Header({ section, assetUrls }) {
@@ -245,7 +245,7 @@ function CarouselImage({slide,assetUrls,variant,index,visibleDesktop}) {
  if(!src||failed)return variant!=="testimonial"&&variant!=="logo"
   ? <div className="dimw-carousel-image dimw-image-placeholder" role="img" aria-label={imagePlaceholderLabel(failed?"Image unavailable":slide.imageAlt||"Image placeholder",slide.title)} {...bind(fieldPath)}>{failed?"Image unavailable · Replace image":"Add image"}</div>
   : null;
- return <Image className="dimw-carousel-image" key={src} src={src} alt={slide.imageAlt||""} width={1200} height={750} unoptimized sizes="(max-width: 640px) 100vw, 33vw" loading={index<visibleDesktop?"eager":"lazy"} decoding="async" onError={event=>{if(!recoverSampleImage(event,slide.imageAssetId))setFailed(true);}} {...bind(fieldPath)}/>;
+ return <Image className="dimw-carousel-image" key={src} src={src} alt={slide.imageAlt||""} width={1200} height={750} unoptimized sizes="(max-width: 640px) 100vw, 33vw" loading={index<visibleDesktop?"eager":"lazy"} decoding="async" onError={event=>{if(!recoverSampleImage(event,slide.imageAssetId))setFailedSource(src);}} {...bind(fieldPath)}/>;
 }
 function Carousel({section,assetUrls}) {
  const p=section.props||{}, settings=p.settings||{}, slides=Array.isArray(p.slides)?p.slides:[];
