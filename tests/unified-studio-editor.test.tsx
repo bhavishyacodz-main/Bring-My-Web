@@ -49,6 +49,8 @@ describe("Gym Creative Studio navigation and responsive defaults", () => {
     const editPage = readFileSync(new URL("../src/app/dashboard/sites/[siteId]/edit/page.tsx", import.meta.url), "utf8");
     const workspace = readFileSync(new URL("../src/features/templates/original-editor-workspace.tsx", import.meta.url), "utf8");
     expect(editPage).toContain('<SitePublicId publicId={draft.publicId} compact />');
+    const publicId = readFileSync(new URL("../src/features/sites/site-public-id.tsx", import.meta.url), "utf8");
+    expect(publicId).toContain('<summary aria-label="Website ID, copy and share options">⋯</summary>');
     expect(workspace.indexOf("{showPublicationControls ? <PublicationControls")).toBeLessThan(workspace.indexOf("<EasyEditingTemplateEditor"));
   });
 });
