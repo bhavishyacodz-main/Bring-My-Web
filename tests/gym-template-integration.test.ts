@@ -221,7 +221,7 @@ describe("Gym Membership Manager integration contract", () => {
   it("uses an idempotent payment RPC and serializes renewal dates per member", () => {
     expect(api).toContain("p_idempotency_key:body.idempotencyKey");
     expect(api).toContain("export async function GET");
-    expect(api).toContain("hasMore:offset+items.length");
+    expect(api).toContain("hasMore: count !== null && offset + items.length < count");
     expect(gymWorkspace).toContain("Search all members");
     expect(gymWorkspace).toContain("Load more payments");
     expect(gymWorkspace).toContain("Share link");
