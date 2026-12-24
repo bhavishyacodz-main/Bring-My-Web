@@ -56,6 +56,10 @@ describe("Gym template preview text editing", () => {
   it("resolves visible copy to its owning section, including text repeated in the footer", () => {
     const schema = JSON.parse(packageSchema);
     const document = JSON.parse(gymDefaultDocument);
+    const hero = document.sections.find((section: { type: string }) => section.type === "hero")!;
+    hero.props.reviewRating = 4.8;
+    hero.props.reviewCount = 120;
+    hero.props.avatarOneAssetId = "avatar_one";
     document.sections.find((section: { type: string }) => section.type === "testimonials")!.props.items = [
       { id: "member_quote", quote: "Great coaching", authorName: "Member", authorRole: "Member" },
     ];
@@ -78,6 +82,12 @@ describe("Gym template preview text editing", () => {
       ["services", "props.items.@service_personal.assetId"],
       ["header", "props.navItems.@nav_about.title"],
       ["hero", "props.headline"],
+      ["hero", "props.reviewRating"],
+      ["hero", "props.reviewCount"],
+      ["hero", "props.reviewLabel"],
+      ["hero", "props.reviewCaption"],
+      ["hero", "props.avatarOneAssetId"],
+      ["hero", "props.secondaryCtaLabel"],
       ["services", "props.title"],
       ["services", "props.items.@service_personal.title"],
       ["services", "props.allServicesLabel"],
@@ -151,14 +161,15 @@ describe("Gym template preview text editing", () => {
     byType("contact_info").props.whatsapp = "+919876543210";
     byType("footer").props.socialLinks = [{ id: "instagram", title: "Instagram", url: "https://instagram.com/example" }];
     const html = renderToStaticMarkup(createElement(GymMembershipTemplate, {
-      document, preview: true, editorMode: true, assetUrls: {}, siteId: "11111111-1111-4111-8111-111111111111",
+      document, preview: true, editorMode: true, assetUrls: { avatar_one: "/avatar.png" }, siteId: "11111111-1111-4111-8111-111111111111",
       membershipPlans: [{ id: "live_plan", name: "Monthly", duration_months: 1, price_inr: 1500 }],
       membershipPlansStatus: "loaded",
     }));
     for (const path of [
       "props.brandName", "props.logoAssetId", "props.tagline", "props.navItems.@nav_about.title",
       "props.ctaLabel", "props.eyebrow", "props.headline", "props.subheadline", "props.primaryCtaLabel",
-      "props.proofTitle", "props.heroImageAssetId", "props.title", "props.allServicesLabel",
+      "props.proofTitle", "props.reviewRating", "props.reviewCount", "props.reviewLabel", "props.reviewCaption",
+      "props.avatarOneAssetId", "props.secondaryCtaLabel", "props.heroImageAssetId", "props.title", "props.allServicesLabel",
       "props.items.@service_personal.title", "props.items.@service_personal.description",
       "props.items.@service_personal.assetId", "props.highlights.@coach_support.value",
       "props.enquiryCtaLabel", "props.planLabel", "props.items.@member_quote.quote",
@@ -170,6 +181,12 @@ describe("Gym template preview text editing", () => {
     ]) {
       expect(html, path).toContain('data-av-path="' + path + '"');
     }
+    expect(html).toContain('data-layout="cinematic"');
+    expect(html).toContain('data-mobile-image-position="below"');
+    expect(html).toContain('data-av-section-id="sec_services"');
+    expect(html).toContain("gym-public-image--cutout");
+    expect(template).toContain('data-av-path="props.proofTitle"');
+    expect(template).toContain('data-av-path="props.proofSubtitle"');
     const emptyPlansHtml = renderToStaticMarkup(createElement(GymMembershipTemplate, {
       document, preview: true, editorMode: true, assetUrls: {}, membershipPlans: [],
       membershipPlansStatus: "unavailable",
