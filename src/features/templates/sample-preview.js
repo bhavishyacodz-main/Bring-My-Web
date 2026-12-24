@@ -24,7 +24,11 @@ export function sampleImageFallback(id) {
 export function recoverSampleImage(event, id) {
   const fallback = sampleImageFallback(id);
   const target = event.currentTarget;
-  if (fallback && target.getAttribute("src") !== fallback) target.src = fallback;
+  if (fallback && target.getAttribute("src") !== fallback) {
+    target.src = fallback;
+    return true;
+  }
+  return false;
 }
 export function buildSamplePreview(packageId, document, assetUrls = {}, enabled = false) {
   if (!enabled || !supportsSampleContent(packageId) || !Array.isArray(document?.sections)) {
