@@ -32,7 +32,7 @@ describe("migrated launch template renderers", () => {
       <GymMembershipTemplate document={template.defaultDocument} assetUrls={{}} preview />
     );
     expect(html).toContain('data-gym-template="ffl"');
-    expect(html).toContain("Explore memberships");
+    expect(html).toContain("Join now");
     expect(html).toContain("Choose your membership");
   });
 
