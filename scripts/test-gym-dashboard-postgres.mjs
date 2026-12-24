@@ -271,6 +271,8 @@ try {
     VALUES
       ($1::uuid,$2::uuid,299,'paid',now()),
       ($1::uuid,$2::uuid,499,'paid',now()-interval '40 days'),
+      ($1::uuid,$2::uuid,17,'paid',(pg_catalog.date_trunc('month',now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata')),
+      ($1::uuid,$2::uuid,23,'paid',((pg_catalog.date_trunc('month',now() AT TIME ZONE 'Asia/Kolkata') + interval '1 month') AT TIME ZONE 'Asia/Kolkata')),
       ($1::uuid,$2::uuid,100,'pending',NULL),
       ($1::uuid,$2::uuid,200,'cancelled',NULL),
       ($3::uuid,$4::uuid,9999,'paid',now())
@@ -357,12 +359,12 @@ try {
 
   const financial = await asOwner(owner,
     "SELECT * FROM public.gym_dashboard_financial_summary_readonly($1::uuid)", [site]);
-  assert.equal(Number(financial.rows[0].paid_total_inr), 798, "paid total must include every paid payment");
-  assert.equal(Number(financial.rows[0].paid_month_total_inr), 299, "monthly revenue must include only payments captured during the current India calendar month");
+  assert.equal(Number(financial.rows[0].paid_total_inr), 838, "paid total must include every paid payment, including exact month-boundary records");
+  assert.equal(Number(financial.rows[0].paid_month_total_inr), 316, "monthly revenue must include the India month start and exclude the next month start");
   assert.equal(Number(financial.rows[0].pending_total_inr), 100, "pending amount must exclude paid and cancelled payments");
-  assert.equal(Number(financial.rows[0].paid_count), 2);
+  assert.equal(Number(financial.rows[0].paid_count), 4);
   assert.equal(Number(financial.rows[0].pending_count), 1);
-  assert.equal(Number(financial.rows[0].total_payment_count), 4, "other owners' payments must not enter the summary");
+  assert.equal(Number(financial.rows[0].total_payment_count), 6, "other owners' payments must not enter the summary");
 
   const bootstrapResult = await asOwner(owner,
     "SELECT public.gym_dashboard_bootstrap($1::uuid) AS data", [site]);
@@ -384,8 +386,8 @@ try {
   assert.ok(bootstrap.expiring.every(row => Object.hasOwn(row, "latest_reminder_at")), "bootstrap must include reminder metadata on each expiry row");
   assert.equal(bootstrap.expired.length, 2);
   assert.ok(bootstrap.expired.every(row => Object.hasOwn(row, "latest_reminder_at")));
-  assert.equal(Number(bootstrap.financial.paid_total_inr), 798);
-  assert.equal(Number(bootstrap.financial.paid_month_total_inr), 299);
+  assert.equal(Number(bootstrap.financial.paid_total_inr), 838);
+  assert.equal(Number(bootstrap.financial.paid_month_total_inr), 316);
   assert.equal(Number(bootstrap.financial.pending_total_inr), 100);
 
   const bootstrapPrivileges = await db.query(
