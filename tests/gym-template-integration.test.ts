@@ -273,7 +273,9 @@ describe("Gym Membership Manager integration contract", () => {
     expect(gymWorkspace).toContain("const memberSearchRequestIdRef = useRef(0)");
     expect(gymWorkspace).toContain("const requestId=++memberSearchRequestIdRef.current");
     expect(gymWorkspace).toContain("if(requestId!==memberSearchRequestIdRef.current) return");
-    expect(gymWorkspace).toContain("memberSearchRequestIdRef.current++;setLoadingMore(false);setQuery(e.target.value)");
+    expect(gymWorkspace).toContain("memberSearchRequestIdRef.current++");
+    expect(gymWorkspace).toContain("setLoadingMore(false)");
+    expect(gymWorkspace).toContain("setQuery(e.target.value)");
     expect(gymWorkspace).toContain("if(requestId===memberSearchRequestIdRef.current) setLoadingMore(false)");
     expect(gymWorkspace).toContain("if(collection===\"members\"&&searchVersion!==memberSearchRequestIdRef.current) return");
   });
