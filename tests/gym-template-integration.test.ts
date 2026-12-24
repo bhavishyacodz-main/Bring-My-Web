@@ -842,7 +842,7 @@ describe("Gym WhatsApp consent and communication separation", () => {
 
   it("requires general consent for general click-to-chat and separate promotional consent for offers", () => {
     expect(gymWorkspace).toContain('return /^[1-9][0-9]{7,14}$/.test(normalized) ? "https://wa.me/"');
-    expect(gymWorkspace).toContain("member.whatsapp_general_consent && whatsappHref(member, \"\")");
+    expect(gymWorkspace).toContain("member.whatsapp_general_consent ? (whatsappHref(member, \"\")");
     expect(api).toContain("if(!member.whatsapp_general_consent)");
     expect(api).toContain('body.messageType==="membership_offer"&&!member.whatsapp_marketing_consent');
     expect(gymWorkspace).toContain("Membership offer (promotional)");
