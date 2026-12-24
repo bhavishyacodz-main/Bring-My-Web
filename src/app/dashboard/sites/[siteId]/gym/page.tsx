@@ -249,7 +249,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
   ].filter(Boolean);
   const initialLoadWarning = [
     !summaryValues || !financialValues ? "Dashboard totals could not be verified. They are shown as unavailable, not zero." : "",
-    invalidCollections.length ? "Could not verify: " + invalidCollections.join(", ") + ". Retry before relying on these records." : "",
+    invalidCollections.length ? "Could not verify: " + invalidCollections.join(", ") + ". Retry before relying on these records." : invalidBootstrapCollections ? "Some Gym Manager details could not be verified. Retry before relying on membership or plan information." : "",
   ].filter(Boolean).join(" ");
   return <GymWorkspace
     key={siteId}
