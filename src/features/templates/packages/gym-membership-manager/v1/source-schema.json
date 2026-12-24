@@ -1260,6 +1260,18 @@
           "path": "props.serviceChipIds",
           "control": "multi-select",
           "label": "Choose hero service chips"
+        },
+        {
+          "id": "review_label",
+          "path": "props.reviewLabel",
+          "control": "text",
+          "label": "Review count label"
+        },
+        {
+          "id": "review_caption",
+          "path": "props.reviewCaption",
+          "control": "text",
+          "label": "Review caption"
         }
       ]
     },
