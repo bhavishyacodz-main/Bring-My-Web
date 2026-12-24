@@ -22,6 +22,7 @@ vi.mock("@/server/media/site-assets", () => ({
   getSiteAssetUrl: getAssetUrlMock,
   deleteSiteAsset: deleteAssetMock,
   SITE_MEDIA_MAX_BYTES: 3 * 1024 * 1024,
+  SITE_MEDIA_INPUT_MAX_BYTES: 20 * 1024 * 1024,
   SITE_MEDIA_PAGE_SIZE: 100,
   SITE_MEDIA_TYPES: ["image/jpeg", "image/png", "image/webp", "image/avif"],
 }));

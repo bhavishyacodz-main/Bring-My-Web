@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createLatestRequestGuard } from "./latest-request-guard";
+import { getImageOptimizationProfile, MAX_IMAGE_INPUT_BYTES, optimizeImageFile } from "./image-optimization";
 
 type MediaAsset = {
   id: string; mime_type: string; byte_size: number; alt_text: string;
@@ -44,6 +45,7 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
   const [storageUsage, setStorageUsage] = useState<AssetListResponse["storageUsage"]>();
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadStage, setUploadStage] = useState("");
   const [deletingAssetId, setDeletingAssetId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -63,10 +65,12 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
   }, [open]);
 
   const closePicker = () => {
+    if (uploading) return;
     assetRequests.invalidate();
     uploadRequests.invalidate();
     setLoading(false);
     setUploading(false);
+    setUploadStage("");
     setOpen(false);
     triggerRef.current?.focus();
   };
@@ -173,21 +177,29 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
     setError("");
     setNotice("");
     try {
+      if (file.size > MAX_IMAGE_INPUT_BYTES) throw new Error("Choose an image up to 20 MiB.");
+      setUploadStage("Optimizing image…");
+      const optimized = await optimizeImageFile(file, getImageOptimizationProfile(label));
+      if (!uploadRequests.isCurrent(requestId)) return;
+      setUploadStage("Uploading image…");
       const form = new FormData();
-      form.set("file", file);
+      form.set("file", optimized.file);
       form.set("altText", altText);
       const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets", { method: "POST", body: form });
       const result = await response.json() as { asset?: { id: string; altText: string; signedUrl: string | null }; error?: string };
       if (!uploadRequests.isCurrent(requestId)) return;
       if (!response.ok || !result.asset) throw new Error(result.error ?? "The image could not be uploaded.");
       onChange(result.asset.id, result.asset.altText, result.asset.signedUrl);
-      setNotice("Image uploaded and selected.");
+      const originalLabel = (file.size / 1024).toFixed(0) + " KB";
+      const optimizedLabel = (optimized.file.size / 1024).toFixed(0) + " KB";
+      setNotice(optimized.unchanged ? "Image saved successfully." : "Image optimized: " + originalLabel + " → " + optimizedLabel + ". Image saved successfully.");
       await loadAssets(true);
     } catch (cause) {
       if (uploadRequests.isCurrent(requestId)) setError(cause instanceof Error ? cause.message : "The image could not be uploaded.");
     } finally {
       if (uploadRequests.isCurrent(requestId)) {
         setUploading(false);
+        setUploadStage("");
         if (inputRef.current) inputRef.current.value = "";
       }
     }
@@ -205,16 +217,16 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
       <input type="text" maxLength={500} value={altText} onChange={(event) => onChange(assetId, event.target.value)} />
     </label>
     {!siteId ? <small className="bmw-editor-field-help">Connect a saved website to browse and upload its private images.</small> : null}
-    {open ? <div className="bmw-media-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closePicker(); }}>
+    {open ? <div className="bmw-media-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !uploading) closePicker(); }}>
       <section ref={dialogRef} className="bmw-media-dialog" role="dialog" aria-modal="true" aria-labelledby="bmw-media-dialog-title" onKeyDown={handleDialogKeyDown}>
         <header className="bmw-media-dialog-header">
           <div><p className="bmw-editor-kicker">Site media</p><h3 id="bmw-media-dialog-title">{label}</h3></div>
-          <button type="button" autoFocus onClick={closePicker} aria-label="Close media picker">Close</button>
+          <button type="button" autoFocus disabled={uploading} onClick={closePicker} aria-label="Close media picker">Close</button>
         </header>
         {siteId ? <>
           <div className="bmw-media-upload-row">
             <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label="Upload an image" disabled={uploading} onChange={(event) => void upload(event.target.files?.[0])} />
-            <span>JPEG, PNG, WebP or AVIF · up to 3 MiB per image</span>
+            <span>JPEG, PNG, WebP or AVIF · original photos up to 20 MiB</span>
           </div>
           {storageUsage ? <p className="bmw-media-storage-usage" role="status">
             {storageUsage.scope === "account" ? "Free account draft storage" : "Website storage"}:{" "}
@@ -243,7 +255,7 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
             </article>)}
           </div>
           {nextOffset !== null ? <button type="button" className="bmw-media-load-more" disabled={loading || uploading} onClick={() => void loadAssets(false)}>Load more images</button> : null}
-          {uploading ? <p role="status" className="bmw-media-state">Uploading image…</p> : null}
+          {uploading ? <p role="status" className="bmw-media-state">{uploadStage || "Preparing image…"}</p> : null}
         </> : <p className="bmw-media-state">This preview is not connected to a saved website, so its private media library is unavailable.</p>}
       </section>
     </div> : null}

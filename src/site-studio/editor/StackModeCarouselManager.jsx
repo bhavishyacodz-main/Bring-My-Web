@@ -1,6 +1,7 @@
 /* eslint @next/next/no-img-element: "off" -- dynamic user-upload and preview URLs require native img rendering. */
 import React from "react";
 import { applyCarouselContentType, listCompatibleCarouselParts } from "../parts-library/carousel-parts.js";
+import { getImageOptimizationProfile, MAX_IMAGE_INPUT_BYTES, optimizeImageFile } from "../../features/templates/image-optimization";
 
 const makeSlideId = (sectionId, index) => sectionId + "_slide_" + index + "_" + Math.random().toString(36).slice(2, 7);
 
@@ -41,19 +42,21 @@ export default function StackModeCarouselManager({ section, setDocument, assetUr
       input.value = "";
       return;
     }
-    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > 5 * 1024 * 1024) {
-      setUploadMessage("Choose a JPG, PNG, WebP or AVIF image up to 5 MB.");
+    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > MAX_IMAGE_INPUT_BYTES) {
+      setUploadMessage("Choose a JPG, PNG, WebP or AVIF image up to 20 MiB.");
       input.value = "";
       return;
     }
     setUploadingSlideId(slideId);
-    setUploadMessage("");
+    setUploadMessage("Optimizing image…");
     try {
-      const result = await onUploadImage(file);
+      const optimized = await optimizeImageFile(file, getImageOptimizationProfile("gallery"));
+      setUploadMessage("Uploading image…");
+      const result = await onUploadImage(optimized.file);
       if (!result?.assetId || !result?.publicUrl) throw new Error("The image service returned an invalid asset.");
       updateSlide(slideId, "imageAssetId", result.assetId);
       onAssetUploaded?.(result);
-      setUploadMessage("Slide image updated.");
+      setUploadMessage(optimized.unchanged ? "Image saved successfully." : "Image optimized: " + Math.round(file.size / 1024) + " KB → " + Math.round(optimized.file.size / 1024) + " KB. Image saved successfully.");
     } catch (reason) {
       setUploadMessage(reason?.message || "Could not upload this image.");
     } finally {
@@ -138,7 +141,7 @@ export default function StackModeCarouselManager({ section, setDocument, assetUr
           {slide.price !== undefined ? <label>Price<input value={slide.price || ""} maxLength={100} onChange={(event) => updateSlide(slide.id, "price", event.target.value)}/></label> : null}
         </>}
         {section.props.variant === "team" ? <label>Team role<input value={slide.authorRole || ""} maxLength={120} onChange={(event) => updateSlide(slide.id, "authorRole", event.target.value)}/></label> : null}
-        <label>Slide image<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={Boolean(uploadingSlideId)} onChange={(event) => uploadSlideImage(slide.id, event)}/><small>{uploadingSlideId === slide.id ? "Uploading…" : slide.imageAssetId ? "Choose a replacement image" : "Choose an image (up to 5 MB)"}</small></label>
+        <label>Slide image<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={Boolean(uploadingSlideId)} onChange={(event) => uploadSlideImage(slide.id, event)}/><small>{uploadingSlideId === slide.id ? "Uploading…" : slide.imageAssetId ? "Choose a replacement image" : "Choose an image (original up to 20 MiB)"}</small></label>
         {assetUrls[slide.imageAssetId] ? <img className="ss-stack-carousel-manager__image-preview" src={assetUrls[slide.imageAssetId]} alt={slide.imageAlt || "Carousel slide preview"} loading="lazy"/> : null}
         <label>Image description<input value={slide.imageAlt || ""} maxLength={200} onChange={(event) => updateSlide(slide.id, "imageAlt", event.target.value)}/></label>
         {section.props.variant !== "testimonial" ? <>

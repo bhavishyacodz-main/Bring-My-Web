@@ -4,6 +4,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const SITE_MEDIA_BUCKET = "site-media";
 export const SITE_MEDIA_MAX_BYTES = 3 * 1024 * 1024;
+export const SITE_MEDIA_INPUT_MAX_BYTES = 20 * 1024 * 1024;
+export const SITE_MEDIA_MAX_DIMENSION = 12_000;
+export const SITE_MEDIA_MAX_PIXELS = 40_000_000;
 export const SITE_MEDIA_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"] as const;
 export type SiteMediaType = (typeof SITE_MEDIA_TYPES)[number];
 
@@ -26,6 +29,64 @@ export function detectImageType(bytes: Uint8Array): SiteMediaType | null {
     }
   }
   return null;
+}
+
+export function detectImageDimensions(bytes: Uint8Array, mimeType: SiteMediaType): { width: number; height: number } | null {
+  const u16be = (offset: number) => offset + 2 <= bytes.length ? (bytes[offset] << 8) | bytes[offset + 1] : 0;
+  const u24le = (offset: number) => offset + 3 <= bytes.length
+    ? bytes[offset] | (bytes[offset + 1] << 8) | (bytes[offset + 2] << 16) : 0;
+  const u32be = (offset: number) => offset + 4 <= bytes.length
+    ? ((bytes[offset] * 0x1000000) + (bytes[offset + 1] << 16) + (bytes[offset + 2] << 8) + bytes[offset + 3]) >>> 0 : 0;
+  const text = (offset: number, length: number) => String.fromCharCode(...bytes.slice(offset, offset + length));
+
+  if (mimeType === "image/png" && bytes.length >= 24 && text(12, 4) === "IHDR") {
+    return { width: u32be(16), height: u32be(20) };
+  }
+  if (mimeType === "image/jpeg") {
+    let offset = 2;
+    while (offset + 4 <= bytes.length) {
+      if (bytes[offset] !== 0xff) return null;
+      while (offset < bytes.length && bytes[offset] === 0xff) offset += 1;
+      const marker = bytes[offset++];
+      if (marker === 0xd9 || marker === 0xda) break;
+      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+      const length = u16be(offset);
+      if (length < 2 || offset + length > bytes.length) return null;
+      if ([0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf].includes(marker)) {
+        return { height: u16be(offset + 3), width: u16be(offset + 5) };
+      }
+      offset += length;
+    }
+    return null;
+  }
+  if (mimeType === "image/webp" && bytes.length >= 25) {
+    const chunk = text(12, 4);
+    if (chunk === "VP8X" && bytes.length >= 30) return { width: u24le(24) + 1, height: u24le(27) + 1 };
+    if (chunk === "VP8 " && bytes.length >= 30 && bytes[23] === 0x9d && bytes[24] === 0x01 && bytes[25] === 0x2a) {
+      return { width: (bytes[26] | (bytes[27] << 8)) & 0x3fff, height: (bytes[28] | (bytes[29] << 8)) & 0x3fff };
+    }
+    if (chunk === "VP8L" && bytes[20] === 0x2f) {
+      const b1=bytes[21],b2=bytes[22],b3=bytes[23],b4=bytes[24];
+      return { width: 1 + (((b2 & 0x3f) << 8) | b1), height: 1 + (((b4 & 0x0f) << 10) | (b3 << 2) | ((b2 & 0xc0) >> 6)) };
+    }
+  }
+  if (mimeType === "image/avif") {
+    for (let offset = 4; offset + 20 <= bytes.length; offset += 1) {
+      if (text(offset, 4) === "ispe") return { width: u32be(offset + 8), height: u32be(offset + 12) };
+    }
+  }
+  return null;
+}
+
+export function validateImageDimensions(bytes: Uint8Array, mimeType: SiteMediaType) {
+  const dimensions = detectImageDimensions(bytes, mimeType);
+  if (!dimensions || !Number.isSafeInteger(dimensions.width) || !Number.isSafeInteger(dimensions.height) ||
+      dimensions.width < 1 || dimensions.height < 1 ||
+      dimensions.width > SITE_MEDIA_MAX_DIMENSION || dimensions.height > SITE_MEDIA_MAX_DIMENSION ||
+      dimensions.width * dimensions.height > SITE_MEDIA_MAX_PIXELS) {
+    throw new Error("invalid-image-dimensions");
+  }
+  return dimensions;
 }
 
 export function mediaObjectPath(siteId: string, assetId: string, mimeType: SiteMediaType) {
@@ -64,6 +125,7 @@ export async function createSiteAsset(input: {
   if (input.bytes.byteLength < 1 || input.bytes.byteLength > SITE_MEDIA_MAX_BYTES) throw new Error("invalid-size");
   const mimeType = detectImageType(input.bytes);
   if (!mimeType || mimeType !== input.declaredType) throw new Error("invalid-image");
+  try { validateImageDimensions(input.bytes, mimeType); } catch { throw new Error("invalid-image-dimensions"); }
   const assetId = crypto.randomUUID();
   const objectPath = mediaObjectPath(input.siteId, assetId, mimeType);
   const metadata = {

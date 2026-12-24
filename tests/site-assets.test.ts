@@ -3,6 +3,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 vi.mock("server-only", () => ({}));
 import {
   detectImageType,
+  detectImageDimensions,
+  validateImageDimensions,
+  SITE_MEDIA_INPUT_MAX_BYTES,
   mediaObjectPath,
   SITE_MEDIA_BUCKET,
   SITE_MEDIA_MAX_BYTES,
@@ -10,10 +13,20 @@ import {
   deleteSiteAsset,
 } from "@/server/media/site-assets";
 
+function pngHeader(width = 1, height = 1) {
+  const bytes = new Uint8Array(24);
+  bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
+  bytes.set(new TextEncoder().encode("IHDR"), 12);
+  const view = new DataView(bytes.buffer);
+  view.setUint32(16, width);
+  view.setUint32(20, height);
+  return bytes;
+}
+
 describe("site-scoped media primitives", () => {
   it("detects supported formats from file signatures, not extensions", () => {
     expect(detectImageType(Uint8Array.from([0xff, 0xd8, 0xff, 0x00]))).toBe("image/jpeg");
-    expect(detectImageType(Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))).toBe("image/png");
+    expect(detectImageType(pngHeader())).toBe("image/png");
     const webpSignature = Uint8Array.from([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]);
     expect(detectImageType(webpSignature)).toBe("image/webp");
     const avifFtyp = (majorBrand: string, compatibleBrands: string[]) => {
@@ -41,6 +54,25 @@ describe("site-scoped media primitives", () => {
     expect(detectImageType(new TextEncoder().encode("not really a jpeg"))).toBeNull();
   });
 
+  it("reads dimensions from PNG, JPEG, WebP and AVIF headers and rejects oversized pixel counts", () => {
+    expect(detectImageDimensions(pngHeader(1024, 768), "image/png")).toEqual({ width: 1024, height: 768 });
+    const jpeg = new Uint8Array(21);
+    jpeg.set([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x00, 0x10, 0x00, 0x20], 0);
+    expect(detectImageDimensions(jpeg, "image/jpeg")).toEqual({ width: 32, height: 16 });
+    const webp = new Uint8Array(30);
+    webp.set(new TextEncoder().encode("RIFF"), 0);
+    webp.set(new TextEncoder().encode("WEBPVP8X"), 8);
+    webp.set([0, 0, 0, 0, 0, 0], 24);
+    expect(detectImageDimensions(webp, "image/webp")).toEqual({ width: 1, height: 1 });
+    const avif = new Uint8Array(24);
+    avif.set(new TextEncoder().encode("ispe"), 4);
+    new DataView(avif.buffer).setUint32(12, 640);
+    new DataView(avif.buffer).setUint32(16, 480);
+    expect(detectImageDimensions(avif, "image/avif")).toEqual({ width: 640, height: 480 });
+    expect(() => validateImageDimensions(pngHeader(10_000, 10_000), "image/png")).toThrow();
+    expect(() => validateImageDimensions(new Uint8Array(24), "image/png")).toThrow();
+  });
+
   it("uses opaque site/asset-scoped object paths and canonical extensions", () => {
     const siteId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
     const assetId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -48,6 +80,7 @@ describe("site-scoped media primitives", () => {
     expect(mediaObjectPath(siteId, assetId, "image/webp")).toBe(siteId + "/" + assetId + "/image.webp");
     expect(SITE_MEDIA_BUCKET).toBe("site-media");
     expect(SITE_MEDIA_MAX_BYTES).toBe(3 * 1024 * 1024);
+    expect(SITE_MEDIA_INPUT_MAX_BYTES).toBe(20 * 1024 * 1024);
   });
 });
 
@@ -63,7 +96,7 @@ describe("site media upload cleanup", () => {
       supabase,
       siteId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       userId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-      bytes: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      bytes: pngHeader(),
       declaredType: "image/png",
       altText: "",
     })).rejects.toThrow("site-deletion-pending");
@@ -88,7 +121,7 @@ describe("site media upload cleanup", () => {
       supabase,
       siteId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       userId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-      bytes: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      bytes: pngHeader(),
       declaredType: "image/png",
       altText: "Sample image",
     })).rejects.toThrow("upload-failed");
@@ -113,7 +146,7 @@ describe("site media upload cleanup", () => {
       supabase,
       siteId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       userId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-      bytes: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      bytes: pngHeader(),
       declaredType: "image/png",
       altText: "",
     })).rejects.toThrow("upload-failed-cleanup-pending");

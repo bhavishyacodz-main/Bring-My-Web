@@ -43,6 +43,7 @@ import SampleReviewNotice from "./SampleReviewNotice.jsx";
 import EditorPreviewMode from "./EditorPreviewMode.jsx";
 import {LayoutTemplate,Save,Globe,PenLine,Layers,Eye,EyeOff,Monitor,Tablet,Smartphone,Settings,Dumbbell} from "lucide-react";
 import { readEasyEditingPath } from "./easy-editing-paths.js";
+import { getImageOptimizationProfile, MAX_IMAGE_INPUT_BYTES, optimizeImageFile } from "../../features/templates/image-optimization";
 const BioPhotoEditor = dynamic(() => import("../packages/bio-studio/BioPhotoEditor.jsx"), { ssr: false });
 const FlowFormEditor = dynamic(() => import("./FlowFormEditor.jsx"), { ssr: false });
 const GuidedStudio = dynamic(() => import("./GuidedStudio.jsx"), { ssr: false, loading: () => <section aria-label="Website setup" role="status">Loading guided experience…</section> });
@@ -84,7 +85,6 @@ class StackModeErrorBoundary extends React.Component {
 }
 
 const FORBIDDEN = new Set(["__proto__", "prototype", "constructor"]);
-const MAX_SITE_IMAGE_BYTES = 3 * 1024 * 1024;
 
 function writePath(value, path, nextValue) {
   const parts = String(path || "").replace(/^props\./, "").split(".");
@@ -98,11 +98,11 @@ function writePath(value, path, nextValue) {
 }
 const humanize = (value = "") => String(value).replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim().replace(/\b\w/g, (letter) => letter.toUpperCase());
 
-function EasyField({ field, value, id, assetUrls, uploading, uploadDisabled = false, editingDisabled = false, onChange, onUpload, onUploadCollection }) {
+function EasyField({ field, value, id, assetUrls, uploading, uploadStage = "", uploadDisabled = false, editingDisabled = false, onChange, onUpload, onUploadCollection }) {
   const control = field.control || "text";
   if (control === "toggle") return <label className="easy-editing__toggle"><input id={id} type="checkbox" checked={Boolean(value)} onChange={(event) => onChange(event.target.checked)} disabled={editingDisabled}/><span>Enabled</span></label>;
   if (control === "color") return <input id={id} type="color" value={/^#[0-9a-f]{6}$/i.test(value || "") ? value : "#ffffff"} onChange={(event) => onChange(event.target.value)} disabled={editingDisabled}/>;
-  if (control === "image-asset") return <div className="easy-editing__image-control"><input id={id} type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={onUpload} disabled={uploading || uploadDisabled || editingDisabled}/><small className="easy-editing__note">Only upload images you have permission to use. Uploads are stored in private site storage. Visitors can access images only when they are included in a published website.</small>{uploading && <small role="status">Uploading…</small>}{value && assetUrls[value] && <img src={assetUrls[value]} alt={(field.label || "Selected image") + " preview"}/>}{value && <button type="button" className="easy-editing__text-button" disabled={uploading || uploadDisabled || editingDisabled} onClick={() => onChange("")}>Remove image</button>}</div>;
+  if (control === "image-asset") return <div className="easy-editing__image-control"><input id={id} type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={onUpload} disabled={uploading || uploadDisabled || editingDisabled}/><small className="easy-editing__note">Choose a photo up to 20 MiB. It is optimized before upload. Only upload images you have permission to use. Uploads are stored in private site storage. Visitors can access images only when they are included in a published website.</small>{uploading && <small role="status">{uploadStage || "Preparing image…"}</small>}{value && assetUrls[value] && <img src={assetUrls[value]} alt={(field.label || "Selected image") + " preview"}/>}{value && <button type="button" className="easy-editing__text-button" disabled={uploading || uploadDisabled || editingDisabled} onClick={() => onChange("")}>Remove image</button>}</div>;
   if (control === "select") return <select id={id} value={value ?? ""} onChange={(event) => onChange(event.target.value)} disabled={editingDisabled}><option value="">Choose an option</option>{(field.options || field.enum || []).map((option) => <option key={typeof option === "string" ? option : option.value} value={typeof option === "string" ? option : option.value}>{typeof option === "string" ? option : option.label}</option>)}</select>;
   if (control === "collection") {
     const definition = field.collection;
@@ -110,7 +110,7 @@ function EasyField({ field, value, id, assetUrls, uploading, uploadDisabled = fa
     return <div className="easy-editing__collection">
       {value.map((item, index) => <fieldset key={item?.[definition.idKey || "id"] || index}>
         <legend>{item?.[definition.titleField] || (definition.itemLabel || "Item") + " " + (index + 1)}</legend>
-        {definition.itemFields.map((itemField) => <div className="easy-editing__field" key={itemField.id}><label htmlFor={id + "-" + item[definition.idKey || "id"] + "-" + itemField.id}>{itemField.label || humanize(itemField.id)}</label><EasyField field={itemField} value={readEasyEditingPath(item, itemField.path || itemField.id) ?? itemField.defaultValue ?? ""} id={id + "-" + item[definition.idKey || "id"] + "-" + itemField.id} assetUrls={assetUrls} uploading={uploading} uploadDisabled={uploadDisabled} editingDisabled={editingDisabled} onChange={(nextValue) => onChange(updateSimpleEditorCollectionItem(value, definition, item[definition.idKey || "id"], itemField.id, nextValue))} onUpload={(event) => onUploadCollection?.(event, item[definition.idKey || "id"], itemField.id)}/></div>)}
+        {definition.itemFields.map((itemField) => <div className="easy-editing__field" key={itemField.id}><label htmlFor={id + "-" + item[definition.idKey || "id"] + "-" + itemField.id}>{itemField.label || humanize(itemField.id)}</label><EasyField field={itemField} value={readEasyEditingPath(item, itemField.path || itemField.id) ?? itemField.defaultValue ?? ""} id={id + "-" + item[definition.idKey || "id"] + "-" + itemField.id} assetUrls={assetUrls} uploading={uploading} uploadStage={uploadStage} uploadDisabled={uploadDisabled} editingDisabled={editingDisabled} onChange={(nextValue) => onChange(updateSimpleEditorCollectionItem(value, definition, item[definition.idKey || "id"], itemField.id, nextValue))} onUpload={(event) => onUploadCollection?.(event, item[definition.idKey || "id"], itemField.id)}/></div>)}
         <div className="easy-editing__collection-item-actions">
           <button type="button" className="easy-editing__text-button" aria-label={"Move " + (definition.itemLabel || "item") + " " + (index + 1) + " up"} onClick={() => onChange(moveSimpleEditorCollectionItem(value, definition, item[definition.idKey || "id"], -1))} disabled={editingDisabled || index === 0}>Move up</button>
           <button type="button" className="easy-editing__text-button" aria-label={"Move " + (definition.itemLabel || "item") + " " + (index + 1) + " down"} onClick={() => onChange(moveSimpleEditorCollectionItem(value, definition, item[definition.idKey || "id"], 1))} disabled={editingDisabled || index === value.length - 1}>Move down</button>
@@ -168,6 +168,7 @@ export default function EasyEditingTemplateEditor({
   });
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState("");
+  const [uploadStage, setUploadStage] = useState("");
   const bioNav = useBioPanelNavigation(isBio,recoveryScope,document,saving||Boolean(uploading));
   const bioCustomizing = isBio && Boolean(bioNav.panel);
   useEffect(()=>{onWorkflowModeChange?.(!(guidedOpen||flowPreview||flowPublishReview||bioCustomizing||Boolean(flowConflict)));},[onWorkflowModeChange,guidedOpen,flowPreview,flowPublishReview,bioCustomizing,flowConflict]);
@@ -341,23 +342,27 @@ export default function EasyEditingTemplateEditor({
     const file = input.files?.[0];
     if (!file) return;
     if (typeof onUploadImage !== "function") { setError("Image upload is unavailable."); input.value = ""; return; }
-    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > MAX_SITE_IMAGE_BYTES) {
-      setError("Choose a JPG, PNG, WebP or AVIF image within the 3 MiB upload limit."); input.value = ""; return;
+    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > MAX_IMAGE_INPUT_BYTES) {
+      setError("Choose a JPG, PNG, WebP or AVIF image up to 20 MiB."); input.value = ""; return;
     }
     const key = sectionType + ":" + path;
     if (operationRef.current) { input.value = ""; return; }
     operationRef.current = true;
     setUploading(key); setError("");
     try {
+      setUploadStage("Preparing image…");
       const prepared = isSkill ? await bioNav.requestCrop(file,creativeCropRatio(document,sectionType,path)) : isBio ? await bioNav.requestCrop(file, bioFrameRatio(document,sectionType,path)) : file;
       if (!prepared) return;
-      if (prepared.size > MAX_SITE_IMAGE_BYTES) throw new Error("The adjusted image exceeds the 3 MiB site limit. Choose a smaller photo and try again.");
-      const result = await onUploadImage(prepared);
+      setUploadStage("Optimizing image…");
+      const optimized = await optimizeImageFile(prepared, getImageOptimizationProfile(sectionType, path), { alreadyCropped: isBio });
+      setUploadStage("Uploading image…");
+      const result = await onUploadImage(optimized.file);
       if (!result?.assetId || !result?.publicUrl) throw new Error("The image service returned an invalid asset.");
       updateField(sectionType, path, result.assetId);
       setAssetUrls((current) => ({ ...current, [result.assetId]: result.publicUrl }));
+      setNotice(optimized.unchanged ? "Image saved successfully." : "Image optimized: " + Math.round(file.size / 1024) + " KB → " + Math.round(optimized.file.size / 1024) + " KB. Image saved successfully.");
     } catch (reason) { setError((reason.message || "Could not upload this image.")+" Your previous photo is unchanged. Choose the photo again to retry."); }
-    finally { operationRef.current = false; setUploading(""); input.value = ""; }
+    finally { operationRef.current = false; setUploading(""); setUploadStage(""); input.value = ""; }
   };
 
   const collectionUploadTarget = (sectionType,path,itemId,itemFieldId) => {
@@ -371,7 +376,7 @@ export default function EasyEditingTemplateEditor({
     const file = input.files?.[0];
     if (!file) return;
     if (typeof onUploadImage !== "function") { setError("Image upload is unavailable."); input.value = ""; return; }
-    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > MAX_SITE_IMAGE_BYTES) { setError("Choose a JPG, PNG, WebP or AVIF image within the 3 MiB upload limit."); input.value = ""; return; }
+    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > MAX_IMAGE_INPUT_BYTES) { setError("Choose a JPG, PNG, WebP or AVIF image up to 20 MiB."); input.value = ""; return; }
     const target=collectionUploadTarget(sectionType,path,itemId,itemFieldId);
     if(!target){setError("This image field is no longer available.");input.value="";return;}
     const {field,imagePath}=target;
@@ -380,25 +385,32 @@ export default function EasyEditingTemplateEditor({
     operationRef.current = true;
     setUploading(key); setError("");
     try {
+      setUploadStage("Preparing image…");
       const prepared = isSkill ? await bioNav.requestCrop(file,creativeCropRatio(document,sectionType,imagePath)) : isBio ? await bioNav.requestCrop(file, bioFrameRatio(document,sectionType,imagePath)) : file;
       if (!prepared) return;
-      if (prepared.size > MAX_SITE_IMAGE_BYTES) throw new Error("The adjusted image exceeds the 3 MiB site limit. Choose a smaller photo and try again.");
-      const result = await onUploadImage(prepared);
+      setUploadStage("Optimizing image…");
+      const optimized = await optimizeImageFile(prepared, getImageOptimizationProfile(sectionType, imagePath), { alreadyCropped: isBio });
+      setUploadStage("Uploading image…");
+      const result = await onUploadImage(optimized.file);
       if (!result?.assetId || !result?.publicUrl) throw new Error("The image service returned an invalid asset.");
       updateCollectionField(sectionType, path, field, itemId, itemFieldId, result.assetId);
       setAssetUrls((current) => ({ ...current, [result.assetId]: result.publicUrl }));
+      setNotice(optimized.unchanged ? "Image saved successfully." : "Image optimized: " + Math.round(file.size / 1024) + " KB → " + Math.round(optimized.file.size / 1024) + " KB. Image saved successfully.");
     } catch (reason) { setError((reason.message || "Could not upload this image.")+" Your previous photo is unchanged. Choose the photo again to retry."); }
-    finally { operationRef.current = false; setUploading(""); input.value = ""; }
+    finally { operationRef.current = false; setUploading(""); setUploadStage(""); input.value = ""; }
   };
 
   const uploadBioPhoto = async (file,ratio,apply) => {
     if (operationRef.current || saving) return;
+    if (!file || !["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > MAX_IMAGE_INPUT_BYTES) {
+      setError("Choose a JPG, PNG, WebP or AVIF image up to 20 MiB."); return;
+    }
     if (typeof onUploadImage !== "function") { setError("Image upload is unavailable."); return; }
     operationRef.current=true;setUploading("bio-product");setError("");
-    try { const prepared=await bioNav.requestCrop(file,ratio);if(!prepared)return;if (prepared.size > MAX_SITE_IMAGE_BYTES) throw new Error("The adjusted image exceeds the 3 MiB site limit. Choose a smaller photo and try again.");
-      const result=await onUploadImage(prepared);if(!result?.assetId||!result?.publicUrl)throw Error("Image upload failed.");setAssetUrls(current=>({...current,[result.assetId]:result.publicUrl}));apply(result); }
+    try { setUploadStage("Preparing image…");const prepared=await bioNav.requestCrop(file,ratio);if(!prepared)return;setUploadStage("Optimizing image…");const optimized=await optimizeImageFile(prepared,getImageOptimizationProfile("product"),{alreadyCropped:true});setUploadStage("Uploading image…");
+      const result=await onUploadImage(optimized.file);if(!result?.assetId||!result?.publicUrl)throw Error("Image upload failed.");setAssetUrls(current=>({...current,[result.assetId]:result.publicUrl}));setNotice(optimized.unchanged?"Image saved successfully.":"Image optimized: "+Math.round(file.size/1024)+" KB → "+Math.round(optimized.file.size/1024)+" KB. Image saved successfully.");apply(result); }
     catch(reason){setError((reason.message||"Could not upload photo.")+" Your previous photo is unchanged. Choose the photo again to retry.");}
-    finally{operationRef.current=false;setUploading("");}
+    finally{operationRef.current=false;setUploading("");setUploadStage("");}
   };
   const save = useCallback(async () => {
     if (saving || uploading || operationRef.current || (flowEnabled&&(!flowOnline||conflictRef.current))) return false;
@@ -596,6 +608,7 @@ export default function EasyEditingTemplateEditor({
         id={"easy-" + prefix + "-" + definition.type + "-" + field.id}
         assetUrls={effectiveAssetUrls}
         uploading={uploading.startsWith(definition.type + ":" + field.path)}
+        uploadStage={uploadStage}
          uploadDisabled={Boolean(uploading)}
         editingDisabled={saving}
         onChange={(value) => updateField(definition.type, field.path, value)}

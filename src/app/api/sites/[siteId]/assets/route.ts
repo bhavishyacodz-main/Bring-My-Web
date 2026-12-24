@@ -3,10 +3,10 @@ import { createClient } from "@/lib/supabase/server";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
 import { readBoundedRequestBytes } from "@/lib/security/read-bounded-request-text";
 import { classifySupabaseAuthFailure } from "@/lib/supabase/auth-failure";
-import { createSiteAsset, listSiteAssets, ownsSite, SITE_MEDIA_MAX_BYTES, SITE_MEDIA_PAGE_SIZE, SITE_MEDIA_TYPES } from "@/server/media/site-assets";
+import { createSiteAsset, listSiteAssets, ownsSite, SITE_MEDIA_INPUT_MAX_BYTES, SITE_MEDIA_PAGE_SIZE, SITE_MEDIA_TYPES } from "@/server/media/site-assets";
 
 export const dynamic = "force-dynamic";
-const MAX_MULTIPART_BYTES = SITE_MEDIA_MAX_BYTES + 64 * 1024;
+const MAX_MULTIPART_BYTES = SITE_MEDIA_INPUT_MAX_BYTES + 64 * 1024;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function privateJson(body: unknown, init: ResponseInit = {}) {
@@ -78,12 +78,12 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
   if (!UUID_PATTERN.test(siteId)) return privateJson({ error: "The website identifier is invalid." }, { status: 400 });
   try {
     if (!await ownsSite(supabase, siteId, auth.user.id)) return privateJson({ error: "This website is unavailable." }, { status: 404 });
-    const boundedUpload = await readBoundedRequestBytes(request, MAX_MULTIPART_BYTES);
+    const boundedUpload = await readBoundedRequestBytes(request, MAX_MULTIPART_BYTES, 30_000);
     if (!boundedUpload.ok) {
       const status = boundedUpload.status;
-      const error = status === 413 ? "The image exceeds the 3 MiB upload limit."
+      const error = status === 413 ? "The original image exceeds the 20 MiB input limit."
         : status === 408 ? "The image upload took too long. Retry the upload."
-        : "A valid upload under 3 MiB is required.";
+        : "A valid image upload under 20 MiB is required.";
       return privateJson({ code: status === 408 ? "UPLOAD_TIMEOUT" : status === 413 ? "UPLOAD_TOO_LARGE" : "INVALID_UPLOAD_BODY", error }, { status });
     }
     const body = boundedUpload.bytes;
@@ -104,7 +104,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     if (!(file instanceof File) || typeof altText !== "string" || altText.length > 500) {
       return privateJson({ error: "A valid image and optional alt text are required." }, { status: 400 });
     }
-    if (file.size < 1 || file.size > SITE_MEDIA_MAX_BYTES) return privateJson({ error: "The image must be between 1 byte and 3 MiB." }, { status: 413 });
+    if (file.size < 1 || file.size > SITE_MEDIA_INPUT_MAX_BYTES) return privateJson({ error: "The original image must be between 1 byte and 20 MiB." }, { status: 413 });
     if (!SITE_MEDIA_TYPES.includes(file.type as (typeof SITE_MEDIA_TYPES)[number])) {
       return privateJson({ error: "Use a JPEG, PNG, WebP or AVIF image." }, { status: 415 });
     }
@@ -115,15 +115,19 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
   } catch (cause) {
     const reason = cause instanceof Error ? cause.message : "";
     const status = reason === "site-deletion-pending" || reason === "site-storage-limit-exceeded" ||
-      reason === "free-account-storage-limit-exceeded" ? 409 : reason === "invalid-size" ? 413 :
-      reason === "invalid-image" ? 415 : reason === "metadata-create-failed" ? 500 : 502;
+      reason === "free-account-storage-limit-exceeded" ? 409
+      : reason === "invalid-size" ? 413
+      : reason === "invalid-image" || reason === "invalid-image-dimensions" ? 415
+      : reason === "metadata-create-failed" ? 500 : 502;
     const message = reason === "upload-failed-cleanup-pending"
       ? "The upload failed and cleanup needs attention. Retry after checking the media library."
       : reason === "upload-failed" ? "The image upload failed; its pending metadata was cleaned up."
       : reason === "site-deletion-pending" ? "This website has a pending deletion request. Cancel it before uploading media."
       : reason === "site-storage-limit-exceeded" ? "This website has reached the storage allowance for its active publishing plan. Remove unused media or upgrade the plan."
       : reason === "free-account-storage-limit-exceeded" ? "Your free account has reached its 50 MB draft storage allowance across your websites. Remove unused media or purchase a publishing plan."
+      : reason === "invalid-size" ? "The optimized image must be no larger than 3 MiB."
       : reason === "invalid-image" ? "The file contents do not match a supported image format."
+      : reason === "invalid-image-dimensions" ? "The image dimensions are invalid or exceed the safe processing limit."
       : "The image could not be uploaded.";
     return privateJson({ error: message }, { status });
   }
