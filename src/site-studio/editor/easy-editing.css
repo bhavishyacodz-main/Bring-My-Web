@@ -209,7 +209,7 @@ body:has(.guided-studio){margin:0}
 .guided-frame-fit{max-height:none}
 .guided-preview-frame{height:auto}
 .guided-preview>small{line-height:1.4}
-@media(max-width:760px){.guided-preview-scroll{height:clamp(180px,27dvh,250px);max-height:none}.guided-frame-fit{max-height:none}.guided-header{margin-bottom:12px}.guided-layout{gap:10px}.guided-preview{gap:6px}.guided-kicker{letter-spacing:.06em}.guided-question{padding:22px;gap:12px}.guided-question textarea{max-height:120px}.guided-preview>small{font-size:10px}.guided-header>strong{font-size:24px}}
+@media(max-width:760px){.guided-preview-scroll{height:clamp(240px,40dvh,360px);max-height:none}.guided-frame-fit{max-height:none}.guided-header{margin-bottom:12px}.guided-layout{gap:10px}.guided-preview{gap:6px}.guided-kicker{letter-spacing:.06em}.guided-question{padding:22px;gap:12px}.guided-question textarea{max-height:120px}.guided-preview>small{font-size:10px}.guided-header>strong{font-size:24px}}
 @media(max-width:340px){.guided-header{flex-wrap:wrap}.guided-header>span{margin-left:0}.guided-devices{margin-left:auto}}
 
 /* Premium Studio finalization: match the approved guided surface without styling the customer website. */
