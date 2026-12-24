@@ -10,7 +10,7 @@ describe("Gym cinematic hero", () => {
     const fields = template.schema.sections.find((section) => section.type === "hero")?.editor ?? [];
     const paths = fields.map((field) => field.path);
 
-    expect(template.manifest.version).toBe("1.0.1");
+    expect(template.manifest.version).toBe("1.0.2");
     expect(hero.props.layoutVariant).toBe("cinematic");
     for (const path of [
       "props.imageStyle", "props.imagePosition", "props.imageScale", "props.imageAlignment",
