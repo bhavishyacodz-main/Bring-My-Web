@@ -90,7 +90,8 @@ describe("Gym Membership Manager integration contract", () => {
 
   it("returns public registration success only after a confirmed RPC result", () => {
     expect(joinApi).toContain("if(data!==true) return json({error:");
-    expect(joinApi).toContain("return json({ok:true},201)");
+    expect(joinApi).toContain("return json({ok:true,message:");
+    expect(joinApi).toContain("},202);");
     expect(joinApi).not.toContain("\\n  return json({ok:true},201)");
   });
 
@@ -430,8 +431,8 @@ describe("Gym Membership Manager integration contract", () => {
     expect(reminderMetadataMigration).toContain("s.user_id = v_owner");
     expect(reminderMetadataMigration).toContain("logs.membership_id = ANY (p_membership_ids)");
     expect(reminderMetadataMigration).toContain("ORDER BY logs.membership_id, logs.recorded_at DESC, logs.id DESC");
-    expect(page).toContain('supabase.rpc("gym_latest_reminder_metadata_readonly"');
-    expect(page).toContain("row.latest_reminder_at = latestByMembership.get(row.membership_id) ?? null");
+    expect(bootstrapSnapshotMigration).toContain("AS latest_reminder_at");
+    expect(page).toContain("toExpiryRecords(validExpiringRows)");
     expect(api).toContain('supabase.rpc("gym_latest_reminder_metadata_readonly"');
     expect(api).toContain("item.latest_reminder_at = latestByMembership.get(item.membership_id) ?? null");
     expect(gymWorkspace).toContain("membership.latest_reminder_at ?? latest?.recorded_at ?? null");
@@ -500,7 +501,7 @@ describe("complete Gym overview and expiry coverage", () => {
     expect(gymWorkspace).toContain("crypto.subtle.digest");
     expect(api).toContain("The payment record could not be confirmed");
     expect(api).toContain("The membership activation could not be confirmed");
-    expect(api).toContain("The reminder activity could not be recorded");
+    expect(api).toContain("The reminder activity could not be confirmed");
     expect(joinApi).toContain('if(data!==true) return json({error:"Registration could not be confirmed.');
     expect(joinApi).toContain("return json({ok:true},201)");
     expect(joinForm).toContain("result.ok !== true");
