@@ -105,6 +105,20 @@ describe("platform theme coverage", () => {
 
   });
 
+  it("keeps customer template palettes independent from the account appearance", () => {
+    const customerStyles = [
+      "src/features/templates/packages/bio-studio/v1/styles.css",
+      "src/features/templates/packages/gym-membership-manager/v1/styles.css",
+      "src/features/templates/packages/skillbridge-education/v1/styles.css",
+      "src/features/templates/packages/skillbridge-education/v1/reconstructed.css",
+    ].map((path) => readFileSync(join(process.cwd(), path), "utf8"));
+    for (const stylesheet of customerStyles) {
+      expect(stylesheet).not.toContain(":root[data-theme");
+      expect(stylesheet).not.toContain("var(--background");
+      expect(stylesheet).not.toContain("var(--text");
+    }
+  });
+
   it("uses one theme-change event path and follows system preference when saved theme is removed", () => {
     expect(control).toContain('window.addEventListener("bmw-theme-change", syncTheme)');
     expect(control).not.toContain('window.addEventListener("storage", syncStoredTheme)');
