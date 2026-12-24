@@ -160,10 +160,19 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     setLoadedTabs([]);
   }
   const paymentSubmittingRef = useRef(false);
+  // Reuse a reminder request key after uncertain network failures so a committed
+  // activity row can be recovered instead of duplicated by a second tap.
+  const reminderRequestKeysRef = useRef(new Map<string, string>());
+  const focusMemberFormRef = useRef(false);
   const memberSearchRequestIdRef = useRef(0);
   const paymentMemberSearchRequestIdRef = useRef(0);
   const memberSearchAbortRef = useRef<AbortController | null>(null);
   const paymentMemberSearchAbortRef = useRef<AbortController | null>(null);
+  useEffect(() => {
+    if (tab !== "members" || !focusMemberFormRef.current) return;
+    focusMemberFormRef.current = false;
+    document.getElementById("gym-add-member-name")?.focus();
+  }, [tab]);
 
   const joinUrl = canonicalPublicOrigin ? canonicalPublicOrigin + "/gym/" + siteId + "/join" : "";
   const [query, setQuery] = useState("");
@@ -644,7 +653,8 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       setError("This browser cannot create a secure reminder request. Update your browser and try again.");
       return;
     }
-    const requestKey = crypto.randomUUID();
+    const requestKey = reminderRequestKeysRef.current.get(membership.id) ?? crypto.randomUUID();
+    reminderRequestKeysRef.current.set(membership.id, requestKey);
     setReminderBusy(membership.id + "manual");
     const result = await sendAction({
       action: "log_reminder", memberId: member.id, membershipId: membership.id,
@@ -653,6 +663,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     setReminderBusy("");
     const record = result?.reminder as Reminder | undefined;
     if (record) {
+      reminderRequestKeysRef.current.delete(membership.id);
       setReminders(items => [record, ...items.filter(item => item.id !== record.id)]);
       setReminderCount(count => count + (reminders.some(item => item.id === record.id) ? 0 : 1));
       setMessage("Reminder activity recorded. This does not confirm WhatsApp delivery.");
@@ -749,11 +760,11 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     {subscriptionSource === "trial" && subscriptionCurrentStartsAt && subscriptionCurrentExpiresAt ? <SiteTrialCountdown startedAt={subscriptionCurrentStartsAt} expiresAt={subscriptionCurrentExpiresAt} serverNow={trialServerNow} onExpire={() => {setLoadedTabs(current => current.filter(value => value !== tab));router.refresh();}} /> : null}
     <section className="gym-heading">
       <div><p className="gym-eyebrow">GYM MEMBERSHIP MANAGER</p><h1>{profile?.gym_name ?? siteName}</h1><p>Members, renewals and payments — without complicated gym software.</p></div>
-      <div className="gym-heading-actions">{readOnlyReason !== "deletion-pending" ? <Link className="gym-button gym-button--soft" href={"/dashboard/sites/"+encodeURIComponent(siteId)+"/edit"}>Edit website</Link> : null}<Link className="gym-button gym-button--soft" href="/dashboard">My Sites</Link><button className="gym-button gym-button--primary" type="button" disabled={!profile||readOnly} onClick={() => setTab("members")}>＋ Add member</button></div>
+      <div className="gym-heading-actions">{readOnlyReason !== "deletion-pending" ? <Link className="gym-button gym-button--soft" href={"/dashboard/sites/"+encodeURIComponent(siteId)+"/edit"}>Edit website</Link> : null}<Link className="gym-button gym-button--soft" href="/dashboard">My Sites</Link><button className="gym-button gym-button--primary" type="button" disabled={!profile||readOnly} onClick={() => {focusMemberFormRef.current=true;setTab("members");}}>＋ Add member</button></div>
     </section>
     <nav className="gym-tabs" role="tablist" aria-label="Gym Manager sections">
       {(["overview","members","expiring","payments","settings"] as const).map((key) => <button key={key} type="button" role="tab" aria-selected={tab===key} aria-controls={"gym-panel-"+key} tabIndex={tab===key?0:-1} disabled={!profile && key!=="settings"} id={"gym-tab-"+key} className={tab===key?"active":""} onKeyDown={event=>{const tabs=Array.from(event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)')??[]);const index=tabs.indexOf(event.currentTarget);const next=event.key==="ArrowRight"?(index+1)%tabs.length:event.key==="ArrowLeft"?(index-1+tabs.length)%tabs.length:event.key==="Home"?0:event.key==="End"?tabs.length-1:-1;if(next>=0){event.preventDefault();tabs[next]?.focus();tabs[next]?.click();}}} onClick={() => setTab(key)}>
-        {({overview:"Overview",members:"Members",expiring:"Expiring Soon",payments:"Payments",settings:"Settings"})[key]}
+        {({overview:"Overview",members:"Members",expiring:"Renewals",payments:"Payments",settings:"Settings"})[key]}
       </button>)}
       <Link href={"/dashboard/enquiries?site="+encodeURIComponent(siteId)} className="gym-enquiries-link">Enquiries ↗</Link>
     </nav>
@@ -763,14 +774,14 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     {tabDataLoading?<p className="gym-muted" role="status">Loading workspace records…</p>:null}
 
     {tab==="overview"?<section className="gym-panel" id="gym-panel-overview" role="tabpanel" tabIndex={0} aria-labelledby="gym-tab-overview">
-      {summary && summary.total_members===0 ? <section className="gym-first-member" aria-labelledby="gym-first-member-title"><div><p className="gym-eyebrow">GET STARTED</p><h2 id="gym-first-member-title">Add your first gym member</h2><p>Your gym profile is ready. Add a member to start recording memberships, renewals and payments. Nothing is added until you save a member.</p></div><button type="button" className="gym-button gym-button--primary" disabled={!profile||readOnly} onClick={()=>setTab("members")}>＋ Add first member</button></section> : null}
+      {summary && summary.total_members===0 ? <section className="gym-first-member" aria-labelledby="gym-first-member-title"><div><p className="gym-eyebrow">GET STARTED</p><h2 id="gym-first-member-title">Add your first gym member</h2><p>Your gym profile is ready. Add a member to start recording memberships, renewals and payments. Nothing is added until you save a member.</p></div><button type="button" className="gym-button gym-button--primary" disabled={!profile||readOnly} onClick={()=>{focusMemberFormRef.current=true;setTab("members");}}>＋ Add first member</button></section> : null}
       <div className="gym-stat-grid">
         <article><span>Total members</span><strong>{summary ? summary.total_members : "Unavailable"}</strong></article>
         <article><span>Active members</span><strong>{summary ? summary.active_members : "Unavailable"}</strong></article>
-        <article><span>Expiring soon</span><strong>{summary ? summary.expiring_soon : "Unavailable"}</strong></article>
+        <article><span>Expiring in 7 days</span><strong>{summary ? summary.expiring_soon : "Unavailable"}</strong></article>
         <article><span>Expired</span><strong>{summary ? summary.expired : "Unavailable"}</strong></article>
         <article><span>Revenue this month</span><strong>{financialSummary ? money(financialSummary.paid_month_total_inr) : "Unavailable"}</strong></article>
-        <article><span>Paid total · all records</span><strong>{financialSummary ? money(financialSummary.paid_total_inr) : "Unavailable"}</strong></article>
+        <article><span>Collected · lifetime</span><strong>{financialSummary ? money(financialSummary.paid_total_inr) : "Unavailable"}</strong></article>
         <article><span>Pending payments · count</span><strong>{financialSummary ? financialSummary.pending_count : "Unavailable"}</strong><small>{financialSummary ? money(financialSummary.pending_total_inr) + " outstanding" : "Amount unavailable"}</small></article>
       </div>
       <div className="gym-overview-grid">
@@ -788,9 +799,9 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
 
     {tab==="members"?<section className="gym-panel" id="gym-panel-members" role="tabpanel" tabIndex={0} aria-labelledby="gym-tab-members">
       <div className="gym-section-heading"><div><h2>Members</h2><p>Search members, update details and view their renewal status.</p></div><span className="gym-count">{summary ? summary.total_members : "Unavailable"}</span></div>
-      <form className="gym-form gym-member-add" onSubmit={addMember}>
+      <form id="gym-add-member-form" className="gym-form gym-member-add" onSubmit={addMember}>
         <h3>Add a member</h3><div className="gym-form-grid">
-          <label>Full name<input required minLength={2} maxLength={100} value={memberDraft.name} onChange={e=>setMemberDraft({...memberDraft,name:e.target.value})}/></label>
+          <label>Full name<input id="gym-add-member-name" required minLength={2} maxLength={100} value={memberDraft.name} onChange={e=>setMemberDraft({...memberDraft,name:e.target.value})}/></label>
           <label>WhatsApp country code<select value={memberCountryCode} onChange={e=>setMemberCountryCode(e.target.value)}>{PHONE_COUNTRY_CODES.map(country=><option key={country.value} value={country.value}>{country.label}</option>)}</select></label>
           <label>WhatsApp number<input required type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="9876543210" value={memberDraft.whatsappNumber} onChange={e=>setMemberDraft({...memberDraft,whatsappNumber:e.target.value.replace(/\D/g,"")})}/></label>
           <label>Email<input required type="email" value={memberDraft.email} onChange={e=>setMemberDraft({...memberDraft,email:e.target.value})}/></label>
