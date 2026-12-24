@@ -370,11 +370,11 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       const {data,error}=await supabase.rpc("gym_log_manual_reminder",{p_site_id:siteId,p_member_id:body.memberId,
         p_membership_id:body.membershipId,p_idempotency_key:body.idempotencyKey});
       if(error) throw error;
-      if(typeof data!=="string"||!UUID.test(data)) return json({error:"The reminder activity could not be recorded. Check reminder history before retrying."},503);
-      const {data:record,error:recordError}=await supabase.from("gym_reminder_logs")
-        .select("id,member_id,membership_id,reminder_type,recorded_at")
-        .eq("id",data).eq("site_id",siteId).eq("owner_id",auth.user.id).maybeSingle();
-      if(recordError||!record) return json({error:"The reminder was recorded, but its timestamp could not be confirmed. Refresh the activity history."},503);
+      const record=Array.isArray(data)?data[0]:data;
+      if(!record||typeof record.id!=="string"||!UUID.test(record.id)||
+        record.member_id!==body.memberId||record.membership_id!==body.membershipId||
+        record.reminder_type!=="manual"||typeof record.recorded_at!=="string"||!Number.isFinite(Date.parse(record.recorded_at)))
+        return json({error:"The reminder activity could not be confirmed. Check reminder history before retrying."},503);
       return json({ok:true,reminderId:record.id,reminder:record});
     }
     return json({error:"This Gym Manager action is not supported."},400);
