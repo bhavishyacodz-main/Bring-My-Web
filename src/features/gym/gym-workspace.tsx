@@ -557,8 +557,8 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       <div><p className="gym-eyebrow">GYM MEMBERSHIP MANAGER</p><h1>{profile?.gym_name ?? siteName}</h1><p>Members, renewals and payments — without complicated gym software.</p></div>
       <div className="gym-heading-actions">{readOnlyReason !== "deletion-pending" ? <Link className="gym-button gym-button--soft" href={"/dashboard/sites/"+encodeURIComponent(siteId)+"/edit"}>Edit website</Link> : null}<Link className="gym-button gym-button--soft" href="/dashboard">My Sites</Link><button className="gym-button gym-button--primary" type="button" disabled={!profile||readOnly} onClick={() => setTab("members")}>＋ Add member</button></div>
     </section>
-    <nav className="gym-tabs" role="group" aria-label="Gym Manager sections">
-      {(["overview","members","expiring","payments","settings"] as const).map((key) => <button key={key} type="button" disabled={!profile && key!=="settings"} id={"gym-tab-"+key} aria-pressed={tab===key} className={tab===key?"active":""} onClick={() => setTab(key)}>
+    <nav className="gym-tabs" role="tablist" aria-label="Gym Manager sections">
+      {(["overview","members","expiring","payments","settings"] as const).map((key) => <button key={key} type="button" role="tab" aria-selected={tab===key} aria-controls={"gym-panel-"+key} tabIndex={tab===key?0:-1} disabled={!profile && key!=="settings"} id={"gym-tab-"+key} className={tab===key?"active":""} onClick={() => setTab(key)}>
         {({overview:"Overview",members:"Members",expiring:"Expiring Soon",payments:"Payments",settings:"Settings"})[key]}
       </button>)}
       <Link href={"/dashboard/enquiries?site="+encodeURIComponent(siteId)} className="gym-enquiries-link">Enquiries ↗</Link>
@@ -567,7 +567,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     {message?<p className="gym-alert gym-alert--success" role="status">{message}</p>:null}
     {tabDataLoading?<p className="gym-muted" role="status">Loading workspace records…</p>:null}
 
-    {tab==="overview"?<section className="gym-panel" id="gym-panel-overview" role="region" aria-labelledby="gym-tab-overview">
+    {tab==="overview"?<section className="gym-panel" id="gym-panel-overview" role="tabpanel" tabIndex={0} aria-labelledby="gym-tab-overview">
       <div className="gym-stat-grid">
         <article><span>Total members</span><strong>{summary.total_members}</strong></article>
         <article><span>Active members</span><strong>{summary.active_members}</strong></article>
@@ -587,7 +587,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       </div>
     </section>:null}
 
-    {tab==="members"?<section className="gym-panel" id="gym-panel-members" role="region" aria-labelledby="gym-tab-members">
+    {tab==="members"?<section className="gym-panel" id="gym-panel-members" role="tabpanel" tabIndex={0} aria-labelledby="gym-tab-members">
       <div className="gym-section-heading"><div><h2>Members</h2><p>Search members, update details and view their renewal status.</p></div><span className="gym-count">{summary.total_members}</span></div>
       <form className="gym-form gym-member-add" onSubmit={addMember}>
         <h3>Add a member</h3><div className="gym-form-grid">
@@ -619,7 +619,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       })}{members.length<memberCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("members")}>{loadingMore?"Loading…":"Load more members ("+members.length+" of "+memberCount+")"}</button>:null}{memberships.length<membershipCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("memberships")}>{loadingMore?"Loading…":"Load more renewal history ("+memberships.length+" of "+membershipCount+")"}</button>:null}{!tabDataLoading&&!filteredMembers.length?<p className="gym-empty">{query.trim()?<>No matching members. <button type="button" className="gym-text-button" onClick={()=>{setQuery("");void searchAllMembers("");}}>Clear search</button></>:"No members yet. Add your first member above."}</p>:null}</div>
     </section>:null}
 
-    {tab==="expiring"?<section className="gym-panel" id="gym-panel-expiring" role="region" aria-labelledby="gym-tab-expiring">
+    {tab==="expiring"?<section className="gym-panel" id="gym-panel-expiring" role="tabpanel" tabIndex={0} aria-labelledby="gym-tab-expiring">
       <div className="gym-section-heading"><div><h2>Expiring Soon</h2><p>Open WhatsApp, send the message yourself, then mark it sent.</p></div><span className="gym-count">{summary.expiring_soon+summary.expired}</span></div>
       <h3 className="gym-group-title">Due in the next 7 days</h3>
       {expiringMembers.map(({member,item,days})=><article className="gym-row-card" key={item.id}><div><strong>{member.name}</strong><span>{dateLabel(item.expires_on)} · {days===0?"Today":days+" days left"}</span></div>{reminderControls(member,item,days)}</article>)}
@@ -636,7 +636,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       {reminders.length<reminderCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("reminders")}>{loadingMore?"Loading…":"Load more reminder history ("+reminders.length+" of "+reminderCount+")"}</button>:null}
     </section>:null}
 
-    {tab==="payments"?<section className="gym-panel" id="gym-panel-payments" role="region" aria-labelledby="gym-tab-payments">
+    {tab==="payments"?<section className="gym-panel" id="gym-panel-payments" role="tabpanel" tabIndex={0} aria-labelledby="gym-tab-payments">
       <div className="gym-section-heading"><div><h2>Payments & renewals</h2><p>Record the payment and activate only after confirming it is paid.</p></div></div>
       <form className="gym-form" onSubmit={recordPayment}>
         <h3>Record a membership payment</h3><div className="gym-form-grid">
@@ -665,7 +665,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       </tbody></table></div>{payments.length<paymentCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("payments")}>{loadingMore?"Loading…":"Load more payments ("+payments.length+" of "+paymentCount+")"}</button>:null}
     </section>:null}
 
-    {tab==="settings"?<section className="gym-panel" id="gym-panel-settings" role="region" aria-labelledby="gym-tab-settings">
+    {tab==="settings"?<section className="gym-panel" id="gym-panel-settings" role="tabpanel" tabIndex={0} aria-labelledby="gym-tab-settings">
       <div className="gym-section-heading"><div><h2>Settings</h2><p>Keep gym details and membership plans up to date.</p></div></div>
       <form className="gym-form" onSubmit={saveProfile}><h3>Gym details</h3><div className="gym-form-grid">
         <label>Gym name<input required minLength={2} maxLength={100} value={profileDraft.gymName} onChange={e=>setProfileDraft({...profileDraft,gymName:e.target.value})}/></label>
