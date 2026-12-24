@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
 import { readBoundedRequestText } from "@/lib/security/read-bounded-request-text";
@@ -59,7 +60,11 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
     plans: "id,name,duration_months,price_inr,is_active"
   } as const;
   const table = { members:"gym_members",payments:"gym_payments",memberships:"gym_memberships",reminders:"gym_reminder_logs",plans:"gym_membership_plans" } as const;
-  let query = supabase.from(table[collection as keyof typeof table]).select(columns[collection as keyof typeof columns],{count:"exact"})
+  // The collection is validated against the fixed allowlist above. Keep this dynamic
+  // table/projection dispatch at an untyped Supabase boundary so PostgREST does not
+  // attempt to parse a union of unrelated table select strings as one query.
+  const dynamicSupabase = supabase as unknown as SupabaseClient;
+  let query = dynamicSupabase.from(table[collection as keyof typeof table]).select(columns[collection as keyof typeof columns],{count:"exact"})
     .eq("site_id",siteId);
   if (collection==="plans") query=query.eq("is_active",true);
   if (collection==="members") {
