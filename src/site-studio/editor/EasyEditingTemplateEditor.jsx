@@ -661,6 +661,7 @@ export default function EasyEditingTemplateEditor({
     <header className="easy-editing__bar">
       <button type="button" className="easy-editing__back" onClick={exitEditor} disabled={saving || Boolean(uploading)}>← Exit editor</button>
       <div className="easy-editing__identity"><span>BRING MY WEB</span><strong>{flowEnabled ? "Creative Studio" : "Easy Editing"}</strong><small>{templateName}</small></div>
+      {headerExtras ? <div className="easy-editing__header-extras">{headerExtras}</div> : null}
       <div className="easy-editing__status" data-state={editorStatusState({uploading,saving,conflict:flowEnabled&&flowConflict,error,offline:flowEnabled&&!flowOnline,dirty:isDirty})} role="status" aria-live="polite">{uploading ? "Uploading image…" : saving ? "Saving…" : error&&!isDirty&&!flowConflict ? "Review the editor message" : flowEnabled&&!flowOnline&&!isDirty&&!flowConflict ? "Offline · No unsaved changes" : flowEnabled?(!isDirty&&notice?notice:flowSaveStatus({online:flowOnline,dirty:isDirty,protectedDraft:Boolean(recoveryScope)&&!recoveryWarning,busy:saving,conflict:flowConflict,failed:flowSaveFailed})):isDirty ? (isBio&&recoveryScope&&!recoveryWarning?"Draft protected on this tab · Save to account":"Unsaved changes") : notice || "All changes saved"}</div>
       <div className="easy-editing__actions">
         <details className="easy-editing__history-menu"><summary aria-label="More editing actions">More</summary><div><button type="button" data-editor-action="history" aria-label="Undo last change" onClick={undo} disabled={!canUndo || saving || Boolean(uploading)}>Undo</button><button type="button" data-editor-action="history" aria-label="Redo last change" onClick={redo} disabled={!canRedo || saving || Boolean(uploading)}>Redo</button></div></details>
@@ -682,7 +683,7 @@ export default function EasyEditingTemplateEditor({
       </div>
       {issues.length>0&&<p className="easy-editing__action-hint" role="status">Fix the highlighted content issues before saving or publishing.</p>}
     </header>
-    {headerExtras ? <div className="easy-editing__header-extras">{headerExtras}</div> : null}
+    {headerExtras ?  : null}
     {statusPanel ? <div className="easy-editing__status-panel">{statusPanel}</div> : null}
     {isBio&&!flowEnabled&&!bioCustomizing&&!flowPreview&&!introOpen&&tourStep===0&&<button type="button" className="creative-help-link" onClick={()=>setIntroOpen(true)}>Need help editing?</button>}
     {introOpen&&!bioCustomizing&&!flowPreview&&<div className="creative-intro" role="region" aria-label="Getting started with editing"><strong>Make your website yours</strong><p>For your first edit, we recommend a computer or laptop. Start with Change layout or Design, then make the content your own and save. You can also edit on mobile.</p><div><button type="button" onClick={()=>finishIntro("desktop")}>Use desktop preview</button><button type="button" onClick={()=>finishIntro("mobile")}>Continue on mobile</button><button type="button" onClick={()=>finishIntro()}>Skip</button></div></div>}
@@ -693,7 +694,7 @@ export default function EasyEditingTemplateEditor({
       <details className="flow-smart-start">
         <summary className="flow-smart-start-summary"><span><strong>Website setup</strong><small>{completed} of {smartStartSteps.length} complete · {Math.round((completed / smartStartSteps.length) * 100)}%</small></span><progress aria-label="Website setup progress" max={smartStartSteps.length} value={completed}/></summary>
         <div className="flow-smart-start-content">
-        <div className="flow-smart-start-heading"><div><strong>Smart Start</strong><small>{completed} of {smartStartSteps.length} essentials complete · {Math.round((completed / smartStartSteps.length) * 100)}%</small></div><progress aria-label="Smart Start progress" max={smartStartSteps.length} value={completed}/></div>
+        
         {next?<div className="flow-smart-start-next"><div><strong>{next.action}</strong><small>{next.detail}</small></div><button type="button" className="flow-start-primary" disabled={flowBusy} onClick={()=>void openSmartStartStep(next.target)}>{next.target==="products"&&gymGuidedEnabled?"Open Gym Manager":"Open in Studio"}</button></div>:<div className="flow-smart-start-next"><div><strong>Setup complete</strong><small>Your essential details are ready. Preview your website before publishing.</small></div><button type="button" className="flow-start-primary" disabled={flowBusy} onClick={toggleFlowPreview}>Preview website</button></div>}
         <details><summary>View all setup steps</summary><ul>{smartStartSteps.map(step=><li key={step.id}><span>{step.complete?"✓ ":""}{step.label}</span><button type="button" className="flow-start-resume" disabled={flowBusy} onClick={()=>void openSmartStartStep(step.target)}>{step.complete?"Edit":"Set up"}</button></li>)}</ul></details>
         <p>Your progress is based on this website draft. These suggestions do not publish your website.</p>
