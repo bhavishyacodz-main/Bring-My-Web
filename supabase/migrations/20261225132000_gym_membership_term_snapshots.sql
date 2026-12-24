@@ -5,13 +5,31 @@ ALTER TABLE public.gym_memberships
   ADD COLUMN IF NOT EXISTS duration_months_snapshot integer;
 
 UPDATE public.gym_memberships membership
-SET plan_name_snapshot = payment.plan_name_snapshot,
-    duration_months_snapshot = payment.duration_months_snapshot
-FROM public.gym_payments payment
-WHERE payment.id = membership.payment_id
-  AND payment.site_id = membership.site_id
-  AND payment.owner_id = membership.owner_id
-  AND (membership.plan_name_snapshot IS NULL OR membership.duration_months_snapshot IS NULL);
+SET plan_name_snapshot = COALESCE(
+      (SELECT payment.plan_name_snapshot
+       FROM public.gym_payments payment
+       WHERE payment.id = membership.payment_id
+         AND payment.site_id = membership.site_id
+         AND payment.owner_id = membership.owner_id),
+      (SELECT plan.name
+       FROM public.gym_membership_plans plan
+       WHERE plan.id = membership.plan_id
+         AND plan.site_id = membership.site_id
+         AND plan.owner_id = membership.owner_id)
+    ),
+    duration_months_snapshot = COALESCE(
+      (SELECT payment.duration_months_snapshot
+       FROM public.gym_payments payment
+       WHERE payment.id = membership.payment_id
+         AND payment.site_id = membership.site_id
+         AND payment.owner_id = membership.owner_id),
+      (SELECT plan.duration_months
+       FROM public.gym_membership_plans plan
+       WHERE plan.id = membership.plan_id
+         AND plan.site_id = membership.site_id
+         AND plan.owner_id = membership.owner_id)
+    )
+WHERE membership.plan_name_snapshot IS NULL OR membership.duration_months_snapshot IS NULL;
 
 ALTER TABLE public.gym_memberships
   ALTER COLUMN plan_name_snapshot SET NOT NULL,
