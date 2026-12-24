@@ -132,6 +132,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
       for (const row of initialExpiryRows) row.latest_reminder_at = latestByMembership.get(row.membership_id) ?? null;
     } else {
       reminderMetadataUnavailable = true;
+      for (const row of initialExpiryRows) row.reminder_metadata_available = false;
     }
   }
 
