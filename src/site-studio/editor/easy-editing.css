@@ -870,3 +870,16 @@ body:has(.guided-studio){margin:0}
 @media(max-width:400px){
  .easy-editing[data-creative-device="desktop"] .easy-editing__render{zoom:.36}
 }
+
+
+/* Keep the important completion action comfortable on every editing surface. */
+.easy-editing[data-flow-edition="true"] .easy-editing__panel-footer:not(.easy-editing__panel-footer--design)>button{
+  min-height:50px;padding-inline:24px;font-size:15px
+}
+@media(max-width:760px){
+ .easy-editing[data-flow-edition="true"] .easy-editing__panel-footer:not(.easy-editing__panel-footer--design){
+  display:grid;grid-template-columns:1fr;gap:8px
+ }
+ .easy-editing[data-flow-edition="true"] .easy-editing__panel-footer:not(.easy-editing__panel-footer--design)>span{font-size:11px}
+ .easy-editing[data-flow-edition="true"] .easy-editing__panel-footer:not(.easy-editing__panel-footer--design)>button{width:100%;min-height:50px}
+}
