@@ -838,6 +838,8 @@ describe("Gym WhatsApp consent and communication separation", () => {
     expect(whatsappCommunicationMigration).toContain("NOT whatsapp_marketing_consent OR whatsapp_general_consent");
     expect(gymWorkspace).toContain("whatsappGeneralConsent");
     expect(gymWorkspace).toContain("whatsappMarketingConsent");
+    expect(gymWorkspace).toContain('disabled={!member.whatsapp_general_consent}');
+    expect(gymWorkspace).toContain('marketing.disabled=!event.currentTarget.checked');
     expect(api).toContain("whatsapp_general_consent:body.whatsappGeneralConsent");
     expect(api).toContain("whatsapp_marketing_consent:body.whatsappMarketingConsent");
   });
@@ -868,6 +870,7 @@ describe("Gym WhatsApp consent and communication separation", () => {
     expect(whatsappCommunicationMigration).toContain("ENABLE ROW LEVEL SECURITY");
     expect(whatsappCommunicationMigration).toContain("gym_communication_logs_owner_select");
     expect(whatsappCommunicationMigration).toContain("gym_communication_logs_owner_insert");
+    expect(whatsappCommunicationMigration).toContain("public.gym_owner_write_allowed(gym_communication_logs.site_id)");
   });
 
   it("keeps communication history separate and paginated from reminder history", () => {
