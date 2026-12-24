@@ -54,6 +54,12 @@ const gymWorkspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx
 const workspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx", import.meta.url), "utf8");
 
 describe("Gym template preview text editing", () => {
+  it("reuses the same manual reminder idempotency key after an uncertain request", () => {
+    expect(workspace).toContain("reminderRequestKeysRef.current.get(membership.id) ?? crypto.randomUUID()");
+    expect(workspace).toContain("reminderRequestKeysRef.current.set(membership.id, requestKey)");
+    expect(workspace).toContain("reminderRequestKeysRef.current.delete(membership.id)");
+  });
+
   it("resolves visible copy to its owning section, including text repeated in the footer", () => {
     const schema = JSON.parse(packageSchema);
     const document = JSON.parse(gymDefaultDocument);
