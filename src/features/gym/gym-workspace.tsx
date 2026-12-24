@@ -10,11 +10,13 @@ import { SiteTrialCountdown } from "@/features/sites/site-trial-countdown";
 
 type Profile = { site_id: string; gym_name: string; whatsapp_number: string; email: string; location: string };
 type Plan = { id: string; name: string; duration_months: number; price_inr: number; is_active: boolean };
-type Member = { id: string; name: string; whatsapp_number: string; email: string; location: string; whatsapp_consent: boolean; created_at: string; membership_summary_available?: boolean; membership_summary?: { membership_id: string; plan_id: string; starts_on: string; expires_on: string; created_at: string; membership_count: number; plan_name_snapshot: string | null; duration_months_snapshot: number | null } | null };
+type Member = { id: string; name: string; whatsapp_number: string; email: string; location: string; whatsapp_consent: boolean; whatsapp_general_consent?: boolean; whatsapp_marketing_consent?: boolean; created_at: string; membership_summary_available?: boolean; membership_summary?: { membership_id: string; plan_id: string; starts_on: string; expires_on: string; created_at: string; membership_count: number; plan_name_snapshot: string | null; duration_months_snapshot: number | null } | null };
 type Payment = { id: string; member_id: string; plan_id: string; amount_inr: number; plan_name_snapshot: string; duration_months_snapshot: number; payment_method: string; status: "paid" | "pending" | "cancelled"; note: string; requested_starts_on?: string | null; created_at: string; paid_at: string | null; cancelled_at?: string | null; member?: { name: string } | null; plan?: { name: string } | null };
 type PaymentPreview = { memberId: string; planId: string; requestedStartsOn: string; starts_on: string; expires_on: string; amount_inr: number; duration_months: number; current_expires_on: string | null };
 type Membership = { id: string; member_id: string; plan_id: string; payment_id: string | null; starts_on: string; expires_on: string; created_at: string; plan_name_snapshot?: string; duration_months_snapshot?: number; latest_reminder_at?: string | null; reminder_metadata_available?: boolean };
 type Reminder = { id: string; member_id: string; membership_id: string; reminder_type: string; recorded_at: string; member_name?: string };
+type CommunicationType = "welcome" | "payment_reminder" | "renewal_reminder" | "announcement" | "holiday" | "membership_offer" | "custom";
+type Communication = { id: string; member_id: string; message_type: CommunicationType; message_text: string; recorded_at: string; member_name?: string };
 type ExpiryRow = { member_id: string; member_name: string; whatsapp_number: string; email: string; location: string; whatsapp_consent: boolean; member_created_at: string; membership_id: string; plan_id: string; payment_id: string; starts_on: string; expires_on: string; membership_created_at: string; days_remaining: number; total_count: number; latest_reminder_at?: string | null; reminder_metadata_available?: boolean };
 type ExpiryRecord = { member: Member; item: Membership; days: number };
 type FinancialSummary = { paid_total_inr: number; paid_month_total_inr: number; paid_count: number; pending_total_inr: number; pending_count: number; total_payment_count: number };
@@ -144,6 +146,13 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
   const [loadingMore, setLoadingMore] = useState(false);
   const [memberships, setMemberships] = useState(initialMemberships);
   const [reminders, setReminders] = useState(initialReminders);
+  const [communications, setCommunications] = useState<Communication[]>([]);
+  const [communicationCount, setCommunicationCount] = useState(0);
+  const [communicationMemberId, setCommunicationMemberId] = useState("");
+  const [communicationTypes, setCommunicationTypes] = useState<Record<string, CommunicationType>>({});
+  const [communicationMessages, setCommunicationMessages] = useState<Record<string, string>>({});
+  const [communicationBusy, setCommunicationBusy] = useState("");
+  const communicationRequestKeysRef = useRef(new Map<string, string>());
   const [summary, setSummary] = useState<Summary | null>(initialSummary);
   const [expiringMembers, setExpiringMembers] = useState(initialExpiringMembers);
   const [expiredMembers, setExpiredMembers] = useState(initialExpiredMembers);
@@ -207,7 +216,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     gymName: initialProfile?.gym_name ?? siteName, whatsappNumber: initialGymPhone.nationalNumber,
     email: initialProfile?.email ?? "", location: initialProfile?.location ?? "",
   });
-  const [memberDraft, setMemberDraft] = useState({ name: "", whatsappNumber: "", email: "", location: "", whatsappConsent: false });
+  const [memberDraft, setMemberDraft] = useState({ name: "", whatsappNumber: "", email: "", location: "", whatsappConsent: false, whatsappGeneralConsent: false, whatsappMarketingConsent: false });
   const [paymentDraft, setPaymentDraft] = useState({ paymentMethod: "cash", status: "pending", startsOn: "", note: "" });
   const [paymentPreview, setPaymentPreview] = useState<PaymentPreview | null>(null);
   const [paymentPreviewLoading, setPaymentPreviewLoading] = useState(false);
@@ -260,6 +269,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
             ? [
                 { collection: "members", apply: result => { setMembers(result.items as Member[]); setMemberCount(result.count ?? result.items.length); } },
                 { collection: "memberships", apply: result => { setMemberships(result.items as Membership[]); setMembershipCount(result.count ?? result.items.length); } },
+                { collection: "communications", apply: result => { setCommunications(result.items as Communication[]); setCommunicationCount(result.count ?? result.items.length); } },
               ]
             : tab === "payments"
               ? [
@@ -501,7 +511,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       setMembers((items) => [result.member as Member, ...items]);
       setMemberCount((count) => count + 1);
       setSummary((current) => current ? ({ ...current, total_members: current.total_members + 1 }) : current);
-      setMemberDraft({ name: "", whatsappNumber: "", email: "", location: "", whatsappConsent: false });
+      setMemberDraft({ name: "", whatsappNumber: "", email: "", location: "", whatsappConsent: false, whatsappGeneralConsent: false, whatsappMarketingConsent: false });
       setMessage("Member added. Record their payment to activate a membership.");
     }
   }
@@ -701,6 +711,8 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       action: "update_member", memberId: member.id, name: form.get("name"),
       whatsappNumber: String(form.get("whatsappCountryCode") ?? "+91") + String(form.get("whatsappNumber") ?? "").replace(/\D/g, ""), email: form.get("email"), location: form.get("location"),
       whatsappConsent: form.get("whatsappConsent") === "on",
+      whatsappGeneralConsent: form.get("whatsappGeneralConsent") === "on",
+      whatsappMarketingConsent: form.get("whatsappMarketingConsent") === "on",
     });
     if (result) {
       const updated = result.member as Member | undefined;
@@ -708,6 +720,38 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       setEditMember("");
       setLoadedTabs(current => current.filter(value => value !== tab));
       router.refresh();
+    }
+  }
+  function communicationText(member: Member, type: CommunicationType, daysLeft: number | null, pendingPayment?: Payment) {
+    const gym = profile?.gym_name ?? siteName;
+    if (type === "welcome") return "Hi " + member.name + ", welcome to " + gym + "! We are happy to have you with us. Please contact us if you need any help.";
+    if (type === "payment_reminder") return "Hi " + member.name + ", this is a reminder about your pending payment" + (pendingPayment ? " of " + money(pendingPayment.amount_inr) : "") + " at " + gym + ". Please contact us if you have already paid. Thank you.";
+    if (type === "renewal_reminder") return "Hi " + member.name + ", your membership at " + gym + " " + (daysLeft === null ? "needs a renewal" : daysLeft < 0 ? "expired " + Math.abs(daysLeft) + " day(s) ago" : daysLeft === 0 ? "expires today" : "expires in " + daysLeft + " day(s)") + ". Please contact us to renew. Thank you!";
+    if (type === "announcement") return "Hello " + member.name + ", an update from " + gym + ": [Add your announcement details].";
+    if (type === "holiday") return "Hello " + member.name + ", a holiday notice from " + gym + ": [Add the date and details].";
+    if (type === "membership_offer") return "Hi " + member.name + ", " + gym + " has a membership offer for you: [Add offer details and validity]. Reply if you would like to know more.";
+    return "";
+  }
+  function whatsappHref(member: Member, text: string) {
+    const digits = member.whatsapp_number.replace(/\D/g, "");
+    const normalized = digits.length === 10 ? "91" + digits : digits;
+    return /^[1-9][0-9]{7,14}$/.test(normalized) ? "https://wa.me/" + normalized + "?text=" + encodeURIComponent(text) : "";
+  }
+  async function recordCommunication(member: Member) {
+    if (!globalThis.crypto?.randomUUID) { setError("This browser cannot create a secure communication record. Update your browser and try again."); return; }
+    const type = communicationTypes[member.id] ?? "welcome";
+    const text = communicationMessages[member.id] ?? communicationText(member, type, null);
+    const requestKey = communicationRequestKeysRef.current.get(member.id) ?? crypto.randomUUID();
+    communicationRequestKeysRef.current.set(member.id, requestKey);
+    setCommunicationBusy(member.id);
+    const result = await sendAction({ action: "log_communication", memberId: member.id, messageType: type, messageText: text, idempotencyKey: requestKey });
+    setCommunicationBusy("");
+    const record = result?.communication as Communication | undefined;
+    if (record) {
+      communicationRequestKeysRef.current.delete(member.id);
+      setCommunications(items => [record, ...items.filter(item => item.id !== record.id)]);
+      setCommunicationCount(count => count + (communications.some(item => item.id === record.id) ? 0 : 1));
+      setMessage("Communication activity recorded as owner-confirmed sent. WhatsApp delivery is not verified.");
     }
   }
   function dueType(days: number): string | null {
@@ -826,7 +870,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
           <label>Email<input required type="email" value={memberDraft.email} onChange={e=>setMemberDraft({...memberDraft,email:e.target.value})}/></label>
           <label>Location<input required maxLength={160} value={memberDraft.location} onChange={e=>setMemberDraft({...memberDraft,location:e.target.value})}/></label>
         </div>
-        <label className="gym-consent"><input type="checkbox" checked={memberDraft.whatsappConsent} onChange={e=>setMemberDraft({...memberDraft,whatsappConsent:e.target.checked})}/> Member has agreed to receive membership reminders on WhatsApp.</label>
+        <label className="gym-consent"><input type="checkbox" checked={memberDraft.whatsappConsent} onChange={e=>setMemberDraft({...memberDraft,whatsappConsent:e.target.checked})}/> Member has agreed to receive membership renewal reminders.</label><label className="gym-consent"><input type="checkbox" checked={memberDraft.whatsappGeneralConsent} onChange={e=>setMemberDraft({...memberDraft,whatsappGeneralConsent:e.target.checked,whatsappMarketingConsent:e.target.checked?memberDraft.whatsappMarketingConsent:false})}/> Member has agreed to receive general WhatsApp messages.</label><label className="gym-consent"><input type="checkbox" checked={memberDraft.whatsappMarketingConsent} disabled={!memberDraft.whatsappGeneralConsent} onChange={e=>setMemberDraft({...memberDraft,whatsappMarketingConsent:e.target.checked})}/> Member has separately agreed to promotional and membership-offer messages.</label>
         <button className="gym-button gym-button--primary" disabled={busy||readOnly}>Add member</button>
       </form></details>
       <div className="gym-search-row"><label className="gym-search">Search members<input value={query} onChange={e=>{memberSearchAbortRef.current?.abort();memberSearchRequestIdRef.current++;setLoadingMore(false);setQuery(e.target.value);}} placeholder="Name, WhatsApp or email"/></label><button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void searchAllMembers()}>Search all members</button></div>
@@ -837,16 +881,17 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
         const historyCount=member.membership_summary?.membership_count??history.length;
         return <article className="gym-member-card" key={member.id}>
           <div className="gym-member-main"><div className="gym-avatar">{member.name.slice(0,1).toUpperCase()}</div><div><strong>{member.name}</strong><span>{member.whatsapp_number} · {member.email}</span><small>{member.membership_summary_available===false?"Membership status unavailable":item?(item.plan_name_snapshot??plan?.name??"Membership")+" · "+(active?"Active":item.expires_on<currentDay?"Expired":"Not started")+" · expires "+dateLabel(item.expires_on):"No membership yet"}</small></div></div>
-          <div className="gym-member-actions"><button className="gym-text-button" type="button" disabled={readOnly} onClick={()=>setEditMember(editMember===member.id?"":member.id)}>{editMember===member.id?"Close":"Edit"}</button><button className="gym-button gym-button--soft" type="button" disabled={readOnly} onClick={()=>{setPaymentMemberOptions(items=>[member,...items.filter(item=>item.id!==member.id)]);setSelectedMember(member.id);setMemberSelector(member.name+" — "+member.whatsapp_number);setTab("payments");}}>Renew / add plan</button></div>
+          <div className="gym-member-actions"><button className="gym-text-button" type="button" disabled={readOnly} onClick={()=>setEditMember(editMember===member.id?"":member.id)}>{editMember===member.id?"Close":"Edit"}</button><button className="gym-button gym-button--soft" type="button" disabled={readOnly} onClick={()=>{setPaymentMemberOptions(items=>[member,...items.filter(item=>item.id!==member.id)]);setSelectedMember(member.id);setMemberSelector(member.name+" — "+member.whatsapp_number);setTab("payments");}}>Renew / add plan</button>{member.whatsapp_general_consent && whatsappHref(member, "") ? <button className="gym-button gym-button--soft" type="button" onClick={()=>{setCommunicationMemberId(communicationMemberId===member.id?"":member.id);if(!communicationMessages[member.id])setCommunicationMessages(current=>({...current,[member.id]:communicationText(member,"welcome",null)}));}}>WhatsApp</button> : <span className="gym-muted">General WhatsApp consent not given</span>}</div>
+           {communicationMemberId===member.id ? (()=>{const daysLeft=item?Math.floor((Date.parse(item.expires_on+"T00:00:00Z")-Date.parse(currentDay+"T00:00:00Z"))/86400000):null;const pendingPayment=payments.find(payment=>payment.member_id===member.id&&payment.status==="pending");const selectedType=communicationTypes[member.id]??"welcome";const messageText=communicationMessages[member.id]??communicationText(member,selectedType,daysLeft,pendingPayment);const href=whatsappHref(member,messageText);const canRenewal=daysLeft!==null&&daysLeft<=7&&member.whatsapp_consent;return <div className="gym-communication-actions"><label>Message template<select value={selectedType} onChange={event=>{const next=event.target.value as CommunicationType;setCommunicationTypes(current=>({...current,[member.id]:next}));setCommunicationMessages(current=>({...current,[member.id]:communicationText(member,next,daysLeft,pendingPayment)}));}}><option value="welcome">Welcome message</option>{pendingPayment?<option value="payment_reminder">Payment reminder</option>:null}{canRenewal?<option value="renewal_reminder">Membership renewal reminder</option>:null}<option value="announcement">Gym announcement</option><option value="holiday">Holiday notification</option>{member.whatsapp_marketing_consent?<option value="membership_offer">Membership offer (promotional)</option>:null}<option value="custom">Custom message</option></select></label><label>WhatsApp message<textarea rows={4} maxLength={1000} value={messageText} onChange={event=>setCommunicationMessages(current=>({...current,[member.id]:event.target.value}))}/></label>{href?<a className="gym-button gym-button--soft" href={href} target="_blank" rel="noopener noreferrer">Open WhatsApp</a>:<span className="gym-muted">Add a valid WhatsApp number.</span>}<button type="button" className="gym-button gym-button--plain" disabled={readOnly||!messageText.trim()||communicationBusy===member.id} onClick={()=>void recordCommunication(member)}>{communicationBusy===member.id?"Recording…":"Record as sent"}</button><span className="gym-muted">Record only after you send the message. This does not confirm delivery.</span></div>;})():null}
           {member.membership_summary_available===false?<p className="gym-muted">Complete membership history is temporarily unavailable. Refresh to retry; no membership status is assumed.</p>:historyCount>0?<details className="gym-history"><summary>Renewal history ({historyCount})</summary>{history.map(h=><p key={h.id}>{h.plan_name_snapshot??planById.get(h.plan_id)?.name??"Plan"} · {h.duration_months_snapshot??"?"} month(s) · {dateLabel(h.starts_on)} – {dateLabel(h.expires_on)}</p>)}{history.length<historyCount?<p className="gym-muted">Showing {history.length} of {historyCount} records. Use Load more renewal history below to view older records.</p>:null}</details>:null}
           {editMember===member.id?<form className="gym-edit-form" onSubmit={event=>void updateMember(event,member)}>
             <label>Name<input name="name" defaultValue={member.name} required/></label><label>WhatsApp country code<select name="whatsappCountryCode" defaultValue={splitPhoneNumber(member.whatsapp_number).countryCode} onChange={event=>{const consent=event.currentTarget.form?.elements.namedItem("whatsappConsent");if(consent instanceof HTMLInputElement)consent.checked=false;}}>{PHONE_COUNTRY_CODES.map(country=><option key={country.value} value={country.value}>{country.label}</option>)}</select></label><label>WhatsApp<input name="whatsappNumber" type="tel" inputMode="numeric" autoComplete="tel-national" defaultValue={splitPhoneNumber(member.whatsapp_number).nationalNumber} required onChange={event=>{const consent=event.currentTarget.form?.elements.namedItem("whatsappConsent");if(consent instanceof HTMLInputElement)consent.checked=false;}}/></label>
             <label>Email<input name="email" type="email" defaultValue={member.email} required/></label><label>Location<input name="location" defaultValue={member.location} required/></label>
-            <label className="gym-consent"><input name="whatsappConsent" type="checkbox" defaultChecked={member.whatsapp_consent}/> WhatsApp reminders consent</label>
+            <label className="gym-consent"><input name="whatsappConsent" type="checkbox" defaultChecked={member.whatsapp_consent}/> Membership renewal reminders consent</label><label className="gym-consent"><input name="whatsappGeneralConsent" type="checkbox" defaultChecked={member.whatsapp_general_consent===true}/> General WhatsApp communication consent</label><label className="gym-consent"><input name="whatsappMarketingConsent" type="checkbox" defaultChecked={member.whatsapp_marketing_consent===true}/> Separate promotional messages consent</label>
             <button className="gym-button gym-button--primary" disabled={busy||readOnly}>Save member</button>
           </form>:null}
         </article>;
-      })}{members.length<memberCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("members")}>{loadingMore?"Loading…":"Load more members ("+members.length+" of "+memberCount+")"}</button>:null}{memberships.length<membershipCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("memberships")}>{loadingMore?"Loading…":"Load more renewal history ("+memberships.length+" of "+membershipCount+")"}</button>:null}{!tabDataLoading&&!tabLoadError&&!filteredMembers.length?<p className="gym-empty">{query.trim()?<>No matching members. <button type="button" className="gym-text-button" onClick={()=>{setQuery("");void searchAllMembers("");}}>Clear search</button></>:"No members yet. Add your first member above."}</p>:null}</div>
+      })}<h3 className="gym-group-title">Recent general WhatsApp communication ({communicationCount})</h3><p className="gym-muted">Separate from renewal reminder history. Entries are recorded only when the owner confirms sending; delivery is not verified.</p>{communications.slice(0,10).map(item=><article className="gym-row-card" key={item.id}><div><strong>{item.member_name??members.find(member=>member.id===item.member_id)?.name??"Gym member"} · {item.message_type.replaceAll("_"," ")}</strong><span>Owner marked sent · {Number.isFinite(Date.parse(item.recorded_at))?dateTimeLabel(item.recorded_at,true):"Time unavailable"} · Delivery not verified</span><p>{item.message_text}</p></div></article>)}{!communications.length?<p className="gym-empty">No general WhatsApp communication has been recorded.</p>:null}{members.length<memberCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("members")}>{loadingMore?"Loading…":"Load more members ("+members.length+" of "+memberCount+")"}</button>:null}{memberships.length<membershipCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("memberships")}>{loadingMore?"Loading…":"Load more renewal history ("+memberships.length+" of "+membershipCount+")"}</button>:null}{!tabDataLoading&&!tabLoadError&&!filteredMembers.length?<p className="gym-empty">{query.trim()?<>No matching members. <button type="button" className="gym-text-button" onClick={()=>{setQuery("");void searchAllMembers("");}}>Clear search</button></>:"No members yet. Add your first member above."}</p>:null}</div>
     </section>:null}
 
     {tab==="expiring"?<section className="gym-panel" id="gym-panel-expiring" role="tabpanel" tabIndex={0} aria-labelledby="gym-tab-expiring">
