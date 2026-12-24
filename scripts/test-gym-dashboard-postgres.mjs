@@ -200,8 +200,9 @@ try {
   await db.exec(reminderMigration);
   await db.exec(reminderReconciliationMigration);
   await db.exec(bootstrapMigration);
-  await db.exec(monthlyFinancialMigration);
+  // Keep the disposable database migration order identical to timestamp order.
   await db.exec(consistentBootstrapMigration);
+  await db.exec(monthlyFinancialMigration);
   await db.query("INSERT INTO public.sites(id,user_id,template_id) VALUES ($1::uuid,$2::uuid,'tpl_gym_membership_manager_v1'),($3::uuid,$4::uuid,'tpl_gym_membership_manager_v1')",
     [site, owner, otherSite, otherOwner]);
   await db.query("INSERT INTO public.site_publish_entitlements(site_id,owner_id,starts_at,expires_at) VALUES ($1::uuid,$2::uuid,now()-interval '1 day',now()+interval '30 days'),($3::uuid,$4::uuid,now()-interval '1 day',now()+interval '30 days')",
