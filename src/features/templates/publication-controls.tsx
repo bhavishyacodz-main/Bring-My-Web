@@ -44,8 +44,8 @@ export function isDraftAlreadyPublished(
 }
 
 export function getPublicationOfferLabel(complimentaryPublishing: boolean | undefined, hasPublishedVersion = false, trialEligible = false) {
-  if (hasPublishedVersion) return "Update website";
-  if (trialEligible) return "Publish free for 24 hours";
+  if (hasPublishedVersion) return "Publish changes";
+  if (trialEligible) return "Start 24-hour free trial";
   return complimentaryPublishing ? "Publish website · Free" : "Publish website";
 }
 
@@ -467,6 +467,7 @@ export default function PublicationControls({
   const alreadyPublished = readiness?.publishingEntitled === true && isDraftAlreadyPublished(currentVersion, latestPublication, draftRevision);
   const visibleStatus = loading ? "Checking status…" : error && !readiness ? "Status unavailable" : presentation.status;
   const publicUrl = getPublicSitePath(siteId, currentVersion, readiness?.publishingEntitled, readiness?.publicationEnabled);
+  const billingUrl = "/dashboard/billing?site=" + encodeURIComponent(siteId) + "&returnTo=" + encodeURIComponent("/dashboard/sites/" + siteId + "/edit");
 
   const copyPublicLink = async () => {
     if (!publicUrl) return;
@@ -512,17 +513,30 @@ export default function PublicationControls({
       {!documentValid ? <p className="bmw-publication-blocker">Fix document validation issues before publishing.</p> : null}
       <div className="bmw-publication-actions">
         <button type="button" onClick={() => void refreshStatus()} disabled={loading || working}>Refresh status</button>
-        <button type="button" className="bmw-publication-primary" onClick={publish} disabled={disabled || loading || working || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid || alreadyPublished}>
-          {working ? (currentVersion === null ? "Publishing…" : "Updating website…") : alreadyPublished ? "Website is up to date" : currentVersion !== null && readiness?.publicationEnabled && readiness.publishingEntitled !== true ? "Renew publishing to go live" : getPublicationOfferLabel(readiness?.complimentaryPublishing, currentVersion !== null, readiness?.trialEligible === true)}
-        </button>
-        {readiness?.publicationEnabled && !readiness.publishingEntitled && !disabled ? (hasUnsavedChanges || saving ? <button type="button" disabled>Save your draft before choosing a plan</button> : <Link href={"/dashboard/billing?site=" + encodeURIComponent(siteId) + "&returnTo=" + encodeURIComponent("/dashboard/sites/" + siteId + "/edit")}>Continue with a paid plan</Link>) : null}
+        {working ? (
+          <button type="button" className="bmw-publication-primary" disabled>
+            {currentVersion === null ? "Publishing…" : "Updating website…"}
+          </button>
+        ) : alreadyPublished && publicUrl ? (
+          <a className="bmw-publication-primary" href={publicUrl} target="_blank" rel="noopener noreferrer">Visit website</a>
+        ) : readiness?.publicationEnabled && readiness.publishingEntitled !== true && !disabled ? (
+          hasUnsavedChanges || saving ? (
+            <button type="button" className="bmw-publication-primary" disabled>Save your draft before renewing</button>
+          ) : (
+            <Link className="bmw-publication-primary" href={billingUrl}>{currentVersion !== null ? "Renew website" : "Choose a publishing plan"}</Link>
+          )
+        ) : (
+          <button type="button" className="bmw-publication-primary" onClick={publish} disabled={disabled || loading || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid}>
+            {alreadyPublished ? "Visit website" : !readiness ? "Check status to publish" : readiness.publicationEnabled ? getPublicationOfferLabel(readiness.complimentaryPublishing, currentVersion !== null, readiness.trialEligible === true) : "Publishing unavailable"}
+          </button>
+        )}
         {publicUrl ? (
           <>
             <span className="bmw-publication-url">{publicOrigin}{publicUrl}</span>
             <button type="button" onClick={() => void copyPublicLink()} disabled={working}>
               {linkCopied ? "Link copied" : "Copy website link"}
             </button>
-            <a href={publicUrl} target="_blank" rel="noreferrer">Visit website ↗</a>
+            {!alreadyPublished ? <a href={publicUrl} target="_blank" rel="noopener noreferrer">Visit live website ↗</a> : null}
           </>
         ) : null}
       </div>
