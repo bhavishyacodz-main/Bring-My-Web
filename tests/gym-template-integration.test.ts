@@ -479,3 +479,28 @@ describe("complete Gym overview and expiry coverage", () => {
   });
 
 });
+
+describe("Gym international phone and partial-load contracts", () => {
+  it("requires an explicitly selected international country code for owner and member phone writes", () => {
+    expect(api).toContain('const PHONE = /^\\+[1-9][0-9]{7,14}$/;');
+    expect(api).not.toContain('digits.length === 10) return "+91"');
+    expect(gymWorkspace).toContain("PHONE_COUNTRY_CODES");
+    expect(gymWorkspace).toContain("profileCountryCode + profileDraft.whatsappNumber");
+    expect(gymWorkspace).toContain("memberCountryCode + memberDraft.whatsappNumber");
+    expect(gymWorkspace).toContain('name="whatsappCountryCode"');
+  });
+
+  it("keeps public member registration on the same explicit international-number contract", () => {
+    expect(joinApi).toContain('const PHONE=/^\\+[1-9][0-9]{7,14}$/;');
+    expect(joinApi).not.toContain('digits.length===10)return "+91"');
+    expect(joinForm).toContain("countryCode+fields.whatsapp");
+    expect(joinForm).toContain("WhatsApp country code");
+  });
+
+  it("loads dashboard collections independently and exposes a retry for failed collections", () => {
+    expect(gymWorkspace).toContain("Promise.allSettled(jobs.map");
+    expect(gymWorkspace).toContain("Available records are still shown");
+    expect(gymWorkspace).toContain("Retry failed {tab} data");
+    expect(gymWorkspace).not.toContain("Promise.all([getCollection(\"members\"), getCollection(\"memberships\")])");
+  });
+});
