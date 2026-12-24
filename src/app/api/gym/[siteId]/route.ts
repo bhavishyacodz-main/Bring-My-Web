@@ -280,10 +280,13 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       return json({ok:true,membershipId:row.membership_id,startsOn:row.starts_on,expiresOn:row.expires_on});
     }
     if(body.action==="log_reminder"){
-      if(Object.keys(body).some(k=>!["action","memberId","reminderType"].includes(k))||
-        typeof body.memberId!=="string"||!UUID.test(body.memberId)||body.reminderType!=="manual")
-        return json({error:"The manual reminder details are invalid."},400);
-      const {data,error}=await supabase.rpc("gym_log_reminder",{p_member_id:body.memberId,p_reminder_type:"manual"});
+      if(Object.keys(body).some(k=>!["action","memberId","membershipId","reminderType","idempotencyKey"].includes(k))||
+        typeof body.memberId!=="string"||!UUID.test(body.memberId)||
+        typeof body.membershipId!=="string"||!UUID.test(body.membershipId)||
+        typeof body.idempotencyKey!=="string"||!UUID.test(body.idempotencyKey)||body.reminderType!=="manual")
+        return json({error:"The manual reminder details are invalid. Refresh the membership list and try again."},400);
+      const {data,error}=await supabase.rpc("gym_log_manual_reminder",{p_site_id:siteId,p_member_id:body.memberId,
+        p_membership_id:body.membershipId,p_idempotency_key:body.idempotencyKey});
       if(error) throw error;
       if(typeof data!=="string"||!UUID.test(data)) return json({error:"The reminder activity could not be recorded. Check reminder history before retrying."},503);
       const {data:record,error:recordError}=await supabase.from("gym_reminder_logs")
