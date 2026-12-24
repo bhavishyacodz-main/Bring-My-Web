@@ -14,6 +14,7 @@ const page = readFileSync(new URL("../src/app/dashboard/sites/[siteId]/gym/page.
 const joinApi = readFileSync(new URL("../src/app/api/gym/[siteId]/join/route.ts", import.meta.url), "utf8");
 const joinForm = readFileSync(new URL("../src/features/gym/gym-join-form.tsx", import.meta.url), "utf8");
 const manualReminderMigration = readFileSync(new URL("../supabase/migrations/20261224100000_flexible_manual_gym_reminders.sql", import.meta.url), "utf8");
+const exactMembershipReminderMigration = readFileSync(new URL("../supabase/migrations/20261225120000_gym_exact_membership_manual_reminders.sql", import.meta.url), "utf8");
 const memberSummaryMigration = readFileSync(new URL("../supabase/migrations/20261224101000_gym_member_latest_membership_summary.sql", import.meta.url), "utf8");
 const integrityMigration = readFileSync(new URL("../supabase/migrations/20261223071057_gym_integrity_and_registration.sql", import.meta.url), "utf8");
 const registrySyncMigration = readFileSync(new URL("../supabase/migrations/20261223071307_sync_gym_registry_defaults.sql", import.meta.url), "utf8");
@@ -279,6 +280,25 @@ describe("Gym Membership Manager integration contract", () => {
     expect(gymWorkspace).toContain("setQuery(e.target.value)");
     expect(gymWorkspace).toContain("if(requestId===memberSearchRequestIdRef.current) setLoadingMore(false)");
     expect(gymWorkspace).toContain("if(collection===\"members\"&&searchVersion!==memberSearchRequestIdRef.current) return");
+  });
+
+  it("binds manual reminders to the exact membership and makes request retries idempotent", () => {
+    expect(exactMembershipReminderMigration).toContain("gym_log_manual_reminder");
+    expect(exactMembershipReminderMigration).toContain("p_membership_id uuid");
+    expect(exactMembershipReminderMigration).toContain("p_idempotency_key uuid");
+    expect(exactMembershipReminderMigration).toContain("gym_reminder_logs_idempotency_key_unique");
+    expect(exactMembershipReminderMigration).toContain("v_effective_membership_id <> p_membership_id");
+    expect(exactMembershipReminderMigration).toContain("v_member.whatsapp_consent IS NOT TRUE");
+    expect(api).toContain('supabase.rpc("gym_log_manual_reminder"');
+    expect(api).toContain("membershipId:body.membershipId");
+    expect(api).toContain("idempotencyKey:body.idempotencyKey");
+    expect(api).toContain("The WhatsApp number changed. Save it first");
+    expect(gymWorkspace).toContain("membershipId: membership.id");
+    expect(gymWorkspace).toContain("idempotencyKey: requestKey");
+    expect(gymWorkspace).toContain("latestReminderByMembership");
+    expect(gymWorkspace).toContain("Show 10 more loaded reminders");
+    expect(gymWorkspace).toContain("member_name??memberById.get(item.member_id)?.name");
+    expect(gymWorkspace).toContain("!validWhatsappNumber || busy");
   });
 
   it("loads the latest owner-recorded reminder timestamp for every visible expiry membership", () => {
