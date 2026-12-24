@@ -7,7 +7,7 @@ function isRecord(value: unknown): value is JsonRecord {
 }
 
 /**
- * Upgrade only the known 1.0.0 -> 1.1.0 launch-template document shape.
+ * Upgrade only the known 1.0.0 -> 1.1.1 launch-template document shape.
  * Existing values always win; defaults are copied only for fields introduced
  * by the newer package. The returned document is an in-memory view and is
  * never persisted by this helper.
@@ -23,7 +23,7 @@ export function adaptLegacyLaunchDocument(
     return value as SiteDocument;
   }
   if (storedTemplateVersion !== "1.0.0" || storedSchemaVersion !== 1 ||
-      template.manifest.version !== "1.1.0" ||
+      template.manifest.version !== "1.1.1" ||
       template.manifest.documentSchemaVersion !== 2 || !isRecord(value)) {
     return null;
   }

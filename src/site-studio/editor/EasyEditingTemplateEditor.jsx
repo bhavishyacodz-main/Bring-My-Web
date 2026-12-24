@@ -133,7 +133,7 @@ function EasyField({ field, value, id, assetUrls, uploading, uploadStage = "", u
 
 export default function EasyEditingTemplateEditor({
   manifest, Renderer, templateName = "Website", initialDocument, initialAssetUrls = {}, assetUrlUpdates = {}, membershipPlans = /** @type {Array<{id:string,name:string,duration_months:number,price_inr:number}>} */ ([]), gymManagerHref = "",
-  onUploadImage, onSave, onPublish, onExit, onDirtyChange, headerExtras=null, statusPanel=null, onWorkflowModeChange=/** @type {((visible: boolean) => void) | undefined} */ (undefined), onValidationChange=/** @type {((valid: boolean) => void) | undefined} */ (undefined), recoveryScope="", recoveryRevision, recoveredDocument=/** @type {import("../../features/templates/template-types").SiteDocument | undefined} */ (undefined), recoveryStatus="none"
+  onUploadImage, onSave, onPublish, onExit, onDirtyChange, headerExtras=/** @type {import("react").ReactNode} */ (null), statusPanel=/** @type {import("react").ReactNode} */ (null), onWorkflowModeChange=/** @type {((visible: boolean) => void) | undefined} */ (undefined), onValidationChange=/** @type {((valid: boolean) => void) | undefined} */ (undefined), recoveryScope="", recoveryRevision, recoveredDocument=/** @type {import("../../features/templates/template-types").SiteDocument | undefined} */ (undefined), recoveryStatus="none"
 }) {
   const isBio=CREATIVE_PACKAGES.includes(manifest.packageId);
   const isSkill=isBio&&manifest.packageId!=="tpl_biostudio_v1";
@@ -686,7 +686,6 @@ export default function EasyEditingTemplateEditor({
       </div>
       {issues.length>0&&<p className="easy-editing__action-hint" role="status">Fix the highlighted content issues before saving or publishing.</p>}
     </header>
-    {headerExtras ?  : null}
     {statusPanel ? <div className="easy-editing__status-panel">{statusPanel}</div> : null}
     {isBio&&!flowEnabled&&!bioCustomizing&&!flowPreview&&!introOpen&&tourStep===0&&<button type="button" className="creative-help-link" onClick={()=>setIntroOpen(true)}>Need help editing?</button>}
     {introOpen&&!bioCustomizing&&!flowPreview&&<div className="creative-intro" role="region" aria-label="Getting started with editing"><strong>Make your website yours</strong><p>For your first edit, we recommend a computer or laptop. Start with Change layout or Design, then make the content your own and save. You can also edit on mobile.</p><div><button type="button" onClick={()=>finishIntro("desktop")}>Use desktop preview</button><button type="button" onClick={()=>finishIntro("mobile")}>Continue on mobile</button><button type="button" onClick={()=>finishIntro()}>Skip</button></div></div>}

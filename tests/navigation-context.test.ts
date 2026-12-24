@@ -92,7 +92,7 @@ describe("customer navigation context", () => {
     expect(editor).toContain("window.history.go(-depth)");
     expect(editor).toContain("if (saving || uploading || operationRef.current)");
     expect(editor).toContain("restorePanelFocus()");
-    expect(editor).toContain('aria-label="Close editing panel" disabled={flowBusy}');
+    expect(editor).toContain('Close editing panel and return to preview');
     expect(bioNavigation).toContain("if (busyRef.current && !pending.current && state.current.panel)");
     expect(bioNavigation).toContain("busyRef.current = busy");
   });

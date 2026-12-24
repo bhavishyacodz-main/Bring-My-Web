@@ -72,9 +72,11 @@ export const getPublicSitePublication = cache(async (siteId: string): Promise<Pu
   }
 
   const template = getTemplatePackage(row.template_id);
-  const compatibleHistoricalVersion = row.template_id === "tpl_gym_membership_manager_v1" &&
+  const compatibleHistoricalVersion = ((row.template_id === "tpl_biostudio_v1" || row.template_id === "tpl_skillbridge_education_v1") &&
+    row.template_version === "1.1.0" && template?.manifest.version === "1.1.1" && contentSchemaVersion === 2) ||
+    (row.template_id === "tpl_gym_membership_manager_v1" &&
     ["1.0.0", "1.0.1"].includes(row.template_version) &&
-    template?.manifest.version === "1.0.2" && contentSchemaVersion === 2;
+    template?.manifest.version === "1.0.2" && contentSchemaVersion === 2);
   if (!template || template.manifest.publicationStatus !== "published" ||
       (template.manifest.version !== row.template_version && !compatibleHistoricalVersion) ||
       template.manifest.documentSchemaVersion !== contentSchemaVersion) return null;

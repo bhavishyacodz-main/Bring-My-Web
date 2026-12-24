@@ -10,7 +10,7 @@ async function asRole(role,userId,sql,params=[]){
 }
 try{
  const site=(await asRole("authenticated",owner,
-  "SELECT id FROM public.create_site_draft_idempotent('Billing Test','billing-test','tpl_biostudio_v1','1.1.0',2,gen_random_uuid())")).rows[0].id;
+  "SELECT id FROM public.create_site_draft_idempotent('Billing Test','billing-test','tpl_biostudio_v1','1.1.1',2,gen_random_uuid())")).rows[0].id;
  const offer=await asRole("service_role",null,
   "SELECT public.grant_customer_plan_offer($1::uuid,NULL,'tpl_skillbridge_education_v1',90,now(),now()+interval '1 hour',1) AS id",[owner]);
  const offerId=offer.rows[0].id;

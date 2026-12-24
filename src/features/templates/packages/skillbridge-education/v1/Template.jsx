@@ -314,7 +314,7 @@ function Footer({section,sections}) {
  </footer>;
 }
 const RENDERERS={universal_form:UniversalFormSection,gallery:Gallery,carousel:Carousel,hero:Hero,about:About,services:Services,products:Products,pricing:Pricing,portfolio:Portfolio,testimonials:Testimonials,faq:FAQ,contact_info:Contact,enquiry_form:Enquiry,trust_bar:TrustBar,why_choose_us:WhyChooseUs,final_cta:FinalCta};
-export default function SkillBridgeEducationTemplate({document,preview=true,onSubmitEnquiry,onSubmitUnifiedForm,assetUrls={},customerTest=false,onCustomerTest}) {
+export default function SkillBridgeEducationTemplate({document,preview=true,onSubmitEnquiry=/** @type {((payload: any) => any) | undefined} */ (undefined),onSubmitUnifiedForm=/** @type {((payload: any) => any) | undefined} */ (undefined),assetUrls={},customerTest=false,onCustomerTest=/** @type {((payload: any) => any) | undefined} */ (undefined)}) {
  const sections=Array.isArray(document?.sections)?document.sections.filter(Boolean):[];
  const header=sections.find(s=>s.type==="header"&&s.enabled!==false);
  const footer=sections.find(s=>s.type==="footer"&&s.enabled!==false);

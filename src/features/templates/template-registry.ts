@@ -14,7 +14,7 @@ const SOURCE_TREE_SHA = "df3ae0d94f3dc206c12d376768836899f4210112";
 const bioManifest: TemplatePackageManifest = {
   id: "tpl_biostudio_v1",
   slug: "bio-studio",
-  version: "1.1.0",
+  version: "1.1.1",
   documentSchemaVersion: 2,
   name: "BioStudio — Instagram Storefront",
   description: "A mobile-first storefront for small sellers and creators, with product photos, prices and direct WhatsApp enquiries.",
@@ -36,7 +36,7 @@ const bioManifest: TemplatePackageManifest = {
 const skillManifest: TemplatePackageManifest = {
   id: "tpl_skillbridge_education_v1",
   slug: "skillbridge-education",
-  version: "1.1.0",
+  version: "1.1.1",
   documentSchemaVersion: 2,
   name: "SkillBridge — Education & Coaching",
   description: "An education website with editable courses, fees, faculty profiles and admission enquiries.",

@@ -21,7 +21,7 @@ const slug = "example-studio-12345678123442348234123456789abc";
 const template = {
   manifest: {
     id: "tpl_biostudio_v1",
-    version: "1.1.0",
+    version: "1.1.1",
     documentSchemaVersion: 2,
     publicationStatus: "published",
   },

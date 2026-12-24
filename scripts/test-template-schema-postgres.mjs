@@ -11,14 +11,14 @@ const readJson = (path) => JSON.parse(readFileSync(resolve(root, path), "utf8"))
 const packages = [
   {
     id: "tpl_biostudio_v1",
-    version: "1.1.0",
+    version: "1.1.1",
     schemaVersion: 2,
     schema: readJson("src/features/templates/packages/bio-studio/v1/source-schema.json"),
     document: readJson("src/features/templates/packages/bio-studio/v1/default-document.json"),
   },
   {
     id: "tpl_skillbridge_education_v1",
-    version: "1.1.0",
+    version: "1.1.1",
     schemaVersion: 2,
     schema: readJson("src/features/templates/packages/skillbridge-education/v1/source-schema.json"),
     document: readJson("src/features/templates/packages/skillbridge-education/v1/default-document.json"),
@@ -231,6 +231,7 @@ try {
   await database.exec(readFileSync(resolve(root, "supabase/migrations/20261222008000_template_collection_limits.sql"), "utf8"));
   await database.exec(refreshLaunchTemplateRegistryMigration);
   await database.exec(alignLaunchTemplateSchemasMigration);
+  await database.exec(readFileSync(resolve(root, "supabase/migrations/20261225143000_editable_launch_copy_contract.sql"), "utf8"));
   await database.exec(snapshotAssetIdsFunction);
   await database.exec(validateDraftRpcSchemaMigration);
 
@@ -976,7 +977,7 @@ try {
   );
   await expectRejected("authenticated direct site insert", () =>
     authenticatedQuery(
-      "INSERT INTO public.sites (user_id, name, slug, template_id, template_version, content_schema_version, draft_content) VALUES ($1::uuid, 'Direct', 'direct-insert', 'tpl_biostudio_v1', '1.1.0', 2, '{}'::jsonb)",
+      "INSERT INTO public.sites (user_id, name, slug, template_id, template_version, content_schema_version, draft_content) VALUES ($1::uuid, 'Direct', 'direct-insert', 'tpl_biostudio_v1', '1.1.1', 2, '{}'::jsonb)",
       [userId]
     )
   );

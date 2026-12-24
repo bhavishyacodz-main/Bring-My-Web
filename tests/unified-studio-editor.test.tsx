@@ -162,7 +162,7 @@ describe("original Unified Studio editor", () => {
       expect(html).toContain("Save now");
       expect(html).toContain("Review website");
       expect(html).toContain("Website preview");
-      expect(html).toContain('aria-label="Smart Start"');
+      expect(html).toContain('class="flow-smart-start-summary"');
       expect(html.match(/class="flow-smart-start"/g)).toHaveLength(1);
       expect(html).toContain("View all setup steps");
       expect(html).toContain(templateId === "bio-studio" ? "Your first product" : "Your first course");
@@ -320,7 +320,7 @@ it("keeps RentAnything inside the Unified Studio after guided setup", () => {
   );
   expect(html).toContain('data-flow-edition="true"');
   expect(html).toContain('aria-label="Creative Studio tools"');
-  expect(html).toContain("Smart Start");
+  expect(html).toContain("Website setup");
   expect(html).toContain("Rental business name");
   expect(html).toContain("Pickup location");
   expect(html).toContain("Save now");

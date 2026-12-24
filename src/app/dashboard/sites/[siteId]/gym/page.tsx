@@ -91,7 +91,7 @@ function isExpiryRow(value: unknown): value is ExpiryRow {
     && typeof row.starts_on === "string" && Number.isFinite(Date.parse(row.starts_on))
     && typeof row.expires_on === "string" && Number.isFinite(Date.parse(row.expires_on))
     && typeof row.membership_created_at === "string" && Number.isFinite(Date.parse(row.membership_created_at))
-    && Number.isSafeInteger(row.days_remaining) && Number.isSafeInteger(row.total_count) && row.total_count >= 0;
+    && Number.isSafeInteger(row.days_remaining) && typeof row.total_count === "number" && Number.isSafeInteger(row.total_count) && row.total_count >= 0;
 }
 
 function toExpiryRecords(rows: unknown) {

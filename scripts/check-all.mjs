@@ -64,7 +64,9 @@ const core = [
 
 for (const [name, command, args] of core) await run(name, command, args);
 
-if (process.env.BMW_RUN_BROWSER === "1") {
+if (process.env.BMW_CHECK_ALL_CORE_ONLY === "1") {
+  // check:launch reports each optional integration separately.
+} else if (process.env.BMW_RUN_BROWSER === "1") {
   await run("Template preview browser acceptance", process.execPath, ["tests/template-previews.browser.mjs"]);
   const baseUrl = process.env.BMW_BROWSER_BASE_URL;
   if (!baseUrl) {
@@ -86,7 +88,9 @@ if (process.env.BMW_RUN_BROWSER === "1") {
   skip("Browser acceptance suite", "Set BMW_RUN_BROWSER=1; rental browser checks also require BMW_BROWSER_BASE_URL.");
 }
 
-if (process.env.BMW_RUN_INTEGRATION === "1") {
+if (process.env.BMW_CHECK_ALL_CORE_ONLY === "1") {
+  // check:launch reports local integration separately.
+} else if (process.env.BMW_RUN_INTEGRATION === "1") {
   await run("Local authentication and media integration", npm, ["run", "test:local-auth"], {
     skipCode: 78,
   });

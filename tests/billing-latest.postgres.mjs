@@ -25,18 +25,18 @@ try {
     "checkout must fail closed when active prices belong to an unpublished template");
   await db.query("update public.site_template_registry set publication_status='published' where template_id='tpl_gym_membership_manager_v1'");
   assert.equal((await db.query("select public.billing_commercial_schema_status() as ready")).rows[0].ready, true);
-  const site = (await one(customer("select id from public.create_site_draft_idempotent('Test studio','test-studio','tpl_biostudio_v1','1.1.0',2,$1)", [randomUUID()]))).id;
+  const site = (await one(customer("select id from public.create_site_draft_idempotent('Test studio','test-studio','tpl_biostudio_v1','1.1.1',2,$1)", [randomUUID()]))).id;
   assert.equal((await db.query("select has_function_privilege('authenticated','public.request_billing_refund(uuid,text)','execute') as allowed")).rows[0].allowed, false,
     "the legacy two-argument refund RPC must not bypass the three-day eligibility and mobile-number checks");
   assert.equal((await db.query("select has_function_privilege('authenticated','public.request_billing_refund(uuid,text,text)','execute') as allowed")).rows[0].allowed, true,
     "the current authenticated refund RPC remains available to the application");
   const create = (days, key = randomUUID()) => one(customer("select * from public.create_billing_order($1,$2,$3)", [site, days, key]));
   const skillSite = (await one(customer(
-    "select id from public.create_site_draft_idempotent('Test school','test-school','tpl_skillbridge_education_v1','1.1.0',2,$1)",
+    "select id from public.create_site_draft_idempotent('Test school','test-school','tpl_skillbridge_education_v1','1.1.1',2,$1)",
     [randomUUID()],
   ))).id;
   const gymSite = (await one(customer(
-    "select id from public.create_site_draft_idempotent('Test gym','test-gym','tpl_gym_membership_manager_v1','1.0.1',2,$1)",
+    "select id from public.create_site_draft_idempotent('Test gym','test-gym','tpl_gym_membership_manager_v1','1.0.2',2,$1)",
     [randomUUID()],
   ))).id;
 
@@ -87,39 +87,65 @@ try {
     [gymSite, owner],
   ));
   const januaryMonthEnd = await one(customer(
-    "select * from public.gym_preview_payment_period($1,$2,$3,$4)",
+    "select * from public.gym_preview_payment_period($1,$2,$3,$4,null)",
     [gymSite, gymCalendarMember.id, gymOneMonthPlan.id, "2027-01-31"],
   ));
   assert.equal(dateOnly(januaryMonthEnd.expires_on), "2027-02-27",
     "a one-month membership beginning on January 31 must clamp to February month-end and use inclusive expiry");
   const leapYearMonthEnd = await one(customer(
-    "select * from public.gym_preview_payment_period($1,$2,$3,$4)",
+    "select * from public.gym_preview_payment_period($1,$2,$3,$4,null)",
     [gymSite, gymCalendarMember.id, gymOneMonthPlan.id, "2028-01-31"],
   ));
   assert.equal(dateOnly(leapYearMonthEnd.expires_on), "2028-02-28",
     "leap-year January 31 membership must expire on February 28");
   const threeMonthMonthEnd = await one(customer(
-    "select * from public.gym_preview_payment_period($1,$2,$3,$4)",
+    "select * from public.gym_preview_payment_period($1,$2,$3,$4,null)",
     [gymSite, gymCalendarMember.id, gymThreeMonthPlan.id, "2027-08-31"],
   ));
   assert.equal(dateOnly(threeMonthMonthEnd.expires_on), "2027-11-29",
     "three-month August 31 membership must use inclusive November month-end expiry");
   const firstCalendarPreview = await one(customer(
-    "select * from public.gym_preview_payment_period($1,$2,$3,null)",
+    "select * from public.gym_preview_payment_period($1,$2,$3,null,null)",
     [gymSite, gymCalendarMember.id, gymOneMonthPlan.id],
   ));
   await one(customer(
-    "select * from public.gym_record_payment_with_period($1,$2,$3,'cash',null,'',$4,$5,$6)",
-    [gymSite, gymCalendarMember.id, gymOneMonthPlan.id, randomUUID(), dateOnly(firstCalendarPreview.starts_on), dateOnly(firstCalendarPreview.expires_on)],
+    "select * from public.gym_record_payment_with_period($1,$2,$3,'cash',null,'',$4,$5,$6,$7)",
+    [gymSite, gymCalendarMember.id, gymOneMonthPlan.id, randomUUID(), dateOnly(firstCalendarPreview.starts_on), dateOnly(firstCalendarPreview.expires_on), firstCalendarPreview.amount_inr],
   ));
   const renewalCalendarPreview = await one(customer(
-    "select * from public.gym_preview_payment_period($1,$2,$3,null)",
+    "select * from public.gym_preview_payment_period($1,$2,$3,null,null)",
     [gymSite, gymCalendarMember.id, gymOneMonthPlan.id],
   ));
   const expectedRenewalStart = new Date(firstCalendarPreview.expires_on);
   expectedRenewalStart.setUTCDate(expectedRenewalStart.getUTCDate() + 1);
   assert.equal(dateOnly(renewalCalendarPreview.starts_on), expectedRenewalStart.toISOString().slice(0, 10),
     "a renewal must begin on the day after the latest current membership expires");
+  // Simulate a lost response after recording a pending payment. The retry must
+  // recover its original request key and immutable purchased plan terms.
+  {
+  const requestFingerprint = "a".repeat(64);
+  const key = (await one(customer("select public.gym_get_payment_request_key($1,$2) as key", [gymSite, requestFingerprint]))).key;
+  const pendingArgs = [gymSite, gymCalendarMember.id, gymThreeMonthPlan.id, key];
+  const pendingSql = "select public.gym_record_payment($1,$2,$3,'cash','pending',null,'',$4) as id";
+  const pending = await one(customer(pendingSql, pendingArgs));
+  assert.equal((await one(customer(pendingSql, pendingArgs))).id, pending.id);
+  assert.equal((await one(customer("select public.gym_get_payment_request_key($1,$2) as key", [gymSite, requestFingerprint]))).key, key);
+  await assert.rejects(asRole("authenticated", other, "select public.gym_get_payment_request_key($1,$2)", [gymSite, requestFingerprint]));
+  await db.query("update public.gym_membership_plans set price_inr=999, name='Changed Plan', duration_months=6 where id=$1", [gymThreeMonthPlan.id]);
+  const snapshot = await one(customer("select * from public.gym_preview_payment_period($1,$2,$3,null,$4)",
+    [gymSite, gymCalendarMember.id, gymThreeMonthPlan.id, pending.id]));
+  assert.equal(snapshot.amount_inr, 499);
+  assert.equal(snapshot.duration_months, 3);
+  const confirmSql = "select * from public.gym_confirm_payment_with_period($1,$2,null,$3,$4,$5)";
+  const confirmArgs = [gymSite, pending.id, dateOnly(snapshot.starts_on), dateOnly(snapshot.expires_on), snapshot.amount_inr];
+  await assert.rejects(customer(confirmSql, [...confirmArgs.slice(0,4), 999]));
+  const confirmed = await one(customer(confirmSql, confirmArgs));
+  const duplicate = await one(customer(confirmSql, confirmArgs));
+  assert.equal(confirmed.membership_id, duplicate.membership_id);
+  const history = await one(customer("select plan_name_snapshot,duration_months_snapshot from public.gym_memberships where id=$1", [confirmed.membership_id]));
+  assert.deepEqual(history, { plan_name_snapshot: "Calendar Three Months", duration_months_snapshot: 3 });
+  assert.equal((await one(customer("select public.gym_complete_payment_request($1,$2,$3) as done", [gymSite, requestFingerprint, key]))).done, true);
+  }
   const gymEntitlement = (await db.query(
     "select plan_template_id,plan_duration_days,price_paid_inr,products_or_services_limit,courses_limit,enquiries_mode from public.site_publish_entitlements where payment_reference='pay_gymcontract123'",
   )).rows[0];

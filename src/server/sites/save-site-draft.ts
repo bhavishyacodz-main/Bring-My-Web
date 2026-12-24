@@ -101,7 +101,7 @@ export async function saveSiteDraft(input: {
     (site.template_id === "tpl_biostudio_v1" || site.template_id === "tpl_skillbridge_education_v1") &&
     site.template_version === "1.0.0" &&
     storedSchemaVersion === 1 &&
-    template.manifest.version === "1.1.0" &&
+    template.manifest.version === "1.1.1" &&
     template.manifest.documentSchemaVersion === 2;
   if (!isCurrentVersion && !isSupportedLegacyLaunchVersion) {
     return { ok: false, reason: "invalid", message: "This draft uses a template version that cannot be upgraded safely. Your saved draft has not been changed." };

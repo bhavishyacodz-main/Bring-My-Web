@@ -210,11 +210,12 @@ async function main() {
     .select("template_id, template_version, content_schema_version, validation_schema")
     .in("template_id", launchTemplateIds);
   assert.ifError(registeredSchemas.error);
-  assert.equal(registeredSchemas.data.length, 3, "Local migrations did not register all three immutable template schemas");
+  assert.ok(registeredSchemas.data.length >= 3, "Local migrations did not register all three immutable template schemas");
 
   for (const template of launchTemplates) {
     const registryRow = registeredTemplates.data.find((row) => row.template_id === template.id);
-    const schemaRow = registeredSchemas.data.find((row) => row.template_id === template.id);
+    const schemaRow = registeredSchemas.data.find((row) => row.template_id === template.id &&
+      row.template_version === template.schema.packageVersion && row.content_schema_version === template.schema.documentSchemaVersion);
     assert.ok(registryRow, `Missing authoritative publication row for ${template.id}`);
     assert.ok(schemaRow, `Missing immutable validation schema for ${template.id}`);
     assert.equal(registryRow.template_version, template.schema.packageVersion);
@@ -228,7 +229,9 @@ async function main() {
       sections: template.schema.sections.map(({ type, required, singleton, propsSchema }) => ({
         type, required, singleton, propsSchema,
       })),
-      registration: { maxFields: template.schema.registration?.maxFields ?? 8 },
+      registration: template.id === "tpl_gym_membership_manager_v1"
+        ? template.schema.registration
+        : { maxFields: template.schema.registration?.maxFields ?? 8 },
     };
     assert.deepEqual(schemaRow.validation_schema, expectedValidationSchema,
       `Database validation schema differs from the bundled package contract for ${template.id}`);

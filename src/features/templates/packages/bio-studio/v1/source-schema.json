@@ -1,6 +1,6 @@
 {
   "packageId": "tpl_biostudio_v1",
-  "packageVersion": "1.1.0",
+  "packageVersion": "1.1.1",
   "documentSchemaVersion": 2,
   "rendererCompatibility": {
     "minimum": "1.0.0"
@@ -502,7 +502,7 @@
       },
       {
         "sectionType": "services",
-        "fieldId": "service_cta_label",
+        "fieldId": "services",
         "path": "props.items.@{itemId}.ctaLabel"
       }
     ]
@@ -1766,6 +1766,102 @@
           "path": "props.noteBody",
           "control": "textarea",
           "label": "Contact note"
+        },
+        {
+          "id": "enquiry_eyebrow",
+          "path": "props.enquiryEyebrow",
+          "control": "textarea",
+          "label": "Enquiry eyebrow"
+        },
+        {
+          "id": "enquiry_title",
+          "path": "props.enquiryTitle",
+          "control": "textarea",
+          "label": "Enquiry title"
+        },
+        {
+          "id": "enquiry_description",
+          "path": "props.enquiryDescription",
+          "control": "textarea",
+          "label": "Enquiry description"
+        },
+        {
+          "id": "name_label",
+          "path": "props.nameLabel",
+          "control": "textarea",
+          "label": "Name label"
+        },
+        {
+          "id": "email_label",
+          "path": "props.emailLabel",
+          "control": "textarea",
+          "label": "Email label"
+        },
+        {
+          "id": "email_hint",
+          "path": "props.emailHint",
+          "control": "textarea",
+          "label": "Email hint"
+        },
+        {
+          "id": "phone_label",
+          "path": "props.phoneLabel",
+          "control": "textarea",
+          "label": "Phone label"
+        },
+        {
+          "id": "phone_hint",
+          "path": "props.phoneHint",
+          "control": "textarea",
+          "label": "Phone hint"
+        },
+        {
+          "id": "message_label",
+          "path": "props.messageLabel",
+          "control": "textarea",
+          "label": "Message label"
+        },
+        {
+          "id": "consent_label",
+          "path": "props.consentLabel",
+          "control": "textarea",
+          "label": "Consent label"
+        },
+        {
+          "id": "submit_label",
+          "path": "props.submitLabel",
+          "control": "textarea",
+          "label": "Submit label"
+        },
+        {
+          "id": "sending_label",
+          "path": "props.sendingLabel",
+          "control": "textarea",
+          "label": "Sending label"
+        },
+        {
+          "id": "success_message",
+          "path": "props.successMessage",
+          "control": "textarea",
+          "label": "Success message"
+        },
+        {
+          "id": "preview_message",
+          "path": "props.previewMessage",
+          "control": "textarea",
+          "label": "Preview message"
+        },
+        {
+          "id": "whatsapp_cta_label",
+          "path": "props.whatsappCtaLabel",
+          "control": "textarea",
+          "label": "Whatsapp cta label"
+        },
+        {
+          "id": "whatsapp_unavailable_label",
+          "path": "props.whatsappUnavailableLabel",
+          "control": "textarea",
+          "label": "Whatsapp unavailable label"
         }
       ]
     },

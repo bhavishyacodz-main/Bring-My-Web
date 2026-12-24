@@ -1,6 +1,6 @@
 {
   "packageId": "tpl_skillbridge_education_v1",
-  "packageVersion": "1.1.0",
+  "packageVersion": "1.1.1",
   "documentSchemaVersion": 2,
   "rendererCompatibility": {
     "minimum": "1.0.0"
@@ -785,7 +785,7 @@
       },
       {
         "sectionType": "services",
-        "fieldId": "service_cta_label",
+        "fieldId": "services",
         "path": "props.items.@{itemId}.ctaLabel"
       }
     ]
@@ -2767,6 +2767,54 @@
             "guided-form-card",
             "compact-inline-bar"
           ]
+        },
+        {
+          "id": "eyebrow",
+          "path": "props.eyebrow",
+          "control": "textarea",
+          "label": "Eyebrow"
+        },
+        {
+          "id": "consent_text",
+          "path": "props.consentText",
+          "control": "textarea",
+          "label": "Consent text"
+        },
+        {
+          "id": "test_button_label",
+          "path": "props.testButtonLabel",
+          "control": "textarea",
+          "label": "Test button label"
+        },
+        {
+          "id": "sending_label",
+          "path": "props.sendingLabel",
+          "control": "textarea",
+          "label": "Sending label"
+        },
+        {
+          "id": "test_success_message",
+          "path": "props.testSuccessMessage",
+          "control": "textarea",
+          "label": "Test success message"
+        },
+        {
+          "id": "preview_test_note",
+          "path": "props.previewTestNote",
+          "control": "textarea",
+          "label": "Preview test note"
+        },
+        {
+          "id": "preview_delivery_note",
+          "path": "props.previewDeliveryNote",
+          "control": "textarea",
+          "label": "Preview delivery note"
+        },
+        {
+          "id": "delivery_unavailable_label",
+          "path": "props.deliveryUnavailableLabel",
+          "control": "textarea",
+          "label": "Delivery unavailable label"
         }
       ]
     },
@@ -2964,6 +3012,36 @@
           "path": "props.noteBody",
           "control": "textarea",
           "label": "Contact note"
+        },
+        {
+          "id": "address_label",
+          "path": "props.addressLabel",
+          "control": "textarea",
+          "label": "Address label"
+        },
+        {
+          "id": "phone_label",
+          "path": "props.phoneLabel",
+          "control": "textarea",
+          "label": "Phone label"
+        },
+        {
+          "id": "email_label",
+          "path": "props.emailLabel",
+          "control": "textarea",
+          "label": "Email label"
+        },
+        {
+          "id": "whatsapp_label",
+          "path": "props.whatsappLabel",
+          "control": "textarea",
+          "label": "Whatsapp label"
+        },
+        {
+          "id": "website_label",
+          "path": "props.websiteLabel",
+          "control": "textarea",
+          "label": "Website label"
         }
       ]
     },

@@ -236,6 +236,9 @@ describe("Gym template preview text editing", () => {
   it("renders editable targets for every visitor-facing Gym copy field", () => {
     const document = JSON.parse(gymDefaultDocument);
     const byType = (type: string) => document.sections.find((section: { type: string }) => section.type === type)!;
+    byType("hero").props.reviewRating = 4.8;
+    byType("hero").props.reviewCount = 120;
+    byType("hero").props.avatarOneAssetId = "avatar_one";
     byType("testimonials").enabled = true;
     byType("testimonials").props.items = [{ id: "member_quote", quote: "Great coaching", authorName: "Member", authorRole: "Member" }];
     byType("contact_info").props.businessHours = [{ id: "weekday_hours", days: "Mon–Fri", hours: "6 AM–10 PM" }];
@@ -250,7 +253,7 @@ describe("Gym template preview text editing", () => {
     for (const path of [
       "props.brandName", "props.logoAssetId", "props.tagline", "props.navItems.@nav_about.title",
       "props.ctaLabel", "props.eyebrow", "props.headline", "props.subheadline", "props.primaryCtaLabel",
-      "props.proofTitle", "props.reviewRating", "props.reviewCount", "props.reviewLabel", "props.reviewCaption",
+      "props.reviewRating", "props.reviewCount", "props.reviewLabel", "props.reviewCaption",
       "props.avatarOneAssetId", "props.secondaryCtaLabel", "props.heroImageAssetId", "props.title", "props.allServicesLabel",
       "props.items.@service_personal.title", "props.items.@service_personal.description",
       "props.items.@service_personal.assetId", "props.highlights.@coach_support.value",
@@ -315,7 +318,8 @@ describe("Gym Membership Manager integration contract", () => {
   });
 
   it("does not fail dashboard bootstrap when secondary reminder metadata is unavailable", () => {
-    expect(gymPage).toContain("if (!reminderMetadataError && Array.isArray(reminderMetadata))");
+    expect(gymPage).toContain('rpc("gym_dashboard_bootstrap"');
+    expect(gymPage).toContain("reminder_metadata_available: row.reminder_metadata_available !== false");
     expect(gymPage).not.toContain("Gym reminder history could not be verified. Refresh the dashboard to try again.");
   });
 
@@ -348,7 +352,7 @@ describe("Gym Membership Manager integration contract", () => {
     expect(template).toContain("const failed=Boolean(src&&failedSource===src)");
     expect(template).toContain("This photo could not be loaded");
     expect(template).toContain("Boolean((id&&!src)||failed)");
-    expect(template).toContain('data-has-hero-image={Boolean(assetUrls[hero.heroImageAssetId])}');
+    expect(template).toContain('data-has-hero-image={Boolean(assetUrls[hero.heroImageAssetId]||!hero.heroImageAssetId)}');
     expect(template).toContain('data-has-image={Boolean(assetUrls[about.imageAssetId])}');
     expect(gymTemplateStyles).toContain(".gym-public-image--empty { display: none; }");
     expect(gymTemplateStyles).toContain(".gym-public-hero-grid:has(.gym-public-image--empty)");
@@ -392,7 +396,7 @@ describe("Gym Membership Manager integration contract", () => {
     expect(repair).toContain("v_phone !~ '^[+][1-9][0-9]{7,14}$'");
     expect(api).toContain(String.raw`/^[^\s@]+@[^\s@]+\.[^\s@]+$/`);
     expect(workspace).toContain("profile&&joinUrl");
-    expect(workspace).toContain("Save your gym details in Settings to activate the member registration QR.");
+    expect(workspace).toContain("Complete and save your gym name, WhatsApp number and location in Settings to enable registration.");
   });
 
   it("allows Gym profile email to be blank while requiring a usable location", () => {
@@ -456,7 +460,7 @@ describe("Gym Membership Manager integration contract", () => {
     expect(api).toContain("hasMore: count !== null && offset + items.length < count");
     expect(gymWorkspace).toContain("Search all members");
     expect(gymWorkspace).toContain("Load more payments");
-    expect(gymWorkspace).toContain("Share link");
+    expect(gymWorkspace).toContain("Share / copy link");
     expect(gymWorkspace).toContain("Download QR");
     expect(gymWorkspace).toContain("downloadRegistrationQrPng");
     expect(gymWorkspace).toContain('anchor.download="gym-registration-qr.png"');

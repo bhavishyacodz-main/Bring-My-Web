@@ -150,6 +150,10 @@ try {
     ALTER TABLE public.gym_members ENABLE ROW LEVEL SECURITY;
     ALTER TABLE public.gym_profiles ENABLE ROW LEVEL SECURITY;
     ALTER TABLE public.gym_membership_plans ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE public.gym_reminder_logs ENABLE ROW LEVEL SECURITY;
+    CREATE POLICY gym_reminder_logs_owner_select ON public.gym_reminder_logs FOR SELECT TO authenticated
+      USING (owner_id = (SELECT auth.uid()));
+    GRANT SELECT ON public.gym_reminder_logs TO authenticated;
     CREATE POLICY sites_owner_select ON public.sites FOR SELECT TO authenticated
       USING (user_id = (SELECT auth.uid()));
     CREATE POLICY gym_members_owner_select ON public.gym_members FOR SELECT TO authenticated

@@ -11,9 +11,9 @@ const ownerE = "50000000-0000-4000-8000-000000000005";
 const ownerF = "60000000-0000-4000-8000-000000000006";
 const ownerG = "70000000-0000-4000-8000-000000000007";
 const templates = [
-  ["tpl_biostudio_v1", "1.1.0", 2, "Trial Bio"],
-  ["tpl_skillbridge_education_v1", "1.1.0", 2, "Trial School"],
-  ["tpl_gym_membership_manager_v1", "1.0.1", 2, "Trial Gym"],
+  ["tpl_biostudio_v1", "1.1.1", 2, "Trial Bio"],
+  ["tpl_skillbridge_education_v1", "1.1.1", 2, "Trial School"],
+  ["tpl_gym_membership_manager_v1", "1.0.2", 2, "Trial Gym"],
 ];
 let checks = 0;
 function check(value, message) { assert.ok(value, message); checks += 1; }
@@ -100,7 +100,7 @@ try {
 
   // Same-template creation is rejected atomically; other template identities remain independent.
   await assert.rejects(
-    createSite(ownerC, "tpl_biostudio_v1", "1.1.0", 2, "Second Bio"),
+    createSite(ownerC, "tpl_biostudio_v1", "1.1.1", 2, "Second Bio"),
     (error) => error.code === "P0001" && String(error.message).includes("SITE_TEMPLATE_ALREADY_EXISTS"),
   );
   checks += 1;
@@ -151,7 +151,7 @@ try {
   )).rows[0].allowed === false, "direct client trial activation must be revoked");
 
   // Failed publication attempts do not consume eligibility.
-  const failedSite = await createSite(ownerD, "tpl_biostudio_v1", "1.1.0", 2, "Failed Trial");
+  const failedSite = await createSite(ownerD, "tpl_biostudio_v1", "1.1.1", 2, "Failed Trial");
   await assert.rejects(publish(ownerD, failedSite.id, 1, null), (error) => error.code === "40001");
   checks += 1;
   check((await db.query(
@@ -177,7 +177,7 @@ try {
     "select count(*)::integer as count from public.site_template_trial_redemptions where owner_id=$1::uuid and template_id='tpl_biostudio_v1'",
     [ownerD]
   )).rows[0].count === 1, "website deletion must not delete the lifetime trial redemption");
-  const recreated = await createSite(ownerD, "tpl_biostudio_v1", "1.1.0", 2, "Recreated Bio");
+  const recreated = await createSite(ownerD, "tpl_biostudio_v1", "1.1.1", 2, "Recreated Bio");
   await assert.rejects(
     publish(ownerD, recreated.id),
     (error) => error.code === "P0001" && String(error.message).includes("TEMPLATE_TRIAL_ALREADY_USED"),
@@ -195,7 +195,7 @@ try {
   )).rows[0].count === 1, "recreating a deleted website must not grant a second lifetime trial");
 
   // Two overlapping first-publication requests for one site return one immutable publication and one trial.
-  const concurrentSite = await createSite(ownerF, "tpl_skillbridge_education_v1", "1.1.0", 2, "Concurrent Trial");
+  const concurrentSite = await createSite(ownerF, "tpl_skillbridge_education_v1", "1.1.1", 2, "Concurrent Trial");
   const concurrentResults = await Promise.all([
     publish(ownerF, concurrentSite.id),
     publish(ownerF, concurrentSite.id),
@@ -208,7 +208,7 @@ try {
   )).rows[0].count === 1, "concurrent publication retries must create only one lifetime trial redemption");
 
   // Direct paid purchase before a trial does not silently consume the free trial.
-  const paidSite = await createSite(ownerE, "tpl_biostudio_v1", "1.1.0", 2, "Paid First");
+  const paidSite = await createSite(ownerE, "tpl_biostudio_v1", "1.1.1", 2, "Paid First");
   await purchase(ownerE, paidSite.id, "trialdirect001");
   const paidFirstPublish = await publish(ownerE, paidSite.id);
   check(Number(paidFirstPublish.rows[0]?.publication_version) === 1, "direct paid entitlement should publish without a trial");
@@ -229,7 +229,7 @@ try {
   // Paid sites are retained for financial history; deletion is reversible, not a hard purge.
   await assert.rejects(db.query("delete from public.sites where id=$1::uuid", [paidSite.id]), error => ["23001", "23503"].includes(error.code));
   checks += 1;
-  await assert.rejects(createSite(ownerE, "tpl_biostudio_v1", "1.1.0", 2, "Paid First Recreated"),
+  await assert.rejects(createSite(ownerE, "tpl_biostudio_v1", "1.1.1", 2, "Paid First Recreated"),
     (error) => error.code === "P0001" && String(error.message).includes("SITE_TEMPLATE_ALREADY_EXISTS"));
   checks += 1;
   check((await db.query(
@@ -243,7 +243,7 @@ try {
 
   // An account-wide complimentary override remains sufficient for first publication.
   // It must not be rejected by the later site-entitlement-only validation.
-  const overrideSite = await createSite(ownerG, "tpl_biostudio_v1", "1.1.0", 2, "Complimentary Override");
+  const overrideSite = await createSite(ownerG, "tpl_biostudio_v1", "1.1.1", 2, "Complimentary Override");
   await db.query(
     "insert into public.site_publish_account_overrides(owner_id,reason,starts_at,expires_at) values ($1::uuid,'trial regression test',pg_catalog.now()-interval '1 minute',pg_catalog.now()+interval '1 day')",
     [ownerG]

@@ -280,6 +280,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       const normalizedPhone=normalizePhone(body.whatsappNumber);
       if(body.action==="update_member"&&(typeof body.memberId!=="string"||!UUID.test(body.memberId)))
         return json({error:"The member identifier is invalid."},400);
+      const now = new Date().toISOString();
       let consentAt: string | null = body.whatsappConsent ? now : null;
       let generalConsentAt: string | null = body.whatsappGeneralConsent ? now : null;
       let marketingConsentAt: string | null = body.whatsappMarketingConsent ? now : null;
