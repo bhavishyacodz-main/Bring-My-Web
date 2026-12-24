@@ -48,6 +48,8 @@ describe("Gym Membership Manager integration contract", () => {
     expect(template).toContain("products.defaultPlanDescription");
     expect(packageSchema).toContain('"proofTitle"');
     expect(packageSchema).toContain('"defaultPlanDescription"');
+    expect(packageSchema).toContain('"itemLabel": "Membership plan"');
+    expect(packageSchema).toContain('"label": "Plan name"');
     expect(gymDefaultDocument).toContain('"proofTitle": "Training built around you"');
     expect(gymDefaultDocument).toContain('"defaultPlanDescription": "Membership access for your fitness routine."');
     expect(template).not.toContain("var(--background");
