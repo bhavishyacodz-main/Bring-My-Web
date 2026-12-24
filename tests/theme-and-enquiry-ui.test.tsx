@@ -89,6 +89,20 @@ describe("platform theme coverage", () => {
     expect(stackCss).toContain("Semantic platform tokens for section stack");
     expect(stackCss).toContain("dialog.bio-crop-overlay .bio-crop-sheet");
     expect(stackCss).toContain(".flow-form-editor");
+    for (const selector of [
+      ".ss-stack-carousel-manager",
+      ".qc-item-discovery",
+      ".qc-photo-guidance",
+      ".ss-tool-finish",
+      ".bio-publishing-guide",
+      ".qc-crop-guide-row",
+    ]) {
+      expect(stackCss).toContain(selector);
+    }
+    expect(stackCss).toContain("Dark-mode coverage for secondary Creative Studio tools.");
+    expect(stackCss).toContain("background: #182230;");
+    expect(stackCss).toContain("color: #cbd5e1;");
+
   });
 
   it("uses one theme-change event path and follows system preference when saved theme is removed", () => {
