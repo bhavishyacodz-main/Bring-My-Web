@@ -74,13 +74,28 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
   }
   const {data,error,count}=await query.range(offset,offset+limit-1);
   if(error) return json({error:"The requested gym records could not be loaded."},503);
-  const items = collection === "payments"
+  let items = collection === "payments"
     ? (data ?? []).map((value) => {
       const payment = value as unknown as Record<string, unknown>;
       const relation = (item: unknown) => Array.isArray(item) ? item[0] ?? null : item ?? null;
       return { ...payment, member: relation(payment.member), plan: relation(payment.plan) };
     })
     : data ?? [];
+  if (collection === "members" && items.length) {
+    const memberRows = items as Array<{ id: string }>;
+    const { data: summaries, error: summaryError } = await supabase.rpc("gym_member_latest_memberships_readonly", {
+      p_site_id: siteId,
+      p_member_ids: memberRows.map(member => member.id),
+    });
+    if (summaryError || !Array.isArray(summaries)) {
+      return json({ error: "Member membership status could not be verified. Retry loading members." }, 503);
+    }
+    const summaryByMember = new Map(summaries.map(summary => [summary.member_id, summary]));
+    items = memberRows.map(member => ({
+      ...member,
+      membership_summary: summaryByMember.get(member.id) ?? null,
+    }));
+  }
   return json({items,count:count??items.length,offset,limit,hasMore:offset+items.length<(count??items.length)});
 }
 
