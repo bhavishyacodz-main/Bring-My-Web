@@ -18,6 +18,7 @@ const registrySyncMigration = readFileSync(new URL("../supabase/migrations/20261
 const packageRegistry = readFileSync(new URL("../src/features/templates/template-registry.ts", import.meta.url), "utf8");
 const packageSchema = readFileSync(new URL("../src/features/templates/packages/gym-membership-manager/v1/source-schema.json", import.meta.url), "utf8");
 const easyEditor = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
+const easyEditorStyles = readFileSync(new URL("../src/site-studio/editor/easy-editing.css", import.meta.url), "utf8");
 const guidedStudio = readFileSync(new URL("../src/site-studio/editor/guided-studio.js", import.meta.url), "utf8");
 const flowContent = readFileSync(new URL("../src/site-studio/editor/flow-content.js", import.meta.url), "utf8");
 const rateLimitMigration = readFileSync(new URL("../supabase/migrations/20261223071523_gym_registration_rate_limit.sql", import.meta.url), "utf8");
@@ -43,6 +44,13 @@ describe("Gym Membership Manager integration contract", () => {
     expect(template).toContain('storedCopyright&&!storedCopyright.includes("Peak Fitness")');
     expect(template).toContain("editorMode?");
     expect(template).toContain("gym-public-image--editor-empty");
+    expect(template).toContain('hero.proofTitle||"Training built around you"');
+    expect(template).toContain("products.defaultPlanDescription");
+    expect(packageSchema).toContain('"proofTitle"');
+    expect(packageSchema).toContain('"defaultPlanDescription"');
+    expect(gymDefaultDocument).toContain('"proofTitle": "Training built around you"');
+    expect(gymDefaultDocument).toContain('"defaultPlanDescription": "Membership access for your fitness routine."');
+    expect(template).not.toContain("var(--background");
     expect(template).toContain("onError={()=>setFailed(true)}");
     expect(template).toContain("This photo could not be loaded");
     expect(template).toContain('data-has-hero-image={Boolean(assetUrls[hero.heroImageAssetId])}');
@@ -52,6 +60,10 @@ describe("Gym Membership Manager integration contract", () => {
     expect(gymTemplateStyles).toContain(".gym-public-about:has(.gym-public-image--empty)");
     expect(gymTemplateStyles).not.toContain(':root[data-theme="light"] .gym-public');
     expect(gymTemplateStyles).toContain(".gym-public .gym-public-enquiry input");
+    expect(easyEditorStyles).toContain(".flow-smart-start details li{");
+    expect(easyEditorStyles).toContain("background:var(--easy-soft);color:var(--easy-ink)");
+    expect(easyEditorStyles).toContain(".flow-studio-dock--gym { grid-template-columns: repeat(5");
+    expect(easyEditorStyles).not.toContain("body:has(.easy-editing[data-flow-edition=\"true\"]) .bmw-global-theme-toggle");
     expect(gymTemplateStyles).toContain('.gym-public-hero-grid[data-has-image="false"]');
     expect(gymTemplateStyles).toContain('.gym-public-about[data-has-image="false"]');
     expect(gymTemplateStyles).toContain(".gym-public-image--editor-empty");
