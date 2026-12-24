@@ -4,8 +4,8 @@ import { isSameOriginRequest } from "@/lib/security/request-origin";
 import { readBoundedRequestText } from "@/lib/security/read-bounded-request-text";
 export const dynamic = "force-dynamic";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const PHONE=/^\+?[1-9][0-9]{7,14}$/;
-const normalizePhone=(value:string)=>{const digits=value.replace(/\D/g,"");if(digits.length===10)return "+91"+digits;if(digits.length===11&&digits.startsWith("0"))return "+91"+digits.slice(1);return "+"+digits;};
+const PHONE=/^\+[1-9][0-9]{7,14}$/;
+const normalizePhone=(value:string)=>value.trim();
 const EMAIL=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const json=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{"Cache-Control":"no-store"}});
 export async function POST(request:Request,context:{params:Promise<{siteId:string}>}) {
@@ -18,7 +18,7 @@ export async function POST(request:Request,context:{params:Promise<{siteId:strin
   const body=parsed as Record<string,unknown>;
   if(Object.keys(body).some(k=>!["name","whatsapp","email","location","whatsappConsent"].includes(k))||
     typeof body.name!=="string"||body.name.trim().length<2||body.name.length>100||
-    typeof body.whatsapp!=="string"||!/^[0-9+\s()-]{8,24}$/.test(body.whatsapp)||!PHONE.test(normalizePhone(body.whatsapp))||
+    typeof body.whatsapp!=="string"||body.whatsapp.length<9||body.whatsapp.length>16||!PHONE.test(normalizePhone(body.whatsapp))||
     typeof body.email!=="string"||body.email.trim().length>254||!EMAIL.test(body.email.trim())||
     typeof body.location!=="string"||body.location.trim().length<2||body.location.length>160||typeof body.whatsappConsent!=="boolean")
     return json({error:"Complete all four required fields. WhatsApp reminders are optional."},400);
