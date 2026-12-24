@@ -31,7 +31,7 @@
 
 /* Keep saved section order inside the public site and allow theme overrides. */
 .gym-public-main{display:flex;flex-direction:column}
-.gym-public{--gym-bg:var(--background,#131419);--gym-card:var(--surface,#1e2028);--gym-white:var(--text,#fff);--gym-muted:var(--muted,#a4a7b3);--gym-orange:var(--accent,#ff571a)}
+.gym-public{--gym-bg:#131419;--gym-card:#1e2028;--gym-white:#fff;--gym-muted:#a4a7b3;--gym-orange:#ff571a}
 .gym-public-plan-empty{padding:18px;border:1px dashed #ffffff40;border-radius:12px;color:var(--gym-muted);text-align:center}
 .gym-public-footer nav{display:flex;gap:14px;flex-wrap:wrap}
 .gym-public-footer nav a,.gym-public-contact a{color:var(--gym-white);text-decoration:underline;text-underline-offset:3px}
