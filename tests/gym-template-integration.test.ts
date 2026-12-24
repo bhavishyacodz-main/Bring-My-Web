@@ -10,6 +10,7 @@ const renderer = readFileSync(new URL("../src/features/templates/published-templ
 const previewRenderer = readFileSync(new URL("../src/features/templates/template-renderers.tsx", import.meta.url), "utf8");
 const editorWorkspace = readFileSync(new URL("../src/features/templates/original-editor-workspace.tsx", import.meta.url), "utf8");
 const api = readFileSync(new URL("../src/app/api/gym/[siteId]/route.ts", import.meta.url), "utf8");
+const page = readFileSync(new URL("../src/app/dashboard/sites/[siteId]/gym/page.tsx", import.meta.url), "utf8");
 const joinApi = readFileSync(new URL("../src/app/api/gym/[siteId]/join/route.ts", import.meta.url), "utf8");
 const joinForm = readFileSync(new URL("../src/features/gym/gym-join-form.tsx", import.meta.url), "utf8");
 const manualReminderMigration = readFileSync(new URL("../supabase/migrations/20261224100000_flexible_manual_gym_reminders.sql", import.meta.url), "utf8");
@@ -273,6 +274,8 @@ describe("Gym Membership Manager integration contract", () => {
     expect(reminderMetadataMigration).toContain("s.user_id = v_owner");
     expect(reminderMetadataMigration).toContain("logs.membership_id = ANY (p_membership_ids)");
     expect(reminderMetadataMigration).toContain("ORDER BY logs.membership_id, logs.recorded_at DESC, logs.id DESC");
+    expect(page).toContain('supabase.rpc("gym_latest_reminder_metadata_readonly"');
+    expect(page).toContain("row.latest_reminder_at = latestByMembership.get(row.membership_id) ?? null");
     expect(api).toContain('supabase.rpc("gym_latest_reminder_metadata_readonly"');
     expect(api).toContain("item.latest_reminder_at = latestByMembership.get(item.membership_id) ?? null");
     expect(gymWorkspace).toContain("membership.latest_reminder_at ?? latest?.recorded_at ?? null");
