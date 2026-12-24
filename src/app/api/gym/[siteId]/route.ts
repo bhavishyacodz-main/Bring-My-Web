@@ -7,7 +7,7 @@ import { classifySupabaseAuthFailure } from "@/lib/supabase/auth-failure";
 export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PHONE = /^\+?[1-9][0-9]{7,14}$/;
-const normalizePhone = (value: string) => { const digits = value.replace(/\D/g, ""); return digits.length === 10 ? "+91" + digits : "+" + digits; };
+const normalizePhone = (value: string) => { const digits = value.replace(/\D/g, ""); if (digits.length === 10) return "+91" + digits; if (digits.length === 11 && digits.startsWith("0")) return "+91" + digits.slice(1); return "+" + digits; };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 const validText = (v: unknown, min: number, max: number): v is string => typeof v === "string" && v.trim().length >= min && v.length <= max;
@@ -30,7 +30,7 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
   const offsetValue = Number(url.searchParams.get("offset") ?? 0);
   const limitValue = Number(url.searchParams.get("limit") ?? 50);
   if (!["members","payments","memberships","reminders","plans","expiring","expired"].includes(String(collection)) ||
-    !Number.isSafeInteger(offsetValue) || offsetValue < 0 || offsetValue > 1000000 ||
+    !Number.isSafeInteger(offsetValue) || offsetValue < 0 || offsetValue > 10000 ||
     !Number.isSafeInteger(limitValue) || limitValue < 1 || limitValue > 100) {
     return json({ error: "The requested page is invalid." },400);
   }
@@ -80,14 +80,14 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
     .eq("site_id",siteId);
   if (collection==="plans") query=query.eq("is_active",true);
   if (collection==="members") {
-    const term=(url.searchParams.get("q")??"").replace(/[^a-zA-Z0-9@.+ -]/g," ").trim().slice(0,80);
+    const term=(url.searchParams.get("q")??"").replace(/[^\p{L}\p{N}@.+ -]/gu," ").trim().slice(0,80);
     if(term) query=query.or("name.ilike.%"+term+"%,email.ilike.%"+term+"%,whatsapp_number.ilike.%"+term+"%");
   }
   const orderColumn = collection==="members"?"created_at":collection==="payments"?"created_at":collection==="memberships"?"created_at":collection==="reminders"?"recorded_at":"duration_months";
   if (collection==="plans") {
-    query=query.order("duration_months",{ascending:true}).order("price_inr",{ascending:true}).order("name",{ascending:true});
+    query=query.order("duration_months",{ascending:true}).order("price_inr",{ascending:true}).order("name",{ascending:true}).order("id",{ascending:true});
   } else {
-    query=query.order(orderColumn,{ascending:false});
+    query=query.order(orderColumn,{ascending:false}).order("id",{ascending:false});
   }
   const {data,error,count}=await query.range(offset,offset+limit-1);
   if(error) return json({error:"The requested gym records could not be loaded."},503);
@@ -187,11 +187,11 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       let consentAt: string | null = body.whatsappConsent ? now : null;
       if(body.action==="update_member"){
         const {data:previous,error:previousError}=await supabase.from("gym_members")
-          .select("whatsapp_consent,whatsapp_consent_at").eq("id",body.memberId)
+          .select("whatsapp_consent,whatsapp_consent_at,whatsapp_number").eq("id",body.memberId)
           .eq("site_id",siteId).eq("owner_id",auth.user.id).maybeSingle();
         if(previousError) throw previousError;
         if(!previous) return json({error:"The member no longer exists."},404);
-        if(body.whatsappConsent && previous.whatsapp_consent) consentAt=previous.whatsapp_consent_at;
+        if(body.whatsappConsent && previous.whatsapp_consent && previous.whatsapp_number === normalizedPhone) consentAt=previous.whatsapp_consent_at;
       }
       const values={name:body.name.trim(),whatsapp_number:normalizedPhone,email:body.email.trim().toLowerCase(),
         location:body.location.trim(),whatsapp_consent:body.whatsappConsent,whatsapp_consent_at:consentAt,updated_at:now};
