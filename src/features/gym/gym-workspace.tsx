@@ -17,7 +17,7 @@ type Membership = { id: string; member_id: string; plan_id: string; payment_id: 
 type Reminder = { id: string; member_id: string; membership_id: string; reminder_type: string; recorded_at: string; member_name?: string };
 type ExpiryRow = { member_id: string; member_name: string; whatsapp_number: string; email: string; location: string; whatsapp_consent: boolean; member_created_at: string; membership_id: string; plan_id: string; payment_id: string; starts_on: string; expires_on: string; membership_created_at: string; days_remaining: number; total_count: number; latest_reminder_at?: string | null; reminder_metadata_available?: boolean };
 type ExpiryRecord = { member: Member; item: Membership; days: number };
-type FinancialSummary = { paid_total_inr: number; paid_count: number; pending_count: number; total_payment_count: number };
+type FinancialSummary = { paid_total_inr: number; paid_month_total_inr: number; paid_count: number; pending_total_inr: number; pending_count: number; total_payment_count: number };
 const GYM_COLLECTION_PAGE_SIZE = 50;
 const GYM_REMINDER_PAGE_SIZE = 100;
 const PHONE_COUNTRY_CODES = [
@@ -768,8 +768,9 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
         <article><span>Active members</span><strong>{summary ? summary.active_members : "Unavailable"}</strong></article>
         <article><span>Expiring soon</span><strong>{summary ? summary.expiring_soon : "Unavailable"}</strong></article>
         <article><span>Expired</span><strong>{summary ? summary.expired : "Unavailable"}</strong></article>
+        <article><span>Revenue this month</span><strong>{financialSummary ? money(financialSummary.paid_month_total_inr) : "Unavailable"}</strong></article>
         <article><span>Paid total · all records</span><strong>{financialSummary ? money(financialSummary.paid_total_inr) : "Unavailable"}</strong></article>
-        <article><span>Pending payments · all records</span><strong>{financialSummary ? financialSummary.pending_count : "Unavailable"}</strong></article>
+        <article><span>Pending payments · count</span><strong>{financialSummary ? financialSummary.pending_count : "Unavailable"}</strong><small>{financialSummary ? money(financialSummary.pending_total_inr) + " outstanding" : "Amount unavailable"}</small></article>
       </div>
       <div className="gym-overview-grid">
         <section><div className="gym-section-heading"><div><h2>Needs attention</h2><p>Memberships expiring in the next 7 days.</p></div><button className="gym-text-button" type="button" onClick={() => setTab("expiring")}>View all →</button></div>
