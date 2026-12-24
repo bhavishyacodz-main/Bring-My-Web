@@ -322,6 +322,17 @@ describe("Gym Membership Manager integration contract", () => {
     expect(api).toContain("typeof payment.cancelled_at!==\"string\"");
     expect(api).toContain("The WhatsApp number changed. Save it first");
     expect(gymWorkspace).toContain("paymentMemberOptions");
+    expect(gymWorkspace).toContain("Choose member<select");
+    expect(gymWorkspace).toContain("canonicalPublicOrigin + \"/gym/\"");
+    expect(gymWorkspace).not.toContain("window.location.origin");
+    expect(page).toContain("NEXT_PUBLIC_APP_URL");
+    expect(api).toContain("validCollectionItem");
+    expect(gymWorkspace).toContain("controller.abort()");
+    expect(gymWorkspace).toContain("latest.delete(member.id)");
+    expect(gymWorkspace).toContain("reminderMessages[membership.id]");
+    expect(gymWorkspace).toContain("disabled={readOnly}");
+    expect(exactMembershipReminderMigration).toContain("Resolve an exact retry before checking current eligibility");
+
     expect(gymWorkspace).toContain("searchPaymentMembers");
     expect(gymWorkspace).toContain("Date unavailable");
     expect(gymWorkspace).toContain("refreshForBusinessDate");
