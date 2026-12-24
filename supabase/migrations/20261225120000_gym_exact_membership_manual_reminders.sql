@@ -41,7 +41,7 @@ BEGIN
       AND NOT i.indisprimary
       AND (
         SELECT pg_catalog.array_agg(a.attname::name ORDER BY k.ordinality)
-        FROM pg_catalog.unnest(i.indkey) WITH ORDINALITY AS k(attnum, ordinality)
+        FROM pg_catalog.unnest(i.indkey::smallint[]) WITH ORDINALITY AS k(attnum, ordinality)
         JOIN pg_catalog.pg_attribute a
           ON a.attrelid = tbl.oid AND a.attnum = k.attnum
         WHERE k.ordinality <= i.indnkeyatts
