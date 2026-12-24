@@ -95,6 +95,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
   const [loadedTabs, setLoadedTabs] = useState<string[]>([]);
   const [loadingTab, setLoadingTab] = useState<Tab | null>(null);
   const [tabLoadError, setTabLoadError] = useState(false);
+  const [failedTab, setFailedTab] = useState<Tab | null>(null);
   const [tabRetryVersion, setTabRetryVersion] = useState(0);
   const tabDataLoading = loadingTab === tab;
   const [loadingMore, setLoadingMore] = useState(false);
@@ -214,9 +215,11 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       });
       if (failures.length) {
         setTabLoadError(true);
+        setFailedTab(tab);
         setError("Some " + tab + " data could not be loaded. Available records are still shown. " + failures.join(" "));
       } else {
         setTabLoadError(false);
+        setFailedTab(null);
         setLoadedTabs(current => current.includes(tab) ? current : [...current, tab]);
       }
       setLoadingTab(null);
@@ -703,7 +706,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       <Link href={"/dashboard/enquiries?site="+encodeURIComponent(siteId)} className="gym-enquiries-link">Enquiries ↗</Link>
     </nav>
     {error?<p className="gym-alert gym-alert--error" role="alert">{error}</p>:null}
-    {tabLoadError?<button type="button" className="gym-button gym-button--soft" disabled={tabDataLoading} onClick={()=>{setError("");setTabRetryVersion(version=>version+1);}}>Retry failed {tab} data</button>:null}
+    {tabLoadError && failedTab===tab?<button type="button" className="gym-button gym-button--soft" disabled={tabDataLoading} onClick={()=>{setError("");setTabRetryVersion(version=>version+1);}}>Retry failed {tab} data</button>:null}
     {message?<p className="gym-alert gym-alert--success" role="status">{message}</p>:null}
     {tabDataLoading?<p className="gym-muted" role="status">Loading workspace records…</p>:null}
 
