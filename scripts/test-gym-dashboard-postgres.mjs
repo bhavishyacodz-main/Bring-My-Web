@@ -492,6 +492,16 @@ try {
   assert.equal(duplicateCommunicationKeyError?.code, "23505",
     "communication retries must not create duplicate history entries");
 
+  await db.query("INSERT INTO public.site_deletion_requests(site_id,owner_id,status) VALUES ($1::uuid,$2::uuid,'pending')", [site, owner]);
+  let communicationDuringDeletionError;
+  try {
+    await asOwner(owner,
+      "INSERT INTO public.gym_communication_logs(site_id,owner_id,member_id,message_type,message_text,idempotency_key) VALUES ($1::uuid,$2::uuid,$3::uuid,'welcome','Must be blocked during deletion','dddddddd-dddd-4ddd-8ddd-dddddddddddd')",
+      [site, owner, communicationMemberId]);
+  } catch (error) { communicationDuringDeletionError = error; }
+  assert.equal(communicationDuringDeletionError?.code, "42501",
+    "RLS must block direct communication-log inserts during pending site deletion");
+
   const communicationPrivileges = await db.query(
     "SELECT has_table_privilege('anon','public.gym_communication_logs','SELECT') AS anon_can_read, has_table_privilege('anon','public.gym_communication_logs','INSERT') AS anon_can_insert, has_table_privilege('authenticated','public.gym_communication_logs','SELECT') AS owner_can_read, has_table_privilege('authenticated','public.gym_communication_logs','INSERT') AS owner_can_insert",
   );
