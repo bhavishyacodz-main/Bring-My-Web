@@ -501,7 +501,9 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     const latest = reminders
       .filter(item => item.member_id === member.id && item.membership_id === membership.id)
       .sort((a, b) => b.recorded_at.localeCompare(a.recorded_at))[0];
-    const latestRecordedAt = membership.latest_reminder_at ?? latest?.recorded_at ?? null;
+    const latestRecordedAt = latest?.recorded_at && (!membership.latest_reminder_at || latest.recorded_at > membership.latest_reminder_at)
+      ? latest.recorded_at
+      : membership.latest_reminder_at ?? latest?.recorded_at ?? null;
     const timing = days < 0 ? "expired on " + dateLabel(membership.expires_on) : days === 0 ? "expires today" : "expires on " + dateLabel(membership.expires_on);
     const text = "Hi " + member.name + ", your membership at " + (profile?.gym_name ?? siteName) + " " + timing + ". Please contact us to renew. Thank you!";
     const digits = member.whatsapp_number.replace(/\D/g, "");
