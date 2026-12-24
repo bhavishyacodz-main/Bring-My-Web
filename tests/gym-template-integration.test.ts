@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const template = readFileSync(new URL("../src/features/templates/packages/gym-membership-manager/v1/Template.jsx", import.meta.url), "utf8");
+const gymDefaultDocument = readFileSync(new URL("../src/features/templates/packages/gym-membership-manager/v1/default-document.json", import.meta.url), "utf8");
+const gymTemplateStyles = readFileSync(new URL("../src/features/templates/packages/gym-membership-manager/v1/styles.css", import.meta.url), "utf8");
 const publicPage = readFileSync(new URL("../src/app/s/[siteId]/page.tsx", import.meta.url), "utf8");
 const publicSite = readFileSync(new URL("../src/server/sites/public-site.ts", import.meta.url), "utf8");
 const renderer = readFileSync(new URL("../src/features/templates/published-template-renderer.tsx", import.meta.url), "utf8");
@@ -34,6 +36,17 @@ const gymWorkspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx
 const workspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx", import.meta.url), "utf8");
 
 describe("Gym Membership Manager integration contract", () => {
+  it("uses saved Gym identity instead of the starter brand and keeps empty image prompts editor-only", () => {
+    expect(gymDefaultDocument).not.toContain("Peak Fitness");
+    expect(gymDefaultDocument).toContain('"brandName": "Your Gym"');
+    expect(template).toContain('storedGymName&&storedGymName!=="Peak Fitness"');
+    expect(template).toContain('storedCopyright&&!storedCopyright.includes("Peak Fitness")');
+    expect(template).toContain("editorMode?");
+    expect(template).toContain("gym-public-image--editor-empty");
+    expect(gymTemplateStyles).toContain(".gym-public-image--empty { display: none; }");
+    expect(gymTemplateStyles).toContain(".gym-public-image--editor-empty");
+  });
+
   it("includes Gym in the shared guided editor and palette system", () => {
     expect(easyEditor).toContain('manifest.packageId === "tpl_gym_membership_manager_v1"');
     expect(easyEditor).toContain("const flowEnabled =");
