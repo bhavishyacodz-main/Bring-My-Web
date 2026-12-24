@@ -13,7 +13,7 @@ type Plan = { id: string; name: string; duration_months: number; price_inr: numb
 type Member = { id: string; name: string; whatsapp_number: string; email: string; location: string; whatsapp_consent: boolean; created_at: string; membership_summary?: { membership_id: string; plan_id: string; starts_on: string; expires_on: string; created_at: string; membership_count: number } | null };
 type Payment = { id: string; member_id: string; plan_id: string; amount_inr: number; payment_method: string; status: "paid" | "pending" | "cancelled"; note: string; requested_starts_on?: string | null; created_at: string; paid_at: string | null; cancelled_at?: string | null; member?: { name: string } | null; plan?: { name: string } | null };
 type PaymentPreview = { memberId: string; planId: string; requestedStartsOn: string; starts_on: string; expires_on: string; amount_inr: number; duration_months: number; current_expires_on: string | null };
-type Membership = { id: string; member_id: string; plan_id: string; payment_id: string | null; starts_on: string; expires_on: string; created_at: string; latest_reminder_at?: string | null };
+type Membership = { id: string; member_id: string; plan_id: string; payment_id: string | null; starts_on: string; expires_on: string; created_at: string; latest_reminder_at?: string | null; reminder_metadata_available?: boolean };
 type Reminder = { id: string; member_id: string; membership_id: string; reminder_type: string; recorded_at: string; member_name?: string };
 type ExpiryRow = { member_id: string; member_name: string; whatsapp_number: string; email: string; location: string; whatsapp_consent: boolean; member_created_at: string; membership_id: string; plan_id: string; payment_id: string; starts_on: string; expires_on: string; membership_created_at: string; days_remaining: number; total_count: number; latest_reminder_at?: string | null };
 type ExpiryRecord = { member: Member; item: Membership; days: number };
@@ -44,7 +44,7 @@ function splitPhoneNumber(value: string) {
 function toExpiryRecord(row: ExpiryRow): ExpiryRecord {
   return {
     member: { id: row.member_id, name: row.member_name, whatsapp_number: row.whatsapp_number, email: row.email, location: row.location, whatsapp_consent: row.whatsapp_consent, created_at: row.member_created_at },
-    item: { id: row.membership_id, member_id: row.member_id, plan_id: row.plan_id, payment_id: row.payment_id, starts_on: row.starts_on, expires_on: row.expires_on, created_at: row.membership_created_at, latest_reminder_at: row.latest_reminder_at ?? null },
+    item: { id: row.membership_id, member_id: row.member_id, plan_id: row.plan_id, payment_id: row.payment_id, starts_on: row.starts_on, expires_on: row.expires_on, created_at: row.membership_created_at, latest_reminder_at: row.latest_reminder_at ?? null, reminder_metadata_available: row.reminder_metadata_available !== false },
     days: Number(row.days_remaining),
   };
 }
@@ -632,6 +632,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     const type = dueType(days);
     if (!type) return null;
     if (readOnly) return <span className="gym-muted">{readOnlyReason === "deletion-pending" ? "Cancel deletion to manage reminders" : "Renew access to manage reminders"}</span>;
+    if (membership.reminder_metadata_available === false) return <span className="gym-muted">Reminder history unavailable. Refresh before recording another reminder.</span>;
     if (!member.whatsapp_consent) return <span className="gym-muted">WhatsApp consent not given</span>;
     const latest = latestReminderByMembership.get(membership.id);
     const latestRecordedAt = latest?.recorded_at && (!membership.latest_reminder_at || latest.recorded_at > membership.latest_reminder_at)
