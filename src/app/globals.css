@@ -3288,41 +3288,27 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
 .site-public-id--compact > summary:focus-visible { outline: 2px solid var(--ui-accent, #818cf8); outline-offset: 3px; }
 
 
-/* Mobile workspace navigation: keep every destination reachable below tablet widths. */
+/* Mobile workspace navigation: preserve the fixed bottom bar and allow horizontal discovery. */
 @media (max-width: 760px) {
-  .workspace-shell-light .workspace-rail {
-    flex-wrap: wrap;
-    row-gap: 8px;
-  }
-  .workspace-shell-light .workspace-rail .brand-lockup {
-    order: 1;
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-  .workspace-shell-light .workspace-mobile-account {
-    order: 2;
-    flex: 0 0 auto;
-  }
   .workspace-shell-light .workspace-rail-links {
-    order: 3;
     display: flex;
-    flex: 1 0 100%;
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
     gap: 4px;
     overflow-x: auto;
+    overflow-y: hidden;
     overscroll-behavior-x: contain;
     scrollbar-width: thin;
-    padding: 0 0 2px;
   }
   .workspace-shell-light .workspace-rail-links .rail-link {
     display: flex;
     flex: 0 0 auto;
-    min-height: 44px;
+    min-width: 64px;
+    min-height: 50px;
     align-items: center;
     justify-content: center;
-    padding: 9px 12px;
+    padding: 5px 8px;
     white-space: nowrap;
   }
   .workspace-shell-light .sites-view-toggle button {
