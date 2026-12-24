@@ -833,8 +833,8 @@ describe("Gym WhatsApp consent and communication separation", () => {
   it("stores general and promotional consent separately from renewal reminder consent", () => {
     expect(whatsappCommunicationMigration).toContain("whatsapp_general_consent boolean NOT NULL DEFAULT false");
     expect(whatsappCommunicationMigration).toContain("whatsapp_marketing_consent boolean NOT NULL DEFAULT false");
-    expect(whatsappCommunicationMigration.match(/DO \\$consent\\$/g)).toHaveLength(2);
-    expect(whatsappCommunicationMigration.match(/\\$consent\\$;/g)).toHaveLength(2);
+    expect(whatsappCommunicationMigration.match(/DO \$consent\$/g)).toHaveLength(2);
+    expect(whatsappCommunicationMigration.match(/\$consent\$;/g)).toHaveLength(2);
     expect(whatsappCommunicationMigration).toContain("NOT whatsapp_marketing_consent OR whatsapp_general_consent");
     expect(gymWorkspace).toContain("whatsappGeneralConsent");
     expect(gymWorkspace).toContain("whatsappMarketingConsent");
