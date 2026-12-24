@@ -54,6 +54,7 @@ describe("Gym Membership Manager integration contract", () => {
     expect(gymDefaultDocument).toContain('"defaultPlanDescription": "Membership access for your fitness routine."');
     expect(template).not.toContain("var(--background");
     expect(template).toContain("onError={()=>setFailed(true)}");
+    expect(template).toContain("React.useEffect(()=>setFailed(false),[src])");
     expect(template).toContain("This photo could not be loaded");
     expect(template).toContain('data-has-hero-image={Boolean(assetUrls[hero.heroImageAssetId])}');
     expect(template).toContain('data-has-image={Boolean(assetUrls[about.imageAssetId])}');
