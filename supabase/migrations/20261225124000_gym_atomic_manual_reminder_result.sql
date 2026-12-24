@@ -99,7 +99,10 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
-  IF v_days < 0 AND EXISTS (
+  -- A confirmed future renewal means the member has already renewed.
+  -- Do not send an expiry reminder for the superseded current period, even
+  -- when that current period has not expired yet.
+  IF EXISTS (
     SELECT 1 FROM public.gym_memberships gm
     WHERE gm.member_id = p_member_id AND gm.site_id = p_site_id
       AND gm.starts_on > v_today
