@@ -74,6 +74,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   }
   const paymentRequestKeysRef = useRef(new Map<string, string>());
   const paymentSubmittingRef = useRef(false);
+  const memberSearchRequestIdRef = useRef(0);
 
   const publicOrigin = useSyncExternalStore(() => () => undefined, () => window.location.origin, () => "");
   const joinUrl = publicOrigin ? publicOrigin + "/gym/" + siteId + "/join" : "";
@@ -232,14 +233,20 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   }
   function downloadRegistrationQr() { const svg=document.getElementById("gym-registration-qr"); if(!(svg instanceof SVGSVGElement)) { setError("The registration QR is not ready yet."); return; } const blob=new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml;charset=utf-8"}); const url=URL.createObjectURL(blob); const anchor=document.createElement("a"); anchor.href=url; anchor.download="gym-registration-qr.svg"; anchor.click(); URL.revokeObjectURL(url); }
   async function searchAllMembers(term=query) {
+    const requestId=++memberSearchRequestIdRef.current;
+    const normalizedTerm=term.trim();
     setLoadingMore(true);setError("");
     try {
-      const response=await fetch("/api/gym/"+encodeURIComponent(siteId)+"?collection=members&offset=0&limit=50"+(term.trim()?"&q="+encodeURIComponent(term.trim()):""));
+      const response=await fetch("/api/gym/"+encodeURIComponent(siteId)+"?collection=members&offset=0&limit=50"+(normalizedTerm?"&q="+encodeURIComponent(normalizedTerm):""));
       const result=await response.json() as {items?:unknown[];count?:number;error?:string};
       if(!response.ok||!Array.isArray(result.items)) throw new Error(result.error??"Member search could not be completed.");
+      if(requestId!==memberSearchRequestIdRef.current) return;
       setMembers(result.items as Member[]);setMemberCount(result.count??result.items.length);
-    } catch(cause) { setError(cause instanceof Error?cause.message:"Member search could not be completed."); }
-    finally { setLoadingMore(false); }
+    } catch(cause) {
+      if(requestId===memberSearchRequestIdRef.current) setError(cause instanceof Error?cause.message:"Member search could not be completed.");
+    } finally {
+      if(requestId===memberSearchRequestIdRef.current) setLoadingMore(false);
+    }
   }
 
   async function loadMoreRecords(collection: "members"|"payments"|"memberships"|"reminders") {
@@ -602,7 +609,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
         <label className="gym-consent"><input type="checkbox" checked={memberDraft.whatsappConsent} onChange={e=>setMemberDraft({...memberDraft,whatsappConsent:e.target.checked})}/> Member has agreed to receive membership reminders on WhatsApp.</label>
         <button className="gym-button gym-button--primary" disabled={busy||readOnly}>Add member</button>
       </form>
-      <div className="gym-search-row"><label className="gym-search">Search members<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Name, WhatsApp or email"/></label><button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void searchAllMembers()}>Search all members</button></div>
+      <div className="gym-search-row"><label className="gym-search">Search members<input value={query} onChange={e=>{memberSearchRequestIdRef.current++;setQuery(e.target.value);}} placeholder="Name, WhatsApp or email"/></label><button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void searchAllMembers()}>Search all members</button></div>
       <div className="gym-member-list">{filteredMembers.map(member=>{
         const item=latestMembershipByMember.get(member.id); const plan=item?planById.get(item.plan_id):null;
         const active=!!item&&item.starts_on<=currentDay&&item.expires_on>=currentDay;
