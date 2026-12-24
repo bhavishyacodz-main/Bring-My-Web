@@ -7,6 +7,7 @@ const enquirySql = readFileSync(new URL("../supabase/migrations/20261222210253_g
 const deletionGuardSql = readFileSync(new URL("../supabase/migrations/20261223141620_gym_write_guard_site_deletion.sql", import.meta.url), "utf8");
 const reminderReconciliationSql = readFileSync(new URL("../supabase/migrations/20261223151756_reconcile_gym_reminder_rpc.sql", import.meta.url), "utf8");
 const trialAndIdentitySql = readFileSync(new URL("../supabase/migrations/20261223141634_per_template_free_trials_and_site_identity.sql", import.meta.url), "utf8");
+const gymTemplateVersionSql = readFileSync(new URL("../supabase/migrations/20261225140000_gym_template_schema_1_0_2.sql", import.meta.url), "utf8");
 
 describe("Gym Membership Manager database contract", () => {
   it("keeps the first-release data model limited to gym operations", () => {
@@ -80,6 +81,15 @@ describe("Gym Membership Manager database contract", () => {
     expect(trialAndIdentitySql).toContain("sites_one_per_template");
     expect(trialAndIdentitySql).toContain("private.is_public_site_media_object(text,text)");
     expect(trialAndIdentitySql).toContain("public.gym_preview_payment_period(uuid,uuid,uuid,date)");
+  });
+
+  it("upgrades Gym drafts to the immutable 1.0.2 schema without rewriting publication history", () => {
+    expect(gymTemplateVersionSql).toContain("INSERT INTO public.site_template_schema_registry");
+    expect(gymTemplateVersionSql).toContain("'1.0.2'");
+    expect(gymTemplateVersionSql).toContain("UPDATE public.site_template_registry");
+    expect(gymTemplateVersionSql).toContain("UPDATE public.sites");
+    expect(gymTemplateVersionSql).toContain("template_version = '1.0.2'");
+    expect(gymTemplateVersionSql).not.toContain("UPDATE public.site_publications");
   });
 
   it("reconciles reminder validation, active-membership selection and resend timestamps", () => {
