@@ -16,6 +16,8 @@ const joinForm = readFileSync(new URL("../src/features/gym/gym-join-form.tsx", i
 const manualReminderMigration = readFileSync(new URL("../supabase/migrations/20261224100000_flexible_manual_gym_reminders.sql", import.meta.url), "utf8");
 const exactMembershipReminderMigration = readFileSync(new URL("../supabase/migrations/20261225120000_gym_exact_membership_manual_reminders.sql", import.meta.url), "utf8");
 const paymentRequestRecoveryMigration = readFileSync(new URL("../supabase/migrations/20261225121000_gym_payment_request_recovery.sql", import.meta.url), "utf8");
+const paymentTermsMigration = readFileSync(new URL("../supabase/migrations/20261225122000_gym_immutable_payment_terms_and_period_rpcs.sql", import.meta.url), "utf8");
+const atomicReminderMigration = readFileSync(new URL("../supabase/migrations/20261225124000_gym_atomic_manual_reminder_result.sql", import.meta.url), "utf8");
 const memberSummaryMigration = readFileSync(new URL("../supabase/migrations/20261224101000_gym_member_latest_membership_summary.sql", import.meta.url), "utf8");
 const integrityMigration = readFileSync(new URL("../supabase/migrations/20261223071057_gym_integrity_and_registration.sql", import.meta.url), "utf8");
 const registrySyncMigration = readFileSync(new URL("../supabase/migrations/20261223071307_sync_gym_registry_defaults.sql", import.meta.url), "utf8");
@@ -322,6 +324,33 @@ describe("Gym Membership Manager integration contract", () => {
     expect(gymWorkspace).toContain('action: "get_payment_request_key"');
     expect(gymWorkspace).toContain('action: "complete_payment_request"');
     expect(gymWorkspace).not.toContain("sessionStorage");
+  });
+
+  it("uses immutable payment snapshots and site-scoped server-calculated periods", () => {
+    expect(paymentTermsMigration).toContain("plan_name_snapshot");
+    expect(paymentTermsMigration).toContain("duration_months_snapshot");
+    expect(paymentTermsMigration).toContain("gym_preview_payment_period");
+    expect(paymentTermsMigration).toContain("gym_record_payment_with_period");
+    expect(paymentTermsMigration).toContain("gym_confirm_payment_with_period");
+    expect(paymentTermsMigration).toContain("p_expected_amount_inr");
+    expect(paymentTermsMigration).toContain("p_site_id uuid");
+    expect(paymentTermsMigration).toContain("daterange");
+    expect(paymentTermsMigration).toContain("REVOKE ALL ON FUNCTION public.gym_confirm_payment(uuid, date)");
+    expect(api).toContain("p_payment_id:body.paymentId??null");
+    expect(api).toContain("p_expected_amount_inr:body.expectedAmountInr");
+    expect(api).toContain("p_site_id:siteId,p_payment_id:body.paymentId");
+    expect(gymWorkspace).toContain("expectedAmountInr: currentPaymentPreview?.amount_inr ?? null");
+    expect(gymWorkspace).toContain("expectedAmountInr: pending.amountInr");
+    expect(gymWorkspace).toContain("payment.plan_name_snapshot");
+  });
+
+  it("returns manual reminder activity atomically from the owner-scoped RPC", () => {
+    expect(atomicReminderMigration).toContain("RETURNS TABLE");
+    expect(atomicReminderMigration).toContain("p_membership_id uuid");
+    expect(atomicReminderMigration).toContain("p_idempotency_key uuid");
+    expect(atomicReminderMigration).toContain("RETURN QUERY");
+    expect(api).toContain("const record=Array.isArray(data)?data[0]:data");
+    expect(api).not.toContain('supabase.from("gym_reminder_logs")');
   });
 
   it("binds manual reminders to the exact membership and makes request retries idempotent", () => {
