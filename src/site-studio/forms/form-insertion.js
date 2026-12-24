@@ -1,4 +1,4 @@
-import { UNIVERSAL_FORM_REGISTRY, validateUniversalFormLibraryDefinition } from "./form-catalogue.js";
+import { validateUniversalFormLibraryDefinition } from "./form-catalogue.js";
 
 function createSectionId() {
   const suffix = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
