@@ -91,6 +91,10 @@ describe("Gym template preview text editing", () => {
     expect(easyEditor).toContain('target.closest?.("[data-section-id]")');
     expect(easyEditor).toContain('target.getAttribute?.("data-av-section-id")');
     expect(template).toContain('data-section-id={sections.find(s=>s.type==="testimonials")?.id}');
+    expect(template).toContain('data-av-path={"props.items.@"+item.id+".title"}');
+    expect(template).toContain('data-av-readonly="gym-membership-plans"');
+    expect(template).not.toContain('data-av-path={"props.items.@"+plan.id+".title"}');
+    expect(easyEditor).toContain('Membership names, prices and durations are managed in Gym Manager.');
   });
 });
 
