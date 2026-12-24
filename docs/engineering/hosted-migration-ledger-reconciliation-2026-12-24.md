@@ -153,7 +153,8 @@ Comparison normalizes the hosted migration `name` field by removing its timestam
 
 - Supabase Security Advisor reports 17 RLS-enabled tables without policies. A direct table-privilege query was used to inspect role access; no direct `anon` or `authenticated` table privileges were present on the no-policy tables. This is an advisor observation, not a substitute for JWT-based tenant-isolation testing.
 - Advisor reports 10 `anon`-executable and 43 `authenticated`-executable SECURITY DEFINER functions. The reviewed public endpoints are the expected published-site, asset, sitemap, Gym public profile/plans/registration, and enquiry surfaces. All inspected public functions use an empty fixed `search_path`; their bodies apply publication/entitlement/availability gates or input/rate-limit checks. No blanket EXECUTE revocations were made.
-- Health Advisor returned no findings in this check.
+- Health Advisor returned no findings in this check. Performance Advisor returned 28 `unused_index` INFO findings; no indexes were removed because the project has a short observation window and these statistics do not establish that the indexes are unnecessary.
+- A direct aggregate catalog query confirms all 43 authenticated-executable and all 10 anon-executable public SECURITY DEFINER functions have an empty fixed `search_path`.
 - Native leaked-password protection remains a Supabase Free-plan limitation; it is not represented as enabled.
 
 ## Application review and validation boundary
