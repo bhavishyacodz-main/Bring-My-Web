@@ -494,3 +494,6 @@ GRANT EXECUTE ON FUNCTION public.gym_confirm_payment_with_period(uuid, uuid, dat
 REVOKE ALL ON FUNCTION public.gym_cancel_pending_payment(uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.gym_cancel_pending_payment(uuid, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.gym_cancel_pending_payment(uuid, uuid) TO authenticated;
+
+-- Disable the legacy confirmation RPC, which reads mutable plan terms and lacks site context.
+REVOKE ALL ON FUNCTION public.gym_confirm_payment(uuid, date) FROM PUBLIC, anon, authenticated;
