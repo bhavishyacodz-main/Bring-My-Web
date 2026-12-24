@@ -23,7 +23,8 @@ const validCollectionItem = (collection: string, value: unknown): boolean => {
     && Number.isSafeInteger(value.duration_months_snapshot) && ["paid","pending","cancelled"].includes(String(value.status));
   if (collection === "memberships") return typeof value.member_id === "string" && UUID.test(value.member_id)
     && typeof value.plan_id === "string" && UUID.test(value.plan_id)
-    && validDate(value.starts_on) && validDate(value.expires_on);
+    && validDate(value.starts_on) && validDate(value.expires_on)
+    && typeof value.plan_name_snapshot === "string" && Number.isSafeInteger(value.duration_months_snapshot);
   if (collection === "reminders") return typeof value.member_id === "string" && UUID.test(value.member_id)
     && typeof value.membership_id === "string" && UUID.test(value.membership_id)
     && typeof value.recorded_at === "string" && Number.isFinite(Date.parse(value.recorded_at));
@@ -100,7 +101,7 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
   const columns = {
     members: "id,name,whatsapp_number,email,location,whatsapp_consent,created_at",
     payments: "id,member_id,plan_id,amount_inr,plan_name_snapshot,duration_months_snapshot,payment_method,status,note,requested_starts_on,created_at,paid_at,cancelled_at,member:gym_members!gym_payments_member_id_site_id_owner_id_fkey(name),plan:gym_membership_plans!gym_payments_plan_id_site_id_owner_id_fkey(name)",
-    memberships: "id,member_id,plan_id,payment_id,starts_on,expires_on,created_at",
+    memberships: "id,member_id,plan_id,payment_id,starts_on,expires_on,created_at,plan_name_snapshot,duration_months_snapshot",
     reminders: "id,member_id,membership_id,reminder_type,recorded_at",
     plans: "id,name,duration_months,price_inr,is_active"
   } as const;
