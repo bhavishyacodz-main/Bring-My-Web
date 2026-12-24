@@ -1458,7 +1458,8 @@
               "assetId": "",
               "altText": "",
               "priceOrMeta": "",
-              "ctaHref": "#sec_contact_info"
+              "ctaHref": "#sec_contact_info",
+              "ctaLabel": "Course details"
             },
             "itemFields": [
               {
@@ -1502,6 +1503,12 @@
                 "path": "ctaHref",
                 "control": "text",
                 "label": "cta Href"
+              },
+              {
+                "id": "cta_label",
+                "path": "ctaLabel",
+                "control": "text",
+                "label": "Course link label"
               }
             ]
           }
