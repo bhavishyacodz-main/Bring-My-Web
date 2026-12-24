@@ -41,7 +41,10 @@ describe("Gym Membership Manager integration contract", () => {
     expect(gymDefaultDocument).not.toContain("Peak Fitness");
     expect(gymDefaultDocument).toContain('"brandName": "Your Gym"');
     expect(template).toContain('storedGymName&&storedGymName!=="Peak Fitness"');
-    expect(template).toContain('storedCopyright&&!storedCopyright.includes("Peak Fitness")');
+    expect(template).toContain('isDefaultGymName=!storedGymName||/^(your gym|peak fitness)$/i.test(storedGymName)');
+    expect(template).toContain('String(document?.site?.title||"").trim()||"Your Gym"');
+    expect(template).toContain('isDefaultCopyright=!storedCopyright||');
+    expect(template).toContain('copyrightText=isDefaultCopyright?');
     expect(template).toContain("editorMode?");
     expect(template).toContain("gym-public-image--editor-empty");
     expect(template).toContain('hero.proofTitle||"Training built around you"');
