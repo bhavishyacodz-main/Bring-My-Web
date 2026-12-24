@@ -182,11 +182,14 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     .eq("site_id", siteId).eq("owner_id", auth.user.id).eq("status", "pending").maybeSingle();
   if (deletionRequest.error) return json({ error: "Website deletion status could not be checked." }, 503);
   if (deletionRequest.data) return json({ error: "A website deletion request is pending. Cancel it from My Sites before making changes." }, 409);
-  const now = new Date().toISOString();
-  const { data: entitlements, error: entitlementError } = await supabase.from("site_publish_entitlements").select("id")
-    .eq("site_id", siteId).eq("owner_id", auth.user.id).lte("starts_at", now).gt("expires_at", now).limit(1);
-  if (entitlementError) return json({ error: "Gym subscription status could not be checked." }, 503);
-  if (!entitlements?.length) return json({ error: "Your Gym Manager subscription has expired. Renew access to continue." }, 402);
+  const isPaymentRecovery = body.action === "get_payment_request_key" || body.action === "complete_payment_request";
+  if (!isPaymentRecovery) {
+    const now = new Date().toISOString();
+    const { data: entitlements, error: entitlementError } = await supabase.from("site_publish_entitlements").select("id")
+      .eq("site_id", siteId).eq("owner_id", auth.user.id).lte("starts_at", now).gt("expires_at", now).limit(1);
+    if (entitlementError) return json({ error: "Gym subscription status could not be checked." }, 503);
+    if (!entitlements?.length) return json({ error: "Your Gym Manager subscription has expired. Renew access to continue." }, 402);
+  }
   try {
     if (body.action === "get_payment_request_key") {
       if (Object.keys(body).some(k => !["action","fingerprint"].includes(k)) ||
