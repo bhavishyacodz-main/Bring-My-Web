@@ -16,10 +16,11 @@ describe("template image placeholder accessibility", () => {
 
 
   it("reports whether a failed sample image has a usable fallback", () => {
-    const source = readFileSync("src/features/templates/sample-preview.js", "utf8");
-    expect(source).toContain("return true;");
-    expect(source).toContain("return false;");
-    expect(recoverSampleImage.toString()).toContain("return true");
+    const sampleTarget = { getAttribute: () => "/broken-sample.svg", src: "" };
+    expect(recoverSampleImage({ currentTarget: sampleTarget }, "__bmw_sample_shop-logo")).toBe(true);
+    expect(sampleTarget.src).toBe("/sample-content/shop-logo.svg");
+    const customerTarget = { getAttribute: () => "/broken-customer-image", src: "" };
+    expect(recoverSampleImage({ currentTarget: customerTarget }, "customer-asset-id")).toBe(false);
   });
 
   it("renders actionable fallbacks instead of broken BioStudio and SkillBridge images", () => {
