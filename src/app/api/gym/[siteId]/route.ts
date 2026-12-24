@@ -19,7 +19,8 @@ const validCollectionItem = (collection: string, value: unknown): boolean => {
   if (collection === "members") return typeof value.name === "string" && typeof value.whatsapp_number === "string";
   if (collection === "payments") return typeof value.member_id === "string" && UUID.test(value.member_id)
     && typeof value.plan_id === "string" && UUID.test(value.plan_id)
-    && Number.isSafeInteger(value.amount_inr) && ["paid","pending","cancelled"].includes(String(value.status));
+    && Number.isSafeInteger(value.amount_inr) && typeof value.plan_name_snapshot === "string"
+    && Number.isSafeInteger(value.duration_months_snapshot) && ["paid","pending","cancelled"].includes(String(value.status));
   if (collection === "memberships") return typeof value.member_id === "string" && UUID.test(value.member_id)
     && typeof value.plan_id === "string" && UUID.test(value.plan_id)
     && validDate(value.starts_on) && validDate(value.expires_on);
@@ -98,7 +99,7 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
   // attempt to parse a union of unrelated table select strings as one query.
   const dynamicSupabase = supabase as unknown as SupabaseClient;
   let query = dynamicSupabase.from(table[collection as keyof typeof table]).select(columns[collection as keyof typeof columns],{count:"exact"})
-    .eq("site_id",siteId).eq("owner_id",auth.user.id)
+    .eq("site_id",siteId).eq("owner_id",auth.user.id);
   if (collection==="plans") query=query.eq("is_active",true);
   if (collection==="members") {
     const term=(url.searchParams.get("q")??"").replace(/[^\p{L}\p{N}@.+ -]/gu," ").trim().slice(0,80);
