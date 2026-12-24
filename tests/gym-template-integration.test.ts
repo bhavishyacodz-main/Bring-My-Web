@@ -38,6 +38,14 @@ const gymWorkspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx
 const workspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx", import.meta.url), "utf8");
 
 describe("Gym Membership Manager integration contract", () => {
+  it("protects manual Gym payment recording against duplicate taps and preserves retry context", () => {
+    expect(gymWorkspace).toContain("paymentSubmittingRef.current || busy");
+    expect(gymWorkspace).toContain("crypto.subtle.digest");
+    expect(gymWorkspace).toContain("This browser cannot prepare a secure payment request");
+    expect(gymWorkspace).toContain('setPaymentDraft({ paymentMethod: "cash", status: "pending", startsOn: "", note: "" })');
+    expect(gymWorkspace).toContain("if (!result) return;");
+  });
+
   it("uses complete server-authoritative membership summaries for paginated member lists", () => {
     expect(memberSummaryMigration).toContain("SELECT DISTINCT ON (gm.member_id)");
     expect(memberSummaryMigration).toContain("pg_catalog.count(*)::bigint AS membership_count");
