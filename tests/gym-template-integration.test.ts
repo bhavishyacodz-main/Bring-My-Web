@@ -64,6 +64,13 @@ describe("Gym template preview text editing", () => {
     expect(gymTemplateStyles).not.toContain("@import url(");
     expect(gymTemplateStyles).toContain('.gym-public-hero[data-hero-visible="false"]');
   });
+  it("protects public Gym registration from repeat submits and explains consent", () => {
+    expect(joinForm).toContain("submitLockRef.current)return");
+    expect(joinForm).toContain("gym-join-privacy");
+    expect(joinForm).toContain("Registration received");
+    expect(joinForm).toContain('href={"/s/"+encodeURIComponent(siteId)}');
+    expect(joinForm).toContain("does not activate a membership");
+  });
   it("filters loaded payment history by query and status", () => {
     expect(workspace).toContain("const filteredPayments = useMemo(() =>");
     expect(workspace).toContain("paymentStatusFilter !== \"all\"");
