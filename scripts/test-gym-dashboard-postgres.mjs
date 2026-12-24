@@ -199,7 +199,7 @@ try {
     CREATE FUNCTION public.is_site_deletion_pending(p_site_id uuid) RETURNS boolean
       LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
       AS $f$ SELECT EXISTS (SELECT 1 FROM public.site_deletion_requests d WHERE d.site_id=p_site_id AND d.status='pending') $f$;
-    GRANT INSERT, UPDATE, DELETE ON public.gym_members TO authenticated;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON public.gym_members TO authenticated;
     GRANT USAGE ON SCHEMA auth, public TO anon, authenticated;
     GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
   `);
