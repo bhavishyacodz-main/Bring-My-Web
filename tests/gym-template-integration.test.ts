@@ -501,6 +501,9 @@ describe("Gym international phone and partial-load contracts", () => {
     expect(gymWorkspace).toContain("Promise.allSettled(jobs.map");
     expect(gymWorkspace).toContain("Available records are still shown");
     expect(gymWorkspace).toContain("Retry failed {tab} data");
+    expect(gymWorkspace).toContain("GYM_COLLECTION_PAGE_SIZE");
+    expect(gymWorkspace).toContain("GYM_REMINDER_PAGE_SIZE");
+    expect(gymWorkspace).toContain("setLoadedTabs(current => current.filter(value => value !== tab))");
     expect(gymWorkspace).not.toContain("Promise.all([getCollection(\"members\"), getCollection(\"memberships\")])");
   });
 });
