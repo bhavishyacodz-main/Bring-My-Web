@@ -679,3 +679,44 @@ body:has(.guided-studio){margin:0}
     overflow-wrap: anywhere;
   }
 }
+
+
+/* Dark theme coverage for BioStudio crop and the sticky item-tool heading. */
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .bio-crop-sheet {
+  border-color: var(--easy-line);
+  background: var(--easy-surface);
+  color: var(--easy-ink);
+}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .bio-crop-sheet > p,
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .bio-crop-sheet .bio-crop-status,
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .bio-crop-sheet .bio-crop-field-heading,
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .bio-crop-sheet .flow-photo-note {
+  color: var(--easy-muted);
+}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .bio-crop-sheet .bio-crop-actions {
+  border-color: var(--easy-line);
+  background: var(--easy-surface);
+}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .bio-crop-sheet :is(button:not(.bio-primary), input[type="range"]) {
+  accent-color: var(--easy-accent);
+}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .bio-crop-sheet :is(.flow-photo-modes button, .qc-crop-guide-row button, .bio-crop-actions button:not(.bio-primary)) {
+  border-color: var(--easy-line);
+  background: var(--easy-soft);
+  color: var(--easy-ink);
+}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .bio-crop-sheet .flow-photo-modes button[aria-pressed="true"] {
+  border-color: var(--easy-accent);
+  background: #4a3a66;
+  color: #f0eafa;
+}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .bio-crop-sheet .bio-crop-actions .bio-primary {
+  border-color: var(--easy-accent);
+  background: var(--easy-accent);
+  color: #171522;
+}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .bio-ps5 .bio-tool-dock > .ss-direct-context-head {
+  border-bottom-color: var(--easy-line);
+  background: var(--easy-surface);
+  color: var(--easy-ink);
+}
