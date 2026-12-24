@@ -149,6 +149,8 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
     && typeof publicationCandidate.trial_used === "boolean"
     && (publicationCandidate.expires_at === null || (typeof publicationCandidate.expires_at === "string" && Number.isFinite(Date.parse(publicationCandidate.expires_at))))
     ? publicationCandidate : null;
+  const validExpiringRows = Array.isArray(bootstrap.expiring) ? bootstrap.expiring.filter(isExpiryRow) : [];
+  const validExpiredRows = Array.isArray(bootstrap.expired) ? bootstrap.expired.filter(isExpiryRow) : [];
   const validPlans = Array.isArray(bootstrap.plans) ? bootstrap.plans.filter(plan =>
     plan && typeof plan.id === "string" && typeof plan.name === "string"
     && Number.isSafeInteger(plan.duration_months) && plan.duration_months >= 1 && plan.duration_months <= 36
@@ -169,11 +171,13 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
     : [];
   const invalidBootstrapCollections = !Array.isArray(bootstrap.plans)
     || validPlans.length !== bootstrap.plans.length
-    || !Array.isArray(bootstrap.expiring) || !Array.isArray(bootstrap.expired)
+    || !Array.isArray(bootstrap.expiring) || validExpiringRows.length !== bootstrap.expiring.length
+    || !Array.isArray(bootstrap.expired) || validExpiredRows.length !== bootstrap.expired.length
     || !Array.isArray(bootstrap.upcoming_entitlements)
     || validUpcomingEntitlements.length !== bootstrap.upcoming_entitlements.length
     || (bootstrap.profile !== null && !validProfile)
-    || typeof bootstrap.deletion_pending !== "boolean";
+    || typeof bootstrap.deletion_pending !== "boolean"
+    || typeof bootstrap.server_now !== "string" || !Number.isFinite(Date.parse(bootstrap.server_now));
 
   const now = typeof bootstrap.server_now === "string" && Number.isFinite(Date.parse(bootstrap.server_now)) ? bootstrap.server_now : new Date().toISOString();
   const configuredPublicOrigin = process.env.NEXT_PUBLIC_APP_URL
@@ -208,7 +212,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
       ? "trial-available"
       : !trialContractAvailable && !activeEntitlement
         ? "status-unavailable"
-        : trialUsed && (!entitlementExpiry || Date.parse(entitlementExpiry) <= Date.parse(now))
+        : trialUsed && entitlementSource === "trial" && (!entitlementExpiry || Date.parse(entitlementExpiry) <= Date.parse(now))
           ? "trial-expired"
           : "subscription-expired";
 
@@ -242,8 +246,8 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
       expiring_soon: summaryValues.expiring_soon,
       expired: summaryValues.expired,
     } : null}
-    initialExpiringMembers={toExpiryRecords(bootstrap.expiring)}
-    initialExpiredMembers={toExpiryRecords(bootstrap.expired)}
+    initialExpiringMembers={toExpiryRecords(validExpiringRows)}
+    initialExpiredMembers={toExpiryRecords(validExpiredRows)}
     initialFinancialSummary={financialValues ? {
       paid_total_inr: financialValues.paid_total_inr,
       paid_count: financialValues.paid_count,
