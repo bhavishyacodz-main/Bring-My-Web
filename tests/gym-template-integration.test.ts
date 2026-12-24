@@ -267,6 +267,14 @@ describe("Gym Membership Manager integration contract", () => {
     expect(api).toContain("Rename one of the plans or disable the other plan");
   });
 
+  it("ignores stale Gym member-search responses after a newer search or query edit", () => {
+    expect(gymWorkspace).toContain("const memberSearchRequestIdRef = useRef(0)");
+    expect(gymWorkspace).toContain("const requestId=++memberSearchRequestIdRef.current");
+    expect(gymWorkspace).toContain("if(requestId!==memberSearchRequestIdRef.current) return");
+    expect(gymWorkspace).toContain("memberSearchRequestIdRef.current++;setQuery(e.target.value)");
+    expect(gymWorkspace).toContain("if(requestId===memberSearchRequestIdRef.current) setLoadingMore(false)");
+  });
+
   it("loads the latest owner-recorded reminder timestamp for every visible expiry membership", () => {
     const reminderMetadataMigration = readFileSync(new URL("../supabase/migrations/20261224102000_gym_latest_reminder_metadata_readonly.sql", import.meta.url), "utf8");
     expect(reminderMetadataMigration).toContain("gym_latest_reminder_metadata_readonly");
