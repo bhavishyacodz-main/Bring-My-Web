@@ -177,6 +177,9 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
     || validUpcomingEntitlements.length !== bootstrap.upcoming_entitlements.length
     || (bootstrap.profile !== null && !validProfile)
     || typeof bootstrap.deletion_pending !== "boolean"
+    || (bootstrap.active_entitlement !== null && !activeEntitlement)
+    || (bootstrap.latest_entitlement !== null && !latestEntitlement)
+    || (bootstrap.publication_entitlement !== null && !publicationEntitlement)
     || typeof bootstrap.server_now !== "string" || !Number.isFinite(Date.parse(bootstrap.server_now));
 
   const now = typeof bootstrap.server_now === "string" && Number.isFinite(Date.parse(bootstrap.server_now)) ? bootstrap.server_now : new Date().toISOString();
