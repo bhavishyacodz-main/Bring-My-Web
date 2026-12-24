@@ -9,6 +9,8 @@ import GymMembershipTemplate from "../src/features/templates/packages/gym-member
 const template = readFileSync(new URL("../src/features/templates/packages/gym-membership-manager/v1/Template.jsx", import.meta.url), "utf8");
 const gymDefaultDocument = readFileSync(new URL("../src/features/templates/packages/gym-membership-manager/v1/default-document.json", import.meta.url), "utf8");
 const gymTemplateStyles = readFileSync(new URL("../src/features/templates/packages/gym-membership-manager/v1/styles.css", import.meta.url), "utf8");
+const gymWorkspaceStyles = readFileSync(new URL("../src/features/gym/gym-workspace.css", import.meta.url), "utf8");
+const gymJoinStyles = readFileSync(new URL("../src/features/gym/gym-join.css", import.meta.url), "utf8");
 const publicPage = readFileSync(new URL("../src/app/s/[siteId]/page.tsx", import.meta.url), "utf8");
 const publicSite = readFileSync(new URL("../src/server/sites/public-site.ts", import.meta.url), "utf8");
 const renderer = readFileSync(new URL("../src/features/templates/published-template-renderer.tsx", import.meta.url), "utf8");
@@ -61,6 +63,8 @@ describe("Gym template preview text editing", () => {
     expect(template).toContain("contactEmailHref||(contactPhoneDigits?");
   });
   it("respects Gym header and hero visibility and validates contact links", () => {
+    expect(gymWorkspaceStyles).not.toContain("@import url(");
+    expect(gymJoinStyles).not.toContain("@import url(");
     expect(template).toContain('{sections.some(s=>s.type==="header")?<header className="gym-public-nav"');
     expect(template).toContain('{sections.some(s=>s.type==="hero")?<div className="gym-public-hero-grid"');
     expect(template).toContain("function internationalPhoneDigits(value)");
@@ -82,6 +86,13 @@ describe("Gym template preview text editing", () => {
     expect(workspace).toContain('document.getElementById("gym-add-member-name")?.focus()');
     expect(workspace).toContain('id="gym-add-member-name"');
     expect(workspace).toContain("!error && tabLoadError && failedTab===tab");
+  });
+  it("makes dashboard summary metrics actionable", () => {
+    expect(workspace).toContain('className="gym-stat-card" onClick={()=>setTab("members")}');
+    expect(workspace).toContain('className="gym-stat-card" onClick={()=>setTab("expiring")}');
+    expect(workspace).toContain('className="gym-stat-card" onClick={()=>setTab("payments")}');
+    expect(workspace).toContain("Collected this month");
+    expect(workspace).toContain("Pending payments");
   });
   it("filters loaded payment history by query and status", () => {
     expect(workspace).toContain("const filteredPayments = useMemo(() =>");
