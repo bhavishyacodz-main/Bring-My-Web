@@ -129,6 +129,11 @@ describe("migrated launch template renderers", () => {
     const template = getTemplatePackage("skillbridge-education")!;
     const document = structuredClone(template.defaultDocument);
     document.sections.find((section) => section.type === "enquiry_form")!.enabled = true;
+    const contact = document.sections.find((section) => section.type === "contact_info")!;
+    contact.props.phone = "+911234567890";
+    contact.props.email = "admissions@example.com";
+    contact.props.whatsapp = "+919876543210";
+    contact.props.website = "https://example.com";
     const html = renderToStaticMarkup(
       <SkillBridgeEducationTemplate document={document} assetUrls={{}} preview />
     );
