@@ -18,6 +18,29 @@ type Reminder = { id: string; member_id: string; membership_id: string; reminder
 type ExpiryRow = { member_id: string; member_name: string; whatsapp_number: string; email: string; location: string; whatsapp_consent: boolean; member_created_at: string; membership_id: string; plan_id: string; payment_id: string; starts_on: string; expires_on: string; membership_created_at: string; days_remaining: number; total_count: number; latest_reminder_at?: string | null };
 type ExpiryRecord = { member: Member; item: Membership; days: number };
 type FinancialSummary = { paid_total_inr: number; paid_count: number; pending_count: number; total_payment_count: number };
+const PHONE_COUNTRY_CODES = [
+  { label: "India (+91)", value: "+91" }, { label: "United States / Canada (+1)", value: "+1" },
+  { label: "United Kingdom (+44)", value: "+44" }, { label: "Australia (+61)", value: "+61" },
+  { label: "New Zealand (+64)", value: "+64" }, { label: "United Arab Emirates (+971)", value: "+971" },
+  { label: "Saudi Arabia (+966)", value: "+966" }, { label: "Singapore (+65)", value: "+65" },
+  { label: "Malaysia (+60)", value: "+60" }, { label: "Indonesia (+62)", value: "+62" },
+  { label: "Philippines (+63)", value: "+63" }, { label: "Bangladesh (+880)", value: "+880" },
+  { label: "Nepal (+977)", value: "+977" }, { label: "Pakistan (+92)", value: "+92" },
+  { label: "Sri Lanka (+94)", value: "+94" }, { label: "Germany (+49)", value: "+49" },
+  { label: "France (+33)", value: "+33" }, { label: "Italy (+39)", value: "+39" },
+  { label: "Spain (+34)", value: "+34" }, { label: "Japan (+81)", value: "+81" },
+  { label: "South Korea (+82)", value: "+82" }, { label: "South Africa (+27)", value: "+27" },
+  { label: "Brazil (+55)", value: "+55" }, { label: "Mexico (+52)", value: "+52" },
+  { label: "Nigeria (+234)", value: "+234" }, { label: "Kenya (+254)", value: "+254" },
+  { label: "Ireland (+353)", value: "+353" }, { label: "Netherlands (+31)", value: "+31" },
+] as const;
+function splitPhoneNumber(value: string) {
+  const compact = value.replace(/[^+\d]/g, "");
+  const match = PHONE_COUNTRY_CODES.find(country => compact.startsWith(country.value));
+  return match
+    ? { countryCode: match.value, nationalNumber: compact.slice(match.value.length).replace(/\D/g, "") }
+    : { countryCode: "+91", nationalNumber: compact.replace(/\D/g, "") };
+}
 function toExpiryRecord(row: ExpiryRow): ExpiryRecord {
   return {
     member: { id: row.member_id, name: row.member_name, whatsapp_number: row.whatsapp_number, email: row.email, location: row.location, whatsapp_consent: row.whatsapp_consent, created_at: row.member_created_at },
@@ -71,6 +94,8 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
   const [expirySearch, setExpirySearch] = useState("");
   const [loadedTabs, setLoadedTabs] = useState<string[]>([]);
   const [loadingTab, setLoadingTab] = useState<Tab | null>(null);
+  const [tabLoadError, setTabLoadError] = useState(false);
+  const [tabRetryVersion, setTabRetryVersion] = useState(0);
   const tabDataLoading = loadingTab === tab;
   const [loadingMore, setLoadingMore] = useState(false);
   const [memberships, setMemberships] = useState(initialMemberships);
@@ -113,8 +138,11 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
   const [reminderBusy, setReminderBusy] = useState("");
   const [reminderMessages, setReminderMessages] = useState<Record<string, string>>({});
   const [planDraft, setPlanDraft] = useState({ name: "", duration: "1", price: "" });
+  const initialGymPhone = splitPhoneNumber(initialProfile?.whatsapp_number ?? "");
+  const [profileCountryCode, setProfileCountryCode] = useState(initialGymPhone.countryCode);
+  const [memberCountryCode, setMemberCountryCode] = useState("+91");
   const [profileDraft, setProfileDraft] = useState({
-    gymName: initialProfile?.gym_name ?? siteName, whatsappNumber: initialProfile?.whatsapp_number ?? "",
+    gymName: initialProfile?.gym_name ?? siteName, whatsappNumber: initialGymPhone.nationalNumber,
     email: initialProfile?.email ?? "", location: initialProfile?.location ?? "",
   });
   const [memberDraft, setMemberDraft] = useState({ name: "", whatsappNumber: "", email: "", location: "", whatsappConsent: false });
@@ -149,58 +177,53 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
   }, [router, trialServerNow]);
   const currentDay = today(trialServerNow);
 
-  // Load large histories only when the owner opens the relevant workspace tab.
+  // Load each collection independently so one failed request does not hide usable data.
   useEffect(() => {
     if (loadedTabs.includes(tab)) return;
     let active = true;
     const controller = new AbortController();
     const load = async () => {
       setLoadingTab(tab);
-      try {
-        const getCollection = async (collection: string) => {
-          const response = await fetch("/api/gym/" + encodeURIComponent(siteId) + "?collection=" + collection + "&offset=0&limit=" + (collection === "reminders" ? "100" : "50"), { signal: controller.signal });
-          const result = await response.json() as { items?: unknown[]; count?: number; error?: string };
-          if (!response.ok || !Array.isArray(result.items)) throw new Error(result.error ?? "Gym records could not be loaded.");
-          return { items: result.items, count: result.count };
-        };
-        if (tab === "overview") {
-          const result = await getCollection("reminders");
-          if (active) {
-            setReminders(result.items as Reminder[]);
-            setReminderCount(result.count ?? result.items.length);
-          }
-        } else if (tab === "members") {
-          const [memberResult, membershipResult] = await Promise.all([getCollection("members"), getCollection("memberships")]);
-          if (active) {
-            setMembers(memberResult.items as Member[]);
-            setMemberCount(memberResult.count ?? memberResult.items.length);
-            setMemberships(membershipResult.items as Membership[]);
-            setMembershipCount(membershipResult.count ?? membershipResult.items.length);
-          }
-        } else if (tab === "payments") {
-          const [memberResult, paymentResult] = await Promise.all([getCollection("members"), getCollection("payments")]);
-          if (active) {
-            setPaymentMemberOptions(memberResult.items as Member[]);
-            setPayments(paymentResult.items as Payment[]);
-            setPaymentCount(paymentResult.count ?? paymentResult.items.length);
-          }
-        } else if (tab === "expiring") {
-          const result = await getCollection("reminders");
-          if (active) {
-            setReminders(result.items as Reminder[]);
-            setReminderCount(result.count ?? result.items.length);
-          }
-        }
-        if (active) setLoadedTabs(current => current.includes(tab) ? current : [...current, tab]);
-      } catch (cause) {
-        if (active && !controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Gym records could not be loaded.");
-      } finally {
-        if (active) setLoadingTab(null);
+      setTabLoadError(false);
+      const getCollection = async (collection: string) => {
+        const response = await fetch("/api/gym/" + encodeURIComponent(siteId) + "?collection=" + collection + "&offset=0&limit=" + (collection === "reminders" ? "100" : "50"), { signal: controller.signal });
+        const result = await response.json() as { items?: unknown[]; count?: number; error?: string };
+        if (!response.ok || !Array.isArray(result.items)) throw new Error(result.error ?? collection + " records could not be loaded.");
+        return { items: result.items, count: result.count };
+      };
+      const jobs: Array<{ collection: string; apply: (result: { items: unknown[]; count?: number }) => void }> =
+        tab === "overview" || tab === "expiring"
+          ? [{ collection: "reminders", apply: result => { setReminders(result.items as Reminder[]); setReminderCount(result.count ?? result.items.length); } }]
+          : tab === "members"
+            ? [
+                { collection: "members", apply: result => { setMembers(result.items as Member[]); setMemberCount(result.count ?? result.items.length); } },
+                { collection: "memberships", apply: result => { setMemberships(result.items as Membership[]); setMembershipCount(result.count ?? result.items.length); } },
+              ]
+            : tab === "payments"
+              ? [
+                  { collection: "members", apply: result => setPaymentMemberOptions(result.items as Member[]) },
+                  { collection: "payments", apply: result => { setPayments(result.items as Payment[]); setPaymentCount(result.count ?? result.items.length); } },
+                ]
+              : [];
+      const results = await Promise.allSettled(jobs.map(job => getCollection(job.collection)));
+      if (!active || controller.signal.aborted) return;
+      const failures: string[] = [];
+      results.forEach((result, index) => {
+        if (result.status === "fulfilled") jobs[index].apply(result.value);
+        else failures.push(jobs[index].collection + ": " + (result.reason instanceof Error ? result.reason.message : "could not be loaded"));
+      });
+      if (failures.length) {
+        setTabLoadError(true);
+        setError("Some " + tab + " data could not be loaded. Available records are still shown. " + failures.join(" "));
+      } else {
+        setTabLoadError(false);
+        setLoadedTabs(current => current.includes(tab) ? current : [...current, tab]);
       }
+      setLoadingTab(null);
     };
     void Promise.resolve().then(() => { if (active) return load(); });
     return () => { active = false; controller.abort(); };
-  }, [tab, loadedTabs, siteId]);
+  }, [tab, loadedTabs, siteId, tabRetryVersion]);
 
   const planById = useMemo(() => {
     const result = new Map<string, Plan>();
@@ -388,7 +411,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const result = await sendAction({ action: "save_profile", ...profileDraft });
+    const result = await sendAction({ action: "save_profile", ...profileDraft, whatsappNumber: profileCountryCode + profileDraft.whatsappNumber.replace(/\D/g, "") });
     if (result?.profile) {
       setProfile(result.profile as Profile);
       setMessage("Gym details saved. Your Monthly, Quarterly and Yearly plans are ready.");
@@ -397,7 +420,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
   }
   async function addMember(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const result = await sendAction({ action: "add_member", ...memberDraft });
+    const result = await sendAction({ action: "add_member", ...memberDraft, whatsappNumber: memberCountryCode + memberDraft.whatsappNumber.replace(/\D/g, "") });
     if (result?.member) {
       setMembers((items) => [result.member as Member, ...items]);
       setMemberCount((count) => count + 1);
@@ -592,7 +615,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     const form = new FormData(event.currentTarget);
     const result = await sendAction({
       action: "update_member", memberId: member.id, name: form.get("name"),
-      whatsappNumber: form.get("whatsappNumber"), email: form.get("email"), location: form.get("location"),
+      whatsappNumber: String(form.get("whatsappCountryCode") ?? "+91") + String(form.get("whatsappNumber") ?? "").replace(/\D/g, ""), email: form.get("email"), location: form.get("location"),
       whatsappConsent: form.get("whatsappConsent") === "on",
     });
     if (result) {
@@ -679,6 +702,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       <Link href={"/dashboard/enquiries?site="+encodeURIComponent(siteId)} className="gym-enquiries-link">Enquiries ↗</Link>
     </nav>
     {error?<p className="gym-alert gym-alert--error" role="alert">{error}</p>:null}
+    {tabLoadError?<button type="button" className="gym-button gym-button--soft" disabled={tabDataLoading} onClick={()=>{setError("");setTabRetryVersion(version=>version+1);}}>Retry failed {tab} data</button>:null}
     {message?<p className="gym-alert gym-alert--success" role="status">{message}</p>:null}
     {tabDataLoading?<p className="gym-muted" role="status">Loading workspace records…</p>:null}
 
@@ -707,7 +731,8 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       <form className="gym-form gym-member-add" onSubmit={addMember}>
         <h3>Add a member</h3><div className="gym-form-grid">
           <label>Full name<input required minLength={2} maxLength={100} value={memberDraft.name} onChange={e=>setMemberDraft({...memberDraft,name:e.target.value})}/></label>
-          <label>WhatsApp number<input required type="tel" placeholder="+919876543210" value={memberDraft.whatsappNumber} onChange={e=>setMemberDraft({...memberDraft,whatsappNumber:e.target.value})}/></label>
+          <label>WhatsApp country code<select value={memberCountryCode} onChange={e=>setMemberCountryCode(e.target.value)}>{PHONE_COUNTRY_CODES.map(country=><option key={country.value} value={country.value}>{country.label}</option>)}</select></label>
+          <label>WhatsApp number<input required type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="9876543210" value={memberDraft.whatsappNumber} onChange={e=>setMemberDraft({...memberDraft,whatsappNumber:e.target.value.replace(/\D/g,"")})}/></label>
           <label>Email<input required type="email" value={memberDraft.email} onChange={e=>setMemberDraft({...memberDraft,email:e.target.value})}/></label>
           <label>Location<input required maxLength={160} value={memberDraft.location} onChange={e=>setMemberDraft({...memberDraft,location:e.target.value})}/></label>
         </div>
@@ -725,7 +750,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
           <div className="gym-member-actions"><button className="gym-text-button" type="button" disabled={readOnly} onClick={()=>setEditMember(editMember===member.id?"":member.id)}>{editMember===member.id?"Close":"Edit"}</button><button className="gym-button gym-button--soft" type="button" disabled={readOnly} onClick={()=>{setPaymentMemberOptions(items=>[member,...items.filter(item=>item.id!==member.id)]);setSelectedMember(member.id);setMemberSelector(member.name+" — "+member.whatsapp_number);setTab("payments");}}>Renew / add plan</button></div>
           {historyCount>0?<details className="gym-history"><summary>Renewal history ({historyCount})</summary>{history.map(h=><p key={h.id}>{planById.get(h.plan_id)?.name??"Plan"} · {dateLabel(h.starts_on)} – {dateLabel(h.expires_on)}</p>)}{history.length<historyCount?<p className="gym-muted">Showing {history.length} of {historyCount} records. Use Load more renewal history below to view older records.</p>:null}</details>:null}
           {editMember===member.id?<form className="gym-edit-form" onSubmit={event=>void updateMember(event,member)}>
-            <label>Name<input name="name" defaultValue={member.name} required/></label><label>WhatsApp<input name="whatsappNumber" type="tel" inputMode="tel" autoComplete="tel" defaultValue={member.whatsapp_number} required onChange={event=>{const consent=event.currentTarget.form?.elements.namedItem("whatsappConsent");if(consent instanceof HTMLInputElement)consent.checked=false;}}/></label>
+            <label>Name<input name="name" defaultValue={member.name} required/></label><label>WhatsApp country code<select name="whatsappCountryCode" defaultValue={splitPhoneNumber(member.whatsapp_number).countryCode}>{PHONE_COUNTRY_CODES.map(country=><option key={country.value} value={country.value}>{country.label}</option>)}</select></label><label>WhatsApp<input name="whatsappNumber" type="tel" inputMode="numeric" autoComplete="tel-national" defaultValue={splitPhoneNumber(member.whatsapp_number).nationalNumber} required onChange={event=>{const consent=event.currentTarget.form?.elements.namedItem("whatsappConsent");if(consent instanceof HTMLInputElement)consent.checked=false;}}/></label>
             <label>Email<input name="email" type="email" defaultValue={member.email} required/></label><label>Location<input name="location" defaultValue={member.location} required/></label>
             <label className="gym-consent"><input name="whatsappConsent" type="checkbox" defaultChecked={member.whatsapp_consent}/> WhatsApp reminders consent</label>
             <button className="gym-button gym-button--primary" disabled={busy||readOnly}>Save member</button>
@@ -788,7 +813,8 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       <div className="gym-section-heading"><div><h2>Settings</h2><p>Keep gym details and membership plans up to date.</p></div></div>
       <form className="gym-form" onSubmit={saveProfile}><h3>Gym details</h3><div className="gym-form-grid">
         <label>Gym name<input required minLength={2} maxLength={100} value={profileDraft.gymName} onChange={e=>setProfileDraft({...profileDraft,gymName:e.target.value})}/></label>
-        <label>WhatsApp number<input required type="tel" placeholder="+919876543210" value={profileDraft.whatsappNumber} onChange={e=>setProfileDraft({...profileDraft,whatsappNumber:e.target.value})}/></label>
+        <label>WhatsApp country code<select value={profileCountryCode} onChange={e=>setProfileCountryCode(e.target.value)}>{PHONE_COUNTRY_CODES.map(country=><option key={country.value} value={country.value}>{country.label}</option>)}</select></label>
+        <label>WhatsApp number<input required type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="9876543210" value={profileDraft.whatsappNumber} onChange={e=>setProfileDraft({...profileDraft,whatsappNumber:e.target.value.replace(/\D/g,"")})}/></label>
         <label>Email (optional)<input type="email" value={profileDraft.email} onChange={e=>setProfileDraft({...profileDraft,email:e.target.value})}/></label>
         <label>Location (required)<input required minLength={2} maxLength={160} placeholder="City, area or full address" value={profileDraft.location} onChange={e=>setProfileDraft({...profileDraft,location:e.target.value})}/></label>
       </div><button className="gym-button gym-button--primary" disabled={busy||readOnly}>Save gym details</button></form>
