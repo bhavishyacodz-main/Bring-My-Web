@@ -456,9 +456,9 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     }
   }
 
-  async function loadMoreRecords(collection: "members"|"payments"|"memberships"|"reminders") {
+  async function loadMoreRecords(collection: "members"|"payments"|"memberships"|"reminders"|"communications") {
     const searchVersion=memberSearchRequestIdRef.current;
-    const offsets={members:members.length,payments:payments.length,memberships:memberships.length,reminders:reminders.length};
+    const offsets={members:members.length,payments:payments.length,memberships:memberships.length,reminders:reminders.length,communications:communications.length};
     setLoadingMore(true);setError("");
     try {
       const searchSuffix=collection==="members"&&query.trim()?"&q="+encodeURIComponent(query.trim()):"";
@@ -470,6 +470,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       if(collection==="payments") setPayments(items=>[...items,...(result.items as Payment[])]);
       if(collection==="memberships") setMemberships(items=>[...items,...(result.items as Membership[])]);
       if(collection==="reminders") setReminders(items=>[...items,...(result.items as Reminder[])]);
+      if(collection==="communications") setCommunications(items=>[...items,...(result.items as Communication[])]);
     } catch(cause) { setError(cause instanceof Error?cause.message:"More records could not be loaded."); }
     finally { setLoadingMore(false); }
   }
@@ -897,7 +898,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
             <button className="gym-button gym-button--primary" disabled={busy||readOnly}>Save member</button>
           </form>:null}
         </article>;
-      })}<h3 className="gym-group-title">Recent general WhatsApp communication ({communicationCount})</h3><p className="gym-muted">Separate from renewal reminder history. Entries are recorded only when the owner confirms sending; delivery is not verified.</p>{communications.slice(0,10).map(item=><article className="gym-row-card" key={item.id}><div><strong>{item.member_name??members.find(member=>member.id===item.member_id)?.name??"Gym member"} · {item.message_type.replaceAll("_"," ")}</strong><span>Owner marked sent · {Number.isFinite(Date.parse(item.recorded_at))?dateTimeLabel(item.recorded_at,true):"Time unavailable"} · Delivery not verified</span><p>{item.message_text}</p></div></article>)}{!communications.length?<p className="gym-empty">No general WhatsApp communication has been recorded.</p>:null}{members.length<memberCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("members")}>{loadingMore?"Loading…":"Load more members ("+members.length+" of "+memberCount+")"}</button>:null}{memberships.length<membershipCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("memberships")}>{loadingMore?"Loading…":"Load more renewal history ("+memberships.length+" of "+membershipCount+")"}</button>:null}{!tabDataLoading&&!tabLoadError&&!filteredMembers.length?<p className="gym-empty">{query.trim()?<>No matching members. <button type="button" className="gym-text-button" onClick={()=>{setQuery("");void searchAllMembers("");}}>Clear search</button></>:"No members yet. Add your first member above."}</p>:null}</div>
+      })}<h3 className="gym-group-title">Recent general WhatsApp communication ({communicationCount})</h3><p className="gym-muted">Separate from renewal reminder history. Entries are recorded only when the owner confirms sending; delivery is not verified.</p>{communications.slice(0,10).map(item=><article className="gym-row-card" key={item.id}><div><strong>{item.member_name??members.find(member=>member.id===item.member_id)?.name??"Gym member"} · {item.message_type.replaceAll("_"," ")}</strong><span>Owner marked sent · {Number.isFinite(Date.parse(item.recorded_at))?dateTimeLabel(item.recorded_at,true):"Time unavailable"} · Delivery not verified</span><p>{item.message_text}</p></div></article>)}{!communications.length?<p className="gym-empty">No general WhatsApp communication has been recorded.</p>:null}{communications.length<communicationCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("communications")}>{loadingMore?"Loading…":"Load more communication history ("+communications.length+" of "+communicationCount+")"}</button>:null}{members.length<memberCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("members")}>{loadingMore?"Loading…":"Load more members ("+members.length+" of "+memberCount+")"}</button>:null}{memberships.length<membershipCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("memberships")}>{loadingMore?"Loading…":"Load more renewal history ("+memberships.length+" of "+membershipCount+")"}</button>:null}{!tabDataLoading&&!tabLoadError&&!filteredMembers.length?<p className="gym-empty">{query.trim()?<>No matching members. <button type="button" className="gym-text-button" onClick={()=>{setQuery("");void searchAllMembers("");}}>Clear search</button></>:"No members yet. Add your first member above."}</p>:null}</div>
     </section>:null}
 
     {tab==="expiring"?<section className="gym-panel" id="gym-panel-expiring" role="tabpanel" tabIndex={0} aria-labelledby="gym-tab-expiring">
