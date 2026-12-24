@@ -489,3 +489,35 @@
   background: #26364d;
   color: #dbeafe;
 }
+
+
+/* Stack-mode section browser and error/empty states are editor chrome too. */
+:root[data-theme="dark"] .ss-direct-workspace :is(.ss-direct-add-library,.ss-direct-coming-soon,.ss-direct-error) {
+  border-color: #344054;
+  background: #182230;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .ss-direct-workspace .ss-direct-add-library :is(span,small,p) {
+  color: #cbd5e1;
+}
+:root[data-theme="dark"] .ss-direct-workspace .ss-direct-add-grid button,
+:root[data-theme="dark"] .ss-direct-workspace .ss-direct-structure-actions button {
+  border-color: #536176;
+  background: #101828;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .ss-direct-workspace .ss-direct-add-grid button small,
+:root[data-theme="dark"] .ss-direct-workspace .ss-direct-add-grid button>span {
+  color: #cbd5e1;
+}
+:root[data-theme="dark"] .ss-direct-workspace .ss-direct-error-card :is(span,p,details,pre) {
+  color: #cbd5e1;
+}
+:root[data-theme="dark"] .ss-direct-workspace .ss-direct-error-card button {
+  border-color: #536176;
+  background: #101828;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .ss-direct-workspace .ss-direct-error-card button:last-child {
+  background: #26364d;
+}
