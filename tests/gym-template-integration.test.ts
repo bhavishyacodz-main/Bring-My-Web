@@ -70,6 +70,7 @@ describe("Gym template preview text editing", () => {
   });
 
   it("respects Gym header and hero visibility and validates contact links", () => {
+    expect(editor).toContain("The two profiles do not sync automatically");
     expect(gymWorkspaceStyles).not.toContain("@import url(");
     expect(gymJoinStyles).not.toContain("@import url(");
     expect(template).toContain('{sections.some(s=>s.type==="header"||s.type==="hero")?<div className="gym-public-hero-wrap"');
