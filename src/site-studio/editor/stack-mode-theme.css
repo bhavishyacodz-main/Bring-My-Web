@@ -457,12 +457,14 @@
   background: #332713;
   color: #fde68a;
 }
-:root[data-theme="dark"] .easy-editing[data-easy-editing-root] :is(.ss-tool-finish,.bio-product-complete) {
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] :is(.ss-tool-finish,.bio-product-complete),
+:root[data-theme="dark"] .ss-direct-workspace :is(.ss-tool-finish,.bio-product-complete) {
   border-color: #344054;
   background: #182230;
   color: #f8fafc;
 }
-:root[data-theme="dark"] .easy-editing[data-easy-editing-root] :is(.ss-tool-finish small,.bio-product-complete small,.ss-field-guide,.ss-section-manage-hint) {
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] :is(.ss-tool-finish small,.bio-product-complete small,.ss-field-guide,.ss-section-manage-hint),
+:root[data-theme="dark"] .ss-direct-workspace :is(.ss-tool-finish small,.bio-product-complete small,.ss-field-guide,.ss-section-manage-hint) {
   color: #cbd5e1;
 }
 :root[data-theme="dark"] .easy-editing[data-easy-editing-root] .bio-publishing-guide {
