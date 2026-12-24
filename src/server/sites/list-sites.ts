@@ -21,6 +21,7 @@ function readAccountPublishingOverride(value: unknown): {
 }
 
 export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> {
+  if (!_userId.trim()) throw new Error("Authentication is required to load websites.");
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("get_my_sites_overview");
   if (error) throw new Error("Your websites could not be loaded. Please try again.");
