@@ -332,7 +332,7 @@ describe("Gym Membership Manager integration contract", () => {
     expect(exactMembershipReminderMigration).toContain("v_effective_membership_id <> p_membership_id");
     expect(exactMembershipReminderMigration).toContain("v_member.whatsapp_consent IS NOT TRUE");
     expect(api).toContain('supabase.rpc("gym_log_manual_reminder"');
-    expect(api).toContain("membershipId:body.membershipId");
+    expect(api).toContain("p_membership_id:body.membershipId");
     expect(api).toContain("p_idempotency_key:body.idempotencyKey");
     expect(api).toContain("The WhatsApp number changed. Save it first");
     expect(gymWorkspace).toContain("membershipId: membership.id");
@@ -441,8 +441,9 @@ describe("complete Gym overview and expiry coverage", () => {
 
   it("requires confirmed results for Gym mutations and public registration", () => {
     expect(gymWorkspace).toContain("result.ok !== true");
-    expect(gymWorkspace).toContain("paymentRequestKeysRef");
-    expect(gymWorkspace).toContain("new Map<string, string>()");
+    expect(gymWorkspace).toContain('action: "get_payment_request_key"');
+    expect(gymWorkspace).toContain('action: "complete_payment_request"');
+    expect(gymWorkspace).toContain("crypto.subtle.digest");
     expect(api).toContain("The payment record could not be confirmed");
     expect(api).toContain("The membership activation could not be confirmed");
     expect(api).toContain("The reminder activity could not be recorded");
@@ -467,15 +468,17 @@ describe("complete Gym overview and expiry coverage", () => {
 
   it("allows repeat owner-initiated reminders throughout the seven-day window without automated sending", () => {
     expect(manualReminderMigration).toContain("reminder_type IN ('7_day', '3_day', '1_day', 'expired', 'manual')");
-    expect(manualReminderMigration).toContain("p_reminder_type IS DISTINCT FROM 'manual'");
-    expect(manualReminderMigration).toContain("IF v_days > 7");
-    expect(manualReminderMigration).toContain("NOT v_member.whatsapp_consent");
-    expect(manualReminderMigration).toContain("PERFORM public.gym_assert_owner_access(v_member.site_id)");
-    expect(manualReminderMigration).toContain("DO UPDATE SET recorded_at = EXCLUDED.recorded_at");
+    expect(exactMembershipReminderMigration).toContain("gym_log_manual_reminder");
+    expect(exactMembershipReminderMigration).toContain("IF v_days > 7");
+    expect(exactMembershipReminderMigration).toContain("v_member.whatsapp_consent IS NOT TRUE");
+    expect(exactMembershipReminderMigration).toContain("ON CONFLICT (idempotency_key) WHERE idempotency_key IS NOT NULL");
+    expect(exactMembershipReminderMigration).toContain("DROP CONSTRAINT");
+    expect(exactMembershipReminderMigration).toContain("DROP INDEX");
+    expect(exactMembershipReminderMigration).toContain("REVOKE ALL ON FUNCTION public.gym_log_reminder(uuid, text)");
     expect(gymWorkspace).toContain('days <= 7 ? "manual" : null');
     expect(gymWorkspace).toContain("Send WhatsApp message");
     expect(gymWorkspace).toContain("Record this only after you send the message in WhatsApp.");
-    expect(api).toContain('p_reminder_type:"manual"');
+    expect(api).toContain('supabase.rpc("gym_log_manual_reminder"');
   });
 
 });
