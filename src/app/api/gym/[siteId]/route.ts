@@ -7,7 +7,7 @@ import { classifySupabaseAuthFailure } from "@/lib/supabase/auth-failure";
 export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PHONE = /^\+[1-9][0-9]{7,14}$/;
-const normalizePhone = (value: string) => value.trim();
+const normalizePhone = (value: string) => { const trimmed = value.trim(); const digits = trimmed.replace(/\D/g, ""); return trimmed.startsWith("+91") && digits.length === 13 && digits.startsWith("910") ? "+91" + digits.slice(3) : trimmed; };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 const validText = (v: unknown, min: number, max: number): v is string => typeof v === "string" && v.trim().length >= min && v.length <= max;
