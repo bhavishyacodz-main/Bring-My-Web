@@ -427,7 +427,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       }
       const {data,error}=await supabase.from("gym_communication_logs").upsert({
         site_id:siteId,owner_id:auth.user.id,member_id:body.memberId,
-        message_type:body.messageType,message_text:body.messageText.trim(),idempotency_key:body.idempotencyKey,recorded_at:now,
+        message_type:body.messageType,message_text:body.messageText.trim(),idempotency_key:body.idempotencyKey,recorded_at:new Date().toISOString(),
       },{onConflict:"owner_id,idempotency_key"}).select("id,member_id,message_type,message_text,recorded_at").single();
       if(error) throw error;
       if(!data||!UUID.test(data.id)||data.member_id!==body.memberId||data.message_type!==body.messageType||data.message_text!==body.messageText.trim()||
