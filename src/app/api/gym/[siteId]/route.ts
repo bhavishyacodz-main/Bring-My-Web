@@ -14,7 +14,6 @@ const validDate = (v: unknown) => { if (typeof v !== "string" || !DATE.test(v)) 
 
 
 export async function GET(request: Request, context: { params: Promise<{ siteId: string }> }) {
-  if (!isSameOriginRequest(request)) return json({ error: "This request origin is not allowed." }, 403);
   const supabase = await createClient();
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError || !auth.user) { const failure = classifySupabaseAuthFailure(authError); return json({ error: failure.message }, failure.status); }
@@ -139,6 +138,8 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     if (body.action === "toggle_plan") {
       if(typeof body.planId!=="string"||!UUID.test(body.planId)||typeof body.active!=="boolean") return json({error:"The plan update is invalid."},400);
       const {data,error}=await supabase.from("gym_membership_plans").update({is_active:body.active}).eq("id",body.planId).eq("site_id",siteId).eq("owner_id",auth.user.id).select("id").maybeSingle();
+      if(error?.code==="23505" && error.message.includes("gym_membership_plans_active_name_unique"))
+        return json({error:"Another active plan already uses this name. Rename one of the plans or disable the other plan before enabling this one."},409);
       if(error) throw error; if(!data) return json({error:"The membership plan no longer exists."},404); return json({ok:true});
     }
     if (body.action === "add_member" || body.action === "update_member") {
