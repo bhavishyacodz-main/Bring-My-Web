@@ -47,6 +47,18 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
       return json({ error: "Membership expiry records could not be loaded." }, 503);
     }
     const items = data as Array<Record<string, unknown>>;
+    const membershipIds = items.map(item => item.membership_id).filter((id): id is string => typeof id === "string" && UUID.test(id));
+    if (membershipIds.length) {
+      const { data: reminderMetadata, error: reminderMetadataError } = await supabase.rpc("gym_latest_reminder_metadata_readonly", {
+        p_site_id: siteId,
+        p_membership_ids: membershipIds,
+      });
+      if (reminderMetadataError || !Array.isArray(reminderMetadata)) {
+        return json({ error: "Reminder history could not be verified for these memberships. Retry loading the list." }, 503);
+      }
+      const latestByMembership = new Map(reminderMetadata.map(row => [row.membership_id, row.recorded_at]));
+      for (const item of items) item.latest_reminder_at = latestByMembership.get(item.membership_id) ?? null;
+    }
     const count = items.length > 0 && typeof items[0].total_count === "number"
       ? items[0].total_count
       : offset + items.length;
