@@ -6,7 +6,6 @@ function canonicalJson(value){
   const encoded=JSON.stringify(value);return typeof encoded==="string"?encoded:null;
  }catch{return null;}
 }
-const PREFIX="bringmyweb:bio-recovery:v1:";
 export function readBioRecovery(storage,key,revision,savedDocument,validate=()=>true){
  if(!key||revision==null)return {status:"none"};
  try{const raw=storage.getItem(key);if(!raw)return {status:"none"};const record=JSON.parse(raw);
