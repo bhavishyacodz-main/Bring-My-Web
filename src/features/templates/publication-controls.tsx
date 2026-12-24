@@ -129,6 +129,10 @@ export default function PublicationControls({
   const refreshSequence = useRef(0);
   const historySequence = useRef(0);
 
+  useEffect(() => {
+    if (hasUnsavedChanges) setPublishFailed(false);
+  }, [hasUnsavedChanges, draftRevision]);
+
   const refresh = useCallback(async (signal?: AbortSignal): Promise<Readiness | null> => {
     const sequence = ++refreshSequence.current;
     const isCurrent = () => !signal?.aborted && sequence === refreshSequence.current;
