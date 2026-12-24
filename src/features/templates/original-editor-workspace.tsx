@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import EasyEditingTemplateEditor from "@/site-studio/editor/EasyEditingTemplateEditor.jsx";
 import { bioTabStorage, readBioRecovery } from "@/site-studio/packages/bio-studio/draft-recovery.js";
@@ -17,9 +18,9 @@ type GymPlanListResponse = { items?: GymPlanPreview[]; hasMore?: boolean; error?
 type SaveResponse = { revision?: number; updatedAt?: string; currentRevision?: number; message?: string; error?: string };
 type PublishReadiness = { canPublish: boolean; publicationEnabled: boolean; currentPublicationVersion: number | null; blockers: string[] };
 export interface OriginalEditorWorkspaceProps {
-  templateId: string; initialDocument: SiteDocument; siteId: string; initialRevision: number; deletionPending?: boolean; returnTo?: string;
+  templateId: string; initialDocument: SiteDocument; siteId: string; initialRevision: number; deletionPending?: boolean; returnTo?: string; headerExtras?: ReactNode;
 }
-export default function OriginalEditorWorkspace({ templateId, initialDocument, siteId, initialRevision, deletionPending = false, returnTo = "/dashboard" }: OriginalEditorWorkspaceProps) {
+export default function OriginalEditorWorkspace({ templateId, initialDocument, siteId, initialRevision, deletionPending = false, returnTo = "/dashboard", headerExtras }: OriginalEditorWorkspaceProps) {
   const router = useRouter();
   const template = getTemplatePackage(templateId);
   const editorInitialDocument = useMemo(() => mapSiteAssetReferences(initialDocument, "editor"), [initialDocument]);
@@ -210,12 +211,13 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
   return <div className="original-editor-workspace">
     {draftSizeWarning ? <p className="bmw-editor-notice" role="status">{draftSizeWarning}</p> : null}
     {deletionPending ? <p className="bmw-publication-blocker" role="status">Editing is paused while this website has a pending deletion request.</p> : null}
-    {showPublicationControls ? <PublicationControls key={publicationRefreshKey} siteId={siteId} draftRevision={revision}
-      hasUnsavedChanges={hasUnsavedChanges} saving={saving} documentValid={documentValid} disabled={deletionPending} /> : null}
     <fieldset disabled={deletionPending} style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}>
       <EasyEditingTemplateEditor
         key={recoveryScope + ":" + manifest.packageId}
         manifest={manifest} Renderer={Renderer} templateName={template.manifest.name}
+        headerExtras={headerExtras}
+        statusPanel={showPublicationControls ? <PublicationControls key={publicationRefreshKey} siteId={siteId} draftRevision={revision}
+          hasUnsavedChanges={hasUnsavedChanges} saving={saving} documentValid={documentValid} disabled={deletionPending} /> : null}
         initialDocument={editorInitialDocument} initialAssetUrls={assetUrls} membershipPlans={membershipPlans} gymManagerHref={"/dashboard/sites/" + encodeURIComponent(siteId) + "/gym"}
         assetUrlUpdates={assetUrls} onUploadImage={onUploadImage} onSave={onSave} onPublish={onPublish} onWorkflowModeChange={setShowPublicationControls}
         onExit={() => router.replace(returnTo)} onDirtyChange={setHasUnsavedChanges} onValidationChange={setDocumentValid}
