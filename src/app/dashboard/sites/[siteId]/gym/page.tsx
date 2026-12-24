@@ -128,7 +128,16 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
       p_membership_ids: initialMembershipIds,
     });
     if (!reminderMetadataError && Array.isArray(reminderMetadata)) {
-      const latestByMembership = new Map<string, string>(reminderMetadata.filter((row: unknown): row is { membership_id: string; recorded_at: string } => Boolean(row && typeof row === "object" && typeof (row as { membership_id?: unknown }).membership_id === "string" && typeof (row as { recorded_at?: unknown }).recorded_at === "string")).map((row) => [row.membership_id, row.recorded_at] as const));
+      const validReminderMetadata = reminderMetadata.filter(
+        (row: unknown): row is { membership_id: string; recorded_at: string } => {
+          if (!row || typeof row !== "object") return false;
+          const candidate = row as { membership_id?: unknown; recorded_at?: unknown };
+          return typeof candidate.membership_id === "string" && typeof candidate.recorded_at === "string";
+        },
+      );
+      const latestByMembership = new Map(
+        validReminderMetadata.map((row) => [row.membership_id, row.recorded_at] as const),
+      );
       for (const row of initialExpiryRows) row.latest_reminder_at = latestByMembership.get(row.membership_id) ?? null;
     } else {
       reminderMetadataUnavailable = true;
