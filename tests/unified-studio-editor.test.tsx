@@ -8,6 +8,43 @@ import { guidedPalettes, guidedQuestions } from "@/site-studio/editor/guided-stu
 import { validateSiteDocument } from "@/site-studio/schema/validate-site-document.js";
 import { createUniversalSimpleEditingManifest } from "@/site-studio/editor/simple-editor-manifest-adapter.js";
 
+describe("Gym Creative Studio navigation and responsive defaults", () => {
+  it("adds a dedicated Gym destination and keeps history actions in the More menu", () => {
+    const template = getTemplatePackage("gym-membership-manager")!;
+    const manifest = {
+      ...template.schema,
+      packageId: template.manifest.id,
+      name: template.manifest.name,
+    };
+    const html = renderToStaticMarkup(
+      <EasyEditingTemplateEditor
+        manifest={manifest}
+        templateName={template.manifest.name}
+        initialDocument={structuredClone(template.defaultDocument)}
+        recoveredDocument={structuredClone(template.defaultDocument)}
+        Renderer={() => <div>Gym website preview</div>}
+        onUploadImage={async () => ({ assetId: "ast_gym_studio", publicUrl: "/gym-image" })}
+        onSave={async () => ({ revision: 1 })}
+        onPublish={async () => undefined}
+        onExit={() => undefined}
+        onDirtyChange={() => undefined}
+        onValidationChange={() => undefined}
+        recoveryScope="gym-studio-navigation"
+        recoveryRevision={1}
+        recoveryStatus="none"
+      />,
+    );
+    expect(html).toContain('class="flow-studio-dock flow-studio-dock--gym"');
+    expect(html).toContain("<strong>Gym</strong>");
+    expect(html).toContain("Members &amp; plans");
+    expect(html).toContain('<summary aria-label="More editing actions">More</summary>');
+    expect(html).toContain("Undo");
+    expect(html).toContain("Redo");
+    const source = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
+    expect(source).toContain('window.matchMedia?.("(max-width: 760px)").matches?"mobile":"auto"');
+  });
+});
+
 describe("original Unified Studio editor", () => {
   it("keeps every image upload path within the server's 3 MiB limit, including cropped output", () => {
     const source = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
