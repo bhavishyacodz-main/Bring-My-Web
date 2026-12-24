@@ -624,6 +624,16 @@
           },
           "showCta": {
             "type": "boolean"
+          },
+          "showTagline": {
+            "type": "boolean"
+          },
+          "navigationStyle": {
+            "type": "string",
+            "enum": [
+              "floating",
+              "standard"
+            ]
           }
         },
         "required": [
@@ -666,7 +676,9 @@
         ],
         "ctaLabel": "Join now",
         "ctaHref": "#sec_products",
-        "showCta": true
+        "showCta": true,
+        "showTagline": true,
+        "navigationStyle": "floating"
       },
       "editor": [
         {
@@ -741,6 +753,22 @@
           "path": "props.showCta",
           "control": "toggle",
           "label": "Show header button"
+        },
+        {
+          "id": "show_tagline",
+          "path": "props.showTagline",
+          "control": "toggle",
+          "label": "Show gym tagline"
+        },
+        {
+          "id": "navigation_style",
+          "path": "props.navigationStyle",
+          "control": "select",
+          "label": "Navigation style",
+          "options": [
+            "floating",
+            "standard"
+          ]
         }
       ]
     },
@@ -807,6 +835,101 @@
           "proofSubtitle": {
             "type": "string",
             "maxLength": 140
+          },
+          "imageStyle": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "cutout"
+            ]
+          },
+          "imagePosition": {
+            "type": "string",
+            "enum": [
+              "left",
+              "right",
+              "center"
+            ]
+          },
+          "imageScale": {
+            "type": "number",
+            "minimum": 0.7,
+            "maximum": 1.6
+          },
+          "imageAlignment": {
+            "type": "string",
+            "enum": [
+              "top",
+              "center",
+              "bottom"
+            ]
+          },
+          "headlineSize": {
+            "type": "string",
+            "enum": [
+              "compact",
+              "standard",
+              "bold"
+            ]
+          },
+          "headlineAlignment": {
+            "type": "string",
+            "enum": [
+              "left",
+              "center"
+            ]
+          },
+          "backgroundLighting": {
+            "type": "string",
+            "enum": [
+              "none",
+              "subtle",
+              "cinematic"
+            ]
+          },
+          "secondaryCtaMode": {
+            "type": "string",
+            "enum": [
+              "contact",
+              "video",
+              "whatsapp",
+              "hidden"
+            ]
+          },
+          "videoUrl": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "showEyebrow": {
+            "type": "boolean"
+          },
+          "showSocialProof": {
+            "type": "boolean"
+          },
+          "reviewRating": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5
+          },
+          "reviewCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "avatarOneAssetId": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "avatarTwoAssetId": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "avatarThreeAssetId": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "showServiceChips": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -834,7 +957,24 @@
         "heroImageAlt": "Athlete training in a dark gym studio",
         "layoutVariant": "split",
         "proofTitle": "Training built around you",
-        "proofSubtitle": "Strength · Coaching · Community"
+        "proofSubtitle": "Strength · Coaching · Community",
+        "imageStyle": "cutout",
+        "imagePosition": "right",
+        "imageScale": 1,
+        "imageAlignment": "bottom",
+        "headlineSize": "bold",
+        "headlineAlignment": "left",
+        "backgroundLighting": "cinematic",
+        "secondaryCtaMode": "contact",
+        "videoUrl": "",
+        "showEyebrow": true,
+        "showSocialProof": true,
+        "reviewRating": 0,
+        "reviewCount": 0,
+        "avatarOneAssetId": "",
+        "avatarTwoAssetId": "",
+        "avatarThreeAssetId": "",
+        "showServiceChips": true
       },
       "editor": [
         {
@@ -883,7 +1023,8 @@
           "id": "hero_image",
           "path": "props.heroImageAssetId",
           "control": "image-asset",
-          "label": "Hero image"
+          "label": "Hero image",
+          "helpText": "For Athlete cutout, upload a transparent PNG or WebP in portrait orientation. For gym photography, choose Standard photograph. A portrait cutout works best at 1200 × 1600 px or larger."
         },
         {
           "id": "hero_image_alt",
@@ -897,12 +1038,13 @@
           "control": "select",
           "label": "Hero design",
           "options": [
+            "cinematic",
             "split",
             "centered",
-            "contained",
-            "image-left",
             "full-bleed",
             "minimal",
+            "contained",
+            "image-left",
             "banner"
           ]
         },
@@ -917,6 +1059,148 @@
           "path": "props.proofSubtitle",
           "control": "text",
           "label": "Training highlight details"
+        },
+        {
+          "id": "image_style",
+          "path": "props.imageStyle",
+          "control": "select",
+          "label": "Hero image treatment",
+          "options": [
+            "cutout",
+            "standard"
+          ]
+        },
+        {
+          "id": "image_position",
+          "path": "props.imagePosition",
+          "control": "select",
+          "label": "Image position",
+          "options": [
+            "left",
+            "right",
+            "center"
+          ]
+        },
+        {
+          "id": "image_scale",
+          "path": "props.imageScale",
+          "control": "number",
+          "label": "Image scale",
+          "min": 0.7,
+          "max": 1.6
+        },
+        {
+          "id": "image_alignment",
+          "path": "props.imageAlignment",
+          "control": "select",
+          "label": "Image vertical alignment",
+          "options": [
+            "top",
+            "center",
+            "bottom"
+          ]
+        },
+        {
+          "id": "headline_size",
+          "path": "props.headlineSize",
+          "control": "select",
+          "label": "Headline size",
+          "options": [
+            "compact",
+            "standard",
+            "bold"
+          ]
+        },
+        {
+          "id": "headline_alignment",
+          "path": "props.headlineAlignment",
+          "control": "select",
+          "label": "Headline alignment",
+          "options": [
+            "left",
+            "center"
+          ]
+        },
+        {
+          "id": "background_lighting",
+          "path": "props.backgroundLighting",
+          "control": "select",
+          "label": "Background lighting",
+          "options": [
+            "none",
+            "subtle",
+            "cinematic"
+          ]
+        },
+        {
+          "id": "secondary_cta_mode",
+          "path": "props.secondaryCtaMode",
+          "control": "select",
+          "label": "Secondary action",
+          "options": [
+            "contact",
+            "video",
+            "whatsapp",
+            "hidden"
+          ]
+        },
+        {
+          "id": "video_url",
+          "path": "props.videoUrl",
+          "control": "link",
+          "label": "YouTube or Vimeo video URL"
+        },
+        {
+          "id": "show_eyebrow",
+          "path": "props.showEyebrow",
+          "control": "toggle",
+          "label": "Show eyebrow text"
+        },
+        {
+          "id": "show_social_proof",
+          "path": "props.showSocialProof",
+          "control": "toggle",
+          "label": "Show social proof"
+        },
+        {
+          "id": "review_rating",
+          "path": "props.reviewRating",
+          "control": "number",
+          "label": "Genuine review rating (0 hides)",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "id": "review_count",
+          "path": "props.reviewCount",
+          "control": "number",
+          "label": "Genuine review count (0 hides)",
+          "min": 0,
+          "max": 10000000
+        },
+        {
+          "id": "avatar_one",
+          "path": "props.avatarOneAssetId",
+          "control": "image-asset",
+          "label": "Member avatar 1"
+        },
+        {
+          "id": "avatar_two",
+          "path": "props.avatarTwoAssetId",
+          "control": "image-asset",
+          "label": "Member avatar 2"
+        },
+        {
+          "id": "avatar_three",
+          "path": "props.avatarThreeAssetId",
+          "control": "image-asset",
+          "label": "Member avatar 3"
+        },
+        {
+          "id": "service_chips",
+          "path": "props.showServiceChips",
+          "control": "toggle",
+          "label": "Show service chips"
         }
       ]
     },
