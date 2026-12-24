@@ -779,9 +779,8 @@ body:has(.guided-studio){margin:0}
 
 
 /* Creative Studio layout refinements: keep status and identity inside the editor flow. */
-.easy-editing[data-flow-edition="true"]>.easy-editing__header-extras{
-  position:absolute;top:12px;right:clamp(12px,2vw,24px);z-index:22;display:flex;align-items:center
-}
+.easy-editing[data-flow-edition="true"]>.easy-editing__bar>.easy-editing__header-extras{display:flex;align-items:center;flex:none;margin-inline:0 4px}
+.easy-editing[data-flow-edition="true"]>.easy-editing__header-extras{display:none}
 .easy-editing[data-flow-edition="true"] .site-public-id--compact{position:relative;margin:0}
 .easy-editing[data-flow-edition="true"] .site-public-id--compact>summary{
   display:grid;place-items:center;min-width:40px;min-height:40px;padding:0;border:1px solid var(--easy-line);
@@ -841,7 +840,7 @@ body:has(.guided-studio){margin:0}
 }
 .easy-editing[data-flow-edition="true"] .easy-editing__panel-footer--design>.easy-editing__apply:disabled{opacity:.55}
 @media(max-width:760px){
- .easy-editing[data-flow-edition="true"]>.easy-editing__header-extras{top:8px;right:10px}
+ .easy-editing[data-flow-edition="true"]>.easy-editing__bar>.easy-editing__header-extras{grid-column:2;grid-row:2;justify-self:end;margin:0}
  .easy-editing[data-flow-edition="true"]>.easy-editing__status-panel{width:calc(100% - 20px);margin:6px auto 0}
  .easy-editing[data-flow-edition="true"] .bmw-publication-panel{padding:8px 9px;gap:6px;border-radius:12px}
  .easy-editing[data-flow-edition="true"] .bmw-publication-heading p{display:none}
@@ -858,4 +857,16 @@ body:has(.guided-studio){margin:0}
  .easy-editing[data-flow-edition="true"] .easy-editing__panel-footer--design{grid-template-columns:1fr}
  .easy-editing[data-flow-edition="true"] .easy-editing__panel-footer--design>.easy-editing__cancel,
  .easy-editing[data-flow-edition="true"] .easy-editing__panel-footer--design>.easy-editing__apply{grid-column:1;width:100%;min-height:48px}
+}
+
+
+/* Desktop-width preview can be inspected without a horizontal pan on a phone. */
+@media(max-width:760px){
+ .easy-editing[data-creative-device="desktop"] .easy-editing__render{zoom:.68;margin-inline:auto}
+}
+@media(max-width:540px){
+ .easy-editing[data-creative-device="desktop"] .easy-editing__render{zoom:.49}
+}
+@media(max-width:400px){
+ .easy-editing[data-creative-device="desktop"] .easy-editing__render{zoom:.36}
 }
