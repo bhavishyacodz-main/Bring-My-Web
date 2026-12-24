@@ -538,6 +538,16 @@
         "sectionType": "products",
         "fieldId": "enquiry_cta_label",
         "path": "props.enquiryCtaLabel"
+      },
+      {
+        "sectionType": "hero",
+        "fieldId": "review_label",
+        "path": "props.reviewLabel"
+      },
+      {
+        "sectionType": "hero",
+        "fieldId": "review_caption",
+        "path": "props.reviewCaption"
       }
     ]
   },
@@ -825,7 +835,8 @@
               "image-left",
               "full-bleed",
               "minimal",
-              "banner"
+              "banner",
+              "cinematic"
             ]
           },
           "proofTitle": {
@@ -946,6 +957,14 @@
               "type": "string",
               "maxLength": 40
             }
+          },
+          "reviewLabel": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "reviewCaption": {
+            "type": "string",
+            "maxLength": 160
           }
         },
         "required": [
@@ -971,7 +990,7 @@
         "secondaryCtaHref": "#sec_contact_info",
         "heroImageAssetId": "",
         "heroImageAlt": "Athlete training in a dark gym studio",
-        "layoutVariant": "split",
+        "layoutVariant": "cinematic",
         "proofTitle": "Training built around you",
         "proofSubtitle": "Strength · Coaching · Community",
         "imageStyle": "cutout",
@@ -996,7 +1015,9 @@
           "service_personal",
           "service_strength",
           "service_group"
-        ]
+        ],
+        "reviewLabel": "reviews",
+        "reviewCaption": "Genuine member feedback"
       },
       "editor": [
         {
