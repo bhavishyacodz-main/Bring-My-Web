@@ -512,7 +512,7 @@ export default function PublicationControls({
       {!documentValid ? <p className="bmw-publication-blocker">Fix document validation issues before publishing.</p> : null}
       <div className="bmw-publication-actions">
         <button type="button" onClick={() => void refreshStatus()} disabled={loading || working}>Refresh status</button>
-        <button type="button" onClick={publish} disabled={disabled || loading || working || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid || alreadyPublished}>
+        <button type="button" className="bmw-publication-primary" onClick={publish} disabled={disabled || loading || working || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid || alreadyPublished}>
           {working ? (currentVersion === null ? "Publishing…" : "Updating website…") : alreadyPublished ? "Website is up to date" : currentVersion !== null && readiness?.publicationEnabled && readiness.publishingEntitled !== true ? "Renew publishing to go live" : getPublicationOfferLabel(readiness?.complimentaryPublishing, currentVersion !== null, readiness?.trialEligible === true)}
         </button>
         {readiness?.publicationEnabled && !readiness.publishingEntitled && !disabled ? (hasUnsavedChanges || saving ? <button type="button" disabled>Save your draft before choosing a plan</button> : <Link href={"/dashboard/billing?site=" + encodeURIComponent(siteId) + "&returnTo=" + encodeURIComponent("/dashboard/sites/" + siteId + "/edit")}>Continue with a paid plan</Link>) : null}
