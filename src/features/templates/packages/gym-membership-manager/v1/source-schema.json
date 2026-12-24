@@ -423,6 +423,116 @@
         "sectionType": "footer",
         "fieldId": "social_links",
         "path": "props.socialLinks.@{itemId}.url"
+      },
+      {
+        "sectionType": "services",
+        "fieldId": "eyebrow",
+        "path": "props.eyebrow"
+      },
+      {
+        "sectionType": "services",
+        "fieldId": "all_services_label",
+        "path": "props.allServicesLabel"
+      },
+      {
+        "sectionType": "products",
+        "fieldId": "eyebrow",
+        "path": "props.eyebrow"
+      },
+      {
+        "sectionType": "products",
+        "fieldId": "plan_label",
+        "path": "props.planLabel"
+      },
+      {
+        "sectionType": "products",
+        "fieldId": "plans_loading_label",
+        "path": "props.plansLoadingLabel"
+      },
+      {
+        "sectionType": "products",
+        "fieldId": "plans_unavailable_label",
+        "path": "props.plansUnavailableLabel"
+      },
+      {
+        "sectionType": "products",
+        "fieldId": "plans_empty_label",
+        "path": "props.plansEmptyLabel"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "contact_eyebrow",
+        "path": "props.contactEyebrow"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "website_label",
+        "path": "props.websiteLabel"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "opening_hours_label",
+        "path": "props.openingHoursLabel"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "whatsapp_label",
+        "path": "props.whatsappLabel"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "enquiry_title",
+        "path": "props.enquiryTitle"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "plan_enquiry_prefix",
+        "path": "props.planEnquiryPrefix"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "name_label",
+        "path": "props.nameLabel"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "phone_label",
+        "path": "props.phoneLabel"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "email_label",
+        "path": "props.emailLabel"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "message_label",
+        "path": "props.messageLabel"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "consent_label",
+        "path": "props.consentLabel"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "preview_message",
+        "path": "props.previewMessage"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "submit_label",
+        "path": "props.submitLabel"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "sending_label",
+        "path": "props.sendingLabel"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "success_message",
+        "path": "props.successMessage"
       }
     ]
   },
@@ -1049,6 +1159,14 @@
               "featured",
               "minimal"
             ]
+          },
+          "eyebrow": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "allServicesLabel": {
+            "type": "string",
+            "maxLength": 240
           }
         },
         "required": [
@@ -1091,7 +1209,9 @@
             "priceOrMeta": "Ask for timetable",
             "ctaHref": "#sec_contact_info"
           }
-        ]
+        ],
+        "eyebrow": "TRAIN YOUR WAY",
+        "allServicesLabel": "All services"
       },
       "editor": [
         {
@@ -1257,6 +1377,26 @@
           "defaultPlanDescription": {
             "type": "string",
             "maxLength": 240
+          },
+          "eyebrow": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "planLabel": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "plansLoadingLabel": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "plansUnavailableLabel": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "plansEmptyLabel": {
+            "type": "string",
+            "maxLength": 240
           }
         },
         "required": [
@@ -1303,7 +1443,12 @@
             "ctaHref": "#sec_contact_info"
           }
         ],
-        "defaultPlanDescription": "Membership access for your fitness routine."
+        "defaultPlanDescription": "Membership access for your fitness routine.",
+        "eyebrow": "MEMBERSHIPS",
+        "planLabel": "MEMBERSHIP",
+        "plansLoadingLabel": "Loading current membership plans…",
+        "plansUnavailableLabel": "Membership plans are temporarily unavailable. Please contact the gym directly.",
+        "plansEmptyLabel": "No active membership plans are available right now. Please contact the gym for details."
       },
       "editor": [
         {
@@ -1563,6 +1708,66 @@
           "noteBody": {
             "type": "string",
             "maxLength": 400
+          },
+          "contactEyebrow": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "websiteLabel": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "openingHoursLabel": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "whatsappLabel": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "enquiryTitle": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "planEnquiryPrefix": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "nameLabel": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "phoneLabel": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "emailLabel": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "messageLabel": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "consentLabel": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "previewMessage": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "submitLabel": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "sendingLabel": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "successMessage": {
+            "type": "string",
+            "maxLength": 240
           }
         },
         "required": [
@@ -1586,7 +1791,22 @@
         "website": "",
         "businessHours": [],
         "noteTitle": "Ready to get started?",
-        "noteBody": "Tell us what you are looking for. Our team will help you choose a membership and arrange your first visit."
+        "noteBody": "Tell us what you are looking for. Our team will help you choose a membership and arrange your first visit.",
+        "contactEyebrow": "LET'S GET STARTED",
+        "websiteLabel": "Website ↗",
+        "openingHoursLabel": "Opening hours",
+        "whatsappLabel": "Chat on WhatsApp ↗",
+        "enquiryTitle": "Book your first visit",
+        "planEnquiryPrefix": "Enquire about",
+        "nameLabel": "Name",
+        "phoneLabel": "Phone",
+        "emailLabel": "Email",
+        "messageLabel": "Message",
+        "consentLabel": "I agree that the gym may use my details to respond.",
+        "previewMessage": "Preview only — live enquiries are enabled on your published website.",
+        "submitLabel": "Send enquiry ↗",
+        "sendingLabel": "Sending…",
+        "successMessage": "Thanks — your enquiry has been sent to the gym."
       },
       "editor": [
         {
