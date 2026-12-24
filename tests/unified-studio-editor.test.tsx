@@ -45,11 +45,16 @@ describe("Gym Creative Studio navigation and responsive defaults", () => {
     expect(source).toContain('useEffect(()=>{if(!["desktop","tablet","mobile"].includes(resumeContext?.device)&&window.matchMedia?.("(max-width: 760px)").matches)setPreviewDevice("mobile");},[resumeContext?.device]);');
     expect(source).toContain('window.location.assign(gymManagerHref)');
     expect(source).toContain('Gym & contact details');
+    expect(source).toContain('!smartStartDismissed');
+    expect(source).toContain('<ThemeToggleButton className="easy-editing__secondary" />');
     expect(source).not.toContain('Gym &amp; contact details');
     expect(source).toContain('window.requestAnimationFrame(()=>window.requestAnimationFrame');
     const editPage = readFileSync(new URL("../src/app/dashboard/sites/[siteId]/edit/page.tsx", import.meta.url), "utf8");
     const workspace = readFileSync(new URL("../src/features/templates/original-editor-workspace.tsx", import.meta.url), "utf8");
     expect(editPage).toContain('<SitePublicId publicId={draft.publicId} compact />');
+    const themeControl = readFileSync(new URL("../src/features/theme/theme-control.tsx", import.meta.url), "utf8");
+    expect(themeControl).toContain('const isCreativeStudio = /^\\/dashboard\\/sites\\/[^/]+\\/edit(?:\\/|$)/.test(pathname);');
+    expect(themeControl).toContain("if (isPublicSite || isCreativeStudio) return null;");
     const publicId = readFileSync(new URL("../src/features/sites/site-public-id.tsx", import.meta.url), "utf8");
     expect(publicId).toContain('<summary aria-label="Website ID, copy and share options">⋯</summary>');
     expect(workspace.indexOf("{showPublicationControls ? <PublicationControls")).toBeLessThan(workspace.indexOf("<EasyEditingTemplateEditor"));
@@ -73,7 +78,7 @@ describe("original Unified Studio editor", () => {
     expect(source).toContain('guidedPalettes(manifest.packageId).map');
     expect(source).toContain('rentalGuidedEnabled? /fleet|guide/i');
     expect(source).toContain('Colour palette');
-    expect(source).toContain('Pickup &amp; booking');
+    expect(source).toContain('Pickup & booking');
   });
 
   it.each(["bio-studio", "skillbridge-education", "rent-anything-auto"])(
