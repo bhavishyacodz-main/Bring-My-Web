@@ -40,7 +40,7 @@ import {brandFooterMatch,updateFlowBrand,contentShortcuts} from "./flow-content.
 
 import SampleReviewNotice from "./SampleReviewNotice.jsx";
 import EditorPreviewMode from "./EditorPreviewMode.jsx";
-import {LayoutTemplate,Save,Globe,PenLine,Layers,Eye,EyeOff,Monitor,Tablet,Smartphone,Settings} from "lucide-react";
+import {LayoutTemplate,Save,Globe,PenLine,Layers,Eye,EyeOff,Monitor,Tablet,Smartphone,Settings,Dumbbell} from "lucide-react";
 import { readEasyEditingPath } from "./easy-editing-paths.js";
 const BioPhotoEditor = dynamic(() => import("../packages/bio-studio/BioPhotoEditor.jsx"), { ssr: false });
 const FlowFormEditor = dynamic(() => import("./FlowFormEditor.jsx"), { ssr: false });
@@ -161,7 +161,7 @@ export default function EasyEditingTemplateEditor({
   const [resumeContext,setResumeContext]=useState(()=>flowEnabled?readFlowContext(bioTabStorage(),recoveryScope,recoveredDocument||initialDocument):null);
   const [guidedOpen,setGuidedOpen]=useState(()=>setupEnabled&&!smartStartDismissed&&!recoveredDocument&&!resumeContext&&recoveryStatus==="none"&&shouldStartGuided(manifest.packageId,initialDocument,manifest));
   const editingContract = useMemo(() => createUniversalSimpleEditingManifest(manifest, initialDocument), [manifest, initialDocument]);
-  const [previewDevice,setPreviewDevice]=useState(()=>["desktop","tablet","mobile","auto"].includes(resumeContext?.device)?resumeContext.device:"auto");
+  const [previewDevice,setPreviewDevice]=useState(()=>{const saved=resumeContext?.device;if(["desktop","tablet","mobile"].includes(saved))return saved;return typeof window!=="undefined"&&window.matchMedia?.("(max-width: 760px)").matches?"mobile":"auto";});
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState("");
   const bioNav = useBioPanelNavigation(isBio,recoveryScope,document,saving||Boolean(uploading));
@@ -665,10 +665,11 @@ export default function EasyEditingTemplateEditor({
       {Renderer ? <div className="easy-editing__render" onClickCapture={selectFromCanvas} onSubmitCapture={(event) => { event.preventDefault(); event.stopPropagation(); }} onDoubleClickCapture={(event) => { event.preventDefault(); event.stopPropagation(); }}><Renderer document={display.document} preview assetUrls={display.assetUrls}/></div> : <p className="easy-editing__note">This template renderer is unavailable.</p>}
     </section>}
     
-    {flowEnabled && !bioCustomizing && !flowPreview && <nav className="flow-studio-dock" aria-label="Creative Studio tools">
+    {flowEnabled && !bioCustomizing && !flowPreview && <nav className={"flow-studio-dock"+(gymGuidedEnabled?" flow-studio-dock--gym":"")} aria-label="Creative Studio tools">
       <button type="button" className="ss-editor-content-action" aria-pressed={panelOpen&&panelMode==="content"} onClick={openFlowContent} disabled={flowBusy}><PenLine size={22} aria-hidden="true"/><strong>Content</strong><small>Words &amp; photos</small></button>
       <button type="button" className="ss-editor-layout-action" data-creative-tour-target="layout" aria-pressed={bioCustomizing || (templateDesignEnabled && panelOpen && panelMode==="design")} onClick={openFlowDesign} disabled={flowBusy}><LayoutTemplate size={22} aria-hidden="true"/><strong>Design</strong><small>{rentalGuidedEnabled?"Colour palette":gymGuidedEnabled?"Gym colours":"Layouts & colours"}</small></button>
       <button type="button" aria-pressed={panelOpen&&panelMode==="sections"} onClick={openFlowSections} disabled={flowBusy}><Layers size={22} aria-hidden="true"/><strong>Sections</strong><small>Manage your site</small></button>
+      {gymGuidedEnabled&&<button type="button" aria-pressed={panelOpen&&panelMode==="stack"&&stackSectionType==="products"} onClick={openFlowItems} disabled={flowBusy}><Dumbbell size={22} aria-hidden="true"/><strong>Gym</strong><small>Members & plans</small></button>}
       <button type="button" className="ss-editor-layout-action" aria-pressed={panelOpen&&panelMode==="settings"} onClick={openFlowSettings} disabled={flowBusy}><Settings size={22} aria-hidden="true"/><strong>Settings</strong><small>{rentalGuidedEnabled?"Pickup &amp; booking":gymGuidedEnabled?"Gym &amp; contact details":"Business &amp; contact details"}</small></button>
     </nav>}
     {panelOpen && !bioCustomizing && <aside
