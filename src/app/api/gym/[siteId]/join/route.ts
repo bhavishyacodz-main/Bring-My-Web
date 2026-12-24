@@ -30,5 +30,6 @@ export async function POST(request:Request,context:{params:Promise<{siteId:strin
     if(error.code==="P0002")return json({error:"This gym is not accepting registrations right now."},404);
     if(error.code==="22023")return json({error:"Check the registration details and try again."},400);
     return json({error:"Your details could not be submitted. Please try again."},503);}
-  if(data!==true) return json({error:"Registration could not be confirmed. Please check with the gym before submitting again."},503);\n  return json({ok:true},201);
+  if(data!==true) return json({error:"Registration could not be confirmed. Please check with the gym before submitting again."},503);
+  return json({ok:true},201);
 }
