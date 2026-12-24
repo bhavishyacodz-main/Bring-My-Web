@@ -448,14 +448,14 @@ try {
 
   let marketingWithoutGeneralError;
   try {
-    await asOwner(owner,
+    await db.query(
       "UPDATE public.gym_members SET whatsapp_marketing_consent=true,whatsapp_marketing_consent_at=now() WHERE id=$1::uuid",
       [communicationMemberId]);
   } catch (error) { marketingWithoutGeneralError = error; }
   assert.equal(marketingWithoutGeneralError?.code, "23514",
     "promotional consent must require general WhatsApp consent");
 
-  await asOwner(owner,
+  await db.query(
     "UPDATE public.gym_members SET whatsapp_general_consent=true,whatsapp_general_consent_at=now(),whatsapp_marketing_consent=true,whatsapp_marketing_consent_at=now() WHERE id=$1::uuid",
     [communicationMemberId]);
   const communicationIdempotencyKey = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
