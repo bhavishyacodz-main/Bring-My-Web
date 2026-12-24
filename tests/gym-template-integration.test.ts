@@ -25,6 +25,7 @@ const paymentTermsMigration = readFileSync(new URL("../supabase/migrations/20261
 const atomicReminderMigration = readFileSync(new URL("../supabase/migrations/20261225124000_gym_atomic_manual_reminder_result.sql", import.meta.url), "utf8");
 const paymentRecoveryExpiryMigration = readFileSync(new URL("../supabase/migrations/20261225125000_gym_payment_recovery_readonly_after_expiry.sql", import.meta.url), "utf8");
 const bootstrapSnapshotMigration = readFileSync(new URL("../supabase/migrations/20261225130000_gym_dashboard_bootstrap_consistent_snapshot.sql", import.meta.url), "utf8");
+const monthlyFinancialMigration = readFileSync(new URL("../supabase/migrations/20261225140000_gym_monthly_financial_summary.sql", import.meta.url), "utf8");
 const phonePrefixMigration = readFileSync(new URL("../supabase/migrations/20261225131000_gym_member_phone_trunk_prefix.sql", import.meta.url), "utf8");
 const membershipTermsSnapshotMigration = readFileSync(new URL("../supabase/migrations/20261225132000_gym_membership_term_snapshots.sql", import.meta.url), "utf8");
 const memberSummarySnapshotMigration = readFileSync(new URL("../supabase/migrations/20261225133000_gym_member_summary_plan_snapshots.sql", import.meta.url), "utf8");
@@ -677,6 +678,16 @@ describe("complete Gym overview and expiry coverage", () => {
     expect(api).toContain('collection === "expiring" || collection === "expired"');
   });
 
+  it("exposes month-to-date collections and outstanding pending amounts in the dashboard", () => {
+    expect(monthlyFinancialMigration).toContain("paid_month_total_inr");
+    expect(monthlyFinancialMigration).toContain("p.paid_at >= v_month_start AND p.paid_at < v_next_month_start");
+    expect(monthlyFinancialMigration).toContain("pending_total_inr");
+    expect(bootstrapSnapshotMigration).toContain("'financial'");
+    expect(gymPage).toContain("paid_month_total_inr");
+    expect(gymPage).toContain("pending_total_inr");
+    expect(gymWorkspace).toContain("Collected this month");
+    expect(gymWorkspace).toContain("Pending payments");
+  });
   it("calculates lifetime payment totals in the database rather than from the latest 50 rows", () => {
     expect(completeOverviewMigration).toContain("gym_dashboard_financial_summary_readonly");
     expect(completeOverviewMigration).toContain("sum(p.amount_inr) FILTER (WHERE p.status = 'paid')");
