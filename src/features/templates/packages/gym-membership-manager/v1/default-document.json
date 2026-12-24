@@ -76,7 +76,12 @@
         "avatarTwoAssetId": "",
         "avatarThreeAssetId": "",
         "showServiceChips": true,
-        "mobileImagePosition": "below"
+        "mobileImagePosition": "below",
+        "serviceChipIds": [
+          "service_personal",
+          "service_strength",
+          "service_group"
+        ]
       }
     },
     {
