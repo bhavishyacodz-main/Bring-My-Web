@@ -519,7 +519,7 @@ export default function PublicationControls({
           </button>
         ) : alreadyPublished && publicUrl ? (
           <a className="bmw-publication-primary" href={publicUrl} target="_blank" rel="noopener noreferrer">Visit website</a>
-        ) : readiness?.publicationEnabled && readiness.publishingEntitled !== true && !disabled ? (
+        ) : readiness?.publicationEnabled && readiness.publishingEntitled !== true && !readiness.trialEligible && !readiness.complimentaryPublishing && !disabled ? (
           hasUnsavedChanges || saving ? (
             <button type="button" className="bmw-publication-primary" disabled>Save your draft before renewing</button>
           ) : (
