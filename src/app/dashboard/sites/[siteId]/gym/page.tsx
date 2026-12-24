@@ -118,18 +118,17 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
   const bootstrap = data as unknown as GymDashboardBootstrap;
   if (!bootstrap.site?.id || bootstrap.site.id !== siteId || typeof bootstrap.site.name !== "string") notFound();
 
-  const initialExpiryRows = [...(bootstrap.expiring ?? []), ...(bootstrap.expired ?? [])];
+  const initialExpiryRows = [...(Array.isArray(bootstrap.expiring) ? bootstrap.expiring : []), ...(Array.isArray(bootstrap.expired) ? bootstrap.expired : [])];
   const initialMembershipIds = [...new Set(initialExpiryRows.map(row => row.membership_id))];
   if (initialMembershipIds.length) {
     const { data: reminderMetadata, error: reminderMetadataError } = await supabase.rpc("gym_latest_reminder_metadata_readonly", {
       p_site_id: siteId,
       p_membership_ids: initialMembershipIds,
     });
-    if (reminderMetadataError || !Array.isArray(reminderMetadata)) {
-      throw new Error("Gym reminder history could not be verified. Refresh the dashboard to try again.");
+    if (!reminderMetadataError && Array.isArray(reminderMetadata)) {
+      const latestByMembership = new Map<string, string>(reminderMetadata.filter((row: unknown): row is { membership_id: string; recorded_at: string } => Boolean(row && typeof row === "object" && typeof (row as { membership_id?: unknown }).membership_id === "string" && typeof (row as { recorded_at?: unknown }).recorded_at === "string").map((row) => [row.membership_id, row.recorded_at] as const));
+      for (const row of initialExpiryRows) row.latest_reminder_at = latestByMembership.get(row.membership_id) ?? null;
     }
-    const latestByMembership = new Map<string, string>(reminderMetadata.map((row: { membership_id: string; recorded_at: string }) => [row.membership_id, row.recorded_at] as const));
-    for (const row of initialExpiryRows) row.latest_reminder_at = latestByMembership.get(row.membership_id) ?? null;
   }
 
   const now = new Date().toISOString();
@@ -171,8 +170,9 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
           ? "trial-expired"
           : "subscription-expired";
 
-  const summaryValues = bootstrap.summary ?? { total_members: 0, active_members: 0, expiring_soon: 0, expired: 0 };
-  const financialValues = bootstrap.financial ?? { paid_total_inr: 0, paid_count: 0, pending_count: 0, total_payment_count: 0 };
+  const summaryValues = bootstrap.summary && ["total_members", "active_members", "expiring_soon", "expired"].every((key) => Number.isSafeInteger(bootstrap.summary?.[key as keyof NonNullable<GymDashboardBootstrap["summary"]>]) && Number(bootstrap.summary?.[key as keyof NonNullable<GymDashboardBootstrap["summary"]>]) >= 0) ? bootstrap.summary : null;
+  const financialValues = bootstrap.financial && ["paid_total_inr", "paid_count", "pending_count", "total_payment_count"].every((key) => Number.isSafeInteger(bootstrap.financial?.[key as keyof NonNullable<GymDashboardBootstrap["financial"]>]) && Number(bootstrap.financial?.[key as keyof NonNullable<GymDashboardBootstrap["financial"]>]) >= 0) ? bootstrap.financial : null;
+  const initialLoadWarning = !summaryValues || !financialValues ? "Some dashboard totals are temporarily unavailable. Refresh to retry; unavailable values are not shown as zero." : "";
   return <GymWorkspace
     key={siteId}
     readOnly={!hasAccess}
@@ -182,7 +182,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
     siteName={bootstrap.site.name}
     initialProfile={bootstrap.profile}
     initialPlans={bootstrap.plans ?? []}
-    initialLoadWarning=""
+    initialLoadWarning={initialLoadWarning}
     initialMembers={[]}
     initialPayments={[]}
     initialMemberCount={0}
@@ -191,20 +191,20 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
     initialReminderCount={0}
     initialMemberships={[]}
     initialReminders={[]}
-    initialSummary={{
-      total_members: Number(summaryValues.total_members ?? 0),
-      active_members: Number(summaryValues.active_members ?? 0),
-      expiring_soon: Number(summaryValues.expiring_soon ?? 0),
-      expired: Number(summaryValues.expired ?? 0),
-    }}
+    initialSummary={summaryValues ? {
+      total_members: summaryValues.total_members,
+      active_members: summaryValues.active_members,
+      expiring_soon: summaryValues.expiring_soon,
+      expired: summaryValues.expired,
+    } : null}
     initialExpiringMembers={toExpiryRecords(bootstrap.expiring)}
     initialExpiredMembers={toExpiryRecords(bootstrap.expired)}
-    initialFinancialSummary={{
-      paid_total_inr: Number(financialValues.paid_total_inr ?? 0),
-      paid_count: Number(financialValues.paid_count ?? 0),
-      pending_count: Number(financialValues.pending_count ?? 0),
-      total_payment_count: Number(financialValues.total_payment_count ?? 0),
-    }}
+    initialFinancialSummary={financialValues ? {
+      paid_total_inr: financialValues.paid_total_inr,
+      paid_count: financialValues.paid_count,
+      pending_count: financialValues.pending_count,
+      total_payment_count: financialValues.total_payment_count,
+    } : null}
     subscriptionCurrentStartsAt={hasAccess && entitlementSource === "trial" ? activeEntitlement?.starts_at ?? null : null}
     subscriptionCurrentExpiresAt={hasAccess ? entitlementExpiry : null}
     trialServerNow={now}
