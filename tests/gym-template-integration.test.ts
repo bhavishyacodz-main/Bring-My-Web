@@ -13,6 +13,7 @@ const api = readFileSync(new URL("../src/app/api/gym/[siteId]/route.ts", import.
 const joinApi = readFileSync(new URL("../src/app/api/gym/[siteId]/join/route.ts", import.meta.url), "utf8");
 const joinForm = readFileSync(new URL("../src/features/gym/gym-join-form.tsx", import.meta.url), "utf8");
 const manualReminderMigration = readFileSync(new URL("../supabase/migrations/20261224100000_flexible_manual_gym_reminders.sql", import.meta.url), "utf8");
+const memberSummaryMigration = readFileSync(new URL("../supabase/migrations/20261224101000_gym_member_latest_membership_summary.sql", import.meta.url), "utf8");
 const integrityMigration = readFileSync(new URL("../supabase/migrations/20261223071057_gym_integrity_and_registration.sql", import.meta.url), "utf8");
 const registrySyncMigration = readFileSync(new URL("../supabase/migrations/20261223071307_sync_gym_registry_defaults.sql", import.meta.url), "utf8");
 const packageRegistry = readFileSync(new URL("../src/features/templates/template-registry.ts", import.meta.url), "utf8");
@@ -37,6 +38,18 @@ const gymWorkspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx
 const workspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx", import.meta.url), "utf8");
 
 describe("Gym Membership Manager integration contract", () => {
+  it("uses complete server-authoritative membership summaries for paginated member lists", () => {
+    expect(memberSummaryMigration).toContain("SELECT DISTINCT ON (gm.member_id)");
+    expect(memberSummaryMigration).toContain("pg_catalog.count(*)::bigint AS membership_count");
+    expect(memberSummaryMigration).toContain("pg_catalog.cardinality(p_member_ids) NOT BETWEEN 1 AND 100");
+    expect(memberSummaryMigration).toContain("s.user_id = v_owner");
+    expect(memberSummaryMigration).toContain("GRANT EXECUTE ON FUNCTION public.gym_member_latest_memberships_readonly(uuid, uuid[]) TO authenticated");
+    expect(api).toContain('supabase.rpc("gym_member_latest_memberships_readonly"');
+    expect(api).toContain("membership_summary: summaryByMember.get(member.id) ?? null");
+    expect(gymWorkspace).toContain("member.membership_summary");
+    expect(gymWorkspace).toContain("historyCount=member.membership_summary?.membership_count??history.length");
+  });
+
   it("uses saved Gym identity instead of the starter brand and keeps empty image prompts editor-only", () => {
     expect(gymDefaultDocument).not.toContain("Peak Fitness");
     expect(gymDefaultDocument).toContain('"brandName": "Your Gym"');
