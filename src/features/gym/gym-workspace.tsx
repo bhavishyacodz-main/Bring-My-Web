@@ -176,6 +176,14 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     members.forEach((member) => result.set(member.id, member));
     return result;
   }, [members]);
+  const latestReminderByMembership = useMemo(() => {
+    const result = new Map<string, Reminder>();
+    reminders.forEach(reminder => {
+      const current = result.get(reminder.membership_id);
+      if (!current || reminder.recorded_at > current.recorded_at) result.set(reminder.membership_id, reminder);
+    });
+    return result;
+  }, [reminders]);
   const latestMembershipByMember = useMemo(() => {
     const grouped = new Map<string, Membership[]>();
     memberships.forEach((item) => grouped.set(item.member_id, [...(grouped.get(item.member_id) ?? []), item]));
@@ -540,9 +548,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     if (!type) return null;
     if (readOnly) return <span className="gym-muted">{readOnlyReason === "deletion-pending" ? "Cancel deletion to manage reminders" : "Renew access to manage reminders"}</span>;
     if (!member.whatsapp_consent) return <span className="gym-muted">WhatsApp consent not given</span>;
-    const latest = reminders
-      .filter(item => item.member_id === member.id && item.membership_id === membership.id)
-      .sort((a, b) => b.recorded_at.localeCompare(a.recorded_at))[0];
+    const latest = latestReminderByMembership.get(membership.id);
     const latestRecordedAt = latest?.recorded_at && (!membership.latest_reminder_at || latest.recorded_at > membership.latest_reminder_at)
       ? latest.recorded_at
       : membership.latest_reminder_at ?? latest?.recorded_at ?? null;
@@ -554,7 +560,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     const lastMarked = latestRecordedAt
       ? "Last marked sent: " + new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(latestRecordedAt))
       : "Not marked sent yet";
-    const busyKey = member.id + type;
+    const busyKey = membership.id + type;
     const href = validWhatsappNumber ? "https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent(text) : "";
     return <div className="gym-reminder-actions">
       <span className="gym-muted">{lastMarked}</span>
