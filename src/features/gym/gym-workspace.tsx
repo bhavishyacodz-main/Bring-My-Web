@@ -51,7 +51,7 @@ const dateTimeLabel = (value: string | null | undefined, includeTime = false) =>
 
 export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialProfile, initialPlans, initialMembers, initialPayments, initialMemberships, initialReminders, initialSummary, initialExpiringMembers, initialExpiredMembers, initialFinancialSummary, initialMemberCount, initialPaymentCount, initialMembershipCount, initialReminderCount, subscriptionCurrentStartsAt, subscriptionCurrentExpiresAt, subscriptionExpiresAt, trialServerNow, subscriptionSource = null, upcomingSubscriptionPlans = [], readOnly, readOnlyReason = "subscription-expired", initialLoadWarning = "" }: {
   siteId: string; canonicalPublicOrigin: string | null; siteName: string; initialProfile: Profile | null; initialPlans: Plan[]; initialMembers: Member[];
-  initialPayments: Payment[]; initialMemberships: Membership[]; initialReminders: Reminder[]; initialSummary: Summary; initialExpiringMembers: ExpiryRecord[]; initialExpiredMembers: ExpiryRecord[]; initialFinancialSummary: FinancialSummary; initialMemberCount: number; initialPaymentCount: number; initialMembershipCount: number; initialReminderCount: number; subscriptionCurrentStartsAt?: string | null; subscriptionCurrentExpiresAt: string | null; subscriptionExpiresAt: string | null; trialServerNow?: string;
+  initialPayments: Payment[]; initialMemberships: Membership[]; initialReminders: Reminder[]; initialSummary: Summary | null; initialExpiringMembers: ExpiryRecord[]; initialExpiredMembers: ExpiryRecord[]; initialFinancialSummary: FinancialSummary | null; initialMemberCount: number; initialPaymentCount: number; initialMembershipCount: number; initialReminderCount: number; subscriptionCurrentStartsAt?: string | null; subscriptionCurrentExpiresAt: string | null; subscriptionExpiresAt: string | null; trialServerNow?: string;
   upcomingSubscriptionPlans?: Array<{ startsAt: string; expiresAt: string; durationDays: number | null; amountInr: number | null }>;
   subscriptionSource?: string | null;
   readOnly: boolean; readOnlyReason?: "subscription-expired" | "deletion-pending" | "trial-available" | "trial-expired" | "status-unavailable"; initialLoadWarning?: string;
@@ -75,7 +75,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
   const [loadingMore, setLoadingMore] = useState(false);
   const [memberships, setMemberships] = useState(initialMemberships);
   const [reminders, setReminders] = useState(initialReminders);
-  const [summary, setSummary] = useState(initialSummary);
+  const [summary, setSummary] = useState<Summary | null>(initialSummary);
   const [expiringMembers, setExpiringMembers] = useState(initialExpiringMembers);
   const [expiredMembers, setExpiredMembers] = useState(initialExpiredMembers);
   const financialSummary = initialFinancialSummary;
@@ -368,7 +368,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
 
   async function loadMoreExpiryRecords(collection: "expiring" | "expired") {
     const current = collection === "expiring" ? expiringMembers : expiredMembers;
-    const total = collection === "expiring" ? summary.expiring_soon : summary.expired;
+    const total = collection === "expiring" ? (summary?.expiring_soon ?? 0) : (summary?.expired ?? 0);
     if (current.length >= total || loadingMore) return;
     setLoadingMore(true);
     setError("");
@@ -401,7 +401,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     if (result?.member) {
       setMembers((items) => [result.member as Member, ...items]);
       setMemberCount((count) => count + 1);
-      setSummary((current) => ({ ...current, total_members: current.total_members + 1 }));
+      setSummary((current) => current ? ({ ...current, total_members: current.total_members + 1 }) : current);
       setMemberDraft({ name: "", whatsappNumber: "", email: "", location: "", whatsappConsent: false });
       setMessage("Member added. Record their payment to activate a membership.");
     }
@@ -684,12 +684,12 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
 
     {tab==="overview"?<section className="gym-panel" id="gym-panel-overview" role="tabpanel" tabIndex={0} aria-labelledby="gym-tab-overview">
       <div className="gym-stat-grid">
-        <article><span>Total members</span><strong>{summary.total_members}</strong></article>
-        <article><span>Active members</span><strong>{summary.active_members}</strong></article>
-        <article><span>Expiring soon</span><strong>{summary.expiring_soon}</strong></article>
-        <article><span>Expired</span><strong>{summary.expired}</strong></article>
-        <article><span>Paid total · all records</span><strong>{money(financialSummary.paid_total_inr)}</strong></article>
-        <article><span>Pending payments · all records</span><strong>{financialSummary.pending_count}</strong></article>
+        <article><span>Total members</span><strong>{summary ? summary.total_members : "Unavailable"}</strong></article>
+        <article><span>Active members</span><strong>{summary ? summary.active_members : "Unavailable"}</strong></article>
+        <article><span>Expiring soon</span><strong>{summary ? summary.expiring_soon : "Unavailable"}</strong></article>
+        <article><span>Expired</span><strong>{summary ? summary.expired : "Unavailable"}</strong></article>
+        <article><span>Paid total · all records</span><strong>{financialSummary ? money(financialSummary.paid_total_inr) : "Unavailable"}</strong></article>
+        <article><span>Pending payments · all records</span><strong>{financialSummary ? financialSummary.pending_count : "Unavailable"}</strong></article>
       </div>
       <div className="gym-overview-grid">
         <section><div className="gym-section-heading"><div><h2>Needs attention</h2><p>Memberships expiring in the next 7 days.</p></div><button className="gym-text-button" type="button" onClick={() => setTab("expiring")}>View all →</button></div>
@@ -703,7 +703,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     </section>:null}
 
     {tab==="members"?<section className="gym-panel" id="gym-panel-members" role="tabpanel" tabIndex={0} aria-labelledby="gym-tab-members">
-      <div className="gym-section-heading"><div><h2>Members</h2><p>Search members, update details and view their renewal status.</p></div><span className="gym-count">{summary.total_members}</span></div>
+      <div className="gym-section-heading"><div><h2>Members</h2><p>Search members, update details and view their renewal status.</p></div><span className="gym-count">{summary ? summary.total_members : "Unavailable"}</span></div>
       <form className="gym-form gym-member-add" onSubmit={addMember}>
         <h3>Add a member</h3><div className="gym-form-grid">
           <label>Full name<input required minLength={2} maxLength={100} value={memberDraft.name} onChange={e=>setMemberDraft({...memberDraft,name:e.target.value})}/></label>
@@ -735,16 +735,16 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     </section>:null}
 
     {tab==="expiring"?<section className="gym-panel" id="gym-panel-expiring" role="tabpanel" tabIndex={0} aria-labelledby="gym-tab-expiring">
-      <div className="gym-section-heading"><div><h2>Renewal reminders</h2><p>Manually contact members within seven days of expiry. WhatsApp messages are never sent automatically.</p></div><span className="gym-count">{summary.expiring_soon} expiring · {summary.expired} expired</span></div>
+      <div className="gym-section-heading"><div><h2>Renewal reminders</h2><p>Manually contact members within seven days of expiry. WhatsApp messages are never sent automatically.</p></div><span className="gym-count">{summary ? summary.expiring_soon + " expiring · " + summary.expired + " expired" : "Membership totals unavailable"}</span></div>
       <label className="gym-search">Search renewal reminders<input type="search" value={expirySearch} onChange={event=>setExpirySearch(event.target.value)} placeholder="Member name, phone or email"/></label>
       <h3 className="gym-group-title">Due in the next 7 days</h3>
       {filteredExpiringMembers.map(({member,item,days})=><article className="gym-row-card" key={item.id}><div><strong>{member.name}</strong><span>{dateLabel(item.expires_on)} · {days===0?"Today":days+" days left"}</span><button className="gym-text-button" type="button" disabled={readOnly} onClick={()=>{setPaymentMemberOptions(items=>[member,...items.filter(item=>item.id!==member.id)]);setSelectedMember(member.id);setMemberSelector(member.name+" — "+member.whatsapp_number);setTab("payments");}}>Renew membership</button></div>{reminderControls(member,item,days)}</article>)}
       {!tabDataLoading&&!filteredExpiringMembers.length?<p className="gym-empty">{expirySearch.trim()?"No matching upcoming memberships.":"No upcoming expiries."}</p>:null}
-      {expiringMembers.length<summary.expiring_soon?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreExpiryRecords("expiring")}>{loadingMore?"Loading…":"Load more expiring memberships ("+expiringMembers.length+" of "+summary.expiring_soon+")"}</button>:null}
+      {summary !== null && expiringMembers.length<summary.expiring_soon?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreExpiryRecords("expiring")}>{loadingMore?"Loading…":"Load more expiring memberships ("+expiringMembers.length+" of "+summary.expiring_soon+")"}</button>:null}
       <h3 className="gym-group-title">Expired memberships</h3>
       {filteredExpiredMembers.map(({member,item,days})=><article className="gym-row-card" key={item.id}><div><strong>{member.name}</strong><span>Expired {dateLabel(item.expires_on)} · {Math.abs(days)} day{Math.abs(days)===1?"":"s"} overdue</span><button className="gym-text-button" type="button" disabled={readOnly} onClick={()=>{setPaymentMemberOptions(items=>[member,...items.filter(item=>item.id!==member.id)]);setSelectedMember(member.id);setMemberSelector(member.name+" — "+member.whatsapp_number);setTab("payments");}}>Renew membership</button></div>{reminderControls(member,item,days)}</article>)}
       {!tabDataLoading&&!filteredExpiredMembers.length?<p className="gym-empty">{expirySearch.trim()?"No matching expired memberships.":"No expired memberships."}</p>:null}
-      {expiredMembers.length<summary.expired?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreExpiryRecords("expired")}>{loadingMore?"Loading…":"Load more expired memberships ("+expiredMembers.length+" of "+summary.expired+")"}</button>:null}
+      {summary !== null && expiredMembers.length<summary.expired?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreExpiryRecords("expired")}>{loadingMore?"Loading…":"Load more expired memberships ("+expiredMembers.length+" of "+summary.expired+")"}</button>:null}
       <h3 className="gym-group-title">Recent reminder activity</h3>
       <p className="gym-muted">These entries show when the owner recorded a reminder as sent. They do not confirm WhatsApp delivery.</p>
       {tabDataLoading&&!reminders.length?<p className="gym-muted" role="status">Loading reminder history…</p>:null}
