@@ -98,6 +98,17 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
       return { ...payment, member: relation(payment.member), plan: relation(payment.plan) };
     })
     : (data ?? []) as unknown[];
+  if (collection === "reminders" && items.length) {
+    const reminderRows = items as Array<{ member_id: string }>;
+    const memberIds = [...new Set(reminderRows.map(item => item.member_id))];
+    const { data: memberNames, error: memberNamesError } = await supabase.from("gym_members")
+      .select("id,name").eq("site_id",siteId).in("id",memberIds);
+    if (memberNamesError || !Array.isArray(memberNames)) {
+      return json({ error: "Reminder member details could not be loaded." }, 503);
+    }
+    const nameByMember = new Map(memberNames.map(member => [member.id, member.name]));
+    items = reminderRows.map(item => ({ ...item, member_name: nameByMember.get(item.member_id) ?? null }));
+  }
   if (collection === "members" && items.length) {
     const memberRows = items as unknown as Array<{ id: string }>;
     const { data: summaries, error: summaryError } = await supabase.rpc("gym_member_latest_memberships_readonly", {
@@ -191,6 +202,9 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
           .eq("site_id",siteId).eq("owner_id",auth.user.id).maybeSingle();
         if(previousError) throw previousError;
         if(!previous) return json({error:"The member no longer exists."},404);
+        if(previous.whatsapp_number !== normalizedPhone && body.whatsappConsent) {
+          return json({error:"The WhatsApp number changed. Save it first, then obtain consent again before enabling reminders."},409);
+        }
         if(body.whatsappConsent && previous.whatsapp_consent && previous.whatsapp_number === normalizedPhone) consentAt=previous.whatsapp_consent_at;
       }
       const values={name:body.name.trim(),whatsapp_number:normalizedPhone,email:body.email.trim().toLowerCase(),
