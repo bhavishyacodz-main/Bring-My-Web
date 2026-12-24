@@ -12,6 +12,25 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 const validText = (v: unknown, min: number, max: number): v is string => typeof v === "string" && v.trim().length >= min && v.length <= max;
 const validDate = (v: unknown) => { if (typeof v !== "string" || !DATE.test(v)) return false; const date = new Date(v + "T00:00:00Z"); return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === v; };
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value) && typeof value === "object" && !Array.isArray(value);
+const validCollectionItem = (collection: string, value: unknown): boolean => {
+  if (!isRecord(value) || typeof value.id !== "string" || !UUID.test(value.id)) return false;
+  if (collection === "members") return typeof value.name === "string" && typeof value.whatsapp_number === "string";
+  if (collection === "payments") return typeof value.member_id === "string" && UUID.test(value.member_id)
+    && typeof value.plan_id === "string" && UUID.test(value.plan_id)
+    && Number.isSafeInteger(value.amount_inr) && ["paid","pending","cancelled"].includes(String(value.status));
+  if (collection === "memberships") return typeof value.member_id === "string" && UUID.test(value.member_id)
+    && typeof value.plan_id === "string" && UUID.test(value.plan_id)
+    && validDate(value.starts_on) && validDate(value.expires_on);
+  if (collection === "reminders") return typeof value.member_id === "string" && UUID.test(value.member_id)
+    && typeof value.membership_id === "string" && UUID.test(value.membership_id)
+    && typeof value.recorded_at === "string" && Number.isFinite(Date.parse(value.recorded_at));
+  if (collection === "plans") return typeof value.name === "string"
+    && Number.isSafeInteger(value.duration_months) && Number.isSafeInteger(value.price_inr)
+    && typeof value.is_active === "boolean";
+  return false;
+};
 
 
 export async function GET(request: Request, context: { params: Promise<{ siteId: string }> }) {
@@ -104,6 +123,9 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
       return { ...payment, member: relation(payment.member), plan: relation(payment.plan) };
     })
     : (data ?? []) as unknown[];
+  if (items.some(item => !validCollectionItem(collection, item))) {
+    return json({ error: "The requested gym records contained invalid data. Refresh and try again." }, 503);
+  }
   if (collection === "reminders" && items.length) {
     const reminderRows = items as Array<{ member_id: string }>;
     const memberIds = [...new Set(reminderRows.map(item => item.member_id))];
