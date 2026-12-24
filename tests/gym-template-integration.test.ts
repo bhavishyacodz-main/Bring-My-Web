@@ -62,6 +62,12 @@ describe("Gym template preview text editing", () => {
     expect(template).toContain('sections.some(s=>s.type==="contact_info")?"#gym-contact":contactWhatsappDigits');
     expect(template).toContain("contactEmailHref||(contactPhoneDigits?");
   });
+  it("provides an original transparent Gym starter hero when no photo is uploaded", () => {
+    expect(template).toContain("/template-assets/gym-membership-manager/hero-athlete.svg");
+    expect(template).toContain('data-has-image={Boolean(assetUrls[hero.heroImageAssetId]||!hero.heroImageAssetId)}');
+    expect(template).toContain('fit={hero.imageStyle==="cutout"||!hero.heroImageAssetId?"contain":"cover"}');
+  });
+
   it("respects Gym header and hero visibility and validates contact links", () => {
     expect(gymWorkspaceStyles).not.toContain("@import url(");
     expect(gymJoinStyles).not.toContain("@import url(");
