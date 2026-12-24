@@ -18,6 +18,9 @@ const exactMembershipReminderMigration = readFileSync(new URL("../supabase/migra
 const paymentRequestRecoveryMigration = readFileSync(new URL("../supabase/migrations/20261225121000_gym_payment_request_recovery.sql", import.meta.url), "utf8");
 const paymentTermsMigration = readFileSync(new URL("../supabase/migrations/20261225122000_gym_immutable_payment_terms_and_period_rpcs.sql", import.meta.url), "utf8");
 const atomicReminderMigration = readFileSync(new URL("../supabase/migrations/20261225124000_gym_atomic_manual_reminder_result.sql", import.meta.url), "utf8");
+const paymentRecoveryExpiryMigration = readFileSync(new URL("../supabase/migrations/20261225125000_gym_payment_recovery_readonly_after_expiry.sql", import.meta.url), "utf8");
+const bootstrapSnapshotMigration = readFileSync(new URL("../supabase/migrations/20261225130000_gym_dashboard_bootstrap_consistent_snapshot.sql", import.meta.url), "utf8");
+const phonePrefixMigration = readFileSync(new URL("../supabase/migrations/20261225131000_gym_member_phone_trunk_prefix.sql", import.meta.url), "utf8");
 const memberSummaryMigration = readFileSync(new URL("../supabase/migrations/20261224101000_gym_member_latest_membership_summary.sql", import.meta.url), "utf8");
 const integrityMigration = readFileSync(new URL("../supabase/migrations/20261223071057_gym_integrity_and_registration.sql", import.meta.url), "utf8");
 const registrySyncMigration = readFileSync(new URL("../supabase/migrations/20261223071307_sync_gym_registry_defaults.sql", import.meta.url), "utf8");
@@ -324,6 +327,28 @@ describe("Gym Membership Manager integration contract", () => {
     expect(gymWorkspace).toContain('action: "get_payment_request_key"');
     expect(gymWorkspace).toContain('action: "complete_payment_request"');
     expect(gymWorkspace).not.toContain("sessionStorage");
+  });
+
+  it("keeps payment recovery available to the verified owner after subscription expiry", () => {
+    expect(paymentRecoveryExpiryMigration).toContain("site.user_id = v_owner");
+    expect(paymentRecoveryExpiryMigration).not.toContain("gym_assert_owner_access");
+    expect(api).toContain("const isPaymentRecovery");
+    expect(api).toContain("if (!isPaymentRecovery)");
+    expect(paymentRequestRecoveryMigration).toContain("gym_payment_request_keys");
+  });
+
+  it("loads dashboard reminder metadata and time from one database bootstrap snapshot", () => {
+    expect(bootstrapSnapshotMigration).toContain("'server_now', v_now");
+    expect(bootstrapSnapshotMigration).toContain("AS latest_reminder_at");
+    expect(bootstrapSnapshotMigration).toContain("gym_reminder_logs_membership_recorded_idx");
+    expect(page).toContain("bootstrap.server_now");
+    expect(page).not.toContain("gym_latest_reminder_metadata_readonly");
+  });
+
+  it("normalizes Indian national trunk prefixes before storing member phone numbers", () => {
+    expect(phonePrefixMigration).toContain("pg_catalog.left(v_digits, 1) = '0'");
+    expect(phonePrefixMigration).toContain("pg_catalog.left(v_digits, 3) = '910'");
+    expect(phonePrefixMigration).toContain("gym_members_normalize_phone_before_write");
   });
 
   it("uses immutable payment snapshots and site-scoped server-calculated periods", () => {
