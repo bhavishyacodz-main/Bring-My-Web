@@ -3319,3 +3319,6 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
     min-height: 44px;
   }
 }
+
+/* Keep interactive scenario selectors comfortable on touch screens. */
+@media (max-width: 700px) { .lp-scenarios button { min-height:44px; } }
