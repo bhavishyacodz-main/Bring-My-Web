@@ -344,7 +344,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     const normalizedTerm = term.trim();
     setLoadingMore(true); setError("");
     try {
-      const response = await fetch("/api/gym/" + encodeURIComponent(siteId) + "?collection=members&offset=0&limit=50" + (normalizedTerm ? "&q=" + encodeURIComponent(normalizedTerm) : ""), { signal: controller.signal });
+      const response = await fetch("/api/gym/" + encodeURIComponent(siteId) + "?collection=members&offset=0&limit=" + GYM_COLLECTION_PAGE_SIZE + (normalizedTerm ? "&q=" + encodeURIComponent(normalizedTerm) : ""), { signal: controller.signal });
       const result = await response.json() as { items?: unknown[]; count?: number; error?: string };
       if (!response.ok || !Array.isArray(result.items)) throw new Error(result.error ?? "Member search could not be completed.");
       if (requestId !== paymentMemberSearchRequestIdRef.current) return;
@@ -364,7 +364,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     const normalizedTerm=term.trim();
     setLoadingMore(true);setError("");
     try {
-      const response=await fetch("/api/gym/"+encodeURIComponent(siteId)+"?collection=members&offset=0&limit=50"+(normalizedTerm?"&q="+encodeURIComponent(normalizedTerm):""),{signal:controller.signal});
+      const response=await fetch("/api/gym/"+encodeURIComponent(siteId)+"?collection=members&offset=0&limit="+GYM_COLLECTION_PAGE_SIZE+(normalizedTerm?"&q="+encodeURIComponent(normalizedTerm):""),{signal:controller.signal});
       const result=await response.json() as {items?:unknown[];count?:number;error?:string};
       if(!response.ok||!Array.isArray(result.items)) throw new Error(result.error??"Member search could not be completed.");
       if(requestId!==memberSearchRequestIdRef.current) return;
