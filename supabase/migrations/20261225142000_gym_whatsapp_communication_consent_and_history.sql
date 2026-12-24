@@ -80,6 +80,7 @@ CREATE POLICY gym_communication_logs_owner_insert
   ON public.gym_communication_logs FOR INSERT TO authenticated
   WITH CHECK (
     owner_id = (SELECT auth.uid())
+    AND public.gym_owner_write_allowed(gym_communication_logs.site_id)
     AND EXISTS (
       SELECT 1 FROM public.sites s
       WHERE s.id = gym_communication_logs.site_id
