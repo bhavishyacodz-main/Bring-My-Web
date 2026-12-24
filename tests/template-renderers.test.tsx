@@ -9,6 +9,8 @@ import GymMembershipTemplate from "@/features/templates/packages/gym-membership-
 import SkillBridgeEducationTemplate from "@/features/templates/packages/skillbridge-education/v1/Template.jsx";
 import ReadyMadeSectionPicker from "@/features/templates/ready-made-section-picker";
 import { getTemplatePackage } from "@/features/templates/template-registry";
+import { createUniversalSimpleEditingManifest } from "@/site-studio/editor/simple-editor-manifest-adapter.js";
+import { resolveSimpleEditorPreviewSelection } from "@/site-studio/editor/simple-editor-preview-selection.js";
 import { isSafeCustomerUrl } from "@/features/templates/customer-url";
 
 describe("migrated launch template renderers", () => {
@@ -134,6 +136,13 @@ describe("migrated launch template renderers", () => {
       expect(html).toContain('data-av-path="' + path + '"');
     }
     expect(html).toContain('data-av-path="props.brandName" data-av-section-id="sec_header"');
+    const manifest = createUniversalSimpleEditingManifest({
+      ...template.schema,
+      packageId: template.manifest.id,
+      name: template.manifest.name,
+    }, document);
+    const services = document.sections.find((section) => section.type === "services")!;
+    expect(resolveSimpleEditorPreviewSelection(manifest, document, services.id, "props.items.@course_1.ctaLabel")).not.toBeNull();
   });
 
   it("renders descriptive alt text for the primary sample content images", () => {
