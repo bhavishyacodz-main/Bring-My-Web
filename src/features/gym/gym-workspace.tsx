@@ -437,14 +437,13 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       setPaymentPreviewLoading(false);
     }
   }
-  async function logReminder(memberId: string, reminderType: string) {
-    setReminderBusy(memberId + reminderType);
+  async function logReminder(memberId: string) {
+    setReminderBusy(memberId + "manual");
     const result = await sendAction({ action: "log_reminder", memberId, reminderType: "manual" });
     setReminderBusy("");
     const record = result?.reminder as Reminder | undefined;
     if (record) {
       setReminders(items => [record, ...items.filter(item => item.id !== record.id)]);
-      setReminderCount(count => Math.max(count, reminders.length + 1));
       setMessage("Reminder activity recorded. This does not confirm WhatsApp delivery.");
     }
   }
@@ -490,7 +489,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       {validWhatsappNumber
         ? <a className="gym-button gym-button--soft" href={href} target="_blank" rel="noopener noreferrer">Send WhatsApp message</a>
         : <span className="gym-muted">Add a valid WhatsApp number to contact this member</span>}
-      <button className="gym-button gym-button--plain" type="button" disabled={busy || reminderBusy === busyKey} onClick={() => void logReminder(member.id, type)}>
+      <button className="gym-button gym-button--plain" type="button" disabled={busy || reminderBusy === busyKey} onClick={() => void logReminder(member.id)}>
         {reminderBusy === busyKey ? "Saving…" : "Record sent"}
       </button>
       <span className="gym-muted">Record this only after you send the message in WhatsApp.</span>
