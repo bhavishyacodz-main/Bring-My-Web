@@ -509,8 +509,8 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       <div><p className="gym-eyebrow">GYM MEMBERSHIP MANAGER</p><h1>{profile?.gym_name ?? siteName}</h1><p>Members, renewals and payments — without complicated gym software.</p></div>
       <div className="gym-heading-actions">{readOnlyReason !== "deletion-pending" ? <Link className="gym-button gym-button--soft" href={"/dashboard/sites/"+encodeURIComponent(siteId)+"/edit"}>Edit website</Link> : null}<Link className="gym-button gym-button--soft" href="/dashboard">My Sites</Link><button className="gym-button gym-button--primary" type="button" disabled={!profile||readOnly} onClick={() => setTab("members")}>＋ Add member</button></div>
     </section>
-    <nav className="gym-tabs" role="tablist" aria-label="Gym Manager sections">
-      {(["overview","members","expiring","payments","settings"] as const).map((key) => <button key={key} type="button" disabled={!profile && key!=="settings"} id={"gym-tab-"+key} role="tab" aria-selected={tab===key} aria-controls={"gym-panel-"+key} tabIndex={tab===key?0:-1} className={tab===key?"active":""} onClick={() => setTab(key)}>
+    <nav className="gym-tabs" role="group" aria-label="Gym Manager sections">
+      {(["overview","members","expiring","payments","settings"] as const).map((key) => <button key={key} type="button" disabled={!profile && key!=="settings"} id={"gym-tab-"+key} aria-pressed={tab===key} className={tab===key?"active":""} onClick={() => setTab(key)}>
         {({overview:"Overview",members:"Members",expiring:"Expiring Soon",payments:"Payments",settings:"Settings"})[key]}
       </button>)}
       <Link href={"/dashboard/enquiries?site="+encodeURIComponent(siteId)} className="gym-enquiries-link">Enquiries ↗</Link>
@@ -519,7 +519,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     {message?<p className="gym-alert gym-alert--success" role="status">{message}</p>:null}
     {tabDataLoading?<p className="gym-muted" role="status">Loading workspace records…</p>:null}
 
-    {tab==="overview"?<section className="gym-panel" id="gym-panel-overview" role="tabpanel" aria-labelledby="gym-tab-overview">
+    {tab==="overview"?<section className="gym-panel" id="gym-panel-overview" role="region" aria-labelledby="gym-tab-overview">
       <div className="gym-stat-grid">
         <article><span>Total members</span><strong>{summary.total_members}</strong></article>
         <article><span>Active members</span><strong>{summary.active_members}</strong></article>
