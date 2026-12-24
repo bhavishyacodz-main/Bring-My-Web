@@ -789,13 +789,13 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     {tab==="overview"?<section className="gym-panel" id="gym-panel-overview" role="tabpanel" tabIndex={0} aria-labelledby="gym-tab-overview">
       {summary && summary.total_members===0 ? <section className="gym-first-member" aria-labelledby="gym-first-member-title"><div><p className="gym-eyebrow">GET STARTED</p><h2 id="gym-first-member-title">Add your first gym member</h2><p>Your gym profile is ready. Add a member to start recording memberships, renewals and payments. Nothing is added until you save a member.</p></div><button type="button" className="gym-button gym-button--primary" disabled={!profile||readOnly} onClick={()=>{focusMemberFormRef.current=true;setTab("members");}}>＋ Add first member</button></section> : null}
       <div className="gym-stat-grid">
-        <article><span>Total members</span><strong>{summary ? summary.total_members : "Unavailable"}</strong></article>
-        <article><span>Active members</span><strong>{summary ? summary.active_members : "Unavailable"}</strong></article>
-        <article><span>Expiring in 7 days</span><strong>{summary ? summary.expiring_soon : "Unavailable"}</strong></article>
-        <article><span>Expired</span><strong>{summary ? summary.expired : "Unavailable"}</strong></article>
-        <article><span>Revenue this month</span><strong>{financialSummary ? money(financialSummary.paid_month_total_inr) : "Unavailable"}</strong></article>
-        <article><span>Collected · lifetime</span><strong>{financialSummary ? money(financialSummary.paid_total_inr) : "Unavailable"}</strong></article>
-        <article><span>Pending payments · count</span><strong>{financialSummary ? financialSummary.pending_count : "Unavailable"}</strong><small>{financialSummary ? money(financialSummary.pending_total_inr) + " outstanding" : "Amount unavailable"}</small></article>
+        <button type="button" className="gym-stat-card" onClick={()=>setTab("members")}><span>Total members</span><strong>{summary ? summary.total_members : "Unavailable"}</strong></button>
+        <button type="button" className="gym-stat-card" onClick={()=>setTab("members")}><span>Active members</span><strong>{summary ? summary.active_members : "Unavailable"}</strong></button>
+        <button type="button" className="gym-stat-card" onClick={()=>setTab("expiring")}><span>Expiring in 7 days</span><strong>{summary ? summary.expiring_soon : "Unavailable"}</strong></button>
+        <button type="button" className="gym-stat-card" onClick={()=>setTab("expiring")}><span>Expired</span><strong>{summary ? summary.expired : "Unavailable"}</strong></button>
+        <button type="button" className="gym-stat-card" onClick={()=>setTab("payments")}><span>Collected this month</span><strong>{financialSummary ? money(financialSummary.paid_month_total_inr) : "Unavailable"}</strong></button>
+        <button type="button" className="gym-stat-card" onClick={()=>setTab("payments")}><span>Collected · lifetime</span><strong>{financialSummary ? money(financialSummary.paid_total_inr) : "Unavailable"}</strong></button>
+        <button type="button" className="gym-stat-card" onClick={()=>setTab("payments")}><span>Pending payments</span><strong>{financialSummary ? money(financialSummary.pending_total_inr) : "Unavailable"}</strong><small>{financialSummary ? financialSummary.pending_count + " pending record(s)" : "Count unavailable"}</small></button>
       </div>
       <div className="gym-overview-grid">
         <section><div className="gym-section-heading"><div><h2>Needs attention</h2><p>Memberships expiring in the next 7 days.</p></div><button className="gym-text-button" type="button" onClick={() => setTab("expiring")}>View all →</button></div>
