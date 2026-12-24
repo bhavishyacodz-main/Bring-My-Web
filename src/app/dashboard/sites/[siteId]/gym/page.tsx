@@ -80,13 +80,16 @@ type GymDashboardBootstrap = {
 function isExpiryRow(value: unknown): value is ExpiryRow {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const row = value as Partial<ExpiryRow>;
-  return typeof row.member_id === "string" && typeof row.member_name === "string"
+  return typeof row.member_id === "string" && typeof row.member_name === "string" && row.member_name.trim().length > 0
     && typeof row.whatsapp_number === "string" && typeof row.email === "string"
     && typeof row.location === "string" && typeof row.whatsapp_consent === "boolean"
+    && typeof row.member_created_at === "string" && Number.isFinite(Date.parse(row.member_created_at))
     && typeof row.membership_id === "string" && typeof row.plan_id === "string"
+    && typeof row.payment_id === "string"
     && typeof row.starts_on === "string" && Number.isFinite(Date.parse(row.starts_on))
     && typeof row.expires_on === "string" && Number.isFinite(Date.parse(row.expires_on))
-    && Number.isSafeInteger(row.days_remaining) && Number.isSafeInteger(row.total_count);
+    && typeof row.membership_created_at === "string" && Number.isFinite(Date.parse(row.membership_created_at))
+    && Number.isSafeInteger(row.days_remaining) && Number.isSafeInteger(row.total_count) && row.total_count >= 0;
 }
 
 function toExpiryRecords(rows: unknown) {
@@ -156,8 +159,9 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
     && Number.isSafeInteger(plan.duration_months) && plan.duration_months >= 1 && plan.duration_months <= 36
     && Number.isSafeInteger(plan.price_inr) && plan.price_inr >= 1 && typeof plan.is_active === "boolean"
   ) : [];
-  const validProfile = bootstrap.profile && typeof bootstrap.profile.site_id === "string"
-    && typeof bootstrap.profile.gym_name === "string" && typeof bootstrap.profile.whatsapp_number === "string"
+  const validProfile = bootstrap.profile && bootstrap.profile.site_id === siteId
+    && typeof bootstrap.profile.gym_name === "string" && bootstrap.profile.gym_name.trim().length >= 2
+    && typeof bootstrap.profile.whatsapp_number === "string"
     && typeof bootstrap.profile.email === "string" && typeof bootstrap.profile.location === "string"
     ? bootstrap.profile : null;
   const validUpcomingEntitlements = Array.isArray(bootstrap.upcoming_entitlements)
@@ -232,9 +236,20 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
 
   const summaryValues = bootstrap.summary && ["total_members", "active_members", "expiring_soon", "expired"].every((key) => Number.isSafeInteger(bootstrap.summary?.[key as keyof NonNullable<GymDashboardBootstrap["summary"]>]) && Number(bootstrap.summary?.[key as keyof NonNullable<GymDashboardBootstrap["summary"]>]) >= 0) ? bootstrap.summary : null;
   const financialValues = bootstrap.financial && ["paid_total_inr", "paid_count", "pending_count", "total_payment_count"].every((key) => Number.isSafeInteger(bootstrap.financial?.[key as keyof NonNullable<GymDashboardBootstrap["financial"]>]) && Number(bootstrap.financial?.[key as keyof NonNullable<GymDashboardBootstrap["financial"]>]) >= 0) ? bootstrap.financial : null;
+  const invalidCollections = [
+    !validProfile && bootstrap.profile !== null ? "gym profile" : "",
+    !Array.isArray(bootstrap.plans) || validPlans.length !== bootstrap.plans.length ? "membership plans" : "",
+    !Array.isArray(bootstrap.expiring) || validExpiringRows.length !== bootstrap.expiring.length ? "upcoming expiry records" : "",
+    !Array.isArray(bootstrap.expired) || validExpiredRows.length !== bootstrap.expired.length ? "expired membership records" : "",
+    !Array.isArray(bootstrap.upcoming_entitlements) || validUpcomingEntitlements.length !== bootstrap.upcoming_entitlements.length ? "upcoming access records" : "",
+    typeof bootstrap.deletion_pending !== "boolean" ? "deletion status" : "",
+    (bootstrap.active_entitlement !== null && !activeEntitlement) || (bootstrap.latest_entitlement !== null && !latestEntitlement) ? "subscription records" : "",
+    bootstrap.publication_entitlement !== null && !publicationEntitlement ? "publishing access status" : "",
+    typeof bootstrap.server_now !== "string" || !Number.isFinite(Date.parse(bootstrap.server_now)) ? "server date" : "",
+  ].filter(Boolean);
   const initialLoadWarning = [
-    !summaryValues || !financialValues ? "Some dashboard totals are temporarily unavailable. Refresh to retry; unavailable values are not shown as zero." : "",
-    invalidBootstrapCollections ? "Some Gym Manager details could not be verified. Refresh to retry before relying on membership or plan information." : "",
+    !summaryValues || !financialValues ? "Dashboard totals could not be verified. They are shown as unavailable, not zero." : "",
+    invalidCollections.length ? "Could not verify: " + invalidCollections.join(", ") + ". Retry before relying on these records." : "",
   ].filter(Boolean).join(" ");
   return <GymWorkspace
     key={siteId}
@@ -262,6 +277,8 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
     } : null}
     initialExpiringMembers={toExpiryRecords(validExpiringRows)}
     initialExpiredMembers={toExpiryRecords(validExpiredRows)}
+    initialExpiringAvailable={Array.isArray(bootstrap.expiring) && validExpiringRows.length === bootstrap.expiring.length}
+    initialExpiredAvailable={Array.isArray(bootstrap.expired) && validExpiredRows.length === bootstrap.expired.length}
     initialFinancialSummary={financialValues ? {
       paid_total_inr: financialValues.paid_total_inr,
       paid_count: financialValues.paid_count,
