@@ -273,6 +273,7 @@ describe("Gym Membership Manager integration contract", () => {
     expect(gymWorkspace).toContain("if(requestId!==memberSearchRequestIdRef.current) return");
     expect(gymWorkspace).toContain("memberSearchRequestIdRef.current++;setQuery(e.target.value)");
     expect(gymWorkspace).toContain("if(requestId===memberSearchRequestIdRef.current) setLoadingMore(false)");
+    expect(gymWorkspace).toContain("if(collection===\"members\"&&searchVersion!==memberSearchRequestIdRef.current) return");
   });
 
   it("loads the latest owner-recorded reminder timestamp for every visible expiry membership", () => {
