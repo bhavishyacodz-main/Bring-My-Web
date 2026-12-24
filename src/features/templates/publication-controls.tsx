@@ -368,7 +368,7 @@ export default function PublicationControls({
       }
       setCurrentVersion(result.publication.publication_version);
       setLatestPublication(undefined);
-      setPublishFailed(false);
+      setPublishFailedRevision(null);
       setMessage("Your website is live!");
       try {
         await refresh();
