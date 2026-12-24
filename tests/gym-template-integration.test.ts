@@ -194,6 +194,16 @@ describe("Gym Membership Manager integration contract", () => {
     expect(api).toContain("if(!data) return json({error:\"The member no longer exists.\"},404)");
   });
 
+  it("allows same-origin Gym GET reads without Origin while preserving POST origin checks and explaining active-plan conflicts", () => {
+    const getHandler = api.split("export async function GET")[1]?.split("export async function POST")[0] ?? "";
+    const postHandler = api.split("export async function POST")[1] ?? "";
+    expect(getHandler).not.toContain("isSameOriginRequest(request)");
+    expect(postHandler).toContain("isSameOriginRequest(request)");
+    expect(api).toContain("gym_membership_plans_active_name_unique");
+    expect(api).toContain("Another active plan already uses this name.");
+    expect(api).toContain("Rename one of the plans or disable the other plan");
+  });
+
   it("keeps dashboard state in sync without full-page reloads", () => {
     expect(gymPage).toContain("key={siteId}");
     expect(workspace).toContain("setSummary(initialSummary)");
