@@ -21,7 +21,9 @@ export default async function GymJoinPage({params}:{params:Promise<{siteId:strin
   const metadata=publication?.document.metadata as Record<string,unknown>|undefined;
   const themeTokens=metadata?.themeTokens as Record<string,unknown>|undefined;
   const validColor=(value:unknown):value is string=>typeof value==="string"&&/^#[0-9a-f]{6}$/i.test(value);
-  const accentColor=validColor(themeTokens?.["gym.accent"])?themeTokens["gym.accent"]:"#ff571a";
-  const backgroundColor=validColor(themeTokens?.["gym.background"])?themeTokens["gym.background"]:"#131419";
+  const accentToken=themeTokens?.["gym.accent"];
+  const backgroundToken=themeTokens?.["gym.background"];
+  const accentColor=validColor(accentToken)?accentToken:"#ff571a";
+  const backgroundColor=validColor(backgroundToken)?backgroundToken:"#131419";
   return <GymJoinForm siteId={siteId} gymName={profile.gym_name} location={profile.location} brandLogoUrl={logoUrl} accentColor={accentColor} backgroundColor={backgroundColor}/>;
 }
