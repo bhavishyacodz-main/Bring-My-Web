@@ -161,7 +161,8 @@ export default function EasyEditingTemplateEditor({
   const [resumeContext,setResumeContext]=useState(()=>flowEnabled?readFlowContext(bioTabStorage(),recoveryScope,recoveredDocument||initialDocument):null);
   const [guidedOpen,setGuidedOpen]=useState(()=>setupEnabled&&!smartStartDismissed&&!recoveredDocument&&!resumeContext&&recoveryStatus==="none"&&shouldStartGuided(manifest.packageId,initialDocument,manifest));
   const editingContract = useMemo(() => createUniversalSimpleEditingManifest(manifest, initialDocument), [manifest, initialDocument]);
-  const [previewDevice,setPreviewDevice]=useState(()=>{const saved=resumeContext?.device;if(["desktop","tablet","mobile"].includes(saved))return saved;return typeof window!=="undefined"&&window.matchMedia?.("(max-width: 760px)").matches?"mobile":"auto";});
+  const [previewDevice,setPreviewDevice]=useState(()=>["desktop","tablet","mobile"].includes(resumeContext?.device)?resumeContext.device:"auto");
+  useEffect(()=>{if(!["desktop","tablet","mobile"].includes(resumeContext?.device)&&window.matchMedia?.("(max-width: 760px)").matches)setPreviewDevice("mobile");},[resumeContext?.device]);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState("");
   const bioNav = useBioPanelNavigation(isBio,recoveryScope,document,saving||Boolean(uploading));
