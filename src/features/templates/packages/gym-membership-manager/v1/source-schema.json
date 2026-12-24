@@ -1067,7 +1067,7 @@
           "path": "props.heroImageAssetId",
           "control": "image-asset",
           "label": "Hero image",
-          "helpText": "For Athlete cutout, upload a transparent PNG or WebP in portrait orientation. For gym photography, choose Standard photograph. A portrait cutout works best at 1200 × 1600 px or larger."
+          "helpText": "For Athlete cutout, upload a transparent PNG or WebP portrait up to 3 MiB. A portrait around 1200 × 1600 px or larger works best; transparent pixels are preserved. For gym photography, choose Standard photograph."
         },
         {
           "id": "hero_image_alt",
