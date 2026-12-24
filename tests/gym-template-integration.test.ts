@@ -348,6 +348,7 @@ describe("complete Gym overview and expiry coverage", () => {
 
 
   it("allows repeat owner-initiated reminders throughout the seven-day window without automated sending", () => {
+    expect(manualReminderMigration).toContain("reminder_type IN ('7_day', '3_day', '1_day', 'expired', 'manual')");
     expect(manualReminderMigration).toContain("p_reminder_type IS DISTINCT FROM 'manual'");
     expect(manualReminderMigration).toContain("IF v_days > 7");
     expect(manualReminderMigration).toContain("NOT v_member.whatsapp_consent");
