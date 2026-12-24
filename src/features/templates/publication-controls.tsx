@@ -493,7 +493,7 @@ export default function PublicationControls({
       <div className="bmw-publication-heading">
         <div>
           <h2>Website status</h2>
-          <p>Manage your public website and restore an earlier version when needed.</p>
+          <p>Live status and publishing controls.</p>
         </div>
         <span className="bmw-publication-version" aria-live="polite">{visibleStatus}</span>
       </div>
@@ -503,10 +503,12 @@ export default function PublicationControls({
       {readiness && !readiness.publicationEnabled ? (
         <p className="bmw-publication-blocker">Publishing is temporarily unavailable. Your saved website and draft have not been changed.</p>
       ) : null}
-      {readiness?.complimentaryPublishing ? <div className="bmw-publication-success" role="status"><strong>Complimentary publishing access is active.</strong><p>No payment is required while this website remains eligible for complimentary access. Publishing access is checked again before each publication.</p></div> : null}
-      {readiness?.trialEligible ? <div className="bmw-publication-success" role="status">
-        <strong>Start your free 24-hour publishing trial.</strong>
-        <p>No payment or payment method is required. Your trial starts only after this website is successfully published. During the trial, visitors can use the published website and you can use the template&apos;s existing supported dashboard and business tools. You can edit and republish during the trial; editing remains free after it expires. There are no automatic charges or subscriptions.</p>
+      {readiness?.complimentaryPublishing ? <div className="bmw-publication-success bmw-publication-complimentary" role="status"><strong>Free publishing active</strong><details><summary>About complimentary access</summary><p>No payment is required while this website remains eligible for complimentary access. Publishing access is checked again before each publication.</p></details></div> : null}
+      {readiness?.trialEligible ? <div className="bmw-publication-success bmw-publication-trial" role="status">
+        <strong>Free 24-hour publishing trial available</strong>
+        <details><summary>How the trial works</summary>
+          <p>No payment or payment method is required. Your trial starts only after this website is successfully published. During the trial, visitors can use the published website and you can use the template&apos;s existing supported dashboard and business tools. You can edit and republish during the trial; editing remains free after it expires. There are no automatic charges or subscriptions.</p>
+        </details>
       </div> : null}
       {readiness?.entitlementSource === "trial" && readiness.trialExpiresAt ? <div className="bmw-publication-success" role="status">
         <strong>Trial active</strong>
@@ -538,11 +540,11 @@ export default function PublicationControls({
         )}
         {publicUrl ? (
           <>
-            <span className="bmw-publication-url">{publicOrigin}{publicUrl}</span>
+            <span className="bmw-publication-url" title={publicOrigin + publicUrl}>Public link ready</span>
             <button type="button" onClick={() => void copyPublicLink()} disabled={working}>
-              {linkCopied ? "Link copied" : "Copy website link"}
+              {linkCopied ? "Link copied" : "Copy link"}
             </button>
-            {!alreadyPublished ? <a href={publicUrl} target="_blank" rel="noopener noreferrer">Visit live website ↗</a> : null}
+            {!alreadyPublished ? <a href={publicUrl} target="_blank" rel="noopener noreferrer">View website ↗</a> : null}
           </>
         ) : null}
       </div>
