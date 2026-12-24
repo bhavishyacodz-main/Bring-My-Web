@@ -95,6 +95,13 @@ describe("Gym template preview text editing", () => {
     expect(workspace).toContain('id="gym-add-member-name"');
     expect(workspace).toContain("!error && tabLoadError && failedTab===tab");
   });
+  it("keeps Gym registration QR actions to open, share/copy and one download", () => {
+    expect(workspace).toContain("Share / copy link");
+    expect(workspace).toContain("Download QR image");
+    expect(workspace).not.toContain("Download QR</button>");
+    expect(workspace).not.toContain(">Copy link</button>");
+    expect(workspace).toContain("else await copyJoinLink()");
+  });
   it("makes dashboard summary metrics actionable", () => {
     expect(workspace).toContain('className="gym-stat-card" onClick={()=>setTab("members")}');
     expect(workspace).toContain('className="gym-stat-card" onClick={()=>setTab("expiring")}');
