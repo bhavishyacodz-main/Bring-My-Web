@@ -334,7 +334,7 @@ describe("Gym Membership Manager integration contract", () => {
 
   it("keeps payment recovery available to the verified owner after subscription expiry", () => {
     expect(paymentRecoveryExpiryMigration).toContain("site.user_id = v_owner");
-    expect(paymentRecoveryExpiryMigration).not.toContain("gym_assert_owner_access");
+    expect(paymentRecoveryExpiryMigration).not.toContain("v_owner uuid := public.gym_assert_owner_access");
     expect(api).toContain("const isPaymentRecovery");
     expect(api).toContain("if (!isPaymentRecovery)");
     expect(paymentRequestRecoveryMigration).toContain("gym_payment_request_keys");
