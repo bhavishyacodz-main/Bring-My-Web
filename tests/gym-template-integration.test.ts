@@ -77,6 +77,21 @@ describe("Gym template preview text editing", () => {
       ["hero", "props.headline"],
       ["services", "props.title"],
       ["services", "props.items.@service_personal.title"],
+      ["services", "props.allServicesLabel"],
+      ["services", "props.eyebrow"],
+      ["products", "props.eyebrow"],
+      ["products", "props.planLabel"],
+      ["products", "props.enquiryCtaLabel"],
+      ["products", "props.plansEmptyLabel"],
+      ["contact_info", "props.contactEyebrow"],
+      ["contact_info", "props.title"],
+      ["contact_info", "props.nameLabel"],
+      ["contact_info", "props.phoneLabel"],
+      ["contact_info", "props.emailLabel"],
+      ["contact_info", "props.messageLabel"],
+      ["contact_info", "props.consentLabel"],
+      ["contact_info", "props.submitLabel"],
+      ["contact_info", "props.successMessage"],
       ["about", "props.highlights.@coach_support.value"],
       ["products", "props.title"],
       ["testimonials", "props.title"],
@@ -115,6 +130,9 @@ describe("Gym template preview text editing", () => {
     expect(template).toContain("data-av-path=\"props.successMessage\"");
     expect(template).toContain('data-av-path={"props.items.@"+item.id+".title"}');
     expect(template).toContain('data-av-readonly="gym-membership-plans"');
+    expect(template).toContain('data-av-path="props.enquiryCtaLabel"');
+    expect(template).toContain('data-av-path={membershipPlansStatus==="unavailable"?"props.plansUnavailableLabel"');
+    expect(template).toContain('data-av-path="props.title">{contact.title||"Visit Your Gym"}</h2>');
     expect(template).not.toContain('data-av-path={"props.items.@"+plan.id+".title"}');
     expect(easyEditor).toContain('Membership names, prices and durations are managed in Gym Manager.');
   });
