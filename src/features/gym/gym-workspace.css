@@ -109,3 +109,10 @@
   .gym-shell .gym-form { padding:15px; }
   .gym-shell .gym-section-heading { align-items:flex-start; }
 }
+
+
+.gym-shell .gym-first-member { display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap; margin:0 0 20px; padding:20px; border:1px solid #ff78484d; border-radius:16px; background:linear-gradient(120deg,#ff571a16,#25222a); }
+.gym-shell .gym-first-member h2 { margin:0; color:#fff; font-size:1.15rem; }
+.gym-shell .gym-first-member p:last-child { max-width:620px; margin:7px 0 0; color:#c3c5cc; font-size:.9rem; line-height:1.55; }
+.gym-shell .gym-first-member .gym-eyebrow { margin-bottom:6px; }
+@media(max-width:700px){.gym-shell .gym-first-member{align-items:stretch;flex-direction:column}.gym-shell .gym-first-member .gym-button{width:100%}}
