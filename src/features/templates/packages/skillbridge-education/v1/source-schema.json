@@ -717,6 +717,76 @@
         "sectionType": "final_cta",
         "fieldId": "layout_variant",
         "path": "props.layoutVariant"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "address_label",
+        "path": "props.addressLabel"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "phone_label",
+        "path": "props.phoneLabel"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "email_label",
+        "path": "props.emailLabel"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "whatsapp_label",
+        "path": "props.whatsappLabel"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "website_label",
+        "path": "props.websiteLabel"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "eyebrow",
+        "path": "props.eyebrow"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "consent_text",
+        "path": "props.consentText"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "test_button_label",
+        "path": "props.testButtonLabel"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "sending_label",
+        "path": "props.sendingLabel"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "test_success_message",
+        "path": "props.testSuccessMessage"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "preview_test_note",
+        "path": "props.previewTestNote"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "preview_delivery_note",
+        "path": "props.previewDeliveryNote"
+      },
+      {
+        "sectionType": "enquiry_form",
+        "fieldId": "delivery_unavailable_label",
+        "path": "props.deliveryUnavailableLabel"
+      },
+      {
+        "sectionType": "services",
+        "fieldId": "service_cta_label",
+        "path": "props.items.@{itemId}.ctaLabel"
       }
     ]
   },
@@ -1288,6 +1358,10 @@
                 "ctaHref": {
                   "type": "string",
                   "maxLength": 2000
+                },
+                "ctaLabel": {
+                  "type": "string",
+                  "maxLength": 120
                 }
               },
               "required": [
@@ -1325,7 +1399,8 @@
             "priceOrMeta": "Concepts · Practice",
             "assetId": "",
             "altText": "",
-            "ctaHref": "#sec_enquiry"
+            "ctaHref": "#sec_enquiry",
+            "ctaLabel": "Course details"
           },
           {
             "id": "course_2",
@@ -1335,7 +1410,8 @@
             "priceOrMeta": "Revision · Mock practice",
             "assetId": "",
             "altText": "",
-            "ctaHref": "#sec_enquiry"
+            "ctaHref": "#sec_enquiry",
+            "ctaLabel": "Course details"
           },
           {
             "id": "course_3",
@@ -1345,7 +1421,8 @@
             "priceOrMeta": "Projects · Skills",
             "assetId": "",
             "altText": "",
-            "ctaHref": "#sec_enquiry"
+            "ctaHref": "#sec_enquiry",
+            "ctaLabel": "Course details"
           }
         ],
         "layoutVariant": "three-col-cards"
@@ -2479,6 +2556,38 @@
               "guided-form-card",
               "compact-inline-bar"
             ]
+          },
+          "eyebrow": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "consentText": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "testButtonLabel": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "sendingLabel": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "testSuccessMessage": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "previewTestNote": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "previewDeliveryNote": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "deliveryUnavailableLabel": {
+            "type": "string",
+            "maxLength": 500
           }
         },
         "required": [
@@ -2520,7 +2629,15 @@
         "showPhone": true,
         "nameRequired": true,
         "messageRequired": true,
-        "layoutVariant": "split-consultation"
+        "layoutVariant": "split-consultation",
+        "eyebrow": "ADMISSION ENQUIRY",
+        "consentText": "By submitting, you agree that this website owner may use these details to respond to your enquiry. Do not include sensitive personal information.",
+        "testButtonLabel": "Test submission",
+        "sendingLabel": "Sending…",
+        "testSuccessMessage": "Test passed. No enquiry was sent.",
+        "previewTestNote": "Use fictional details. This test never submits an enquiry.",
+        "previewDeliveryNote": "Enquiries are sent securely from the published website.",
+        "deliveryUnavailableLabel": "Enquiry delivery is not configured for this page yet."
       },
       "editor": [
         {
@@ -2711,6 +2828,26 @@
           "noteBody": {
             "type": "string",
             "maxLength": 400
+          },
+          "addressLabel": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "phoneLabel": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "emailLabel": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "whatsappLabel": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "websiteLabel": {
+            "type": "string",
+            "maxLength": 500
           }
         },
         "required": [
@@ -2734,7 +2871,12 @@
         "website": "",
         "businessHours": [],
         "noteTitle": "Have a question?",
-        "noteBody": "Send an enquiry to discuss courses and admission details."
+        "noteBody": "Send an enquiry to discuss courses and admission details.",
+        "addressLabel": "Address",
+        "phoneLabel": "Phone",
+        "emailLabel": "Email",
+        "whatsappLabel": "WhatsApp",
+        "websiteLabel": "Website"
       },
       "editor": [
         {
