@@ -585,7 +585,7 @@ body:has(.guided-studio){margin:0}
     box-sizing: border-box;
     flex: 1 1 calc(25% - 6px);
     min-width: 76px;
-    min-height: 42px;
+    min-height: 44px;
   }
   .easy-editing[data-flow-edition="true"] > .easy-editing__bar > .easy-editing__actions > .ss-preview-device-switch {
     display: grid;
@@ -595,7 +595,7 @@ body:has(.guided-studio){margin:0}
   }
   .easy-editing[data-flow-edition="true"] > .easy-editing__bar > .easy-editing__actions > .ss-preview-device-switch > button {
     min-width: 0;
-    min-height: 36px;
+    min-height: 44px;
     padding: 4px 2px;
   }
   .easy-editing[data-flow-edition="true"] > .easy-editing__bar > .easy-editing__actions > .easy-editing__save,
