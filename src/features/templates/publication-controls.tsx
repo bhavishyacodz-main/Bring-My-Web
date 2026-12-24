@@ -119,7 +119,8 @@ export default function PublicationControls({
   const [historyError, setHistoryError] = useState("");
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
-  const [publishFailed, setPublishFailed] = useState(false);
+  const [publishFailedRevision, setPublishFailedRevision] = useState<number | null>(null);
+  const publishFailed = publishFailedRevision === draftRevision && !hasUnsavedChanges;
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
@@ -129,9 +130,6 @@ export default function PublicationControls({
   const refreshSequence = useRef(0);
   const historySequence = useRef(0);
 
-  useEffect(() => {
-    if (hasUnsavedChanges) setPublishFailed(false);
-  }, [hasUnsavedChanges, draftRevision]);
 
   const refresh = useCallback(async (signal?: AbortSignal): Promise<Readiness | null> => {
     const sequence = ++refreshSequence.current;
@@ -346,7 +344,7 @@ export default function PublicationControls({
       return;
     }
     setWorking(true);
-    setPublishFailed(false);
+    setPublishFailedRevision(null);
     setError("");
     setMessage("");
     try {
@@ -388,7 +386,7 @@ export default function PublicationControls({
         }
       }
     } catch (cause) {
-      setPublishFailed(true);
+      setPublishFailedRevision(draftRevision);
       setError(cause instanceof Error ? cause.message : "The publication could not be created.");
     } finally {
       setWorking(false);
