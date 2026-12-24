@@ -27,8 +27,8 @@ export function SitePublicId({ publicId, compact = false }: { publicId: string; 
     await copy();
   };
 
-  return (
-    <div className={compact ? "site-public-id site-public-id--compact" : "site-public-id"} aria-label={"Website ID " + publicId}>
+  const details = (
+    <>
       <span className="site-public-id__label">Website ID</span>
       <code className="site-public-id__value">{publicId}</code>
       <div className="site-public-id__actions">
@@ -36,6 +36,15 @@ export function SitePublicId({ publicId, compact = false }: { publicId: string; 
         <button type="button" onClick={() => void share()}>Share ID</button>
       </div>
       <span className="site-public-id__feedback" role="status" aria-live="polite">{feedback}</span>
-    </div>
+    </>
+  );
+
+  return compact ? (
+    <details className="site-public-id site-public-id--compact">
+      <summary aria-label="Website ID, copy and share options">⋯</summary>
+      <div className="site-public-id__details">{details}</div>
+    </details>
+  ) : (
+    <div className="site-public-id" aria-label={"Website ID " + publicId}>{details}</div>
   );
 }
