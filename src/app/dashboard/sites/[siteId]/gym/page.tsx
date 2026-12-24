@@ -120,6 +120,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
 
   const initialExpiryRows = [...(Array.isArray(bootstrap.expiring) ? bootstrap.expiring : []), ...(Array.isArray(bootstrap.expired) ? bootstrap.expired : [])];
   const initialMembershipIds = [...new Set(initialExpiryRows.map(row => row.membership_id))];
+  let reminderMetadataUnavailable = false;
   if (initialMembershipIds.length) {
     const { data: reminderMetadata, error: reminderMetadataError } = await supabase.rpc("gym_latest_reminder_metadata_readonly", {
       p_site_id: siteId,
@@ -128,6 +129,8 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
     if (!reminderMetadataError && Array.isArray(reminderMetadata)) {
       const latestByMembership = new Map<string, string>(reminderMetadata.filter((row: unknown): row is { membership_id: string; recorded_at: string } => Boolean(row && typeof row === "object" && typeof (row as { membership_id?: unknown }).membership_id === "string" && typeof (row as { recorded_at?: unknown }).recorded_at === "string").map((row) => [row.membership_id, row.recorded_at] as const));
       for (const row of initialExpiryRows) row.latest_reminder_at = latestByMembership.get(row.membership_id) ?? null;
+    } else {
+      reminderMetadataUnavailable = true;
     }
   }
 
@@ -172,7 +175,10 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
 
   const summaryValues = bootstrap.summary && ["total_members", "active_members", "expiring_soon", "expired"].every((key) => Number.isSafeInteger(bootstrap.summary?.[key as keyof NonNullable<GymDashboardBootstrap["summary"]>]) && Number(bootstrap.summary?.[key as keyof NonNullable<GymDashboardBootstrap["summary"]>]) >= 0) ? bootstrap.summary : null;
   const financialValues = bootstrap.financial && ["paid_total_inr", "paid_count", "pending_count", "total_payment_count"].every((key) => Number.isSafeInteger(bootstrap.financial?.[key as keyof NonNullable<GymDashboardBootstrap["financial"]>]) && Number(bootstrap.financial?.[key as keyof NonNullable<GymDashboardBootstrap["financial"]>]) >= 0) ? bootstrap.financial : null;
-  const initialLoadWarning = !summaryValues || !financialValues ? "Some dashboard totals are temporarily unavailable. Refresh to retry; unavailable values are not shown as zero." : "";
+  const initialLoadWarning = [
+    !summaryValues || !financialValues ? "Some dashboard totals are temporarily unavailable. Refresh to retry; unavailable values are not shown as zero." : "",
+    reminderMetadataUnavailable ? "Latest reminder timestamps could not be loaded. Renewal eligibility remains available; refresh to retry reminder history." : "",
+  ].filter(Boolean).join(" ");
   return <GymWorkspace
     key={siteId}
     readOnly={!hasAccess}
