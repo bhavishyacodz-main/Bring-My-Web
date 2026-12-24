@@ -161,6 +161,31 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
   if (entitlementError) return json({ error: "Gym subscription status could not be checked." }, 503);
   if (!entitlements?.length) return json({ error: "Your Gym Manager subscription has expired. Renew access to continue." }, 402);
   try {
+    if (body.action === "get_payment_request_key") {
+      if (Object.keys(body).some(k => !["action","fingerprint"].includes(k)) ||
+        typeof body.fingerprint !== "string" || !/^[0-9a-f]{64}$/.test(body.fingerprint)) {
+        return json({error:"The payment recovery fingerprint is invalid."},400);
+      }
+      const {data,error}=await supabase.rpc("gym_get_payment_request_key",{
+        p_site_id:siteId,p_fingerprint:body.fingerprint,
+      });
+      if(error) throw error;
+      if(typeof data!=="string"||!UUID.test(data)) return json({error:"A recoverable payment request key could not be prepared."},503);
+      return json({ok:true,idempotencyKey:data});
+    }
+    if (body.action === "complete_payment_request") {
+      if (Object.keys(body).some(k => !["action","fingerprint","idempotencyKey"].includes(k)) ||
+        typeof body.fingerprint !== "string" || !/^[0-9a-f]{64}$/.test(body.fingerprint) ||
+        typeof body.idempotencyKey !== "string" || !UUID.test(body.idempotencyKey)) {
+        return json({error:"The payment recovery completion details are invalid."},400);
+      }
+      const {data,error}=await supabase.rpc("gym_complete_payment_request",{
+        p_site_id:siteId,p_fingerprint:body.fingerprint,p_idempotency_key:body.idempotencyKey,
+      });
+      if(error) throw error;
+      if(data!==true) return json({error:"The payment record could not be verified for recovery cleanup."},503);
+      return json({ok:true});
+    }
     if (body.action === "save_profile") {
       if (Object.keys(body).some(k => !["action","gymName","whatsappNumber","email","location"].includes(k)) ||
         !validText(body.gymName,2,100) || !validText(body.whatsappNumber,8,24) || !/^[0-9+\s()-]{8,24}$/.test(body.whatsappNumber) || !PHONE.test(normalizePhone(body.whatsappNumber)) ||
