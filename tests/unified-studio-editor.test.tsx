@@ -71,9 +71,16 @@ describe("Gym Creative Studio navigation and responsive defaults", () => {
 describe("original Unified Studio editor", () => {
   it("keeps every image upload path within the server's 3 MiB limit, including cropped output", () => {
     const source = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
-    expect(source).toContain("const MAX_SITE_IMAGE_BYTES = 3 * 1024 * 1024;");
-    expect(source).toContain("file.size > MAX_SITE_IMAGE_BYTES");
-    expect(source.match(/adjusted image exceeds the 3 MiB site limit/g)).toHaveLength(3);
+    const optimizer = readFileSync(new URL("../src/features/templates/image-optimization.ts", import.meta.url), "utf8");
+
+    // The browser accepts larger source photos for cropping, but every path must
+    // pass the optimized File to the server, whose persisted-object limit is 3 MiB.
+    expect(source).toContain("MAX_IMAGE_INPUT_BYTES");
+    expect(source.match(/optimizeImageFile\(/g)).toHaveLength(3);
+    expect(source.match(/onUploadImage\(optimized\.file\)/g)).toHaveLength(3);
+    expect(optimizer).toContain("export const MAX_IMAGE_OUTPUT_BYTES = 3 * 1024 * 1024;");
+    expect(optimizer).toContain("best.blob.size > MAX_IMAGE_OUTPUT_BYTES");
+    expect(optimizer).toContain("file.size <= MAX_IMAGE_OUTPUT_BYTES");
     expect(source).not.toContain("isBio ? 20 : 5");
   });
 
