@@ -26,9 +26,9 @@ describe("template image placeholder accessibility", () => {
   it("renders actionable fallbacks instead of broken BioStudio and SkillBridge images", () => {
     const bio = readFileSync("src/features/templates/packages/bio-studio/v1/Template.jsx", "utf8");
     const skill = readFileSync("src/features/templates/packages/skillbridge-education/v1/Template.jsx", "utf8");
-    expect(bio).toContain('if(!recoverSampleImage(event,id))setFailed(true)');
+    expect(bio).toContain('if(!recoverSampleImage(event,id))setFailedSource(src)');
     expect(bio).toContain("Image unavailable · Replace photo");
-    expect(skill).toContain('if(!recoverSampleImage(event,assetId))setFailed(true)');
+    expect(skill).toContain('if(!recoverSampleImage(event,assetId))setFailedSource(src)');
     expect(skill).toContain("Image unavailable · Replace image");
     expect(skill).toContain("function LogoImage(");
     expect(skill).toContain("function CarouselImage(");
