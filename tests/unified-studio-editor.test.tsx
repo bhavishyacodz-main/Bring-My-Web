@@ -64,7 +64,8 @@ describe("Gym Creative Studio navigation and responsive defaults", () => {
     expect(themeControl).toContain("if (isPublicSite || isCreativeStudio) return null;");
     const publicId = readFileSync(new URL("../src/features/sites/site-public-id.tsx", import.meta.url), "utf8");
     expect(publicId).toContain('<summary aria-label="Website ID, copy and share options">⋯</summary>');
-    expect(workspace.indexOf("{showPublicationControls ? <PublicationControls")).toBeLessThan(workspace.indexOf("<EasyEditingTemplateEditor"));
+    expect(workspace).toContain("statusPanel={showPublicationControls ? <PublicationControls");
+    expect(workspace.indexOf("<EasyEditingTemplateEditor")).toBeLessThan(workspace.indexOf("statusPanel={showPublicationControls"));
   });
 });
 
@@ -90,6 +91,15 @@ describe("original Unified Studio editor", () => {
     expect(source).toContain('const gymDesignPanelEnabled=panelMode==="design"&&gymGuidedEnabled');
     expect(source).toContain('rentalDesignPanelEnabled||gymDesignPanelEnabled');
     expect(source).toContain('guidedPalettes(manifest.packageId).map');
+    expect(source).toContain('guided-palettes--creative');
+    expect(source).toContain('designPaletteBeforeOpenRef.current=guidedCurrentPalette');
+    expect(source).toContain('Apply palette');
+    expect(source).toContain('Cancel palette changes and close panel');
+    expect(source).toContain('flow-smart-start-summary');
+    expect(source).not.toContain('Welcome back. Continue where you left off.');
+    const editorCss = readFileSync(new URL("../src/site-studio/editor/easy-editing.css", import.meta.url), "utf8");
+    expect(editorCss).toContain('background:var(--palette-background)!important;color:var(--palette-foreground)!important');
+    expect(editorCss).toContain('grid-template-columns:repeat(2,minmax(0,1fr))');
     expect(source).toContain('rentalGuidedEnabled?["fleet","guide"]:gymGuidedEnabled?["header","contact_info","footer"]');
     expect(source).toContain('Colour palette');
     expect(source).toContain('Pickup & booking');
