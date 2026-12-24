@@ -21,11 +21,11 @@ const asset = (id, urls) => id && urls && typeof urls[id] === "string" ? urls[id
 
 function ImageSlot({ assetId, alt, assetUrls, fieldPath, altPath, label, className = "" }) {
   const src = asset(assetId, assetUrls);
-  const [failed,setFailed] = useState(false);
-  useEffect(()=>setFailed(false),[src]);
+  const [failedSource,setFailedSource] = useState("");
+  const failed = Boolean(src && failedSource === src);
   const available = Boolean(src && !failed);
   return <div className={"dimw-image-slot " + className}>
-    {available ? <Image key={src} src={src} width={1200} height={900} unoptimized onError={event=>{if(!recoverSampleImage(event,assetId))setFailed(true);}} data-sample-fallback={sampleImageFallback(assetId)} referrerPolicy="no-referrer" alt={alt || ""} loading={className==="dimw-hero-image"?"eager":"lazy"} decoding="async" sizes="(max-width: 640px) 100vw, 50vw" style={{width:"100%",height:"100%",objectFit:"cover"}} {...bind(fieldPath)} /> :
+    {available ? <Image key={src} src={src} width={1200} height={900} unoptimized onError={event=>{if(!recoverSampleImage(event,assetId))setFailedSource(src);}} data-sample-fallback={sampleImageFallback(assetId)} referrerPolicy="no-referrer" alt={alt || ""} loading={className==="dimw-hero-image"?"eager":"lazy"} decoding="async" sizes="(max-width: 640px) 100vw, 50vw" style={{width:"100%",height:"100%",objectFit:"cover"}} {...bind(fieldPath)} /> :
       <div className="dimw-image-placeholder" role="img" aria-label={imagePlaceholderLabel(failed?"Image unavailable":label,alt)} {...bind(fieldPath)}>
       {failed ? "Image unavailable · Replace image" : className === "dimw-hero-image" ? <svg className="skillbridge-study-art" viewBox="0 0 480 360" aria-hidden="true" focusable="false">
         <circle cx="240" cy="180" r="150" fill="#DBEAFE"/><circle cx="360" cy="70" r="27" fill="#FBBF24"/><path d="M45 294h390" stroke="#93C5FD" strokeWidth="3" strokeLinecap="round"/>
@@ -46,8 +46,8 @@ function SectionHeading({ eyebrow, title, subtitle, base }) {
 }
 function LogoImage({assetId,alt,assetUrls}) {
   const src=asset(assetId,assetUrls);
-  const [failed,setFailed]=useState(false);
-  useEffect(()=>setFailed(false),[src]);
+  const [failedSource,setFailedSource]=useState("");
+  const failed=Boolean(src&&failedSource===src);
   if(!src||failed)return null;
   return <Image key={src} src={src} alt={alt||""} width={42} height={42} unoptimized sizes="42px"
     onError={event=>{if(!recoverSampleImage(event,assetId))setFailed(true);}}
@@ -239,8 +239,8 @@ function Enquiry({section,preview,onSubmitEnquiry,customerTest,onCustomerTest}) 
 }
 
 function CarouselImage({slide,assetUrls,variant,index,visibleDesktop}) {
- const src=asset(slide.imageAssetId,assetUrls),[failed,setFailed]=useState(false);
- useEffect(()=>setFailed(false),[src]);
+ const src=asset(slide.imageAssetId,assetUrls),[failedSource,setFailedSource]=useState("");
+ const failed=Boolean(src&&failedSource===src);
  const fieldPath="props.slides.@"+slide.id+".imageAssetId";
  if(!src||failed)return variant!=="testimonial"&&variant!=="logo"
   ? <div className="dimw-carousel-image dimw-image-placeholder" role="img" aria-label={imagePlaceholderLabel(failed?"Image unavailable":slide.imageAlt||"Image placeholder",slide.title)} {...bind(fieldPath)}>{failed?"Image unavailable · Replace image":"Add image"}</div>
