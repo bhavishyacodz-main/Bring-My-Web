@@ -5,7 +5,30 @@ ALTER TABLE public.gym_members
   ADD COLUMN IF NOT EXISTS whatsapp_marketing_consent boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS whatsapp_marketing_consent_at timestamptz;
 
-DO $$
+DO $
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.gym_members'::regclass
+      AND conname = 'gym_members_general_consent_timestamp_consistent'
+  ) THEN
+    ALTER TABLE public.gym_members
+      ADD CONSTRAINT gym_members_general_consent_timestamp_consistent
+      CHECK (whatsapp_general_consent = (whatsapp_general_consent_at IS NOT NULL));
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.gym_members'::regclass
+      AND conname = 'gym_members_marketing_consent_timestamp_consistent'
+  ) THEN
+    ALTER TABLE public.gym_members
+      ADD CONSTRAINT gym_members_marketing_consent_timestamp_consistent
+      CHECK (whatsapp_marketing_consent = (whatsapp_marketing_consent_at IS NOT NULL));
+  END IF;
+END;
+$;
+
+DO $
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -71,5 +94,5 @@ CREATE POLICY gym_communication_logs_owner_insert
     )
   );
 
-REVOKE ALL ON public.gym_communication_logs FROM anon;
+REVOKE ALL ON public.gym_communication_logs FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT ON public.gym_communication_logs TO authenticated;
