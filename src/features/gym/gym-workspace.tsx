@@ -176,6 +176,8 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
 
   const joinUrl = canonicalPublicOrigin ? canonicalPublicOrigin + "/gym/" + siteId + "/join" : "";
   const [query, setQuery] = useState("");
+  const [paymentSearch, setPaymentSearch] = useState("");
+  const [paymentStatusFilter, setPaymentStatusFilter] = useState<"all" | Payment["status"]>("all");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState(initialLoadWarning);
@@ -332,6 +334,17 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
   }, [memberships, members, currentDay]);
 
   const filteredMembers = members.filter((member) => [member.name, member.whatsapp_number, member.email]
+  const filteredPayments = useMemo(() => {
+    const term = paymentSearch.trim().toLocaleLowerCase();
+    return payments.filter(payment => {
+      if (paymentStatusFilter !== "all" && payment.status !== paymentStatusFilter) return false;
+      if (!term) return true;
+      const memberName = payment.member?.name ?? memberById.get(payment.member_id)?.name ?? "";
+      const planName = payment.plan_name_snapshot || payment.plan?.name || planById.get(payment.plan_id)?.name || "";
+      return [memberName, planName, payment.payment_method, payment.status, payment.note, payment.id, String(payment.amount_inr)]
+        .some(value => String(value).toLocaleLowerCase().includes(term));
+    });
+  }, [payments, paymentSearch, paymentStatusFilter, memberById, planById]);
     .some((value) => value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
   const activePlans = plans.filter((plan) => plan.is_active);
   const filteredExpiringMembers = useMemo(() => {
@@ -874,9 +887,9 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
         </section> : null}
         <button className="gym-button gym-button--primary" disabled={busy||readOnly||!paymentMemberOptions.length||!activePlans.length||(paymentDraft.status==="paid"&&!currentPaymentPreview)}>{paymentDraft.status==="paid"?"Confirm payment & renew":"Save pending payment"}</button>
       </form>
-      <h3 className="gym-group-title">Payment history</h3><div className="gym-table-wrap"><table className="gym-table"><thead><tr><th>Member</th><th>Plan</th><th>Amount</th><th>Method</th><th>Status</th><th>Payment date</th><th>Reference / note</th><th>Action</th></tr></thead><tbody>
-        {payments.map(payment=><tr key={payment.id}><td>{payment.member?.name??memberById.get(payment.member_id)?.name??"Member"}</td><td>{payment.plan_name_snapshot||payment.plan?.name||planById.get(payment.plan_id)?.name||"Plan"}</td><td>{money(payment.amount_inr)}</td><td>{payment.payment_method.toUpperCase()}</td><td><span className={payment.status==="paid"?"gym-status gym-status--paid":payment.status==="cancelled"?"gym-status":"gym-status gym-status--pending"}>{payment.status==="paid"?"Manually confirmed":payment.status==="cancelled"?"Cancelled":"Pending"}</span></td><td>{dateLabel((payment.paid_at??payment.cancelled_at??payment.created_at).slice(0,10))}</td><td>{payment.note||payment.id.slice(0,8)}</td><td>{payment.status==="pending"?<><button className="gym-text-button" type="button" disabled={busy||readOnly} onClick={()=>void confirmPayment(payment.id)}>Confirm</button><button className="gym-text-button" type="button" disabled={busy||readOnly} onClick={()=>void cancelPayment(payment.id)}>Cancel</button></>:<span className="gym-muted">—</span>}</td></tr>)}
-        {!tabDataLoading&&!payments.length?<tr><td colSpan={8}>No payments recorded yet.</td></tr>:null}
+      <h3 className="gym-group-title">Payment history</h3><div className="gym-search-row"><label className="gym-search">Search loaded payments<input type="search" value={paymentSearch} onChange={event=>setPaymentSearch(event.target.value)} placeholder="Member, plan, amount, method or note"/></label><label>Payment status<select value={paymentStatusFilter} onChange={event=>setPaymentStatusFilter(event.target.value as "all" | Payment["status"])}><option value="all">All statuses</option><option value="paid">Paid</option><option value="pending">Pending</option><option value="cancelled">Cancelled</option></select></label></div><div className="gym-table-wrap"><table className="gym-table"><thead><tr><th>Member</th><th>Plan</th><th>Amount</th><th>Method</th><th>Status</th><th>Payment date</th><th>Reference / note</th><th>Action</th></tr></thead><tbody>
+        {filteredPayments.map(payment=><tr key={payment.id}><td>{payment.member?.name??memberById.get(payment.member_id)?.name??"Member"}</td><td>{payment.plan_name_snapshot||payment.plan?.name||planById.get(payment.plan_id)?.name||"Plan"}</td><td>{money(payment.amount_inr)}</td><td>{payment.payment_method.toUpperCase()}</td><td><span className={payment.status==="paid"?"gym-status gym-status--paid":payment.status==="cancelled"?"gym-status":"gym-status gym-status--pending"}>{payment.status==="paid"?"Manually confirmed":payment.status==="cancelled"?"Cancelled":"Pending"}</span></td><td>{dateTimeLabel(payment.paid_at??payment.cancelled_at??payment.created_at,true)}</td><td>{payment.note||payment.id.slice(0,8)}</td><td>{payment.status==="pending"?<><button className="gym-text-button" type="button" disabled={busy||readOnly} onClick={()=>void confirmPayment(payment.id)}>Confirm</button><button className="gym-text-button" type="button" disabled={busy||readOnly} onClick={()=>void cancelPayment(payment.id)}>Cancel</button></>:<span className="gym-muted">—</span>}</td></tr>)}
+        {!tabDataLoading&&!filteredPayments.length?<tr><td colSpan={8}>{payments.length?"No loaded payments match these filters.":"No payments recorded yet."}</td></tr>:null}
       </tbody></table></div>{payments.length<paymentCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("payments")}>{loadingMore?"Loading…":"Load more payments ("+payments.length+" of "+paymentCount+")"}</button>:null}
     </section>:null}
 
