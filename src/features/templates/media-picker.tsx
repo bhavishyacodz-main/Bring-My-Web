@@ -54,6 +54,7 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
   const dialogRef = useRef<HTMLElement>(null);
   const assetRequests = useRef(createLatestRequestGuard()).current;
   const uploadRequests = useRef(createLatestRequestGuard()).current;
+  const uploadLock = useRef(false);
 
   useEffect(() => {
     if (!open) return;
@@ -65,7 +66,7 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
   }, [open]);
 
   const closePicker = () => {
-    if (uploading) return;
+    if (uploading || uploadLock.current) return;
     assetRequests.invalidate();
     uploadRequests.invalidate();
     setLoading(false);
@@ -171,7 +172,8 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
   };
 
   const upload = async (file?: File) => {
-    if (!file || !siteId) return;
+    if (!file || !siteId || uploadLock.current) return;
+    uploadLock.current = true;
     const requestId = uploadRequests.begin();
     setUploading(true);
     setError("");
@@ -197,6 +199,7 @@ export default function MediaPicker({ siteId, label, assetId, previewUrl, altTex
     } catch (cause) {
       if (uploadRequests.isCurrent(requestId)) setError(cause instanceof Error ? cause.message : "The image could not be uploaded.");
     } finally {
+      uploadLock.current = false;
       if (uploadRequests.isCurrent(requestId)) {
         setUploading(false);
         setUploadStage("");

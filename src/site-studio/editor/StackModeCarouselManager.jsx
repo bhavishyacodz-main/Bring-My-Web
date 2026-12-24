@@ -7,6 +7,7 @@ const makeSlideId = (sectionId, index) => sectionId + "_slide_" + index + "_" + 
 
 export default function StackModeCarouselManager({ section, setDocument, assetUrls = {}, onUploadImage, onAssetUploaded, onDone }) {
   const [uploadingSlideId, setUploadingSlideId] = React.useState("");
+  const uploadLock = React.useRef(false);
   const [uploadMessage, setUploadMessage] = React.useState("");
   if (!section || section.type !== "carousel") return null;
   const slides = Array.isArray(section.props?.slides) ? section.props.slides : [];
@@ -36,7 +37,7 @@ export default function StackModeCarouselManager({ section, setDocument, assetUr
   const uploadSlideImage = async (slideId, event) => {
     const input = event.currentTarget;
     const file = input.files?.[0];
-    if (!file) return;
+    if (!file || uploadLock.current) return;
     if (typeof onUploadImage !== "function") {
       setUploadMessage("Image upload is unavailable in this workspace.");
       input.value = "";
@@ -47,6 +48,7 @@ export default function StackModeCarouselManager({ section, setDocument, assetUr
       input.value = "";
       return;
     }
+    uploadLock.current = true;
     setUploadingSlideId(slideId);
     setUploadMessage("Optimizing image…");
     try {
@@ -60,6 +62,7 @@ export default function StackModeCarouselManager({ section, setDocument, assetUr
     } catch (reason) {
       setUploadMessage(reason?.message || "Could not upload this image.");
     } finally {
+      uploadLock.current = false;
       setUploadingSlideId("");
       input.value = "";
     }
