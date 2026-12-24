@@ -128,7 +128,7 @@
 .gym-public-nav[data-style="standard"]{border-radius:15px;background:color-mix(in srgb,var(--gym-bg) 82%,transparent)}
 .gym-public-hero-grid[data-layout="cinematic"]{position:relative;display:grid;grid-template-columns:minmax(0,52%) minmax(0,48%);align-items:center;gap:0;min-height:620px;padding:20px 0 0;isolation:isolate}
 .gym-public-hero-grid[data-layout="cinematic"] .gym-public-hero-copy{position:relative;z-index:3;max-width:660px;padding:58px 0 56px}
-.gym-public-hero-grid[data-layout="cinematic"] .gym-public-hero-image{position:absolute;z-index:2;right:-2%;bottom:0;width:55%;height:110%;min-height:0;border-radius:0;background:transparent;overflow:visible;mask-image:linear-gradient(90deg,transparent 0%,#000 13%,#000 100%);mask-composite:initial}
+.gym-public-hero-grid[data-layout="cinematic"] .gym-public-hero-image{position:absolute;z-index:2;right:-2%;bottom:0;width:55%;height:130%;min-height:0;border-radius:0;background:transparent;overflow:visible;mask-image:linear-gradient(90deg,transparent 0%,#000 13%,#000 100%);mask-composite:initial}
 .gym-public-hero-grid[data-layout="cinematic"][data-image-position="left"] .gym-public-hero-image{right:auto;left:-2%;mask-image:linear-gradient(270deg,transparent 0%,#000 13%,#000 100%)}
 .gym-public-hero-grid[data-layout="cinematic"][data-image-position="center"] .gym-public-hero-image{right:12%;width:58%;opacity:.94}
 .gym-public-hero-grid[data-layout="cinematic"][data-image-position="left"] .gym-public-hero-copy{grid-column:2;justify-self:end}
@@ -143,7 +143,7 @@
 .gym-public-hero-grid[data-layout="cinematic"][data-lighting="none"]{background:none}
 .gym-public-hero-grid[data-layout="cinematic"][data-lighting="subtle"]{background:radial-gradient(ellipse at 75% 55%,color-mix(in srgb,var(--gym-orange) 18%,transparent),transparent 58%)}
 .gym-public-hero-grid[data-layout="cinematic"][data-lighting="cinematic"]{background:radial-gradient(ellipse at 75% 48%,color-mix(in srgb,var(--gym-orange) 32%,transparent),transparent 54%),radial-gradient(ellipse at 30% 95%,#ffffff08,transparent 58%)}
-.gym-public-hero-grid[data-layout="cinematic"][data-has-image="false"]{grid-template-columns:minmax(0,1fr);min-height:500px;padding:42px 0}
+.gym-public-hero-grid[data-layout="cinematic"][data-has-image="false"]{grid-template-columns:minmax(0,1fr);min-height:auto;padding:30px 0}
 .gym-public-hero-grid[data-layout="cinematic"][data-has-image="false"] .gym-public-hero-image{display:none}
 .gym-public-hero-grid[data-layout="cinematic"][data-has-image="false"] .gym-public-hero-copy{max-width:760px}
 .gym-public-hero-chips{display:flex;gap:9px;flex-wrap:wrap;margin:24px 0 18px;position:relative;z-index:4}
