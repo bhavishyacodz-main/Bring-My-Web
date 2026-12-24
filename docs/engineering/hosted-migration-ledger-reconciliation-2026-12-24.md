@@ -8,7 +8,7 @@ Project status: `ACTIVE_HEALTHY`, PostgreSQL 17.12.0.010
 
 ## Result
 
-<badge>126 / 126 exact version-and-name matches</badge>
+**Result: 126 / 126 exact version-and-name matches.**
 
 - Repository migration files: **126**
 - Hosted migration records: **126**
