@@ -72,6 +72,7 @@ describe("Gym template preview text editing", () => {
     expect(template).toContain("href={contactEmailHref}");
     expect(template).toContain('href={"https://wa.me/"+contactWhatsappDigits}');
     expect(gymTemplateStyles).not.toContain("@import url(");
+    expect(gymTemplateStyles).toContain(".gym-public-nav nav{display:flex;flex:1 1 auto;min-width:0;gap:12px;overflow-x:auto");
     expect(gymTemplateStyles).toContain('.gym-public-hero[data-hero-visible="false"]');
   });
   it("protects public Gym registration from repeat submits and explains consent", () => {
