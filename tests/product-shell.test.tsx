@@ -8,7 +8,7 @@ describe("BringMyWeb product shell", () => {
   it("renders the redesigned landing page with clear entry points", () => {
     const html = renderToStaticMarkup(<HomePage />);
     expect(html).toContain('class="lp-shell"');
-    expect(html).toContain("Create your website for free.");
+    expect(html).toContain("Build your business website for free.");
     expect(html).toContain("Try live demo");
     expect(html).toContain('href="/templates">Templates</a>');
     expect(html).toContain('aria-label="Main navigation"');
