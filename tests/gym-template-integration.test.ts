@@ -71,6 +71,13 @@ describe("Gym Membership Manager integration contract", () => {
     expect(gymWorkspace).toContain("Membership totals unavailable");
   });
 
+  it("keeps expiry records visible but disables reminder recording when metadata is unavailable", () => {
+    expect(api).toContain("reminderMetadataAvailable = false");
+    expect(api).toContain("reminder_metadata_available: reminderMetadataAvailable");
+    expect(gymWorkspace).toContain("membership.reminder_metadata_available === false");
+    expect(gymWorkspace).toContain("Reminder history unavailable. Refresh before recording another reminder.");
+  });
+
   it("does not fail dashboard bootstrap when secondary reminder metadata is unavailable", () => {
     expect(gymPage).toContain("if (!reminderMetadataError && Array.isArray(reminderMetadata))");
     expect(gymPage).not.toContain("Gym reminder history could not be verified. Refresh the dashboard to try again.");
