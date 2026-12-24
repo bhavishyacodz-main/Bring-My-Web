@@ -202,9 +202,20 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
   const entitlementSource = typeof publicationEntitlement?.entitlement_source === "string"
     ? publicationEntitlement.entitlement_source
     : null;
-  const entitlementExpiry = typeof publicationEntitlement?.expires_at === "string" && Number.isFinite(Date.parse(publicationEntitlement.expires_at))
-    ? publicationEntitlement.expires_at
-    : activeEntitlement?.expires_at ?? null;
+  const entitlementExpiry = activeEntitlement?.expires_at
+    ?? (entitlementSource === "trial" && typeof publicationEntitlement?.expires_at === "string"
+      && Number.isFinite(Date.parse(publicationEntitlement.expires_at)) ? publicationEntitlement.expires_at : null);
+  let continuousUpcomingExpiry: string | null = null;
+  if (activeEntitlement && validUpcomingEntitlements.length) {
+    let contiguousEnd = activeEntitlement.expires_at;
+    let connectedUpcoming = false;
+    for (const period of validUpcomingEntitlements) {
+      if (Date.parse(period.starts_at) > Date.parse(contiguousEnd)) break;
+      connectedUpcoming = true;
+      if (Date.parse(period.expires_at) > Date.parse(contiguousEnd)) contiguousEnd = period.expires_at;
+    }
+    if (connectedUpcoming) continuousUpcomingExpiry = contiguousEnd;
+  }
   const hasAccess = Boolean(activeEntitlement) && !deletionPending;
   const readOnlyReason = deletionPending
     ? "deletion-pending"
@@ -258,7 +269,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
     subscriptionCurrentExpiresAt={hasAccess ? entitlementExpiry : null}
     trialServerNow={now}
     subscriptionSource={entitlementSource}
-    subscriptionExpiresAt={latestEntitlement?.expires_at ?? activeEntitlement?.expires_at ?? null}
+    subscriptionExpiresAt={continuousUpcomingExpiry}
     upcomingSubscriptionPlans={validUpcomingEntitlements.map((item) => ({
       startsAt: item.starts_at,
       expiresAt: item.expires_at,
