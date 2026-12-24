@@ -16,7 +16,7 @@ describe("Gym cinematic hero", () => {
       "props.imageStyle", "props.imagePosition", "props.imageScale", "props.imageAlignment",
       "props.headlineSize", "props.headlineAlignment", "props.backgroundLighting",
       "props.secondaryCtaMode", "props.videoUrl", "props.showEyebrow", "props.showSocialProof",
-      "props.reviewRating", "props.reviewCount", "props.avatarOneAssetId",
+      "props.reviewRating", "props.reviewCount", "props.reviewLabel", "props.reviewCaption", "props.avatarOneAssetId",
       "props.avatarTwoAssetId", "props.avatarThreeAssetId", "props.showServiceChips",
       "props.serviceChipIds", "props.mobileImagePosition",
     ]) expect(paths).toContain(path);
