@@ -37,7 +37,9 @@
         ],
         "ctaLabel": "Join now",
         "ctaHref": "#sec_products",
-        "showCta": true
+        "showCta": true,
+        "showTagline": true,
+        "navigationStyle": "floating"
       }
     },
     {
@@ -54,9 +56,26 @@
         "secondaryCtaHref": "#sec_contact_info",
         "heroImageAssetId": "",
         "heroImageAlt": "Athlete training in a dark gym studio",
-        "layoutVariant": "split",
+        "layoutVariant": "cinematic",
         "proofTitle": "Training built around you",
-        "proofSubtitle": "Strength · Coaching · Community"
+        "proofSubtitle": "Strength · Coaching · Community",
+        "imageStyle": "cutout",
+        "imagePosition": "right",
+        "imageScale": 1,
+        "imageAlignment": "bottom",
+        "headlineSize": "bold",
+        "headlineAlignment": "left",
+        "backgroundLighting": "cinematic",
+        "secondaryCtaMode": "contact",
+        "videoUrl": "",
+        "showEyebrow": true,
+        "showSocialProof": true,
+        "reviewRating": 0,
+        "reviewCount": 0,
+        "avatarOneAssetId": "",
+        "avatarTwoAssetId": "",
+        "avatarThreeAssetId": "",
+        "showServiceChips": true
       }
     },
     {
