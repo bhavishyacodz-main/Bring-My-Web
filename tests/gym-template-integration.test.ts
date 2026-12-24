@@ -28,6 +28,7 @@ const bootstrapSnapshotMigration = readFileSync(new URL("../supabase/migrations/
 const phonePrefixMigration = readFileSync(new URL("../supabase/migrations/20261225131000_gym_member_phone_trunk_prefix.sql", import.meta.url), "utf8");
 const membershipTermsSnapshotMigration = readFileSync(new URL("../supabase/migrations/20261225132000_gym_membership_term_snapshots.sql", import.meta.url), "utf8");
 const memberSummarySnapshotMigration = readFileSync(new URL("../supabase/migrations/20261225133000_gym_member_summary_plan_snapshots.sql", import.meta.url), "utf8");
+const gymTemplateVersionMigration = readFileSync(new URL("../supabase/migrations/20261225140000_gym_template_schema_1_0_2.sql", import.meta.url), "utf8");
 const memberSummaryMigration = readFileSync(new URL("../supabase/migrations/20261224101000_gym_member_latest_membership_summary.sql", import.meta.url), "utf8");
 const integrityMigration = readFileSync(new URL("../supabase/migrations/20261223071057_gym_integrity_and_registration.sql", import.meta.url), "utf8");
 const registrySyncMigration = readFileSync(new URL("../supabase/migrations/20261223071307_sync_gym_registry_defaults.sql", import.meta.url), "utf8");
@@ -293,9 +294,9 @@ describe("Gym Membership Manager integration contract", () => {
     expect(template).toContain('themeTokens["gym.accent"]');
   });
 
-  it("keeps schema-compatible Gym 1.0.0 publications renderable after the 1.0.1 package update", () => {
-    expect(publicSite).toContain('row.template_version === "1.0.0"');
-    expect(publicSite).toContain('template?.manifest.version === "1.0.1"');
+  it("keeps Gym 1.0.0 and 1.0.1 publications renderable after the 1.0.2 package update", () => {
+    expect(publicSite).toContain('["1.0.0", "1.0.1"].includes(row.template_version)');
+    expect(publicSite).toContain('template?.manifest.version === "1.0.2"');
     expect(publicSite).toContain('contentSchemaVersion === 2');
   });
 
@@ -429,9 +430,11 @@ describe("Gym Membership Manager integration contract", () => {
   it("creates gym profile and starter plans atomically and versions immutable schema", () => {
     expect(api).toContain("gym_setup_workspace");
     expect(integrityMigration).toContain("CREATE OR REPLACE FUNCTION public.gym_setup_workspace");
-    expect(packageRegistry).toContain('version: "1.0.1"');
-    expect(packageSchema).toContain('"packageVersion": "1.0.1"');
+    expect(packageRegistry).toContain('version: "1.0.2"');
+    expect(packageSchema).toContain('"packageVersion": "1.0.2"');
     expect(registrySyncMigration).toContain("'1.0.1'");
+    expect(gymTemplateVersionMigration).toContain("'1.0.2'");
+    expect(gymTemplateVersionMigration).toContain("UPDATE public.sites");
   });
 
   it("normalizes member phone numbers and preserves original consent timestamps", () => {
