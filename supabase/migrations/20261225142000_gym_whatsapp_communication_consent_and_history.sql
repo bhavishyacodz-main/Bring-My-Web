@@ -40,7 +40,7 @@ BEGIN
       CHECK (NOT whatsapp_marketing_consent OR whatsapp_general_consent);
   END IF;
 END;
-$$;
+$consent$;
 
 CREATE TABLE IF NOT EXISTS public.gym_communication_logs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
