@@ -384,6 +384,8 @@ try {
   assert.equal(bootstrap.expired.length, 2);
   assert.ok(bootstrap.expired.every(row => Object.hasOwn(row, "latest_reminder_at")));
   assert.equal(Number(bootstrap.financial.paid_total_inr), 798);
+  assert.equal(Number(bootstrap.financial.paid_month_total_inr), 299);
+  assert.equal(Number(bootstrap.financial.pending_total_inr), 100);
 
   const bootstrapPrivileges = await db.query(
     "SELECT has_function_privilege('anon','public.gym_dashboard_bootstrap(uuid)','EXECUTE') AS anon_can_execute, has_function_privilege('authenticated','public.gym_dashboard_bootstrap(uuid)','EXECUTE') AS authenticated_can_execute",
