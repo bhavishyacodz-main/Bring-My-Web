@@ -43,9 +43,15 @@ describe("Gym Membership Manager integration contract", () => {
     expect(template).toContain('storedCopyright&&!storedCopyright.includes("Peak Fitness")');
     expect(template).toContain("editorMode?");
     expect(template).toContain("gym-public-image--editor-empty");
+    expect(template).toContain("onError={()=>setFailed(true)}");
+    expect(template).toContain("This photo could not be loaded");
     expect(template).toContain('data-has-hero-image={Boolean(assetUrls[hero.heroImageAssetId])}');
     expect(template).toContain('data-has-image={Boolean(assetUrls[about.imageAssetId])}');
     expect(gymTemplateStyles).toContain(".gym-public-image--empty { display: none; }");
+    expect(gymTemplateStyles).toContain(".gym-public-hero-grid:has(.gym-public-image--empty)");
+    expect(gymTemplateStyles).toContain(".gym-public-about:has(.gym-public-image--empty)");
+    expect(gymTemplateStyles).not.toContain(':root[data-theme="light"] .gym-public');
+    expect(gymTemplateStyles).toContain(".gym-public .gym-public-enquiry input");
     expect(gymTemplateStyles).toContain('.gym-public-hero-grid[data-has-image="false"]');
     expect(gymTemplateStyles).toContain('.gym-public-about[data-has-image="false"]');
     expect(gymTemplateStyles).toContain(".gym-public-image--editor-empty");
