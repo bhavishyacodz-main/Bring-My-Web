@@ -663,6 +663,14 @@
               "minimal",
               "banner"
             ]
+          },
+          "proofTitle": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "proofSubtitle": {
+            "type": "string",
+            "maxLength": 140
           }
         },
         "required": [
@@ -679,16 +687,18 @@
         ]
       },
       "defaultProps": {
-        "eyebrow": "WELCOME TO OUR SHOP",
-        "headline": "Find your next favourite.",
-        "subheadline": "Explore our collection and message us directly to order.",
+        "eyebrow": "WELCOME TO YOUR NEXT LEVEL",
+        "headline": "Push Your Limits with Us",
+        "subheadline": "Build strength, confidence and consistency with training designed to help you move forward.",
         "primaryCtaLabel": "Browse products",
         "primaryCtaHref": "#sec_products",
         "secondaryCtaLabel": "Contact us",
         "secondaryCtaHref": "#sec_contact_info",
         "heroImageAssetId": "",
         "heroImageAlt": "Business introduction image",
-        "layoutVariant": "centered"
+        "layoutVariant": "centered",
+        "proofTitle": "Training built around you",
+        "proofSubtitle": "Strength · Coaching · Community"
       },
       "editor": [
         {
@@ -759,6 +769,18 @@
             "minimal",
             "banner"
           ]
+        },
+        {
+          "id": "proof_title",
+          "path": "props.proofTitle",
+          "control": "text",
+          "label": "Training highlight"
+        },
+        {
+          "id": "proof_subtitle",
+          "path": "props.proofSubtitle",
+          "control": "text",
+          "label": "Training highlight details"
         }
       ]
     },
@@ -1199,6 +1221,10 @@
                 "id"
               ]
             }
+          },
+          "defaultPlanDescription": {
+            "type": "string",
+            "maxLength": 240
           }
         },
         "required": [
@@ -1233,9 +1259,16 @@
             "ctaLabel": "Ask on WhatsApp",
             "ctaHref": "#sec_contact_info"
           }
-        ]
+        ],
+        "defaultPlanDescription": "Membership access for your fitness routine."
       },
       "editor": [
+        {
+          "id": "default_plan_description",
+          "path": "props.defaultPlanDescription",
+          "control": "textarea",
+          "label": "Membership plan description"
+        },
         {
           "id": "title",
           "path": "props.title",
