@@ -90,7 +90,8 @@ describe("Gym template preview text editing", () => {
     expect(joinForm).toContain("does not activate a membership");
   });
   it("focuses the member form from the dashboard add-member action and avoids duplicate retry controls", () => {
-    expect(workspace).toContain("focusMemberFormRef.current=true;setTab(\"members\")");
+    expect(workspace).toContain("function openMemberForm()");
+    expect(workspace).toContain("onClick={openMemberForm}");
     expect(workspace).toContain('document.getElementById("gym-add-member-name")?.focus()');
     expect(workspace).toContain('<details id="gym-add-member-form" className="gym-member-add-details"');
     expect(workspace).toContain("setMemberFormOpen(true)");
