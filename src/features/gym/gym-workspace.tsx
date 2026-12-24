@@ -15,13 +15,13 @@ type Payment = { id: string; member_id: string; plan_id: string; amount_inr: num
 type PaymentPreview = { memberId: string; planId: string; requestedStartsOn: string; starts_on: string; expires_on: string; amount_inr: number; duration_months: number; current_expires_on: string | null };
 type Membership = { id: string; member_id: string; plan_id: string; payment_id: string; starts_on: string; expires_on: string; created_at: string };
 type Reminder = { id: string; member_id: string; membership_id: string; reminder_type: string; recorded_at: string };
-type ExpiryRow = { member_id: string; member_name: string; whatsapp_number: string; email: string; location: string; whatsapp_consent: boolean; member_created_at: string; membership_id: string; plan_id: string; payment_id: string; starts_on: string; expires_on: string; membership_created_at: string; days_remaining: number; total_count: number };
+type ExpiryRow = { member_id: string; member_name: string; whatsapp_number: string; email: string; location: string; whatsapp_consent: boolean; member_created_at: string; membership_id: string; plan_id: string; payment_id: string; starts_on: string; expires_on: string; membership_created_at: string; days_remaining: number; total_count: number; latest_reminder_at?: string | null };
 type ExpiryRecord = { member: Member; item: Membership; days: number };
 type FinancialSummary = { paid_total_inr: number; paid_count: number; pending_count: number; total_payment_count: number };
 function toExpiryRecord(row: ExpiryRow): ExpiryRecord {
   return {
     member: { id: row.member_id, name: row.member_name, whatsapp_number: row.whatsapp_number, email: row.email, location: row.location, whatsapp_consent: row.whatsapp_consent, created_at: row.member_created_at },
-    item: { id: row.membership_id, member_id: row.member_id, plan_id: row.plan_id, payment_id: row.payment_id, starts_on: row.starts_on, expires_on: row.expires_on, created_at: row.membership_created_at },
+    item: { id: row.membership_id, member_id: row.member_id, plan_id: row.plan_id, payment_id: row.payment_id, starts_on: row.starts_on, expires_on: row.expires_on, created_at: row.membership_created_at, latest_reminder_at: row.latest_reminder_at ?? null },
     days: Number(row.days_remaining),
   };
 }
@@ -501,13 +501,14 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     const latest = reminders
       .filter(item => item.member_id === member.id && item.membership_id === membership.id)
       .sort((a, b) => b.recorded_at.localeCompare(a.recorded_at))[0];
+    const latestRecordedAt = membership.latest_reminder_at ?? latest?.recorded_at ?? null;
     const timing = days < 0 ? "expired on " + dateLabel(membership.expires_on) : days === 0 ? "expires today" : "expires on " + dateLabel(membership.expires_on);
     const text = "Hi " + member.name + ", your membership at " + (profile?.gym_name ?? siteName) + " " + timing + ". Please contact us to renew. Thank you!";
     const digits = member.whatsapp_number.replace(/\D/g, "");
     const whatsappNumber = digits.length === 10 ? "91" + digits : digits;
     const validWhatsappNumber = /^[1-9][0-9]{7,14}$/.test(whatsappNumber);
-    const lastMarked = latest
-      ? "Last marked sent: " + new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(latest.recorded_at))
+    const lastMarked = latestRecordedAt
+      ? "Last marked sent: " + new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(latestRecordedAt))
       : "Not marked sent yet";
     const busyKey = member.id + type;
     const href = validWhatsappNumber ? "https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent(text) : "";
