@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { createUniversalSimpleEditingManifest } from "../src/site-studio/editor/simple-editor-manifest-adapter.js";
+import { resolveSimpleEditorPreviewSelection } from "../src/site-studio/editor/simple-editor-preview-selection.js";
 
 const template = readFileSync(new URL("../src/features/templates/packages/gym-membership-manager/v1/Template.jsx", import.meta.url), "utf8");
 const gymDefaultDocument = readFileSync(new URL("../src/features/templates/packages/gym-membership-manager/v1/default-document.json", import.meta.url), "utf8");
@@ -46,6 +48,51 @@ const billingWorkspace = readFileSync(new URL("../src/features/billing/billing-w
 const gymPage = readFileSync(new URL("../src/app/dashboard/sites/[siteId]/gym/page.tsx", import.meta.url), "utf8");
 const gymWorkspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx", import.meta.url), "utf8");
 const workspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx", import.meta.url), "utf8");
+
+describe("Gym template preview text editing", () => {
+  it("resolves visible copy to its owning section, including text repeated in the footer", () => {
+    const schema = JSON.parse(packageSchema);
+    const document = JSON.parse(gymDefaultDocument);
+    document.sections.find((section: { type: string }) => section.type === "testimonials")!.props.items = [
+      { id: "member_quote", quote: "Great coaching", authorName: "Member", authorRole: "Member" },
+    ];
+    document.sections.find((section: { type: string }) => section.type === "contact_info")!.props.businessHours = [
+      { id: "weekday_hours", days: "Mon–Fri", hours: "6 AM–10 PM" },
+    ];
+    document.sections.find((section: { type: string }) => section.type === "footer")!.props.socialLinks = [
+      { id: "instagram", title: "Instagram", url: "https://instagram.com/example" },
+    ];
+    const manifest = createUniversalSimpleEditingManifest({
+      ...schema,
+      packageId: "tpl_gym_membership_manager_v1",
+      name: "Gym Membership Manager",
+    }, document);
+    const cases = [
+      ["header", "props.brandName"],
+      ["header", "props.navItems.@nav_about.title"],
+      ["hero", "props.headline"],
+      ["services", "props.title"],
+      ["services", "props.items.@service_personal.title"],
+      ["about", "props.highlights.@coach_support.value"],
+      ["products", "props.title"],
+      ["testimonials", "props.title"],
+      ["testimonials", "props.items.@member_quote.quote"],
+      ["testimonials", "props.items.@member_quote.authorName"],
+      ["contact_info", "props.noteTitle"],
+      ["contact_info", "props.businessHours.@weekday_hours.days"],
+      ["contact_info", "props.businessHours.@weekday_hours.hours"],
+      ["footer", "props.tagline"],
+      ["footer", "props.socialLinks.@instagram.title"],
+    ];
+    for (const [sectionType, path] of cases) {
+      const section = document.sections.find((item: { type: string }) => item.type === sectionType)!;
+      expect(resolveSimpleEditorPreviewSelection(manifest, document, section.id, path), sectionType + " " + path).not.toBeNull();
+    }
+    expect(easyEditor).toContain('target.closest?.("[data-section-id]")');
+    expect(easyEditor).toContain('target.getAttribute?.("data-av-section-id")');
+    expect(template).toContain('data-section-id={sections.find(s=>s.type==="testimonials")?.id}');
+  });
+});
 
 describe("Gym Membership Manager integration contract", () => {
   it("protects manual Gym payment recording against duplicate taps and preserves retry context", () => {
