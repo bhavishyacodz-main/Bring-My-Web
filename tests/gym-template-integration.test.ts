@@ -564,6 +564,9 @@ describe("Gym Membership Manager integration contract", () => {
     expect(paymentTermsMigration).toContain("gym_record_payment_with_period");
     expect(paymentTermsMigration).toContain("gym_confirm_payment_with_period");
     expect(paymentTermsMigration).toContain("p_expected_amount_inr");
+    expect(paymentTermsMigration).toContain("REVOKE ALL ON FUNCTION public.gym_preview_payment_period(uuid, uuid, uuid, date) FROM PUBLIC, anon, authenticated");
+    expect(paymentTermsMigration).toContain("REVOKE ALL ON FUNCTION public.gym_record_payment_with_period(uuid, uuid, uuid, text, date, text, uuid, date, date) FROM PUBLIC, anon, authenticated");
+    expect(paymentTermsMigration).toContain("REVOKE ALL ON FUNCTION public.gym_confirm_payment_with_period(uuid, date, date, date) FROM PUBLIC, anon, authenticated");
     expect(paymentTermsMigration).toContain("p_site_id uuid");
     expect(paymentTermsMigration).toContain("daterange");
     expect(paymentTermsMigration).toContain("REVOKE ALL ON FUNCTION public.gym_confirm_payment(uuid, date)");
