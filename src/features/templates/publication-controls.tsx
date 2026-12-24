@@ -496,7 +496,7 @@ export default function PublicationControls({
       {readiness && !readiness.publicationEnabled ? (
         <p className="bmw-publication-blocker">Publishing is temporarily unavailable. Your saved website and draft have not been changed.</p>
       ) : null}
-      {readiness?.complimentaryPublishing ? <div className="bmw-publication-success" role="status"><strong>Free publishing — No payment required.</strong></div> : null}
+      {readiness?.complimentaryPublishing ? <div className="bmw-publication-success" role="status"><strong>Complimentary publishing access is active.</strong><p>No payment is required while this website remains eligible for complimentary access. Publishing access is checked again before each publication.</p></div> : null}
       {readiness?.trialEligible ? <div className="bmw-publication-success" role="status">
         <strong>Start your free 24-hour publishing trial.</strong>
         <p>No payment or payment method is required. Your trial starts only after this website is successfully published. During the trial, visitors can use the published website and you can use the template&apos;s existing supported dashboard and business tools. You can edit and republish during the trial; editing remains free after it expires. There are no automatic charges or subscriptions.</p>
