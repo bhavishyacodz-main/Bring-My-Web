@@ -1,6 +1,6 @@
 {
   "site": {
-    "title": "Peak Fitness",
+    "title": "Your Gym",
     "description": "A bold gym website with clear memberships, coaching and a stronger community."
   },
   "sections": [
@@ -9,7 +9,7 @@
       "type": "header",
       "enabled": true,
       "props": {
-        "brandName": "Peak Fitness",
+        "brandName": "Your Gym",
         "tagline": "TRAIN HARD. GROW STRONG.",
         "logoAssetId": "",
         "logoAltText": "Your business logo",
@@ -180,7 +180,7 @@
       "type": "contact_info",
       "enabled": true,
       "props": {
-        "title": "Visit Peak Fitness",
+        "title": "Visit Your Gym",
         "addressLine": "",
         "phone": "",
         "email": "",
@@ -197,7 +197,7 @@
       "enabled": true,
       "props": {
         "tagline": "Your next chapter starts here.",
-        "copyrightText": "© Peak Fitness",
+        "copyrightText": "© Your Gym",
         "socialLinks": []
       }
     }
