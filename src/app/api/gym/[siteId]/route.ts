@@ -248,12 +248,17 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       return json({ok:true,membershipId:row.membership_id,startsOn:row.starts_on,expiresOn:row.expires_on});
     }
     if(body.action==="log_reminder"){
-      if(typeof body.memberId!=="string"||!UUID.test(body.memberId)||!["7_day","3_day","1_day","expired"].includes(String(body.reminderType)))
-        return json({error:"The reminder details are invalid."},400);
-      const {data,error}=await supabase.rpc("gym_log_reminder",{p_member_id:body.memberId,p_reminder_type:body.reminderType});
+      if(Object.keys(body).some(k=>!["action","memberId","reminderType"].includes(k))||
+        typeof body.memberId!=="string"||!UUID.test(body.memberId)||body.reminderType!=="manual")
+        return json({error:"The manual reminder details are invalid."},400);
+      const {data,error}=await supabase.rpc("gym_log_reminder",{p_member_id:body.memberId,p_reminder_type:"manual"});
       if(error) throw error;
-      if(typeof data!=="string"||!UUID.test(data)) return json({error:"The reminder log could not be confirmed. Check the reminder history before retrying."},503);
-      return json({ok:true,reminderId:data});
+      if(typeof data!=="string"||!UUID.test(data)) return json({error:"The reminder activity could not be recorded. Check reminder history before retrying."},503);
+      const {data:record,error:recordError}=await supabase.from("gym_reminder_logs")
+        .select("id,member_id,membership_id,reminder_type,recorded_at")
+        .eq("id",data).eq("site_id",siteId).maybeSingle();
+      if(recordError||!record) return json({error:"The reminder was recorded, but its timestamp could not be confirmed. Refresh the activity history."},503);
+      return json({ok:true,reminderId:record.id,reminder:record});
     }
     return json({error:"This Gym Manager action is not supported."},400);
   } catch(error) {
