@@ -2,6 +2,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createUniversalSimpleEditingManifest } from "../src/site-studio/editor/simple-editor-manifest-adapter.js";
 import { resolveSimpleEditorPreviewSelection } from "../src/site-studio/editor/simple-editor-preview-selection.js";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import GymMembershipTemplate from "../src/features/templates/packages/gym-membership-manager/v1/Template.jsx";
 
 const template = readFileSync(new URL("../src/features/templates/packages/gym-membership-manager/v1/Template.jsx", import.meta.url), "utf8");
 const gymDefaultDocument = readFileSync(new URL("../src/features/templates/packages/gym-membership-manager/v1/default-document.json", import.meta.url), "utf8");
@@ -137,6 +140,42 @@ describe("Gym template preview text editing", () => {
     expect(easyEditor).toContain('Membership names, prices and durations are managed in Gym Manager.');
   });
 });
+
+  it("renders editable targets for every visitor-facing Gym copy field", () => {
+    const document = JSON.parse(gymDefaultDocument);
+    const byType = (type: string) => document.sections.find((section: { type: string }) => section.type === type)!;
+    byType("testimonials").enabled = true;
+    byType("testimonials").props.items = [{ id: "member_quote", quote: "Great coaching", authorName: "Member", authorRole: "Member" }];
+    byType("contact_info").props.businessHours = [{ id: "weekday_hours", days: "Mon–Fri", hours: "6 AM–10 PM" }];
+    byType("contact_info").props.website = "https://example.com";
+    byType("contact_info").props.whatsapp = "+919876543210";
+    byType("footer").props.socialLinks = [{ id: "instagram", title: "Instagram", url: "https://instagram.com/example" }];
+    const html = renderToStaticMarkup(createElement(GymMembershipTemplate, {
+      document, preview: true, editorMode: true, assetUrls: {}, siteId: "11111111-1111-4111-8111-111111111111",
+      membershipPlans: [{ id: "live_plan", name: "Monthly", duration_months: 1, price_inr: 1500 }],
+      membershipPlansStatus: "loaded",
+    }));
+    for (const path of [
+      "props.brandName", "props.logoAssetId", "props.tagline", "props.navItems.@nav_about.title",
+      "props.ctaLabel", "props.eyebrow", "props.headline", "props.subheadline", "props.primaryCtaLabel",
+      "props.proofTitle", "props.heroImageAssetId", "props.title", "props.allServicesLabel",
+      "props.items.@service_personal.title", "props.items.@service_personal.description",
+      "props.items.@service_personal.assetId", "props.highlights.@coach_support.value",
+      "props.enquiryCtaLabel", "props.planLabel", "props.items.@member_quote.quote",
+      "props.noteTitle", "props.nameLabel", "props.phoneLabel", "props.emailLabel",
+      "props.messageLabel", "props.consentLabel", "props.submitLabel", "props.websiteLabel",
+      "props.openingHoursLabel", "props.businessHours.@weekday_hours.days",
+      "props.businessHours.@weekday_hours.hours", "props.whatsappLabel",
+      "props.socialLinks.@instagram.title", "props.copyrightText",
+    ]) {
+      expect(html, path).toContain('data-av-path="' + path + '"');
+    }
+    const emptyPlansHtml = renderToStaticMarkup(createElement(GymMembershipTemplate, {
+      document, preview: true, editorMode: true, assetUrls: {}, membershipPlans: [],
+      membershipPlansStatus: "unavailable",
+    }));
+    expect(emptyPlansHtml).toContain('data-av-path="props.plansUnavailableLabel"');
+  });
 
 describe("Gym Membership Manager integration contract", () => {
   it("protects manual Gym payment recording against duplicate taps and preserves retry context", () => {
