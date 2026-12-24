@@ -5,7 +5,7 @@ ALTER TABLE public.gym_members
   ADD COLUMN IF NOT EXISTS whatsapp_marketing_consent boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS whatsapp_marketing_consent_at timestamptz;
 
-DO $
+DO $consent$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -26,9 +26,9 @@ BEGIN
       CHECK (whatsapp_marketing_consent = (whatsapp_marketing_consent_at IS NOT NULL));
   END IF;
 END;
-$;
+$consent$;
 
-DO $
+DO $consent$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
