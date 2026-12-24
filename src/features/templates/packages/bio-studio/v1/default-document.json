@@ -156,7 +156,23 @@
         "website": "",
         "businessHours": [],
         "noteTitle": "Order directly",
-        "noteBody": "Add your WhatsApp number to receive product enquiries."
+        "noteBody": "Add your WhatsApp number to receive product enquiries.",
+        "enquiryEyebrow": "GET IN TOUCH",
+        "enquiryTitle": "Send an enquiry",
+        "enquiryDescription": "Share your details and the website owner will get back to you.",
+        "nameLabel": "Your name",
+        "emailLabel": "Email address",
+        "emailHint": "(optional if you provide a phone number)",
+        "phoneLabel": "Phone number",
+        "phoneHint": "(optional if you provide an email)",
+        "messageLabel": "How can we help?",
+        "consentLabel": "I agree that the website owner may use these details to respond to my enquiry.",
+        "submitLabel": "Send enquiry",
+        "sendingLabel": "Sending…",
+        "successMessage": "Thank you. Your enquiry has been received.",
+        "previewMessage": "Preview only. Enquiries are delivered from the published website.",
+        "whatsappCtaLabel": "Message on WhatsApp",
+        "whatsappUnavailableLabel": "WhatsApp not configured"
       }
     },
     {
