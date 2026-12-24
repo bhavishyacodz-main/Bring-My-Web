@@ -35,6 +35,7 @@ type PublicationEntitlement = {
   entitlement_source?: string | null;
 };
 type GymDashboardBootstrap = {
+  server_now: string;
   site: { id: string; name: string };
   active_entitlement: Entitlement | null;
   latest_entitlement: Entitlement | null;
@@ -119,33 +120,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
   const bootstrap = data as unknown as GymDashboardBootstrap;
   if (!bootstrap.site?.id || bootstrap.site.id !== siteId || typeof bootstrap.site.name !== "string") notFound();
 
-  const initialExpiryRows = [...(Array.isArray(bootstrap.expiring) ? bootstrap.expiring : []), ...(Array.isArray(bootstrap.expired) ? bootstrap.expired : [])];
-  const initialMembershipIds = [...new Set(initialExpiryRows.map(row => row.membership_id))];
-  let reminderMetadataUnavailable = false;
-  if (initialMembershipIds.length) {
-    const { data: reminderMetadata, error: reminderMetadataError } = await supabase.rpc("gym_latest_reminder_metadata_readonly", {
-      p_site_id: siteId,
-      p_membership_ids: initialMembershipIds,
-    });
-    if (!reminderMetadataError && Array.isArray(reminderMetadata)) {
-      const validReminderMetadata = reminderMetadata.filter(
-        (row: unknown): row is { membership_id: string; recorded_at: string } => {
-          if (!row || typeof row !== "object") return false;
-          const candidate = row as { membership_id?: unknown; recorded_at?: unknown };
-          return typeof candidate.membership_id === "string" && typeof candidate.recorded_at === "string";
-        },
-      );
-      const latestByMembership = new Map(
-        validReminderMetadata.map((row) => [row.membership_id, row.recorded_at] as const),
-      );
-      for (const row of initialExpiryRows) row.latest_reminder_at = latestByMembership.get(row.membership_id) ?? null;
-    } else {
-      reminderMetadataUnavailable = true;
-      for (const row of initialExpiryRows) row.reminder_metadata_available = false;
-    }
-  }
-
-  const now = new Date().toISOString();
+  const now = typeof bootstrap.server_now === "string" && Number.isFinite(Date.parse(bootstrap.server_now)) ? bootstrap.server_now : new Date().toISOString();
   const configuredPublicOrigin = process.env.NEXT_PUBLIC_APP_URL
     || process.env.RENDER_EXTERNAL_URL
     || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL : "");
@@ -163,17 +138,19 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
   const deletionPending = bootstrap.deletion_pending === true;
   const publicationEntitlement = bootstrap.publication_entitlement;
   const trialContractAvailable = Boolean(publicationEntitlement &&
-    Object.prototype.hasOwnProperty.call(publicationEntitlement, "trial_eligible") &&
-    Object.prototype.hasOwnProperty.call(publicationEntitlement, "trial_used"));
+    typeof publicationEntitlement.trial_eligible === "boolean" &&
+    typeof publicationEntitlement.trial_used === "boolean" &&
+    typeof publicationEntitlement.entitled === "boolean" &&
+    (publicationEntitlement.expires_at === null || (typeof publicationEntitlement.expires_at === "string" && Number.isFinite(Date.parse(publicationEntitlement.expires_at)))));
   const trialAvailable = trialContractAvailable && publicationEntitlement?.trial_eligible === true;
   const trialUsed = trialContractAvailable && publicationEntitlement?.trial_used === true;
-  const entitlementSource = trialContractAvailable && typeof publicationEntitlement?.entitlement_source === "string"
+  const entitlementSource = typeof publicationEntitlement?.entitlement_source === "string"
     ? publicationEntitlement.entitlement_source
     : null;
-  const entitlementExpiry = trialContractAvailable && typeof publicationEntitlement?.expires_at === "string"
+  const entitlementExpiry = typeof publicationEntitlement?.expires_at === "string" && Number.isFinite(Date.parse(publicationEntitlement.expires_at))
     ? publicationEntitlement.expires_at
     : activeEntitlement?.expires_at ?? null;
-  const hasAccess = (publicationEntitlement?.entitled === true || Boolean(activeEntitlement)) && !deletionPending;
+  const hasAccess = Boolean(activeEntitlement) && !deletionPending;
   const readOnlyReason = deletionPending
     ? "deletion-pending"
     : trialAvailable
@@ -188,7 +165,6 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
   const financialValues = bootstrap.financial && ["paid_total_inr", "paid_count", "pending_count", "total_payment_count"].every((key) => Number.isSafeInteger(bootstrap.financial?.[key as keyof NonNullable<GymDashboardBootstrap["financial"]>]) && Number(bootstrap.financial?.[key as keyof NonNullable<GymDashboardBootstrap["financial"]>]) >= 0) ? bootstrap.financial : null;
   const initialLoadWarning = [
     !summaryValues || !financialValues ? "Some dashboard totals are temporarily unavailable. Refresh to retry; unavailable values are not shown as zero." : "",
-    reminderMetadataUnavailable ? "Latest reminder timestamps could not be loaded. Renewal eligibility remains available; refresh to retry reminder history." : "",
   ].filter(Boolean).join(" ");
   return <GymWorkspace
     key={siteId}
