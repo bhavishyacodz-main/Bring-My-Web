@@ -96,6 +96,10 @@ describe("platform theme coverage", () => {
       ".ss-tool-finish",
       ".bio-publishing-guide",
       ".qc-crop-guide-row",
+      ".ss-direct-add-library",
+      ".ss-direct-add-grid",
+      ".ss-direct-coming-soon",
+      ".ss-direct-error",
     ]) {
       expect(stackCss).toContain(selector);
     }
