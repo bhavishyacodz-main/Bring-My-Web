@@ -101,7 +101,12 @@
             "ctaHref": "#sec_contact_info"
           }
         ],
-        "defaultPlanDescription": "Membership access for your fitness routine."
+        "defaultPlanDescription": "Membership access for your fitness routine.",
+        "eyebrow": "MEMBERSHIPS",
+        "planLabel": "MEMBERSHIP",
+        "plansLoadingLabel": "Loading current membership plans…",
+        "plansUnavailableLabel": "Membership plans are temporarily unavailable. Please contact the gym directly.",
+        "plansEmptyLabel": "No active membership plans are available right now. Please contact the gym for details."
       }
     },
     {
@@ -142,7 +147,9 @@
             "priceOrMeta": "Ask for timetable",
             "ctaHref": "#sec_contact_info"
           }
-        ]
+        ],
+        "eyebrow": "TRAIN YOUR WAY",
+        "allServicesLabel": "All services"
       }
     },
     {
@@ -191,7 +198,22 @@
         "website": "",
         "businessHours": [],
         "noteTitle": "Ready to get started?",
-        "noteBody": "Tell us what you are looking for. Our team will help you choose a membership and arrange your first visit."
+        "noteBody": "Tell us what you are looking for. Our team will help you choose a membership and arrange your first visit.",
+        "contactEyebrow": "LET'S GET STARTED",
+        "websiteLabel": "Website ↗",
+        "openingHoursLabel": "Opening hours",
+        "whatsappLabel": "Chat on WhatsApp ↗",
+        "enquiryTitle": "Book your first visit",
+        "planEnquiryPrefix": "Enquire about",
+        "nameLabel": "Name",
+        "phoneLabel": "Phone",
+        "emailLabel": "Email",
+        "messageLabel": "Message",
+        "consentLabel": "I agree that the gym may use my details to respond.",
+        "previewMessage": "Preview only — live enquiries are enabled on your published website.",
+        "submitLabel": "Send enquiry ↗",
+        "sendingLabel": "Sending…",
+        "successMessage": "Thanks — your enquiry has been sent to the gym."
       }
     },
     {
