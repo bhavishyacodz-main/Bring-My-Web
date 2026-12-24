@@ -507,6 +507,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
           memberId: selectedMember,
           planId: selectedPlan,
           startsOn: paymentDraft.startsOn || null,
+          paymentId: null,
         }),
       });
       const result = await response.json() as {
@@ -544,6 +545,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
         startsOn: paymentDraft.startsOn || null, note: paymentDraft.note,
         expectedStartsOn: currentPaymentPreview?.starts_on ?? null,
         expectedExpiresOn: currentPaymentPreview?.expires_on ?? null,
+        expectedAmountInr: currentPaymentPreview?.amount_inr ?? null,
       };
       if (!globalThis.crypto?.subtle?.digest || !globalThis.crypto?.randomUUID) {
         throw new Error("This browser cannot prepare a secure payment request. Update your browser and try again; no payment record was submitted.");
@@ -588,6 +590,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
           startsOn: pending.preview.starts_on,
           expectedStartsOn: pending.preview.starts_on,
           expectedExpiresOn: pending.preview.expires_on,
+          expectedAmountInr: pending.amountInr,
         });
     if (!result) return;
     if (pending.kind === "cancel") {
@@ -615,6 +618,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
           memberId: payment.member_id,
           planId: payment.plan_id,
           startsOn: payment.requested_starts_on ?? null,
+          paymentId: payment.id,
         }),
       });
       const previewResult = await previewResponse.json() as {
@@ -626,7 +630,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       }
       const preview = previewResult.preview;
       const memberName = payment.member?.name ?? memberById.get(payment.member_id)?.name ?? "Member";
-      const planName = payment.plan?.name ?? planById.get(payment.plan_id)?.name ?? "Membership plan";
+      const planName = payment.plan_name_snapshot || payment.plan?.name || planById.get(payment.plan_id)?.name || "Membership plan";
       setConfirmation({ kind: "confirm", paymentId, memberName, planName, amountInr: payment.amount_inr, preview });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The payment could not be confirmed.");
