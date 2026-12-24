@@ -71,7 +71,9 @@ type GymDashboardBootstrap = {
   expired: ExpiryRow[];
   financial: {
     paid_total_inr: number;
+    paid_month_total_inr: number;
     paid_count: number;
+    pending_total_inr: number;
     pending_count: number;
     total_payment_count: number;
   } | null;
@@ -235,7 +237,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
           : "subscription-expired";
 
   const summaryValues = bootstrap.summary && ["total_members", "active_members", "expiring_soon", "expired"].every((key) => Number.isSafeInteger(bootstrap.summary?.[key as keyof NonNullable<GymDashboardBootstrap["summary"]>]) && Number(bootstrap.summary?.[key as keyof NonNullable<GymDashboardBootstrap["summary"]>]) >= 0) ? bootstrap.summary : null;
-  const financialValues = bootstrap.financial && ["paid_total_inr", "paid_count", "pending_count", "total_payment_count"].every((key) => Number.isSafeInteger(bootstrap.financial?.[key as keyof NonNullable<GymDashboardBootstrap["financial"]>]) && Number(bootstrap.financial?.[key as keyof NonNullable<GymDashboardBootstrap["financial"]>]) >= 0) ? bootstrap.financial : null;
+  const financialValues = bootstrap.financial && ["paid_total_inr", "paid_month_total_inr", "paid_count", "pending_total_inr", "pending_count", "total_payment_count"].every((key) => Number.isSafeInteger(bootstrap.financial?.[key as keyof NonNullable<GymDashboardBootstrap["financial"]>]) && Number(bootstrap.financial?.[key as keyof NonNullable<GymDashboardBootstrap["financial"]>]) >= 0) ? bootstrap.financial : null;
   const invalidCollections = [
     !validProfile && bootstrap.profile !== null ? "gym profile" : "",
     !Array.isArray(bootstrap.plans) || validPlans.length !== bootstrap.plans.length ? "membership plans" : "",
@@ -281,7 +283,9 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
     initialExpiredAvailable={Array.isArray(bootstrap.expired) && validExpiredRows.length === bootstrap.expired.length}
     initialFinancialSummary={financialValues ? {
       paid_total_inr: financialValues.paid_total_inr,
+      paid_month_total_inr: financialValues.paid_month_total_inr,
       paid_count: financialValues.paid_count,
+      pending_total_inr: financialValues.pending_total_inr,
       pending_count: financialValues.pending_count,
       total_payment_count: financialValues.total_payment_count,
     } : null}
