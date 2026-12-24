@@ -433,7 +433,7 @@ try {
   }
   assert.equal(invalidStatusError?.code, "22023", "expiry RPC must reject unsupported filters");
 
-  console.log("PASS Gym dashboard bootstrap, owner/RLS isolation, expiry pagination and lifetime financial summaries");
+  console.log("PASS Gym dashboard bootstrap, owner/RLS isolation, expiry pagination, lifetime totals and India-month revenue boundaries");
 } finally {
   await db.close();
 }
