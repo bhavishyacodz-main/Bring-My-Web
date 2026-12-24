@@ -93,6 +93,8 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
   const paymentSubmittingRef = useRef(false);
   const memberSearchRequestIdRef = useRef(0);
   const paymentMemberSearchRequestIdRef = useRef(0);
+  const memberSearchAbortRef = useRef<AbortController | null>(null);
+  const paymentMemberSearchAbortRef = useRef<AbortController | null>(null);
 
   const joinUrl = canonicalPublicOrigin ? canonicalPublicOrigin + "/gym/" + siteId + "/join" : "";
   const [query, setQuery] = useState("");
@@ -151,11 +153,12 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
   useEffect(() => {
     if (loadedTabs.includes(tab)) return;
     let active = true;
+    const controller = new AbortController();
     const load = async () => {
       setLoadingTab(tab);
       try {
         const getCollection = async (collection: string) => {
-          const response = await fetch("/api/gym/" + encodeURIComponent(siteId) + "?collection=" + collection + "&offset=0&limit=" + (collection === "reminders" ? "100" : "50"));
+          const response = await fetch("/api/gym/" + encodeURIComponent(siteId) + "?collection=" + collection + "&offset=0&limit=" + (collection === "reminders" ? "100" : "50"), { signal: controller.signal });
           const result = await response.json() as { items?: unknown[]; count?: number; error?: string };
           if (!response.ok || !Array.isArray(result.items)) throw new Error(result.error ?? "Gym records could not be loaded.");
           return { items: result.items, count: result.count };
@@ -190,13 +193,13 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
         }
         if (active) setLoadedTabs(current => current.includes(tab) ? current : [...current, tab]);
       } catch (cause) {
-        if (active) setError(cause instanceof Error ? cause.message : "Gym records could not be loaded.");
+        if (active && !controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Gym records could not be loaded.");
       } finally {
         if (active) setLoadingTab(null);
       }
     };
     void Promise.resolve().then(() => { if (active) return load(); });
-    return () => { active = false; };
+    return () => { active = false; controller.abort(); };
   }, [tab, loadedTabs, siteId]);
 
   const planById = useMemo(() => {
@@ -306,34 +309,40 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     finally { URL.revokeObjectURL(svgUrl); }
   }
   async function searchPaymentMembers(term: string) {
+    paymentMemberSearchAbortRef.current?.abort();
+    const controller = new AbortController();
+    paymentMemberSearchAbortRef.current = controller;
     const requestId = ++paymentMemberSearchRequestIdRef.current;
     const normalizedTerm = term.trim();
     setLoadingMore(true); setError("");
     try {
-      const response = await fetch("/api/gym/" + encodeURIComponent(siteId) + "?collection=members&offset=0&limit=50" + (normalizedTerm ? "&q=" + encodeURIComponent(normalizedTerm) : ""));
+      const response = await fetch("/api/gym/" + encodeURIComponent(siteId) + "?collection=members&offset=0&limit=50" + (normalizedTerm ? "&q=" + encodeURIComponent(normalizedTerm) : ""), { signal: controller.signal });
       const result = await response.json() as { items?: unknown[]; count?: number; error?: string };
       if (!response.ok || !Array.isArray(result.items)) throw new Error(result.error ?? "Member search could not be completed.");
       if (requestId !== paymentMemberSearchRequestIdRef.current) return;
       setPaymentMemberOptions(result.items as Member[]);
     } catch (cause) {
-      if (requestId === paymentMemberSearchRequestIdRef.current) setError(cause instanceof Error ? cause.message : "Member search could not be completed.");
+      if (requestId === paymentMemberSearchRequestIdRef.current && !controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Member search could not be completed.");
     } finally {
       if (requestId === paymentMemberSearchRequestIdRef.current) setLoadingMore(false);
     }
   }
 
   async function searchAllMembers(term=query) {
+    memberSearchAbortRef.current?.abort();
+    const controller = new AbortController();
+    memberSearchAbortRef.current = controller;
     const requestId=++memberSearchRequestIdRef.current;
     const normalizedTerm=term.trim();
     setLoadingMore(true);setError("");
     try {
-      const response=await fetch("/api/gym/"+encodeURIComponent(siteId)+"?collection=members&offset=0&limit=50"+(normalizedTerm?"&q="+encodeURIComponent(normalizedTerm):""));
+      const response=await fetch("/api/gym/"+encodeURIComponent(siteId)+"?collection=members&offset=0&limit=50"+(normalizedTerm?"&q="+encodeURIComponent(normalizedTerm):""),{signal:controller.signal});
       const result=await response.json() as {items?:unknown[];count?:number;error?:string};
       if(!response.ok||!Array.isArray(result.items)) throw new Error(result.error??"Member search could not be completed.");
       if(requestId!==memberSearchRequestIdRef.current) return;
       setMembers(result.items as Member[]);setMemberCount(result.count??result.items.length);
     } catch(cause) {
-      if(requestId===memberSearchRequestIdRef.current) setError(cause instanceof Error?cause.message:"Member search could not be completed.");
+      if(requestId===memberSearchRequestIdRef.current && !controller.signal.aborted) setError(cause instanceof Error?cause.message:"Member search could not be completed.");
     } finally {
       if(requestId===memberSearchRequestIdRef.current) setLoadingMore(false);
     }
@@ -705,7 +714,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
         <label className="gym-consent"><input type="checkbox" checked={memberDraft.whatsappConsent} onChange={e=>setMemberDraft({...memberDraft,whatsappConsent:e.target.checked})}/> Member has agreed to receive membership reminders on WhatsApp.</label>
         <button className="gym-button gym-button--primary" disabled={busy||readOnly}>Add member</button>
       </form>
-      <div className="gym-search-row"><label className="gym-search">Search members<input value={query} onChange={e=>{memberSearchRequestIdRef.current++;setLoadingMore(false);setQuery(e.target.value);}} placeholder="Name, WhatsApp or email"/></label><button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void searchAllMembers()}>Search all members</button></div>
+      <div className="gym-search-row"><label className="gym-search">Search members<input value={query} onChange={e=>{memberSearchAbortRef.current?.abort();memberSearchRequestIdRef.current++;setLoadingMore(false);setQuery(e.target.value);}} placeholder="Name, WhatsApp or email"/></label><button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void searchAllMembers()}>Search all members</button></div>
       <div className="gym-member-list">{filteredMembers.map(member=>{
         const item=latestMembershipByMember.get(member.id); const plan=item?planById.get(item.plan_id):null;
         const active=!!item&&item.starts_on<=currentDay&&item.expires_on>=currentDay;
