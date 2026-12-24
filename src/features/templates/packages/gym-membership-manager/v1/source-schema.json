@@ -930,6 +930,13 @@
           },
           "showServiceChips": {
             "type": "boolean"
+          },
+          "mobileImagePosition": {
+            "type": "string",
+            "enum": [
+              "above",
+              "below"
+            ]
           }
         },
         "required": [
@@ -974,7 +981,8 @@
         "avatarOneAssetId": "",
         "avatarTwoAssetId": "",
         "avatarThreeAssetId": "",
-        "showServiceChips": true
+        "showServiceChips": true,
+        "mobileImagePosition": "below"
       },
       "editor": [
         {
@@ -1201,6 +1209,16 @@
           "path": "props.showServiceChips",
           "control": "toggle",
           "label": "Show service chips"
+        },
+        {
+          "id": "mobile_image_position",
+          "path": "props.mobileImagePosition",
+          "control": "select",
+          "label": "Mobile image placement",
+          "options": [
+            "above",
+            "below"
+          ]
         }
       ]
     },
