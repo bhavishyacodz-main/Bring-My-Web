@@ -84,7 +84,7 @@
 /* Explicit focus/disabled feedback; do not change native interaction or pointer handling. */
 .easy-editing[data-easy-editing-root]>:is(.easy-editing__bar,.easy-editing__panel,.flow-studio-dock,.creative-intro,.creative-tour,.flow-resume-panel) :is(button,input,textarea,select):focus-visible,
 .easy-editing[data-flow-edition="true"]>.flow-conflict-panel button:focus-visible,
-.guided-studio :is(.guided-header,.guided-question) :is(button,input,textarea):focus-visible { outline:3px solid #2563EB; outline-offset:2px; }
+.guided-studio :is(.guided-header,.guided-question) :is(button,input,textarea):focus-visible { outline:2px solid #818CF8; outline-offset:3px; }
 .easy-editing[data-easy-editing-root]>:is(.easy-editing__bar,.easy-editing__panel,.flow-studio-dock,.creative-intro,.creative-tour,.flow-resume-panel) button:disabled,
 .easy-editing[data-flow-edition="true"]>.flow-conflict-panel button:disabled,
 .guided-studio :is(.guided-header,.guided-question) button:disabled { opacity:.55; cursor:not-allowed; }
