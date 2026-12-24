@@ -601,6 +601,10 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       {expiredMembers.map(({member,item,days})=><article className="gym-row-card" key={item.id}><div><strong>{member.name}</strong><span>Expired {dateLabel(item.expires_on)}</span></div>{reminderControls(member,item,days)}</article>)}
       {!expiredMembers.length?<p className="gym-empty">No expired memberships.</p>:null}
       {expiredMembers.length<summary.expired?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreExpiryRecords("expired")}>{loadingMore?"Loading…":"Load more expired memberships ("+expiredMembers.length+" of "+summary.expired+")"}</button>:null}
+      <h3 className="gym-group-title">Recent reminder activity</h3>
+      <p className="gym-muted">These entries show when the owner recorded a reminder as sent. They do not confirm WhatsApp delivery.</p>
+      {reminders.slice().sort((a,b)=>b.recorded_at.localeCompare(a.recorded_at)).slice(0,10).map(item=><article className="gym-row-card" key={item.id}><div><strong>{memberById.get(item.member_id)?.name??"Gym member"}</strong><span>Marked sent by owner · {new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"}).format(new Date(item.recorded_at))}</span></div></article>)}
+      {!reminders.length?<p className="gym-empty">No reminder activity has been recorded yet.</p>:null}
       {reminders.length<reminderCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("reminders")}>{loadingMore?"Loading…":"Load more reminder history ("+reminders.length+" of "+reminderCount+")"}</button>:null}
     </section>:null}
 
