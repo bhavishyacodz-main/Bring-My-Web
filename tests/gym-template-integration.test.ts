@@ -299,6 +299,21 @@ describe("Gym Membership Manager integration contract", () => {
     expect(gymWorkspace).toContain("Show 10 more loaded reminders");
     expect(gymWorkspace).toContain("member_name??memberById.get(item.member_id)?.name");
     expect(gymWorkspace).toContain("!validWhatsappNumber || busy");
+    expect(exactMembershipReminderMigration).toContain("DROP CONSTRAINT");
+    expect(exactMembershipReminderMigration).toContain("DROP INDEX");
+    expect(exactMembershipReminderMigration).toContain("gym_reminder_logs_idempotency_key_unique");
+    expect(api).toContain("member_name: nameByMember.get(item.member_id) ?? null");
+    expect(api).toContain("const phoneTerm = term.replace");
+    expect(api).toContain("p_payment_id:body.paymentId");
+    expect(api).toContain("typeof payment.cancelled_at!==\"string\"");
+    expect(api).toContain("The WhatsApp number changed. Save it first");
+    expect(gymWorkspace).toContain("paymentMemberOptions");
+    expect(gymWorkspace).toContain("searchPaymentMembers");
+    expect(gymWorkspace).toContain("Date unavailable");
+    expect(gymWorkspace).toContain("refreshForBusinessDate");
+    expect(gymWorkspace).toContain("Renewal reminders");
+    expect(gymWorkspace).toContain("day{Math.abs(days)===1?\"\":\"s\"} overdue");
+
   });
 
   it("loads the latest owner-recorded reminder timestamp for every visible expiry membership", () => {
