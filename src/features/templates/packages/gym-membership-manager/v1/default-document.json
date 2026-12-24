@@ -106,7 +106,8 @@
         "planLabel": "MEMBERSHIP",
         "plansLoadingLabel": "Loading current membership plans…",
         "plansUnavailableLabel": "Membership plans are temporarily unavailable. Please contact the gym directly.",
-        "plansEmptyLabel": "No active membership plans are available right now. Please contact the gym for details."
+        "plansEmptyLabel": "No active membership plans are available right now. Please contact the gym for details.",
+        "enquiryCtaLabel": "Enquire"
       }
     },
     {
