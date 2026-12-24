@@ -98,7 +98,7 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
   // attempt to parse a union of unrelated table select strings as one query.
   const dynamicSupabase = supabase as unknown as SupabaseClient;
   let query = dynamicSupabase.from(table[collection as keyof typeof table]).select(columns[collection as keyof typeof columns],{count:"exact"})
-    .eq("site_id",siteId);
+    .eq("site_id",siteId);.eq("owner_id",auth.user.id)
   if (collection==="plans") query=query.eq("is_active",true);
   if (collection==="members") {
     const term=(url.searchParams.get("q")??"").replace(/[^\p{L}\p{N}@.+ -]/gu," ").trim().slice(0,80);
@@ -276,8 +276,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       if(error?.code==="23505") return json({error:"That WhatsApp number is already used by another member."},409);
       if(error) throw error; if(!data) return json({error:"The member no longer exists."},404); return json({ok:true,member:data});
     }
-    if(body.action==="preview_payment"){
-      if(typeof body.memberId!=="string"||!UUID.test(body.memberId)||
+    if(body.action==="preview_payment"){\n      if(Object.keys(body).some(k=>!["action","memberId","planId","startsOn","paymentId"].includes(k)) || (body.paymentId!==undefined&&body.paymentId!==null&&(typeof body.paymentId!=="string"||!UUID.test(body.paymentId))) || typeof body.memberId!=="string"||!UUID.test(body.memberId)||
         typeof body.planId!=="string"||!UUID.test(body.planId)||
         (body.startsOn!==undefined&&body.startsOn!==null&&body.startsOn!==""&&!validDate(body.startsOn)))
         return json({error:"Choose a valid member, plan and start date."},400);
@@ -286,6 +285,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         p_member_id:body.memberId,
         p_plan_id:body.planId,
         p_starts_on:body.startsOn||null,
+        p_payment_id:body.paymentId??null,
       });
       if(error) throw error;
       const preview=Array.isArray(data)?data[0]:data;
@@ -307,7 +307,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
           p_site_id:siteId,p_member_id:body.memberId,p_plan_id:body.planId,
           p_payment_method:body.paymentMethod,p_starts_on:body.startsOn||null,
           p_note:body.note??"",p_idempotency_key:body.idempotencyKey,
-          p_expected_starts_on:body.expectedStartsOn,p_expected_expires_on:body.expectedExpiresOn,
+          p_expected_starts_on:body.expectedStartsOn,p_expected_expires_on:body.expectedExpiresOn,\n        p_expected_amount_inr:body.expectedAmountInr,
         });
         if(error) throw error;
         const row=Array.isArray(data)?data[0]:data;
@@ -342,7 +342,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         !validDate(body.expectedStartsOn)||!validDate(body.expectedExpiresOn))
         return json({error:"Review the server-calculated membership period before confirming this payment."},400);
       const {data,error}=await supabase.rpc("gym_confirm_payment_with_period",{
-        p_payment_id:body.paymentId,
+        p_site_id:siteId,\n        p_payment_id:body.paymentId,
         p_starts_on:body.startsOn||null,
         p_expected_starts_on:body.expectedStartsOn,
         p_expected_expires_on:body.expectedExpiresOn,
