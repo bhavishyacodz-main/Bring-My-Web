@@ -27,6 +27,9 @@ function toExpiryRecord(row: ExpiryRow): ExpiryRecord {
 }
 type Summary = { total_members: number; active_members: number; expiring_soon: number; expired: number };
 type Tab = "overview" | "members" | "expiring" | "payments" | "settings";
+type GymConfirmation =
+  | { kind: "cancel"; paymentId: string }
+  | { kind: "confirm"; paymentId: string; memberName: string; planName: string; amountInr: number; preview: Pick<PaymentPreview, "starts_on" | "expires_on" | "current_expires_on" | "duration_months"> };
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 const money = (amount: number) => "₹" + amount.toLocaleString("en-IN");
 const dateLabel = (value: string) => new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value + "T00:00:00Z"));
@@ -96,6 +99,15 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const [paymentDraft, setPaymentDraft] = useState({ paymentMethod: "cash", status: "pending", startsOn: "", note: "" });
   const [paymentPreview, setPaymentPreview] = useState<PaymentPreview | null>(null);
   const [paymentPreviewLoading, setPaymentPreviewLoading] = useState(false);
+  const [confirmation, setConfirmation] = useState<GymConfirmation | null>(null);
+  const confirmationDialogRef = useRef<HTMLDialogElement | null>(null);
+
+  useEffect(() => {
+    const dialog = confirmationDialogRef.current;
+    if (!dialog) return;
+    if (confirmation && !dialog.open) dialog.showModal();
+    else if (!confirmation && dialog.open) dialog.close();
+  }, [confirmation]);
   const currentDay = today();
 
   // Load large histories only when the owner opens the relevant workspace tab.
@@ -367,9 +379,27 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     }
   }
   async function cancelPayment(paymentId: string) {
-    if (!window.confirm("Cancel this pending payment record? No membership will be activated.")) return;
-    const result = await sendAction({ action: "cancel_payment", paymentId });
-    if (result) { setPayments(items=>items.map(item=>item.id===paymentId?{...item,status:"cancelled",cancelled_at:new Date().toISOString()}:item)); router.refresh(); }
+    setConfirmation({ kind: "cancel", paymentId });
+  }
+
+  async function applyConfirmation() {
+    const pending = confirmation;
+    if (!pending || busy) return;
+    const result = pending.kind === "cancel"
+      ? await sendAction({ action: "cancel_payment", paymentId: pending.paymentId })
+      : await sendAction({
+          action: "confirm_payment",
+          paymentId: pending.paymentId,
+          startsOn: pending.preview.starts_on,
+          expectedStartsOn: pending.preview.starts_on,
+          expectedExpiresOn: pending.preview.expires_on,
+        });
+    if (!result) { setConfirmation(null); return; }
+    if (pending.kind === "cancel") {
+      setPayments(items => items.map(item => item.id === pending.paymentId ? { ...item, status: "cancelled", cancelled_at: new Date().toISOString() } : item));
+    }
+    setConfirmation(null);
+    router.refresh();
   }
   async function confirmPayment(paymentId: string) {
     const payment = payments.find((item) => item.id === paymentId);
@@ -400,26 +430,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       const preview = previewResult.preview;
       const memberName = payment.member?.name ?? memberById.get(payment.member_id)?.name ?? "Member";
       const planName = payment.plan?.name ?? planById.get(payment.plan_id)?.name ?? "Membership plan";
-      const confirmed = window.confirm([
-        "Confirm membership renewal",
-        "Member: " + memberName,
-        "Membership: " + planName + " · " + preview.duration_months + " month(s)",
-        "Amount received: " + money(payment.amount_inr),
-        "Current expiry: " + (preview.current_expires_on ? dateLabel(preview.current_expires_on) : "No previous membership"),
-        "New expiry: " + dateLabel(preview.expires_on),
-        "New membership period: " + dateLabel(preview.starts_on) + " – " + dateLabel(preview.expires_on),
-        "",
-        "Confirm only if the payment has been received.",
-      ].join("\n"));
-      if (!confirmed) return;
-      const result = await sendAction({
-        action: "confirm_payment",
-        paymentId,
-        startsOn: preview.starts_on,
-        expectedStartsOn: preview.starts_on,
-        expectedExpiresOn: preview.expires_on,
-      });
-      if (result) router.refresh();
+      setConfirmation({ kind: "confirm", paymentId, memberName, planName, amountInr: payment.amount_inr, preview });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The payment could not be confirmed.");
     } finally {
@@ -631,6 +642,26 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       <section className="gym-quick-card gym-settings-qr"><h3>Member registration QR</h3><p>Share this code or link. New members do not get a login, and their membership is not activated until you confirm payment.</p>
         {profile&&joinUrl?<><QRCodeSVG value={joinUrl} size={132} includeMargin title="Scan to register as a gym member"/><a className="gym-text-link" href={joinUrl} target="_blank" rel="noopener noreferrer">Open registration page ↗</a></>:<p className="gym-muted">Save gym details above before sharing a registration link.</p>}</section>
     </section>:null}
+    <dialog ref={confirmationDialogRef} className="gym-confirm-dialog" aria-labelledby="gym-confirm-title" onCancel={event => { event.preventDefault(); if (!busy) setConfirmation(null); }}>
+      {confirmation ? <>
+        <p className="gym-eyebrow">PLEASE CONFIRM</p>
+        <h2 id="gym-confirm-title">{confirmation.kind === "cancel" ? "Cancel this pending payment?" : "Confirm membership renewal"}</h2>
+        {confirmation.kind === "cancel" ? <p>No membership will be activated from this pending record. The payment record will remain in your history as cancelled.</p> : <>
+          <dl>
+            <div><dt>Member</dt><dd>{confirmation.memberName}</dd></div>
+            <div><dt>Membership</dt><dd>{confirmation.planName} · {confirmation.preview.duration_months} month(s)</dd></div>
+            <div><dt>Amount received</dt><dd>{money(confirmation.amountInr)}</dd></div>
+            <div><dt>Current expiry</dt><dd>{confirmation.preview.current_expires_on ? dateLabel(confirmation.preview.current_expires_on) : "No previous membership"}</dd></div>
+            <div><dt>New membership period</dt><dd>{dateLabel(confirmation.preview.starts_on)} – {dateLabel(confirmation.preview.expires_on)}</dd></div>
+          </dl>
+          <p>Confirm only if the payment has actually been received. The server will recheck the membership dates before saving.</p>
+        </>}
+        <div className="gym-confirm-actions">
+          <button type="button" className="gym-button gym-button--soft" disabled={busy} onClick={() => setConfirmation(null)}>Go back</button>
+          <button type="button" className="gym-button gym-button--primary" disabled={busy} onClick={() => void applyConfirmation()}>{busy ? "Saving…" : confirmation.kind === "cancel" ? "Confirm cancellation" : "Confirm payment & renew"}</button>
+        </div>
+      </>}
+    </dialog>
     <footer className="gym-footer"><span>Simple membership management by BringMyWeb</span><Link href="/dashboard">Back to My Sites</Link></footer>
   </main>;
 }
