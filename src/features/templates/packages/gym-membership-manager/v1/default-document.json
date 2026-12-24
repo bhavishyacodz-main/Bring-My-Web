@@ -75,7 +75,8 @@
         "avatarOneAssetId": "",
         "avatarTwoAssetId": "",
         "avatarThreeAssetId": "",
-        "showServiceChips": true
+        "showServiceChips": true,
+        "mobileImagePosition": "below"
       }
     },
     {
