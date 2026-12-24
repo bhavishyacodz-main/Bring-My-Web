@@ -3,8 +3,6 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { toSiteSummary, type SiteRecord, type SiteSummary } from "@/features/sites/site-types";
 
-const WORKSPACE_SITE_PAGE_SIZE = 500;
-
 function readAccountPublishingOverride(value: unknown): {
   entitled: boolean;
   expiresAt: string | null;
