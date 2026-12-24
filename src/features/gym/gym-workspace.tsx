@@ -61,6 +61,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const [profile, setProfile] = useState<Profile | null>(initialProfile);
   const [plans, setPlans] = useState(initialPlans);
   const [members, setMembers] = useState(initialMembers);
+  const [paymentMemberOptions, setPaymentMemberOptions] = useState(initialMembers);
   const [payments, setPayments] = useState(initialPayments);
   const [memberCount, setMemberCount] = useState(initialMemberCount);
   const [paymentCount, setPaymentCount] = useState(initialPaymentCount);
@@ -92,6 +93,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const paymentRequestKeysRef = useRef(new Map<string, string>());
   const paymentSubmittingRef = useRef(false);
   const memberSearchRequestIdRef = useRef(0);
+  const paymentMemberSearchRequestIdRef = useRef(0);
 
   const publicOrigin = useSyncExternalStore(() => () => undefined, () => window.location.origin, () => "");
   const joinUrl = publicOrigin ? publicOrigin + "/gym/" + siteId + "/join" : "";
@@ -159,8 +161,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
         } else if (tab === "payments") {
           const [memberResult, paymentResult] = await Promise.all([getCollection("members"), getCollection("payments")]);
           if (active) {
-            setMembers(memberResult.items as Member[]);
-            setMemberCount(memberResult.count ?? memberResult.items.length);
+            setPaymentMemberOptions(memberResult.items as Member[]);
             setPayments(paymentResult.items as Payment[]);
             setPaymentCount(paymentResult.count ?? paymentResult.items.length);
           }
@@ -190,8 +191,9 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const memberById = useMemo(() => {
     const result = new Map<string, Member>();
     members.forEach((member) => result.set(member.id, member));
+    paymentMemberOptions.forEach((member) => result.set(member.id, member));
     return result;
-  }, [members]);
+  }, [members, paymentMemberOptions]);
   const latestReminderByMembership = useMemo(() => {
     const result = new Map<string, Reminder>();
     reminders.forEach(reminder => {
@@ -282,6 +284,23 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     } catch(cause) { setError(cause instanceof Error?cause.message:"The QR image could not be exported."); }
     finally { URL.revokeObjectURL(svgUrl); }
   }
+  async function searchPaymentMembers(term: string) {
+    const requestId = ++paymentMemberSearchRequestIdRef.current;
+    const normalizedTerm = term.trim();
+    setLoadingMore(true); setError("");
+    try {
+      const response = await fetch("/api/gym/" + encodeURIComponent(siteId) + "?collection=members&offset=0&limit=50" + (normalizedTerm ? "&q=" + encodeURIComponent(normalizedTerm) : ""));
+      const result = await response.json() as { items?: unknown[]; count?: number; error?: string };
+      if (!response.ok || !Array.isArray(result.items)) throw new Error(result.error ?? "Member search could not be completed.");
+      if (requestId !== paymentMemberSearchRequestIdRef.current) return;
+      setPaymentMemberOptions(result.items as Member[]);
+    } catch (cause) {
+      if (requestId === paymentMemberSearchRequestIdRef.current) setError(cause instanceof Error ? cause.message : "Member search could not be completed.");
+    } finally {
+      if (requestId === paymentMemberSearchRequestIdRef.current) setLoadingMore(false);
+    }
+  }
+
   async function searchAllMembers(term=query) {
     const requestId=++memberSearchRequestIdRef.current;
     const normalizedTerm=term.trim();
@@ -718,7 +737,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       <div className="gym-section-heading"><div><h2>Payments & renewals</h2><p>Record the payment and activate only after confirming it is paid.</p></div></div>
       <form className="gym-form" onSubmit={recordPayment}>
         <h3>Record a membership payment</h3><div className="gym-form-grid">
-          <label>Search member<input required list="gym-member-options" value={memberSelector} placeholder="Type a name or WhatsApp number" onChange={e=>{const value=e.target.value;setMemberSelector(value);const match=members.find(m=>(m.name+" — "+m.whatsapp_number).toLowerCase()===value.toLowerCase());setSelectedMember(match?.id??"");}}/><datalist id="gym-member-options">{members.map(m=><option key={m.id} value={m.name+" — "+m.whatsapp_number}/>)}</datalist></label><button type="button" className="gym-button gym-button--soft" disabled={loadingMore||!memberSelector.trim()} onClick={()=>{setQuery(memberSelector);void searchAllMembers(memberSelector);}}>Find member</button>
+          <label>Search member<input required list="gym-member-options" value={memberSelector} placeholder="Type a name or WhatsApp number" onChange={e=>{const value=e.target.value;setMemberSelector(value);const match=paymentMemberOptions.find(m=>(m.name+" — "+m.whatsapp_number).toLowerCase()===value.toLowerCase());setSelectedMember(match?.id??"");}}/><datalist id="gym-member-options">{paymentMemberOptions.map(m=><option key={m.id} value={m.name+" — "+m.whatsapp_number}/>)}</datalist></label><button type="button" className="gym-button gym-button--soft" disabled={loadingMore||!memberSelector.trim()} onClick={()=>void searchPaymentMembers(memberSelector)}>Find member</button>
           <label>Plan<select required value={selectedPlan} onChange={e=>setSelectedPlan(e.target.value)}><option value="">Choose plan</option>{activePlans.map(p=><option key={p.id} value={p.id}>{p.name} · {money(p.price_inr)}</option>)}</select></label>
           <label>Payment method<select value={paymentDraft.paymentMethod} onChange={e=>setPaymentDraft({...paymentDraft,paymentMethod:e.target.value})}><option value="cash">Cash</option><option value="upi">UPI</option><option value="bank">Bank transfer</option><option value="other">Other</option></select></label>
           <label>Payment status<select value={paymentDraft.status} onChange={e=>setPaymentDraft({...paymentDraft,status:e.target.value})}><option value="paid">Payment received — manually confirmed</option><option value="pending">Pending</option></select></label>
@@ -735,7 +754,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
           <span>New membership period: {dateLabel(currentPaymentPreview.starts_on)} – {dateLabel(currentPaymentPreview.expires_on)}</span>
           <span>The server will recheck these dates during confirmation. If another renewal changes the period, you will be asked to review it again.</span>
         </section> : null}
-        <button className="gym-button gym-button--primary" disabled={busy||readOnly||!members.length||!activePlans.length||(paymentDraft.status==="paid"&&!currentPaymentPreview)}>{paymentDraft.status==="paid"?"Confirm payment & renew":"Save pending payment"}</button>
+        <button className="gym-button gym-button--primary" disabled={busy||readOnly||!paymentMemberOptions.length||!activePlans.length||(paymentDraft.status==="paid"&&!currentPaymentPreview)}>{paymentDraft.status==="paid"?"Confirm payment & renew":"Save pending payment"}</button>
       </form>
       <h3 className="gym-group-title">Payment history</h3><div className="gym-table-wrap"><table className="gym-table"><thead><tr><th>Member</th><th>Plan</th><th>Amount</th><th>Method</th><th>Status</th><th>Payment date</th><th>Reference / note</th><th>Action</th></tr></thead><tbody>
         {payments.map(payment=><tr key={payment.id}><td>{payment.member?.name??memberById.get(payment.member_id)?.name??"Member"}</td><td>{payment.plan?.name??planById.get(payment.plan_id)?.name??"Plan"}</td><td>{money(payment.amount_inr)}</td><td>{payment.payment_method.toUpperCase()}</td><td><span className={payment.status==="paid"?"gym-status gym-status--paid":payment.status==="cancelled"?"gym-status":"gym-status gym-status--pending"}>{payment.status==="paid"?"Manually confirmed":payment.status==="cancelled"?"Cancelled":"Pending"}</span></td><td>{dateLabel((payment.paid_at??payment.cancelled_at??payment.created_at).slice(0,10))}</td><td>{payment.note||payment.id.slice(0,8)}</td><td>{payment.status==="pending"?<><button className="gym-text-button" type="button" disabled={busy||readOnly} onClick={()=>void confirmPayment(payment.id)}>Confirm</button><button className="gym-text-button" type="button" disabled={busy||readOnly} onClick={()=>void cancelPayment(payment.id)}>Cancel</button></>:<span className="gym-muted">—</span>}</td></tr>)}
