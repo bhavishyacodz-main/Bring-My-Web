@@ -23,6 +23,10 @@ const bootstrapMigration = readFileSync(
   new URL("../supabase/migrations/20261223160344_gym_dashboard_bootstrap.sql", import.meta.url),
   "utf8",
 );
+const consistentBootstrapMigration = readFileSync(
+  new URL("../supabase/migrations/20261225130000_gym_dashboard_bootstrap_consistent_snapshot.sql", import.meta.url),
+  "utf8",
+);
 const db = await PGlite.create({ dataDir: "memory://" });
 const owner = "10000000-0000-4000-8000-000000000001";
 const otherOwner = "10000000-0000-4000-8000-000000000002";
@@ -191,6 +195,7 @@ try {
   await db.exec(reminderMigration);
   await db.exec(reminderReconciliationMigration);
   await db.exec(bootstrapMigration);
+  await db.exec(consistentBootstrapMigration);
   await db.query("INSERT INTO public.sites(id,user_id,template_id) VALUES ($1::uuid,$2::uuid,'tpl_gym_membership_manager_v1'),($3::uuid,$4::uuid,'tpl_gym_membership_manager_v1')",
     [site, owner, otherSite, otherOwner]);
   await db.query("INSERT INTO public.site_publish_entitlements(site_id,owner_id,starts_at,expires_at) VALUES ($1::uuid,$2::uuid,now()-interval '1 day',now()+interval '30 days'),($3::uuid,$4::uuid,now()-interval '1 day',now()+interval '30 days')",
@@ -355,6 +360,8 @@ try {
   const bootstrap = bootstrapResult.rows[0].data;
   assert.equal(bootstrap.site.id, site, "bootstrap must include the owner's Gym site");
   assert.equal(bootstrap.site.name, "Test Gym");
+  assert.equal(typeof bootstrap.server_now, "string", "bootstrap must include a server timestamp from the same snapshot");
+  assert.equal(Number.isFinite(Date.parse(bootstrap.server_now)), true);
   assert.equal(bootstrap.active_entitlement !== null, true, "bootstrap must include active access");
   assert.equal(bootstrap.latest_entitlement !== null, true, "bootstrap must include the latest entitlement");
   assert.equal(bootstrap.upcoming_entitlements.length, 1, "bootstrap must include future renewals");
@@ -364,7 +371,10 @@ try {
   assert.equal(bootstrap.plans.length, 1);
   assert.equal(Number(bootstrap.summary.total_members), 105);
   assert.equal(bootstrap.expiring.length, 5, "bootstrap should return only the first five expiring records");
+  assert.ok(bootstrap.expiring.every(row => typeof row.member_created_at === "string" && typeof row.membership_created_at === "string" && typeof row.payment_id === "string"));
+  assert.ok(bootstrap.expiring.every(row => Object.hasOwn(row, "latest_reminder_at")), "bootstrap must include reminder metadata on each expiry row");
   assert.equal(bootstrap.expired.length, 2);
+  assert.ok(bootstrap.expired.every(row => Object.hasOwn(row, "latest_reminder_at")));
   assert.equal(Number(bootstrap.financial.paid_total_inr), 798);
 
   const bootstrapPrivileges = await db.query(
