@@ -6,8 +6,8 @@ import { readBoundedRequestText } from "@/lib/security/read-bounded-request-text
 import { classifySupabaseAuthFailure } from "@/lib/supabase/auth-failure";
 export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const PHONE = /^\+?[1-9][0-9]{7,14}$/;
-const normalizePhone = (value: string) => { const digits = value.replace(/\D/g, ""); if (digits.length === 10) return "+91" + digits; if (digits.length === 11 && digits.startsWith("0")) return "+91" + digits.slice(1); return "+" + digits; };
+const PHONE = /^\+[1-9][0-9]{7,14}$/;
+const normalizePhone = (value: string) => value.trim();
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 const validText = (v: unknown, min: number, max: number): v is string => typeof v === "string" && v.trim().length >= min && v.length <= max;
@@ -210,7 +210,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     }
     if (body.action === "save_profile") {
       if (Object.keys(body).some(k => !["action","gymName","whatsappNumber","email","location"].includes(k)) ||
-        !validText(body.gymName,2,100) || !validText(body.whatsappNumber,8,24) || !/^[0-9+\s()-]{8,24}$/.test(body.whatsappNumber) || !PHONE.test(normalizePhone(body.whatsappNumber)) ||
+        !validText(body.gymName,2,100) || !validText(body.whatsappNumber,9,16) || !PHONE.test(normalizePhone(body.whatsappNumber)) ||
         !(body.email === undefined || (typeof body.email === "string" && (body.email.trim() === "" || (validText(body.email.trim(),3,254) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim()))))) || !validText(body.location,2,160))
         return json({ error: "Enter a gym name, valid WhatsApp number and location. Email is optional." },400);
       const {data,error}=await supabase.rpc("gym_setup_workspace",{
@@ -242,7 +242,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     if (body.action === "add_member" || body.action === "update_member") {
       const allowed=["action","memberId","name","whatsappNumber","email","location","whatsappConsent"];
       if(Object.keys(body).some(k=>!allowed.includes(k)) || !validText(body.name,2,100) ||
-        !validText(body.whatsappNumber,8,24)||!/^[0-9+\s()-]{8,24}$/.test(body.whatsappNumber)||!PHONE.test(normalizePhone(body.whatsappNumber))||!validText(body.email,3,254)||
+        !validText(body.whatsappNumber,9,16)||!PHONE.test(normalizePhone(body.whatsappNumber))||!validText(body.email,3,254)||
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)||!validText(body.location,2,160)||typeof body.whatsappConsent!=="boolean")
         return json({error:"Complete all four member fields. WhatsApp reminders are optional."},400);
       const normalizedPhone=normalizePhone(body.whatsappNumber);
