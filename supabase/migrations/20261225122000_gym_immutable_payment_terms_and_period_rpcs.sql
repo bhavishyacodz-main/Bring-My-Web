@@ -495,5 +495,10 @@ REVOKE ALL ON FUNCTION public.gym_cancel_pending_payment(uuid) FROM PUBLIC, anon
 REVOKE ALL ON FUNCTION public.gym_cancel_pending_payment(uuid, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.gym_cancel_pending_payment(uuid, uuid) TO authenticated;
 
--- Disable the legacy confirmation RPC, which reads mutable plan terms and lacks site context.
+-- Disable legacy overloads that lack the site-scoped request context or amount snapshot.
+-- The application uses only the newer signatures defined above.
+REVOKE ALL ON FUNCTION public.gym_preview_payment_period(uuid, uuid, uuid, date) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.gym_record_payment_with_period(uuid, uuid, uuid, text, date, text, uuid, date, date) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.gym_confirm_payment_with_period(uuid, date, date, date) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.gym_cancel_pending_payment(uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.gym_confirm_payment(uuid, date) FROM PUBLIC, anon, authenticated;
