@@ -607,6 +607,7 @@ export default function EasyEditingTemplateEditor({
   const openFlowContent = () => { if (flowBusy) return; rememberPanelOpener(); if(!quickContent.length){setFlowPreview(false); openStackEditing();return;} enterNestedPanel(panelMode); setFlowPreview(false); clearCanvasSelection(); setSelection(null); setPanelMode("content"); setPanelOpen(true); };
   const openQuickContent = entry => { if (flowBusy) return; const next=resolveSimpleEditorPreviewSelection(editingContract,document,entry.sectionId,entry.path); if(!next)return; rememberPanelOpener(); enterNestedPanel(panelOpen ? panelMode : "content"); clearCanvasSelection();setSelection(next);setPanelMode("element");setPanelOpen(true); };
   const openFlowItems = () => { if (flowBusy) return; if(gymGuidedEnabled){openStackEditing("products");return;} setFlowPreview(false); closePanel(); bioNav.navigate("products"); };
+  const openGymManager = async () => { if(flowBusy||!gymManagerHref)return; const saved=await save(); if(saved)window.location.assign(gymManagerHref); };
   const flowItemType=manifest.packageId===SKILL_PACKAGE?"services":"products";
   const flowHasItems=flowEnabled&&!gymGuidedEnabled&&document.sections.some(section=>section.type===flowItemType);
   const smartStartSteps=setupEnabled?getSmartStartSteps(manifest.packageId,document,manifest.sections,{membershipPlans}):[];
@@ -668,7 +669,7 @@ export default function EasyEditingTemplateEditor({
       <button type="button" className="ss-editor-content-action" aria-pressed={panelOpen&&panelMode==="content"} onClick={openFlowContent} disabled={flowBusy}><PenLine size={22} aria-hidden="true"/><strong>Content</strong><small>Words &amp; photos</small></button>
       <button type="button" className="ss-editor-layout-action" data-creative-tour-target="layout" aria-pressed={bioCustomizing || (templateDesignEnabled && panelOpen && panelMode==="design")} onClick={openFlowDesign} disabled={flowBusy}><LayoutTemplate size={22} aria-hidden="true"/><strong>Design</strong><small>{rentalGuidedEnabled?"Colour palette":gymGuidedEnabled?"Gym colours":"Layouts & colours"}</small></button>
       <button type="button" aria-pressed={panelOpen&&panelMode==="sections"} onClick={openFlowSections} disabled={flowBusy}><Layers size={22} aria-hidden="true"/><strong>Sections</strong><small>Manage your site</small></button>
-      {gymGuidedEnabled&&<button type="button" aria-pressed={panelOpen&&panelMode==="stack"&&stackSectionType==="products"} onClick={openFlowItems} disabled={flowBusy}><Dumbbell size={22} aria-hidden="true"/><strong>Gym</strong><small>Members & plans</small></button>}
+      {gymGuidedEnabled&&<button type="button" onClick={()=>void openGymManager()} disabled={flowBusy||!gymManagerHref}><Dumbbell size={22} aria-hidden="true"/><strong>Gym Manager</strong><small>Members & payments</small></button>}
       <button type="button" className="ss-editor-layout-action" aria-pressed={panelOpen&&panelMode==="settings"} onClick={openFlowSettings} disabled={flowBusy}><Settings size={22} aria-hidden="true"/><strong>Settings</strong><small>{rentalGuidedEnabled?"Pickup &amp; booking":gymGuidedEnabled?"Gym & contact details":"Business &amp; contact details"}</small></button>
     </nav>}
     {panelOpen && !bioCustomizing && <aside
