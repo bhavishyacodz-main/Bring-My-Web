@@ -15,3 +15,4 @@ This directory is the chronological record of BringMyWeb rebuild work.
 
 - [2026-12-19](./2026-12-19.md) — Repository initialization and rebuild governance.
 - [2026-12-22](./2026-12-22.md) — Rebuild migration parity, billing schema access, security advisor review, and remaining release gates.
+- [2026-12-24](./2026-12-24.md) — exact 126/126 hosted migration parity, live security review, source audit and user-reported passing `check:all`.
