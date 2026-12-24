@@ -516,7 +516,7 @@ try {
   assert.equal(communicationRls.rows[0].relrowsecurity, true,
     "communication history must have RLS enabled");
 
-  console.log("PASS Gym dashboard bootstrap, owner/RLS isolation, expiry pagination, lifetime totals and India-month revenue boundaries");
+  console.log("PASS Gym dashboard bootstrap, owner/RLS isolation, expiry pagination, India-month revenue boundaries, WhatsApp consent constraints and communication history isolation");
 } finally {
   await db.close();
 }
