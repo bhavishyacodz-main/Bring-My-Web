@@ -782,7 +782,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       <Link href={"/dashboard/enquiries?site="+encodeURIComponent(siteId)} className="gym-enquiries-link">Enquiries ↗</Link>
     </nav>
     {error?<div className="gym-alert-row"><p className="gym-alert gym-alert--error" role="alert">{error}</p><button type="button" className="gym-button gym-button--soft" disabled={tabDataLoading} onClick={()=>{setError("");setTabLoadError(false);setLoadedTabs(current=>current.filter(value=>value!==tab));setTabRetryVersion(version=>version+1);router.refresh();}}>Retry loading</button></div>:null}
-    {tabLoadError && failedTab===tab?<button type="button" className="gym-button gym-button--soft" disabled={tabDataLoading} onClick={()=>{setError("");setTabRetryVersion(version=>version+1);}}>Retry failed {tab} data</button>:null}
+    {!error && tabLoadError && failedTab===tab?<button type="button" className="gym-button gym-button--soft" disabled={tabDataLoading} onClick={()=>{setError("");setTabRetryVersion(version=>version+1);}}>Retry failed {tab} data</button>:null}
     {message?<p className="gym-alert gym-alert--success" role="status">{message}</p>:null}
     {tabDataLoading?<p className="gym-muted" role="status">Loading workspace records…</p>:null}
 
