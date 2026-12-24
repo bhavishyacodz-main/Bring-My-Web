@@ -1,3 +1,10 @@
+-- Keep historical reminder categories readable while allowing the new generic manual type.
+ALTER TABLE public.gym_reminder_logs
+  DROP CONSTRAINT IF EXISTS gym_reminder_logs_reminder_type_check;
+ALTER TABLE public.gym_reminder_logs
+  ADD CONSTRAINT gym_reminder_logs_reminder_type_check
+  CHECK (reminder_type IN ('7_day', '3_day', '1_day', 'expired', 'manual'));
+
 -- Allow owner-initiated WhatsApp renewal reminders on any day in the seven-day window.
 -- This replaces the former fixed 7/3/1-day schedule. It records an owner action only;
 -- it never sends a WhatsApp message.
