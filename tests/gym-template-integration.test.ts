@@ -33,6 +33,7 @@ const phonePrefixMigration = readFileSync(new URL("../supabase/migrations/202612
 const membershipTermsSnapshotMigration = readFileSync(new URL("../supabase/migrations/20261225132000_gym_membership_term_snapshots.sql", import.meta.url), "utf8");
 const memberSummarySnapshotMigration = readFileSync(new URL("../supabase/migrations/20261225133000_gym_member_summary_plan_snapshots.sql", import.meta.url), "utf8");
 const gymTemplateVersionMigration = readFileSync(new URL("../supabase/migrations/20261225141000_gym_template_schema_1_0_2.sql", import.meta.url), "utf8");
+const whatsappCommunicationMigration = readFileSync(new URL("../supabase/migrations/20261225142000_gym_whatsapp_communication_consent_and_history.sql", import.meta.url), "utf8");
 const memberSummaryMigration = readFileSync(new URL("../supabase/migrations/20261224101000_gym_member_latest_membership_summary.sql", import.meta.url), "utf8");
 const integrityMigration = readFileSync(new URL("../supabase/migrations/20261223071057_gym_integrity_and_registration.sql", import.meta.url), "utf8");
 const registrySyncMigration = readFileSync(new URL("../supabase/migrations/20261223071307_sync_gym_registry_defaults.sql", import.meta.url), "utf8");
@@ -825,5 +826,53 @@ describe("Gym international phone and partial-load contracts", () => {
     expect(gymWorkspace).toContain("GYM_REMINDER_PAGE_SIZE");
     expect(gymWorkspace).toContain("setLoadedTabs(current => current.filter(value => value !== tab))");
     expect(gymWorkspace).not.toContain("Promise.all([getCollection(\"members\"), getCollection(\"memberships\")])");
+  });
+});
+
+describe("Gym WhatsApp consent and communication separation", () => {
+  it("stores general and promotional consent separately from renewal reminder consent", () => {
+    expect(whatsappCommunicationMigration).toContain("whatsapp_general_consent boolean NOT NULL DEFAULT false");
+    expect(whatsappCommunicationMigration).toContain("whatsapp_marketing_consent boolean NOT NULL DEFAULT false");
+    expect(whatsappCommunicationMigration).toContain("NOT whatsapp_marketing_consent OR whatsapp_general_consent");
+    expect(gymWorkspace).toContain("whatsappGeneralConsent");
+    expect(gymWorkspace).toContain("whatsappMarketingConsent");
+    expect(api).toContain("whatsapp_general_consent:body.whatsappGeneralConsent");
+    expect(api).toContain("whatsapp_marketing_consent:body.whatsappMarketingConsent");
+  });
+
+  it("requires general consent for general click-to-chat and separate promotional consent for offers", () => {
+    expect(gymWorkspace).toContain('return /^[1-9][0-9]{7,14}$/.test(normalized) ? "https://wa.me/"');
+    expect(gymWorkspace).toContain("member.whatsapp_general_consent && whatsappHref(member, \"\")");
+    expect(api).toContain("if(!member.whatsapp_general_consent)");
+    expect(api).toContain('body.messageType==="membership_offer"&&!member.whatsapp_marketing_consent');
+    expect(gymWorkspace).toContain("Membership offer (promotional)");
+  });
+
+  it("limits renewal templates to seven days and keeps their history in the renewal reminder log", () => {
+    expect(gymWorkspace).toContain("daysLeft<=7&&member.whatsapp_consent");
+    expect(api).toContain("daysLeft>7");
+    expect(api).toContain('supabase.rpc("gym_log_manual_reminder"');
+    expect(gymWorkspace).toContain('if (selectedType === "renewal_reminder")');
+    expect(gymWorkspace).toContain("await logReminder(member, membership)");
+  });
+
+  it("records general communication only after explicit owner confirmation and never claims delivery", () => {
+    expect(gymWorkspace).toContain("Record only after you send the message.");
+    expect(gymWorkspace).toContain("WhatsApp delivery is not verified");
+    expect(gymWorkspace).toContain('action: "log_communication"');
+    expect(api).toContain('body.action==="log_communication"');
+    expect(whatsappCommunicationMigration).toContain("CREATE TABLE IF NOT EXISTS public.gym_communication_logs");
+    expect(whatsappCommunicationMigration).toContain("ENABLE ROW LEVEL SECURITY");
+    expect(whatsappCommunicationMigration).toContain("gym_communication_logs_owner_select");
+    expect(whatsappCommunicationMigration).toContain("gym_communication_logs_owner_insert");
+  });
+
+  it("keeps communication history separate and paginated from reminder history", () => {
+    expect(api).toContain('"communications"');
+    expect(api).toContain('communications:"gym_communication_logs"');
+    expect(gymWorkspace).toContain('collection: "communications"');
+    expect(gymWorkspace).toContain('loadMoreRecords("communications")');
+    expect(gymWorkspace).toContain("Recent general WhatsApp communication");
+    expect(gymWorkspace).toContain("Recent reminder activity");
   });
 });
