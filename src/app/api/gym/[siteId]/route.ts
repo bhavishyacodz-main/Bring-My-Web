@@ -104,7 +104,7 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
     payments: "id,member_id,plan_id,amount_inr,plan_name_snapshot,duration_months_snapshot,payment_method,status,note,requested_starts_on,created_at,paid_at,cancelled_at,member:gym_members!gym_payments_member_id_site_id_owner_id_fkey(name),plan:gym_membership_plans!gym_payments_plan_id_site_id_owner_id_fkey(name)",
     memberships: "id,member_id,plan_id,payment_id,starts_on,expires_on,created_at,plan_name_snapshot,duration_months_snapshot",
     reminders: "id,member_id,membership_id,reminder_type,recorded_at",
-    communications: "id,member_id,message_type,message_text,recorded_at,member:gym_members!gym_communication_logs_member_id_site_id_owner_id_fkey(name)",
+    communications: "id,member_id,message_type,message_text,recorded_at,member:gym_members!gym_communication_logs_member_id_fkey(name)",
     plans: "id,name,duration_months,price_inr,is_active"
   } as const;
   const table = { members:"gym_members",payments:"gym_payments",memberships:"gym_memberships",reminders:"gym_reminder_logs",communications:"gym_communication_logs",plans:"gym_membership_plans" } as const;
@@ -425,10 +425,18 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         if(paymentError) throw paymentError;
         if(!pendingPayment?.length) return json({error:"There is no pending payment for this member."},409);
       }
-      const {data,error}=await supabase.from("gym_communication_logs").upsert({
+      let {data,error}=await supabase.from("gym_communication_logs").insert({
         site_id:siteId,owner_id:auth.user.id,member_id:body.memberId,
         message_type:body.messageType,message_text:body.messageText.trim(),idempotency_key:body.idempotencyKey,recorded_at:new Date().toISOString(),
-      },{onConflict:"owner_id,idempotency_key"}).select("id,member_id,message_type,message_text,recorded_at").single();
+      }).select("id,member_id,message_type,message_text,recorded_at").single();
+      if(error?.code==="23505") {
+        const existing=await supabase.from("gym_communication_logs").select("id,member_id,message_type,message_text,recorded_at")
+          .eq("owner_id",auth.user.id).eq("idempotency_key",body.idempotencyKey).maybeSingle();
+        if(existing.error) throw existing.error;
+        if(!existing.data||existing.data.member_id!==body.memberId||existing.data.message_type!==body.messageType||existing.data.message_text!==body.messageText.trim())
+          return json({error:"This communication request key was already used for a different message."},409);
+        data=existing.data; error=null;
+      }
       if(error) throw error;
       if(!data||!UUID.test(data.id)||data.member_id!==body.memberId||data.message_type!==body.messageType||data.message_text!==body.messageText.trim()||
         typeof data.recorded_at!=="string"||!Number.isFinite(Date.parse(data.recorded_at)))
