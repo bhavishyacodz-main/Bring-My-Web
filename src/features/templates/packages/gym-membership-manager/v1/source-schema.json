@@ -533,6 +533,11 @@
         "sectionType": "contact_info",
         "fieldId": "success_message",
         "path": "props.successMessage"
+      },
+      {
+        "sectionType": "products",
+        "fieldId": "enquiry_cta_label",
+        "path": "props.enquiryCtaLabel"
       }
     ]
   },
@@ -1397,6 +1402,10 @@
           "plansEmptyLabel": {
             "type": "string",
             "maxLength": 240
+          },
+          "enquiryCtaLabel": {
+            "type": "string",
+            "maxLength": 100
           }
         },
         "required": [
@@ -1448,7 +1457,8 @@
         "planLabel": "MEMBERSHIP",
         "plansLoadingLabel": "Loading current membership plans…",
         "plansUnavailableLabel": "Membership plans are temporarily unavailable. Please contact the gym directly.",
-        "plansEmptyLabel": "No active membership plans are available right now. Please contact the gym for details."
+        "plansEmptyLabel": "No active membership plans are available right now. Please contact the gym for details.",
+        "enquiryCtaLabel": "Enquire"
       },
       "editor": [
         {
