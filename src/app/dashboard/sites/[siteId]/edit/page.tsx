@@ -33,7 +33,7 @@ export default async function EditWebsitePage({
     <>
     <SiteDeletionStatusSync />
     <main className="studio-unified-editor-shell">
-      <SitePublicId publicId={draft.publicId} />
+      <SitePublicId publicId={draft.publicId} compact />
       {deletion ? <SiteDeletionRecovery siteId={draft.id} ownerId={user.id} ownerEmail={user.email ?? ""} requestedAt={deletion.requestedAt} graceUntil={deletion.graceUntil} /> : null}
       <OriginalEditorWorkspace
         deletionPending={Boolean(deletion)}
