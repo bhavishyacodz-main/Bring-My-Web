@@ -89,7 +89,7 @@ describe("Gym template preview text editing", () => {
     expect(joinForm).toContain("brandLogoUrl");
     expect(joinForm).toContain("--gym-join-accent");
     expect(joinPage).toContain("getPublicSitePublication(siteId)");
-    expect(joinPage).toContain("publication?.assetIds.includes(headerProps.logoAssetId)");
+    expect(joinPage).toContain("publication.assetIds.includes(candidateLogoAssetId)");
     expect(joinPage).toContain("gym.accent");
     expect(joinForm).toContain("gym-join-privacy");
     expect(joinForm).toContain("Registration received");
