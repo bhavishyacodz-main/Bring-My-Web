@@ -104,6 +104,7 @@ function EasyField({ field, value, id, assetUrls, uploading, uploadStage = "", u
   if (control === "color") return <input id={id} type="color" value={/^#[0-9a-f]{6}$/i.test(value || "") ? value : "#ffffff"} onChange={(event) => onChange(event.target.value)} disabled={editingDisabled}/>;
   if (control === "image-asset") return <div className="easy-editing__image-control"><input id={id} type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={onUpload} disabled={uploading || uploadDisabled || editingDisabled}/><small className="easy-editing__note">{field.helpText || "Choose a photo up to 20 MiB. It is optimized before upload. Only upload images you have permission to use. Uploads are stored in private site storage. Visitors can access images only when they are included in a published website."}</small>{uploading && <small role="status">{uploadStage || "Preparing image…"}</small>}{value && assetUrls[value] && <img src={assetUrls[value]} alt={(field.label || "Selected image") + " preview"}/>}{value && <button type="button" className="easy-editing__text-button" disabled={uploading || uploadDisabled || editingDisabled} onClick={() => onChange("")}>Remove image</button>}</div>;
   if (control === "select") return <select id={id} value={value ?? ""} onChange={(event) => onChange(event.target.value)} disabled={editingDisabled}><option value="">Choose an option</option>{(field.options || field.enum || []).map((option) => <option key={typeof option === "string" ? option : option.value} value={typeof option === "string" ? option : option.value}>{typeof option === "string" ? option : option.label}</option>)}</select>;
+  if (control === "multi-select") return <div className="easy-editing__multi-select" role="group" aria-label={field.label || "Choose items"}>{(field.options || []).map((option) => { const optionValue=typeof option==="string"?option:option.value; const optionLabel=typeof option==="string"?option:option.label; const selected=Array.isArray(value)&&value.includes(optionValue); return <label key={optionValue}><input type="checkbox" checked={selected} disabled={editingDisabled} onChange={(event)=>onChange(event.target.checked?[...(Array.isArray(value)?value:[]),optionValue]:(Array.isArray(value)?value:[]).filter(item=>item!==optionValue))}/><span>{optionLabel}</span></label>; })}{!(field.options||[]).length?<small className="easy-editing__note">Add services in the Services section before selecting hero chips.</small>:null}</div>;
   if (control === "collection") {
     const definition = field.collection;
     if (!definition?.itemFields?.length || !Array.isArray(value)) return <p className="easy-editing__note">This list is preserved. Its editing structure needs a valid template definition.</p>;
@@ -619,8 +620,10 @@ export default function EasyEditingTemplateEditor({
     return <div className="easy-editing__field" key={prefix + "-" + definition.type + "-" + field.id}>
       <label htmlFor={"easy-" + prefix + "-" + definition.type + "-" + field.id}>{field.label || humanize(field.id)}</label>
       <EasyField
-        field={field}
-        value={readEasyEditingPath(document.sections.find((item) => item.type === definition.type), field.path) ?? field.defaultValue ?? (field.control === "collection" ? [] : "")}
+        field={gymGuidedEnabled && definition.type === "hero" && field.path === "props.serviceChipIds"
+          ? { ...field, options: (document.sections.find((item) => item.type === "services")?.props?.items || []).map((item) => ({ value: item.id, label: item.title || "Service" })) }
+          : field}
+        value={readEasyEditingPath(document.sections.find((item) => item.type === definition.type), field.path) ?? field.defaultValue ?? (field.control === "collection" || field.control === "multi-select" ? [] : "")}
         id={"easy-" + prefix + "-" + definition.type + "-" + field.id}
         assetUrls={effectiveAssetUrls}
         uploading={uploading.startsWith(definition.type + ":" + field.path)}
