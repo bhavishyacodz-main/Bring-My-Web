@@ -164,6 +164,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
   // activity row can be recovered instead of duplicated by a second tap.
   const reminderRequestKeysRef = useRef(new Map<string, string>());
   const focusMemberFormRef = useRef(false);
+  const [memberFormOpen, setMemberFormOpen] = useState(false);
   const memberSearchRequestIdRef = useRef(0);
   const paymentMemberSearchRequestIdRef = useRef(0);
   const memberSearchAbortRef = useRef<AbortController | null>(null);
@@ -182,7 +183,6 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     if (tab === "members" && memberFormOpen) document.getElementById("gym-add-member-name")?.focus();
   }
   const [query, setQuery] = useState("");
-  const [memberFormOpen, setMemberFormOpen] = useState(false);
   const [paymentSearch, setPaymentSearch] = useState("");
   const [paymentStatusFilter, setPaymentStatusFilter] = useState<"all" | Payment["status"]>("all");
   const [busy, setBusy] = useState(false);
