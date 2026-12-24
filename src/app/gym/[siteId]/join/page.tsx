@@ -16,7 +16,8 @@ export default async function GymJoinPage({params}:{params:Promise<{siteId:strin
   if(error||!profile) notFound();
   const headerSection=publication?.document.sections.find(section=>section.type==="header");
   const headerProps=headerSection?.props as Record<string,unknown>|undefined;
-  const logoAssetId=typeof headerProps?.logoAssetId==="string"&&publication?.assetIds.includes(headerProps.logoAssetId)?headerProps.logoAssetId:"";
+  const candidateLogoAssetId=headerProps&&typeof headerProps.logoAssetId==="string"?headerProps.logoAssetId:"";
+  const logoAssetId=publication&&candidateLogoAssetId&&publication.assetIds.includes(candidateLogoAssetId)?candidateLogoAssetId:"";
   const logoUrl=logoAssetId?"/api/public/sites/"+encodeURIComponent(siteId)+"/assets/"+encodeURIComponent(logoAssetId):"";
   const metadata=publication?.document.metadata as Record<string,unknown>|undefined;
   const themeTokens=metadata?.themeTokens as Record<string,unknown>|undefined;
