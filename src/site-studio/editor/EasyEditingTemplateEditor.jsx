@@ -124,7 +124,7 @@ function EasyField({ field, value, id, assetUrls, uploading, uploadStage = "", u
   if (typeof value !== "string" && typeof value !== "number" && value != null) return <p className="easy-editing__note">This content is preserved. A matching safe control is not configured yet.</p>;
   const common = { id, value: value ?? "", maxLength: field.maxLength || 500, disabled: editingDisabled, onChange: (event) => onChange(control === "number" ? (event.target.value === "" ? "" : Number(event.target.value)) : event.target.value) };
   if (control === "textarea") return <textarea {...common} rows={3}/>;
-  if (control === "number") return <input {...common} type="number" min={field.min} max={field.max}/>;
+  if (control === "number") return <input {...common} type="number" min={field.min} max={field.max} step={field.step || 1}/>;
   if (control === "link") return <input {...common} type="url" placeholder="https://example.com"/>;
   if (["email", "tel"].includes(control)) return <input {...common} type={control}/>;
   if (control === "text" || !control) return <input {...common} type="text"/>;
