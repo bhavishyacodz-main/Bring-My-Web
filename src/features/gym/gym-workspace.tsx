@@ -36,7 +36,7 @@ const today = (serverNow?: string) => {
 };
 const money = (amount: number) => "₹" + amount.toLocaleString("en-IN");
 const dateLabel = (value: string) => {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return "Date unavailable";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return "Date unavailable";
   const instant = new Date(value + "T00:00:00Z");
   if (!Number.isFinite(instant.getTime()) || instant.toISOString().slice(0,10) !== value) return "Date unavailable";
   return new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" }).format(instant);
