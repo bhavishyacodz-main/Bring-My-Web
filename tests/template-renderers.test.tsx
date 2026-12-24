@@ -81,6 +81,17 @@ describe("migrated launch template renderers", () => {
     expect(rentalSource).toContain("data-av-section-id={s.id}");
   });
 
+  it("exposes direct text editing for BioStudio enquiry copy and repeated footer branding", () => {
+    const template = getTemplatePackage("bio-studio")!;
+    const html = renderToStaticMarkup(
+      <BioStudioTemplate document={template.defaultDocument} assetUrls={{}} preview onSubmitEnquiry={async () => undefined} />
+    );
+    for (const path of ["props.enquiryEyebrow","props.enquiryTitle","props.enquiryDescription","props.nameLabel","props.emailLabel","props.emailHint","props.phoneLabel","props.phoneHint","props.messageLabel","props.consentLabel","props.submitLabel","props.previewMessage","props.whatsappUnavailableLabel"]) {
+      expect(html).toContain('data-av-path="' + path + '"');
+    }
+    expect(html).toContain('data-av-path="props.brandName" data-av-section-id="sec_header"');
+  });
+
   it("renders accessible, editable empty image slots in BioStudio", () => {
     const template = getTemplatePackage("bio-studio")!;
     const html = renderToStaticMarkup(
@@ -110,6 +121,19 @@ describe("migrated launch template renderers", () => {
     expect(html).toContain('aria-label="Add course image placeholder for Foundation"');
     expect(html).toContain('data-av-path="props.heroImageAssetId"');
     expect(html).toContain('data-av-path="props.items.@course_1.assetId"');
+  });
+
+  it("exposes direct text editing for SkillBridge course, contact and admission form copy", () => {
+    const template = getTemplatePackage("skillbridge-education")!;
+    const document = structuredClone(template.defaultDocument);
+    document.sections.find((section) => section.type === "enquiry_form")!.enabled = true;
+    const html = renderToStaticMarkup(
+      <SkillBridgeEducationTemplate document={document} assetUrls={{}} preview />
+    );
+    for (const path of ["props.addressLabel","props.phoneLabel","props.emailLabel","props.whatsappLabel","props.websiteLabel","props.eyebrow","props.consentText","props.nameLabel","props.messageLabel","props.submitButtonLabel","props.successMessage","props.items.@course_1.ctaLabel"]) {
+      expect(html).toContain('data-av-path="' + path + '"');
+    }
+    expect(html).toContain('data-av-path="props.brandName" data-av-section-id="sec_header"');
   });
 
   it("renders descriptive alt text for the primary sample content images", () => {
