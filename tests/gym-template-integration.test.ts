@@ -95,6 +95,11 @@ describe("Gym template preview text editing", () => {
     expect(easyEditor).toContain('target.closest?.("[data-section-id]")');
     expect(easyEditor).toContain('target.getAttribute?.("data-av-section-id")');
     expect(template).toContain('data-section-id={sections.find(s=>s.type==="testimonials")?.id}');
+    expect(template).toContain('data-section-id={sections.find(s=>s.type==="hero")?.id}');
+    expect(template).toContain('data-av-path="props.logoAssetId"');
+    expect(template).toContain('data-av-path={"props.items.@"+item.id+".quote"}');
+    expect(template).toContain('data-av-path={"props.businessHours.@"+h.id+".days"}');
+    expect(template).toContain('data-av-path={"props.socialLinks.@"+link.id+".title"}');
     expect(template).toContain('data-av-path={"props.items.@"+item.id+".title"}');
     expect(template).toContain('data-av-readonly="gym-membership-plans"');
     expect(template).not.toContain('data-av-path={"props.items.@"+plan.id+".title"}');
