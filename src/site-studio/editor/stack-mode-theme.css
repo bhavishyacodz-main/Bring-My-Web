@@ -399,3 +399,91 @@
   color: #fff;
 }
 :root[data-theme] dialog.bio-crop-overlay .bio-crop-sheet :is(button,input,select):focus-visible { outline: 3px solid #a5b4fc; outline-offset: 2px; }
+
+
+/* Dark-mode coverage for secondary Creative Studio tools. These selectors are
+   restricted to editor chrome and never alter the customer's rendered site. */
+:root[data-theme="dark"] .ss-direct-workspace .ss-stack-carousel-manager {
+  border-color: #344054;
+  background: #182230;
+  color: #f8fafc;
+  box-shadow: 0 14px 40px rgb(0 0 0 / 24%);
+}
+:root[data-theme="dark"] .ss-direct-workspace .ss-stack-carousel-manager :is(header span,p,.ss-stack-carousel-manager__field,.ss-stack-carousel-manager__slides article label,.ss-stack-carousel-manager__part-picker>strong,.ss-stack-carousel-manager__slides article label small,.ss-stack-carousel-manager__settings legend,.ss-stack-carousel-manager__settings label,.ss-stack-carousel-manager__settings>small) {
+  color: #cbd5e1;
+}
+:root[data-theme="dark"] .ss-direct-workspace .ss-stack-carousel-manager :is(button,input,textarea,select) {
+  border-color: #536176;
+  background: #101828;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .ss-direct-workspace .ss-stack-carousel-manager .ss-stack-carousel-manager__slides article,
+:root[data-theme="dark"] .ss-direct-workspace .ss-stack-carousel-manager .ss-stack-carousel-manager__part-picker button {
+  border-color: #344054;
+  background: #202d40;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .ss-direct-workspace .ss-stack-carousel-manager :is(.ss-stack-carousel-manager__image-preview,.ss-stack-carousel-manager__settings) {
+  border-color: #344054;
+  background: #101828;
+}
+:root[data-theme="dark"] .ss-direct-workspace .ss-stack-carousel-manager .ss-stack-carousel-manager__upload-status {
+  border-color: #536176;
+  background: #26364d;
+  color: #dbeafe;
+}
+:root[data-theme="dark"] .ss-direct-workspace .ss-stack-carousel-manager :is(button,input,textarea,select):focus-visible {
+  outline: 2px solid #a5b4fc;
+  outline-offset: 2px;
+}
+:root[data-theme="dark"] .ss-direct-workspace .flow-items > .qc-item-discovery,
+:root[data-theme="dark"] .ss-direct-workspace .flow-items .bio-tool-card > .qc-photo-guidance {
+  border-color: #344054;
+  background: #182230;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .ss-direct-workspace .qc-item-discovery > label,
+:root[data-theme="dark"] .ss-direct-workspace .qc-item-discovery > .qc-item-results,
+:root[data-theme="dark"] .ss-direct-workspace .qc-photo-guidance small {
+  color: #cbd5e1;
+}
+:root[data-theme="dark"] .ss-direct-workspace .qc-item-discovery > label > :is(input,select),
+:root[data-theme="dark"] .ss-direct-workspace .qc-item-results > button {
+  border-color: #536176;
+  background: #101828;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .ss-direct-workspace .flow-item-grid > button > .qc-item-photo-note {
+  background: #332713;
+  color: #fde68a;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] :is(.ss-tool-finish,.bio-product-complete) {
+  border-color: #344054;
+  background: #182230;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] :is(.ss-tool-finish small,.bio-product-complete small,.ss-field-guide,.ss-section-manage-hint) {
+  color: #cbd5e1;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] .bio-publishing-guide {
+  border-color: #344054;
+  background: #182230;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] .bio-publishing-guide :is(li,small,p) {
+  border-color: #344054;
+  color: #cbd5e1;
+}
+:root[data-theme="dark"] dialog.bio-crop-overlay .bio-crop-sheet > .qc-crop-guide-row {
+  color: #cbd5e1;
+}
+:root[data-theme="dark"] dialog.bio-crop-overlay .bio-crop-sheet > .qc-crop-guide-row > button {
+  border-color: #536176;
+  background: #101828;
+  color: #f8fafc;
+}
+:root[data-theme="dark"] dialog.bio-crop-overlay .bio-crop-sheet > .qc-crop-guide-row > button[aria-pressed="true"] {
+  border-color: #818cf8;
+  background: #26364d;
+  color: #dbeafe;
+}
