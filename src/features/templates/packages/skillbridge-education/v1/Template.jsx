@@ -44,13 +44,22 @@ function SectionHeading({ eyebrow, title, subtitle, base }) {
     {subtitle ? <p {...bind("props.subtitle",base+"-subtitle")}>{subtitle}</p> : null}
   </div>;
 }
+function LogoImage({assetId,alt,assetUrls}) {
+  const src=asset(assetId,assetUrls);
+  const [failed,setFailed]=useState(false);
+  useEffect(()=>setFailed(false),[src]);
+  if(!src||failed)return null;
+  return <Image key={src} src={src} alt={alt||""} width={42} height={42} unoptimized sizes="42px"
+    onError={event=>{if(!recoverSampleImage(event,assetId))setFailed(true);}}
+    {...bind("props.logoAssetId","header-logo")}/>;
+}
 function Header({ section, assetUrls }) {
   const [menuOpen,setMenuOpen] = useState(false);
   const p = section.props || {};
   const nav = (p.navItems || []).filter(item => item && item.id && item.title);
   return <header className="dimw-header" id={section.id} data-section-id={section.id} data-section-type="header" data-layout-variant={p.layoutVariant || ""} data-bmw-id="section-header">
     <CustomerPreviewLink className="dimw-brand" href="#sec_hero" aria-label={p.brandName || "Home"}>
-      {asset(p.logoAssetId,assetUrls) ? <Image src={asset(p.logoAssetId,assetUrls)} alt={p.logoAltText || ""} width={42} height={42} unoptimized sizes="42px" {...bind("props.logoAssetId","header-logo")} /> : null}
+      <LogoImage assetId={p.logoAssetId} alt={p.logoAltText} assetUrls={assetUrls}/>
       <span {...bind("props.brandName","header-brand-name")}>{p.brandName}</span>
       <span hidden {...bind("props.logoAltText","header-logo-alt")} />
     </CustomerPreviewLink>
@@ -229,6 +238,15 @@ function Enquiry({section,preview,onSubmitEnquiry,customerTest,onCustomerTest}) 
  </section>;
 }
 
+function CarouselImage({slide,assetUrls,variant,index,visibleDesktop}) {
+ const src=asset(slide.imageAssetId,assetUrls),[failed,setFailed]=useState(false);
+ useEffect(()=>setFailed(false),[src]);
+ const fieldPath="props.slides.@"+slide.id+".imageAssetId";
+ if(!src||failed)return variant!=="testimonial"&&variant!=="logo"
+  ? <div className="dimw-carousel-image dimw-image-placeholder" role="img" aria-label={imagePlaceholderLabel(failed?"Image unavailable":slide.imageAlt||"Image placeholder",slide.title)} {...bind(fieldPath)}>{failed?"Image unavailable · Replace image":"Add image"}</div>
+  : null;
+ return <Image className="dimw-carousel-image" key={src} src={src} alt={slide.imageAlt||""} width={1200} height={750} unoptimized sizes="(max-width: 640px) 100vw, 33vw" loading={index<visibleDesktop?"eager":"lazy"} decoding="async" onError={event=>{if(!recoverSampleImage(event,slide.imageAssetId))setFailed(true);}} {...bind(fieldPath)}/>;
+}
 function Carousel({section,assetUrls}) {
  const p=section.props||{}, settings=p.settings||{}, slides=Array.isArray(p.slides)?p.slides:[];
  const rail=useRef(null), timer=useRef(null);
@@ -264,7 +282,7 @@ function Carousel({section,assetUrls}) {
     const image=asset(slide.imageAssetId,assetUrls);
     const title=slide.title||slide.authorName||"";
     return <article className="dimw-carousel-card" key={slide.id} data-bmw-id={"carousel-slide-"+slide.id} role="group" aria-roledescription="slide" aria-label={(index+1)+" of "+slides.length}>
-     {image?<Image className="dimw-carousel-image" src={image} alt={slide.imageAlt||""} width={1200} height={750} unoptimized sizes="(max-width: 640px) 100vw, 33vw" loading={index<visibleDesktop?"eager":"lazy"} decoding="async" {...bind("props.slides.@"+slide.id+".imageAssetId")}/>:variant!=="testimonial"&&variant!=="logo"?<div className="dimw-carousel-image dimw-image-placeholder" role="img" aria-label={slide.imageAlt||"Image placeholder"} {...bind("props.slides.@"+slide.id+".imageAssetId")}>Add image</div>:null}
+     <CarouselImage slide={slide} assetUrls={assetUrls} variant={variant} index={index} visibleDesktop={visibleDesktop}/>
      <div className="dimw-carousel-card-copy">
       {slide.eyebrow?<span className="dimw-eyebrow" {...bind("props.slides.@"+slide.id+".eyebrow")}>{slide.eyebrow}</span>:null}
       {variant==="testimonial"?<><blockquote {...bind("props.slides.@"+slide.id+".quote")}>{slide.quote||"Add a customer review."}</blockquote><strong {...bind("props.slides.@"+slide.id+".authorName")}>{slide.authorName}</strong><small {...bind("props.slides.@"+slide.id+".authorRole")}>{slide.authorRole}</small></>:<>
