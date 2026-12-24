@@ -527,7 +527,7 @@ export default function PublicationControls({
           <a className="bmw-publication-primary" href={publicUrl} target="_blank" rel="noopener noreferrer">Visit website</a>
         ) : readiness?.publicationEnabled && readiness.publishingEntitled !== true && !readiness.trialEligible && !readiness.complimentaryPublishing && !disabled ? (
           hasUnsavedChanges || saving ? (
-            <button type="button" className="bmw-publication-primary" disabled>Save your draft before renewing</button>
+            <button type="button" className="bmw-publication-primary" disabled>{currentVersion !== null ? "Save your draft before renewing" : "Save your draft before choosing a plan"}</button>
           ) : (
             <Link className="bmw-publication-primary" href={billingUrl}>{currentVersion !== null ? "Renew website" : "Choose a publishing plan"}</Link>
           )
