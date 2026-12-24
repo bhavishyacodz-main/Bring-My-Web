@@ -10,7 +10,7 @@ import { SiteTrialCountdown } from "@/features/sites/site-trial-countdown";
 
 type Profile = { site_id: string; gym_name: string; whatsapp_number: string; email: string; location: string };
 type Plan = { id: string; name: string; duration_months: number; price_inr: number; is_active: boolean };
-type Member = { id: string; name: string; whatsapp_number: string; email: string; location: string; whatsapp_consent: boolean; created_at: string };
+type Member = { id: string; name: string; whatsapp_number: string; email: string; location: string; whatsapp_consent: boolean; created_at: string; membership_summary?: { membership_id: string; plan_id: string; starts_on: string; expires_on: string; created_at: string; membership_count: number } | null };
 type Payment = { id: string; member_id: string; plan_id: string; amount_inr: number; payment_method: string; status: "paid" | "pending" | "cancelled"; note: string; requested_starts_on?: string | null; created_at: string; paid_at: string | null; cancelled_at?: string | null; member?: { name: string } | null; plan?: { name: string } | null };
 type PaymentPreview = { memberId: string; planId: string; requestedStartsOn: string; starts_on: string; expires_on: string; amount_inr: number; duration_months: number; current_expires_on: string | null };
 type Membership = { id: string; member_id: string; plan_id: string; payment_id: string; starts_on: string; expires_on: string; created_at: string };
@@ -186,8 +186,18 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       const selected = active ?? future ?? expired;
       if (selected) latest.set(memberId, selected);
     });
+    // The API summary is calculated over the complete membership history and
+    // overrides the paginated client-side history whenever it is available.
+    members.forEach(member => {
+      const summary = member.membership_summary;
+      if (summary?.membership_id) latest.set(member.id, {
+        id: summary.membership_id, member_id: member.id, plan_id: summary.plan_id,
+        payment_id: "", starts_on: summary.starts_on, expires_on: summary.expires_on,
+        created_at: summary.created_at,
+      });
+    });
     return latest;
-  }, [memberships, currentDay]);
+  }, [memberships, members, currentDay]);
 
   const filteredMembers = members.filter((member) => [member.name, member.whatsapp_number, member.email]
     .some((value) => value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
@@ -577,10 +587,11 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
         const item=latestMembershipByMember.get(member.id); const plan=item?planById.get(item.plan_id):null;
         const active=!!item&&item.starts_on<=currentDay&&item.expires_on>=currentDay;
         const history=memberships.filter(m=>m.member_id===member.id);
+        const historyCount=member.membership_summary?.membership_count??history.length;
         return <article className="gym-member-card" key={member.id}>
           <div className="gym-member-main"><div className="gym-avatar">{member.name.slice(0,1).toUpperCase()}</div><div><strong>{member.name}</strong><span>{member.whatsapp_number} · {member.email}</span><small>{item?(plan?.name??"Membership")+" · "+(active?"Active":item.expires_on<currentDay?"Expired":"Not started")+" · expires "+dateLabel(item.expires_on):"No membership yet"}</small></div></div>
           <div className="gym-member-actions"><button className="gym-text-button" type="button" onClick={()=>setEditMember(editMember===member.id?"":member.id)}>{editMember===member.id?"Close":"Edit"}</button><button className="gym-button gym-button--soft" type="button" onClick={()=>{setSelectedMember(member.id);setMemberSelector(member.name+" — "+member.whatsapp_number);setTab("payments");}}>Renew / add plan</button></div>
-          {history.length?<details className="gym-history"><summary>Renewal history ({history.length})</summary>{history.map(h=><p key={h.id}>{planById.get(h.plan_id)?.name??"Plan"} · {dateLabel(h.starts_on)} – {dateLabel(h.expires_on)}</p>)}</details>:null}
+          {historyCount>0?<details className="gym-history"><summary>Renewal history ({historyCount})</summary>{history.map(h=><p key={h.id}>{planById.get(h.plan_id)?.name??"Plan"} · {dateLabel(h.starts_on)} – {dateLabel(h.expires_on)}</p>)}{history.length<historyCount?<p className="gym-muted">Showing {history.length} of {historyCount} records. Use Load more renewal history below to view older records.</p>:null}</details>:null}
           {editMember===member.id?<form className="gym-edit-form" onSubmit={event=>void updateMember(event,member)}>
             <label>Name<input name="name" defaultValue={member.name} required/></label><label>WhatsApp<input name="whatsappNumber" defaultValue={member.whatsapp_number} required/></label>
             <label>Email<input name="email" type="email" defaultValue={member.email} required/></label><label>Location<input name="location" defaultValue={member.location} required/></label>
