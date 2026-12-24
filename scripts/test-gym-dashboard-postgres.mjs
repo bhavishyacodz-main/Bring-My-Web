@@ -446,6 +446,8 @@ try {
   assert.equal(invalidStatusError?.code, "22023", "expiry RPC must reject unsupported filters");
 
 
+  await db.query("DELETE FROM public.site_deletion_requests WHERE site_id=$1::uuid AND owner_id=$2::uuid", [site, owner]);
+
   const communicationMember = await asOwner(owner,
     "SELECT id FROM public.gym_members WHERE site_id=$1::uuid AND name='Expiring 001'", [site]);
   assert.equal(communicationMember.rows.length, 1);
