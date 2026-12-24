@@ -22,6 +22,7 @@ type ExpiryRow = {
   membership_created_at: string;
   days_remaining: number;
   total_count: number;
+  latest_reminder_at?: string | null;
 };
 
 type Entitlement = { id: string; starts_at: string; expires_at: string };
@@ -93,6 +94,7 @@ function toExpiryRecords(rows: ExpiryRow[] | null | undefined) {
       starts_on: row.starts_on,
       expires_on: row.expires_on,
       created_at: row.membership_created_at,
+      latest_reminder_at: row.latest_reminder_at ?? null,
     },
     days: Number(row.days_remaining),
   }));
@@ -115,6 +117,20 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
 
   const bootstrap = data as unknown as GymDashboardBootstrap;
   if (!bootstrap.site?.id || bootstrap.site.id !== siteId || typeof bootstrap.site.name !== "string") notFound();
+
+  const initialExpiryRows = [...(bootstrap.expiring ?? []), ...(bootstrap.expired ?? [])];
+  const initialMembershipIds = [...new Set(initialExpiryRows.map(row => row.membership_id))];
+  if (initialMembershipIds.length) {
+    const { data: reminderMetadata, error: reminderMetadataError } = await supabase.rpc("gym_latest_reminder_metadata_readonly", {
+      p_site_id: siteId,
+      p_membership_ids: initialMembershipIds,
+    });
+    if (reminderMetadataError || !Array.isArray(reminderMetadata)) {
+      throw new Error("Gym reminder history could not be verified. Refresh the dashboard to try again.");
+    }
+    const latestByMembership = new Map(reminderMetadata.map((row: { membership_id: string; recorded_at: string }) => [row.membership_id, row.recorded_at]));
+    for (const row of initialExpiryRows) row.latest_reminder_at = latestByMembership.get(row.membership_id) ?? null;
+  }
 
   const now = new Date().toISOString();
   const activeEntitlement = bootstrap.active_entitlement;
