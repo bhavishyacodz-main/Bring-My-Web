@@ -521,6 +521,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
         setSelectedPlan("");
         setPaymentDraft({ paymentMethod: "cash", status: "pending", startsOn: "", note: "" });
         setPaymentPreview(null);
+        setLoadedTabs(current => current.filter(value => value !== tab));
         router.refresh();
       }
     } catch (cause) {
@@ -551,6 +552,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       if (cancelled) setPayments(items => items.map(item => item.id === pending.paymentId ? { ...item, ...cancelled } : item));
     }
     setConfirmation(null);
+    setLoadedTabs(current => current.filter(value => value !== tab));
     router.refresh();
   }
   async function confirmPayment(paymentId: string) {
@@ -608,10 +610,10 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       setMessage("Reminder activity recorded. This does not confirm WhatsApp delivery.");
       setExpiringMembers(items => items.filter(item => item.item.id !== membership.id));
       setExpiredMembers(items => items.filter(item => item.item.id !== membership.id));
-      setLoadedTabs(tabs => tabs.filter(value => value !== "expiring"));
+      setLoadedTabs(current => current.filter(value => value !== tab));
       router.refresh();
     } else {
-      setLoadedTabs(tabs => tabs.filter(value => value !== "expiring"));
+      setLoadedTabs(current => current.filter(value => value !== tab));
     }
   }
   async function updateMember(event: FormEvent<HTMLFormElement>, member: Member) {
@@ -626,6 +628,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       const updated = result.member as Member | undefined;
       if (updated) setMembers(items=>items.map(item=>item.id===member.id?{...item,...updated}:item));
       setEditMember("");
+      setLoadedTabs(current => current.filter(value => value !== tab));
       router.refresh();
     }
   }
@@ -684,7 +687,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
               : "Your Gym Manager subscription has expired. Your members, payments and renewal history are still available. Renew to make changes."}</span>
       {readOnlyReason === "deletion-pending" ? <Link href="/dashboard">Open My Sites</Link>
         : readOnlyReason === "trial-available" ? <Link href={"/dashboard/sites/"+encodeURIComponent(siteId)+"/edit"}>Customize website</Link>
-          : readOnlyReason === "status-unavailable" ? <button className="gym-text-button" type="button" onClick={() => router.refresh()}>Refresh status</button>
+          : readOnlyReason === "status-unavailable" ? <button className="gym-text-button" type="button" onClick={() => {setLoadedTabs(current => current.filter(value => value !== tab));router.refresh();}}>Refresh status</button>
             : <Link href={"/dashboard/billing?site="+encodeURIComponent(siteId)+"&duration=30"}>View publishing plans</Link>}
     </div>:null}
     {upcomingSubscriptionPlans.length ? <section className="gym-readonly-banner" aria-label="Upcoming subscription validity">
