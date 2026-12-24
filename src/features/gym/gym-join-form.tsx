@@ -61,9 +61,9 @@ export function GymJoinForm({siteId,gymName,location}:{siteId:string;gymName:str
     event.preventDefault();setBusy(true);setError("");setMessage("");
     try {
       const response=await fetch("/api/gym/"+encodeURIComponent(siteId)+"/join",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...fields,whatsapp:countryCode+fields.whatsapp.replace(/\D/g,""),whatsappConsent:consent})});
-      const result=await response.json() as {ok?:boolean;error?:string};
+      const result=await response.json() as {ok?:boolean;error?:string;message?:string};
       if(!response.ok || result.ok !== true) throw new Error(result.error??"Your registration could not be confirmed. Please retry or contact the gym before submitting again.");
-      setMessage("Your details have been sent to "+gymName+". The gym team will contact you about membership and payment.");
+      setMessage(result.message??("Your details have been received by "+gymName+". The gym team can follow up about membership and payment."));
       setFields({name:"",whatsapp:"",email:"",location:""});setCountryCode("+91");setConsent(false);
     } catch(cause) {setError(cause instanceof Error?cause.message:"Registration could not be submitted.");}
     finally {setBusy(false);}
