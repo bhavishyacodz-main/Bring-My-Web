@@ -90,7 +90,6 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     setPlans(initialPlans);
     setLoadedTabs([]);
   }
-  const paymentRequestKeysRef = useRef(new Map<string, string>());
   const paymentSubmittingRef = useRef(false);
   const memberSearchRequestIdRef = useRef(0);
   const paymentMemberSearchRequestIdRef = useRef(0);
@@ -467,26 +466,15 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       }
       const fingerprintBytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(payload)));
       const fingerprint = Array.from(new Uint8Array(fingerprintBytes)).map(value => value.toString(16).padStart(2, "0")).join("");
-      const storageKey = "gym-payment-request:" + siteId;
-      let idempotencyKey = paymentRequestKeysRef.current.get(fingerprint) ?? "";
-      if (!idempotencyKey) {
-        try {
-          const saved = sessionStorage.getItem(storageKey);
-          const parsed = saved ? JSON.parse(saved) as { fingerprint?: string; key?: string } : null;
-          if (parsed?.fingerprint === fingerprint && typeof parsed.key === "string") idempotencyKey = parsed.key;
-        } catch {
-          // Keep the key in memory when session storage is unavailable.
-        }
-        if (!idempotencyKey) idempotencyKey = crypto.randomUUID();
-        paymentRequestKeysRef.current.set(fingerprint, idempotencyKey);
-        try { sessionStorage.setItem(storageKey, JSON.stringify({ fingerprint, key: idempotencyKey })); } catch {
-          // The in-memory key cache keeps retries stable for this page session.
-        }
-      }
+      const keyResult = await sendAction({ action: "get_payment_request_key", fingerprint });
+      if (!keyResult || typeof keyResult.idempotencyKey !== "string") return;
+      const idempotencyKey = keyResult.idempotencyKey;
       const result = await sendAction({ ...payload, idempotencyKey });
       if (result) {
-        paymentRequestKeysRef.current.delete(fingerprint);
-        try { sessionStorage.removeItem(storageKey); } catch { /* Storage can be unavailable in restricted browsers. */ }
+        const completed = await sendAction({ action: "complete_payment_request", fingerprint, idempotencyKey });
+        if (!completed) {
+          setMessage("Payment saved. Recovery cleanup could not be confirmed; refresh payment history before creating another identical entry.");
+        }
         setSelectedMember("");
         setMemberSelector("");
         setSelectedPlan("");
