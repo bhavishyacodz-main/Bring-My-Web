@@ -13,7 +13,7 @@ type Plan = { id: string; name: string; duration_months: number; price_inr: numb
 type Member = { id: string; name: string; whatsapp_number: string; email: string; location: string; whatsapp_consent: boolean; created_at: string; membership_summary?: { membership_id: string; plan_id: string; starts_on: string; expires_on: string; created_at: string; membership_count: number } | null };
 type Payment = { id: string; member_id: string; plan_id: string; amount_inr: number; payment_method: string; status: "paid" | "pending" | "cancelled"; note: string; requested_starts_on?: string | null; created_at: string; paid_at: string | null; cancelled_at?: string | null; member?: { name: string } | null; plan?: { name: string } | null };
 type PaymentPreview = { memberId: string; planId: string; requestedStartsOn: string; starts_on: string; expires_on: string; amount_inr: number; duration_months: number; current_expires_on: string | null };
-type Membership = { id: string; member_id: string; plan_id: string; payment_id: string; starts_on: string; expires_on: string; created_at: string; latest_reminder_at?: string | null };
+type Membership = { id: string; member_id: string; plan_id: string; payment_id: string | null; starts_on: string; expires_on: string; created_at: string; latest_reminder_at?: string | null };
 type Reminder = { id: string; member_id: string; membership_id: string; reminder_type: string; recorded_at: string; member_name?: string };
 type ExpiryRow = { member_id: string; member_name: string; whatsapp_number: string; email: string; location: string; whatsapp_consent: boolean; member_created_at: string; membership_id: string; plan_id: string; payment_id: string; starts_on: string; expires_on: string; membership_created_at: string; days_remaining: number; total_count: number; latest_reminder_at?: string | null };
 type ExpiryRecord = { member: Member; item: Membership; days: number };
@@ -234,10 +234,15 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     // The API summary is calculated over the complete membership history and
     // overrides the paginated client-side history whenever it is available.
     members.forEach(member => {
+      if (member.membership_summary === undefined) return;
       const summary = member.membership_summary;
-      if (summary?.membership_id) latest.set(member.id, {
+      if (!summary?.membership_id) {
+        latest.delete(member.id);
+        return;
+      }
+      latest.set(member.id, {
         id: summary.membership_id, member_id: member.id, plan_id: summary.plan_id,
-        payment_id: "", starts_on: summary.starts_on, expires_on: summary.expires_on,
+        payment_id: null, starts_on: summary.starts_on, expires_on: summary.expires_on,
         created_at: summary.created_at,
       });
     });
