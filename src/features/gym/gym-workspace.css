@@ -41,3 +41,21 @@
 
 /* Preserve comfortable touch targets for the horizontally scrolling mobile section bar. */
 @media (max-width: 680px) { .gym-shell .gym-tabs button, .gym-shell .gym-enquiries-link { min-height:44px; } }
+
+/* Accessible confirmation modal for payment and membership actions. */
+.gym-shell .gym-confirm-dialog{width:min(520px,calc(100% - 28px));max-height:min(86dvh,720px);margin:auto;overflow:auto;border:1px solid #ffffff24;border-radius:18px;padding:24px;background:#20222b;color:#f8fafc;box-shadow:0 24px 80px #0009}
+.gym-shell .gym-confirm-dialog::backdrop{background:rgb(5 8 16 / 72%);backdrop-filter:blur(3px)}
+.gym-shell .gym-confirm-dialog h2{margin:0 0 12px;color:inherit;font-family:Montserrat,sans-serif;font-size:1.35rem;letter-spacing:-.025em}
+.gym-shell .gym-confirm-dialog p{color:var(--ffl-muted,#a4a7b3);line-height:1.6}
+.gym-shell .gym-confirm-dialog dl{display:grid;gap:0;margin:18px 0;border:1px solid #ffffff18;border-radius:12px}
+.gym-shell .gym-confirm-dialog dl>div{display:grid;grid-template-columns:minmax(110px,.8fr) minmax(0,1.2fr);gap:12px;padding:11px 13px;border-bottom:1px solid #ffffff14}
+.gym-shell .gym-confirm-dialog dl>div:last-child{border-bottom:0}
+.gym-shell .gym-confirm-dialog dt{color:var(--ffl-muted,#a4a7b3);font-size:.82rem}
+.gym-shell .gym-confirm-dialog dd{margin:0;color:inherit;font-size:.86rem;font-weight:700;overflow-wrap:anywhere}
+.gym-shell .gym-confirm-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:9px;margin-top:20px}
+.gym-shell .gym-confirm-dialog :is(button):focus-visible{outline:3px solid #ff9b78;outline-offset:3px}
+:root[data-theme="light"] .gym-shell .gym-confirm-dialog{border-color:#dbe3ef;background:#fff;color:#0f172a;box-shadow:0 24px 80px rgb(15 23 42 / 22%)}
+:root[data-theme="light"] .gym-shell .gym-confirm-dialog dl{border-color:#e2e8f0}
+:root[data-theme="light"] .gym-shell .gym-confirm-dialog dl>div{border-color:#e2e8f0}
+:root[data-theme="light"] .gym-shell .gym-confirm-dialog dt,:root[data-theme="light"] .gym-shell .gym-confirm-dialog p{color:#64748b}
+@media(max-width:520px){.gym-shell .gym-confirm-dialog{padding:18px}.gym-shell .gym-confirm-dialog dl>div{grid-template-columns:1fr;gap:4px}.gym-shell .gym-confirm-actions{flex-direction:column-reverse}.gym-shell .gym-confirm-actions button{width:100%;min-height:44px}}
