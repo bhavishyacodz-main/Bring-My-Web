@@ -17,7 +17,7 @@ describe("customer-facing published template catalogue", () => {
     const summaries = listPublishedTemplates().map(toCustomerTemplateSummary);
     expect(summaries[0]).toMatchObject({ id: "tpl_biostudio_v1", slug: "bio-studio", version: "1.1.0", category: "business", editorMode: "easy" });
     expect(summaries[1]).toMatchObject({ id: "tpl_skillbridge_education_v1", slug: "skillbridge-education", version: "1.1.0", category: "education", editorMode: "easy" });
-    expect(summaries[2]).toMatchObject({ id: "tpl_gym_membership_manager_v1", slug: "gym-membership-manager", version: "1.0.1", category: "business", editorMode: "easy" });
+    expect(summaries[2]).toMatchObject({ id: "tpl_gym_membership_manager_v1", slug: "gym-membership-manager", version: "1.0.2", category: "business", editorMode: "easy" });
     for (const summary of summaries) {
       expect(summary).not.toHaveProperty("source");
       expect(summary).not.toHaveProperty("schema");
