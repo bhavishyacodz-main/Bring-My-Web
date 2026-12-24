@@ -119,6 +119,7 @@ export default function PublicationControls({
   const [historyError, setHistoryError] = useState("");
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
+  const [publishFailed, setPublishFailed] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
@@ -341,6 +342,7 @@ export default function PublicationControls({
       return;
     }
     setWorking(true);
+    setPublishFailed(false);
     setError("");
     setMessage("");
     try {
@@ -364,6 +366,7 @@ export default function PublicationControls({
       }
       setCurrentVersion(result.publication.publication_version);
       setLatestPublication(undefined);
+      setPublishFailed(false);
       setMessage("Your website is live!");
       try {
         await refresh();
@@ -381,6 +384,7 @@ export default function PublicationControls({
         }
       }
     } catch (cause) {
+      setPublishFailed(true);
       setError(cause instanceof Error ? cause.message : "The publication could not be created.");
     } finally {
       setWorking(false);
@@ -527,7 +531,7 @@ export default function PublicationControls({
           )
         ) : (
           <button type="button" className="bmw-publication-primary" onClick={publish} disabled={disabled || loading || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid}>
-            {alreadyPublished ? "Visit website" : !readiness ? "Check status to publish" : readiness.publicationEnabled ? getPublicationOfferLabel(readiness.complimentaryPublishing, currentVersion !== null, readiness.trialEligible === true) : "Publishing unavailable"}
+            {alreadyPublished ? "Visit website" : !readiness ? "Check status to publish" : readiness.publicationEnabled ? publishFailed ? "Retry publishing" : getPublicationOfferLabel(readiness.complimentaryPublishing, currentVersion !== null, readiness.trialEligible === true) : "Publishing unavailable"}
           </button>
         )}
         {publicUrl ? (
