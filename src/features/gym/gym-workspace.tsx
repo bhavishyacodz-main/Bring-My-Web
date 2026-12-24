@@ -73,6 +73,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     setLoadedTabs([]);
   }
   const paymentRequestKeysRef = useRef(new Map<string, string>());
+  const paymentSubmittingRef = useRef(false);
 
   const publicOrigin = useSyncExternalStore(() => () => undefined, () => window.location.origin, () => "");
   const joinUrl = publicOrigin ? publicOrigin + "/gym/" + siteId + "/join" : "";
@@ -351,41 +352,57 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
 
   async function recordPayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (paymentSubmittingRef.current || busy) return;
     if (!selectedMember || !selectedPlan) { setError("Choose a member and a plan first."); return; }
     if (paymentDraft.status === "paid" && !currentPaymentPreview) {
       setError("Calculate and review the server-provided membership dates before confirming payment.");
       return;
     }
-    const payload = {
-      action: "record_payment", memberId: selectedMember, planId: selectedPlan,
-      paymentMethod: paymentDraft.paymentMethod, status: paymentDraft.status,
-      startsOn: paymentDraft.startsOn || null, note: paymentDraft.note,
-      expectedStartsOn: currentPaymentPreview?.starts_on ?? null,
-      expectedExpiresOn: currentPaymentPreview?.expires_on ?? null,
-    };
-    const fingerprintBytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(payload)));
-    const fingerprint = Array.from(new Uint8Array(fingerprintBytes)).map(value => value.toString(16).padStart(2, "0")).join("");
-    const storageKey = "gym-payment-request:" + siteId;
-    let idempotencyKey = paymentRequestKeysRef.current.get(fingerprint) ?? "";
-    if (!idempotencyKey) {
-      try {
-        const saved = sessionStorage.getItem(storageKey);
-        const parsed = saved ? JSON.parse(saved) as { fingerprint?: string; key?: string } : null;
-        if (parsed?.fingerprint === fingerprint && typeof parsed.key === "string") idempotencyKey = parsed.key;
-      } catch {
-        // Keep the key in memory when session storage is unavailable.
+    paymentSubmittingRef.current = true;
+    try {
+      const payload = {
+        action: "record_payment", memberId: selectedMember, planId: selectedPlan,
+        paymentMethod: paymentDraft.paymentMethod, status: paymentDraft.status,
+        startsOn: paymentDraft.startsOn || null, note: paymentDraft.note,
+        expectedStartsOn: currentPaymentPreview?.starts_on ?? null,
+        expectedExpiresOn: currentPaymentPreview?.expires_on ?? null,
+      };
+      if (!globalThis.crypto?.subtle?.digest || !globalThis.crypto?.randomUUID) {
+        throw new Error("This browser cannot prepare a secure payment request. Update your browser and try again; no payment record was submitted.");
       }
-      if (!idempotencyKey) idempotencyKey = crypto.randomUUID();
-      paymentRequestKeysRef.current.set(fingerprint, idempotencyKey);
-      try { sessionStorage.setItem(storageKey, JSON.stringify({ fingerprint, key: idempotencyKey })); } catch {
-        // The in-memory key cache keeps retries stable for this page session.
+      const fingerprintBytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(payload)));
+      const fingerprint = Array.from(new Uint8Array(fingerprintBytes)).map(value => value.toString(16).padStart(2, "0")).join("");
+      const storageKey = "gym-payment-request:" + siteId;
+      let idempotencyKey = paymentRequestKeysRef.current.get(fingerprint) ?? "";
+      if (!idempotencyKey) {
+        try {
+          const saved = sessionStorage.getItem(storageKey);
+          const parsed = saved ? JSON.parse(saved) as { fingerprint?: string; key?: string } : null;
+          if (parsed?.fingerprint === fingerprint && typeof parsed.key === "string") idempotencyKey = parsed.key;
+        } catch {
+          // Keep the key in memory when session storage is unavailable.
+        }
+        if (!idempotencyKey) idempotencyKey = crypto.randomUUID();
+        paymentRequestKeysRef.current.set(fingerprint, idempotencyKey);
+        try { sessionStorage.setItem(storageKey, JSON.stringify({ fingerprint, key: idempotencyKey })); } catch {
+          // The in-memory key cache keeps retries stable for this page session.
+        }
       }
-    }
-    const result = await sendAction({ ...payload, idempotencyKey });
-    if (result) {
-      paymentRequestKeysRef.current.delete(fingerprint);
-      try { sessionStorage.removeItem(storageKey); } catch { /* Storage can be unavailable in restricted browsers. */ }
-      router.refresh();
+      const result = await sendAction({ ...payload, idempotencyKey });
+      if (result) {
+        paymentRequestKeysRef.current.delete(fingerprint);
+        try { sessionStorage.removeItem(storageKey); } catch { /* Storage can be unavailable in restricted browsers. */ }
+        setSelectedMember("");
+        setMemberSelector("");
+        setSelectedPlan("");
+        setPaymentDraft({ paymentMethod: "cash", status: "pending", startsOn: "", note: "" });
+        setPaymentPreview(null);
+        router.refresh();
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The secure payment request could not be prepared. No payment record was submitted.");
+    } finally {
+      paymentSubmittingRef.current = false;
     }
   }
   async function cancelPayment(paymentId: string) {
@@ -404,7 +421,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
           expectedStartsOn: pending.preview.starts_on,
           expectedExpiresOn: pending.preview.expires_on,
         });
-    if (!result) { setConfirmation(null); return; }
+    if (!result) return;
     if (pending.kind === "cancel") {
       setPayments(items => items.map(item => item.id === pending.paymentId ? { ...item, status: "cancelled", cancelled_at: new Date().toISOString() } : item));
     }
