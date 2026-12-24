@@ -143,6 +143,9 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
   if (items.some(item => !validCollectionItem(String(collection), item))) {
     return json({ error: "The requested gym records contained invalid data. Refresh and try again." }, 503);
   }
+  if (collection === "communications" && items.length) {
+    items = items.map(item => { const row = item as Record<string, unknown>; const relation = Array.isArray(row.member) ? row.member[0] : row.member; return { ...row, member_name: isRecord(relation) && typeof relation.name === "string" ? relation.name : null }; });
+  }
   if (collection === "reminders" && items.length) {
     const reminderRows = items as Array<{ member_id: string }>;
     const memberIds = [...new Set(reminderRows.map(item => item.member_id))];
@@ -392,25 +395,42 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     }
     if(body.action==="log_communication"){
       const allowedTypes=["welcome","payment_reminder","renewal_reminder","announcement","holiday","membership_offer","custom"];
-      if(Object.keys(body).some(k=>!["action","memberId","messageType","messageText"].includes(k))||
+      if(Object.keys(body).some(k=>!["action","memberId","messageType","messageText","idempotencyKey"].includes(k))||
         typeof body.memberId!=="string"||!UUID.test(body.memberId)||
         typeof body.messageType!=="string"||!allowedTypes.includes(body.messageType)||
-        !validText(body.messageText,1,1000))
+        typeof body.idempotencyKey!=="string"||!UUID.test(body.idempotencyKey)||!validText(body.messageText,1,1000))
         return json({error:"The WhatsApp communication details are invalid."},400);
       const {data:member,error:memberError}=await supabase.from("gym_members")
-        .select("whatsapp_general_consent,whatsapp_marketing_consent,whatsapp_number")
+        .select("whatsapp_consent,whatsapp_general_consent,whatsapp_marketing_consent,whatsapp_number")
         .eq("id",body.memberId).eq("site_id",siteId).eq("owner_id",auth.user.id).maybeSingle();
       if(memberError) throw memberError;
       if(!member) return json({error:"The selected member is unavailable."},404);
       if(!member.whatsapp_general_consent) return json({error:"General WhatsApp communication consent is required."},403);
       if(body.messageType==="membership_offer"&&!member.whatsapp_marketing_consent)
         return json({error:"Separate promotional WhatsApp consent is required for membership offers."},403);
-      const {data,error}=await supabase.from("gym_communication_logs").insert({
+      if(body.messageType==="renewal_reminder") {
+        if(!member.whatsapp_consent) return json({error:"Membership renewal reminder consent is required."},403);
+        const {data:latestMembership,error:membershipError}=await supabase.from("gym_memberships").select("starts_on,expires_on")
+          .eq("site_id",siteId).eq("owner_id",auth.user.id).eq("member_id",body.memberId)
+          .order("expires_on",{ascending:false}).limit(1).maybeSingle();
+        if(membershipError) throw membershipError;
+        if(!latestMembership) return json({error:"A membership is required before sending a renewal reminder."},409);
+        const todayIst=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+        const daysLeft=Math.floor((Date.parse(latestMembership.expires_on+"T00:00:00Z")-Date.parse(todayIst+"T00:00:00Z"))/86400000);
+        if(latestMembership.starts_on>todayIst||daysLeft>7) return json({error:"Renewal reminders are available only during the final seven days, on expiry day, or after expiry."},409);
+      }
+      if(body.messageType==="payment_reminder") {
+        const {data:pendingPayment,error:paymentError}=await supabase.from("gym_payments").select("id").eq("site_id",siteId)
+          .eq("owner_id",auth.user.id).eq("member_id",body.memberId).eq("status","pending").limit(1);
+        if(paymentError) throw paymentError;
+        if(!pendingPayment?.length) return json({error:"There is no pending payment for this member."},409);
+      }
+      const {data,error}=await supabase.from("gym_communication_logs").upsert({
         site_id:siteId,owner_id:auth.user.id,member_id:body.memberId,
-        message_type:body.messageType,message_text:body.messageText.trim(),recorded_at:now,
-      }).select("id,member_id,message_type,message_text,recorded_at").single();
+        message_type:body.messageType,message_text:body.messageText.trim(),idempotency_key:body.idempotencyKey,recorded_at:now,
+      },{onConflict:"owner_id,idempotency_key"}).select("id,member_id,message_type,message_text,recorded_at").single();
       if(error) throw error;
-      if(!data||!UUID.test(data.id)||data.member_id!==body.memberId||data.message_type!==body.messageType||
+      if(!data||!UUID.test(data.id)||data.member_id!==body.memberId||data.message_type!==body.messageType||data.message_text!==body.messageText.trim()||
         typeof data.recorded_at!=="string"||!Number.isFinite(Date.parse(data.recorded_at)))
         return json({error:"The communication history could not be confirmed."},503);
       return json({ok:true,communication:data});
