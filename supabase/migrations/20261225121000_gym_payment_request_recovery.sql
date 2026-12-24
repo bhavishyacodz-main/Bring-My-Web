@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS public.gym_payment_request_keys (
   site_id uuid NOT NULL REFERENCES public.sites(id) ON DELETE CASCADE,
   owner_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   fingerprint text NOT NULL CHECK (fingerprint ~ '^[0-9a-f]{64}$'),
-  idempotency_key uuid NOT NULL DEFAULT gen_random_uuid(),
+  idempotency_key uuid NOT NULL DEFAULT pg_catalog.gen_random_uuid(),
   created_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
   PRIMARY KEY (site_id, owner_id, fingerprint),
   UNIQUE (site_id, owner_id, idempotency_key)
@@ -72,7 +72,6 @@ SET search_path = ''
 AS $function$
 DECLARE
   v_owner uuid;
-  v_deleted integer;
 BEGIN
   IF p_fingerprint IS NULL OR p_fingerprint !~ '^[0-9a-f]{64}$'
      OR p_idempotency_key IS NULL THEN
@@ -96,8 +95,7 @@ BEGIN
     AND fingerprint = p_fingerprint
     AND idempotency_key = p_idempotency_key;
 
-  GET DIAGNOSTICS v_deleted = ROW_COUNT;
-  RETURN v_deleted = 1;
+  RETURN true;
 END;
 $function$;
 
