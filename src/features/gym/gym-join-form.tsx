@@ -1,8 +1,9 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import "./gym-join.css";
 export function GymJoinForm({siteId,gymName,location}:{siteId:string;gymName:string;location:string}) {
+  const submitLockRef=useRef(false);
   const [fields,setFields]=useState({name:"",whatsapp:"",email:"",location:""});
   const [countryCode,setCountryCode]=useState("+91");
   const countryCodes=[
@@ -58,7 +59,7 @@ export function GymJoinForm({siteId,gymName,location}:{siteId:string;gymName:str
   ];
   const [consent,setConsent]=useState(false); const [busy,setBusy]=useState(false); const [message,setMessage]=useState(""); const [error,setError]=useState("");
   async function submit(event:FormEvent<HTMLFormElement>) {
-    event.preventDefault();setBusy(true);setError("");setMessage("");
+    event.preventDefault();if(submitLockRef.current)return;submitLockRef.current=true;setBusy(true);setError("");setMessage("");
     try {
       const response=await fetch("/api/gym/"+encodeURIComponent(siteId)+"/join",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...fields,whatsapp:countryCode+fields.whatsapp.replace(/\D/g,""),whatsappConsent:consent})});
       const result=await response.json() as {ok?:boolean;error?:string;message?:string};
@@ -66,12 +67,12 @@ export function GymJoinForm({siteId,gymName,location}:{siteId:string;gymName:str
       setMessage(result.message??("Your details have been received by "+gymName+". The gym team can follow up about membership and payment."));
       setFields({name:"",whatsapp:"",email:"",location:""});setCountryCode("+91");setConsent(false);
     } catch(cause) {setError(cause instanceof Error?cause.message:"Registration could not be submitted.");}
-    finally {setBusy(false);}
+    finally {submitLockRef.current=false;setBusy(false);}
   }
   return <main className="gym-join-shell"><header><span className="gym-brand-mark">B</span><span>Membership registration</span></header>
     <section className="gym-join-card"><p className="gym-eyebrow">JOIN {gymName.toUpperCase()}</p><h1>Start your fitness journey.</h1><p>{location}</p>
       <p>Share your details. The gym team will help you choose a membership and confirm payment.</p>
-      {message?<p className="gym-alert gym-alert--success" role="status">{message}</p>:null}
+      {message?<div className="gym-join-success" role="status" aria-live="polite"><p className="gym-alert gym-alert--success">{message}</p><h2>Registration received</h2><p>Your details have been shared with the gym. Submitting this form does not activate a membership; the gym must confirm payment separately.</p><a className="gym-button gym-button--primary" href={"/s/"+encodeURIComponent(siteId)}>Return to gym website</a></div>:<>
       {error?<p className="gym-alert gym-alert--error" role="alert">{error}</p>:null}
       <form className="gym-form" onSubmit={submit}>
         <label>Full name<input required minLength={2} maxLength={100} autoComplete="name" value={fields.name} onChange={e=>setFields({...fields,name:e.target.value})}/></label>
@@ -80,7 +81,8 @@ export function GymJoinForm({siteId,gymName,location}:{siteId:string;gymName:str
         <label>Email<input required type="email" autoComplete="email" value={fields.email} onChange={e=>setFields({...fields,email:e.target.value})}/></label>
         <label>Location<input required maxLength={160} autoComplete="address-level2" value={fields.location} onChange={e=>setFields({...fields,location:e.target.value})}/></label>
         <label className="gym-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> I agree that {gymName} may contact me on WhatsApp about my membership and renewals (optional).</label>
+        <p className="gym-join-privacy">Privacy: Your details are shared with this gym so its team can respond. WhatsApp reminders require your separate consent.</p>
         <button className="gym-button gym-button--primary" type="submit" disabled={busy}>{busy?"Submitting…":"Submit details"}</button>
-      </form><p className="gym-join-note">No account or password is needed. Your membership starts only after the gym confirms payment.</p>
+      </form><p className="gym-join-note">No account or password is needed. Your membership starts only after the gym confirms payment.</p></>}
     </section></main>;
 }
