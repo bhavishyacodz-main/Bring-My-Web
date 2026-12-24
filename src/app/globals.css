@@ -3241,3 +3241,48 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
   .bmw-publication-actions a { flex: 1 1 calc(50% - 8px); min-width: 0; }
   .bmw-publication-url { flex-basis: 100%; }
 }
+
+
+/* The public website ID is a utility disclosure, not a full-width editor banner. */
+.site-public-id--compact {
+  position: relative;
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.site-public-id--compact > summary {
+  display: grid;
+  width: 40px;
+  min-height: 40px;
+  place-items: center;
+  border: 1px solid var(--ui-border, #cbd5e1);
+  border-radius: 10px;
+  background: var(--ui-surface, #fff);
+  color: var(--ui-text, #0f172a);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  list-style: none;
+}
+.site-public-id--compact > summary::-webkit-details-marker { display: none; }
+.site-public-id__details {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 70;
+  display: flex;
+  max-width: min(560px, calc(100vw - 24px));
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 11px;
+  border: 1px solid var(--ui-border, #cbd5e1);
+  border-radius: 12px;
+  background: var(--ui-surface, #fff);
+  color: var(--ui-text, #0f172a);
+  box-shadow: 0 12px 32px rgb(15 23 42 / 18%);
+}
+.site-public-id--compact > summary:focus-visible { outline: 2px solid var(--ui-accent, #818cf8); outline-offset: 3px; }
