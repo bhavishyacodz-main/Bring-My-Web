@@ -96,7 +96,8 @@
             "assetId": "",
             "altText": "",
             "priceOrMeta": "Enquire for details",
-            "ctaHref": "#sec_contact_info"
+            "ctaHref": "#sec_contact_info",
+            "ctaLabel": "Enquire"
           },
           {
             "id": "service_02",
@@ -106,7 +107,8 @@
             "assetId": "",
             "altText": "",
             "priceOrMeta": "Custom options",
-            "ctaHref": "#sec_contact_info"
+            "ctaHref": "#sec_contact_info",
+            "ctaLabel": "Enquire"
           },
           {
             "id": "service_03",
@@ -116,7 +118,8 @@
             "assetId": "",
             "altText": "",
             "priceOrMeta": "Get a quote",
-            "ctaHref": "#sec_contact_info"
+            "ctaHref": "#sec_contact_info",
+            "ctaLabel": "Enquire"
           }
         ]
       }
