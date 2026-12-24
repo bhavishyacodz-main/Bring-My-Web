@@ -434,6 +434,9 @@ describe("Gym Membership Manager integration contract", () => {
     expect(atomicReminderMigration).toContain("RETURNS TABLE");
     expect(atomicReminderMigration).toContain("p_membership_id uuid");
     expect(atomicReminderMigration).toContain("p_idempotency_key uuid");
+    expect(atomicReminderMigration).toContain("A confirmed future renewal means the member has already renewed.");
+    expect(atomicReminderMigration).toContain("IF EXISTS (");
+    expect(atomicReminderMigration).not.toContain("IF v_days < 0 AND EXISTS (");
     expect(atomicReminderMigration).toContain("RETURN QUERY");
     expect(api).toContain("const record=Array.isArray(data)?data[0]:data");
     expect(api).not.toContain('supabase.from("gym_reminder_logs")');
