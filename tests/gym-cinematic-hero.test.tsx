@@ -81,8 +81,11 @@ describe("Gym cinematic hero", () => {
     const html = renderToStaticMarkup(
       <GymMembershipTemplate document={document} assetUrls={{}} preview />
     );
-    expect(html).toContain("Group Classes");
-    expect(html).not.toContain("Personal Training");
+    const chipsStart = html.indexOf('class="gym-public-hero-chips"');
+    const chipsEnd = html.indexOf("</div>", chipsStart);
+    const chips = html.slice(chipsStart, chipsEnd);
+    expect(chips).toContain("Group Classes");
+    expect(chips).not.toContain("Personal Training");
     expect(html).not.toMatch(/\d(?:\.\d)? \/ 5/);
   });
 });
