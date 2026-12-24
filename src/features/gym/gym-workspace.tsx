@@ -250,6 +250,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   }
 
   async function loadMoreRecords(collection: "members"|"payments"|"memberships"|"reminders") {
+    const searchVersion=memberSearchRequestIdRef.current;
     const offsets={members:members.length,payments:payments.length,memberships:memberships.length,reminders:reminders.length};
     setLoadingMore(true);setError("");
     try {
@@ -257,6 +258,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       const response=await fetch("/api/gym/"+encodeURIComponent(siteId)+"?collection="+collection+"&offset="+offsets[collection]+"&limit=50"+searchSuffix);
       const result=await response.json() as {items?:unknown[];error?:string};
       if(!response.ok||!Array.isArray(result.items)) throw new Error(result.error??"More records could not be loaded.");
+      if(collection==="members"&&searchVersion!==memberSearchRequestIdRef.current) return;
       if(collection==="members") setMembers(items=>[...items,...(result.items as Member[])]);
       if(collection==="payments") setPayments(items=>[...items,...(result.items as Payment[])]);
       if(collection==="memberships") setMemberships(items=>[...items,...(result.items as Membership[])]);
