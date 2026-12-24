@@ -69,3 +69,43 @@
 
 .gym-shell .gym-reminder-message{display:flex;flex:1 1 100%;flex-direction:column;gap:6px;min-width:0;color:var(--muted,#a4a7b3);font-size:.82rem;font-weight:600}
 .gym-shell .gym-reminder-message textarea{width:100%;min-height:76px;resize:vertical;border:1px solid var(--border,#343741);border-radius:10px;padding:10px;background:#14161c;color:inherit;font:inherit;line-height:1.45}
+
+
+/* Gym Manager reliability and responsive corrections (2026-12). */
+.gym-shell { padding:18px clamp(16px,3vw,36px) 48px 270px; background:#15171d; }
+.gym-shell .gym-heading { align-items:flex-start; flex-wrap:wrap; }
+.gym-shell .gym-heading-actions,.gym-shell .gym-header>div { flex-wrap:wrap; }
+.gym-shell .gym-subscription { max-width:100%; overflow-wrap:anywhere; }
+.gym-shell .gym-alert-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:14px; }
+.gym-shell .gym-alert-row .gym-alert { flex:1 1 320px; margin:0; }
+.gym-shell .gym-qr-unavailable { display:grid; justify-items:center; gap:10px; max-width:440px; }
+.gym-shell .gym-qr-unavailable p { margin:0; overflow-wrap:anywhere; }
+.gym-shell .gym-stat-grid article { min-width:0; }
+.gym-shell .gym-stat-grid strong { overflow-wrap:anywhere; }
+@media(max-width:900px){
+  .gym-shell { min-width:0; padding:16px 16px 36px; background:#15171d; }
+  .gym-shell .gym-tabs { position:sticky; top:0; left:auto; bottom:auto; width:auto; display:flex; flex-direction:row; flex-wrap:nowrap; align-items:center; overflow-x:auto; overflow-y:hidden; margin:0 -16px; padding:8px 12px; border:0; border-bottom:1px solid #ffffff18; border-radius:0; scrollbar-width:thin; overscroll-behavior-x:contain; }
+  .gym-shell .gym-tabs:before { display:none; }
+  .gym-shell .gym-tabs button,.gym-shell .gym-tabs .gym-enquiries-link { flex:0 0 auto; min-height:44px; white-space:nowrap; }
+  .gym-shell .gym-stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .gym-shell .gym-overview-grid { grid-template-columns:minmax(0,1fr); }
+  .gym-shell .gym-quick-card { width:100%; min-width:0; }
+  .gym-shell .gym-heading { padding:22px 0 16px; }
+  .gym-shell .gym-heading h1 { font-size:clamp(1.55rem,5vw,2rem); }
+  .gym-shell .gym-header { align-items:flex-start; flex-wrap:wrap; padding:10px 0; }
+  .gym-shell .gym-header>div { width:100%; justify-content:flex-start; }
+  .gym-shell .gym-subscription { flex:1 1 100%; font-size:.82rem; }
+  .gym-shell .gym-heading-actions { width:100%; justify-content:flex-start; }
+  .gym-shell .gym-button { min-height:44px; }
+  .gym-shell .gym-stat-grid span,.gym-shell .gym-row-card span,.gym-shell .gym-member-main span,.gym-shell .gym-member-main small { font-size:.9rem; }
+  .gym-shell .gym-stat-grid strong { font-size:1.7rem; }
+  .gym-shell .gym-qr { padding:12px; }
+  .gym-shell .gym-qr-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+}
+@media(max-width:420px){
+  .gym-shell { padding-right:12px; padding-left:12px; }
+  .gym-shell .gym-stat-grid { grid-template-columns:minmax(0,1fr); }
+  .gym-shell .gym-heading-actions>* { flex:1 1 100%; }
+  .gym-shell .gym-form { padding:15px; }
+  .gym-shell .gym-section-heading { align-items:flex-start; }
+}
