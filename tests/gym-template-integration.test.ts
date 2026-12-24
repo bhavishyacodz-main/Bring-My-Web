@@ -254,6 +254,7 @@ describe("Gym Membership Manager integration contract", () => {
     expect(phoneMigration).toContain("UPDATE public.gym_members");
     expect(api).toContain("whatsapp_number:normalizedPhone");
     expect(api).toContain("previous.whatsapp_consent_at");
+    expect(api).toContain("previous.whatsapp_number === normalizedPhone");
     expect(api).toContain("WhatsApp reminders are optional");
     expect(api).toContain("if(!data) return json({error:\"The membership plan no longer exists.\"},404)");
     expect(api).toContain("if(!data) return json({error:\"The member no longer exists.\"},404)");
@@ -357,7 +358,8 @@ describe("complete Gym overview and expiry coverage", () => {
     expect(api).toContain("The payment record could not be confirmed");
     expect(api).toContain("The membership activation could not be confirmed");
     expect(api).toContain("The reminder activity could not be recorded");
-    expect(joinApi).toContain("return json({ok:data===true},201)");
+    expect(joinApi).toContain('if(data!==true) return json({error:"Registration could not be confirmed.');
+    expect(joinApi).toContain("return json({ok:true},201)");
     expect(joinForm).toContain("result.ok !== true");
   });
 
