@@ -115,6 +115,13 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
   let query = dynamicSupabase.from(table[collection as keyof typeof table]).select(columns[collection as keyof typeof columns],{count:"exact"})
     .eq("site_id",siteId).eq("owner_id",auth.user.id);
   if (collection==="plans") query=query.eq("is_active",true);
+  if (collection==="payments" && url.searchParams.has("memberId")) {
+    const memberId=url.searchParams.get("memberId");
+    if(!memberId||!UUID.test(memberId)) return json({error:"The member identifier is invalid."},400);
+    query=query.eq("member_id",memberId);
+    if(url.searchParams.get("status")==="pending") query=query.eq("status","pending");
+    else if(url.searchParams.has("status")) return json({error:"The payment status filter is invalid."},400);
+  }
   if (collection==="members") {
     const term=(url.searchParams.get("q")??"").replace(/[^\p{L}\p{N}@.+ -]/gu," ").trim().slice(0,80);
     const phoneTerm = term.replace(/\D/g,"");
