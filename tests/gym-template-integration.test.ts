@@ -84,6 +84,7 @@ describe("Gym template preview text editing", () => {
   });
   it("protects public Gym registration from repeat submits and explains consent", () => {
     expect(joinForm).toContain("submitLockRef.current)return");
+    expect(joinForm).toContain('gymName.trim().slice(0,1).toUpperCase()');
     expect(joinForm).toContain("gym-join-privacy");
     expect(joinForm).toContain("Registration received");
     expect(joinForm).toContain('href={"/s/"+encodeURIComponent(siteId)}');
