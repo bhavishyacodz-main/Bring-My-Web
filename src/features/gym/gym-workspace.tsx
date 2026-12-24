@@ -109,6 +109,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
   const [selectedPlan, setSelectedPlan] = useState("");
   const [editMember, setEditMember] = useState("");
   const [reminderBusy, setReminderBusy] = useState("");
+  const [reminderMessages, setReminderMessages] = useState<Record<string, string>>({});
   const [planDraft, setPlanDraft] = useState({ name: "", duration: "1", price: "" });
   const [profileDraft, setProfileDraft] = useState({
     gymName: initialProfile?.gym_name ?? siteName, whatsappNumber: initialProfile?.whatsapp_number ?? "",
@@ -600,7 +601,8 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       ? latest.recorded_at
       : membership.latest_reminder_at ?? latest?.recorded_at ?? null;
     const timing = days < 0 ? "expired on " + dateLabel(membership.expires_on) : days === 0 ? "expires today" : "expires on " + dateLabel(membership.expires_on);
-    const text = "Hi " + member.name + ", your membership at " + (profile?.gym_name ?? siteName) + " " + timing + ". Please contact us to renew. Thank you!";
+    const defaultText = "Hi " + member.name + ", your membership at " + (profile?.gym_name ?? siteName) + " " + timing + ". Please contact us to renew." + (profile?.whatsapp_number ? " You can reach us at " + profile.whatsapp_number + "." : "") + " Thank you!";
+    const text = reminderMessages[membership.id] ?? defaultText;
     const digits = member.whatsapp_number.replace(/\D/g, "");
     const whatsappNumber = digits.length === 10 ? "91" + digits : digits;
     const validWhatsappNumber = /^[1-9][0-9]{7,14}$/.test(whatsappNumber);
@@ -611,6 +613,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     const href = validWhatsappNumber ? "https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent(text) : "";
     return <div className="gym-reminder-actions">
       <span className="gym-muted">{lastMarked}</span>
+      <label className="gym-reminder-message">WhatsApp message<textarea rows={3} maxLength={1000} value={text} onChange={event=>setReminderMessages(current=>({...current,[membership.id]:event.target.value}))}/></label>
       {validWhatsappNumber
         ? <a className="gym-button gym-button--soft" href={href} target="_blank" rel="noopener noreferrer">Send WhatsApp message</a>
         : <span className="gym-muted">Add a valid WhatsApp number to contact this member</span>}
