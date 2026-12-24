@@ -224,7 +224,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
     ? "deletion-pending"
     : trialAvailable
       ? "trial-available"
-      : !trialContractAvailable && !activeEntitlement
+      : (!trialContractAvailable || publicationEntitlement?.entitled === true) && !activeEntitlement
         ? "status-unavailable"
         : trialUsed && entitlementSource === "trial" && (!entitlementExpiry || Date.parse(entitlementExpiry) <= Date.parse(now))
           ? "trial-expired"
