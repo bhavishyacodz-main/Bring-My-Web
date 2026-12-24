@@ -1234,29 +1234,40 @@
         ]
       },
       "defaultProps": {
-        "title": "Shop the collection",
-        "subtitle": "Example products — replace with your own photos and prices.",
+        "title": "Choose your membership",
+        "subtitle": "Straightforward plans. Ask our team to get started.",
         "items": [
           {
-            "id": "product_01",
-            "title": "Your first product",
-            "description": "Add a short description.",
-            "price": "₹299",
-            "priceNote": "Example price",
+            "id": "plan_monthly",
+            "title": "Monthly",
+            "description": "Flexible access for your fitness routine.",
+            "price": "₹1,500",
+            "priceNote": "per month",
             "assetId": "",
             "altText": "",
-            "ctaLabel": "Ask on WhatsApp",
+            "ctaLabel": "Enquire",
             "ctaHref": "#sec_contact_info"
           },
           {
-            "id": "product_02",
-            "title": "Your second product",
-            "description": "Add a short description.",
-            "price": "₹499",
-            "priceNote": "Example price",
+            "id": "plan_quarterly",
+            "title": "Quarterly",
+            "description": "A little more time to build consistency.",
+            "price": "₹4,000",
+            "priceNote": "for 3 months",
             "assetId": "",
             "altText": "",
-            "ctaLabel": "Ask on WhatsApp",
+            "ctaLabel": "Enquire",
+            "ctaHref": "#sec_contact_info"
+          },
+          {
+            "id": "plan_yearly",
+            "title": "Yearly",
+            "description": "Make fitness part of your everyday life.",
+            "price": "₹14,000",
+            "priceNote": "for 12 months",
+            "assetId": "",
+            "altText": "",
+            "ctaLabel": "Enquire",
             "ctaHref": "#sec_contact_info"
           }
         ],
@@ -1285,21 +1296,21 @@
           "id": "products",
           "path": "props.items",
           "control": "collection",
-          "label": "Product",
+          "label": "Membership plan",
           "collection": {
             "idKey": "id",
-            "itemLabel": "Product",
+            "itemLabel": "Membership plan",
             "titleField": "title",
             "minItems": 0,
             "maxItems": 30,
             "itemDefaults": {
-              "title": "New product",
-              "description": "Describe this product.",
+              "title": "New membership plan",
+              "description": "",
               "price": "",
               "priceNote": "",
               "assetId": "",
               "altText": "",
-              "ctaLabel": "Ask on WhatsApp",
+              "ctaLabel": "Enquire",
               "ctaHref": "#sec_contact_info"
             },
             "itemFields": [
@@ -1307,49 +1318,49 @@
                 "id": "title",
                 "path": "title",
                 "control": "text",
-                "label": "Product name"
+                "label": "Plan name"
               },
               {
                 "id": "description",
                 "path": "description",
                 "control": "textarea",
-                "label": "description"
+                "label": "Plan description"
               },
               {
                 "id": "price",
                 "path": "price",
                 "control": "text",
-                "label": "price"
+                "label": "Price"
               },
               {
                 "id": "price_note",
                 "path": "priceNote",
                 "control": "text",
-                "label": "price Note"
+                "label": "Price period"
               },
               {
                 "id": "asset_id",
                 "path": "assetId",
                 "control": "image-asset",
-                "label": "Product photo"
+                "label": "Plan image"
               },
               {
                 "id": "alt_text",
                 "path": "altText",
                 "control": "text",
-                "label": "alt Text"
+                "label": "Image description"
               },
               {
                 "id": "cta_label",
                 "path": "ctaLabel",
                 "control": "text",
-                "label": "cta Label"
+                "label": "Enquiry button"
               },
               {
                 "id": "cta_href",
                 "path": "ctaHref",
                 "control": "text",
-                "label": "Optional product link"
+                "label": "Enquiry destination"
               }
             ]
           }
