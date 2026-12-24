@@ -607,7 +607,7 @@ export default function EasyEditingTemplateEditor({
   const openFlowContent = () => { if (flowBusy) return; rememberPanelOpener(); if(!quickContent.length){setFlowPreview(false); openStackEditing();return;} enterNestedPanel(panelMode); setFlowPreview(false); clearCanvasSelection(); setSelection(null); setPanelMode("content"); setPanelOpen(true); };
   const openQuickContent = entry => { if (flowBusy) return; const next=resolveSimpleEditorPreviewSelection(editingContract,document,entry.sectionId,entry.path); if(!next)return; rememberPanelOpener(); enterNestedPanel(panelOpen ? panelMode : "content"); clearCanvasSelection();setSelection(next);setPanelMode("element");setPanelOpen(true); };
   const openFlowItems = () => { if (flowBusy) return; if(gymGuidedEnabled){openStackEditing("products");return;} setFlowPreview(false); closePanel(); bioNav.navigate("products"); };
-  const openGymManager = async () => { if(flowBusy||!gymManagerHref)return; const saved=await save(); if(saved)window.location.assign(gymManagerHref); };
+  const openGymManager = async () => { if(flowBusy||!gymManagerHref)return; const saved=isDirty?await save():true; if(saved)window.location.assign(gymManagerHref); };
   const flowItemType=manifest.packageId===SKILL_PACKAGE?"services":"products";
   const flowHasItems=flowEnabled&&!gymGuidedEnabled&&document.sections.some(section=>section.type===flowItemType);
   const smartStartSteps=setupEnabled?getSmartStartSteps(manifest.packageId,document,manifest.sections,{membershipPlans}):[];
