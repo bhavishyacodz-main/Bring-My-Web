@@ -1130,7 +1130,8 @@
           "control": "number",
           "label": "Image scale",
           "min": 0.7,
-          "max": 1.6
+          "max": 1.6,
+          "step": 0.05
         },
         {
           "id": "image_alignment",
@@ -1211,7 +1212,8 @@
           "control": "number",
           "label": "Genuine review rating (0 hides)",
           "min": 0,
-          "max": 5
+          "max": 5,
+          "step": 0.1
         },
         {
           "id": "review_count",
