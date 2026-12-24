@@ -119,3 +119,18 @@
 .gym-shell .gym-stat-grid button{font:inherit;color:inherit;text-align:left;cursor:pointer}.gym-shell .gym-stat-grid button:focus-visible{outline:2px solid #ff7848;outline-offset:3px}
 
 .gym-shell .gym-member-add-details{margin:0 0 18px}.gym-shell .gym-member-add-details>summary{cursor:pointer;list-style:none;border:1px solid #ffffff18;border-radius:13px;padding:15px 18px;background:#22242d;color:#fff;font-weight:700}.gym-shell .gym-member-add-details>summary::-webkit-details-marker{display:none}.gym-shell .gym-member-add-details>summary:before{content:"＋";margin-right:10px;color:#ff7848}.gym-shell .gym-member-add-details[open]>summary{margin-bottom:12px;border-color:#ff571a55}.gym-shell .gym-member-add-details>summary:focus-visible{outline:2px solid #ff7848;outline-offset:3px}
+
+
+.gym-shell .gym-communication-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:100%;margin:12px 0 4px;padding:14px;border:1px solid #ff784833;border-radius:14px;background:#ff78480b}
+.gym-shell .gym-communication-actions label{display:grid;gap:6px;color:#d7d9df;font-size:.86rem;font-weight:650}
+.gym-shell .gym-communication-actions select,.gym-shell .gym-communication-actions textarea{width:100%;min-width:0;border:1px solid #ffffff24;border-radius:10px;padding:10px 12px;background:#14161c;color:#fff;font:inherit}
+.gym-shell .gym-communication-actions textarea{resize:vertical;line-height:1.5}
+.gym-shell .gym-communication-actions .gym-button{justify-self:start}
+.gym-shell .gym-communication-actions .gym-muted{font-size:.78rem;line-height:1.45}
+.gym-shell .gym-member-actions .gym-muted{font-size:.78rem}
+.gym-shell .gym-member-card .gym-member-actions{flex-wrap:wrap}
+.gym-shell .gym-member-card .gym-group-title{margin-top:12px}
+:root[data-theme="light"] .gym-shell .gym-communication-actions{border-color:#c7d2fe;background:#eef2ff}
+:root[data-theme="light"] .gym-shell .gym-communication-actions label{color:#334155}
+:root[data-theme="light"] .gym-shell .gym-communication-actions select,:root[data-theme="light"] .gym-shell .gym-communication-actions textarea{border-color:#cbd5e1;background:#fff;color:#0f172a}
+@media(max-width:680px){.gym-shell .gym-communication-actions .gym-button{width:100%;justify-content:center}.gym-shell .gym-member-card .gym-member-actions>*{flex:1 1 auto}}
