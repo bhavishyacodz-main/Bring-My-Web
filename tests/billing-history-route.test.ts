@@ -25,19 +25,30 @@ const order = (overrides: Record<string, unknown> = {}) => ({
 
 function configure(rows: unknown[], error: unknown = null) {
   const limit = vi.fn().mockResolvedValue({ data: rows, error });
+  const trialLimit = vi.fn().mockResolvedValue({ data: [], error: null });
   const builder = {
     eq: vi.fn(),
     or: vi.fn(),
     order: vi.fn(),
     limit,
+    in: vi.fn(),
   };
+  builder.in.mockReturnValue(builder);
   builder.eq.mockReturnValue(builder);
   builder.or.mockReturnValue(builder);
   builder.order.mockReturnValue(builder);
   const select = vi.fn().mockReturnValue(builder);
   createClientMock.mockResolvedValue({
     auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId } }, error: null }) },
-    from: vi.fn().mockReturnValue({ select }),
+    from: vi.fn((table: string) => ({
+      select: vi.fn().mockReturnValue(table === "billing_orders" ? builder : {
+        eq: vi.fn().mockReturnThis(),
+        order: vi.fn().mockReturnThis(),
+        in: vi.fn().mockResolvedValue({ data: [], error: null }),
+        limit: trialLimit,
+      }),
+    })),
+    rpc: vi.fn().mockResolvedValue({ data: null, error: null }),
   });
   return { limit, eq: builder.eq, or: builder.or, order: builder.order };
 }
