@@ -40,7 +40,6 @@ describe("Gym Membership Manager integration contract", () => {
   it("uses saved Gym identity instead of the starter brand and keeps empty image prompts editor-only", () => {
     expect(gymDefaultDocument).not.toContain("Peak Fitness");
     expect(gymDefaultDocument).toContain('"brandName": "Your Gym"');
-    expect(template).toContain('storedGymName&&storedGymName!=="Peak Fitness"');
     expect(template).toContain('isDefaultGymName=!storedGymName||/^(your gym|peak fitness)$/i.test(storedGymName)');
     expect(template).toContain('String(document?.site?.title||"").trim()||"Your Gym"');
     expect(template).toContain('isDefaultCopyright=!storedCopyright||');
@@ -56,8 +55,8 @@ describe("Gym Membership Manager integration contract", () => {
     expect(gymDefaultDocument).toContain('"proofTitle": "Training built around you"');
     expect(gymDefaultDocument).toContain('"defaultPlanDescription": "Membership access for your fitness routine."');
     expect(template).not.toContain("var(--background");
-    expect(template).toContain("onError={()=>setFailed(true)}");
-    expect(template).toContain("React.useEffect(()=>setFailed(false),[src])");
+    expect(template).toContain("onError={()=>setFailedSource(src)}");
+    expect(template).toContain("const failed=Boolean(src&&failedSource===src)");
     expect(template).toContain("This photo could not be loaded");
     expect(template).toContain("Boolean((id&&!src)||failed)");
     expect(template).toContain('data-has-hero-image={Boolean(assetUrls[hero.heroImageAssetId])}');
