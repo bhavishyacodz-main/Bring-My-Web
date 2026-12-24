@@ -439,9 +439,14 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   }
   async function logReminder(memberId: string, reminderType: string) {
     setReminderBusy(memberId + reminderType);
-    const result = await sendAction({ action: "log_reminder", memberId, reminderType });
+    const result = await sendAction({ action: "log_reminder", memberId, reminderType: "manual" });
     setReminderBusy("");
-    if (result) router.refresh();
+    const record = result?.reminder as Reminder | undefined;
+    if (record) {
+      setReminders(items => [record, ...items.filter(item => item.id !== record.id)]);
+      setReminderCount(count => Math.max(count, reminders.length + 1));
+      setMessage("Reminder activity recorded. This does not confirm WhatsApp delivery.");
+    }
   }
   async function updateMember(event: FormEvent<HTMLFormElement>, member: Member) {
     event.preventDefault();
@@ -460,29 +465,35 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     }
   }
   function dueType(days: number): string | null {
-    if (days < 0) return "expired";
-    if (days >= 6) return "7_day";
-    if (days >= 2 && days <= 3) return "3_day";
-    if (days <= 1) return "1_day";
-    return null;
+    return days <= 7 ? "manual" : null;
   }
   function reminderControls(member: Member, membership: Membership, days: number) {
     const type = dueType(days);
+    if (!type) return null;
     if (readOnly) return <span className="gym-muted">{readOnlyReason === "deletion-pending" ? "Cancel deletion to manage reminders" : "Renew access to manage reminders"}</span>;
     if (!member.whatsapp_consent) return <span className="gym-muted">WhatsApp consent not given</span>;
-    if (!type) return <span className="gym-muted">Next reminder at 3 days</span>;
-    const sent = reminders.some((item) => item.member_id === member.id && item.membership_id === membership.id && item.reminder_type === type);
-    const timing = days < 0 ? "has expired" : "expires on " + dateLabel(membership.expires_on);
+    const latest = reminders
+      .filter(item => item.member_id === member.id && item.membership_id === membership.id)
+      .sort((a, b) => b.recorded_at.localeCompare(a.recorded_at))[0];
+    const timing = days < 0 ? "expired on " + dateLabel(membership.expires_on) : days === 0 ? "expires today" : "expires on " + dateLabel(membership.expires_on);
     const text = "Hi " + member.name + ", your membership at " + (profile?.gym_name ?? siteName) + " " + timing + ". Please contact us to renew. Thank you!";
-    const digits = member.whatsapp_number.replace(/\D/g, "");
+    const digits = member.whatsapp_number.replace(/\\D/g, "");
     const whatsappNumber = digits.length === 10 ? "91" + digits : digits;
-    const href = "https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent(text);
+    const validWhatsappNumber = /^[1-9][0-9]{7,14}$/.test(whatsappNumber);
+    const lastMarked = latest
+      ? "Last marked sent: " + new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(latest.recorded_at))
+      : "Not marked sent yet";
+    const busyKey = member.id + type;
+    const href = validWhatsappNumber ? "https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent(text) : "";
     return <div className="gym-reminder-actions">
-      {sent ? <span className="gym-muted">Already sent</span> : null}
-      <a className="gym-button gym-button--soft" href={href} target="_blank" rel="noopener noreferrer">{sent ? "Resend WhatsApp reminder" : "Open WhatsApp"}</a>
-      <button className="gym-button gym-button--plain" type="button" disabled={busy || reminderBusy === member.id + type} onClick={() => void logReminder(member.id, type)}>
-        {reminderBusy === member.id + type ? "Saving…" : sent ? "Mark resent" : "Mark sent"}
+      <span className="gym-muted">{lastMarked}</span>
+      {validWhatsappNumber
+        ? <a className="gym-button gym-button--soft" href={href} target="_blank" rel="noopener noreferrer">Send WhatsApp message</a>
+        : <span className="gym-muted">Add a valid WhatsApp number to contact this member</span>}
+      <button className="gym-button gym-button--plain" type="button" disabled={busy || reminderBusy === busyKey} onClick={() => void logReminder(member.id, type)}>
+        {reminderBusy === busyKey ? "Saving…" : "Record sent"}
       </button>
+      <span className="gym-muted">Record this only after you send the message in WhatsApp.</span>
     </div>;
   }
 
