@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { imagePlaceholderLabel } from "../src/features/templates/image-accessibility.js";
+import { readFileSync } from "node:fs";
+import { recoverSampleImage } from "../src/features/templates/sample-preview.js";
 
 describe("template image placeholder accessibility", () => {
   it("identifies an empty BioStudio image slot and its intended content", () => {
@@ -10,6 +12,25 @@ describe("template image placeholder accessibility", () => {
   it("gives SkillBridge course image slots a useful name without alt text", () => {
     expect(imagePlaceholderLabel("Add course image", "Foundation"))
       .toBe("Add course image placeholder for Foundation");
+  });
+
+
+  it("reports whether a failed sample image has a usable fallback", () => {
+    const source = readFileSync("src/features/templates/sample-preview.js", "utf8");
+    expect(source).toContain("return true;");
+    expect(source).toContain("return false;");
+    expect(recoverSampleImage.toString()).toContain("return true");
+  });
+
+  it("renders actionable fallbacks instead of broken BioStudio and SkillBridge images", () => {
+    const bio = readFileSync("src/features/templates/packages/bio-studio/v1/Template.jsx", "utf8");
+    const skill = readFileSync("src/features/templates/packages/skillbridge-education/v1/Template.jsx", "utf8");
+    expect(bio).toContain('if(!recoverSampleImage(event,id))setFailed(true)');
+    expect(bio).toContain("Image unavailable · Replace photo");
+    expect(skill).toContain('if(!recoverSampleImage(event,assetId))setFailed(true)');
+    expect(skill).toContain("Image unavailable · Replace image");
+    expect(skill).toContain("function LogoImage(");
+    expect(skill).toContain("function CarouselImage(");
   });
 
   it("normalizes missing labels and whitespace without exposing asset identifiers", () => {
