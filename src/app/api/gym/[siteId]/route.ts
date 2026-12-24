@@ -16,7 +16,8 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
 const validCollectionItem = (collection: string, value: unknown): boolean => {
   if (!isRecord(value) || typeof value.id !== "string" || !UUID.test(value.id)) return false;
-  if (collection === "members") return typeof value.name === "string" && typeof value.whatsapp_number === "string";
+  if (collection === "members") return typeof value.name === "string" && typeof value.whatsapp_number === "string" && typeof value.whatsapp_general_consent === "boolean" && typeof value.whatsapp_marketing_consent === "boolean";
+  if (collection === "communications") return typeof value.member_id === "string" && UUID.test(value.member_id) && typeof value.message_type === "string" && typeof value.message_text === "string" && typeof value.recorded_at === "string" && Number.isFinite(Date.parse(value.recorded_at));
   if (collection === "payments") return typeof value.member_id === "string" && UUID.test(value.member_id)
     && typeof value.plan_id === "string" && UUID.test(value.plan_id)
     && Number.isSafeInteger(value.amount_inr) && typeof value.plan_name_snapshot === "string"
@@ -50,7 +51,7 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
   const collection = url.searchParams.get("collection");
   const offsetValue = Number(url.searchParams.get("offset") ?? 0);
   const limitValue = Number(url.searchParams.get("limit") ?? 50);
-  if (!["members","payments","memberships","reminders","plans","expiring","expired"].includes(String(collection)) ||
+  if (!["members","payments","memberships","reminders","communications","plans","expiring","expired"].includes(String(collection)) ||
     !Number.isSafeInteger(offsetValue) || offsetValue < 0 || offsetValue > 10000 ||
     !Number.isSafeInteger(limitValue) || limitValue < 1 || limitValue > 100) {
     return json({ error: "The requested page is invalid." },400);
@@ -99,13 +100,14 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
     });
   }
   const columns = {
-    members: "id,name,whatsapp_number,email,location,whatsapp_consent,created_at",
+    members: "id,name,whatsapp_number,email,location,whatsapp_consent,whatsapp_general_consent,whatsapp_marketing_consent,created_at",
     payments: "id,member_id,plan_id,amount_inr,plan_name_snapshot,duration_months_snapshot,payment_method,status,note,requested_starts_on,created_at,paid_at,cancelled_at,member:gym_members!gym_payments_member_id_site_id_owner_id_fkey(name),plan:gym_membership_plans!gym_payments_plan_id_site_id_owner_id_fkey(name)",
     memberships: "id,member_id,plan_id,payment_id,starts_on,expires_on,created_at,plan_name_snapshot,duration_months_snapshot",
     reminders: "id,member_id,membership_id,reminder_type,recorded_at",
+    communications: "id,member_id,message_type,message_text,recorded_at,member:gym_members!gym_communication_logs_member_id_site_id_owner_id_fkey(name)",
     plans: "id,name,duration_months,price_inr,is_active"
   } as const;
-  const table = { members:"gym_members",payments:"gym_payments",memberships:"gym_memberships",reminders:"gym_reminder_logs",plans:"gym_membership_plans" } as const;
+  const table = { members:"gym_members",payments:"gym_payments",memberships:"gym_memberships",reminders:"gym_reminder_logs",communications:"gym_communication_logs",plans:"gym_membership_plans" } as const;
   // The collection is validated against the fixed allowlist above. Keep this dynamic
   // table/projection dispatch at an untyped Supabase boundary so PostgREST does not
   // attempt to parse a union of unrelated table select strings as one query.
@@ -123,7 +125,7 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
       query=query.or(filters.join(","));
     }
   }
-  const orderColumn = collection==="members"?"created_at":collection==="payments"?"created_at":collection==="memberships"?"created_at":collection==="reminders"?"recorded_at":"duration_months";
+  const orderColumn = collection==="members"?"created_at":collection==="payments"?"created_at":collection==="memberships"?"created_at":collection==="reminders"?"recorded_at":collection==="communications"?"recorded_at":"duration_months";
   if (collection==="plans") {
     query=query.order("duration_months",{ascending:true}).order("price_inr",{ascending:true}).order("name",{ascending:true}).order("id",{ascending:true});
   } else {
@@ -260,37 +262,45 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       if(error) throw error; if(!data) return json({error:"The membership plan no longer exists."},404); return json({ok:true});
     }
     if (body.action === "add_member" || body.action === "update_member") {
-      const allowed=["action","memberId","name","whatsappNumber","email","location","whatsappConsent"];
+      const allowed=["action","memberId","name","whatsappNumber","email","location","whatsappConsent","whatsappGeneralConsent","whatsappMarketingConsent"];
       if(Object.keys(body).some(k=>!allowed.includes(k)) || !validText(body.name,2,100) ||
         !validText(body.whatsappNumber,9,16)||!PHONE.test(normalizePhone(body.whatsappNumber))||!validText(body.email,3,254)||
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)||!validText(body.location,2,160)||typeof body.whatsappConsent!=="boolean")
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)||!validText(body.location,2,160)||typeof body.whatsappConsent!=="boolean"||typeof body.whatsappGeneralConsent!=="boolean"||typeof body.whatsappMarketingConsent!=="boolean"||(body.whatsappMarketingConsent&&!body.whatsappGeneralConsent))
         return json({error:"Complete all four member fields. WhatsApp reminders are optional."},400);
       const normalizedPhone=normalizePhone(body.whatsappNumber);
       if(body.action==="update_member"&&(typeof body.memberId!=="string"||!UUID.test(body.memberId)))
         return json({error:"The member identifier is invalid."},400);
       let consentAt: string | null = body.whatsappConsent ? now : null;
+      let generalConsentAt: string | null = body.whatsappGeneralConsent ? now : null;
+      let marketingConsentAt: string | null = body.whatsappMarketingConsent ? now : null;
       if(body.action==="update_member"){
         const {data:previous,error:previousError}=await supabase.from("gym_members")
-          .select("whatsapp_consent,whatsapp_consent_at,whatsapp_number").eq("id",body.memberId)
+          .select("whatsapp_consent,whatsapp_consent_at,whatsapp_general_consent,whatsapp_general_consent_at,whatsapp_marketing_consent,whatsapp_marketing_consent_at,whatsapp_number").eq("id",body.memberId)
           .eq("site_id",siteId).eq("owner_id",auth.user.id).maybeSingle();
         if(previousError) throw previousError;
         if(!previous) return json({error:"The member no longer exists."},404);
-        if(previous.whatsapp_number !== normalizedPhone && body.whatsappConsent) {
+        if(previous.whatsapp_number !== normalizedPhone && (body.whatsappConsent || body.whatsappGeneralConsent || body.whatsappMarketingConsent)) {
           return json({error:"The WhatsApp number changed. Save it first, then obtain consent again before enabling reminders."},409);
         }
-        if(body.whatsappConsent && previous.whatsapp_consent && previous.whatsapp_number === normalizedPhone) consentAt=previous.whatsapp_consent_at;
+        if(previous.whatsapp_number === normalizedPhone) {
+          if(body.whatsappConsent && previous.whatsapp_consent) consentAt=previous.whatsapp_consent_at;
+          if(body.whatsappGeneralConsent && previous.whatsapp_general_consent) generalConsentAt=previous.whatsapp_general_consent_at;
+          if(body.whatsappMarketingConsent && previous.whatsapp_marketing_consent) marketingConsentAt=previous.whatsapp_marketing_consent_at;
+        }
       }
       const values={name:body.name.trim(),whatsapp_number:normalizedPhone,email:body.email.trim().toLowerCase(),
-        location:body.location.trim(),whatsapp_consent:body.whatsappConsent,whatsapp_consent_at:consentAt,updated_at:now};
+        location:body.location.trim(),whatsapp_consent:body.whatsappConsent,whatsapp_consent_at:consentAt,
+        whatsapp_general_consent:body.whatsappGeneralConsent,whatsapp_general_consent_at:generalConsentAt,
+        whatsapp_marketing_consent:body.whatsappMarketingConsent,whatsapp_marketing_consent_at:marketingConsentAt,updated_at:now};
       if(body.action==="add_member"){
         const {data,error}=await supabase.from("gym_members").insert({...values,site_id:siteId,owner_id:auth.user.id,created_at:now})
-          .select("id,name,whatsapp_number,email,location,whatsapp_consent,created_at").single();
+          .select("id,name,whatsapp_number,email,location,whatsapp_consent,whatsapp_general_consent,whatsapp_marketing_consent,created_at").single();
         if(error?.code==="23505") return json({error:"This WhatsApp number is already registered with this gym."},409);
         if(error) throw error; return json({ok:true,member:data},201);
       }
       if(typeof body.memberId!=="string"||!UUID.test(body.memberId)) return json({error:"The member identifier is invalid."},400);
       const {data,error}=await supabase.from("gym_members").update(values).eq("id",body.memberId).eq("site_id",siteId).eq("owner_id",auth.user.id)
-        .select("id,name,whatsapp_number,email,location,whatsapp_consent,created_at").maybeSingle();
+        .select("id,name,whatsapp_number,email,location,whatsapp_consent,whatsapp_general_consent,whatsapp_marketing_consent,created_at").maybeSingle();
       if(error?.code==="23505") return json({error:"That WhatsApp number is already used by another member."},409);
       if(error) throw error; if(!data) return json({error:"The member no longer exists."},404); return json({ok:true,member:data});
     }
@@ -379,6 +389,31 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         !Number.isSafeInteger(row.amount_inr)||row.amount_inr!==body.expectedAmountInr)
         return json({error:"The membership activation could not be confirmed. Check payment history before retrying."},503);
       return json({ok:true,membershipId:row.membership_id,startsOn:row.starts_on,expiresOn:row.expires_on});
+    }
+    if(body.action==="log_communication"){
+      const allowedTypes=["welcome","payment_reminder","renewal_reminder","announcement","holiday","membership_offer","custom"];
+      if(Object.keys(body).some(k=>!["action","memberId","messageType","messageText"].includes(k))||
+        typeof body.memberId!=="string"||!UUID.test(body.memberId)||
+        typeof body.messageType!=="string"||!allowedTypes.includes(body.messageType)||
+        !validText(body.messageText,1,1000))
+        return json({error:"The WhatsApp communication details are invalid."},400);
+      const {data:member,error:memberError}=await supabase.from("gym_members")
+        .select("whatsapp_general_consent,whatsapp_marketing_consent,whatsapp_number")
+        .eq("id",body.memberId).eq("site_id",siteId).eq("owner_id",auth.user.id).maybeSingle();
+      if(memberError) throw memberError;
+      if(!member) return json({error:"The selected member is unavailable."},404);
+      if(!member.whatsapp_general_consent) return json({error:"General WhatsApp communication consent is required."},403);
+      if(body.messageType==="membership_offer"&&!member.whatsapp_marketing_consent)
+        return json({error:"Separate promotional WhatsApp consent is required for membership offers."},403);
+      const {data,error}=await supabase.from("gym_communication_logs").insert({
+        site_id:siteId,owner_id:auth.user.id,member_id:body.memberId,
+        message_type:body.messageType,message_text:body.messageText.trim(),recorded_at:now,
+      }).select("id,member_id,message_type,message_text,recorded_at").single();
+      if(error) throw error;
+      if(!data||!UUID.test(data.id)||data.member_id!==body.memberId||data.message_type!==body.messageType||
+        typeof data.recorded_at!=="string"||!Number.isFinite(Date.parse(data.recorded_at)))
+        return json({error:"The communication history could not be confirmed."},503);
+      return json({ok:true,communication:data});
     }
     if(body.action==="log_reminder"){
       if(Object.keys(body).some(k=>!["action","memberId","membershipId","reminderType","idempotencyKey"].includes(k))||
