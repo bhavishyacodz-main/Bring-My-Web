@@ -291,7 +291,7 @@ describe("Gym Membership Manager integration contract", () => {
     expect(exactMembershipReminderMigration).toContain("v_member.whatsapp_consent IS NOT TRUE");
     expect(api).toContain('supabase.rpc("gym_log_manual_reminder"');
     expect(api).toContain("membershipId:body.membershipId");
-    expect(api).toContain("idempotencyKey:body.idempotencyKey");
+    expect(api).toContain("p_idempotency_key:body.idempotencyKey");
     expect(api).toContain("The WhatsApp number changed. Save it first");
     expect(gymWorkspace).toContain("membershipId: membership.id");
     expect(gymWorkspace).toContain("idempotencyKey: requestKey");
