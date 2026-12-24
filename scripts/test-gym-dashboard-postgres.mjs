@@ -394,6 +394,20 @@ try {
   assert.equal(bootstrapPrivileges.rows[0].anon_can_execute, false, "anonymous visitors must not execute the private bootstrap");
   assert.equal(bootstrapPrivileges.rows[0].authenticated_can_execute, true);
 
+  const financialPrivileges = await db.query(
+    "SELECT has_function_privilege('anon','public.gym_dashboard_financial_summary_readonly(uuid)','EXECUTE') AS anon_can_execute, has_function_privilege('authenticated','public.gym_dashboard_financial_summary_readonly(uuid)','EXECUTE') AS authenticated_can_execute",
+  );
+  assert.equal(financialPrivileges.rows[0].anon_can_execute, false, "anonymous visitors must not execute the private financial summary");
+  assert.equal(financialPrivileges.rows[0].authenticated_can_execute, true);
+
+  let financialOwnerIsolationError;
+  try {
+    await asOwner(owner, "SELECT * FROM public.gym_dashboard_financial_summary_readonly($1::uuid)", [otherSite]);
+  } catch (error) {
+    financialOwnerIsolationError = error;
+  }
+  assert.equal(financialOwnerIsolationError?.code, "P0002", "financial summaries must not expose another owner's payments");
+
   let ownerIsolationError;
   try {
     await asOwner(owner, "SELECT * FROM public.gym_membership_expiry_readonly($1::uuid,'expiring',50,0)", [otherSite]);
