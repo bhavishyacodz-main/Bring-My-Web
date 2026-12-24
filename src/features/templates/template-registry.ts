@@ -58,7 +58,7 @@ const skillManifest: TemplatePackageManifest = {
 const gymManifest: TemplatePackageManifest = {
   id: "tpl_gym_membership_manager_v1",
   slug: "gym-membership-manager",
-  version: "1.0.1",
+  version: "1.1.0",
   documentSchemaVersion: 2,
   name: "Gym Membership Manager",
   description: "A simple gym website with an owner dashboard for members, membership renewals, payments and WhatsApp reminders.",
