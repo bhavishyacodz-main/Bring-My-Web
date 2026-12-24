@@ -69,6 +69,10 @@ describe("Gym template preview text editing", () => {
     }, document);
     const cases = [
       ["header", "props.brandName"],
+      ["header", "props.logoAssetId"],
+      ["hero", "props.heroImageAssetId"],
+      ["about", "props.imageAssetId"],
+      ["services", "props.items.@service_personal.assetId"],
       ["header", "props.navItems.@nav_about.title"],
       ["hero", "props.headline"],
       ["services", "props.title"],
