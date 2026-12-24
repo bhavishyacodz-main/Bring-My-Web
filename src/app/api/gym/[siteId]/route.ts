@@ -81,7 +81,13 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
   if (collection==="plans") query=query.eq("is_active",true);
   if (collection==="members") {
     const term=(url.searchParams.get("q")??"").replace(/[^\p{L}\p{N}@.+ -]/gu," ").trim().slice(0,80);
-    if(term) query=query.or("name.ilike.%"+term+"%,email.ilike.%"+term+"%,whatsapp_number.ilike.%"+term+"%");
+    const phoneTerm = term.replace(/\D/g,"");
+    if(term) {
+      const filters = ["name.ilike.%"+term+"%","email.ilike.%"+term+"%"];
+      if(phoneTerm) filters.push("whatsapp_number.ilike.%"+phoneTerm+"%");
+      else filters.push("whatsapp_number.ilike.%"+term+"%");
+      query=query.or(filters.join(","));
+    }
   }
   const orderColumn = collection==="members"?"created_at":collection==="payments"?"created_at":collection==="memberships"?"created_at":collection==="reminders"?"recorded_at":"duration_months";
   if (collection==="plans") {
