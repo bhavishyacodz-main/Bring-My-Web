@@ -850,7 +850,7 @@ describe("Gym WhatsApp consent and communication separation", () => {
 
   it("limits renewal templates to seven days and keeps their history in the renewal reminder log", () => {
     expect(gymWorkspace).toContain("daysLeft<=7&&member.whatsapp_consent");
-    expect(api).toContain("daysLeft>7");
+    expect(api).not.toContain('body.messageType==="renewal_reminder"');
     expect(api).toContain('supabase.rpc("gym_log_manual_reminder"');
     expect(gymWorkspace).toContain('if (selectedType === "renewal_reminder")');
     expect(gymWorkspace).toContain("await logReminder(member, membership)");
@@ -862,6 +862,7 @@ describe("Gym WhatsApp consent and communication separation", () => {
     expect(gymWorkspace).toContain('action: "log_communication"');
     expect(api).toContain('body.action==="log_communication"');
     expect(whatsappCommunicationMigration).toContain("CREATE TABLE IF NOT EXISTS public.gym_communication_logs");
+    expect(whatsappCommunicationMigration).not.toContain("'renewal_reminder'");
     expect(whatsappCommunicationMigration).toContain("ENABLE ROW LEVEL SECURITY");
     expect(whatsappCommunicationMigration).toContain("gym_communication_logs_owner_select");
     expect(whatsappCommunicationMigration).toContain("gym_communication_logs_owner_insert");
