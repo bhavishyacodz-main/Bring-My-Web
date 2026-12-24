@@ -1,8 +1,8 @@
 "use client";
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import type { FormEvent } from "react";
 import "./gym-join.css";
-export function GymJoinForm({siteId,gymName,location}:{siteId:string;gymName:string;location:string}) {
+export function GymJoinForm({siteId,gymName,location,brandLogoUrl="",accentColor="#ff571a",backgroundColor="#131419"}:{siteId:string;gymName:string;location:string;brandLogoUrl?:string;accentColor?:string;backgroundColor?:string}) {
   const submitLockRef=useRef(false);
   const [fields,setFields]=useState({name:"",whatsapp:"",email:"",location:""});
   const [countryCode,setCountryCode]=useState("+91");
@@ -69,7 +69,7 @@ export function GymJoinForm({siteId,gymName,location}:{siteId:string;gymName:str
     } catch(cause) {setError(cause instanceof Error?cause.message:"Registration could not be submitted.");}
     finally {submitLockRef.current=false;setBusy(false);}
   }
-  return <main className="gym-join-shell"><header><span className="gym-brand-mark" aria-hidden="true">{gymName.trim().slice(0,1).toUpperCase()||"G"}</span><span>Membership registration</span></header>
+  return <main className="gym-join-shell" style={{"--gym-join-accent":accentColor,"--gym-join-background":backgroundColor} as CSSProperties}><header>{brandLogoUrl?<img className="gym-join-logo" src={brandLogoUrl} alt={gymName+" logo"}/>:<span className="gym-brand-mark" aria-hidden="true">{gymName.trim().slice(0,1).toUpperCase()||"G"}</span>}<span>Membership registration</span></header>
     <section className="gym-join-card"><p className="gym-eyebrow">JOIN {gymName.toUpperCase()}</p><h1>Start your fitness journey.</h1><p>{location}</p>
       <p>Share your details. The gym team will help you choose a membership and confirm payment.</p>
       {message?<div className="gym-join-success" role="status" aria-live="polite"><p className="gym-alert gym-alert--success">{message}</p><h2>Registration received</h2><p>Your details have been shared with the gym. Submitting this form does not activate a membership; the gym must confirm payment separately.</p><a className="gym-button gym-button--primary" href={"/s/"+encodeURIComponent(siteId)}>Return to gym website</a></div>:<>
