@@ -499,6 +499,11 @@
         "sectionType": "contact_info",
         "fieldId": "whatsapp_unavailable_label",
         "path": "props.whatsappUnavailableLabel"
+      },
+      {
+        "sectionType": "services",
+        "fieldId": "service_cta_label",
+        "path": "props.items.@{itemId}.ctaLabel"
       }
     ]
   },
@@ -1054,6 +1059,10 @@
                 "ctaHref": {
                   "type": "string",
                   "maxLength": 2000
+                },
+                "ctaLabel": {
+                  "type": "string",
+                  "maxLength": 120
                 }
               },
               "required": [
@@ -1091,7 +1100,8 @@
             "assetId": "",
             "altText": "",
             "priceOrMeta": "Enquire for details",
-            "ctaHref": "#sec_contact_info"
+            "ctaHref": "#sec_contact_info",
+            "ctaLabel": "Enquire"
           },
           {
             "id": "service_02",
@@ -1101,7 +1111,8 @@
             "assetId": "",
             "altText": "",
             "priceOrMeta": "Custom options",
-            "ctaHref": "#sec_contact_info"
+            "ctaHref": "#sec_contact_info",
+            "ctaLabel": "Enquire"
           },
           {
             "id": "service_03",
@@ -1111,7 +1122,8 @@
             "assetId": "",
             "altText": "",
             "priceOrMeta": "Get a quote",
-            "ctaHref": "#sec_contact_info"
+            "ctaHref": "#sec_contact_info",
+            "ctaLabel": "Enquire"
           }
         ]
       },
@@ -1146,7 +1158,8 @@
               "assetId": "",
               "altText": "",
               "priceOrMeta": "",
-              "ctaHref": "#sec_contact_info"
+              "ctaHref": "#sec_contact_info",
+              "ctaLabel": "Enquire"
             },
             "itemFields": [
               {
@@ -1190,6 +1203,12 @@
                 "path": "ctaHref",
                 "control": "text",
                 "label": "cta Href"
+              },
+              {
+                "id": "cta_label",
+                "path": "ctaLabel",
+                "control": "text",
+                "label": "Enquiry button"
               }
             ]
           }
