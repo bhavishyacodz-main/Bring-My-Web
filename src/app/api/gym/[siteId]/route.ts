@@ -343,7 +343,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     if(body.action==="confirm_payment"){
       if(typeof body.paymentId!=="string"||!UUID.test(body.paymentId)||
         (body.startsOn!==null&&body.startsOn!==""&&!validDate(body.startsOn))||
-        !validDate(body.expectedStartsOn)||!validDate(body.expectedExpiresOn))
+        !validDate(body.expectedStartsOn)||!validDate(body.expectedExpiresOn)||!Number.isSafeInteger(body.expectedAmountInr))
         return json({error:"Review the server-calculated membership period before confirming this payment."},400);
       const {data,error}=await supabase.rpc("gym_confirm_payment_with_period",{
         p_site_id:siteId,
@@ -351,6 +351,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         p_starts_on:body.startsOn||null,
         p_expected_starts_on:body.expectedStartsOn,
         p_expected_expires_on:body.expectedExpiresOn,
+        p_expected_amount_inr:body.expectedAmountInr,
       });
       if(error) throw error;
       const row=Array.isArray(data)?data[0]:data;
