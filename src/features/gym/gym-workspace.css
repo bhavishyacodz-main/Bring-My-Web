@@ -59,3 +59,10 @@
 :root[data-theme="light"] .gym-shell .gym-confirm-dialog dl>div{border-color:#e2e8f0}
 :root[data-theme="light"] .gym-shell .gym-confirm-dialog dt,:root[data-theme="light"] .gym-shell .gym-confirm-dialog p{color:#64748b}
 @media(max-width:520px){.gym-shell .gym-confirm-dialog{padding:18px}.gym-shell .gym-confirm-dialog dl>div{grid-template-columns:1fr;gap:4px}.gym-shell .gym-confirm-actions{flex-direction:column-reverse}.gym-shell .gym-confirm-actions button{width:100%;min-height:44px}}
+
+/* Keep member identity and contact channels readable on narrow screens. */
+.gym-shell .gym-member-main{min-width:0;align-items:flex-start}
+.gym-shell .gym-member-main>div:last-child{min-width:0;display:flex;flex-direction:column;gap:5px}
+.gym-shell .gym-member-main span{display:block;overflow-wrap:anywhere;line-height:1.45}
+.gym-shell .gym-member-main small{display:block;overflow-wrap:anywhere;line-height:1.45}
+@media(max-width:680px){.gym-shell .gym-member-main{width:100%;gap:12px}.gym-shell .gym-member-actions{width:100%;flex-wrap:wrap}.gym-shell .gym-reminder-actions{width:100%;flex-wrap:wrap}}
