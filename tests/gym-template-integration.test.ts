@@ -197,7 +197,7 @@ describe("Gym Membership Manager integration contract", () => {
   it("allows same-origin Gym GET reads without Origin while preserving POST origin checks and explaining active-plan conflicts", () => {
     const getHandler = api.split("export async function GET")[1]?.split("export async function POST")[0] ?? "";
     const postHandler = api.split("export async function POST")[1] ?? "";
-    expect(getHandler).not.toContain("isSameOriginRequest(request)");
+    expect(getHandler).toContain('request.headers.has("origin") && !isSameOriginRequest(request)');
     expect(postHandler).toContain("isSameOriginRequest(request)");
     expect(api).toContain("gym_membership_plans_active_name_unique");
     expect(api).toContain("Another active plan already uses this name.");
