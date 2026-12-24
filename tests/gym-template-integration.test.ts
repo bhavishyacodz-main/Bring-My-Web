@@ -191,6 +191,8 @@ describe("Gym Membership Manager integration contract", () => {
     expect(gymWorkspace).toContain("Load more payments");
     expect(gymWorkspace).toContain("Share link");
     expect(gymWorkspace).toContain("Download QR");
+    expect(gymWorkspace).toContain("downloadRegistrationQrPng");
+    expect(gymWorkspace).toContain('anchor.download="gym-registration-qr.png"');
     expect(integrityMigration).toContain("pg_advisory_xact_lock");
     expect(integrityMigration).toContain("FOR UPDATE");
     expect(integrityMigration).toContain("request_fingerprint");
