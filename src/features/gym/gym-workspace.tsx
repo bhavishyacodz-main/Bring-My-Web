@@ -232,6 +232,23 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     }
   }
   function downloadRegistrationQr() { const svg=document.getElementById("gym-registration-qr"); if(!(svg instanceof SVGSVGElement)) { setError("The registration QR is not ready yet."); return; } const blob=new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml;charset=utf-8"}); const url=URL.createObjectURL(blob); const anchor=document.createElement("a"); anchor.href=url; anchor.download="gym-registration-qr.svg"; anchor.click(); URL.revokeObjectURL(url); }
+  async function downloadRegistrationQrPng() {
+    const svg=document.getElementById("gym-registration-qr");
+    if(!(svg instanceof SVGSVGElement)) { setError("The registration QR is not ready yet."); return; }
+    const svgUrl=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml;charset=utf-8"}));
+    try {
+      const image=new Image();
+      await new Promise<void>((resolve,reject)=>{image.onload=()=>resolve();image.onerror=()=>reject(new Error("The QR image could not be prepared."));image.src=svgUrl;});
+      const canvas=document.createElement("canvas");canvas.width=1024;canvas.height=1024;
+      const context=canvas.getContext("2d");
+      if(!context) throw new Error("This browser cannot export a QR image.");
+      context.fillStyle="#ffffff";context.fillRect(0,0,1024,1024);context.drawImage(image,32,32,960,960);
+      const png=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("The QR image could not be exported.")),"image/png"));
+      const pngUrl=URL.createObjectURL(png);const anchor=document.createElement("a");anchor.href=pngUrl;anchor.download="gym-registration-qr.png";anchor.click();
+      window.setTimeout(()=>URL.revokeObjectURL(pngUrl),1000);setMessage("QR image downloaded.");
+    } catch(cause) { setError(cause instanceof Error?cause.message:"The QR image could not be exported."); }
+    finally { URL.revokeObjectURL(svgUrl); }
+  }
   async function searchAllMembers(term=query) {
     const requestId=++memberSearchRequestIdRef.current;
     const normalizedTerm=term.trim();
@@ -594,7 +611,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
           {!expiringMembers.length?<p className="gym-empty">No memberships are expiring in the next 7 days.</p>:null}
         </section>
         <section className="gym-quick-card"><h2>Member registration QR</h2><p>Members scan this code to submit their details. You activate their membership after confirming payment.</p>
-          {profile&&joinUrl?<><div className="gym-qr"><QRCodeSVG id="gym-registration-qr" value={joinUrl} size={148} includeMargin title="Scan to register as a gym member"/></div><div className="gym-qr-actions"><a className="gym-text-link" href={joinUrl} target="_blank" rel="noopener noreferrer">Open registration page ↗</a><button type="button" className="gym-button gym-button--soft" onClick={()=>void copyJoinLink()}>Copy link</button><button type="button" className="gym-button gym-button--soft" onClick={()=>void shareJoinLink()}>Share link</button><button type="button" className="gym-button gym-button--soft" onClick={downloadRegistrationQr}>Download QR</button></div></>:<p className="gym-muted">{profile?"Preparing registration QR…":"Save your gym details in Settings to activate the member registration QR."}</p>}
+          {profile&&joinUrl?<><div className="gym-qr"><QRCodeSVG id="gym-registration-qr" value={joinUrl} size={148} includeMargin title="Scan to register as a gym member"/></div><div className="gym-qr-actions"><a className="gym-text-link" href={joinUrl} target="_blank" rel="noopener noreferrer">Open registration page ↗</a><button type="button" className="gym-button gym-button--soft" onClick={()=>void copyJoinLink()}>Copy link</button><button type="button" className="gym-button gym-button--soft" onClick={()=>void shareJoinLink()}>Share link</button><button type="button" className="gym-button gym-button--soft" onClick={downloadRegistrationQr}>Download QR</button><button type="button" className="gym-button gym-button--soft" onClick={()=>void downloadRegistrationQrPng()}>Download PNG</button></div></>:<p className="gym-muted">{profile?"Preparing registration QR…":"Save your gym details in Settings to activate the member registration QR."}</p>}
         </section>
       </div>
     </section>:null}
