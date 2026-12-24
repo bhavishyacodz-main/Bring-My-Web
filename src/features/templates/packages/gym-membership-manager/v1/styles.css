@@ -133,8 +133,7 @@
 .gym-public-hero-grid[data-layout="cinematic"][data-image-position="center"] .gym-public-hero-image{right:12%;width:58%;opacity:.94}
 .gym-public-hero-grid[data-layout="cinematic"][data-image-position="left"] .gym-public-hero-copy{grid-column:2;justify-self:end}
 .gym-public-hero-grid[data-layout="cinematic"] .gym-public-hero-image.gym-public-image--cutout{background:transparent;mask-image:none}
-.gym-public-hero-grid[data-layout="cinematic"] .gym-public-hero-image.gym-public-image--cutout img{object-fit:contain!important;object-position:bottom right!important;filter:drop-shadow(0 18px 42px #0008)}
-.gym-public-hero-grid[data-layout="cinematic"][data-image-position="left"] .gym-public-hero-image.gym-public-image--cutout img{object-position:bottom left!important}
+.gym-public-hero-grid[data-layout="cinematic"] .gym-public-hero-image.gym-public-image--cutout img{object-fit:contain!important;filter:drop-shadow(0 18px 42px #0008)}
 .gym-public-hero-grid[data-layout="cinematic"] .gym-public-hero-copy>p:not(.gym-public-eyebrow){max-width:490px}
 .gym-public-hero-grid[data-layout="cinematic"][data-headline-align="center"] .gym-public-hero-copy{text-align:center;margin-inline:auto}
 .gym-public-hero-grid[data-layout="cinematic"][data-headline-size="compact"] h1{font-size:clamp(2.5rem,4.5vw,3.5rem)}
@@ -194,7 +193,53 @@
  .gym-public-nav nav a{flex:0 0 auto;white-space:nowrap;font-size:.72rem}
  .gym-public-brand-tagline{display:none}
 }
-.easy-editing__multi-select{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.easy-editing__multi-select label{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 12px;border:1px solid var(--easy-border,var(--border-subtle,#7774));border-radius:10px;background:var(--easy-surface,transparent);font-size:.84rem}
-.easy-editing__multi-select input{flex:0 0 auto;accent-color:var(--easy-accent,var(--accent,#f60))}
-@media(max-width:520px){
+
+
+/* Premium visual treatment for the full Gym website, not just the hero. */
+.gym-public-section-head{max-width:760px;margin-bottom:42px}
+.gym-public-section-head h2,.gym-public-about h2,.gym-public-contact h2{font-weight:900;letter-spacing:-.045em;text-wrap:balance}
+.gym-public-section-head>p:last-child{max-width:580px;margin:12px auto 0}
+.gym-public-service-grid{gap:22px}
+.gym-public-service-grid article{border-color:color-mix(in srgb,var(--gym-white) 13%,transparent);border-radius:20px;box-shadow:0 14px 36px #0002;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.gym-public-service-grid article:hover{transform:translateY(-5px);border-color:color-mix(in srgb,var(--gym-orange) 58%,transparent);box-shadow:0 22px 48px #0005}
+.gym-public-service-grid article>.gym-public-image{height:220px;background:linear-gradient(135deg,var(--gym-card),var(--gym-bg))}
+.gym-public-service-grid article>.gym-public-image img{transition:transform .45s ease}
+.gym-public-service-grid article:hover>.gym-public-image img{transform:scale(1.045)}
+.gym-public-service-grid article>div:last-child{padding:24px}
+.gym-public-service-grid h3{font-size:1.22rem;letter-spacing:-.025em}
+.gym-public-service-grid p{max-width:46ch}
+.gym-public-plan-grid{gap:22px;align-items:stretch}
+.gym-public-plan-grid article{position:relative;overflow:hidden;padding:30px;border-radius:22px;background:linear-gradient(160deg,color-mix(in srgb,var(--gym-card) 96%,var(--gym-white) 4%),var(--gym-card));box-shadow:0 16px 38px #0002;transition:transform .2s ease,border-color .2s ease}
+.gym-public-plan-grid article:nth-child(2){border-color:color-mix(in srgb,var(--gym-orange) 68%,transparent);background:radial-gradient(ellipse at 80% 0%,color-mix(in srgb,var(--gym-orange) 25%,transparent),transparent 60%),linear-gradient(155deg,var(--gym-card),color-mix(in srgb,var(--gym-bg) 72%,var(--gym-card)));box-shadow:0 20px 54px color-mix(in srgb,var(--gym-orange) 14%,transparent)}
+.gym-public-plan-grid article:nth-child(2)::before{content:"POPULAR CHOICE";align-self:flex-start;margin:-8px 0 12px;padding:6px 10px;border-radius:999px;background:color-mix(in srgb,var(--gym-orange) 20%,transparent);color:var(--gym-orange);font-size:.62rem;font-weight:900;letter-spacing:.12em}
+.gym-public-plan-grid h3{font-size:1.55rem;font-weight:900;letter-spacing:-.035em}
+.gym-public-price{font-size:clamp(1.8rem,3vw,2.35rem);letter-spacing:-.04em}
+.gym-public-plan-grid a{min-height:48px;align-items:center;border-radius:999px;transition:filter .2s ease,transform .2s ease}
+.gym-public-plan-grid a:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.gym-public-about{gap:clamp(28px,5vw,64px);padding-block:56px 90px}
+.gym-public-about>.gym-public-image{height:clamp(300px,38vw,480px);border-radius:24px;box-shadow:0 24px 54px #0005}
+.gym-public-about>div:last-child{max-width:590px}
+.gym-public-highlights{gap:clamp(18px,3vw,36px)}
+.gym-public-highlights strong{font:900 clamp(1.5rem,3vw,2.1rem) Montserrat,sans-serif}
+.gym-public-testimonials .gym-public-section-head{text-align:left;margin-left:0}
+.gym-public-testimonial-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gym-public-testimonial-grid article{min-height:190px;padding:26px;border:1px solid color-mix(in srgb,var(--gym-white) 14%,transparent);background:linear-gradient(145deg,var(--gym-card),color-mix(in srgb,var(--gym-bg) 76%,var(--gym-card)));border-radius:20px}
+.gym-public-testimonial blockquote{margin:0 0 24px;color:var(--gym-white);font-size:1rem;line-height:1.75;font-weight:600}
+.gym-public-testimonial>strong,.gym-public-testimonial>small{display:block}
+.gym-public-testimonial>strong{font-size:.9rem}
+.gym-public-testimonial>small{margin-top:4px;color:var(--gym-muted)}
+.gym-public-contact{padding:clamp(24px,4vw,48px);border-radius:26px;box-shadow:0 20px 48px #0003}
+.gym-public-contact h3{font-size:1.25rem;letter-spacing:-.02em}
+.gym-public-enquiry{padding:24px;border:1px solid color-mix(in srgb,var(--gym-white) 14%,transparent);border-radius:18px;background:color-mix(in srgb,var(--gym-bg) 46%,transparent)}
+.gym-public-enquiry h3{font-size:1.35rem}
+.gym-public-enquiry button{min-height:48px;border-radius:999px}
+.gym-public-footer{align-items:center;padding-top:30px}
+.gym-public-footer strong{font:800 1rem Montserrat,sans-serif}
+@media(max-width:850px){
+ .gym-public-testimonial-grid{grid-template-columns:1fr;max-width:100%}
+ .gym-public-testimonials .gym-public-section-head{text-align:center;margin-inline:auto}
+ .gym-public-service-grid article>.gym-public-image{height:210px}
+ .gym-public-plan-grid article:nth-child(2){transform:none}
+}
+@media(hover:none){.gym-public-service-grid article:hover,.gym-public-plan-grid a:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.gym-public-service-grid article,.gym-public-service-grid article>.gym-public-image img,.gym-public-plan-grid article,.gym-public-plan-grid a{transition:none}}
