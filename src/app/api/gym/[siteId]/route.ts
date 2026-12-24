@@ -14,6 +14,7 @@ const validDate = (v: unknown) => { if (typeof v !== "string" || !DATE.test(v)) 
 
 
 export async function GET(request: Request, context: { params: Promise<{ siteId: string }> }) {
+  if (request.headers.has("origin") && !isSameOriginRequest(request)) return json({ error: "This request origin is not allowed." }, 403);
   const supabase = await createClient();
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError || !auth.user) { const failure = classifySupabaseAuthFailure(authError); return json({ error: failure.message }, failure.status); }
