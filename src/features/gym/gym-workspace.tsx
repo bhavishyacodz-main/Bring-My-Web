@@ -458,7 +458,8 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
         });
     if (!result) return;
     if (pending.kind === "cancel") {
-      setPayments(items => items.map(item => item.id === pending.paymentId ? { ...item, status: "cancelled", cancelled_at: new Date().toISOString() } : item));
+      const cancelled = result.payment as Pick<Payment, "id" | "status" | "cancelled_at"> | undefined;
+      if (cancelled) setPayments(items => items.map(item => item.id === pending.paymentId ? { ...item, ...cancelled } : item));
     }
     setConfirmation(null);
     router.refresh();
@@ -533,9 +534,8 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       whatsappConsent: form.get("whatsappConsent") === "on",
     });
     if (result) {
-      const digits=String(form.get("whatsappNumber")??"").replace(/\D/g,"");
-      const normalized=digits.length===10?"+91"+digits:"+"+digits;
-      setMembers(items=>items.map(item=>item.id===member.id?{...item,name:String(form.get("name")??"").trim(),whatsapp_number:normalized,email:String(form.get("email")??"").trim().toLowerCase(),location:String(form.get("location")??"").trim(),whatsapp_consent:form.get("whatsappConsent")==="on" && normalized===member.whatsapp_number}:item));
+      const updated = result.member as Member | undefined;
+      if (updated) setMembers(items=>items.map(item=>item.id===member.id?{...item,...updated}:item));
       setEditMember("");
       router.refresh();
     }
