@@ -87,7 +87,7 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
   }
   const columns = {
     members: "id,name,whatsapp_number,email,location,whatsapp_consent,created_at",
-    payments: "id,member_id,plan_id,amount_inr,payment_method,status,note,requested_starts_on,created_at,paid_at,cancelled_at,member:gym_members!gym_payments_member_id_site_id_owner_id_fkey(name),plan:gym_membership_plans!gym_payments_plan_id_site_id_owner_id_fkey(name)",
+    payments: "id,member_id,plan_id,amount_inr,plan_name_snapshot,duration_months_snapshot,payment_method,status,note,requested_starts_on,created_at,paid_at,cancelled_at,member:gym_members!gym_payments_member_id_site_id_owner_id_fkey(name),plan:gym_membership_plans!gym_payments_plan_id_site_id_owner_id_fkey(name)",
     memberships: "id,member_id,plan_id,payment_id,starts_on,expires_on,created_at",
     reminders: "id,member_id,membership_id,reminder_type,recorded_at",
     plans: "id,name,duration_months,price_inr,is_active"
@@ -98,7 +98,7 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
   // attempt to parse a union of unrelated table select strings as one query.
   const dynamicSupabase = supabase as unknown as SupabaseClient;
   let query = dynamicSupabase.from(table[collection as keyof typeof table]).select(columns[collection as keyof typeof columns],{count:"exact"})
-    .eq("site_id",siteId);.eq("owner_id",auth.user.id)
+    .eq("site_id",siteId).eq("owner_id",auth.user.id)
   if (collection==="plans") query=query.eq("is_active",true);
   if (collection==="members") {
     const term=(url.searchParams.get("q")??"").replace(/[^\p{L}\p{N}@.+ -]/gu," ").trim().slice(0,80);
@@ -132,7 +132,7 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
     const reminderRows = items as Array<{ member_id: string }>;
     const memberIds = [...new Set(reminderRows.map(item => item.member_id))];
     const { data: memberNames, error: memberNamesError } = await supabase.from("gym_members")
-      .select("id,name").eq("site_id",siteId).in("id",memberIds);
+      .select("id,name").eq("site_id",siteId).eq("owner_id",auth.user.id).in("id",memberIds);
     if (memberNamesError || !Array.isArray(memberNames)) {
       return json({ error: "Reminder member details could not be loaded." }, 503);
     }
@@ -146,13 +146,15 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
       p_member_ids: memberRows.map(member => member.id),
     });
     if (summaryError || !Array.isArray(summaries)) {
-      return json({ error: "Member membership status could not be verified. Retry loading members." }, 503);
+      items = memberRows.map(member => ({ ...member, membership_summary: null, membership_summary_available: false }));
+    } else {
+      const summaryByMember = new Map(summaries.map(summary => [summary.member_id, summary]));
+      items = memberRows.map(member => ({
+        ...member,
+        membership_summary: summaryByMember.get(member.id) ?? null,
+        membership_summary_available: true,
+      }));
     }
-    const summaryByMember = new Map(summaries.map(summary => [summary.member_id, summary]));
-    items = memberRows.map(member => ({
-      ...member,
-      membership_summary: summaryByMember.get(member.id) ?? null,
-    }));
   }
   return json({items,count:count??items.length,offset,limit,hasMore:offset+items.length<(count??items.length)});
 }
@@ -369,7 +371,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       if(typeof data!=="string"||!UUID.test(data)) return json({error:"The reminder activity could not be recorded. Check reminder history before retrying."},503);
       const {data:record,error:recordError}=await supabase.from("gym_reminder_logs")
         .select("id,member_id,membership_id,reminder_type,recorded_at")
-        .eq("id",data).eq("site_id",siteId).maybeSingle();
+        .eq("id",data).eq("site_id",siteId).eq("owner_id",auth.user.id).maybeSingle();
       if(recordError||!record) return json({error:"The reminder was recorded, but its timestamp could not be confirmed. Refresh the activity history."},503);
       return json({ok:true,reminderId:record.id,reminder:record});
     }
