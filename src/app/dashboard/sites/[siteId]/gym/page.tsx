@@ -133,6 +133,18 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
   }
 
   const now = new Date().toISOString();
+  const configuredPublicOrigin = process.env.NEXT_PUBLIC_APP_URL
+    || process.env.RENDER_EXTERNAL_URL
+    || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL : "");
+  let canonicalPublicOrigin: string | null = null;
+  try {
+    const parsedOrigin = new URL(configuredPublicOrigin);
+    if (parsedOrigin.protocol === "https:" || (process.env.NODE_ENV !== "production" && parsedOrigin.protocol === "http:")) {
+      canonicalPublicOrigin = parsedOrigin.origin;
+    }
+  } catch {
+    canonicalPublicOrigin = null;
+  }
   const activeEntitlement = bootstrap.active_entitlement;
   const latestEntitlement = bootstrap.latest_entitlement;
   const deletionPending = bootstrap.deletion_pending === true;
@@ -166,6 +178,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
     readOnly={!hasAccess}
     readOnlyReason={readOnlyReason}
     siteId={siteId}
+    canonicalPublicOrigin={canonicalPublicOrigin}
     siteName={bootstrap.site.name}
     initialProfile={bootstrap.profile}
     initialPlans={bootstrap.plans ?? []}
