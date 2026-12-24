@@ -216,9 +216,10 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         if(error) throw error; return json({ok:true,member:data},201);
       }
       if(typeof body.memberId!=="string"||!UUID.test(body.memberId)) return json({error:"The member identifier is invalid."},400);
-      const {data,error}=await supabase.from("gym_members").update(values).eq("id",body.memberId).eq("site_id",siteId).eq("owner_id",auth.user.id).select("id").maybeSingle();
+      const {data,error}=await supabase.from("gym_members").update(values).eq("id",body.memberId).eq("site_id",siteId).eq("owner_id",auth.user.id)
+        .select("id,name,whatsapp_number,email,location,whatsapp_consent,created_at").maybeSingle();
       if(error?.code==="23505") return json({error:"That WhatsApp number is already used by another member."},409);
-      if(error) throw error; if(!data) return json({error:"The member no longer exists."},404); return json({ok:true});
+      if(error) throw error; if(!data) return json({error:"The member no longer exists."},404); return json({ok:true,member:data});
     }
     if(body.action==="preview_payment"){
       if(typeof body.memberId!=="string"||!UUID.test(body.memberId)||
@@ -273,7 +274,12 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         return json({error:"The payment identifier is invalid."},400);
       const {data,error}=await supabase.rpc("gym_cancel_pending_payment",{p_payment_id:body.paymentId});
       if(error) throw error;
-      return json({ok:data===true});
+      if(data!==true) return json({error:"The pending payment could not be cancelled. Refresh payment history."},409);
+      const {data:payment,error:paymentError}=await supabase.from("gym_payments")
+        .select("id,status,cancelled_at").eq("id",body.paymentId).eq("site_id",siteId).eq("owner_id",auth.user.id).maybeSingle();
+      if(paymentError||!payment||payment.status!=="cancelled"||typeof payment.cancelled_at!=="string")
+        return json({error:"The payment was cancelled, but its server timestamp could not be confirmed. Refresh payment history."},503);
+      return json({ok:true,payment});
     }
     if(body.action==="confirm_payment"){
       if(typeof body.paymentId!=="string"||!UUID.test(body.paymentId)||
