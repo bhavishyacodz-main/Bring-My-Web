@@ -128,7 +128,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
     if (reminderMetadataError || !Array.isArray(reminderMetadata)) {
       throw new Error("Gym reminder history could not be verified. Refresh the dashboard to try again.");
     }
-    const latestByMembership = new Map(reminderMetadata.map((row: { membership_id: string; recorded_at: string }) => [row.membership_id, row.recorded_at]));
+    const latestByMembership = new Map<string, string>(reminderMetadata.map((row: { membership_id: string; recorded_at: string }) => [row.membership_id, row.recorded_at] as const));
     for (const row of initialExpiryRows) row.latest_reminder_at = latestByMembership.get(row.membership_id) ?? null;
   }
 
