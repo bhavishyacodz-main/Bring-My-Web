@@ -71,6 +71,7 @@ describe("Gym template preview text editing", () => {
   it("respects Gym header and hero visibility and validates contact links", () => {
     expect(gymWorkspaceStyles).not.toContain("@import url(");
     expect(gymJoinStyles).not.toContain("@import url(");
+    expect(template).toContain('{sections.some(s=>s.type==="header"||s.type==="hero")?<div className="gym-public-hero-wrap"');
     expect(template).toContain('{sections.some(s=>s.type==="header")?<header className="gym-public-nav"');
     expect(template).toContain('{sections.some(s=>s.type==="hero")?<div className="gym-public-hero-grid"');
     expect(template).toContain("function internationalPhoneDigits(value)");
