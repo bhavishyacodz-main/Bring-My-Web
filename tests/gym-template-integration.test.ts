@@ -268,7 +268,7 @@ describe("Gym Membership Manager integration contract", () => {
     expect(workspace).toContain('role="tab" aria-selected={tab===key}');
     expect(workspace).toContain("No matching members.");
     expect(workspace).toContain("Payment received — manually confirmed");
-    expect(workspace).toContain("Last marked sent: ");
+    expect(workspace).toContain("Marked sent by owner · ");
     expect(workspace).toContain("Send WhatsApp message");
     expect(workspace).toContain("Record sent");
     expect(workspace).toContain("This does not confirm WhatsApp delivery.");
