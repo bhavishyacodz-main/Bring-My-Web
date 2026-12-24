@@ -43,6 +43,14 @@ describe("Gym Creative Studio navigation and responsive defaults", () => {
     expect(html).toContain("Redo");
     const source = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
     expect(source).toContain('window.matchMedia?.("(max-width: 760px)").matches?"mobile":"auto"');
+    expect(source).toContain('window.location.assign(gymManagerHref)');
+    expect(source).toContain('Gym & contact details');
+    expect(source).not.toContain('Gym &amp; contact details');
+    expect(source).toContain('window.requestAnimationFrame(()=>window.requestAnimationFrame');
+    const editPage = readFileSync(new URL("../src/app/dashboard/sites/[siteId]/edit/page.tsx", import.meta.url), "utf8");
+    const workspace = readFileSync(new URL("../src/features/templates/original-editor-workspace.tsx", import.meta.url), "utf8");
+    expect(editPage).toContain('<SitePublicId publicId={draft.publicId} compact />');
+    expect(workspace.indexOf("{showPublicationControls ? <PublicationControls")).toBeLessThan(workspace.indexOf("<EasyEditingTemplateEditor"));
   });
 });
 
