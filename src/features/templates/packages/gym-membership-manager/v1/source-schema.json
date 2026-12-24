@@ -523,14 +523,35 @@
         ]
       },
       "defaultProps": {
-        "brandName": "Your Little Shop",
-        "tagline": "A little shop with a lot of heart",
+        "brandName": "Your Gym",
+        "tagline": "TRAIN HARD. GROW STRONG.",
         "logoAssetId": "",
         "logoAltText": "Your business logo",
-        "navItems": [],
-        "ctaLabel": "Get in touch",
-        "ctaHref": "#sec_contact_info",
-        "showCta": false
+        "navItems": [
+          {
+            "id": "nav_about",
+            "title": "About",
+            "url": "#sec_about"
+          },
+          {
+            "id": "nav_services",
+            "title": "Services",
+            "url": "#sec_services"
+          },
+          {
+            "id": "nav_plans",
+            "title": "Memberships",
+            "url": "#sec_products"
+          },
+          {
+            "id": "nav_contact",
+            "title": "Contact",
+            "url": "#sec_contact_info"
+          }
+        ],
+        "ctaLabel": "Join now",
+        "ctaHref": "#sec_products",
+        "showCta": true
       },
       "editor": [
         {
@@ -690,13 +711,13 @@
         "eyebrow": "WELCOME TO YOUR NEXT LEVEL",
         "headline": "Push Your Limits with Us",
         "subheadline": "Build strength, confidence and consistency with training designed to help you move forward.",
-        "primaryCtaLabel": "Browse products",
+        "primaryCtaLabel": "Explore memberships",
         "primaryCtaHref": "#sec_products",
-        "secondaryCtaLabel": "Contact us",
+        "secondaryCtaLabel": "Talk to our team",
         "secondaryCtaHref": "#sec_contact_info",
         "heroImageAssetId": "",
-        "heroImageAlt": "Business introduction image",
-        "layoutVariant": "centered",
+        "heroImageAlt": "Athlete training in a dark gym studio",
+        "layoutVariant": "split",
         "proofTitle": "Training built around you",
         "proofSubtitle": "Strength · Coaching · Community"
       },
@@ -860,12 +881,23 @@
         ]
       },
       "defaultProps": {
-        "eyebrow": "ABOUT US",
-        "title": "A business built around people.",
-        "body": "Share your story, your approach, and the difference customers can expect when they work with you.",
+        "eyebrow": "OUR APPROACH",
+        "title": "A stronger you starts here.",
+        "body": "Whether you are starting out or building on your progress, find the coaching, equipment and community to keep you moving.",
         "imageAssetId": "",
         "imageAlt": "About our business",
-        "highlights": []
+        "highlights": [
+          {
+            "id": "coach_support",
+            "value": "Friendly guidance",
+            "label": "Support when you need it"
+          },
+          {
+            "id": "simple_plans",
+            "value": "Clear plans",
+            "label": "No confusing add-ons"
+          }
+        ]
       },
       "editor": [
         {
@@ -1026,37 +1058,37 @@
         ]
       },
       "defaultProps": {
-        "title": "What we do",
-        "subtitle": "Clear, useful solutions shaped around your needs.",
+        "title": "Train your way",
+        "subtitle": "Coaching, strength and movement — choose what helps you progress.",
         "items": [
           {
-            "id": "service_01",
-            "title": "Your main service",
-            "description": "Describe the outcome customers can expect from this service.",
-            "label": "Popular",
+            "id": "service_personal",
+            "title": "Personal Training",
+            "description": "Focused coaching and a training plan shaped around your goals.",
+            "label": "1-to-1 coaching",
             "assetId": "",
-            "altText": "",
+            "altText": "Personal training session",
             "priceOrMeta": "Enquire for details",
             "ctaHref": "#sec_contact_info"
           },
           {
-            "id": "service_02",
-            "title": "Another service",
-            "description": "Explain what is included and who this service is for.",
-            "label": "Flexible",
+            "id": "service_strength",
+            "title": "Strength Training",
+            "description": "Build a consistent routine with strength equipment and guided sessions.",
+            "label": "Build strength",
             "assetId": "",
-            "altText": "",
-            "priceOrMeta": "Custom options",
+            "altText": "Strength training area",
+            "priceOrMeta": "Flexible access",
             "ctaHref": "#sec_contact_info"
           },
           {
-            "id": "service_03",
-            "title": "Specialist support",
-            "description": "Highlight another way your business helps customers.",
-            "label": "Personalised",
+            "id": "service_group",
+            "title": "Group Classes",
+            "description": "Train with others, stay motivated and make every session count.",
+            "label": "Train together",
             "assetId": "",
-            "altText": "",
-            "priceOrMeta": "Get a quote",
+            "altText": "Group fitness class",
+            "priceOrMeta": "Ask for timetable",
             "ctaHref": "#sec_contact_info"
           }
         ]
@@ -1546,15 +1578,15 @@
         ]
       },
       "defaultProps": {
-        "title": "Let's chat",
+        "title": "Visit Your Gym",
         "addressLine": "",
         "phone": "",
         "email": "",
         "whatsapp": "",
         "website": "",
         "businessHours": [],
-        "noteTitle": "Order directly",
-        "noteBody": "Add your WhatsApp number to receive product enquiries."
+        "noteTitle": "Ready to get started?",
+        "noteBody": "Tell us what you are looking for. Our team will help you choose a membership and arrange your first visit."
       },
       "editor": [
         {
@@ -1688,8 +1720,8 @@
         ]
       },
       "defaultProps": {
-        "tagline": "Thanks for visiting our little shop.",
-        "copyrightText": "© Your Little Shop",
+        "tagline": "Your next chapter starts here.",
+        "copyrightText": "© Your Gym",
         "socialLinks": []
       },
       "editor": [
