@@ -307,8 +307,10 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       });
       if(error) throw error;
       const preview=Array.isArray(data)?data[0]:data;
-      if(!preview||typeof preview.starts_on!=="string"||typeof preview.expires_on!=="string"||
-        !Number.isSafeInteger(preview.amount_inr)||!Number.isSafeInteger(preview.duration_months))
+      if(!preview||!validDate(preview.starts_on)||!validDate(preview.expires_on)||
+        (preview.current_expires_on!==null&&!validDate(preview.current_expires_on))||
+        !Number.isSafeInteger(preview.amount_inr)||preview.amount_inr<1||
+        !Number.isSafeInteger(preview.duration_months)||preview.duration_months<1||preview.duration_months>36)
         return json({error:"The server could not calculate the membership period. Refresh and try again."},503);
       return json({ok:true,preview});
     }
@@ -332,7 +334,8 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         const row=Array.isArray(data)?data[0]:data;
         if(!row||typeof row.payment_id!=="string"||!UUID.test(row.payment_id)||
           typeof row.membership_id!=="string"||!UUID.test(row.membership_id)||
-          typeof row.starts_on!=="string"||typeof row.expires_on!=="string")
+          !validDate(row.starts_on)||!validDate(row.expires_on)||
+          !Number.isSafeInteger(row.amount_inr)||row.amount_inr!==body.expectedAmountInr)
           return json({error:"The confirmed payment period could not be verified. Check payment history before retrying."},503);
         return json({ok:true,paymentId:row.payment_id,membershipId:row.membership_id,
           startsOn:row.starts_on,expiresOn:row.expires_on,amountInr:row.amount_inr});
@@ -371,7 +374,8 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       if(error) throw error;
       const row=Array.isArray(data)?data[0]:data;
       if(!row||typeof row.membership_id!=="string"||!UUID.test(row.membership_id)||
-        typeof row.starts_on!=="string"||typeof row.expires_on!=="string")
+        !validDate(row.starts_on)||!validDate(row.expires_on)||
+        !Number.isSafeInteger(row.amount_inr)||row.amount_inr!==body.expectedAmountInr)
         return json({error:"The membership activation could not be confirmed. Check payment history before retrying."},503);
       return json({ok:true,membershipId:row.membership_id,startsOn:row.starts_on,expiresOn:row.expires_on});
     }
