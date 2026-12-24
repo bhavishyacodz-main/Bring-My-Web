@@ -81,10 +81,21 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
         for (const item of items) item.latest_reminder_at = latestByMembership.get(item.membership_id) ?? null;
       }
     }
-    const count = items.length > 0 && typeof items[0].total_count === "number"
+    let count: number | null = items.length > 0 && typeof items[0].total_count === "number"
       ? items[0].total_count
-      : offset + items.length;
-    return json({ items: items.map(item => ({ ...item, reminder_metadata_available: reminderMetadataAvailable })), count, offset, limit, hasMore: offset + items.length < count, reminderMetadataAvailable });
+      : null;
+    if (count === null) {
+      const { data: summaryRows, error: summaryError } = await supabase.rpc("gym_dashboard_summary_readonly", { p_site_id: siteId });
+      const summary = Array.isArray(summaryRows) ? summaryRows[0] : summaryRows;
+      const summaryCount = collection === "expiring" ? summary?.expiring_soon : summary?.expired;
+      if (!summaryError && Number.isSafeInteger(summaryCount) && summaryCount >= 0) count = summaryCount;
+    }
+    return json({
+      items: items.map(item => ({ ...item, reminder_metadata_available: reminderMetadataAvailable })),
+      count, countAvailable: count !== null, offset, limit,
+      hasMore: count !== null && offset + items.length < count,
+      reminderMetadataAvailable,
+    });
   }
   const columns = {
     members: "id,name,whatsapp_number,email,location,whatsapp_consent,created_at",
