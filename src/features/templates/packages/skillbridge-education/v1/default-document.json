@@ -101,7 +101,8 @@
             "priceOrMeta": "Concepts · Practice",
             "assetId": "",
             "altText": "",
-            "ctaHref": "#sec_enquiry"
+            "ctaHref": "#sec_enquiry",
+            "ctaLabel": "Course details"
           },
           {
             "id": "course_2",
@@ -111,7 +112,8 @@
             "priceOrMeta": "Revision · Mock practice",
             "assetId": "",
             "altText": "",
-            "ctaHref": "#sec_enquiry"
+            "ctaHref": "#sec_enquiry",
+            "ctaLabel": "Course details"
           },
           {
             "id": "course_3",
@@ -121,7 +123,8 @@
             "priceOrMeta": "Projects · Skills",
             "assetId": "",
             "altText": "",
-            "ctaHref": "#sec_enquiry"
+            "ctaHref": "#sec_enquiry",
+            "ctaLabel": "Course details"
           }
         ],
         "layoutVariant": "image-led-grid"
@@ -303,7 +306,15 @@
         "showPhone": true,
         "nameRequired": true,
         "messageRequired": true,
-        "layoutVariant": "split-consultation"
+        "layoutVariant": "split-consultation",
+        "eyebrow": "ADMISSION ENQUIRY",
+        "consentText": "By submitting, you agree that this website owner may use these details to respond to your enquiry. Do not include sensitive personal information.",
+        "testButtonLabel": "Test submission",
+        "sendingLabel": "Sending…",
+        "testSuccessMessage": "Test passed. No enquiry was sent.",
+        "previewTestNote": "Use fictional details. This test never submits an enquiry.",
+        "previewDeliveryNote": "Enquiries are sent securely from the published website.",
+        "deliveryUnavailableLabel": "Enquiry delivery is not configured for this page yet."
       }
     },
     {
@@ -319,7 +330,12 @@
         "website": "",
         "businessHours": [],
         "noteTitle": "Have a question?",
-        "noteBody": "Send an enquiry to discuss courses and admission details."
+        "noteBody": "Send an enquiry to discuss courses and admission details.",
+        "addressLabel": "Address",
+        "phoneLabel": "Phone",
+        "emailLabel": "Email",
+        "whatsappLabel": "WhatsApp",
+        "websiteLabel": "Website"
       }
     },
     {
