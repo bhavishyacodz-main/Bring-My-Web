@@ -38,3 +38,6 @@
 :root[data-theme="light"] .gym-shell .gym-table th{background:#f1f5f9;color:var(--muted,#64748b)}
 :root[data-theme="light"] .gym-shell .gym-footer{border-color:var(--border,#e2e8f0);color:var(--muted,#64748b)}
 :root[data-theme="light"] .gym-shell .gym-qr{border-color:var(--border,#e2e8f0);background:#fff}
+
+/* Preserve comfortable touch targets for the horizontally scrolling mobile section bar. */
+@media (max-width: 680px) { .gym-shell .gym-tabs button, .gym-shell .gym-enquiries-link { min-height:44px; } }
