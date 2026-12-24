@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import "./gym-workspace.css";
@@ -49,8 +49,8 @@ const dateTimeLabel = (value: string | null | undefined, includeTime = false) =>
   }).format(new Date(value));
 };
 
-export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, initialMembers, initialPayments, initialMemberships, initialReminders, initialSummary, initialExpiringMembers, initialExpiredMembers, initialFinancialSummary, initialMemberCount, initialPaymentCount, initialMembershipCount, initialReminderCount, subscriptionCurrentStartsAt, subscriptionCurrentExpiresAt, subscriptionExpiresAt, trialServerNow, subscriptionSource = null, upcomingSubscriptionPlans = [], readOnly, readOnlyReason = "subscription-expired", initialLoadWarning = "" }: {
-  siteId: string; siteName: string; initialProfile: Profile | null; initialPlans: Plan[]; initialMembers: Member[];
+export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialProfile, initialPlans, initialMembers, initialPayments, initialMemberships, initialReminders, initialSummary, initialExpiringMembers, initialExpiredMembers, initialFinancialSummary, initialMemberCount, initialPaymentCount, initialMembershipCount, initialReminderCount, subscriptionCurrentStartsAt, subscriptionCurrentExpiresAt, subscriptionExpiresAt, trialServerNow, subscriptionSource = null, upcomingSubscriptionPlans = [], readOnly, readOnlyReason = "subscription-expired", initialLoadWarning = "" }: {
+  siteId: string; canonicalPublicOrigin: string | null; siteName: string; initialProfile: Profile | null; initialPlans: Plan[]; initialMembers: Member[];
   initialPayments: Payment[]; initialMemberships: Membership[]; initialReminders: Reminder[]; initialSummary: Summary; initialExpiringMembers: ExpiryRecord[]; initialExpiredMembers: ExpiryRecord[]; initialFinancialSummary: FinancialSummary; initialMemberCount: number; initialPaymentCount: number; initialMembershipCount: number; initialReminderCount: number; subscriptionCurrentStartsAt?: string | null; subscriptionCurrentExpiresAt: string | null; subscriptionExpiresAt: string | null; trialServerNow?: string;
   upcomingSubscriptionPlans?: Array<{ startsAt: string; expiresAt: string; durationDays: number | null; amountInr: number | null }>;
   subscriptionSource?: string | null;
@@ -94,8 +94,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const memberSearchRequestIdRef = useRef(0);
   const paymentMemberSearchRequestIdRef = useRef(0);
 
-  const publicOrigin = useSyncExternalStore(() => () => undefined, () => window.location.origin, () => "");
-  const joinUrl = publicOrigin ? publicOrigin + "/gym/" + siteId + "/join" : "";
+  const joinUrl = canonicalPublicOrigin ? canonicalPublicOrigin + "/gym/" + siteId + "/join" : "";
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -784,7 +783,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
           <button className="gym-button gym-button--primary" disabled={busy||readOnly}>Add plan</button></form>
       </section>
       <section className="gym-quick-card gym-settings-qr"><h3>Member registration QR</h3><p>Share this code or link. New members do not get a login, and their membership is not activated until you confirm payment.</p>
-        {profile&&joinUrl?<><QRCodeSVG value={joinUrl} size={132} includeMargin title="Scan to register as a gym member"/><a className="gym-text-link" href={joinUrl} target="_blank" rel="noopener noreferrer">Open registration page ↗</a></>:<p className="gym-muted">Save gym details above before sharing a registration link.</p>}</section>
+        {profile&&joinUrl?<><QRCodeSVG value={joinUrl} size={132} includeMargin title="Scan to register as a gym member"/><a className="gym-text-link" href={joinUrl} target="_blank" rel="noopener noreferrer">Open registration page ↗</a></>:<p className="gym-muted">{profile?"Registration link is unavailable. Configure NEXT_PUBLIC_APP_URL or the hosting public URL to enable sharing.":"Save gym details above before sharing a registration link."}</p>}</section>
     </section>:null}
     <dialog ref={confirmationDialogRef} className="gym-confirm-dialog" aria-labelledby="gym-confirm-title" onCancel={event => { event.preventDefault(); if (!busy) setConfirmation(null); }}>
       {confirmation ? <>
