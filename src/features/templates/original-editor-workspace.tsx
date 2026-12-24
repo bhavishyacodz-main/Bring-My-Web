@@ -210,6 +210,8 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
   return <div className="original-editor-workspace">
     {draftSizeWarning ? <p className="bmw-editor-notice" role="status">{draftSizeWarning}</p> : null}
     {deletionPending ? <p className="bmw-publication-blocker" role="status">Editing is paused while this website has a pending deletion request.</p> : null}
+    {showPublicationControls ? <PublicationControls key={publicationRefreshKey} siteId={siteId} draftRevision={revision}
+      hasUnsavedChanges={hasUnsavedChanges} saving={saving} documentValid={documentValid} disabled={deletionPending} /> : null}
     <fieldset disabled={deletionPending} style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}>
       <EasyEditingTemplateEditor
         key={recoveryScope + ":" + manifest.packageId}
@@ -221,7 +223,5 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
         recoveredDocument={recoveredDocument} recoveryStatus={recoveryStatus}
       />
     </fieldset>
-    {showPublicationControls ? <PublicationControls key={publicationRefreshKey} siteId={siteId} draftRevision={revision}
-      hasUnsavedChanges={hasUnsavedChanges} saving={saving} documentValid={documentValid} disabled={deletionPending} /> : null}
   </div>;
 }
