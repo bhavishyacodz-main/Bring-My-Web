@@ -129,6 +129,23 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     if (confirmation && !dialog.open) dialog.showModal();
     else if (!confirmation && dialog.open) dialog.close();
   }, [confirmation]);
+  useEffect(() => {
+    const refreshForBusinessDate = () => router.refresh();
+    const serverInstant = trialServerNow && Number.isFinite(Date.parse(trialServerNow))
+      ? new Date(trialServerNow)
+      : new Date();
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Kolkata", year: "numeric", month: "numeric", day: "numeric",
+    }).formatToParts(serverInstant);
+    const part = (type: string) => Number(parts.find(item => item.type === type)?.value ?? 0);
+    const nextIstMidnight = Date.UTC(part("year"), part("month") - 1, part("day") + 1) - (5.5 * 60 * 60 * 1000);
+    const timeout = window.setTimeout(refreshForBusinessDate, Math.max(1000, nextIstMidnight - serverInstant.getTime() + 1000));
+    window.addEventListener("focus", refreshForBusinessDate);
+    return () => {
+      window.clearTimeout(timeout);
+      window.removeEventListener("focus", refreshForBusinessDate);
+    };
+  }, [router, trialServerNow]);
   const currentDay = today(trialServerNow);
 
   // Load large histories only when the owner opens the relevant workspace tab.
