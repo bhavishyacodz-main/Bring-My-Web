@@ -13,6 +13,7 @@ const api = readFileSync(new URL("../src/app/api/gym/[siteId]/route.ts", import.
 const joinApi = readFileSync(new URL("../src/app/api/gym/[siteId]/join/route.ts", import.meta.url), "utf8");
 const joinForm = readFileSync(new URL("../src/features/gym/gym-join-form.tsx", import.meta.url), "utf8");
 const reminderResendMigration = readFileSync(new URL("../supabase/migrations/20261223151756_reconcile_gym_reminder_rpc.sql", import.meta.url), "utf8");
+const manualReminderMigration = readFileSync(new URL("../supabase/migrations/20261224100000_flexible_manual_gym_reminders.sql", import.meta.url), "utf8");
 const integrityMigration = readFileSync(new URL("../supabase/migrations/20261223071057_gym_integrity_and_registration.sql", import.meta.url), "utf8");
 const registrySyncMigration = readFileSync(new URL("../supabase/migrations/20261223071307_sync_gym_registry_defaults.sql", import.meta.url), "utf8");
 const packageRegistry = readFileSync(new URL("../src/features/templates/template-registry.ts", import.meta.url), "utf8");
@@ -255,9 +256,11 @@ describe("Gym Membership Manager integration contract", () => {
     expect(workspace).toContain('role="tab" aria-selected={tab===key}');
     expect(workspace).toContain("No matching members.");
     expect(workspace).toContain("Payment received — manually confirmed");
-    expect(workspace).toContain("Already sent");
-    expect(workspace).toContain("Resend WhatsApp reminder");
-    expect(workspace).toContain("Mark resent");
+    expect(workspace).toContain("Last marked sent: ");
+    expect(workspace).toContain("Send WhatsApp message");
+    expect(workspace).toContain("Record sent");
+    expect(workspace).toContain("This does not confirm WhatsApp delivery.");
+    expect(workspace).not.toContain("Next reminder at 3 days");
     expect(originalReminderResendMigration).toContain("DO UPDATE SET recorded_at=pg_catalog.now()");
   });
 });
@@ -305,7 +308,7 @@ describe("complete Gym overview and expiry coverage", () => {
     expect(gymWorkspace).toContain("new Map<string, string>()");
     expect(api).toContain("The payment record could not be confirmed");
     expect(api).toContain("The membership activation could not be confirmed");
-    expect(api).toContain("The reminder log could not be confirmed");
+    expect(api).toContain("The reminder activity could not be recorded");
     expect(joinApi).toContain("return json({ok:data===true},201)");
     expect(joinForm).toContain("result.ok !== true");
   });
@@ -324,11 +327,16 @@ describe("complete Gym overview and expiry coverage", () => {
   });
 
 
-  it("updates the reminder audit timestamp when a reminder is marked resent", () => {
-    expect(reminderResendMigration).toContain("ON CONFLICT (membership_id, reminder_type)");
-    expect(reminderResendMigration).toContain("DO UPDATE SET recorded_at = EXCLUDED.recorded_at");
-    expect(reminderResendMigration).toContain("RETURNING id INTO v_log_id");
-    expect(gymWorkspace).toContain("Mark resent");
+  it("allows repeat owner-initiated reminders throughout the seven-day window without automated sending", () => {
+    expect(manualReminderMigration).toContain("p_reminder_type IS DISTINCT FROM 'manual'");
+    expect(manualReminderMigration).toContain("IF v_days > 7");
+    expect(manualReminderMigration).toContain("NOT v_member.whatsapp_consent");
+    expect(manualReminderMigration).toContain("PERFORM public.gym_assert_owner_access(v_member.site_id)");
+    expect(manualReminderMigration).toContain("DO UPDATE SET recorded_at = EXCLUDED.recorded_at");
+    expect(gymWorkspace).toContain('days <= 7 ? "manual" : null');
+    expect(gymWorkspace).toContain("Send WhatsApp message");
+    expect(gymWorkspace).toContain("Record this only after you send the message in WhatsApp.");
+    expect(api).toContain('p_reminder_type:"manual"');
   });
 
 });
