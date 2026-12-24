@@ -188,7 +188,6 @@
 
 /* Keep image focal-point controls authoritative and make navigation usable on phones. */
 .gym-public-hero-grid[data-layout="cinematic"] .gym-public-hero-image.gym-public-image--cutout img{object-fit:contain!important;filter:drop-shadow(0 18px 42px #0008)}
-.gym-public-hero-grid[data-layout="cinematic"][data-image-position="left"] .gym-public-hero-image.gym-public-image--cutout img{object-position:inherit!important}
 @media(max-width:850px){
  .gym-public-nav nav{display:flex;flex:1 1 auto;min-width:0;gap:12px;overflow-x:auto;scrollbar-width:none}
  .gym-public-nav nav::-webkit-scrollbar{display:none}
@@ -198,4 +197,4 @@
 .easy-editing__multi-select{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .easy-editing__multi-select label{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 12px;border:1px solid var(--easy-border,var(--border-subtle,#7774));border-radius:10px;background:var(--easy-surface,transparent);font-size:.84rem}
 .easy-editing__multi-select input{flex:0 0 auto;accent-color:var(--easy-accent,var(--accent,#f60))}
-@media(max-width:520px){.easy-editing__multi-select{grid-template-columns:1fr}}
+@media(max-width:520px){
