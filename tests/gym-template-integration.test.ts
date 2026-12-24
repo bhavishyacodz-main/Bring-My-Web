@@ -54,6 +54,16 @@ const gymWorkspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx
 const workspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx", import.meta.url), "utf8");
 
 describe("Gym template preview text editing", () => {
+  it("respects Gym header and hero visibility and validates contact links", () => {
+    expect(template).toContain('{sections.some(s=>s.type==="header")?<header className="gym-public-nav"');
+    expect(template).toContain('{sections.some(s=>s.type==="hero")?<div className="gym-public-hero-grid"');
+    expect(template).toContain("function internationalPhoneDigits(value)");
+    expect(template).toContain('href={"tel:+"+contactPhoneDigits}');
+    expect(template).toContain("href={contactEmailHref}");
+    expect(template).toContain('href={"https://wa.me/"+contactWhatsappDigits}');
+    expect(gymTemplateStyles).not.toContain("@import url(");
+    expect(gymTemplateStyles).toContain('.gym-public-hero[data-hero-visible="false"]');
+  });
   it("reuses the same manual reminder idempotency key after an uncertain request", () => {
     expect(workspace).toContain("reminderRequestKeysRef.current.get(membership.id) ?? crypto.randomUUID()");
     expect(workspace).toContain("reminderRequestKeysRef.current.set(membership.id, requestKey)");
