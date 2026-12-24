@@ -550,7 +550,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       </div>
     </section>:null}
 
-    {tab==="members"?<section className="gym-panel" id="gym-panel-members" role="tabpanel" aria-labelledby="gym-tab-members">
+    {tab==="members"?<section className="gym-panel" id="gym-panel-members" role="region" aria-labelledby="gym-tab-members">
       <div className="gym-section-heading"><div><h2>Members</h2><p>Search members, update details and view their renewal status.</p></div><span className="gym-count">{summary.total_members}</span></div>
       <form className="gym-form gym-member-add" onSubmit={addMember}>
         <h3>Add a member</h3><div className="gym-form-grid">
@@ -581,7 +581,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       })}{members.length<memberCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("members")}>{loadingMore?"Loading…":"Load more members ("+members.length+" of "+memberCount+")"}</button>:null}{memberships.length<membershipCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("memberships")}>{loadingMore?"Loading…":"Load more renewal history ("+memberships.length+" of "+membershipCount+")"}</button>:null}{!tabDataLoading&&!filteredMembers.length?<p className="gym-empty">{query.trim()?<>No matching members. <button type="button" className="gym-text-button" onClick={()=>{setQuery("");void searchAllMembers("");}}>Clear search</button></>:"No members yet. Add your first member above."}</p>:null}</div>
     </section>:null}
 
-    {tab==="expiring"?<section className="gym-panel" id="gym-panel-expiring" role="tabpanel" aria-labelledby="gym-tab-expiring">
+    {tab==="expiring"?<section className="gym-panel" id="gym-panel-expiring" role="region" aria-labelledby="gym-tab-expiring">
       <div className="gym-section-heading"><div><h2>Expiring Soon</h2><p>Open WhatsApp, send the message yourself, then mark it sent.</p></div><span className="gym-count">{summary.expiring_soon+summary.expired}</span></div>
       <h3 className="gym-group-title">Due in the next 7 days</h3>
       {expiringMembers.map(({member,item,days})=><article className="gym-row-card" key={item.id}><div><strong>{member.name}</strong><span>{dateLabel(item.expires_on)} · {days===0?"Today":days+" days left"}</span></div>{reminderControls(member,item,days)}</article>)}
@@ -594,7 +594,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       {reminders.length<reminderCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("reminders")}>{loadingMore?"Loading…":"Load more reminder history ("+reminders.length+" of "+reminderCount+")"}</button>:null}
     </section>:null}
 
-    {tab==="payments"?<section className="gym-panel" id="gym-panel-payments" role="tabpanel" aria-labelledby="gym-tab-payments">
+    {tab==="payments"?<section className="gym-panel" id="gym-panel-payments" role="region" aria-labelledby="gym-tab-payments">
       <div className="gym-section-heading"><div><h2>Payments & renewals</h2><p>Record the payment and activate only after confirming it is paid.</p></div></div>
       <form className="gym-form" onSubmit={recordPayment}>
         <h3>Record a membership payment</h3><div className="gym-form-grid">
@@ -623,7 +623,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       </tbody></table></div>{payments.length<paymentCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("payments")}>{loadingMore?"Loading…":"Load more payments ("+payments.length+" of "+paymentCount+")"}</button>:null}
     </section>:null}
 
-    {tab==="settings"?<section className="gym-panel" id="gym-panel-settings" role="tabpanel" aria-labelledby="gym-tab-settings">
+    {tab==="settings"?<section className="gym-panel" id="gym-panel-settings" role="region" aria-labelledby="gym-tab-settings">
       <div className="gym-section-heading"><div><h2>Settings</h2><p>Keep gym details and membership plans up to date.</p></div></div>
       <form className="gym-form" onSubmit={saveProfile}><h3>Gym details</h3><div className="gym-form-grid">
         <label>Gym name<input required minLength={2} maxLength={100} value={profileDraft.gymName} onChange={e=>setProfileDraft({...profileDraft,gymName:e.target.value})}/></label>
