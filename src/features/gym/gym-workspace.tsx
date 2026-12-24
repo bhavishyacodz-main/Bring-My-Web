@@ -160,7 +160,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     else if (!confirmation && dialog.open) dialog.close();
   }, [confirmation]);
   useEffect(() => {
-    const refreshForBusinessDate = () => router.refresh();
+    const refreshForBusinessDate = () => { setLoadedTabs(current => current.filter(value => value !== tab)); router.refresh(); };
     const serverInstant = trialServerNow && Number.isFinite(Date.parse(trialServerNow))
       ? new Date(trialServerNow)
       : new Date();
@@ -175,7 +175,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       window.clearTimeout(timeout);
       window.removeEventListener("focus", refreshForBusinessDate);
     };
-  }, [router, trialServerNow]);
+  }, [router, trialServerNow, tab]);
   const currentDay = today(trialServerNow);
 
   // Load each collection independently so one failed request does not hide usable data.
@@ -418,6 +418,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     if (result?.profile) {
       setProfile(result.profile as Profile);
       setMessage("Gym details saved. Your Monthly, Quarterly and Yearly plans are ready.");
+      setLoadedTabs(current => current.filter(value => value !== tab));
       router.refresh();
     }
   }
@@ -668,7 +669,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
   return <main className={readOnly?"gym-shell gym-shell--readonly":"gym-shell"}>
     <header className="gym-header">
       <Link href="/dashboard" className="gym-brand"><span className="gym-brand-mark">B</span> BringMyWeb <span>/</span> Gym Manager</Link>
-      <div><span className="gym-subscription">{subscriptionSource === "trial" && subscriptionCurrentExpiresAt ? "24-hour free trial until " + dateTimeLabel(subscriptionCurrentExpiresAt, true) : subscriptionSource === "complimentary_override" || subscriptionSource === "complimentary" ? "Complimentary publishing access active" : subscriptionCurrentExpiresAt ? "Paid publishing access until " + new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(subscriptionCurrentExpiresAt)) : !readOnly ? "Publishing access active" : "No active access"}{upcomingSubscriptionPlans.length ? " · " + upcomingSubscriptionPlans.length + " upcoming plan" + (upcomingSubscriptionPlans.length === 1 ? "" : "s") : ""}{subscriptionExpiresAt && upcomingSubscriptionPlans.length ? " · Total access through " + dateTimeLabel(subscriptionExpiresAt, true) : ""}</span><button className="gym-button gym-button--plain" type="button" onClick={() => router.refresh()}>Refresh</button><Link href={"/dashboard/billing?site=" + encodeURIComponent(siteId)} className="gym-top-link">Billing</Link></div>
+      <div><span className="gym-subscription">{subscriptionSource === "trial" && subscriptionCurrentExpiresAt ? "24-hour free trial until " + dateTimeLabel(subscriptionCurrentExpiresAt, true) : subscriptionSource === "complimentary_override" || subscriptionSource === "complimentary" ? "Complimentary publishing access active" : subscriptionCurrentExpiresAt ? "Paid publishing access until " + new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(subscriptionCurrentExpiresAt)) : !readOnly ? "Publishing access active" : "No active access"}{upcomingSubscriptionPlans.length ? " · " + upcomingSubscriptionPlans.length + " upcoming plan" + (upcomingSubscriptionPlans.length === 1 ? "" : "s") : ""}{subscriptionExpiresAt && upcomingSubscriptionPlans.length ? " · Total access through " + dateTimeLabel(subscriptionExpiresAt, true) : ""}</span><button className="gym-button gym-button--plain" type="button" onClick={() => {setLoadedTabs(current => current.filter(value => value !== tab));router.refresh();}}>Refresh</button><Link href={"/dashboard/billing?site=" + encodeURIComponent(siteId)} className="gym-top-link">Billing</Link></div>
     </header>
     {readOnly?<div className="gym-readonly-banner" role="status">
       <strong>{readOnlyReason === "trial-available" ? "Your Gym Manager workspace is ready" : readOnlyReason === "trial-expired" ? "Your 24-hour trial has ended" : readOnlyReason === "status-unavailable" ? "Access status unavailable" : "Read-only access"}</strong>
@@ -694,7 +695,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       </span>)}
       {subscriptionExpiresAt ? <span>Total purchased access currently ends {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(subscriptionExpiresAt))}.</span> : null}
     </section> : null}
-    {subscriptionSource === "trial" && subscriptionCurrentStartsAt && subscriptionCurrentExpiresAt ? <SiteTrialCountdown startedAt={subscriptionCurrentStartsAt} expiresAt={subscriptionCurrentExpiresAt} serverNow={trialServerNow} onExpire={() => router.refresh()} /> : null}
+    {subscriptionSource === "trial" && subscriptionCurrentStartsAt && subscriptionCurrentExpiresAt ? <SiteTrialCountdown startedAt={subscriptionCurrentStartsAt} expiresAt={subscriptionCurrentExpiresAt} serverNow={trialServerNow} onExpire={() => {setLoadedTabs(current => current.filter(value => value !== tab));router.refresh();}} /> : null}
     <section className="gym-heading">
       <div><p className="gym-eyebrow">GYM MEMBERSHIP MANAGER</p><h1>{profile?.gym_name ?? siteName}</h1><p>Members, renewals and payments — without complicated gym software.</p></div>
       <div className="gym-heading-actions">{readOnlyReason !== "deletion-pending" ? <Link className="gym-button gym-button--soft" href={"/dashboard/sites/"+encodeURIComponent(siteId)+"/edit"}>Edit website</Link> : null}<Link className="gym-button gym-button--soft" href="/dashboard">My Sites</Link><button className="gym-button gym-button--primary" type="button" disabled={!profile||readOnly} onClick={() => setTab("members")}>＋ Add member</button></div>
