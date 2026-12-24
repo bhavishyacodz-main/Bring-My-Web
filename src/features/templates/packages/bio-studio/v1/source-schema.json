@@ -419,6 +419,86 @@
         "sectionType": "footer",
         "fieldId": "social_links",
         "path": "props.socialLinks.@{itemId}.url"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "enquiry_eyebrow",
+        "path": "props.enquiryEyebrow"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "enquiry_title",
+        "path": "props.enquiryTitle"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "enquiry_description",
+        "path": "props.enquiryDescription"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "name_label",
+        "path": "props.nameLabel"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "email_label",
+        "path": "props.emailLabel"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "email_hint",
+        "path": "props.emailHint"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "phone_label",
+        "path": "props.phoneLabel"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "phone_hint",
+        "path": "props.phoneHint"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "message_label",
+        "path": "props.messageLabel"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "consent_label",
+        "path": "props.consentLabel"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "submit_label",
+        "path": "props.submitLabel"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "sending_label",
+        "path": "props.sendingLabel"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "success_message",
+        "path": "props.successMessage"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "preview_message",
+        "path": "props.previewMessage"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "whatsapp_cta_label",
+        "path": "props.whatsappCtaLabel"
+      },
+      {
+        "sectionType": "contact_info",
+        "fieldId": "whatsapp_unavailable_label",
+        "path": "props.whatsappUnavailableLabel"
       }
     ]
   },
@@ -1483,6 +1563,70 @@
           "noteBody": {
             "type": "string",
             "maxLength": 400
+          },
+          "enquiryEyebrow": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "enquiryTitle": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "enquiryDescription": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "nameLabel": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "emailLabel": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "emailHint": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "phoneLabel": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "phoneHint": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "messageLabel": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "consentLabel": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "submitLabel": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "sendingLabel": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "successMessage": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "previewMessage": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "whatsappCtaLabel": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "whatsappUnavailableLabel": {
+            "type": "string",
+            "maxLength": 500
           }
         },
         "required": [
@@ -1506,7 +1650,23 @@
         "website": "",
         "businessHours": [],
         "noteTitle": "Order directly",
-        "noteBody": "Add your WhatsApp number to receive product enquiries."
+        "noteBody": "Add your WhatsApp number to receive product enquiries.",
+        "enquiryEyebrow": "GET IN TOUCH",
+        "enquiryTitle": "Send an enquiry",
+        "enquiryDescription": "Share your details and the website owner will get back to you.",
+        "nameLabel": "Your name",
+        "emailLabel": "Email address",
+        "emailHint": "(optional if you provide a phone number)",
+        "phoneLabel": "Phone number",
+        "phoneHint": "(optional if you provide an email)",
+        "messageLabel": "How can we help?",
+        "consentLabel": "I agree that the website owner may use these details to respond to my enquiry.",
+        "submitLabel": "Send enquiry",
+        "sendingLabel": "Sending…",
+        "successMessage": "Thank you. Your enquiry has been received.",
+        "previewMessage": "Preview only. Enquiries are delivered from the published website.",
+        "whatsappCtaLabel": "Message on WhatsApp",
+        "whatsappUnavailableLabel": "WhatsApp not configured"
       },
       "editor": [
         {
