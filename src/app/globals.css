@@ -3177,3 +3177,67 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
 .site-trial-countdown--expired{border-color:color-mix(in srgb,#dc2626 30%,var(--border,#dbe2ea))}
 .customer-template-trial-state{display:inline-flex;align-items:center;max-width:100%;margin:8px 0;padding:5px 9px;border-radius:999px;background:var(--surface-muted,#f1f5f9);color:var(--text,#172033);font-size:.78rem;font-weight:700}
 .workspace-site-trial-status{display:inline-flex;align-items:center;max-width:100%;margin:6px 0;padding:5px 9px;border:1px solid var(--border,#dbe2ea);border-radius:999px;color:var(--text,#172033);font-size:.78rem;font-weight:700}
+
+
+/* Compact Website ID and publication actions remain readable in either workspace theme. */
+:root[data-theme="dark"] .site-public-id {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+:root[data-theme="dark"] .site-public-id__label,
+:root[data-theme="dark"] .site-public-id__value { color: var(--ui-text); }
+:root[data-theme="dark"] .site-public-id__actions button {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+}
+:root[data-theme="dark"] .site-public-id__feedback { color: #86efac; }
+.bmw-publication-actions button,
+.bmw-publication-actions a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border: 1px solid var(--ui-border, #cbd5e1);
+  border-radius: 10px;
+  background: var(--ui-surface-raised, #f8fafc);
+  color: var(--ui-text, #0f172a);
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+  cursor: pointer;
+}
+.bmw-publication-actions .bmw-publication-primary {
+  border-color: var(--ui-primary, #4f46e5);
+  background: var(--ui-primary, #4f46e5);
+  color: #fff;
+}
+.bmw-publication-actions button:disabled { cursor: not-allowed; opacity: .5; }
+.bmw-publication-actions button:focus-visible,
+.bmw-publication-actions a:focus-visible,
+.site-public-id__actions button:focus-visible {
+  outline: 2px solid var(--ui-accent, #818cf8);
+  outline-offset: 3px;
+}
+.bmw-publication-url {
+  flex: 1 1 280px;
+  min-width: min(100%, 220px);
+  overflow-wrap: anywhere;
+  padding: 9px 11px;
+  border: 1px solid var(--ui-border, #cbd5e1);
+  border-radius: 9px;
+  background: var(--ui-surface-raised, #f8fafc);
+  color: var(--ui-muted, #64748b);
+  font: 600 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (max-width: 650px) {
+  .bmw-publication-actions { align-items: stretch; gap: 8px; }
+  .bmw-publication-actions button,
+  .bmw-publication-actions a { flex: 1 1 calc(50% - 8px); min-width: 0; }
+  .bmw-publication-url { flex-basis: 100%; }
+}
