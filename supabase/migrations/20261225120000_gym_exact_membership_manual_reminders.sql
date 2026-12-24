@@ -89,6 +89,24 @@ BEGIN
     RAISE EXCEPTION 'Member is unavailable' USING ERRCODE = 'P0002';
   END IF;
 
+  -- Resolve an exact retry before checking current eligibility: the original
+  -- request already passed those checks and must remain recoverable after a renewal.
+  SELECT id INTO v_log_id
+  FROM public.gym_reminder_logs
+  WHERE idempotency_key = p_idempotency_key;
+
+  IF FOUND THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM public.gym_reminder_logs
+      WHERE id = v_log_id AND site_id = p_site_id AND owner_id = v_owner
+        AND member_id = p_member_id AND membership_id = p_membership_id
+    ) THEN
+      RAISE EXCEPTION 'The request key was already used for another reminder'
+        USING ERRCODE = '23505';
+    END IF;
+    RETURN v_log_id;
+  END IF;
+
   IF v_member.whatsapp_consent IS NOT TRUE THEN
     RAISE EXCEPTION 'Member has not consented to WhatsApp reminders' USING ERRCODE = '42501';
   END IF;
