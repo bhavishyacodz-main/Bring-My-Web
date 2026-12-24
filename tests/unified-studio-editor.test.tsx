@@ -46,6 +46,7 @@ describe("Gym Creative Studio navigation and responsive defaults", () => {
     expect(source).toContain('window.location.assign(gymManagerHref)');
     expect(source).toContain('Gym & contact details');
     expect(source).toContain('!smartStartDismissed');
+    expect(source).toContain('Math.round((completed / smartStartSteps.length) * 100)');
     expect(source).toContain('<ThemeToggleButton className="easy-editing__secondary" />');
     const guidedSource = readFileSync(new URL("../src/site-studio/editor/GuidedStudio.jsx", import.meta.url), "utf8");
     expect(guidedSource).toContain("background:transparent}#guided-site-root{min-height:100vh;background:transparent}");
@@ -80,7 +81,7 @@ describe("original Unified Studio editor", () => {
     expect(source).toContain('const gymDesignPanelEnabled=panelMode==="design"&&gymGuidedEnabled');
     expect(source).toContain('rentalDesignPanelEnabled||gymDesignPanelEnabled');
     expect(source).toContain('guidedPalettes(manifest.packageId).map');
-    expect(source).toContain('rentalGuidedEnabled? /fleet|guide/i');
+    expect(source).toContain('rentalGuidedEnabled?["fleet","guide"]:gymGuidedEnabled?["header","contact_info","footer"]');
     expect(source).toContain('Colour palette');
     expect(source).toContain('Pickup & booking');
   });
