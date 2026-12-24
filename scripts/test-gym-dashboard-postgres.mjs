@@ -31,6 +31,10 @@ const monthlyFinancialMigration = readFileSync(
   new URL("../supabase/migrations/20261225140000_gym_monthly_financial_summary.sql", import.meta.url),
   "utf8",
 );
+const whatsappCommunicationMigration = readFileSync(
+  new URL("../supabase/migrations/20261225142000_gym_whatsapp_communication_consent_and_history.sql", import.meta.url),
+  "utf8",
+);
 const db = await PGlite.create({ dataDir: "memory://" });
 const owner = "10000000-0000-4000-8000-000000000001";
 const otherOwner = "10000000-0000-4000-8000-000000000002";
@@ -53,6 +57,7 @@ try {
     CREATE ROLE authenticated;
     CREATE ROLE service_role;
     CREATE SCHEMA auth;
+    CREATE TABLE auth.users (id uuid PRIMARY KEY);
     CREATE FUNCTION auth.uid() RETURNS uuid
       LANGUAGE sql STABLE
       AS $f$ SELECT NULLIF(pg_catalog.current_setting('request.jwt.claim.sub',true),'')::uuid $f$;
@@ -194,6 +199,7 @@ try {
     GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
   `);
 
+  await db.query("INSERT INTO auth.users(id) VALUES ($1::uuid),($2::uuid)", [owner, otherOwner]);
   await db.exec(readFileSync(new URL("../supabase/migrations/20261223072719_gym_readonly_dashboard_summary.sql", import.meta.url), "utf8"));
   await db.exec(migration);
   await db.exec(deletionMigration);
@@ -203,6 +209,7 @@ try {
   // Keep the disposable database migration order identical to timestamp order.
   await db.exec(consistentBootstrapMigration);
   await db.exec(monthlyFinancialMigration);
+  await db.exec(whatsappCommunicationMigration);
   await db.query("INSERT INTO public.sites(id,user_id,template_id) VALUES ($1::uuid,$2::uuid,'tpl_gym_membership_manager_v1'),($3::uuid,$4::uuid,'tpl_gym_membership_manager_v1')",
     [site, owner, otherSite, otherOwner]);
   await db.query("INSERT INTO public.site_publish_entitlements(site_id,owner_id,starts_at,expires_at) VALUES ($1::uuid,$2::uuid,now()-interval '1 day',now()+interval '30 days'),($3::uuid,$4::uuid,now()-interval '1 day',now()+interval '30 days')",
@@ -432,6 +439,65 @@ try {
     invalidStatusError = error;
   }
   assert.equal(invalidStatusError?.code, "22023", "expiry RPC must reject unsupported filters");
+
+
+  const communicationMember = await asOwner(owner,
+    "SELECT id FROM public.gym_members WHERE site_id=$1::uuid AND name='Expiring 001'", [site]);
+  assert.equal(communicationMember.rows.length, 1);
+  const communicationMemberId = communicationMember.rows[0].id;
+
+  let marketingWithoutGeneralError;
+  try {
+    await asOwner(owner,
+      "UPDATE public.gym_members SET whatsapp_marketing_consent=true,whatsapp_marketing_consent_at=now() WHERE id=$1::uuid",
+      [communicationMemberId]);
+  } catch (error) { marketingWithoutGeneralError = error; }
+  assert.equal(marketingWithoutGeneralError?.code, "23514",
+    "promotional consent must require general WhatsApp consent");
+
+  await asOwner(owner,
+    "UPDATE public.gym_members SET whatsapp_general_consent=true,whatsapp_general_consent_at=now(),whatsapp_marketing_consent=true,whatsapp_marketing_consent_at=now() WHERE id=$1::uuid",
+    [communicationMemberId]);
+  const communicationIdempotencyKey = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  const communicationInsert = await asOwner(owner,
+    "INSERT INTO public.gym_communication_logs(site_id,owner_id,member_id,message_type,message_text,idempotency_key) VALUES ($1::uuid,$2::uuid,$3::uuid,'welcome','Welcome to the gym', $4::uuid) RETURNING id",
+    [site, owner, communicationMemberId, communicationIdempotencyKey]);
+  assert.equal(communicationInsert.rows.length, 1);
+
+  const ownerCommunicationHistory = await asOwner(owner,
+    "SELECT id,message_type,message_text FROM public.gym_communication_logs WHERE id=$1::uuid",
+    [communicationInsert.rows[0].id]);
+  assert.equal(ownerCommunicationHistory.rows.length, 1,
+    "the owner must be able to read their own communication history");
+
+  const otherOwnerCommunicationHistory = await asOwner(otherOwner,
+    "SELECT id FROM public.gym_communication_logs WHERE id=$1::uuid",
+    [communicationInsert.rows[0].id]);
+  assert.equal(otherOwnerCommunicationHistory.rows.length, 0,
+    "communication history must be isolated between gym owners");
+
+  let duplicateCommunicationKeyError;
+  try {
+    await asOwner(owner,
+      "INSERT INTO public.gym_communication_logs(site_id,owner_id,member_id,message_type,message_text,idempotency_key) VALUES ($1::uuid,$2::uuid,$3::uuid,'welcome','Welcome to the gym', $4::uuid)",
+      [site, owner, communicationMemberId, communicationIdempotencyKey]);
+  } catch (error) { duplicateCommunicationKeyError = error; }
+  assert.equal(duplicateCommunicationKeyError?.code, "23505",
+    "communication retries must not create duplicate history entries");
+
+  const communicationPrivileges = await db.query(
+    "SELECT has_table_privilege('anon','public.gym_communication_logs','SELECT') AS anon_can_read, has_table_privilege('anon','public.gym_communication_logs','INSERT') AS anon_can_insert, has_table_privilege('authenticated','public.gym_communication_logs','SELECT') AS owner_can_read, has_table_privilege('authenticated','public.gym_communication_logs','INSERT') AS owner_can_insert",
+  );
+  assert.equal(communicationPrivileges.rows[0].anon_can_read, false);
+  assert.equal(communicationPrivileges.rows[0].anon_can_insert, false);
+  assert.equal(communicationPrivileges.rows[0].owner_can_read, true);
+  assert.equal(communicationPrivileges.rows[0].owner_can_insert, true);
+
+  const communicationRls = await db.query(
+    "SELECT relrowsecurity FROM pg_class WHERE oid='public.gym_communication_logs'::regclass",
+  );
+  assert.equal(communicationRls.rows[0].relrowsecurity, true,
+    "communication history must have RLS enabled");
 
   console.log("PASS Gym dashboard bootstrap, owner/RLS isolation, expiry pagination, lifetime totals and India-month revenue boundaries");
 } finally {
