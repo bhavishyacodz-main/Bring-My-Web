@@ -66,3 +66,6 @@
 .gym-shell .gym-member-main span{display:block;overflow-wrap:anywhere;line-height:1.45}
 .gym-shell .gym-member-main small{display:block;overflow-wrap:anywhere;line-height:1.45}
 @media(max-width:680px){.gym-shell .gym-member-main{width:100%;gap:12px}.gym-shell .gym-member-actions{width:100%;flex-wrap:wrap}.gym-shell .gym-reminder-actions{width:100%;flex-wrap:wrap}}
+
+.gym-shell .gym-reminder-message{display:flex;flex:1 1 100%;flex-direction:column;gap:6px;min-width:0;color:var(--muted,#a4a7b3);font-size:.82rem;font-weight:600}
+.gym-shell .gym-reminder-message textarea{width:100%;min-height:76px;resize:vertical;border:1px solid var(--border,#343741);border-radius:10px;padding:10px;background:#14161c;color:inherit;font:inherit;line-height:1.45}
