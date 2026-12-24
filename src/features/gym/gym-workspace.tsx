@@ -30,9 +30,24 @@ type Tab = "overview" | "members" | "expiring" | "payments" | "settings";
 type GymConfirmation =
   | { kind: "cancel"; paymentId: string }
   | { kind: "confirm"; paymentId: string; memberName: string; planName: string; amountInr: number; preview: Pick<PaymentPreview, "starts_on" | "expires_on" | "current_expires_on" | "duration_months"> };
-const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+const today = (serverNow?: string) => {
+  const instant = serverNow && Number.isFinite(Date.parse(serverNow)) ? new Date(serverNow) : new Date();
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(instant);
+};
 const money = (amount: number) => "₹" + amount.toLocaleString("en-IN");
-const dateLabel = (value: string) => new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value + "T00:00:00Z"));
+const dateLabel = (value: string) => {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return "Date unavailable";
+  const instant = new Date(value + "T00:00:00Z");
+  if (!Number.isFinite(instant.getTime()) || instant.toISOString().slice(0,10) !== value) return "Date unavailable";
+  return new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" }).format(instant);
+};
+const dateTimeLabel = (value: string | null | undefined, includeTime = false) => {
+  if (!value || !Number.isFinite(Date.parse(value))) return "Date unavailable";
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium", ...(includeTime ? { timeStyle: "short" as const } : {}),
+    timeZone: "Asia/Kolkata",
+  }).format(new Date(value));
+};
 
 export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, initialMembers, initialPayments, initialMemberships, initialReminders, initialSummary, initialExpiringMembers, initialExpiredMembers, initialFinancialSummary, initialMemberCount, initialPaymentCount, initialMembershipCount, initialReminderCount, subscriptionCurrentStartsAt, subscriptionCurrentExpiresAt, subscriptionExpiresAt, trialServerNow, subscriptionSource = null, upcomingSubscriptionPlans = [], readOnly, readOnlyReason = "subscription-expired", initialLoadWarning = "" }: {
   siteId: string; siteName: string; initialProfile: Profile | null; initialPlans: Plan[]; initialMembers: Member[];
@@ -111,7 +126,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     if (confirmation && !dialog.open) dialog.showModal();
     else if (!confirmation && dialog.open) dialog.close();
   }, [confirmation]);
-  const currentDay = today();
+  const currentDay = today(trialServerNow);
 
   // Load large histories only when the owner opens the relevant workspace tab.
   useEffect(() => {
@@ -558,7 +573,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     const whatsappNumber = digits.length === 10 ? "91" + digits : digits;
     const validWhatsappNumber = /^[1-9][0-9]{7,14}$/.test(whatsappNumber);
     const lastMarked = latestRecordedAt
-      ? "Last marked sent: " + new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(latestRecordedAt))
+      ? "Last marked sent: " + dateTimeLabel(latestRecordedAt, true)
       : "Not marked sent yet";
     const busyKey = membership.id + type;
     const href = validWhatsappNumber ? "https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent(text) : "";
@@ -577,7 +592,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   return <main className={readOnly?"gym-shell gym-shell--readonly":"gym-shell"}>
     <header className="gym-header">
       <Link href="/dashboard" className="gym-brand"><span className="gym-brand-mark">B</span> BringMyWeb <span>/</span> Gym Manager</Link>
-      <div><span className="gym-subscription">{subscriptionSource === "trial" && subscriptionCurrentExpiresAt ? "24-hour free trial until " + new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(subscriptionCurrentExpiresAt)) : subscriptionSource === "complimentary_override" || subscriptionSource === "complimentary" ? "Complimentary publishing access active" : subscriptionCurrentExpiresAt ? "Paid publishing access until " + new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(subscriptionCurrentExpiresAt)) : !readOnly ? "Publishing access active" : "No active access"}{upcomingSubscriptionPlans.length ? " · " + upcomingSubscriptionPlans.length + " upcoming plan" + (upcomingSubscriptionPlans.length === 1 ? "" : "s") : ""}{subscriptionExpiresAt && upcomingSubscriptionPlans.length ? " · Total access through " + new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(subscriptionExpiresAt)) : ""}</span><button className="gym-button gym-button--plain" type="button" onClick={() => router.refresh()}>Refresh</button><Link href={"/dashboard/billing?site=" + encodeURIComponent(siteId)} className="gym-top-link">Billing</Link></div>
+      <div><span className="gym-subscription">{subscriptionSource === "trial" && subscriptionCurrentExpiresAt ? "24-hour free trial until " + dateTimeLabel(subscriptionCurrentExpiresAt, true) : subscriptionSource === "complimentary_override" || subscriptionSource === "complimentary" ? "Complimentary publishing access active" : subscriptionCurrentExpiresAt ? "Paid publishing access until " + new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(subscriptionCurrentExpiresAt)) : !readOnly ? "Publishing access active" : "No active access"}{upcomingSubscriptionPlans.length ? " · " + upcomingSubscriptionPlans.length + " upcoming plan" + (upcomingSubscriptionPlans.length === 1 ? "" : "s") : ""}{subscriptionExpiresAt && upcomingSubscriptionPlans.length ? " · Total access through " + dateTimeLabel(subscriptionExpiresAt, true) : ""}</span><button className="gym-button gym-button--plain" type="button" onClick={() => router.refresh()}>Refresh</button><Link href={"/dashboard/billing?site=" + encodeURIComponent(siteId)} className="gym-top-link">Billing</Link></div>
     </header>
     {readOnly?<div className="gym-readonly-banner" role="status">
       <strong>{readOnlyReason === "trial-available" ? "Your Gym Manager workspace is ready" : readOnlyReason === "trial-expired" ? "Your 24-hour trial has ended" : readOnlyReason === "status-unavailable" ? "Access status unavailable" : "Read-only access"}</strong>
@@ -598,7 +613,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     {upcomingSubscriptionPlans.length ? <section className="gym-readonly-banner" aria-label="Upcoming subscription validity">
       <strong>Upcoming purchased access</strong>
       {upcomingSubscriptionPlans.map((plan, index) => <span key={plan.startsAt + "-" + index}>
-        {plan.durationDays ? plan.durationDays + " days" : "Subscription"} starts {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(plan.startsAt))}
+        {plan.durationDays ? plan.durationDays + " days" : "Subscription"} starts {dateTimeLabel(plan.startsAt, true)}
         {plan.amountInr !== null ? " · ₹" + new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(plan.amountInr) : ""}
       </span>)}
       {subscriptionExpiresAt ? <span>Total purchased access currently ends {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(subscriptionExpiresAt))}.</span> : null}
