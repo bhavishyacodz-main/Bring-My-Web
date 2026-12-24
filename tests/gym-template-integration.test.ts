@@ -428,8 +428,8 @@ describe("complete Gym overview and expiry coverage", () => {
   it("paginates expiry lists without dropping members outside the first member page", () => {
     expect(gymWorkspace).toContain("loadMoreExpiryRecords");
     expect(gymWorkspace).toContain('collection + "&offset=" + current.length');
-    expect(gymWorkspace).toContain("expiredMembers.length<summary.expired");
-    expect(gymWorkspace).toContain("expiringMembers.length<summary.expiring_soon");
+    expect(gymWorkspace).toContain("summary !== null && expiredMembers.length<summary.expired");
+    expect(gymWorkspace).toContain("summary !== null && expiringMembers.length<summary.expiring_soon");
   });
 
   it("requires confirmed results for Gym mutations and public registration", () => {
