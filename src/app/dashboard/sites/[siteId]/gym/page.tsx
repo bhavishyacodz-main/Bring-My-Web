@@ -23,6 +23,7 @@ type ExpiryRow = {
   days_remaining: number;
   total_count: number;
   latest_reminder_at?: string | null;
+  reminder_metadata_available?: boolean;
 };
 
 type Entitlement = { id: string; starts_at: string; expires_at: string };
@@ -94,7 +95,7 @@ function toExpiryRecords(rows: ExpiryRow[] | null | undefined) {
       starts_on: row.starts_on,
       expires_on: row.expires_on,
       created_at: row.membership_created_at,
-      latest_reminder_at: row.latest_reminder_at ?? null,
+      latest_reminder_at: row.latest_reminder_at ?? null, reminder_metadata_available: row.reminder_metadata_available !== false,
     },
     days: Number(row.days_remaining),
   }));
