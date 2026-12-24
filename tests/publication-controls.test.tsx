@@ -155,8 +155,8 @@ describe("publication controls UI contracts", () => {
   });
   
   it("offers the free 24-hour trial only when the server confirms eligibility", () => {
-    expect(getPublicationOfferLabel(false, false, true)).toBe("Publish free for 24 hours");
-    expect(getPublicationOfferLabel(false, true, true)).toBe("Update website");
+    expect(getPublicationOfferLabel(false, false, true)).toBe("Start 24-hour free trial");
+    expect(getPublicationOfferLabel(false, true, true)).toBe("Publish changes");
     expect(getPublicationOfferLabel(false, false, false)).toBe("Publish website");
   });
 
