@@ -162,10 +162,10 @@ export default async function TemplatesPage({
         </ul>
       ) : (
         <section className="customer-catalogue-empty" aria-live="polite">
-          <h2>{query || category ? "No matching published templates" : "No templates are currently available"}</h2>
+          <h2>{query || category ? "No templates match your search" : "No templates are available right now"}</h2>
           <p>{query || category
-            ? "Try a different search or category. Only templates approved for release appear here."
-            : "There are no published templates available at the moment. Please try again later."}</p>
+            ? "Try another search or choose All categories to see the available templates."
+            : "There are no templates to browse at the moment. Please check back later."}</p>
           {(query || category) ? <Link className="secondary-button" href="/templates">View all published templates</Link> : null}
         </section>
       )}
