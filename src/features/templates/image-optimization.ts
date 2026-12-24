@@ -31,8 +31,8 @@ export function getImageOptimizationProfile(purpose?: string, path?: string): Im
     : /background|backdrop/.test(hint) ? "background"
     : /hero|banner/.test(hint) ? "hero"
     : /gallery|carousel|vehicle|fleet/.test(hint) ? "gallery"
-    : /product|course|item/.test(hint) ? "product"
     : /service/.test(hint) ? "service"
+    : /product|course|item/.test(hint) ? "product"
     : "general";
   return IMAGE_OPTIMIZATION_PROFILES[key];
 }
