@@ -609,7 +609,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
         <label className="gym-consent"><input type="checkbox" checked={memberDraft.whatsappConsent} onChange={e=>setMemberDraft({...memberDraft,whatsappConsent:e.target.checked})}/> Member has agreed to receive membership reminders on WhatsApp.</label>
         <button className="gym-button gym-button--primary" disabled={busy||readOnly}>Add member</button>
       </form>
-      <div className="gym-search-row"><label className="gym-search">Search members<input value={query} onChange={e=>{memberSearchRequestIdRef.current++;setQuery(e.target.value);}} placeholder="Name, WhatsApp or email"/></label><button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void searchAllMembers()}>Search all members</button></div>
+      <div className="gym-search-row"><label className="gym-search">Search members<input value={query} onChange={e=>{memberSearchRequestIdRef.current++;setLoadingMore(false);setQuery(e.target.value);}} placeholder="Name, WhatsApp or email"/></label><button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void searchAllMembers()}>Search all members</button></div>
       <div className="gym-member-list">{filteredMembers.map(member=>{
         const item=latestMembershipByMember.get(member.id); const plan=item?planById.get(item.plan_id):null;
         const active=!!item&&item.starts_on<=currentDay&&item.expires_on>=currentDay;
