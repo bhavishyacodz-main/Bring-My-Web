@@ -85,13 +85,23 @@ describe("migrated launch template renderers", () => {
 
   it("exposes direct text editing for BioStudio enquiry copy and repeated footer branding", () => {
     const template = getTemplatePackage("bio-studio")!;
+    const document = structuredClone(template.defaultDocument);
+    document.sections.find((section) => section.type === "services")!.enabled = true;
     const html = renderToStaticMarkup(
-      <BioStudioTemplate document={template.defaultDocument} assetUrls={{}} preview onSubmitEnquiry={async () => undefined} />
+      <BioStudioTemplate document={document} assetUrls={{}} preview onSubmitEnquiry={async () => undefined} />
     );
     for (const path of ["props.enquiryEyebrow","props.enquiryTitle","props.enquiryDescription","props.nameLabel","props.emailLabel","props.emailHint","props.phoneLabel","props.phoneHint","props.messageLabel","props.consentLabel","props.submitLabel","props.previewMessage","props.whatsappUnavailableLabel"]) {
       expect(html).toContain('data-av-path="' + path + '"');
     }
     expect(html).toContain('data-av-path="props.brandName" data-av-section-id="sec_header"');
+    expect(html).toContain('data-av-path="props.items.@service_01.ctaLabel"');
+    const manifest = createUniversalSimpleEditingManifest({
+      ...template.schema,
+      packageId: template.manifest.id,
+      name: template.manifest.name,
+    }, document);
+    const services = document.sections.find((section) => section.type === "services")!;
+    expect(resolveSimpleEditorPreviewSelection(manifest, document, services.id, "props.items.@service_01.ctaLabel")).not.toBeNull();
   });
 
   it("renders accessible, editable empty image slots in BioStudio", () => {
