@@ -14,7 +14,7 @@ type Member = { id: string; name: string; whatsapp_number: string; email: string
 type Payment = { id: string; member_id: string; plan_id: string; amount_inr: number; payment_method: string; status: "paid" | "pending" | "cancelled"; note: string; requested_starts_on?: string | null; created_at: string; paid_at: string | null; cancelled_at?: string | null; member?: { name: string } | null; plan?: { name: string } | null };
 type PaymentPreview = { memberId: string; planId: string; requestedStartsOn: string; starts_on: string; expires_on: string; amount_inr: number; duration_months: number; current_expires_on: string | null };
 type Membership = { id: string; member_id: string; plan_id: string; payment_id: string; starts_on: string; expires_on: string; created_at: string; latest_reminder_at?: string | null };
-type Reminder = { id: string; member_id: string; membership_id: string; reminder_type: string; recorded_at: string };
+type Reminder = { id: string; member_id: string; membership_id: string; reminder_type: string; recorded_at: string; member_name?: string };
 type ExpiryRow = { member_id: string; member_name: string; whatsapp_number: string; email: string; location: string; whatsapp_consent: boolean; member_created_at: string; membership_id: string; plan_id: string; payment_id: string; starts_on: string; expires_on: string; membership_created_at: string; days_remaining: number; total_count: number; latest_reminder_at?: string | null };
 type ExpiryRecord = { member: Member; item: Membership; days: number };
 type FinancialSummary = { paid_total_inr: number; paid_count: number; pending_count: number; total_payment_count: number };
@@ -51,6 +51,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
   const [paymentCount, setPaymentCount] = useState(initialPaymentCount);
   const [membershipCount, setMembershipCount] = useState(initialMembershipCount);
   const [reminderCount, setReminderCount] = useState(initialReminderCount);
+  const [visibleReminderCount, setVisibleReminderCount] = useState(10);
   const [loadedTabs, setLoadedTabs] = useState<string[]>([]);
   const [loadingTab, setLoadingTab] = useState<Tab | null>(null);
   const tabDataLoading = loadingTab === tab;
@@ -490,14 +491,29 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       setPaymentPreviewLoading(false);
     }
   }
-  async function logReminder(memberId: string) {
-    setReminderBusy(memberId + "manual");
-    const result = await sendAction({ action: "log_reminder", memberId, reminderType: "manual" });
+  async function logReminder(member: Member, membership: Membership) {
+    if (!globalThis.crypto?.randomUUID) {
+      setError("This browser cannot create a secure reminder request. Update your browser and try again.");
+      return;
+    }
+    const requestKey = crypto.randomUUID();
+    setReminderBusy(membership.id + "manual");
+    const result = await sendAction({
+      action: "log_reminder", memberId: member.id, membershipId: membership.id,
+      reminderType: "manual", idempotencyKey: requestKey,
+    });
     setReminderBusy("");
     const record = result?.reminder as Reminder | undefined;
     if (record) {
       setReminders(items => [record, ...items.filter(item => item.id !== record.id)]);
+      setReminderCount(count => count + (reminders.some(item => item.id === record.id) ? 0 : 1));
       setMessage("Reminder activity recorded. This does not confirm WhatsApp delivery.");
+      setExpiringMembers(items => items.filter(item => item.item.id !== membership.id));
+      setExpiredMembers(items => items.filter(item => item.item.id !== membership.id));
+      setLoadedTabs(tabs => tabs.filter(value => value !== "expiring"));
+      router.refresh();
+    } else {
+      setLoadedTabs(tabs => tabs.filter(value => value !== "expiring"));
     }
   }
   async function updateMember(event: FormEvent<HTMLFormElement>, member: Member) {
@@ -511,7 +527,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
     if (result) {
       const digits=String(form.get("whatsappNumber")??"").replace(/\D/g,"");
       const normalized=digits.length===10?"+91"+digits:"+"+digits;
-      setMembers(items=>items.map(item=>item.id===member.id?{...item,name:String(form.get("name")??"").trim(),whatsapp_number:normalized,email:String(form.get("email")??"").trim().toLowerCase(),location:String(form.get("location")??"").trim(),whatsapp_consent:form.get("whatsappConsent")==="on"}:item));
+      setMembers(items=>items.map(item=>item.id===member.id?{...item,name:String(form.get("name")??"").trim(),whatsapp_number:normalized,email:String(form.get("email")??"").trim().toLowerCase(),location:String(form.get("location")??"").trim(),whatsapp_consent:form.get("whatsappConsent")==="on" && normalized===member.whatsapp_number}:item));
       setEditMember("");
       router.refresh();
     }
@@ -545,7 +561,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       {validWhatsappNumber
         ? <a className="gym-button gym-button--soft" href={href} target="_blank" rel="noopener noreferrer">Send WhatsApp message</a>
         : <span className="gym-muted">Add a valid WhatsApp number to contact this member</span>}
-      <button className="gym-button gym-button--plain" type="button" disabled={busy || reminderBusy === busyKey} onClick={() => void logReminder(member.id)}>
+      <button className="gym-button gym-button--plain" type="button" disabled={!validWhatsappNumber || busy || reminderBusy === busyKey} onClick={() => void logReminder(member, membership)}>
         {reminderBusy === busyKey ? "Saving…" : "Record sent"}
       </button>
       <span className="gym-muted">Record this only after you send the message in WhatsApp.</span>
@@ -639,7 +655,7 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
           <div className="gym-member-actions"><button className="gym-text-button" type="button" onClick={()=>setEditMember(editMember===member.id?"":member.id)}>{editMember===member.id?"Close":"Edit"}</button><button className="gym-button gym-button--soft" type="button" onClick={()=>{setSelectedMember(member.id);setMemberSelector(member.name+" — "+member.whatsapp_number);setTab("payments");}}>Renew / add plan</button></div>
           {historyCount>0?<details className="gym-history"><summary>Renewal history ({historyCount})</summary>{history.map(h=><p key={h.id}>{planById.get(h.plan_id)?.name??"Plan"} · {dateLabel(h.starts_on)} – {dateLabel(h.expires_on)}</p>)}{history.length<historyCount?<p className="gym-muted">Showing {history.length} of {historyCount} records. Use Load more renewal history below to view older records.</p>:null}</details>:null}
           {editMember===member.id?<form className="gym-edit-form" onSubmit={event=>void updateMember(event,member)}>
-            <label>Name<input name="name" defaultValue={member.name} required/></label><label>WhatsApp<input name="whatsappNumber" defaultValue={member.whatsapp_number} required/></label>
+            <label>Name<input name="name" defaultValue={member.name} required/></label><label>WhatsApp<input name="whatsappNumber" type="tel" inputMode="tel" autoComplete="tel" defaultValue={member.whatsapp_number} required onChange={event=>{const consent=event.currentTarget.form?.elements.namedItem("whatsappConsent");if(consent instanceof HTMLInputElement)consent.checked=false;}}/></label>
             <label>Email<input name="email" type="email" defaultValue={member.email} required/></label><label>Location<input name="location" defaultValue={member.location} required/></label>
             <label className="gym-consent"><input name="whatsappConsent" type="checkbox" defaultChecked={member.whatsapp_consent}/> WhatsApp reminders consent</label>
             <button className="gym-button gym-button--primary" disabled={busy||readOnly}>Save member</button>
@@ -660,8 +676,10 @@ export function GymWorkspace({ siteId, siteName, initialProfile, initialPlans, i
       {expiredMembers.length<summary.expired?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreExpiryRecords("expired")}>{loadingMore?"Loading…":"Load more expired memberships ("+expiredMembers.length+" of "+summary.expired+")"}</button>:null}
       <h3 className="gym-group-title">Recent reminder activity</h3>
       <p className="gym-muted">These entries show when the owner recorded a reminder as sent. They do not confirm WhatsApp delivery.</p>
-      {reminders.slice().sort((a,b)=>b.recorded_at.localeCompare(a.recorded_at)).slice(0,10).map(item=><article className="gym-row-card" key={item.id}><div><strong>{memberById.get(item.member_id)?.name??"Gym member"}</strong><span>Marked sent by owner · {new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"}).format(new Date(item.recorded_at))}</span></div></article>)}
-      {!reminders.length?<p className="gym-empty">No reminder activity has been recorded yet.</p>:null}
+      {tabDataLoading&&!reminders.length?<p className="gym-muted" role="status">Loading reminder history…</p>:null}
+      {reminders.slice().sort((a,b)=>b.recorded_at.localeCompare(a.recorded_at)).slice(0,visibleReminderCount).map(item=><article className="gym-row-card" key={item.id}><div><strong>{item.member_name??memberById.get(item.member_id)?.name??"Gym member"}</strong><span>Marked sent by owner · {Number.isFinite(Date.parse(item.recorded_at))?new Intl.DateTimeFormat("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"}).format(new Date(item.recorded_at)):"Time unavailable"}</span></div></article>)}
+      {!tabDataLoading&&!reminders.length?<p className="gym-empty">No reminder activity has been recorded yet.</p>:null}
+      {reminders.length>visibleReminderCount?<button type="button" className="gym-button gym-button--soft" onClick={()=>setVisibleReminderCount(count=>count+10)}>Show 10 more loaded reminders</button>:null}
       {reminders.length<reminderCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("reminders")}>{loadingMore?"Loading…":"Load more reminder history ("+reminders.length+" of "+reminderCount+")"}</button>:null}
     </section>:null}
 
