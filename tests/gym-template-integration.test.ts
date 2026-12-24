@@ -21,6 +21,8 @@ const atomicReminderMigration = readFileSync(new URL("../supabase/migrations/202
 const paymentRecoveryExpiryMigration = readFileSync(new URL("../supabase/migrations/20261225125000_gym_payment_recovery_readonly_after_expiry.sql", import.meta.url), "utf8");
 const bootstrapSnapshotMigration = readFileSync(new URL("../supabase/migrations/20261225130000_gym_dashboard_bootstrap_consistent_snapshot.sql", import.meta.url), "utf8");
 const phonePrefixMigration = readFileSync(new URL("../supabase/migrations/20261225131000_gym_member_phone_trunk_prefix.sql", import.meta.url), "utf8");
+const membershipTermsSnapshotMigration = readFileSync(new URL("../supabase/migrations/20261225132000_gym_membership_term_snapshots.sql", import.meta.url), "utf8");
+const memberSummarySnapshotMigration = readFileSync(new URL("../supabase/migrations/20261225133000_gym_member_summary_plan_snapshots.sql", import.meta.url), "utf8");
 const memberSummaryMigration = readFileSync(new URL("../supabase/migrations/20261224101000_gym_member_latest_membership_summary.sql", import.meta.url), "utf8");
 const integrityMigration = readFileSync(new URL("../supabase/migrations/20261223071057_gym_integrity_and_registration.sql", import.meta.url), "utf8");
 const registrySyncMigration = readFileSync(new URL("../supabase/migrations/20261223071307_sync_gym_registry_defaults.sql", import.meta.url), "utf8");
@@ -350,6 +352,17 @@ describe("Gym Membership Manager integration contract", () => {
     expect(phonePrefixMigration).toContain("pg_catalog.left(v_digits, 1) = '0'");
     expect(phonePrefixMigration).toContain("pg_catalog.left(v_digits, 3) = '910'");
     expect(phonePrefixMigration).toContain("gym_members_normalize_phone_before_write");
+  });
+
+  it("preserves purchased plan names and durations in member renewal history", () => {
+    expect(membershipTermsSnapshotMigration).toContain("plan_name_snapshot");
+    expect(membershipTermsSnapshotMigration).toContain("duration_months_snapshot");
+    expect(membershipTermsSnapshotMigration).toContain("gym_memberships_set_terms_snapshot");
+    expect(memberSummarySnapshotMigration).toContain("membership.plan_name_snapshot");
+    expect(memberSummarySnapshotMigration).toContain("membership.duration_months_snapshot");
+    expect(api).toContain("plan_name_snapshot,duration_months_snapshot");
+    expect(gymWorkspace).toContain("item.plan_name_snapshot");
+    expect(gymWorkspace).toContain("h.plan_name_snapshot");
   });
 
   it("uses immutable payment snapshots and site-scoped server-calculated periods", () => {
