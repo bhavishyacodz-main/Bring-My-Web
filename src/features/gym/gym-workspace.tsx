@@ -18,6 +18,8 @@ type Reminder = { id: string; member_id: string; membership_id: string; reminder
 type ExpiryRow = { member_id: string; member_name: string; whatsapp_number: string; email: string; location: string; whatsapp_consent: boolean; member_created_at: string; membership_id: string; plan_id: string; payment_id: string; starts_on: string; expires_on: string; membership_created_at: string; days_remaining: number; total_count: number; latest_reminder_at?: string | null };
 type ExpiryRecord = { member: Member; item: Membership; days: number };
 type FinancialSummary = { paid_total_inr: number; paid_count: number; pending_count: number; total_payment_count: number };
+const GYM_COLLECTION_PAGE_SIZE = 50;
+const GYM_REMINDER_PAGE_SIZE = 100;
 const PHONE_COUNTRY_CODES = [
   { label: "India (+91)", value: "+91" }, { label: "United States / Canada (+1)", value: "+1" },
   { label: "United Kingdom (+44)", value: "+44" }, { label: "Australia (+61)", value: "+61" },
@@ -187,7 +189,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       setLoadingTab(tab);
       setTabLoadError(false);
       const getCollection = async (collection: string) => {
-        const response = await fetch("/api/gym/" + encodeURIComponent(siteId) + "?collection=" + collection + "&offset=0&limit=" + (collection === "reminders" ? "100" : "50"), { signal: controller.signal });
+        const response = await fetch("/api/gym/" + encodeURIComponent(siteId) + "?collection=" + collection + "&offset=0&limit=" + (collection === "reminders" ? GYM_REMINDER_PAGE_SIZE : GYM_COLLECTION_PAGE_SIZE), { signal: controller.signal });
         const result = await response.json() as { items?: unknown[]; count?: number; error?: string };
         if (!response.ok || !Array.isArray(result.items)) throw new Error(result.error ?? collection + " records could not be loaded.");
         return { items: result.items, count: result.count };
@@ -380,7 +382,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     setLoadingMore(true);setError("");
     try {
       const searchSuffix=collection==="members"&&query.trim()?"&q="+encodeURIComponent(query.trim()):"";
-      const response=await fetch("/api/gym/"+encodeURIComponent(siteId)+"?collection="+collection+"&offset="+offsets[collection]+"&limit=50"+searchSuffix);
+      const response=await fetch("/api/gym/"+encodeURIComponent(siteId)+"?collection="+collection+"&offset="+offsets[collection]+"&limit="+GYM_COLLECTION_PAGE_SIZE+searchSuffix);
       const result=await response.json() as {items?:unknown[];error?:string};
       if(!response.ok||!Array.isArray(result.items)) throw new Error(result.error??"More records could not be loaded.");
       if(collection==="members"&&searchVersion!==memberSearchRequestIdRef.current) return;
@@ -399,7 +401,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     setLoadingMore(true);
     setError("");
     try {
-      const response = await fetch("/api/gym/" + encodeURIComponent(siteId) + "?collection=" + collection + "&offset=" + current.length + "&limit=50");
+      const response = await fetch("/api/gym/" + encodeURIComponent(siteId) + "?collection=" + collection + "&offset=" + current.length + "&limit="+GYM_COLLECTION_PAGE_SIZE);
       const result = await response.json() as { items?: ExpiryRow[]; error?: string };
       if (!response.ok || !Array.isArray(result.items)) throw new Error(result.error ?? "Membership expiry records could not be loaded.");
       const records = result.items.map(toExpiryRecord);
