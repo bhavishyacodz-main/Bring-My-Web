@@ -129,6 +129,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [availablePlans, setAvailablePlans] = useState(plans);
   const [planLoadError, setPlanLoadError] = useState(plansError);
   const [plansLoading, setPlansLoading] = useState(false);
+  const automaticPlanRetry = useRef(false);
   const [durationDays, setDurationDays] = useState([7, 30, 90, 180, 365].includes(initialDurationDays) ? initialDurationDays : 30);
   const [checkoutReady, setCheckoutReady] = useState(false);
   const [checkoutScriptAttempt, setCheckoutScriptAttempt] = useState(0);
@@ -241,6 +242,26 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     const timer = setTimeout(() => { void loadHistory(); }, 0);
     return () => clearTimeout(timer);
   }, [loadHistory]);
+
+  useEffect(() => {
+    if (!planLoadError || automaticPlanRetry.current || !sites.length || complimentaryPublishing) return;
+    automaticPlanRetry.current = true;
+    const timer = setTimeout(async () => {
+      setPlansLoading(true);
+      try {
+        const response = await fetch("/api/billing/plans", { cache: "no-store" });
+        const result = await response.json() as { plans?: Plan[]; error?: string };
+        if (!response.ok || !Array.isArray(result.plans)) throw new Error(result.error ?? "Publishing plans are temporarily unavailable.");
+        setAvailablePlans(result.plans);
+        setPlanLoadError("");
+      } catch (cause) {
+        setPlanLoadError(cause instanceof Error ? cause.message : "Publishing plans are temporarily unavailable.");
+      } finally {
+        setPlansLoading(false);
+      }
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [planLoadError, sites.length, complimentaryPublishing]);
 
   useEffect(() => {
     if (!focusExistingOrderReview || !existingPendingOrder) return;
@@ -741,7 +762,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
           </header>
           <div className="workspace-content workspace-content-light billing-content">
             <div className="sites-page-heading">
-              <div><p className="sites-eyebrow">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "GYM MANAGER SUBSCRIPTION" : "PUBLISHING & PAYMENTS"}</p><h1>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Gym Manager access" : "Billing Centre"}</h1>
+              <div><p className="sites-eyebrow">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "GYM MANAGER SUBSCRIPTION" : "PUBLISHING & PAYMENTS"}</p><h1>Billing Centre</h1>
                 <p className="sites-subtitle">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Choose how long your gym membership dashboard stays available." : "Purchase or renew publishing for each website independently."}</p></div>
               <div className="billing-heading-actions">{selectedSite ? <Link className="sites-secondary-button" href={selectedSite.templateId === "tpl_gym_membership_manager_v1" ? "/dashboard/sites/" + encodeURIComponent(selectedSite.id) + "/gym" : "/dashboard/sites/" + encodeURIComponent(selectedSite.id) + "/edit"}>{selectedSite.templateId === "tpl_gym_membership_manager_v1" ? "Back to Gym Manager" : "Back to website editor"}</Link> : null}<Link className="sites-secondary-button" href={"/pricing" + (siteId && selectedSite ? "?site=" + encodeURIComponent(siteId) + "&template=" + encodeURIComponent(selectedSite.templateId) + "&duration=" + durationDays : "")}>View all pricing</Link></div>
             </div>
@@ -749,9 +770,9 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
             {siteSelectionNotice ? <p className="billing-notice" role="status">{siteSelectionNotice}</p> : null}
             {complimentaryPublishing && selectedSite ? <section className="billing-purchase-card" aria-labelledby="billing-complimentary-title">
               <div className="billing-purchase-heading">
-                <div><p className="sites-eyebrow">ACCOUNT COMPLIMENTARY ACCESS</p><h2 id="billing-complimentary-title">100% OFF — Publishing is completely free.</h2>
+                <div><p className="sites-eyebrow">ACCOUNT COMPLIMENTARY ACCESS</p><h2 id="billing-complimentary-title">Free publishing access</h2>
                   <p className="billing-section-copy">Your account has permanent complimentary publishing access. Publishing fee: ₹0 · No payment required. This applies to your websites only; regular plan prices for other accounts are unchanged.</p></div>
-                <span className="billing-free-editing">100% OFF</span>
+                <span className="billing-free-editing">No payment required</span>
               </div>
               <div className="billing-order-review">
                 <div><span>Selected website</span><strong>{selectedSite.name}</strong></div>
@@ -785,8 +806,9 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 </div> : selectedSite ? <div className="billing-confirmation" aria-label="Selected website">
                   <div><span>Selected website</span><strong>{selectedSite.name}</strong></div>
                   <div><span>Website status</span><strong>{selectedSite.publishingEntitlementSource === "trial" ? "Trial active" : selectedSite.status === "published" && selectedSite.publishingEntitlementSource ? "Live" : selectedSite.status === "published" ? "Offline" : selectedSite.status === "expired" ? "Expired" : "Draft"}</strong></div>
-                  <button className="sites-secondary-button" type="button" disabled={loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout) || Boolean(existingPendingOrder)} onClick={() => setShowSitePicker(true)}>Change website</button>
+                  <button className="sites-secondary-button" type="button" disabled={loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout) || Boolean(existingPendingOrder) || publicationBusy || publicationNeedsRetry} onClick={() => setShowSitePicker(true)}>Change website</button>
                 </div> : null}
+                {(checkoutActive || paymentVerifying || pendingCheckout || existingPendingOrder || publicationBusy || publicationNeedsRetry) ? <p className="billing-smallprint" role="status">Website selection is temporarily locked while this order or publication is being confirmed. This keeps the payment attached to the correct website and prevents an accidental second checkout.</p> : null}
                 <p className="billing-smallprint">“Published” means a saved publication exists; current public access is checked separately before publishing or renewal.</p>
                 {selectedSite && (selectedSite.currentPublishingExpiresAt || selectedSite.upcomingPublishingPlans?.length) ? <section className="billing-confirmation" aria-labelledby="billing-validity-title">
                   <p className="sites-eyebrow">PUBLISHING VALIDITY</p>
@@ -801,7 +823,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 </section> : null}
                 {existingPendingOrder && !pendingCheckout ? <section ref={existingOrderReviewRef} tabIndex={-1} className="billing-confirmation" aria-labelledby="billing-existing-order-title">
                   <p className="sites-eyebrow">EXISTING CHECKOUT · REVIEW REQUIRED</p>
-                  <h3 id="billing-existing-order-title">You already have a pending subscription order</h3>
+                  <h3 id="billing-existing-order-title">You have an unfinished payment</h3>
                   <div><span>Website</span><strong>{selectedSite?.name ?? "Selected website"}</strong></div>
                   <div><span>Pending duration</span><strong>{formatCommercialDuration(selectedSite?.templateId ?? "", existingPendingOrder.duration_days)}</strong></div>
                   <div><span>Order amount</span><strong>{money(existingPendingOrder.amount_due_inr)}</strong></div>
