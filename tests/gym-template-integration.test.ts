@@ -610,7 +610,10 @@ describe("complete Gym overview and expiry coverage", () => {
     expect(api).toContain("The membership activation could not be confirmed");
     expect(api).toContain("The reminder activity could not be confirmed");
     expect(joinApi).toContain('if(data!==true) return json({error:"Registration could not be confirmed.');
-    expect(joinApi).toContain("return json({ok:true},201)");
+    expect(joinApi).toContain("return json({ok:true,message:");
+    expect(joinApi).toContain("},202)");
+    expect(joinApi).toContain("If these details are eligible, the gym team can follow up.");
+    expect(joinApi).toContain('if(error){if(error.code==="23505")return json({ok:true,message:');
     expect(joinForm).toContain("result.ok !== true");
   });
 
