@@ -290,7 +290,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         if(previousError) throw previousError;
         if(!previous) return json({error:"The member no longer exists."},404);
         if(previous.whatsapp_number !== normalizedPhone && (body.whatsappConsent || body.whatsappGeneralConsent || body.whatsappMarketingConsent)) {
-          return json({error:"The WhatsApp number changed. Save it first, then obtain consent again before enabling reminders."},409);
+          return json({error:"The WhatsApp number changed. Save it first, then obtain consent again before enabling WhatsApp messages."},409);
         }
         if(previous.whatsapp_number === normalizedPhone) {
           if(body.whatsappConsent && previous.whatsapp_consent) consentAt=previous.whatsapp_consent_at;
