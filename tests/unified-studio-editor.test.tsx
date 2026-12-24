@@ -41,8 +41,10 @@ describe("Gym Creative Studio navigation and responsive defaults", () => {
     expect(html).toContain("Undo");
     expect(html).toContain("Redo");
     const source = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
-    expect(source).toContain('useState(()=>["desktop","tablet","mobile"].includes(resumeContext?.device)?resumeContext.device:"auto")');
-    expect(source).toContain('useEffect(()=>{if(!["desktop","tablet","mobile"].includes(resumeContext?.device)&&window.matchMedia?.("(max-width: 760px)").matches)setPreviewDevice("mobile");},[resumeContext?.device]);');
+    expect(source).toContain('const [previewDevice,setPreviewDevice]=useState(()=>{');
+    expect(source).toContain('if(["desktop","tablet","mobile"].includes(resumeContext?.device))return resumeContext.device;');
+    expect(source).toContain('typeof window!=="undefined"&&window.matchMedia?.("(max-width: 760px)").matches?"mobile":"auto"');
+    expect(source).not.toContain('setPreviewDevice("mobile");},[resumeContext?.device]);');
     expect(source).toContain('window.location.assign(gymManagerHref)');
     expect(source).toContain('Gym & contact details');
     expect(source).toContain('!smartStartDismissed');
