@@ -54,6 +54,11 @@ const gymWorkspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx
 const workspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx", import.meta.url), "utf8");
 
 describe("Gym template preview text editing", () => {
+  it("uses explicit Gym registration and safe membership enquiry destinations", () => {
+    expect(template).toContain('href={siteId?"/gym/"+encodeURIComponent(siteId)+"/join":navHref(header.ctaHref||"#sec_products")}');
+    expect(template).toContain('sections.some(s=>s.type==="contact_info")?"#gym-contact":contactWhatsappDigits');
+    expect(template).toContain("contactEmailHref||(contactPhoneDigits?");
+  });
   it("respects Gym header and hero visibility and validates contact links", () => {
     expect(template).toContain('{sections.some(s=>s.type==="header")?<header className="gym-public-nav"');
     expect(template).toContain('{sections.some(s=>s.type==="hero")?<div className="gym-public-hero-grid"');
