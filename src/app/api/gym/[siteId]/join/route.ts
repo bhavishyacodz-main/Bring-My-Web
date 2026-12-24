@@ -25,11 +25,11 @@ export async function POST(request:Request,context:{params:Promise<{siteId:strin
   const supabase=await createClient();
   const {data,error}=await supabase.rpc("gym_public_register_member",{p_site_id:siteId,p_name:body.name.trim(),
     p_whatsapp:normalizePhone(body.whatsapp),p_email:body.email.trim().toLowerCase(),p_location:body.location.trim(),p_whatsapp_consent:body.whatsappConsent});
-  if(error){if(error.code==="23505")return json({error:"This WhatsApp number is already registered with this gym."},409);
+  if(error){if(error.code==="23505")return json({ok:true,message:"If these details are eligible, the gym team can follow up. If you have already registered, no further action is needed."},202);
     if(error.code==="P0001")return json({error:"Too many registration attempts. Please try again tomorrow."},429);
     if(error.code==="P0002")return json({error:"This gym is not accepting registrations right now."},404);
     if(error.code==="22023")return json({error:"Check the registration details and try again."},400);
     return json({error:"Your details could not be submitted. Please try again."},503);}
   if(data!==true) return json({error:"Registration could not be confirmed. Please check with the gym before submitting again."},503);
-  return json({ok:true},201);
+  return json({ok:true,message:"If these details are eligible, the gym team can follow up. If you have already registered, no further action is needed."},202);
 }
