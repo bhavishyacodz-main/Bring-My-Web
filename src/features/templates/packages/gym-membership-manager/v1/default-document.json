@@ -54,7 +54,9 @@
         "secondaryCtaHref": "#sec_contact_info",
         "heroImageAssetId": "",
         "heroImageAlt": "Athlete training in a dark gym studio",
-        "layoutVariant": "split"
+        "layoutVariant": "split",
+        "proofTitle": "Training built around you",
+        "proofSubtitle": "Strength · Coaching · Community"
       }
     },
     {
@@ -98,7 +100,8 @@
             "ctaLabel": "Enquire",
             "ctaHref": "#sec_contact_info"
           }
-        ]
+        ],
+        "defaultPlanDescription": "Membership access for your fitness routine."
       }
     },
     {
