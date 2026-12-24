@@ -334,6 +334,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
   }, [memberships, members, currentDay]);
 
   const filteredMembers = members.filter((member) => [member.name, member.whatsapp_number, member.email]
+    .some((value) => value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
   const filteredPayments = useMemo(() => {
     const term = paymentSearch.trim().toLocaleLowerCase();
     return payments.filter(payment => {
@@ -345,7 +346,6 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
         .some(value => String(value).toLocaleLowerCase().includes(term));
     });
   }, [payments, paymentSearch, paymentStatusFilter, memberById, planById]);
-    .some((value) => value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
   const activePlans = plans.filter((plan) => plan.is_active);
   const filteredExpiringMembers = useMemo(() => {
     const term = expirySearch.trim().toLocaleLowerCase();
