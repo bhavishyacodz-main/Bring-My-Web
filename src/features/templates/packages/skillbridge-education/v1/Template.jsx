@@ -71,7 +71,7 @@ function Header({ section, assetUrls }) {
       {p.showCta ? <CustomerPreviewLink className="dimw-button dimw-button--small" href={safeHref(p.ctaHref)} {...bind("props.ctaLabel","header-cta")}>{p.ctaLabel}<span hidden {...bind("props.ctaHref")} /></CustomerPreviewLink> : null}
       <button className="dimw-menu-toggle" type="button" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen(v => !v)}><span /><span /><span /></button>
     </div>
-    {menuOpen ? <nav className="dimw-mobile-nav" aria-label="Mobile navigation">{nav.map(item => <CustomerPreviewLink key={item.id} href={safeHref(item.url)} onClick={() => setMenuOpen(false)}>{item.title}</CustomerPreviewLink>)}</nav> : null}
+    {menuOpen ? <nav className="dimw-mobile-nav" aria-label="Mobile navigation">{nav.map(item => <CustomerPreviewLink key={item.id} href={safeHref(item.url)} onClick={() => setMenuOpen(false)} {...bind("props.navItems.@"+item.id+".title")}>{item.title}</CustomerPreviewLink>)}</nav> : null}
   </header>;
 }
 function Hero({ section, assetUrls }) {
@@ -116,7 +116,7 @@ function Services({ section, assetUrls }) {
     <h3 {...bind("props.items.@"+item.id+".title")}>{item.title}</h3>
     <p {...bind("props.items.@"+item.id+".description")}>{item.description}</p>
     {item.priceOrMeta ? <span className="dimw-card-meta" {...bind("props.items.@"+item.id+".priceOrMeta")}>{item.priceOrMeta}</span> : null}
-    <CustomerPreviewLink className="dimw-inline-link" href={safeHref(item.ctaHref)} {...bind("props.items.@"+item.id+".ctaHref")}>Course details <span aria-hidden="true">↗</span></CustomerPreviewLink>
+    <CustomerPreviewLink className="dimw-inline-link" href={safeHref(item.ctaHref)} {...bind("props.items.@"+item.id+".ctaHref")} {...bind("props.items.@"+item.id+".ctaLabel")}>{item.ctaLabel||"Course details"} <span aria-hidden="true">↗</span></CustomerPreviewLink>
   </article>)}</div>
  </section>;
 }
@@ -186,11 +186,11 @@ function Contact({section}) {
   <div className="dimw-contact-card"><div><SectionHeading title={p.title} base="contact"/>
    <p className="dimw-contact-note" {...bind("props.noteTitle","contact-note-title")}>{p.noteTitle}</p><p {...bind("props.noteBody","contact-note-body")}>{p.noteBody}</p>
   </div><div className="dimw-contact-details">
-   <p><span>Address</span><strong {...bind("props.addressLine")}>{p.addressLine}</strong></p>
-   {p.phone ? <p><span>Phone</span><CustomerPreviewLink href={phoneDigits ? "tel:"+phoneDigits : "#"} {...bind("props.phone")}>{p.phone}</CustomerPreviewLink></p> : null}
-   {p.email ? <p><span>Email</span><CustomerPreviewLink href={emailHref} {...bind("props.email")}>{p.email}</CustomerPreviewLink></p> : null}
-   {whatsapp ? <p><span>WhatsApp</span><CustomerPreviewLink href={"https://wa.me/"+whatsapp} target="_blank" rel="noreferrer" {...bind("props.whatsapp")}>{p.whatsapp}</CustomerPreviewLink></p> : null}
-   {p.website ? <p><span>Website</span><CustomerPreviewLink href={safeHref(p.website)} {...bind("props.website")}>{p.website}</CustomerPreviewLink></p> : null}
+   <p><span data-av-path="props.addressLabel">{p.addressLabel||"Address"}</span><strong {...bind("props.addressLine")}>{p.addressLine}</strong></p>
+   {p.phone ? <p><span data-av-path="props.phoneLabel">{p.phoneLabel||"Phone"}</span><CustomerPreviewLink href={phoneDigits ? "tel:"+phoneDigits : "#"} {...bind("props.phone")}>{p.phone}</CustomerPreviewLink></p> : null}
+   {p.email ? <p><span data-av-path="props.emailLabel">{p.emailLabel||"Email"}</span><CustomerPreviewLink href={emailHref} {...bind("props.email")}>{p.email}</CustomerPreviewLink></p> : null}
+   {whatsapp ? <p><span data-av-path="props.whatsappLabel">{p.whatsappLabel||"WhatsApp"}</span><CustomerPreviewLink href={"https://wa.me/"+whatsapp} target="_blank" rel="noreferrer" {...bind("props.whatsapp")}>{p.whatsapp}</CustomerPreviewLink></p> : null}
+   {p.website ? <p><span data-av-path="props.websiteLabel">{p.websiteLabel||"Website"}</span><CustomerPreviewLink href={safeHref(p.website)} {...bind("props.website")}>{p.website}</CustomerPreviewLink></p> : null}
    {(p.businessHours||[]).map(item=><p key={item.id}><span {...bind("props.businessHours.@"+item.id+".days")}>{item.days}</span><strong {...bind("props.businessHours.@"+item.id+".hours")}>{item.hours}</strong></p>)}
   </div></div>
  </section>;
@@ -214,11 +214,11 @@ function Enquiry({section,preview,onSubmitEnquiry,customerTest,onCustomerTest}) 
  };
  const style=["minimal","modern","elegant","creative","corporate"].includes(p.formStyle)?p.formStyle:"modern";
  const localTest=preview===true&&customerTest===true;
- const testSubmission=event=>{const form=event.currentTarget.form;if(!localTest||!form?.reportValidity())return;setError("");setSuccess("");const data=new FormData(form);try{skillFormPayload({name:data.get("name"),email:data.get("email"),phone:data.get("phone"),message:data.get("message")},p);setSuccess("Test passed. No enquiry was sent.");onCustomerTest?.();}catch(reason){setError(reason.message||"Please check your test details.");}};
+ const testSubmission=event=>{const form=event.currentTarget.form;if(!localTest||!form?.reportValidity())return;setError("");setSuccess("");const data=new FormData(form);try{skillFormPayload({name:data.get("name"),email:data.get("email"),phone:data.get("phone"),message:data.get("message")},p);setSuccess(p.testSuccessMessage||"Test passed. No enquiry was sent.");onCustomerTest?.();}catch(reason){setError(reason.message||"Please check your test details.");}};
  const unavailable=!localTest&&(preview||typeof onSubmitEnquiry!=="function");
  return <section id={section.id} className="dimw-section dimw-enquiry" data-section-id={section.id} data-section-type="enquiry_form" data-form-style={style} data-layout-variant={p.layoutVariant || ""} data-bmw-id="section-enquiry">
   <div className={"dimw-form-card dimw-form-card--"+style}>
-   <div className="dimw-form-intro"><span className="dimw-eyebrow">ADMISSION ENQUIRY</span><h2 {...bind("props.title")}>{p.title}</h2><p {...bind("props.description")}>{p.description}</p></div>
+   <div className="dimw-form-intro"><span className="dimw-eyebrow" {...bind("props.eyebrow")}>{p.eyebrow||"ADMISSION ENQUIRY"}</span><h2 {...bind("props.title")}>{p.title}</h2><p {...bind("props.description")}>{p.description}</p></div>
    <form onSubmit={submit}>
     <input name="website" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1 }} />
     <span hidden {...bind("props.formStyle")} /><span hidden {...bind("props.showEmail")} /><span hidden {...bind("props.showPhone")} /><span hidden {...bind("props.nameRequired")} /><span hidden {...bind("props.messageRequired")} />
@@ -226,11 +226,11 @@ function Enquiry({section,preview,onSubmitEnquiry,customerTest,onCustomerTest}) 
     {email.visible ? <label><span {...bind("props.emailLabel")}>{p.emailLabel}</span><input name="email" type="email" autoComplete={localTest?"off":"email"} placeholder={p.emailPlaceholder} required={email.required} maxLength={254} disabled={unavailable||busy} {...bind("props.emailPlaceholder")}/></label> : null}
     {phone.visible ? <label><span {...bind("props.phoneLabel")}>{p.phoneLabel}</span><input name="phone" type="tel" autoComplete={localTest?"off":"tel"} placeholder={p.phonePlaceholder} required={phone.required} maxLength={30} disabled={unavailable||busy} {...bind("props.phonePlaceholder")}/></label> : null}
     <label className="dimw-form-message"><span {...bind("props.messageLabel")}>{p.messageLabel}</span><textarea name="message" rows={4} placeholder={p.messagePlaceholder} required={message.required} maxLength={4000} disabled={unavailable||busy} {...bind("props.messagePlaceholder")}/></label>
-    <label className="dimw-form-consent"><input name="consent" type="checkbox" required disabled={unavailable||busy}/><span>By submitting, you agree that this website owner may use these details to respond to your enquiry. Do not include sensitive personal information.</span></label>
-    <button className="dimw-button" type={localTest?"button":"submit"} onClick={localTest?testSubmission:undefined} disabled={unavailable||busy} {...bind("props.submitButtonLabel")}>{localTest?"Test submission":busy?"Sending…":p.submitButtonLabel}</button>
-    {preview ? <p className="dimw-form-note">{localTest?"Use fictional details. This test never submits an enquiry.":"Enquiries are sent securely from the published website."}</p> : null}
-    {unavailable&&!preview ? <p className="dimw-form-note">Enquiry delivery is not configured for this page yet.</p> : null}
-    {success ? <p className="dimw-form-success" role="status" aria-live="polite">{success}</p> : null}
+    <label className="dimw-form-consent"><input name="consent" type="checkbox" required disabled={unavailable||busy}/><span {...bind("props.consentText")}>{p.consentText||"By submitting, you agree that this website owner may use these details to respond to your enquiry. Do not include sensitive personal information."}</span></label>
+    <button className="dimw-button" type={localTest?"button":"submit"} onClick={localTest?testSubmission:undefined} disabled={unavailable||busy} {...bind("props.submitButtonLabel")}>{localTest?(p.testButtonLabel||"Test submission"):busy?(p.sendingLabel||"Sending…"):p.submitButtonLabel}</button>
+    {preview ? <p className="dimw-form-note">{localTest?(p.previewTestNote||"Use fictional details. This test never submits an enquiry."):(p.previewDeliveryNote||"Enquiries are sent securely from the published website.")}</p> : null}
+    {unavailable&&!preview ? <p className="dimw-form-note" {...bind("props.deliveryUnavailableLabel")}>{p.deliveryUnavailableLabel||"Enquiry delivery is not configured for this page yet."}</p> : null}
+    {success ? <p className="dimw-form-success" role="status" aria-live="polite" {...bind("props.successMessage")}>{success}</p> : null}
     {error ? <p className="dimw-form-error" role="alert">{error}</p> : null}
     <span hidden {...bind("props.successMessage")}/>
    </form>
@@ -308,7 +308,7 @@ function FinalCta({section}){const p=section.props||{};return <section id={secti
 function Footer({section,sections}) {
  const p=section.props||{}, brand=sections.find(s=>s.type==="header")?.props?.brandName||"Your Academy";
  return <footer id={section.id} className="dimw-footer" data-section-id={section.id} data-section-type="footer" data-layout-variant={p.layoutVariant || ""} data-bmw-id="section-footer">
-  <div><strong>{brand}</strong><p {...bind("props.tagline")}>{p.tagline}</p></div>
+  <div><strong data-av-path="props.brandName" data-av-section-id={sections.find(item=>item.type==="header")?.id}>{brand}</strong><p {...bind("props.tagline")}>{p.tagline}</p></div>
   <nav aria-label="Social links">{(p.socialLinks||[]).map(item=><CustomerPreviewLink key={item.id} href={safeHref(item.url)} {...bind("props.socialLinks.@"+item.id+".title")}>{item.title}<span hidden {...bind("props.socialLinks.@"+item.id+".url")}/></CustomerPreviewLink>)}</nav>
   <small {...bind("props.copyrightText")}>{p.copyrightText}</small>
  </footer>;
