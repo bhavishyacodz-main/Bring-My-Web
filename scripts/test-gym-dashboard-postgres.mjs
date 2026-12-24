@@ -27,6 +27,10 @@ const consistentBootstrapMigration = readFileSync(
   new URL("../supabase/migrations/20261225130000_gym_dashboard_bootstrap_consistent_snapshot.sql", import.meta.url),
   "utf8",
 );
+const monthlyFinancialMigration = readFileSync(
+  new URL("../supabase/migrations/20261225140000_gym_monthly_financial_summary.sql", import.meta.url),
+  "utf8",
+);
 const db = await PGlite.create({ dataDir: "memory://" });
 const owner = "10000000-0000-4000-8000-000000000001";
 const otherOwner = "10000000-0000-4000-8000-000000000002";
@@ -86,7 +90,8 @@ try {
       site_id uuid NOT NULL,
       owner_id uuid NOT NULL,
       amount_inr integer NOT NULL,
-      status text NOT NULL
+      status text NOT NULL,
+      paid_at timestamptz
     );
     CREATE TABLE public.gym_reminder_logs (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -195,6 +200,7 @@ try {
   await db.exec(reminderMigration);
   await db.exec(reminderReconciliationMigration);
   await db.exec(bootstrapMigration);
+  await db.exec(monthlyFinancialMigration);
   await db.exec(consistentBootstrapMigration);
   await db.query("INSERT INTO public.sites(id,user_id,template_id) VALUES ($1::uuid,$2::uuid,'tpl_gym_membership_manager_v1'),($3::uuid,$4::uuid,'tpl_gym_membership_manager_v1')",
     [site, owner, otherSite, otherOwner]);
@@ -260,13 +266,13 @@ try {
   `, [otherSite, otherOwner]);
 
   await db.query(`
-    INSERT INTO public.gym_payments(site_id,owner_id,amount_inr,status)
+    INSERT INTO public.gym_payments(site_id,owner_id,amount_inr,status,paid_at)
     VALUES
-      ($1::uuid,$2::uuid,299,'paid'),
-      ($1::uuid,$2::uuid,499,'paid'),
-      ($1::uuid,$2::uuid,100,'pending'),
-      ($1::uuid,$2::uuid,200,'cancelled'),
-      ($3::uuid,$4::uuid,9999,'paid')
+      ($1::uuid,$2::uuid,299,'paid',now()),
+      ($1::uuid,$2::uuid,499,'paid',now()-interval '40 days'),
+      ($1::uuid,$2::uuid,100,'pending',NULL),
+      ($1::uuid,$2::uuid,200,'cancelled',NULL),
+      ($3::uuid,$4::uuid,9999,'paid',now())
   `, [site, owner, otherSite, otherOwner]);
 
   const writeAccess = await asOwner(owner,
@@ -351,6 +357,8 @@ try {
   const financial = await asOwner(owner,
     "SELECT * FROM public.gym_dashboard_financial_summary_readonly($1::uuid)", [site]);
   assert.equal(Number(financial.rows[0].paid_total_inr), 798, "paid total must include every paid payment");
+  assert.equal(Number(financial.rows[0].paid_month_total_inr), 299, "monthly revenue must include only payments captured during the current India calendar month");
+  assert.equal(Number(financial.rows[0].pending_total_inr), 100, "pending amount must exclude paid and cancelled payments");
   assert.equal(Number(financial.rows[0].paid_count), 2);
   assert.equal(Number(financial.rows[0].pending_count), 1);
   assert.equal(Number(financial.rows[0].total_payment_count), 4, "other owners' payments must not enter the summary");
