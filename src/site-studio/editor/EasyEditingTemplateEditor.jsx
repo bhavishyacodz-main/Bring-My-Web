@@ -318,7 +318,13 @@ export default function EasyEditingTemplateEditor({
     event.stopPropagation();
     if (flowEnabled && flowPreview) return;
     const target = event.target.closest?.("[data-av-path]");
-    if (!target) return;
+    if (!target) {
+      const readOnlyTarget = event.target.closest?.("[data-av-readonly]");
+      if (readOnlyTarget?.getAttribute?.("data-av-readonly") === "gym-membership-plans") {
+        setNotice("Membership names, prices and durations are managed in Gym Manager.");
+      }
+      return;
+    }
     // Template renderers may expose the owning section with either the
     // editor-specific marker or the shared data-section-id contract. A
     // field can also explicitly target another section (for example, the
