@@ -35,8 +35,8 @@ describe("Gym Creative Studio navigation and responsive defaults", () => {
       />,
     );
     expect(html).toContain('class="flow-studio-dock flow-studio-dock--gym"');
-    expect(html).toContain("<strong>Gym</strong>");
-    expect(html).toContain("Members &amp; plans");
+    expect(html).toContain("<strong>Gym Manager</strong>");
+    expect(html).toContain("Members &amp; payments");
     expect(html).toContain('<summary aria-label="More editing actions">More</summary>');
     expect(html).toContain("Undo");
     expect(html).toContain("Redo");
@@ -119,8 +119,8 @@ describe("original Unified Studio editor", () => {
       expect(html).toContain("Settings");
       expect(html).not.toContain('aria-label="Open Stack Mode"');
       expect(html).not.toContain("Stack mode");
-      expect(html).toContain("Save draft");
-      expect(html).toContain("Review &amp; publish");
+      expect(html).toContain("Save now");
+      expect(html).toContain("Review website");
       expect(html).toContain("Website preview");
       expect(html).toContain('aria-label="Smart Start"');
       expect(html.match(/class="flow-smart-start"/g)).toHaveLength(1);
@@ -283,8 +283,8 @@ it("keeps RentAnything inside the Unified Studio after guided setup", () => {
   expect(html).toContain("Smart Start");
   expect(html).toContain("Rental business name");
   expect(html).toContain("Pickup location");
-  expect(html).toContain("Save draft");
-  expect(html).toContain("Review &amp; publish");
+  expect(html).toContain("Save now");
+  expect(html).toContain("Review website");
 });
 
 it.each(["bio-studio", "skillbridge-education", "rent-anything-auto"])(
