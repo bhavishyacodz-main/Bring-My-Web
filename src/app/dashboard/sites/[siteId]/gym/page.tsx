@@ -188,7 +188,6 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
   } catch {
     canonicalPublicOrigin = null;
   }
-  const publicationEntitlement = publicationEntitlement;
   const trialContractAvailable = Boolean(publicationEntitlement &&
     typeof publicationEntitlement.trial_eligible === "boolean" &&
     typeof publicationEntitlement.trial_used === "boolean" &&
