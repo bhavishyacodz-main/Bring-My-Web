@@ -64,6 +64,13 @@ describe("Gym template preview text editing", () => {
     expect(gymTemplateStyles).not.toContain("@import url(");
     expect(gymTemplateStyles).toContain('.gym-public-hero[data-hero-visible="false"]');
   });
+  it("filters loaded payment history by query and status", () => {
+    expect(workspace).toContain("const filteredPayments = useMemo(() =>");
+    expect(workspace).toContain("paymentStatusFilter !== \"all\"");
+    expect(workspace).toContain("Search loaded payments");
+    expect(workspace).toContain("dateTimeLabel(payment.paid_at??payment.cancelled_at??payment.created_at,true)");
+  });
+
   it("reuses the same manual reminder idempotency key after an uncertain request", () => {
     expect(workspace).toContain("reminderRequestKeysRef.current.get(membership.id) ?? crypto.randomUUID()");
     expect(workspace).toContain("reminderRequestKeysRef.current.set(membership.id, requestKey)");
