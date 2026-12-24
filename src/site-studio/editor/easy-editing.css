@@ -159,7 +159,7 @@
 .flow-smart-start-heading>div,.flow-smart-start-next>div{flex:1;min-width:140px;display:grid;gap:3px}
 .flow-smart-start-heading strong{font-size:15px}
 .flow-smart-start small{font-size:11px;color:var(--easy-muted,#475569)}
-.flow-smart-start progress{width:100%;height:7px;accent-color:#4338CA}
+.flow-smart-start progress{width:100%;height:7px;accent-color:var(--easy-accent)}
 .flow-smart-start-next{padding:10px;background:var(--easy-soft,#F8FAFC);border:1px solid var(--easy-line,#E2E8F0);border-radius:11px}
 .flow-smart-start p{margin:0;color:var(--easy-muted,#475569)}
 .flow-start-primary,.flow-start-resume,.flow-start-skip{min-height:44px;padding:8px 12px;font:600 12px/1.4 system-ui;cursor:pointer;border-radius:10px}
@@ -167,7 +167,7 @@
 .flow-start-resume,.flow-start-skip{background:transparent;color:#344F85;border:0}
 .flow-start-resume{align-self:center}
 .flow-start-skip{justify-self:center}
-.flow-smart-start button:focus-visible,.flow-start-resume:focus-visible{outline:2px solid #4338CA;outline-offset:2px}
+.flow-smart-start button:focus-visible,.flow-start-resume:focus-visible{outline:2px solid var(--easy-accent);outline-offset:2px}
 .flow-start-primary:disabled,.flow-start-resume:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:460px){.flow-smart-start-next .flow-start-primary{width:100%}}
 
@@ -466,6 +466,11 @@ body:has(.guided-studio){margin:0}
   border-color: #536176;
   background: #26364d;
   color: #dbeafe;
+}
+:root[data-theme="dark"] .easy-editing[data-easy-editing-root] .flow-smart-start .flow-start-primary {
+  border-color: var(--easy-accent);
+  background: var(--easy-accent);
+  color: #171522;
 }
 :root[data-theme="dark"] .easy-editing[data-easy-editing-root] .flow-conflict-panel {
   border-color: #a16207;
