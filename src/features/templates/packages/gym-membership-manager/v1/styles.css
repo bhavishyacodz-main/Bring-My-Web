@@ -100,8 +100,9 @@
 .gym-public-hero-grid[data-has-image="false"] {
   grid-template-columns: minmax(0, 1fr);
   min-height: 0;
-  padding: clamp(44px, 7vw, 76px) 0;
+  padding: clamp(24px, 4vw, 48px) 0;
 }
+.gym-public-hero-grid[data-has-image="false"] .gym-public-hero-copy { padding: 18px 0 22px; }
 .gym-public-hero-grid[data-has-image="false"] .gym-public-hero-copy { max-width: 760px; }
 .gym-public-about[data-has-image="false"] { grid-template-columns: minmax(0, 1fr); }
 
@@ -110,7 +111,7 @@
 .gym-public-hero-grid:has(.gym-public-image--editor-error) {
   grid-template-columns: minmax(0, 1fr);
   min-height: 0;
-  padding-block: clamp(44px, 7vw, 76px);
+  padding-block: clamp(24px, 4vw, 48px);
 }
 .gym-public-hero-grid:has(.gym-public-image--empty) .gym-public-hero-copy,
 .gym-public-hero-grid:has(.gym-public-image--editor-error) .gym-public-hero-copy { max-width: 760px; }
