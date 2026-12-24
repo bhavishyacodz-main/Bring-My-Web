@@ -276,7 +276,8 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       if(error?.code==="23505") return json({error:"That WhatsApp number is already used by another member."},409);
       if(error) throw error; if(!data) return json({error:"The member no longer exists."},404); return json({ok:true,member:data});
     }
-    if(body.action==="preview_payment"){\n      if(Object.keys(body).some(k=>!["action","memberId","planId","startsOn","paymentId"].includes(k)) || (body.paymentId!==undefined&&body.paymentId!==null&&(typeof body.paymentId!=="string"||!UUID.test(body.paymentId))) || typeof body.memberId!=="string"||!UUID.test(body.memberId)||
+    if(body.action==="preview_payment"){
+      if(Object.keys(body).some(k=>!["action","memberId","planId","startsOn","paymentId"].includes(k)) || (body.paymentId!==undefined&&body.paymentId!==null&&(typeof body.paymentId!=="string"||!UUID.test(body.paymentId))) || typeof body.memberId!=="string"||!UUID.test(body.memberId)||
         typeof body.planId!=="string"||!UUID.test(body.planId)||
         (body.startsOn!==undefined&&body.startsOn!==null&&body.startsOn!==""&&!validDate(body.startsOn)))
         return json({error:"Choose a valid member, plan and start date."},400);
@@ -301,13 +302,14 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         (body.startsOn!==null&&body.startsOn!==""&&!validDate(body.startsOn))||(body.note!==undefined&&(typeof body.note!=="string"||body.note.length>300)))
         return json({error:"The payment details or request key are invalid."},400);
       if(body.status==="paid"){
-        if(!validDate(body.expectedStartsOn)||!validDate(body.expectedExpiresOn))
+        if(!validDate(body.expectedStartsOn)||!validDate(body.expectedExpiresOn)||!Number.isSafeInteger(body.expectedAmountInr))
           return json({error:"Preview the server-calculated membership dates before confirming payment."},400);
         const {data,error}=await supabase.rpc("gym_record_payment_with_period",{
           p_site_id:siteId,p_member_id:body.memberId,p_plan_id:body.planId,
           p_payment_method:body.paymentMethod,p_starts_on:body.startsOn||null,
           p_note:body.note??"",p_idempotency_key:body.idempotencyKey,
-          p_expected_starts_on:body.expectedStartsOn,p_expected_expires_on:body.expectedExpiresOn,\n        p_expected_amount_inr:body.expectedAmountInr,
+          p_expected_starts_on:body.expectedStartsOn,p_expected_expires_on:body.expectedExpiresOn,
+        p_expected_amount_inr:body.expectedAmountInr,
         });
         if(error) throw error;
         const row=Array.isArray(data)?data[0]:data;
@@ -327,7 +329,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     if(body.action==="cancel_payment"){
       if(typeof body.paymentId!=="string"||!UUID.test(body.paymentId))
         return json({error:"The payment identifier is invalid."},400);
-      const {data,error}=await supabase.rpc("gym_cancel_pending_payment",{p_payment_id:body.paymentId});
+      const {data,error}=await supabase.rpc("gym_cancel_pending_payment",{p_site_id:siteId,p_payment_id:body.paymentId});
       if(error) throw error;
       if(data!==true) return json({error:"The pending payment could not be cancelled. Refresh payment history."},409);
       const {data:payment,error:paymentError}=await supabase.from("gym_payments")
@@ -342,7 +344,8 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         !validDate(body.expectedStartsOn)||!validDate(body.expectedExpiresOn))
         return json({error:"Review the server-calculated membership period before confirming this payment."},400);
       const {data,error}=await supabase.rpc("gym_confirm_payment_with_period",{
-        p_site_id:siteId,\n        p_payment_id:body.paymentId,
+        p_site_id:siteId,
+        p_payment_id:body.paymentId,
         p_starts_on:body.startsOn||null,
         p_expected_starts_on:body.expectedStartsOn,
         p_expected_expires_on:body.expectedExpiresOn,
