@@ -6,11 +6,6 @@
  * Required sections cannot be removed or hidden; singleton sections cannot
  * be duplicated. Existing section order is preserved when adding a section.
  */
-const SAFE_SECTION_ID = /^[a-z0-9_-]{1,40}$/;
-const DEFAULT_FIXED_TRAILING_TYPES = ["footer"];
-
-const cloneJson = (value) => JSON.parse(JSON.stringify(value));
-
 function findDefinition(manifest, sectionType) {
   return Array.isArray(manifest?.sections)
     ? manifest.sections.find((definition) => definition?.type === sectionType) || null
