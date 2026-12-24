@@ -81,7 +81,9 @@
           "service_personal",
           "service_strength",
           "service_group"
-        ]
+        ],
+        "reviewLabel": "reviews",
+        "reviewCaption": "Genuine member feedback"
       }
     },
     {
