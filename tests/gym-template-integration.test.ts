@@ -12,7 +12,6 @@ const editorWorkspace = readFileSync(new URL("../src/features/templates/original
 const api = readFileSync(new URL("../src/app/api/gym/[siteId]/route.ts", import.meta.url), "utf8");
 const joinApi = readFileSync(new URL("../src/app/api/gym/[siteId]/join/route.ts", import.meta.url), "utf8");
 const joinForm = readFileSync(new URL("../src/features/gym/gym-join-form.tsx", import.meta.url), "utf8");
-const reminderResendMigration = readFileSync(new URL("../supabase/migrations/20261223151756_reconcile_gym_reminder_rpc.sql", import.meta.url), "utf8");
 const manualReminderMigration = readFileSync(new URL("../supabase/migrations/20261224100000_flexible_manual_gym_reminders.sql", import.meta.url), "utf8");
 const integrityMigration = readFileSync(new URL("../supabase/migrations/20261223071057_gym_integrity_and_registration.sql", import.meta.url), "utf8");
 const registrySyncMigration = readFileSync(new URL("../supabase/migrations/20261223071307_sync_gym_registry_defaults.sql", import.meta.url), "utf8");
