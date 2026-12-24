@@ -1,6 +1,6 @@
 {
   "packageId": "tpl_gym_membership_manager_v1",
-  "packageVersion": "1.0.1",
+  "packageVersion": "1.0.2",
   "documentSchemaVersion": 2,
   "rendererCompatibility": {
     "minimum": "1.0.0"
