@@ -658,3 +658,24 @@ body:has(.easy-editing[data-flow-edition="true"]) .bmw-global-theme-toggle {
 .flow-resume-panel { margin: 6px auto; padding: 9px 12px; gap: 6px; }
 .flow-resume-panel span { min-width: 0; font-size: 12px; line-height: 1.4; }
 .flow-resume-panel button { min-height: 44px; padding: 6px 10px; }
+
+
+/* Keep Save and Review as one deliberate primary-action pair on narrow screens. */
+.easy-editing__primary-actions { display: flex; flex: 0 0 auto; gap: 6px; min-width: 0; }
+.easy-editing__primary-actions > button { min-width: 0; }
+@media (max-width: 760px) {
+  .easy-editing[data-flow-edition="true"] > .easy-editing__bar > .easy-editing__actions > .easy-editing__primary-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .easy-editing__primary-actions > button {
+    min-height: 44px;
+    min-width: 0;
+    padding-inline: 7px;
+    font-size: 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
