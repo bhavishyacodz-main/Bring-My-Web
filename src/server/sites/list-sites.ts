@@ -4,6 +4,15 @@ import { createClient } from "@/lib/supabase/server";
 import { toSiteSummary, type SiteRecord, type SiteSummary } from "@/features/sites/site-types";
 import { getContinuousEntitlementExpiry } from "./entitlement-coverage";
 
+function isObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function isTimestamp(value: unknown): value is string {
+  return typeof value === "string" && Number.isFinite(Date.parse(value));
+}
+
+
 function readAccountPublishingOverride(value: unknown): {
   entitled: boolean;
   expiresAt: string | null;
@@ -48,13 +57,45 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
     account_entitlement?: unknown;
     server_now?: string;
   };
-  if (!Array.isArray(overview.sites) || !Array.isArray(overview.deletion_requests) ||
-      !Array.isArray(overview.entitlements) || !Array.isArray(overview.trials) ||
-      !Array.isArray(overview.first_publications)) {
+  const validSites = Array.isArray(overview.sites) && overview.sites.every((site) =>
+    isObject(site) && typeof site.id === "string" && typeof site.public_id === "string" &&
+    typeof site.name === "string" && typeof site.slug === "string" &&
+    typeof site.template_id === "string" && typeof site.status === "string" &&
+    isTimestamp(site.updated_at) &&
+    (site.published_version === null || site.published_version === undefined ||
+      (typeof site.published_version === "number" && Number.isSafeInteger(site.published_version) && site.published_version > 0))
+  );
+  const validDeletions = Array.isArray(overview.deletion_requests) && overview.deletion_requests.every((item) =>
+    isObject(item) && typeof item.site_id === "string" && isTimestamp(item.requested_at) &&
+    isTimestamp(item.grace_until) && Date.parse(item.grace_until) > Date.parse(item.requested_at)
+  );
+  const validEntitlements = Array.isArray(overview.entitlements) && overview.entitlements.every((item) =>
+    isObject(item) && typeof item.site_id === "string" && typeof item.source === "string" &&
+    isTimestamp(item.starts_at) && isTimestamp(item.expires_at) &&
+    Date.parse(item.expires_at) > Date.parse(item.starts_at) &&
+    (item.plan_duration_days === null || item.plan_duration_days === undefined ||
+      (typeof item.plan_duration_days === "number" && Number.isInteger(item.plan_duration_days) && item.plan_duration_days > 0)) &&
+    (item.price_paid_inr === null || item.price_paid_inr === undefined ||
+      (Number.isFinite(Number(item.price_paid_inr)) && Number(item.price_paid_inr) >= 0))
+  );
+  const validTrials = Array.isArray(overview.trials) && overview.trials.every((item) =>
+    isObject(item) && typeof item.template_id === "string" && isTimestamp(item.activated_at) &&
+    isTimestamp(item.expires_at) && Date.parse(item.expires_at) > Date.parse(item.activated_at)
+  );
+  const validFirstPublications = Array.isArray(overview.first_publications) && overview.first_publications.every((item) =>
+    isObject(item) && typeof item.template_id === "string" && typeof item.entitlement_source === "string"
+  );
+  if (!validSites || !validDeletions || !validEntitlements || !validTrials || !validFirstPublications) {
     throw new Error("Your website overview is incomplete. Please retry.");
   }
 
-  const records = overview.sites;
+  const records = overview.sites as SiteRecord[];
+  const siteIds = new Set(records.map(record => record.id));
+  if (new Set(records.map(record => record.id)).size !== records.length ||
+      overview.deletion_requests.some(item => !siteIds.has(item.site_id)) ||
+      overview.entitlements.some(item => !siteIds.has(item.site_id))) {
+    throw new Error("Your website overview contains inconsistent website records. Please retry.");
+  }
   if (!records.length) return [];
   const serverNowAvailable = typeof overview.server_now === "string" && Number.isFinite(Date.parse(overview.server_now));
   if (!serverNowAvailable) {
