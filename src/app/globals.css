@@ -3600,3 +3600,108 @@ body:has(.published-site-shell) .workspace-sign-out-form { flex: 0 0 auto; margi
 
 /* Keep the complete public address visible and selectable on every screen size. */
 .workspace-site-public-url{display:block;min-width:0;flex:1 1 100%;max-width:100%;padding:8px 10px;border:1px solid var(--ui-border,#cbd5e1);border-radius:9px;background:var(--ui-surface-raised,#f8fafc);color:var(--ui-text,#0f172a);font:500 12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;word-break:break-word;user-select:text}
+
+
+/* Billing Centre responsive hardening: prevent long references and nested grids from widening the workspace. */
+.billing-content {
+  width: min(100%, 1180px);
+  min-width: 0;
+  margin-inline: auto;
+}
+.billing-content > *,
+.billing-content :is(.billing-purchase-card,.billing-history-section,.billing-refund-history,.billing-confirmation,.billing-order-review) {
+  min-width: 0;
+}
+.billing-heading-actions {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.billing-purchase-heading > div,
+.billing-duration-heading > div,
+.billing-site-choice__body {
+  min-width: 0;
+}
+.billing-purchase-heading h2,
+.billing-section-copy,
+.billing-smallprint,
+.billing-order-review strong,
+.billing-confirmation strong {
+  overflow-wrap: anywhere;
+}
+.billing-order-review > div > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.billing-order-review > div > strong {
+  max-width: min(100%, 68%);
+}
+.billing-history-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.billing-history-table td {
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.billing-history-table td > *,
+.billing-history-table td small,
+.billing-history-table td code {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.billing-history-table td button,
+.billing-history-table td a {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+.billing-refund-backdrop {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (max-width: 760px) {
+  .billing-content { padding-inline: 14px; }
+  .billing-heading-actions { justify-content: flex-start; width: 100%; }
+  .billing-heading-actions > a { flex: 1 1 180px; }
+  .billing-purchase-card,
+  .billing-history-section { padding: 16px; }
+  .billing-order-review > div > strong { max-width: 100%; text-align: left; }
+  .billing-duration-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .billing-content { padding-inline: 10px; }
+  .billing-purchase-card,
+  .billing-history-section { border-radius: 14px; }
+  .billing-history-table { width: 100%; min-width: 0; }
+  .billing-history-table tbody tr { min-width: 0; }
+  .billing-history-table td {
+    min-width: 0;
+    gap: 8px;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .billing-history-table td::before {
+    flex: 0 0 31%;
+    min-width: 82px;
+  }
+  .billing-history-table td > * { max-width: 100%; }
+  .billing-refund-dialog { width: min(100%, 520px); }
+}
+@media (max-width: 380px) {
+  .billing-content { padding-inline: 8px; }
+  .billing-purchase-card,
+  .billing-history-section { padding: 13px; }
+  .billing-duration-grid { grid-template-columns: minmax(0, 1fr); }
+  .billing-duration-choice:last-child { grid-column: auto; }
+  .billing-order-review { padding: 12px; }
+}
