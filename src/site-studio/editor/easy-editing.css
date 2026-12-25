@@ -1295,3 +1295,41 @@ body:has(.guided-studio){margin:0}
   background:#9f1239;
   color:#fff;
 }
+
+
+/* The five-tool dock remains usable on narrow phones without compressing labels. */
+@media (max-width: 520px) {
+  .easy-editing[data-flow-edition="true"] > .flow-studio-dock {
+    display:flex;
+    justify-content:flex-start;
+    gap:7px;
+    overflow-x:auto;
+    overscroll-behavior-x:contain;
+    scrollbar-width:thin;
+    scroll-snap-type:x proximity;
+  }
+  .easy-editing[data-flow-edition="true"] > .flow-studio-dock > button {
+    flex:0 0 72px;
+    min-width:72px;
+    min-height:62px;
+    scroll-snap-align:start;
+  }
+  .easy-editing[data-flow-edition="true"] > .flow-studio-dock > button strong {
+    font-size:11px;
+    line-height:1.2;
+  }
+  .easy-editing[data-flow-edition="true"] > .flow-studio-dock > button small {
+    display:block;
+    max-width:100%;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    font-size:9px;
+  }
+}
+@media (max-width: 360px) {
+  .easy-editing[data-flow-edition="true"] > .flow-studio-dock > button {
+    flex-basis:68px;
+    min-width:68px;
+  }
+}

@@ -148,6 +148,22 @@ it.each(cases)("keeps website metadata in sync when the business name changes fo
 });
 
 
+
+  it.each(["bio-studio", "skillbridge-education", "gym-membership-manager"])("provides six actionable business setup tasks for %s", (templateId) => {
+    const template = getTemplatePackage(templateId)!;
+    const steps = getSmartStartSteps(template.manifest.id, structuredClone(template.defaultDocument), template.schema.sections);
+    expect(steps).toHaveLength(6);
+    expect(steps.map((step) => step.id)).toContain("story");
+    expect(steps.map((step) => step.id)).toContain("image");
+    expect(steps.map((step) => step.id)).toContain("contact");
+    if (templateId === "gym-membership-manager") {
+      expect(steps.map((step) => step.id)).toEqual(["brand", "story", "products", "services", "image", "contact"]);
+    }
+    if (templateId === "skillbridge-education") {
+      expect(steps.map((step) => step.id)).toEqual(["brand", "story", "services", "pricing", "image", "contact"]);
+    }
+  });
+
   it("starts the shared guided setup for an untouched Gym starter", () => {
     const template = getTemplatePackage("gym-membership-manager")!;
     const manifest = { ...template.schema, packageId: template.manifest.id, name: template.manifest.name };
