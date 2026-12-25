@@ -38,8 +38,9 @@ export function OwnerRefundConsole(){
   try{
    const response=await fetch("/api/owner/refunds?offset=0",{cache:"no-store"});
    const result=await response.json() as {refunds?:Refund[];nextOffset?:number|null;error?:string};
-   if(!response.ok||!Array.isArray(result.refunds))throw new Error(result.error??"Refund queue could not be loaded.");
-   setRefunds(result.refunds);setNextOffset(typeof result.nextOffset==="number"?result.nextOffset:null);setError("");
+   const pageRefunds = result.refunds;
+   if(!response.ok||!Array.isArray(pageRefunds))throw new Error(result.error??"Refund queue could not be loaded.");
+   setRefunds(pageRefunds);setNextOffset(typeof result.nextOffset==="number"?result.nextOffset:null);setError("");
   }catch(cause){setError(cause instanceof Error?cause.message:"Refund queue could not be loaded.");}
   finally{setLoading(false);}
  },[]);
@@ -49,8 +50,9 @@ export function OwnerRefundConsole(){
   try{
    const response=await fetch("/api/owner/refunds?offset="+nextOffset,{cache:"no-store"});
    const result=await response.json() as {refunds?:Refund[];nextOffset?:number|null;error?:string};
-   if(!response.ok||!Array.isArray(result.refunds))throw new Error(result.error??"More refund requests could not be loaded.");
-   setRefunds((current)=>[...current,...(result.refunds ?? [])]);
+   const pageRefunds = result.refunds;
+   if(!response.ok||!Array.isArray(pageRefunds))throw new Error(result.error??"More refund requests could not be loaded.");
+   setRefunds((current)=>{const merged=new Map(current.map(refund=>[refund.id,refund]));for(const refund of pageRefunds)merged.set(refund.id,refund);return [...merged.values()];});
    setNextOffset(typeof result.nextOffset==="number"?result.nextOffset:null);
   }catch(cause){setError(cause instanceof Error?cause.message:"More refund requests could not be loaded.");}
   finally{setLoadingMore(false);}
