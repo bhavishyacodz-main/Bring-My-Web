@@ -77,5 +77,8 @@ describe("customer-facing UX consistency", () => {
     expect(editor).toContain('field.closest(".easy-editing__panel-body")');
     expect(editor).toContain('panelBody.scrollBy({ top: delta, behavior: "auto" })');
     expect(editor).toContain('flowEnabled?"Review & publish":"Publish website"');
+    expect(editor).toContain('exitLabel = "Back"');
+    expect(editor).toContain("Change layout</button>");
+    expect(editor).toContain('section.enabled===false?"Show on website":"Hide from website"');
   });
 });
