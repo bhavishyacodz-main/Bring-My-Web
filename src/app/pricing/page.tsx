@@ -28,7 +28,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
   const siteId = UUID_PATTERN.test(siteParam) ? siteParam : "";
   const requestedTemplate = typeof params.template === "string" ? params.template : "";
   const selectedTemplate = templates.some((template) => template.id === requestedTemplate) ? requestedTemplate : "";
-  const requestedDuration = typeof params.duration === "string" && /^\\d+$/.test(params.duration)
+  const requestedDuration = typeof params.duration === "string" && /^\d+$/.test(params.duration)
     ? Number(params.duration)
     : null;
 
