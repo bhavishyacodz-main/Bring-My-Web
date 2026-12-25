@@ -53,12 +53,12 @@ describe("Google website-deletion reauthentication route", () => {
     expect(signInWithOAuth).toHaveBeenCalledWith({
       provider: "google",
       options: {
-        redirectTo: "https://app.example.test/auth/deletion-reauth/callback",
+        redirectTo: expect.stringMatching(/^https:\/\/app\.example\.test\/auth\/callback\?site-deletion-reauth=/),
         queryParams: { prompt: "select_account", max_age: "0" },
       },
     });
     expect(cookieSet).toHaveBeenCalledWith("bmw_site_deletion_reauth", expect.stringContaining('"ownerId":"' + ownerId + '"'), expect.objectContaining({
-      httpOnly: true, sameSite: "lax", path: "/auth/deletion-reauth/callback", maxAge: 300,
+      httpOnly: true, sameSite: "lax", path: "/auth/callback", maxAge: 300,
     }));
   });
 
