@@ -16,9 +16,18 @@
 .easy-editing__canvas{box-sizing:border-box;width:min(1440px,100%);margin:0 auto;padding:16px clamp(10px,2vw,24px) 48px;min-width:0}
 .easy-editing__canvas-hint{display:flex;justify-content:space-between;gap:8px;padding:8px 2px 12px;color:var(--easy-muted);font:750 12px var(--bmw-body);letter-spacing:.08em}
 .easy-editing__canvas-hint span{font-weight:500;letter-spacing:0;font-size:12px}
-.easy-editing__render{min-height:60vh;background:#fff;border:1px solid var(--easy-line);border-radius:20px;overflow:hidden;transform:none!important;zoom:1!important;overflow-anchor:none;scroll-margin:0}
+.easy-editing__render{position:relative;min-height:60vh;background:#fff;border:1px solid var(--easy-line);border-radius:20px;overflow:hidden;transform:none!important;zoom:1!important;overflow-anchor:none;scroll-margin:0}
 .easy-editing__render [data-av-path]{cursor:pointer;outline-offset:3px;touch-action:manipulation;scroll-margin:0}
 .easy-editing__render [data-av-path]:focus-visible{outline:2px solid #818CF8}
+.easy-editing__render [data-av-selected="true"]{outline:3px solid #2563EB!important;outline-offset:3px!important;box-shadow:0 0 0 5px #2563EB26!important;border-radius:4px;position:relative;z-index:1}
+.easy-editing__preview-selection{position:absolute;z-index:8;pointer-events:none;border:3px solid #2563EB;border-radius:6px;box-shadow:0 0 0 9999px #0F172A12;box-sizing:border-box}
+.easy-editing__preview-selection>span{position:absolute;left:-3px;bottom:calc(100% + 7px);max-width:min(260px,80vw);padding:6px 9px;border-radius:7px;background:#1D4ED8;color:#fff;font:700 11px/1.3 var(--bmw-body);white-space:nowrap;box-shadow:0 3px 12px #0F172A30}
+.easy-editing{--easy-success:#15803D;--easy-error:#B91C1C;--easy-warning:#A16207;--easy-status-muted:#64748B}
+:root[data-theme="dark"] .easy-editing{--easy-success:#4ADE80;--easy-error:#FCA5A5;--easy-warning:#FBBF24;--easy-status-muted:#94A3B8}
+.flow-setup-status[data-status="saved"]{color:var(--easy-success)!important}
+.flow-setup-status[data-status="error"]{color:var(--easy-error)!important}
+.flow-setup-status[data-status="unsaved"]{color:var(--easy-warning)!important}
+.flow-setup-status[data-status="incomplete"]{color:var(--easy-status-muted)!important}
 .easy-editing__panel,.easy-editing__content-panel{box-sizing:border-box;position:fixed;z-index:40;right:20px;top:88px;width:min(384px,calc(100vw - 32px));max-height:calc(100dvh - 112px);display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain;overflow-anchor:none;padding:18px;border:1px solid var(--easy-line);border-radius:24px;background:var(--easy-surface);box-shadow:0 16px 44px #1E1B4B26;color:var(--easy-ink);font-family:var(--bmw-body);transform:translate3d(var(--easy-panel-x,0),var(--easy-panel-y,0),0)}
 .easy-editing__panel.is-stack-mode{height:min(740px,calc(100dvh - 112px))}
 .easy-editing__panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex:none;cursor:grab;touch-action:none;user-select:none;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--easy-line)}
