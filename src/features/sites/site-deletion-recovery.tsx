@@ -40,17 +40,25 @@ export function SiteDeletionRecovery({
     const parsed = serverNow ? Date.parse(serverNow) : Number.NaN;
     const base = Number.isFinite(parsed) ? parsed : Date.now();
     const monotonicStart = performance.now();
-    const update = () => setNow(base + (performance.now() - monotonicStart));
+    let timer: number | null = null;
+    const update = () => {
+      const next = base + (performance.now() - monotonicStart);
+      setNow(next);
+      if (timer !== null && (!Number.isFinite(deadline) || next >= deadline)) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+    };
     update();
-    const timer = window.setInterval(update, 60_000);
+    if (Number.isFinite(deadline) && base < deadline) timer = window.setInterval(update, 60_000);
     window.addEventListener("focus", update);
     document.addEventListener("visibilitychange", update);
     return () => {
-      window.clearInterval(timer);
+      if (timer !== null) window.clearInterval(timer);
       window.removeEventListener("focus", update);
       document.removeEventListener("visibilitychange", update);
     };
-  }, [serverNow]);
+  }, [serverNow, deadline]);
 
   const startGoogleVerification = async () => {
     setWorking(true);
