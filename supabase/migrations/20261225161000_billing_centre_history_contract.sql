@@ -73,6 +73,9 @@ ALTER TABLE public.billing_payment_attempts
 
 ALTER TABLE public.site_template_trial_redemptions
   ADD COLUMN IF NOT EXISTS site_name_snapshot text;
+-- Disable the existing immutability trigger only for this one-time backfill.
+ALTER TABLE public.site_template_trial_redemptions
+  DISABLE TRIGGER site_template_trial_redemptions_immutable;
 UPDATE public.site_template_trial_redemptions t
 SET site_name_snapshot=s.name
 FROM public.sites s
@@ -93,6 +96,8 @@ ALTER TABLE public.site_template_trial_redemptions
 ALTER TABLE public.site_template_trial_redemptions
   ADD CONSTRAINT site_template_trial_redemptions_site_name_snapshot_source_check
   CHECK(site_name_snapshot_source IN ('trial_activation','migration_backfill','deleted_fallback'));
+ALTER TABLE public.site_template_trial_redemptions
+  ENABLE TRIGGER site_template_trial_redemptions_immutable;
 
 CREATE OR REPLACE FUNCTION public.capture_trial_site_name()
 RETURNS trigger
