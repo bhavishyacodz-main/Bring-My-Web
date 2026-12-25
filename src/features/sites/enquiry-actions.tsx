@@ -1,9 +1,10 @@
 "use client";
 
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
 
 type Action = "read" | "unread" | "replied" | "unreplied" | "archive" | "restore";
+type WorkflowResult = { ok?: boolean; error?: string; workflow?: { read_at: string | null; replied_at: string | null; archived_at: string | null } };
 
 export function EnquiryActions({ enquiryId, readAt, repliedAt, archivedAt }: {
   enquiryId: string; readAt: string | null; repliedAt: string | null; archivedAt: string | null;
@@ -12,68 +13,107 @@ export function EnquiryActions({ enquiryId, readAt, repliedAt, archivedAt }: {
   const [pending, startTransition] = useTransition();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const inFlight = useRef(false);
 
   async function update(action: Action) {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setError("");
+    setSuccess("");
     setSaving(true);
     try {
       const response = await fetch("/api/dashboard/enquiries/" + encodeURIComponent(enquiryId), {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ action }),
+        signal: AbortSignal.timeout(12000),
       });
-      const result = await response.json() as { error?: string };
-      if (!response.ok) throw new Error(result.error || "Could not update this enquiry.");
+      let result: WorkflowResult;
+      try { result = await response.json() as WorkflowResult; }
+      catch { throw new Error("The server returned an invalid response. Refresh to check the enquiry status."); }
+      if (!response.ok || result.ok !== true) throw new Error(result.error || "Could not update this enquiry.");
+      const labels: Record<Action, string> = {
+        read: "Marked as read", unread: "Marked as unread", replied: "Marked as replied",
+        unreplied: "Marked as not replied", archive: "Enquiry archived", restore: "Enquiry restored",
+      };
+      setSuccess(labels[action]);
       window.dispatchEvent(new Event("bmw-enquiry-workflow-change"));
       startTransition(() => router.refresh());
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not update this enquiry.");
+      setError(cause instanceof Error && cause.name === "TimeoutError"
+        ? "The update is taking longer than expected. Refresh to verify its status."
+        : cause instanceof Error ? cause.message : "Could not update this enquiry.");
+      window.dispatchEvent(new Event("bmw-enquiry-workflow-change"));
     } finally {
+      inFlight.current = false;
       setSaving(false);
     }
   }
 
+  const disabled = pending || saving;
   return (
-    <div className="bmw-enquiry-actions">
+    <div className="bmw-enquiry-actions" aria-busy={disabled}>
       {archivedAt ? (
-        <button type="button" disabled={pending || saving} onClick={() => void update("restore")}>Restore</button>
+        <button type="button" disabled={disabled} onClick={() => void update("restore")}>{disabled ? "Updating…" : "Restore to inbox"}</button>
       ) : (
         <>
-          <button type="button" disabled={pending || saving} onClick={() => void update(readAt ? "unread" : "read")}>{readAt ? "Mark unread" : "Mark as read"}</button>
-          <button type="button" disabled={pending || saving} onClick={() => void update(repliedAt ? "unreplied" : "replied")}>{repliedAt ? "Undo replied" : "Mark as replied"}</button>
-          <button type="button" disabled={pending || saving} onClick={() => void update("archive")}>Archive</button>
+          <button type="button" disabled={disabled} onClick={() => void update(readAt ? "unread" : "read")}>{disabled ? "Updating…" : readAt ? "Mark as unread" : "Mark as read"}</button>
+          <button type="button" disabled={disabled} onClick={() => void update(repliedAt ? "unreplied" : "replied")}>{repliedAt ? "Mark as not replied" : "Mark as replied"}</button>
+          <button type="button" disabled={disabled} onClick={() => void update("archive")}>Archive enquiry</button>
         </>
       )}
-      {error ? <span className="bmw-enquiry-action-error" role="status">{error}</span> : null}
+      {success ? <span className="bmw-enquiry-action-success" role="status">{success}</span> : null}
+      {error ? <span className="bmw-enquiry-action-error" role="alert">{error}</span> : null}
     </div>
   );
 }
 
 export function EnquiryContactActions({ email, phone, consentAt }: { email: string; phone: string; consentAt: string | null }) {
-  const digits = phone.replace(/\D/g, "");
-  const whatsappDigits = digits.length === 10 ? "91" + digits : digits.length === 11 && digits.startsWith("0") ? "91" + digits.slice(1) : digits;
-  const validPhone = whatsappDigits.length >= 8 && whatsappDigits.length <= 15;
+  // A country code must be explicit; a bare ten-digit number is not assumed to be Indian.
+  const compactPhone = phone.trim().replace(/[\s().-]/g, "");
+  const internationalPhone = /^\+[1-9]\d{7,14}$/.test(compactPhone);
+  const whatsappDigits = internationalPhone ? compactPhone.slice(1) : "";
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-  const canContact = Boolean(consentAt);
+  const consentTime = consentAt ? Date.parse(consentAt) : Number.NaN;
+  const canContact = Number.isFinite(consentTime) && consentTime <= Date.now();
   const [copyFeedback, setCopyFeedback] = useState("");
+  const [reply, setReply] = useState("");
+  const [composerOpen, setComposerOpen] = useState(false);
+
   async function copy(label: string, value: string) {
     try {
       if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
       await navigator.clipboard.writeText(value);
       setCopyFeedback(label + " copied");
+      window.setTimeout(() => setCopyFeedback(""), 2500);
     } catch {
-      setCopyFeedback("Copy is unavailable in this browser");
+      setCopyFeedback("Clipboard unavailable. Select the contact detail to copy it manually.");
     }
   }
+  const defaultReply = "Hi! Thank you for contacting us through our website. How can we help you today?";
+  const message = reply.trim() || defaultReply;
   return (
     <div className="bmw-enquiry-contact-actions">
       {phone ? <span className="bmw-enquiry-contact-value">{phone}</span> : null}
       {email ? <span className="bmw-enquiry-contact-value">{email}</span> : null}
-      {phone ? <button type="button" onClick={() => void copy("Number", phone)}>Copy number</button> : null}
+      {phone ? <button type="button" onClick={() => void copy("Phone", phone)}>Copy phone</button> : null}
       {email ? <button type="button" onClick={() => void copy("Email", email)}>Copy email</button> : null}
-      {phone && validPhone && canContact ? <a href={"https://wa.me/" + whatsappDigits} target="_blank" rel="noopener noreferrer">WhatsApp</a> : null}
-      {phone && validPhone && canContact ? <a href={"tel:" + phone}>Call</a> : null}
-      {email && validEmail && canContact ? <a href={"mailto:" + email}>Email</a> : null}
+      {canContact && internationalPhone ? (
+        <>
+          <button type="button" onClick={() => setComposerOpen((value) => !value)}>Reply on WhatsApp</button>
+          {composerOpen ? <div className="bmw-enquiry-reply-composer">
+            <label>Message
+              <textarea rows={3} maxLength={1000} value={reply || defaultReply} onChange={(event) => setReply(event.target.value)} />
+            </label>
+            <a href={"https://wa.me/" + whatsappDigits + "?text=" + encodeURIComponent(message)} target="_blank" rel="noopener noreferrer">Continue to WhatsApp</a>
+          </div> : null}
+        </>
+      ) : null}
+      {canContact && internationalPhone ? <a href={"tel:" + compactPhone}>Call</a> : null}
+      {canContact && validEmail ? <a href={"mailto:" + encodeURIComponent(email)}>Email</a> : null}
+      {!canContact ? <span className="bmw-enquiry-consent">Contact unavailable: valid recorded consent is required.</span> : null}
+      {phone && canContact && !internationalPhone ? <span className="bmw-enquiry-consent">Add an international country code to enable WhatsApp and calling.</span> : null}
       {copyFeedback ? <span role="status" className="bmw-enquiry-copy-feedback">{copyFeedback}</span> : null}
     </div>
   );
