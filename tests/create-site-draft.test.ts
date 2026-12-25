@@ -59,7 +59,7 @@ describe("createSiteDraft persistence response contract", () => {
 
     await expect(createSiteDraft({
       ownerId,
-      ownerId, templateId: template.manifest.id, name: "  Example studio  ", requestKey })).resolves.toEqual({
+      templateId: template.manifest.id, name: "  Example studio  ", requestKey })).resolves.toEqual({
       ok: true,
       siteId,
       name: "Example studio",
@@ -103,7 +103,7 @@ describe("createSiteDraft persistence response contract", () => {
     const rpc = configureClient({ template_id: templateId });
     await expect(createSiteDraft({
       ownerId,
-      ownerId, templateId, name: "Example studio", requestKey })).resolves.toMatchObject({ ok: true, siteId, name: "Example studio", slug });
+      templateId, name: "Example studio", requestKey })).resolves.toMatchObject({ ok: true, siteId, name: "Example studio", slug });
     expect(rpc).toHaveBeenCalledWith("create_site_draft_idempotent", {
       p_name: "Example studio", p_slug: slug, p_template_id: templateId,
       p_expected_template_version: publishedTemplate.manifest.version, p_expected_content_schema_version: 2, p_request_key: requestKey,
@@ -155,7 +155,7 @@ describe("createSiteDraft persistence response contract", () => {
 
     await expect(createSiteDraft({
       ownerId,
-      ownerId, templateId: template.manifest.id, name: "Another studio", requestKey,
+      templateId: template.manifest.id, name: "Another studio", requestKey,
     })).rejects.toThrow("ambiguous");
     expect(limit).toHaveBeenCalledWith(2);
   });
