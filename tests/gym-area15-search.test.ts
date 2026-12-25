@@ -47,4 +47,12 @@ describe("Gym Manager server-side search and registration contracts", () => {
     expect(workspace).toContain("Location (optional)");
     expect(api).toContain('(body.whatsappMarketingConsent&&!body.whatsappGeneralConsent)');
   });
+
+  it("prints the real QR and pauses the registration entry point when access expires", () => {
+    expect(workspace).toContain('value={joinUrl}');
+    expect(workspace).toContain("function printRegistrationPoster()");
+    expect(workspace).toContain('"+svg.outerHTML+"');
+    expect(workspace).toContain('profile&&joinUrl&&!readOnly');
+    expect(workspace).toContain("Registration paused");
+  });
 });
