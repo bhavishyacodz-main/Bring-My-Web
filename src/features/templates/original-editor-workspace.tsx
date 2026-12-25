@@ -48,6 +48,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
   ), [initialDocument, siteId]);
   const [membershipPlans, setMembershipPlans] = useState<GymPlanPreview[]>([]);
   const [membershipPlansReload, setMembershipPlansReload] = useState(0);
+  const membershipPlanRefreshPending = useRef(false);
   const [membershipPlansStatus, setMembershipPlansStatus] = useState<"loading" | "loaded" | "unavailable">(() => templateId === "tpl_gym_membership_manager_v1" ? "loading" : "loaded");
   const [recoveryReady, setRecoveryReady] = useState(false);
   const [recoveredDocument, setRecoveredDocument] = useState<SiteDocument>();
@@ -70,7 +71,11 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
     lastSavedEditorDocument.current = JSON.stringify(editorInitialDocument);
   }, [initialRevision, editorInitialDocument]);
   useEffect(() => {
-    const refreshPlans = () => setMembershipPlansReload((value) => value + 1);
+    const refreshPlans = () => {
+      if (membershipPlanRefreshPending.current) return;
+      membershipPlanRefreshPending.current = true;
+      setMembershipPlansReload((value) => value + 1);
+    };
     window.addEventListener("focus", refreshPlans);
     window.addEventListener("pageshow", refreshPlans);
     return () => {
@@ -103,11 +108,11 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
         setMembershipPlansStatus("loaded");
       }
     })().catch(() => {
-      if (active) {
-        setMembershipPlans([]);
-        setMembershipPlansStatus("unavailable");
-      }
-    }).finally(() => window.clearTimeout(timeout));
+      if (active) setMembershipPlansStatus("unavailable");
+    }).finally(() => {
+      membershipPlanRefreshPending.current = false;
+      window.clearTimeout(timeout);
+    });
     return () => { active = false; window.clearTimeout(timeout); controller.abort(); };
   }, [templateId, siteId, membershipPlansReload]);
   useEffect(() => {
@@ -148,12 +153,20 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
         : "");
       const controller = new AbortController();
       saveTimeout = window.setTimeout(() => controller.abort(), 25_000);
-      const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/draft", {
-        method: "PUT", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ expectedRevision: revisionRef.current, document: storageDocument }),
-        signal: controller.signal,
-      });
-      const result = await response.json() as SaveResponse;
+      let response: Response;
+      try {
+        response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/draft", {
+          method: "PUT", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ expectedRevision: revisionRef.current, document: storageDocument }),
+          signal: controller.signal,
+        });
+      } catch (cause) {
+        if (cause instanceof Error && cause.name === "AbortError") {
+          throw new Error("Save timed out. The server may have received your changes. Keep this editor open and check the latest saved version before retrying.");
+        }
+        throw cause;
+      }
+      const result = await response.json().catch(() => ({})) as SaveResponse;
       if (response.status === 409) {
         const conflict = new Error(result.message ?? "This draft changed elsewhere. Reload the latest version before saving.");
         Object.assign(conflict, { status: 409, currentRevision: result.currentRevision }); throw conflict;
@@ -172,7 +185,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
     const timeout = window.setTimeout(() => controller.abort(), 30_000);
     try {
       const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/assets", { method: "POST", body: form, signal: controller.signal });
-      const result = await response.json() as { asset?: { id: string; signedUrl: string | null }; error?: string };
+      const result = await response.json().catch(() => ({})) as { asset?: { id: string; signedUrl: string | null }; error?: string };
       if (!response.ok || !result.asset?.id) throw new Error(result.error ?? "The image could not be uploaded.");
       const previewUrl = "/api/sites/" + encodeURIComponent(siteId) + "/assets/" + encodeURIComponent(result.asset.id) + "/image";
       return { assetId: toEditorAssetReference(result.asset.id), publicUrl: previewUrl };
@@ -186,14 +199,24 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
   const onPublish = useCallback(async (saved?: { revision?: number }) => {
     setSaving(true);
     try {
-      const readinessResponse = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publication-readiness", { cache: "no-store" });
-      const readiness = await readinessResponse.json() as PublishReadiness & { error?: string };
+      const readinessController = new AbortController();
+      const readinessTimeout = window.setTimeout(() => readinessController.abort(), 15_000);
+      let readinessResponse: Response;
+      try { readinessResponse = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publication-readiness", { cache: "no-store", signal: readinessController.signal }); }
+      catch (cause) { if (cause instanceof Error && cause.name === "AbortError") throw new Error("The publishing checks took too long. Your saved website has not been published."); throw cause; }
+      finally { window.clearTimeout(readinessTimeout); }
+      const readiness = await readinessResponse.json().catch(() => ({})) as PublishReadiness & { error?: string };
       if (!readinessResponse.ok) throw new Error(readiness.error ?? "Publication readiness could not be checked.");
       if (!readiness.publicationEnabled) throw new Error("Publishing is not enabled for this website yet.");
       if (!readiness.canPublish) throw new Error(readiness.blockers?.join(" ") || "Resolve the publication checks before publishing.");
       const expectedDraftRevision = saved?.revision ?? revisionRef.current;
-      const historyResponse = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publications?limit=1", { cache: "no-store" });
-      const history = await historyResponse.json() as { publications?: Array<{ source_draft_revision?: number }>; error?: string };
+      const historyController = new AbortController();
+      const historyTimeout = window.setTimeout(() => historyController.abort(), 15_000);
+      let historyResponse: Response;
+      try { historyResponse = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publications?limit=1", { cache: "no-store", signal: historyController.signal }); }
+      catch (cause) { if (cause instanceof Error && cause.name === "AbortError") throw new Error("The publication status could not be checked in time. No new publish request was sent."); throw cause; }
+      finally { window.clearTimeout(historyTimeout); }
+      const history = await historyResponse.json().catch(() => ({})) as { publications?: Array<{ source_draft_revision?: number }>; error?: string };
       if (historyResponse.ok && Array.isArray(history.publications) &&
           isDraftAlreadyPublished(readiness.currentPublicationVersion, history.publications[0], expectedDraftRevision)) {
         // A previous publish request may have committed even if its response was
@@ -202,17 +225,26 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
         router.refresh();
         return;
       }
-      const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publications", {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ expectedDraftRevision, expectedPublicationVersion: readiness.currentPublicationVersion }),
-      });
-      const result = await response.json() as { ok?: boolean; publication?: { publication_version?: number }; message?: string; error?: string };
+      const publishController = new AbortController();
+      const publishTimeout = window.setTimeout(() => publishController.abort(), 25_000);
+      let response: Response;
+      try {
+        response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publications", {
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ expectedDraftRevision, expectedPublicationVersion: readiness.currentPublicationVersion }),
+          signal: publishController.signal,
+        });
+      } catch (cause) {
+        if (cause instanceof Error && cause.name === "AbortError") throw new Error("The publish request timed out. Its result may be pending; retrying will first check whether this saved revision was already published.");
+        throw cause;
+      } finally { window.clearTimeout(publishTimeout); }
+      const result = await response.json().catch(() => ({})) as { ok?: boolean; publication?: { publication_version?: number }; message?: string; error?: string };
       if (!response.ok || !result.ok || !result.publication?.publication_version) throw new Error(result.message ?? result.error ?? "The publication could not be created.");
       setPublicationRefreshKey((value) => value + 1); router.refresh();
     } finally { setSaving(false); }
   }, [siteId, router]);
   if (!template || !manifest) return <p role="alert">This website&apos;s Unified Studio template is unavailable.</p>;
-  if (!recoveryReady || !Renderer) return <p role="status">Loading Unified Studio…</p>;
+  if (!recoveryReady || !Renderer) return <p role="status">Opening your website editor…</p>;
   return <div className="original-editor-workspace">
     {draftSizeWarning ? <p className="bmw-editor-notice" role="status">{draftSizeWarning}</p> : null}
     {deletionPending ? <p className="bmw-publication-blocker" role="status">Editing is paused while this website has a pending deletion request.</p> : null}
@@ -225,7 +257,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
           hasUnsavedChanges={hasUnsavedChanges} saving={saving} documentValid={documentValid} disabled={deletionPending} /> : null}
         initialDocument={editorInitialDocument} initialAssetUrls={assetUrls} membershipPlans={membershipPlans} gymManagerHref={"/dashboard/sites/" + encodeURIComponent(siteId) + "/gym"}
         assetUrlUpdates={assetUrls} onUploadImage={onUploadImage} onSave={onSave} onPublish={onPublish} onWorkflowModeChange={setShowPublicationControls}
-        onExit={() => router.replace(returnTo)} exitLabel={returnTo === "/dashboard" ? "Back to My Sites" : "Back"} onDirtyChange={setHasUnsavedChanges} onValidationChange={setDocumentValid} validateForSave={validateForSave}
+        onExit={() => router.replace(returnTo)} exitLabel={returnTo === "/dashboard" ? "Back to My Sites" : returnTo.startsWith("/templates") ? "Back to Gallery" : returnTo.endsWith("/gym") ? "Back to Gym Manager" : "Back"} onDirtyChange={setHasUnsavedChanges} onValidationChange={setDocumentValid} validateForSave={validateForSave}
         recoveryScope={recoveryScope} recoveryRevision={initialRevision}
         recoveredDocument={recoveredDocument} recoveryStatus={recoveryStatus}
       />
