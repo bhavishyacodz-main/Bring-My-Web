@@ -409,7 +409,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       return json({ok:true,preview});
     }
     if(body.action==="record_payment"){
-      if(Object.keys(body).some(k=>!["action","memberId","planId","idempotencyKey","paymentMethod","status","startsOn","note","expectedStartsOn","expectedExpiresOn","expectedAmountInr"].includes(k))||
+      if(Object.keys(body).some(k=>!["action","memberId","planId","idempotencyKey","paymentMethod","status","startsOn","note","expectedStartsOn","expectedExpiresOn","expectedAmountInr","expectedDurationMonths"].includes(k))||
         typeof body.memberId!=="string"||!UUID.test(body.memberId)||typeof body.planId!=="string"||!UUID.test(body.planId)||
         typeof body.idempotencyKey!=="string"||!UUID.test(body.idempotencyKey)||
         !["cash","upi","bank","other"].includes(String(body.paymentMethod))||!["paid","pending"].includes(String(body.status))||
@@ -436,11 +436,15 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         return json({ok:true,paymentId:row.payment_id,membershipId:row.membership_id,
           startsOn:row.starts_on,expiresOn:row.expires_on,amountInr:row.amount_inr});
       }
-      if(!Number.isSafeInteger(body.expectedAmountInr)||Number(body.expectedAmountInr)<1||Number(body.expectedAmountInr)>10000000)
-        return json({error:"Preview the current plan price before recording a pending payment."},400);
+      if(!Number.isSafeInteger(body.expectedAmountInr)||Number(body.expectedAmountInr)<1||Number(body.expectedAmountInr)>10000000||
+        !validDate(body.expectedStartsOn)||!validDate(body.expectedExpiresOn)||body.expectedExpiresOn<body.expectedStartsOn||
+        !Number.isSafeInteger(body.expectedDurationMonths)||Number(body.expectedDurationMonths)<1||Number(body.expectedDurationMonths)>36)
+        return json({error:"Preview the current plan price, duration and membership dates before recording a pending payment."},400);
       const {data,error}=await supabase.rpc("gym_record_payment",{p_site_id:siteId,p_member_id:body.memberId,p_plan_id:body.planId,
         p_payment_method:body.paymentMethod,p_status:body.status,p_starts_on:body.startsOn||null,p_note:body.note??"",
-        p_idempotency_key:body.idempotencyKey,p_expected_amount_inr:body.expectedAmountInr});
+        p_idempotency_key:body.idempotencyKey,p_expected_amount_inr:body.expectedAmountInr,
+        p_expected_starts_on:body.expectedStartsOn,p_expected_expires_on:body.expectedExpiresOn,
+        p_expected_duration_months:body.expectedDurationMonths});
       if(error) throw error;
       if(typeof data!=="string"||!UUID.test(data)) return json({error:"The payment record could not be confirmed. Refresh the page before retrying."},503);
       return json({ok:true,paymentId:data});
