@@ -14,7 +14,8 @@ const otherOwner = "20000000-0000-4000-8000-000000000002";
 const skillSite = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const otherSite = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const bioSite = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
-let checks = 0;\nlet submissionCounter = 0;
+let checks = 0;
+let submissionCounter = 0;
 function ok(value, message) { assert.ok(value, message); checks += 1; }
 async function rejected(action, code, message) {
   await assert.rejects(action, (error) => error.code === code, message);
@@ -79,9 +80,10 @@ try {
   await db.query("INSERT INTO public.sites(id,user_id,published_version) VALUES ($1,$2,1),($3,$4,1),($5,$2,1)", [skillSite, owner, otherSite, otherOwner, bioSite]);
   await db.query("INSERT INTO public.site_publications(site_id,publication_version,template_id) VALUES ($1,1,'tpl_skillbridge_education_v1'),($2,1,'tpl_skillbridge_education_v1'),($3,1,'tpl_biostudio_v1')", [skillSite, otherSite, bioSite]);
   await db.exec(entitlementMigration);
-  await db.exec(multiTemplateMigration);\n  await db.exec(workflowMigration);
+  await db.exec(multiTemplateMigration);
+  await db.exec(workflowMigration);
   ok(bioTemplate.includes("BioEnquiryForm") && bioTemplate.includes("onSubmitEnquiry"), "BioStudio published contact section renders the shared enquiry form.");
-  ok(publishedRenderer.includes("tpl_biostudio_v1") && publishedRenderer.includes("submitPublishedEnquiry(siteId, payload)"), "BioStudio submissions use the shared public enquiry endpoint.");
+  ok(publishedRenderer.includes("tpl_biostudio_v1") && publishedRenderer.includes("onSubmitEnquiry={submitEnquiry}"), "BioStudio submissions use the shared public enquiry endpoint.");
 
   await db.exec("SET ROLE anon");
   ok(await submit(skillSite) === true, "Anonymous visitor can submit an enquiry for a published SkillBridge site.");
@@ -135,6 +137,19 @@ try {
   await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub', $1, false)", [otherOwner]);
   const foreignRows = await db.query("SELECT id, site_id FROM public.site_enquiries");
   ok(foreignRows.rows.length === 1 && foreignRows.rows[0].site_id === otherSite, "Another customer can read only their own website enquiries.");
+  await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub', $1, false)", [owner]);
+  const workflowTarget = await db.query("SELECT id FROM public.site_enquiries WHERE site_id=$1 AND submission_id=$2", [skillSite, retryId]);
+  await db.query("UPDATE public.site_enquiries SET read_at=pg_catalog.now() WHERE id=$1", [workflowTarget.rows[0].id]);
+  const readState = await db.query("SELECT read_at, replied_at, archived_at FROM public.site_enquiries WHERE id=$1", [workflowTarget.rows[0].id]);
+  ok(readState.rows[0].read_at !== null && readState.rows[0].replied_at === null && readState.rows[0].archived_at === null,
+    "Marking read changes only the read state.");
+  await db.query("UPDATE public.site_enquiries SET replied_at=pg_catalog.now() WHERE id=$1", [workflowTarget.rows[0].id]);
+  await db.query("UPDATE public.site_enquiries SET archived_at=pg_catalog.now() WHERE id=$1", [workflowTarget.rows[0].id]);
+  const independentState = await db.query("SELECT read_at, replied_at, archived_at FROM public.site_enquiries WHERE id=$1", [workflowTarget.rows[0].id]);
+  ok(independentState.rows[0].read_at !== null && independentState.rows[0].replied_at !== null && independentState.rows[0].archived_at !== null,
+    "Read, replied and archived states can coexist independently.");
+  await assert.rejects(db.query("UPDATE public.site_enquiries SET message='changed' WHERE id=$1", [workflowTarget.rows[0].id]), /permission denied/i);
+  checks += 1;
   await db.exec("RESET ROLE");
 
   const grants = await db.query(`
