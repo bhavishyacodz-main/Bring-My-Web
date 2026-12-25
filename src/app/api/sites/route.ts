@@ -45,25 +45,25 @@ export async function POST(request: Request) {
 
   const contentType = request.headers.get("content-type")?.trim() ?? "";
   if (!/^application\/json(?:\s*;|$)/i.test(contentType)) {
-    return privateJson({ code: "JSON_REQUIRED", error: "A JSON request is required." }, requestId, 415);
+    return privateJson({ code: "JSON_REQUIRED", error: "Refresh this page and try again." }, requestId, 415);
   }
 
   const boundedBody = await readBoundedRequestText(request, MAX_CREATE_REQUEST_BYTES);
   if (!boundedBody.ok) {
     if (boundedBody.status === 413) {
-      return privateJson({ code: "REQUEST_TOO_LARGE", error: "The website creation request exceeds the 4 KB limit." }, requestId, 413);
+      return privateJson({ code: "REQUEST_TOO_LARGE", error: "This request is too large. Shorten the website name and try again." }, requestId, 413);
     }
     if (boundedBody.status === 408) {
-      return privateJson({ code: "REQUEST_BODY_TIMEOUT", error: "The request took too long to upload. Retry the same creation request." }, requestId, 408);
+      return privateJson({ code: "REQUEST_BODY_TIMEOUT", error: "The request took too long. Retry safely; your original attempt will not create a duplicate." }, requestId, 408);
     }
-    return privateJson({ code: "INVALID_REQUEST_BODY", error: "A valid JSON request under 4 KB is required." }, requestId, 400);
+    return privateJson({ code: "INVALID_REQUEST_BODY", error: "We could not read the website details. Refresh this page and try again." }, requestId, 400);
   }
 
   let body: unknown;
   try {
     body = JSON.parse(boundedBody.text);
   } catch {
-    return privateJson({ code: "INVALID_JSON", error: "A valid JSON request is required." }, requestId, 400);
+    return privateJson({ code: "INVALID_JSON", error: "Refresh this page and try again." }, requestId, 400);
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return privateJson({ code: "INVALID_CREATE_REQUEST", error: "A valid website creation request is required." }, requestId, 400);
@@ -74,11 +74,12 @@ export async function POST(request: Request) {
       typeof payload.templateId !== "string" || payload.templateId.length > 64 ||
       typeof payload.name !== "string" || typeof payload.requestKey !== "string" ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.requestKey)) {
-    return privateJson({ code: "INVALID_CREATE_REQUEST", error: "The website details are invalid." }, requestId, 400);
+    return privateJson({ code: "INVALID_CREATE_REQUEST", error: "Check the website name and template, then try again.", fields: { name: "Enter a valid website name." } }, requestId, 400);
   }
 
   try {
     const result = await createSiteDraft({
+      ownerId: auth.user.id,
       templateId: payload.templateId,
       name: payload.name,
       requestKey: payload.requestKey,
@@ -88,7 +89,7 @@ export async function POST(request: Request) {
       const code = result.reason === "invalid" ? "INVALID_CREATE_REQUEST"
         : result.reason === "limit" ? "DRAFT_LIMIT_REACHED"
         : "TEMPLATE_UNAVAILABLE";
-      return privateJson({ code, error: result.message }, requestId, status);
+      return privateJson({ code, error: result.message, ...(result.reason === "invalid" ? { fields: { name: result.message } } : {}), ...(result.reason === "limit" ? { recoveryPath: "/dashboard" } : {}) }, requestId, status);
     }
     return privateJson(result, requestId, result.existing === true ? 200 : 201);
   } catch {
