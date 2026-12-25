@@ -696,7 +696,23 @@ export default function EasyEditingTemplateEditor({
   const completed=smartStartSteps.filter(step=>step.status==="saved").length;
   const setupComplete=smartStartSteps.length>0&&smartStartSteps.every(step=>step.status==="saved");
   const next=smartStartSteps.find(step=>step.status!=="saved");
-  const openSmartStartStep=async type=>{if(gymGuidedEnabled&&type==="products"&&gymManagerHref){const saved=await save();if(saved)window.location.assign(gymManagerHref);return;}openStackEditing(type);};
+  const openSmartStartStep=async type=>{
+    if(gymGuidedEnabled&&type==="products"&&gymManagerHref){const saved=await save();if(saved)window.location.assign(gymManagerHref);return;}
+    const targets={
+      brand:["header","props.brandName"],
+      story:["hero","props.subheadline"],
+      logo:["header","props.logoAssetId"],
+      "hero-image":["hero","props.heroImageAssetId"],
+      "contact-details":["contact_info","props.phone"],
+      whatsapp:["contact_info","props.whatsapp"]
+    };
+    const target=targets[type];
+    const section=target&&document.sections.find(item=>item.type===target[0]);
+    const fieldPath=type==="contact-details"&&!section?.props?.phone?"props.email":target?.[1];
+    const selection=section&&fieldPath?resolveSimpleEditorPreviewSelection(editingContract,document,section.id,fieldPath):null;
+    if(selection){rememberPanelOpener();enterNestedPanel(panelOpen?panelMode:"sections");clearCanvasSelection();setSelection(selection);setPanelMode("element");setPanelOpen(true);return;}
+    openStackEditing(type);
+  };
   const confirmGymServices=()=>{const services=document.sections.find(section=>section.type==="services")?.props?.items||[];const ids=services.filter(item=>typeof item?.id==="string"&&typeof item?.title==="string"&&item.title.trim().length>=2).map(item=>item.id);if(!ids.length){openStackEditing("services");return;}setDocument(current=>({...current,metadata:{...current.metadata,creativeStudioSetup:{...current.metadata?.creativeStudioSetup,confirmedServiceIds:ids}}}));setNotice("Service names confirmed in this draft. Save your changes to complete this step.");};
   const flowHasForm=manifest.packageId===SKILL_PACKAGE&&document.sections.some(section=>section.type==="enquiry_form");
   const openFlowSections = () => { if (flowBusy) return; rememberPanelOpener(); enterNestedPanel(panelMode); setFlowPreview(false); clearCanvasSelection(); setSelection(null); setPanelMode("sections"); setPanelOpen(true); };
