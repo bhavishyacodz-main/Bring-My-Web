@@ -429,6 +429,8 @@ describe("Gym setup service confirmation", () => {
     expect(source).toContain("flow-service-review-list");
     expect(source).toContain("Confirm these services");
     expect(source).toContain("Photo description (optional)");
+    expect(source).toContain("function isUploadingField(identity, sectionType, path");
+    expect(source).not.toContain("uploading.startsWith");
     expect(source).toContain("Changing this text alone does not save it.");
     expect(source).toContain("onUploadImage(optimized.file, uploadRequestId, altText)");
     expect(source).toContain("pendingImageRetry.altText || \"\"");
