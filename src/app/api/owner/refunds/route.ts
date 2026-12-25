@@ -16,7 +16,7 @@ export async function GET(request:Request){
   const url=new URL(request.url);
   const rawOffset=url.searchParams.get("offset")??"0";
   const offset=Number(rawOffset);
-  if(!/^\\d+$/.test(rawOffset)||!Number.isSafeInteger(offset)||offset<0||offset>1000000){
+  if(!/^\d+$/.test(rawOffset)||!Number.isSafeInteger(offset)||offset<0||offset>1000000){
    return NextResponse.json({error:"The refund queue page is invalid."},{status:400});
   }
   const pageSize=50;
