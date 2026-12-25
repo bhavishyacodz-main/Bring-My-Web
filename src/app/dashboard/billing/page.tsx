@@ -11,7 +11,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const { site, duration, returnTo } = await searchParams;
   const requestedSiteId = typeof site === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(site) ? site : "";
   const requestedDuration = typeof duration === "string" ? Number(duration) : 30;
-  const safeDuration = [7, 30, 90, 180, 365].includes(requestedDuration) ? requestedDuration : 30;
+  const safeRequestedDuration = Number.isSafeInteger(requestedDuration) && requestedDuration > 0 && requestedDuration <= 3650 ? requestedDuration : 30;
   const requestedReturnTo = typeof returnTo === "string" ? returnTo : "";
   const safeReturnTo = requestedSiteId && (
     requestedReturnTo === "/dashboard/sites/" + requestedSiteId + "/edit" ||
@@ -19,7 +19,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   ) ? requestedReturnTo : "";
   const returnQuery = new URLSearchParams();
   if (requestedSiteId) returnQuery.set("site", requestedSiteId);
-  returnQuery.set("duration", String(safeDuration));
+  returnQuery.set("duration", String(safeRequestedDuration));
   if (safeReturnTo) returnQuery.set("returnTo", safeReturnTo);
   const user = await requireUser("/dashboard/billing?" + returnQuery.toString());
   const [sites, plansResult] = await Promise.all([
@@ -29,14 +29,17 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       error: "Publishing plans could not be loaded. Check your connection and retry.",
     })),
   ]);
-  const initialDurationDays = safeDuration;
   const validSite = sites.find((item) => item.id === requestedSiteId);
-  const entitlementSite = validSite ?? (!requestedSiteId ? sites[0] : undefined);
-  const complimentaryPublishing = entitlementSite?.templateId !== "tpl_gym_membership_manager_v1" &&
-    entitlementSite?.accountComplimentaryPermanent === true;
+  const selectedSite = validSite ?? (!requestedSiteId ? sites[0] : undefined);
+  const supportedDurations = plansResult.plans
+    .filter((plan) => plan.templateId === selectedSite?.templateId)
+    .map((plan) => plan.durationDays)
+    .filter((days) => Number.isSafeInteger(days) && days > 0);
+  const initialDurationDays = supportedDurations.includes(safeRequestedDuration)
+    ? safeRequestedDuration
+    : supportedDurations.includes(30) ? 30 : supportedDurations[0] ?? 30;
   return <BillingWorkspace
     sites={sites}
-    complimentaryPublishing={complimentaryPublishing}
     plans={plansResult.plans}
     plansError={plansResult.error}
     initialSiteId={requestedSiteId ? validSite?.id ?? "" : sites[0]?.id}
