@@ -43,7 +43,7 @@ function serviceClient(rpc: (name: string, args?: unknown) => Promise<unknown> =
     update: vi.fn().mockReturnValue(modeUpdate),
   };
   const routedRpc=vi.fn((name: string, args?: unknown) => {
-    if(name==="billing_commercial_schema_status_v2") return Promise.resolve({data:true,error:null});
+    if(name==="billing_commercial_schema_status_v2" || name==="billing_centre_schema_status_v1") return Promise.resolve({data:true,error:null});
     return rpc(name,args);
   });
   return { from: vi.fn().mockReturnValue(query), rpc:routedRpc };
