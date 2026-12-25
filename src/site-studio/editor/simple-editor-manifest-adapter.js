@@ -166,7 +166,7 @@ export function createUniversalSimpleEditingManifest(manifest, defaultDocument) 
     const declaredPaths = new Set(declaredFields.map((field) => field.path));
     const generatedFields = Object.entries(properties)
       .filter(([key]) => !declaredPaths.has("props." + key))
-      .map(([key, schema]) => createFieldDescriptor(key, schema, defaultSection, section.defaultProps, manifest.id))
+      .map(([key, schema]) => createFieldDescriptor(key, schema, defaultSection, section.defaultProps, manifest.id || manifest.packageId))
       .filter(Boolean)
       .map((field) => field.control === "collection" ? buildCollection(field, properties[field.id], defaultSection, manifest.id || manifest.packageId) : field);
     return { ...section, editor: [...declaredFields, ...generatedFields] };
