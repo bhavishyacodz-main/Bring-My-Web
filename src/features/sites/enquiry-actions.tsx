@@ -50,15 +50,26 @@ export function EnquiryContactActions({ email, phone, consentAt }: { email: stri
   const whatsappDigits = digits.length === 10 ? "91" + digits : digits;
   const validPhone = whatsappDigits.length >= 8 && whatsappDigits.length <= 15;
   const canContact = Boolean(consentAt);
+  const [copyFeedback, setCopyFeedback] = useState("");
+  async function copy(label: string, value: string) {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(value);
+      setCopyFeedback(label + " copied");
+    } catch {
+      setCopyFeedback("Copy is unavailable in this browser");
+    }
+  }
   return (
     <div className="bmw-enquiry-contact-actions">
       {phone ? <span className="bmw-enquiry-contact-value">{phone}</span> : null}
       {email ? <span className="bmw-enquiry-contact-value">{email}</span> : null}
-      {phone ? <button type="button" onClick={() => void navigator.clipboard?.writeText(phone)}>Copy number</button> : null}
-      {email ? <button type="button" onClick={() => void navigator.clipboard?.writeText(email)}>Copy email</button> : null}
+      {phone ? <button type="button" onClick={() => void copy("Number", phone)}>Copy number</button> : null}
+      {email ? <button type="button" onClick={() => void copy("Email", email)}>Copy email</button> : null}
       {phone && validPhone && canContact ? <a href={"https://wa.me/" + whatsappDigits} target="_blank" rel="noopener noreferrer">WhatsApp</a> : null}
       {phone ? <a href={"tel:" + phone}>Call</a> : null}
       {email ? <a href={"mailto:" + email}>Email</a> : null}
+      {copyFeedback ? <span role="status" className="bmw-enquiry-copy-feedback">{copyFeedback}</span> : null}
     </div>
   );
 }
