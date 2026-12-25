@@ -319,3 +319,39 @@ describe("guided setup exit", () => {
     expect(openEditor).toHaveBeenCalledOnce();
   });
 });
+
+
+describe("Smart Start saved-content accuracy", () => {
+  it("marks a valid but changed Gym name as unsaved even when both versions are complete", () => {
+    const template = getTemplatePackage("gym-membership-manager")!;
+    const savedDocument = structuredClone(template.defaultDocument);
+    const draftDocument = structuredClone(savedDocument);
+    savedDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "header")!.props.brandName = "North Star Fitness";
+    draftDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "header")!.props.brandName = "North Star Fitness Club";
+    const steps = getSmartStartSteps(template.manifest.id, draftDocument, template.schema.sections, { savedDocument });
+    expect(steps.find((step) => step.id === "brand")).toMatchObject({
+      complete: true, draftComplete: true, savedComplete: true, status: "unsaved",
+    });
+  });
+
+  it("shows save failure for modified completed task content", () => {
+    const template = getTemplatePackage("gym-membership-manager")!;
+    const savedDocument = structuredClone(template.defaultDocument);
+    const draftDocument = structuredClone(savedDocument);
+    savedDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "header")!.props.brandName = "North Star Fitness";
+    draftDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "header")!.props.brandName = "North Star Fitness Club";
+    const steps = getSmartStartSteps(template.manifest.id, draftDocument, template.schema.sections, { savedDocument, saveFailed: true });
+    expect(steps.find((step) => step.id === "brand")?.status).toBe("error");
+  });
+
+  it("compares checklist and publishing readiness with the same saved document and asset URLs", () => {
+    const template = getTemplatePackage("gym-membership-manager")!;
+    const document = structuredClone(template.defaultDocument);
+    const savedDocument = structuredClone(document);
+    const review = publishReview({
+      packageId: template.manifest.id, document, savedDocument,
+      definitions: template.schema.sections, assetUrls: {}, saveFailed: false,
+    });
+    expect(review.suggestions.map((item) => item.id)).toContain("image");
+  });
+});

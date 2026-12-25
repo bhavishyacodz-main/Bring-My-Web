@@ -67,8 +67,9 @@ function getSmartStartDraftSteps(packageId, document, definitions, { membershipP
     const pricing=find("pricing"),basePricing=defaults("pricing");
     const items=Array.isArray(pricing.props?.items)?pricing.props.items:[];
     const baseItems=Array.isArray(basePricing.items)?basePricing.items:[];
-    const hasCustomPricing=items.some((item,index)=>{
-      const base=baseItems[index]||{};
+    const baseById=new Map(baseItems.filter(item=>typeof item?.id==="string").map(item=>[item.id,item]));
+    const hasCustomPricing=items.some(item=>{
+      const base=typeof item?.id==="string"?baseById.get(item.id)||{}:{};
       return (clean(item?.title)&&normalized(item.title)!==normalized(base.title))||
         (clean(item?.price)&&normalized(item.price)!==normalized(base.price));
     });
@@ -78,7 +79,7 @@ function getSmartStartDraftSteps(packageId, document, definitions, { membershipP
   const heroPhotoEditable=editable("hero","props.heroImageAssetId");
   if(hero&&heroPhotoEditable){
     const heroId=clean(hero.props?.heroImageAssetId);
-    steps.push({id:"image",target:"hero",label:"Main website photo",action:"Add your main website photo",detail:"Choose the photo visitors will see on the first part of your website. The sample athlete image does not count as your own photo.",complete:Boolean(/^ast_[A-Za-z0-9_-]{4,64}$/.test(heroId)&&clean(assetUrls[heroId]))});
+    steps.push({id:"image",target:"hero",label:"Main website photo",action:"Add your main website photo",detail:isGym?"Choose a photo that represents your gym and training space.":isBio?"Choose a photo that represents your business or products.":"Choose a photo that represents your academy and learning environment.",complete:Boolean(/^ast_[A-Za-z0-9_-]{4,64}$/.test(heroId)&&clean(assetUrls[heroId]))});
   } else if(isGym){
     steps.push({id:"image",target:"hero",label:"Main website photo",action:"Review your main website photo",detail:hero?"The photo control is not available here. Open Home page editing to review it; your current photo has not changed.":"The Home page is currently missing or hidden. Restore it before adding your main website photo.",complete:false,available:false});
   }
@@ -107,36 +108,91 @@ function getSmartStartDraftSteps(packageId, document, definitions, { membershipP
  * against the exact document snapshot last acknowledged by the save service.
  * Asset references only count when their site-scoped URL has been resolved.
  */
+function taskSnapshot(packageId, step, document, options) {
+  const sections = Array.isArray(document?.sections) ? document.sections : [];
+  const section = (type) => sections.find((item) => item?.type === type);
+  const props = (type) => section(type)?.props || {};
+  const sortedItems = (items) => (Array.isArray(items) ? items : [])
+    .map((item) => ({ ...item }))
+    .sort((a, b) => String(a.id || "").localeCompare(String(b.id || "")));
+  const membershipPlans = (Array.isArray(options.membershipPlans) ? options.membershipPlans : [])
+    .map((plan) => ({
+      id: plan?.id,
+      name: plan?.name,
+      price_inr: plan?.price_inr,
+      duration_months: plan?.duration_months,
+      is_active: plan?.is_active,
+    }))
+    .sort((a, b) => String(a.id || "").localeCompare(String(b.id || "")));
+  const assetId = clean(props("hero").heroImageAssetId);
+  const snapshots = {
+    brand: packageId === "tpl_rentanything_auto_v1" ? props("identity").businessName : props("header").brandName,
+    city: props("identity").city,
+    pickup: props("fleet").pickupPoint,
+    policy: props("guide").instructions,
+    story: props("hero").subheadline,
+    products: packageId === "tpl_gym_membership_manager_v1" ? membershipPlans : sortedItems(props("products").items),
+    services: {
+      items: sortedItems(props("services").items),
+      confirmations: document?.metadata?.creativeStudioSetup?.confirmedServiceIds || [],
+    },
+    pricing: sortedItems(props("pricing").items),
+    image: { assetId, resolvedUrl: assetId ? options.assetUrls?.[assetId] || null : null },
+    contact: {
+      phone: props("contact_info").phone,
+      email: props("contact_info").email,
+      whatsapp: props("contact_info").whatsapp,
+    },
+  };
+  return JSON.stringify(snapshots[step.id] ?? { complete: Boolean(step.complete) });
+}
+
+/**
+ * Completion is evaluated against the actual task content in the live draft
+ * and the exact document snapshot last acknowledged by the save service.
+ * A valid value that changed after saving is still unsaved.
+ */
 export function getSmartStartSteps(packageId, document, definitions, options = {}) {
   const { savedDocument = document, assetUrls = {}, membershipPlans, saveFailed = false } = options;
-  const draftSteps = getSmartStartDraftSteps(packageId, document, definitions, { membershipPlans, assetUrls });
-  const savedSteps = getSmartStartDraftSteps(packageId, savedDocument, definitions, { membershipPlans, assetUrls });
-  const savedById = new Map(savedSteps.map(step => [step.id, step]));
+  const draftOptions = { assetUrls, membershipPlans };
+  const savedOptions = { assetUrls, membershipPlans };
+  const draftSteps = getSmartStartDraftSteps(packageId, document, definitions, draftOptions);
+  const savedSteps = getSmartStartDraftSteps(packageId, savedDocument, definitions, savedOptions);
+  const savedById = new Map(savedSteps.map((step) => [
+    step.id,
+    { step, snapshot: taskSnapshot(packageId, step, savedDocument, savedOptions) },
+  ]));
   const locations = {
     header: "At the top of your website",
     hero: "In the first part of your home page",
     about: "In the About area",
-    services: "In the Training area",
-    products: "In the Memberships area",
-    testimonials: "In the Member reviews area",
+    services: packageId === "tpl_gym_membership_manager_v1" ? "In the Training area" : packageId === "tpl_skillbridge_education_v1" ? "In the Courses area" : "In the Services area",
+    products: packageId === "tpl_gym_membership_manager_v1" ? "In the Memberships area" : "In the Products area",
+    testimonials: packageId === "tpl_gym_membership_manager_v1" ? "In the Member reviews area" : packageId === "tpl_skillbridge_education_v1" ? "In the Student reviews area" : "In the Customer reviews area",
     contact_info: "In the Contact area",
     footer: "At the bottom of your website",
     identity: "At the top of your website",
     fleet: "In your vehicle list",
     guide: "In your booking information",
-    pricing: "In the course fees area"
+    pricing: "In the course fees area",
   };
-  return draftSteps.map(step => {
-    const savedComplete = Boolean(savedById.get(step.id)?.complete);
+  return draftSteps.map((step) => {
+    const saved = savedById.get(step.id);
+    const savedComplete = Boolean(saved?.step.complete);
     const draftComplete = Boolean(step.complete);
-    const changed = savedComplete !== draftComplete;
+    const draftSnapshot = taskSnapshot(packageId, step, document, draftOptions);
+    const savedSnapshot = saved?.snapshot ?? "";
+    const changed = draftSnapshot !== savedSnapshot;
     return {
       ...step,
       where: step.where || locations[step.target] || "On your website",
       complete: savedComplete,
       draftComplete,
       savedComplete,
-      status: saveFailed && changed ? "error" : savedComplete && draftComplete ? "saved" : changed ? "unsaved" : "incomplete"
+      status: saveFailed && (changed || draftComplete) ? "error"
+        : changed ? "unsaved"
+        : savedComplete && draftComplete ? "saved"
+        : "incomplete",
     };
   });
 }
