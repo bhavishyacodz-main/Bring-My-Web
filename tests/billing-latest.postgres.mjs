@@ -308,7 +308,21 @@ try {
   await assert.rejects(service("select public.expire_unpaid_billing_order($1,'expired',true)",[renewal.order_id]), {code:"42501"});
   await service("select * from public.complete_billing_order('order_synthetic456','pay_synthetic456',19900,'INR')");
   await db.query("update public.billing_orders set paid_at=now()-interval '4 days' where id=$1",[renewal.order_id]);
-  await assert.rejects(customer("select * from public.request_billing_refund($1,$2,$3)",[renewal.order_id,"A valid customer refund reason","+919876543210"]), {code:"P0001"});
+  const lateRefundRequest=await one(customer(
+    "select * from public.request_billing_refund($1,$2,$3)",
+    [renewal.order_id,"Requesting an exceptional refund after the standard window","+919876543210"],
+  ));
+  assert.equal(lateRefundRequest.status,"pending");
+  assert.equal((await db.query("select refund_window_eligible from public.billing_refund_requests where id=$1",[lateRefundRequest.refund_request_id])).rows[0].refund_window_eligible,false);
+  await assert.rejects(service(
+    "select public.review_billing_refund($1,'approved','',$2)",
+    [lateRefundRequest.refund_request_id,other],
+  ),{code:"22023"});
+  await service(
+    "select public.review_billing_refund($1,'approved','Exceptional approval: reviewed evidence and authorised by owner.',$2)",
+    [lateRefundRequest.refund_request_id,other],
+  );
+  assert.equal((await db.query("select status,review_note from public.billing_refund_requests where id=$1",[lateRefundRequest.refund_request_id])).rows[0].status,"approved");
 
   // A full refund webhook can arrive before the capture webhook attaches the payment ID.
   const earlyRefundOrder=await create(90);
@@ -378,5 +392,5 @@ try {
   )).rows[0];
   assert.deepEqual(offerCountsAfterSecondRelease,{redeemed_count:1,reserved_count:0});
 
-  console.log("PASS full-migration launch pricing, tenant isolation, checkout lease, same-order retries, duplicate captures, refund-before-capture, entitlement protection, offer reservations and refund cutoff");
+  console.log("PASS full-migration launch pricing, tenant isolation, checkout lease, same-order retries, duplicate captures, refund-before-capture, entitlement protection, offer reservations and exceptional late requests and refund recovery");
 } finally { await db.close(); }
