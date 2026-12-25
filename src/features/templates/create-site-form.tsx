@@ -214,6 +214,7 @@ export default function CreateSiteForm({
       ) : null}
       {supportReference ? <div className="create-site-support-reference"><p>If you contact support, share this reference: <strong>{supportReference}</strong></p><button className="secondary-button" type="button" onClick={async () => { try { await navigator.clipboard.writeText(supportReference); setCopiedReference(true); } catch { setCopiedReference(false); } }}>{copiedReference ? "Copied" : "Copy support reference"}</button></div> : null}
       <p className="customer-catalogue-note">Free to customize. No payment is required to start editing.</p>
+      <p className="customer-catalogue-note">Your website stays private until you publish.</p>
     </form>
   );
 }
