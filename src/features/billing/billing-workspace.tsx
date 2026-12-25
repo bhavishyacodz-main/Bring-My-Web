@@ -430,7 +430,12 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       order.access_starts_at ?? "",
       order.access_expires_at ?? "",
     ]);
-    const csv = [columns, ...values].map((row) => row.map((value) => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")).join("\r\n");
+    const csvCell = (value: unknown) => {
+      const raw = String(value ?? "");
+      const safe = /^[\\t\\r\\n ]*[=+\\-@]/.test(raw) ? "'" + raw : raw;
+      return '"' + safe.replace(/"/g, '""') + '"';
+    };
+    const csv = [columns, ...values].map((row) => row.map(csvCell).join(",")).join("\\r\\n");
     const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
