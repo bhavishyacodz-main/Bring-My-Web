@@ -346,7 +346,7 @@ describe("Gym Membership Manager integration contract", () => {
     expect(gymWorkspace).toContain("paymentSubmittingRef.current || busy");
     expect(gymWorkspace).toContain("crypto.subtle.digest");
     expect(gymWorkspace).toContain("This browser cannot prepare a secure payment request");
-    expect(gymWorkspace).toContain('setPaymentDraft({ paymentMethod: "cash", status: "pending", startsOn: "", note: "" })');
+    expect(gymWorkspace).toContain('setPaymentDraft({ paymentMethod: "cash", status: "", startsOn: "", note: "" })');
     expect(gymWorkspace).toContain("if (!result) return;");
   });
 
@@ -764,7 +764,7 @@ describe("Gym Membership Manager integration contract", () => {
     expect(workspace).not.toContain("window.location.reload()");
     expect(workspace).toContain('role="tab" aria-selected={tab===key}');
     expect(workspace).toContain("No matching members.");
-    expect(workspace).toContain("Payment received — manually confirmed");
+    expect(workspace).toContain("Manually confirmed");
     expect(workspace).toContain("Marked sent by owner · ");
     expect(workspace).toContain("Send WhatsApp message");
     expect(workspace).toContain("Record sent");
