@@ -75,7 +75,7 @@ BEGIN
   VALUES (p_site_id, v_today, v_rate_key_hash, 1)
   ON CONFLICT (site_id, registration_day, rate_key_hash)
   DO UPDATE SET
-    attempt_count = public.gym_public_registration_limits.attempt_count + 1,
+    attempt_count = LEAST(public.gym_public_registration_limits.attempt_count + 1, 6),
     updated_at = pg_catalog.now()
   RETURNING attempt_count INTO v_attempts;
 
