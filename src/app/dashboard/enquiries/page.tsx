@@ -140,7 +140,10 @@ export default async function EnquiriesPage({ searchParams }: {
     if (!error) {
       if (isBackward) {
         hasPrevious = rows.length > PAGE_SIZE;
-        enquiries = (hasPrevious ? rows.slice(-PAGE_SIZE) : rows).reverse();
+        const nearestRows = hasPrevious
+          ? sort === "newest" ? rows.slice(-PAGE_SIZE) : rows.slice(0, PAGE_SIZE)
+          : rows;
+        enquiries = nearestRows.reverse();
         hasNext = enquiries.length > 0;
       } else {
         hasPrevious = Boolean(afterCursor);
