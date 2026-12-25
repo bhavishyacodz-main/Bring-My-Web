@@ -404,6 +404,38 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     } finally { setRefundsLoadingMore(false); }
   }
 
+  function exportPaymentHistory() {
+    if (!orders.length) return;
+    const columns = ["Website","Template","Duration days","Status","Amount INR","Currency","Created at","Paid at","Payment mode","Order reference","Payment reference","Refund status","Access starts","Access expires"];
+    const values = orders.map((order) => [
+      order.site_name_snapshot || sites.find((site) => site.id === order.site_id)?.name || "Website",
+      templateNames[order.template_id] ?? order.template_id,
+      order.duration_days,
+      order.status,
+      order.amount_due_inr,
+      order.currency,
+      order.created_at,
+      order.paid_at ?? "",
+      order.payment_mode ?? "unknown",
+      order.id,
+      order.razorpay_payment_id ?? "",
+      order.refund_request?.status ?? "",
+      order.access_starts_at ?? "",
+      order.access_expires_at ?? "",
+    ]);
+    const csv = [columns, ...values].map((row) => row.map((value) => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")).join("\r\n");
+    const blob = new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "bringmyweb-payment-history-" + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    setCopyFeedback("Exported " + orders.length + " loaded payment records. Load more to include older transactions.");
+  }
+
   async function copyReference(value: string, label: string) {
     try {
       if (!navigator.clipboard?.writeText) throw new Error("CLIPBOARD_UNAVAILABLE");
@@ -1062,7 +1094,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
               {orders.length ? <div className={billingHistoryStyles.toolbar}>
                 <label className={billingHistoryStyles.control}>Search transactions<input type="search" value={paymentSearch} onChange={(event) => setPaymentSearch(event.target.value)} placeholder="Website, order or payment reference"/></label>
                 <label className={billingHistoryStyles.control}>Payment status<select value={paymentStatusFilter} onChange={(event) => setPaymentStatusFilter(event.target.value)}><option value="all">All statuses</option><option value="paid">Paid</option><option value="pending">Pending</option><option value="failed">Failed</option><option value="cancelled">Cancelled</option><option value="refunded">Refunded</option></select></label>
-                <span className={billingHistoryStyles.count}>{filteredOrders.length} of {orders.length} loaded</span>
+                <span className={billingHistoryStyles.count}>{filteredOrders.length} of {orders.length} loaded</span><button className="billing-refund-button" type="button" onClick={exportPaymentHistory}>Export loaded CSV</button>
               </div> : null}
               {historyLoading && !orders.length ? <p>Loading payment history…</p> : orders.length ? filteredOrders.length ? <div className="billing-history-table-wrap">
                 <table className="billing-history-table">
