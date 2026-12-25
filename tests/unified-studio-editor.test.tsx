@@ -79,7 +79,7 @@ describe("original Unified Studio editor", () => {
     // product photos) must pass the optimized File to the server's 3 MiB limit.
     expect(source).toContain("MAX_IMAGE_INPUT_BYTES");
     expect(source.match(/optimizeImageFile\(/g)).toHaveLength(4);
-    expect(source.match(/onUploadImage\(optimized\.file\)/g)).toHaveLength(4);
+    expect(source.match(/onUploadImage\(optimized\.file,/g)).toHaveLength(4);
     expect(optimizer).toContain("export const MAX_IMAGE_OUTPUT_BYTES = 3 * 1024 * 1024;");
     expect(optimizer).toContain("best.blob.size > MAX_IMAGE_OUTPUT_BYTES");
     expect(optimizer).toContain("file.size <= MAX_IMAGE_OUTPUT_BYTES");
