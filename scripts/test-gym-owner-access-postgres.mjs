@@ -53,7 +53,7 @@ try{
     INSERT INTO public.sites(id,user_id,template_id,deletion_pending) VALUES
       ($1::uuid,$2::uuid,'tpl_gym_membership_manager_v1',false),
       ($3::uuid,$2::uuid,'tpl_gym_membership_manager_v1',false),
-      ($4::uuid,$2::uuid,'tpl_gym_membership_manager_v1',false),
+      ($4::uuid,$7::uuid,'tpl_gym_membership_manager_v1',false),
       ($5::uuid,$2::uuid,'tpl_gym_membership_manager_v1',true),
       ($6::uuid,$7::uuid,'tpl_gym_membership_manager_v1',false),
       ($8::uuid,$2::uuid,'tpl_bio_studio_v1',false)
@@ -61,7 +61,7 @@ try{
   await db.query(`
     INSERT INTO public.site_publish_entitlements(site_id,owner_id,starts_at,expires_at)
     VALUES ($1::uuid,$2::uuid,now()-interval '1 day',now()+interval '1 day'),
-      ($3::uuid,$2::uuid,now()-interval '2 days',now()-interval '1 day'),
+      ($3::uuid,$5::uuid,now()-interval '2 days',now()-interval '1 day'),
       ($4::uuid,$5::uuid,now()-interval '1 day',now()+interval '1 day'),
       ($6::uuid,$2::uuid,now()-interval '1 day',now()+interval '1 day')
   `,[sites[0],owner,sites[2],sites[4],otherOwner,sites[5]]);
@@ -69,7 +69,7 @@ try{
 
   const paid=await asUser(owner,"SELECT public.gym_owner_write_allowed($1::uuid) AS allowed",[sites[0]]);
   const complimentary=await asUser(owner,"SELECT public.gym_owner_write_allowed($1::uuid) AS allowed",[sites[1]]);
-  const expired=await asUser(owner,"SELECT public.gym_owner_write_allowed($1::uuid) AS allowed",[sites[2]]);
+  const expired=await asUser(otherOwner,"SELECT public.gym_owner_write_allowed($1::uuid) AS allowed",[sites[2]]);
   const deletion=await asUser(owner,"SELECT public.gym_owner_write_allowed($1::uuid) AS allowed",[sites[3]]);
   const crossTenant=await asUser(owner,"SELECT public.gym_owner_write_allowed($1::uuid) AS allowed",[sites[4]]);
   const wrongTemplate=await asUser(owner,"SELECT public.gym_owner_write_allowed($1::uuid) AS allowed",[sites[5]]);
