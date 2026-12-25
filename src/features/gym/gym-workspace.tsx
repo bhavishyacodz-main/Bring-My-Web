@@ -131,34 +131,6 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>(initialProfile ? "overview" : "settings");
-  useEffect(() => {
-    const allowedTabs: Tab[] = ["overview", "members", "expiring", "payments", "settings"];
-    try {
-      const saved = window.sessionStorage.getItem("gym-workspace-tab:" + siteId);
-      if (initialProfile && saved && allowedTabs.includes(saved as Tab)) setTab(saved as Tab);
-      else if (!initialProfile) setTab("settings");
-    } catch {
-      if (!initialProfile) setTab("settings");
-    }
-    setTabPreferenceSiteId(siteId);
-  }, [siteId, initialProfile]);
-
-  useEffect(() => {
-    if (tabPreferenceSiteId !== siteId) return;
-    try { window.sessionStorage.setItem("gym-workspace-tab:" + siteId, tab); } catch {}
-  }, [tab, tabPreferenceSiteId, siteId]);
-
-  useEffect(() => {
-    try { setNavCollapsed(window.localStorage.getItem("gym-workspace-nav:" + siteId) === "collapsed"); } catch { setNavCollapsed(false); }
-    setNavPreferenceSiteId(siteId);
-  }, [siteId]);
-
-  useEffect(() => {
-    if (navPreferenceSiteId !== siteId) return;
-    try { window.localStorage.setItem("gym-workspace-nav:" + siteId, navCollapsed ? "collapsed" : "expanded"); } catch {}
-  }, [navCollapsed, navPreferenceSiteId, siteId]);
-
-
   const [tabPreferenceSiteId, setTabPreferenceSiteId] = useState("");
   const [navCollapsed, setNavCollapsed] = useState(false);
   const [navPreferenceSiteId, setNavPreferenceSiteId] = useState("");
@@ -274,6 +246,34 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
   const [paymentPreviewLoading, setPaymentPreviewLoading] = useState(false);
   const [confirmation, setConfirmation] = useState<GymConfirmation | null>(null);
   const confirmationDialogRef = useRef<HTMLDialogElement | null>(null);
+  const hasInitialProfile = initialProfile !== null;
+
+  useEffect(() => {
+    const allowedTabs: Tab[] = ["overview", "members", "expiring", "payments", "settings"];
+    try {
+      const saved = window.sessionStorage.getItem("gym-workspace-tab:" + siteId);
+      if (hasInitialProfile && saved && allowedTabs.includes(saved as Tab)) setTab(saved as Tab);
+      else if (!hasInitialProfile) setTab("settings");
+    } catch {
+      if (!hasInitialProfile) setTab("settings");
+    }
+    setTabPreferenceSiteId(siteId);
+  }, [siteId, hasInitialProfile]);
+
+  useEffect(() => {
+    if (tabPreferenceSiteId !== siteId) return;
+    try { window.sessionStorage.setItem("gym-workspace-tab:" + siteId, tab); } catch {}
+  }, [tab, tabPreferenceSiteId, siteId]);
+
+  useEffect(() => {
+    try { setNavCollapsed(window.localStorage.getItem("gym-workspace-nav:" + siteId) === "collapsed"); } catch { setNavCollapsed(false); }
+    setNavPreferenceSiteId(siteId);
+  }, [siteId]);
+
+  useEffect(() => {
+    if (navPreferenceSiteId !== siteId) return;
+    try { window.localStorage.setItem("gym-workspace-nav:" + siteId, navCollapsed ? "collapsed" : "expanded"); } catch {}
+  }, [navCollapsed, navPreferenceSiteId, siteId]);
 
   useEffect(() => {
     const dialog = confirmationDialogRef.current;
