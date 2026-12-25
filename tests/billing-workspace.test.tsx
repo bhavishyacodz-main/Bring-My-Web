@@ -185,10 +185,13 @@ describe("Billing Centre", () => {
     const source = readFileSync("src/features/billing/billing-workspace.tsx", "utf8");
     const historyApi = readFileSync("src/app/api/billing/history/route.ts", "utf8");
     const receiptRoute = readFileSync("src/app/api/billing/orders/[orderId]/receipt/route.ts", "utf8");
+    const responsiveStyles = readFileSync("src/features/billing/billing-history-toolbar.module.css", "utf8");
     expect(source).toContain("loadTrialHistory");
     expect(source).toContain("loadRefundHistory");
     expect(source).toContain("Search transactions");
     expect(source).toContain("Payment status");
+    expect(source).toContain("From date");
+    expect(source).toContain("To date");
     expect(source).toContain("Export loaded CSV");
     expect(source).toContain("Download receipt");
     expect(source).toContain("Copy order reference");
@@ -199,6 +202,8 @@ describe("Billing Centre", () => {
     expect(historyApi).toContain("access_starts_at:");
     expect(receiptRoute).toContain("Payment receipt");
     expect(receiptRoute).toContain("not a GST tax invoice");
+    expect(responsiveStyles).toContain("@media (max-width: 640px)");
+    expect(responsiveStyles).toContain("content: attr(data-label)");
   });
 
   it("requires durable Billing Centre history contracts before checkout", () => {
