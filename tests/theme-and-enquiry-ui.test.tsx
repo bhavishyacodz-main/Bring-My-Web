@@ -31,6 +31,7 @@ describe("platform theme coverage", () => {
   const initializer = readFileSync(join(process.cwd(), "src/features/theme/theme-initializer.tsx"), "utf8");
   const bootstrap = readFileSync(join(process.cwd(), "public/theme-bootstrap.js"), "utf8");
   const guidedCss = readFileSync(join(process.cwd(), "src/site-studio/editor/guided-editing-renovation.css"), "utf8");
+  const easyEditorCss = readFileSync(join(process.cwd(), "src/site-studio/editor/easy-editing.css"), "utf8");
   const stackCss = readFileSync(join(process.cwd(), "src/site-studio/editor/stack-mode-theme.css"), "utf8");
   const rootLayout = readFileSync(join(process.cwd(), "src/app/layout.tsx"), "utf8");
 
@@ -107,6 +108,23 @@ describe("platform theme coverage", () => {
     expect(stackCss).toContain("background: #182230;");
     expect(stackCss).toContain("color: #cbd5e1;");
 
+  });
+
+
+  it("keeps guided setup and publishing panels readable in dark mode and on narrow phones", () => {
+    for (const selector of [
+      ':root[data-theme="dark"] .guided-studio',
+      ':root[data-theme="dark"] .guided-studio .guided-question',
+      ':root[data-theme="dark"] .guided-studio .guided-question :is(input,textarea)',
+      ':root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .bmw-publication-panel',
+      '@media (max-width: 900px)',
+      '@media (max-width: 760px)',
+      'grid-template-columns:repeat(2,minmax(0,1fr))',
+    ]) {
+      expect(easyEditorCss).toContain(selector);
+    }
+    expect(easyEditorCss).toContain('background:#172033;');
+    expect(easyEditorCss).toContain('color:#f8fafc;');
   });
 
   it("keeps customer template palettes independent from the account appearance", () => {
