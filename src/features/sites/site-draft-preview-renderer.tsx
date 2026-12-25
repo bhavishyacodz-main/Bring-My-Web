@@ -40,13 +40,15 @@ export function SiteDraftPreviewRenderer({
           { cache: "no-store", signal: controller.signal },
         );
         const result = await response.json().catch(() => null) as { items?: unknown; hasMore?: unknown } | null;
-        if (!response.ok || !result || !Array.isArray(result.items) || !result.items.every(isGymPlan) || typeof result.hasMore !== "boolean") {
+        const rawItems = result?.items;
+        if (!response.ok || !result || !Array.isArray(rawItems) || !rawItems.every(isGymPlan) || typeof result.hasMore !== "boolean") {
           throw new Error("Gym membership plans could not be loaded.");
         }
-        plans.push(...result.items);
+        const pagePlans = rawItems.filter(isGymPlan);
+        plans.push(...pagePlans);
         if (result.hasMore !== true) break;
-        if (result.items.length === 0 || plans.length > 2_000) throw new Error("Gym membership plan pagination is invalid.");
-        offset += result.items.length;
+        if (pagePlans.length === 0 || plans.length > 2_000) throw new Error("Gym membership plan pagination is invalid.");
+        offset += pagePlans.length;
       }
       if (active) {
         setMembershipPlans(plans);
