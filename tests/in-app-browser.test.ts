@@ -32,11 +32,11 @@ describe("BringMyWeb app route allowlist", () => {
     expect(isBringMyWebAppPath("/")).toBe(true);
     expect(isBringMyWebAppPath("/login")).toBe(true);
     expect(isBringMyWebAppPath("/templates/biostudio")).toBe(true);
-    expect(isBringMyWebAppPath("/dashboard/sites/123/edit")).toBe(true);
+    expect(isBringMyWebAppPath("/dashboard/sites/123/edit")).toBe(true);\n    expect(isBringMyWebAppPath("/sites/123/edit")).toBe(true);\n    expect(isBringMyWebAppPath("/sites/new")).toBe(true);
   });
 
   it("does not show the prompt on customer website routes", () => {
     expect(isBringMyWebAppPath("/my-gym")).toBe(false);
-    expect(isBringMyWebAppPath("/published/my-gym")).toBe(false);
+    expect(isBringMyWebAppPath("/published/my-gym")).toBe(false);\n    expect(isBringMyWebAppPath("/sites/my-gym")).toBe(false);
   });
 });
