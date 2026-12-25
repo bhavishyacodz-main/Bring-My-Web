@@ -14,6 +14,16 @@ describe("Creative Studio preview context", () => {
     const template = getTemplatePackage("gym-membership-manager");
     expect(template).toBeDefined();
     const contract = createUniversalSimpleEditingManifest(template!.schema as any, template!.defaultDocument as any);
+    const heroFields = contract.sections.find((section: any) => section.type === "hero")?.editor || [];
+    expect(heroFields.find((field: any) => field.path === "props.headline")?.label).toBe("Main heading");
+    expect(heroFields.find((field: any) => field.path === "props.subheadline")?.label).toBe("Introduce your gym");
+    expect(heroFields.find((field: any) => field.path === "props.heroImageAssetId")?.label).toBe("Main website photo");
+    expect(heroFields.find((field: any) => field.path === "props.heroImageAssetId")?.helpText).toContain("Choose a photo of your gym");
+    expect(heroFields.find((field: any) => field.path === "props.imageStyle")?.options).toContainEqual({ value: "cutout", label: "Person without background" });
+    expect(contract.simpleEditing.sections.find((section: any) => section.sectionType === "services")?.label).toBe("Training services");
+    const serviceFields = contract.sections.find((section: any) => section.type === "services")?.editor.find((field: any) => field.path === "props.items")?.collection.itemFields;
+    expect(serviceFields.find((field: any) => field.path === "title")?.label).toBe("Training service name");
+    expect(serviceFields.find((field: any) => field.path === "assetId")?.label).toBe("Photo");
     const steps = getSmartStartSteps(
       template!.manifest.id,
       template!.defaultDocument as any,
