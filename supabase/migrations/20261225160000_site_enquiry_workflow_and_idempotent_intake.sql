@@ -145,8 +145,8 @@ CREATE OR REPLACE FUNCTION public.submit_public_site_enquiry(
   p_phone text,
   p_message text,
   p_consent boolean,
-  p_honeypot text DEFAULT '',
-  p_submission_id uuid DEFAULT NULL
+  p_honeypot text,
+  p_submission_id uuid
 )
 RETURNS boolean
 LANGUAGE plpgsql
