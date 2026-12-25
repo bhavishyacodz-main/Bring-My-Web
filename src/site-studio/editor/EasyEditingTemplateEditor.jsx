@@ -326,7 +326,7 @@ export default function EasyEditingTemplateEditor({
         left: Math.max(8, targetRect.left - rootRect.left),
         width: Math.max(24, targetRect.width),
         height: Math.max(24, targetRect.height),
-        label: activeElementField?.label || "Selected website detail"
+        label: activeElementField?.label || "Selected website detail",\n        labelBelow: targetRect.top - rootRect.top < 52
       });
     };
     frame = window.requestAnimationFrame(() => window.requestAnimationFrame(updateAnchor));
@@ -983,7 +983,7 @@ export default function EasyEditingTemplateEditor({
       <div className="easy-editing__canvas-hint">{flowEnabled&&flowPreview?"WEBSITE PREVIEW":"YOUR WEBSITE PREVIEW"} <span>{flowEnabled&&flowPreview?"Read-only preview · Return to editing to make changes":"Tap content to edit · Save your draft before leaving"}</span></div>
       {supportsSampleContent(manifest.packageId) && <EditorPreviewMode sample={showSampleImages} onChange={setShowSampleImages} disabled={saving||Boolean(uploading)}/>}
       {!(flowEnabled&&flowPreview)&&<SampleReviewNotice packageId={manifest.packageId} document={document} displayDocument={display.document} onEditSection={openStackEditing} disabled={saving||Boolean(uploading)}/>}
-      {Renderer ? <div className="easy-editing__render" onClickCapture={selectFromCanvas} onSubmitCapture={(event) => { event.preventDefault(); event.stopPropagation(); }} onDoubleClickCapture={(event) => { event.preventDefault(); event.stopPropagation(); }}><Renderer document={display.document} preview editorMode assetUrls={display.assetUrls}/>{previewAnchor && <div className="easy-editing__preview-selection" aria-hidden="true" style={{ top: previewAnchor.top + "px", left: previewAnchor.left + "px", width: previewAnchor.width + "px", height: previewAnchor.height + "px" }}><span>Editing: {previewAnchor.label}</span></div>}</div> : <p className="easy-editing__note">This template renderer is unavailable.</p>}
+      {Renderer ? <div className="easy-editing__render" onClickCapture={selectFromCanvas} onSubmitCapture={(event) => { event.preventDefault(); event.stopPropagation(); }} onDoubleClickCapture={(event) => { event.preventDefault(); event.stopPropagation(); }}><Renderer document={display.document} preview editorMode assetUrls={display.assetUrls}/>{previewAnchor && <div className={"easy-editing__preview-selection" + (previewAnchor.labelBelow ? " is-label-below" : "")} aria-hidden="true" style={{ top: previewAnchor.top + "px", left: previewAnchor.left + "px", width: previewAnchor.width + "px", height: previewAnchor.height + "px" }}><span>Editing: {previewAnchor.label}</span></div>}</div> : <p className="easy-editing__note">This template renderer is unavailable.</p>}
     </section>}
     
     {flowEnabled && !bioCustomizing && !flowPreview && <nav className={"flow-studio-dock"+(gymGuidedEnabled?" flow-studio-dock--gym":"")} aria-label="Creative Studio tools">
