@@ -4,7 +4,7 @@ import rental from "../../features/templates/packages/rent-anything-auto/v1/defa
 import gym from "../../features/templates/packages/gym-membership-manager/v1/default-document.json" with {type:"json"};
 import {BIO_PALETTES,applyBioDesign} from "../packages/bio-studio/design-presets.js";
 import {SKILL_PALETTES,applySkillPalette} from "../packages/skillbridge-education/design-presets.js";
-import { normalizeWebsitePalette } from "../packages/website-appearance.js";
+import { normalizeWebsitePalette, validateWebsitePalette } from "../packages/website-appearance.js";
 import { GYM_PALETTES } from "../packages/gym-membership-manager/appearance-presets.js";
 import {whatsappLink} from "@/lib/whatsapp-link.js";
 import {updateFlowBrand} from "./flow-content.js";
@@ -71,7 +71,7 @@ export function guidedCurrentPalette(packageId,doc){
 }
 export function applyGuidedPalette(packageId,doc,id){
  const palette=guidedPalettes(packageId).find(item=>item.id===id);
- if(!palette)throw new Error("This colour palette is not available for the selected website template.");
+ if(!palette)throw new Error("This colour palette is not available for the selected website template.");validateWebsitePalette(palette);
  if(packageId===GYM)return {...doc,metadata:{...doc.metadata,themeTokens:{...(doc.metadata?.themeTokens||{}),"gym.palette":id,"gym.background":palette.background,"gym.foreground":palette.foreground,"gym.accent":palette.accent,"gym.surface":palette.surface,"gym.muted":palette.muted,"gym.accentText":palette.accentText,"gym.border":palette.border,"gym.accentHover":palette.hover,"gym.focus":palette.focus}}};
  if(packageId===RENTAL){const identity=unique(doc,"identity");if(!identity)throw new Error("The rental website identity section is unavailable.");const metadata={...doc.metadata,theme:{...(doc.metadata?.theme||{}),preset:id}};if(identity.props?.palette===id&&doc.metadata?.theme?.preset===id)return doc;return {...doc,sections:doc.sections.map(s=>s===identity?{...s,props:{...s.props,palette:id}}:s),metadata};}
  if(doc?.metadata?.theme?.preset===id)return doc;
