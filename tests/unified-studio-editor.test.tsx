@@ -86,15 +86,16 @@ describe("original Unified Studio editor", () => {
     expect(source).not.toContain("isBio ? 20 : 5");
   });
 
-  it("keeps RentAnything Design focused on palette and Settings focused on rental operations", () => {
+  it("keeps RentAnything Appearance focused on palette and Business information focused on rental operations", () => {
     const source = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
         expect(source).toContain('const rentalDesignPanelEnabled=panelMode==="design"&&rentalGuidedEnabled');
     expect(source).toContain('const gymDesignPanelEnabled=panelMode==="design"&&gymGuidedEnabled');
     expect(source).toContain('rentalDesignPanelEnabled||gymDesignPanelEnabled');
     expect(source).toContain('guidedPalettes(manifest.packageId).map');
     expect(source).toContain('guided-palettes--creative');
-    expect(source).toContain('designPaletteBeforeOpenRef.current=guidedCurrentPalette');
-    expect(source).toContain('Apply {guidedPalettes(manifest.packageId).find');
+    expect(source).toContain('designPaletteBeforeOpenRef.current=document');
+    expect(source).toContain('designPaletteBeforeOpenRef.current=null');
+    expect(source).toContain('>Save colours</button>');
     expect(source).toContain('Cancel palette changes and close panel');
     expect(source).toContain('flow-smart-start-summary');
     expect(source).not.toContain('Welcome back. Continue where you left off.');
@@ -103,7 +104,7 @@ describe("original Unified Studio editor", () => {
     expect(editorCss).toContain('grid-template-columns:repeat(2,minmax(0,1fr))');
     expect(source).toContain('rentalGuidedEnabled?["fleet","guide"]:gymGuidedEnabled?["header","contact_info","footer"]');
     expect(source).toContain('Colour palette');
-    expect(source).toContain('Pickup & booking');
+    expect(source).toContain('Update business operations and booking information.');
   });
 
   it.each(listTemplatePackages().map((template) => template.manifest.slug))(
