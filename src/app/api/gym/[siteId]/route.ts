@@ -345,7 +345,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
   if (!UUID.test(siteId)) return json({ error: "The gym identifier is invalid." }, 400);
   if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get("content-type") ?? "")) return json({ error: "A JSON request is required." }, 415);
   const bounded = await readBoundedRequestText(request, 8192);
-  if (!bounded.ok) return json({ error: "A valid request under 4 KB is required." }, bounded.status);
+  if (!bounded.ok) return json({ error: "A valid request under 8 KB is required." }, bounded.status);
   let parsed: unknown; try { parsed = JSON.parse(bounded.text); } catch { return json({ error: "A valid JSON request is required." }, 400); }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return json({ error: "The request is invalid." }, 400);
   const body = parsed as Record<string, unknown>;
