@@ -115,7 +115,7 @@ export default async function TemplatesPage({
             const trialStateLabel = paidActive
               ? "Paid plan active"
               : complimentaryActive
-                ? "Publishing access active"
+                ? "Free publishing access active"
                 : trialRedemptions === null || firstPublications === null
                   ? "Trial availability temporarily unavailable"
                   : trialActive
@@ -156,7 +156,7 @@ export default async function TemplatesPage({
                   {existingSite
                     ? <Link className="primary-button" href={existingSitePath}>{template.id === "tpl_gym_membership_manager_v1" ? "Open Gym Manager" : "Open website editor"}</Link>
                     : canCreateTemplate(templatePackage.manifest, templateVersions) ? <CreateSiteForm templateId={template.id} templateName={template.name} nextPath={galleryReturnTo} initialName={draftTemplate === template.id ? draftName : undefined} />
-                    : <p role="status" className="customer-catalogue-note">Website creation is temporarily unavailable for this template. You can still preview it.</p>}
+                    : <div role="status" className="customer-catalogue-note"><p>This template can't be used right now. You can still preview it or choose another template.</p><Link className="secondary-button" href={galleryReturnTo}>Reload templates</Link></div>}
                   {trialRedemptions !== null && !trial && !existingSite && canCreateTemplate(templatePackage.manifest, templateVersions) ? <p className="customer-catalogue-note">24-hour free publishing trial available. It starts only when your first publication succeeds.</p> : null}
                 </div>
               </li>
