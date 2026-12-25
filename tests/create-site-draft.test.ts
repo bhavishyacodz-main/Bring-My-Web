@@ -86,6 +86,7 @@ describe("createSiteDraft persistence response contract", () => {
 
     await expect(createSiteDraft({
       ownerId,
+ownerId,
       templateId: template.manifest.id,
       name: "Example studio",
       requestKey,
@@ -99,7 +100,7 @@ describe("createSiteDraft persistence response contract", () => {
     const publishedTemplate = { ...template, manifest: { ...template.manifest, id: templateId, slug: slugName, publicationStatus: "published" } };
     getTemplatePackageMock.mockReturnValue(publishedTemplate);
     const rpc = configureClient({ template_id: templateId });
-    await expect(createSiteDraft({ templateId, name: "Example studio", requestKey })).resolves.toMatchObject({ ok: true, siteId, name: "Example studio", slug });
+    await expect(createSiteDraft({ ownerId, templateId, name: "Example studio", requestKey })).resolves.toMatchObject({ ok: true, siteId, name: "Example studio", slug });
     expect(rpc).toHaveBeenCalledWith("create_site_draft_idempotent", {
       p_name: "Example studio", p_slug: slug, p_template_id: templateId,
       p_expected_template_version: publishedTemplate.manifest.version, p_expected_content_schema_version: 2, p_request_key: requestKey,
@@ -112,8 +113,7 @@ describe("createSiteDraft persistence response contract", () => {
       error: { code: "P0001", message: "SITE_TEMPLATE_ALREADY_EXISTS" },
     });
     const existing = { id: siteId, name: "Existing studio", slug: "existing-studio", template_id: template.manifest.id };
-    const maybeSingle = vi.fn().mockResolvedValue({ data: existing, error: null });
-    const limit = vi.fn().mockReturnValue({ maybeSingle });
+    const limit = vi.fn().mockResolvedValue({ data: [existing], error: null });
     const order2 = vi.fn().mockReturnValue({ limit });
     const order1 = vi.fn().mockReturnValue({ order: order2 });
     const eqTemplate = vi.fn().mockReturnValue({ order: order1 });
@@ -122,7 +122,8 @@ describe("createSiteDraft persistence response contract", () => {
     createClientMock.mockResolvedValue({ rpc, from: vi.fn().mockReturnValue({ select }) });
 
     await expect(createSiteDraft({
-      templateId: template.manifest.id,
+      ownerId,
+templateId: template.manifest.id,
       name: "Another studio",
       requestKey,
     })).resolves.toEqual({
@@ -143,13 +144,14 @@ describe("createSiteDraft persistence response contract", () => {
     createClientMock.mockResolvedValue({ rpc });
 
     await expect(createSiteDraft({
-      templateId: template.manifest.id,
+      ownerId,
+templateId: template.manifest.id,
       name: "Example studio",
       requestKey,
     })).resolves.toEqual({
       ok: false,
       reason: "unavailable",
-      message: "This template is not enabled in the connected database yet. Please try again after the template setup has been completed.",
+      message: "This template is temporarily unavailable. Please try again later.",
     });
   });
 
@@ -167,7 +169,8 @@ describe("createSiteDraft persistence response contract", () => {
   it("rejects an invalid idempotency key before persistence", async () => {
     const rpc = configureClient();
     await expect(createSiteDraft({
-      templateId: template.manifest.id,
+      ownerId,
+templateId: template.manifest.id,
       name: "Example studio",
       requestKey: "not-a-uuid",
     })).resolves.toMatchObject({ ok: false, reason: "invalid" });
@@ -182,7 +185,8 @@ describe("createSiteDraft persistence response contract", () => {
     const createClient = createClientMock;
 
     await expect(createSiteDraft({
-      templateId: template.manifest.id,
+      ownerId,
+templateId: template.manifest.id,
       name: "Example studio",
       requestKey,
     })).resolves.toMatchObject({ ok: false, reason: "unavailable" });
