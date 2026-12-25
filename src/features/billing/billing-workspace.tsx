@@ -1122,9 +1122,9 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <button className="billing-refund-cancel" type="button" disabled={checkoutActive || paymentVerifying} onClick={() => { setPendingCheckout(null); setMessage("Order review closed. If a payment was submitted, its status must be confirmed before another checkout."); }}>Cancel order review</button>
                 </section> : null}
                 {message ? <p className="billing-notice" role="status">{message}</p> : null}
-                {verifiedSiteId && verifiedPayment ? <section className="billing-confirmation billing-payment-success" role="status" aria-live="polite">
+                {verifiedSiteId && verifiedPayment ? <section className="billing-confirmation billing-payment-success" role="region" aria-labelledby="billing-payment-success-title">
                   <p className="sites-eyebrow">PAYMENT SUCCESSFUL</p>
-                  <h3>Payment verified · {money(verifiedPayment.amountInr)}</h3>                  {sites.find((site) => site.id === verifiedPayment.siteId)?.templateId === "tpl_gym_membership_manager_v1"
+                  <h3 id="billing-payment-success-title">Payment verified · {money(verifiedPayment.amountInr)}</h3>                  {sites.find((site) => site.id === verifiedPayment.siteId)?.templateId === "tpl_gym_membership_manager_v1"
                     ? <p>{sites.find((site) => site.id === verifiedPayment.siteId)?.name ?? "Your gym"} · {formatCommercialDuration("tpl_gym_membership_manager_v1", verifiedPayment.durationDays)} of Gym Manager and public website access</p>
                     : <p>{sites.find((site) => site.id === verifiedPayment.siteId)?.name ?? "Your website"} · {formatCommercialDuration(sites.find((site) => site.id === verifiedPayment.siteId)?.templateId ?? "", verifiedPayment.durationDays)} publishing plan</p>}
                   <p>Order reference: {verifiedPayment.orderId} <button className="billing-refund-button" type="button" onClick={() => void copyReference(verifiedPayment.orderId, "Order reference")}>Copy</button></p>
