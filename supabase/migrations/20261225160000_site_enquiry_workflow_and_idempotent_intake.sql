@@ -8,7 +8,7 @@ ALTER TABLE public.site_enquiries
   ADD COLUMN IF NOT EXISTS submission_id uuid,
   ADD COLUMN IF NOT EXISTS message_preview text GENERATED ALWAYS AS (
     CASE WHEN pg_catalog.char_length(message) > 240
-      THEN pg_catalog.left(message, 237) || '…'
+      THEN pg_catalog.left(message, 239) || '…'
       ELSE message
     END
   ) STORED;
