@@ -22,6 +22,7 @@ export function EnquiryActions({ enquiryId, readAt, repliedAt, archivedAt }: {
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || "Could not update this enquiry.");
+      window.dispatchEvent(new Event("bmw-enquiry-workflow-change"));
       startTransition(() => router.refresh());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not update this enquiry.");
