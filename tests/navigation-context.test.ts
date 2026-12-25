@@ -49,7 +49,7 @@ describe("customer navigation context", () => {
     expect(billingPage).toContain('requestedReturnTo === "/dashboard/sites/" + requestedSiteId + "/gym"');
     expect(billing).toContain("setVerifiedSiteId(pending.siteId)");
     expect(billing).toContain("setVerifiedSiteId(pendingCheckout.siteId)");
-    expect(billing).toContain("Open editor to resolve publication");
+    expect(billing).toContain("Fix website details");
     expect(billing).toContain('href={returnTo || "/dashboard"}');
     expect(billing).toContain('returnTo === "/dashboard" ? "Back to My Sites"');
     expect(billing).toContain('returnTo === "/dashboard/sites/" + verifiedSiteId + "/edit" ? returnTo : "/dashboard/sites/" + encodeURIComponent(verifiedSiteId) + "/edit"');
