@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { createDeletionReauthToken, type DeletionReauthAttempt } from "@/server/auth/deletion-reauth-token";
+
+vi.mock("server-only", () => ({}));
 
 const { createClientMock, getAppOriginMock } = vi.hoisted(() => ({
   createClientMock: vi.fn(),
@@ -14,19 +17,43 @@ import { GET } from "@/app/auth/callback/route";
 const siteId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const ownerId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
-function callbackRequest(attempt: Record<string, unknown>) {
+function callbackRequest(attempt: Record<string, unknown>, tamper = false) {
   const nonce = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  const token = createDeletionReauthToken({ ...attempt, nonce } as DeletionReauthAttempt);
+  if (!token) throw new Error("Test deletion verification token could not be signed");
   const request = new NextRequest("https://app.example.test/auth/callback?code=oauth-code&site-deletion-reauth=" + nonce);
-  request.cookies.set("bmw_site_deletion_reauth", JSON.stringify({ ...attempt, nonce }));
+  request.cookies.set("bmw_site_deletion_reauth", tamper ? token.slice(0, -1) + (token.endsWith("a") ? "b" : "a") : token);
   return request;
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  process.env.SITE_DELETION_REAUTH_SECRET = "test-only-deletion-reauth-secret-which-is-long-enough";
   getAppOriginMock.mockReturnValue("https://app.example.test");
 });
 
 describe("OAuth callback for website deletion recovery", () => {
+  it("rejects a tampered deletion verification cookie before any database mutation", async () => {
+    const rpc = vi.fn();
+    const signOut = vi.fn();
+    createClientMock.mockResolvedValue({
+      auth: {
+        exchangeCodeForSession: vi.fn().mockResolvedValue({ error: null }),
+        getUser: vi.fn(),
+        getClaims: vi.fn(),
+        signOut,
+      },
+      rpc,
+    });
+    const response = await GET(callbackRequest({
+      action: "request", siteId, ownerId, startedAt: Math.floor(Date.now() / 1000) - 1,
+    }, true));
+    expect(response.headers.get("location")).toContain("deletion-recovery=failed");
+    expect(rpc).not.toHaveBeenCalled();
+    expect(signOut).not.toHaveBeenCalled();
+    expect(createClientMock).not.toHaveBeenCalled();
+  });
+
   it("only requests deletion after fresh Google authentication for the original owner", async () => {
     const rpc = vi.fn().mockResolvedValue({
       data: [{ site_id: siteId, status: "pending", requested_at: "2026-12-25T10:00:00Z", grace_until: "2027-01-24T10:00:00Z" }],
