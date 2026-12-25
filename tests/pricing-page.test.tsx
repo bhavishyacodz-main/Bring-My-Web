@@ -135,8 +135,8 @@ describe("public commercial pricing page", () => {
     expect(html).toContain('name="duration"');
     expect(html).toContain("Choose publishing duration");
     expect(html.match(/Everything included/g)).toHaveLength(3);
-    expect(html).toContain("A public website with a shareable link while publishing access is active");
-    expect(html).toContain("Layouts designed for mobile phones, tablets and desktop screens");
+    expect(html).toContain("A public website with a shareable BringMyWeb link while access is active");
+    expect(html).toContain("Managed hosting and HTTPS while publishing access is active");
   });
 
   it("discloses free account access and template-specific resource limits", async () => {
@@ -153,7 +153,7 @@ describe("public commercial pricing page", () => {
     expect(html).toContain("No automatic renewal");
     expect(html).not.toContain("Standard customer support");
     expect(html).not.toContain("Priority support");
-    expect(html).toContain("Refund requests may be submitted within three days of successful payment.");
+    expect(html).toContain("The standard request window is 72 hours after successful payment; later requests may be submitted for owner discretion.");
     expect(html).toContain('href="/login?next=%2Fdashboard%2Fbilling"');
   });
 });
