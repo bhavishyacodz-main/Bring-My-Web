@@ -43,6 +43,8 @@ describe("Gym Area 16 financial and registration integrity", () => {
     expect(migration).toContain("v_member.whatsapp_general_consent IS NOT TRUE");
     expect(migration).toContain("v_member.whatsapp_marketing_consent IS NOT TRUE");
     expect(migration).toContain("'membership_offer', 'custom'");
+    expect(ownerRoute).toContain('["membership_offer","custom"].includes(String(body.messageType))');
+    expect(workspace).toContain('["membership_offer","custom"].includes(selectedType)');
     expect(migration).toContain("payment.status = 'pending'");
   });
 
