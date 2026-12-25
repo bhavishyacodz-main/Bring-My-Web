@@ -70,6 +70,8 @@ type BillingOrder = {
   refund_request?: { id: string; status: "pending" | "approved" | "rejected" | "completed"; amount_inr: number; refund_reference: string | null; created_at: string } | null;
   site_name_snapshot?: string;
   expires_at?: string;
+  payment_mode?: "test" | "live" | "mixed" | "unknown";
+  payment_mode_available?: boolean;
 };
 type CheckoutResponse = {
   status?: "paid";
@@ -981,13 +983,14 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
               <h2 id="billing-history-title">Payment history</h2>
               {historyError ? <div className="billing-notice" role="alert"><p>{historyError}</p><button className="billing-refund-button" type="button" onClick={() => { setHistoryLoading(true); void loadHistory(); }}>Retry</button></div> : null}{historyLoading && !orders.length ? <p>Loading payment history…</p> : orders.length ? <div className="billing-history-table-wrap">
                 <table className="billing-history-table">
-                  <thead><tr><th>Website</th><th>Plan</th><th>Amount</th><th>Status</th><th>Payment date</th><th>Razorpay payment reference</th><th>Refund eligibility</th><th>Receipt</th></tr></thead>
+                  <thead><tr><th>Website</th><th>Plan</th><th>Amount</th><th>Status</th><th>Payment date</th><th>Payment mode</th><th>Razorpay payment reference</th><th>Refund eligibility</th><th>Receipt</th></tr></thead>
                   <tbody>{orders.map((order) => <tr key={order.id}>
                     <td data-label="Website">{order.site_name_snapshot || sites.find((site) => site.id === order.site_id)?.name || "Website"}</td>
                     <td data-label="Plan">{templateNames[order.template_id] ?? "Website"} · {formatCommercialDuration(order.template_id, order.duration_days)}</td>
                     <td data-label={order.status === "paid" || order.status === "refunded" ? "Amount paid" : "Amount due"}>{order.status === "paid" || order.status === "refunded" ? money(order.amount_due_inr) : "Not paid · " + money(order.amount_due_inr) + " due"}</td>
                     <td data-label="Status"><span className={"billing-status billing-status--" + order.status}>{statusLabel(order.status)}</span></td>
                     <td data-label="Payment date">{order.paid_at ? date(order.paid_at) : "Not paid"}</td>
+                    <td data-label="Payment mode">{order.payment_mode === "test" ? "Test Mode" : order.payment_mode === "live" ? "Live Mode" : order.payment_mode === "mixed" ? "Mixed · review required" : "Mode not recorded"}</td>
                     <td data-label="Razorpay payment reference">{order.razorpay_payment_id ?? "Not available"}</td>
                     <td data-label="Refund">
                       {(() => {
