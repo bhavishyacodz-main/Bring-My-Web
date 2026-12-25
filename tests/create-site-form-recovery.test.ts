@@ -23,6 +23,10 @@ describe("website creation recovery contract", () => {
     expect(source).toContain("await response.text()");
     expect(source).toContain("JSON.parse(responseText)");
     expect(source).toContain("sessionStorage.removeItem(recoveryStorageKey)");
+    expect(source).toContain("Your website stays private until you publish.");
+    expect(source).toContain("Retrying won't create another website.");
+    expect(source).toContain('aria-describedby={error ? nameHelpId + " " + errorId : nameHelpId}');
+    expect(source).toContain('<p id={errorId} role="alert">{error}</p>');
     expect(source).toContain("setRequestUncertain(false);");
     expect(source).toContain("if (response.status === 401)");
     expect(source).toContain("accountScope + \":\" + templateId");
