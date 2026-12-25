@@ -20,6 +20,7 @@ describe("Creative Studio preview context", () => {
     expect(heroFields.find((field: any) => field.path === "props.heroImageAssetId")?.label).toBe("Main website photo");
     expect(heroFields.find((field: any) => field.path === "props.heroImageAssetId")?.helpText).toContain("Choose a photo of your gym");
     expect(heroFields.find((field: any) => field.path === "props.imageStyle")?.options).toContainEqual({ value: "cutout", label: "Person without background" });
+    expect(heroFields.find((field: any) => field.path === "props.imageStyle")?.options).toContainEqual({ value: "standard", label: "Regular photo" });
     expect(contract.simpleEditing.sections.find((section: any) => section.sectionType === "services")?.label).toBe("Training services");
     const serviceFields = contract.sections.find((section: any) => section.type === "services")?.editor.find((field: any) => field.path === "props.items")?.collection.itemFields;
     expect(serviceFields.find((field: any) => field.path === "title")?.label).toBe("Training service name");
