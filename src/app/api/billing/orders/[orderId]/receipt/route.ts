@@ -28,13 +28,22 @@ export async function GET(_request:Request,context:{params:Promise<{orderId:stri
   if(!["paid","refunded"].includes(order.status)||!order.paid_at||!order.razorpay_payment_id){
     return NextResponse.json({error:"A receipt is available only after a payment has been verified."},{status:409});
   }
-  const service=createServiceClient();
-  const {data:attempts,error:attemptError}=await service.from("billing_payment_attempts")
-    .select("provider_mode,created_at")
-    .eq("billing_order_id",order.id)
-    .order("created_at",{ascending:false});
-  const modes=Array.isArray(attempts)?[...new Set(attempts.map((item)=>item.provider_mode).filter((mode):mode is string=>mode==="test"||mode==="live"))]:[];
-  const providerMode=attemptError||!Array.isArray(attempts)||attempts.some((item)=>item.provider_mode==="unknown")
+  let attempts:Array<{provider_mode:string;created_at:string}>=[];
+  let attemptError:unknown=null;
+  try{
+    const service=createServiceClient();
+    const result=await service.from("billing_payment_attempts")
+      .select("provider_mode,created_at")
+      .eq("billing_order_id",order.id)
+      .order("created_at",{ascending:false});
+    if(result.error)attemptError=result.error;
+    else if(Array.isArray(result.data))attempts=result.data;
+    else attemptError=new Error("Payment mode history returned an invalid response.");
+  }catch{
+    attemptError=new Error("Payment mode history is unavailable.");
+  }
+  const modes=[...new Set(attempts.map((item)=>item.provider_mode).filter((mode)=>mode==="test"||mode==="live"))];
+  const providerMode=attemptError||attempts.some((item)=>item.provider_mode==="unknown")
     ?"Not recorded"
     :modes.length===1?(modes[0]==="test"?"Test Mode":"Live Mode"):modes.length>1?"Mixed provider modes":"Not recorded";
   const base=Number(order.base_price_inr);
