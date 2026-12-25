@@ -24,6 +24,15 @@ function money(value: number) {
   return "₹" + value.toLocaleString("en-IN");
 }
 
+function dailyPrice(priceInr: number, durationDays: number) {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(priceInr / durationDays);
+}
+
 function templateFeatures(templateId: string, plan: PublicCommercialPlan): string[] {
   const { limits } = plan;
   const features: string[] = [
@@ -45,7 +54,7 @@ function templateFeatures(templateId: string, plan: PublicCommercialPlan): strin
   } else if (templateId === "tpl_skillbridge_education_v1") {
     if (limits.courses !== null) features.push(`Up to ${limits.courses} courses`);
     if (limits.faculty !== null) features.push(`Up to ${limits.faculty} faculty profiles`);
-    if (limits.enquiriesPer30Days !== null) features.push(`${limits.enquiriesPer30Days} enquiries per 30 days`);
+    if (limits.enquiriesPer30Days !== null) features.push(`${limits.enquiriesPer30Days} ${limits.enquiriesMode === "limited" || limits.enquiriesMode === "in-app" ? "in-app " : ""}enquiries per 30 days`);
     if (limits.enquiriesMode === "whatsapp-based") features.push("WhatsApp-based enquiries");
   } else {
     if (limits.vehicles !== null) features.push(`Up to ${limits.vehicles} vehicles`);
@@ -91,9 +100,10 @@ function PricingCard({
       ) : (
         <>
           <div className="public-pricing-duration-form">
-            <label htmlFor={`pricing-duration-${template.id}`}>Choose your access period</label>
+            <label htmlFor={`pricing-duration-${template.id}`}>Choose publishing duration</label>
             <select
               id={`pricing-duration-${template.id}`}
+              name="duration"
               value={String(selectedPlan.durationDays)}
               onChange={(event) => setDurationDays(Number(event.target.value))}
             >
@@ -107,9 +117,9 @@ function PricingCard({
           <div className="public-pricing-selected-price" aria-live="polite">
             <span>One-time payment · No automatic renewal</span>
             <strong>{money(selectedPlan.priceInr)}</strong>
-            <small>{durationLabel(template.id, selectedPlan.durationDays)} · {money(selectedPlan.priceInr / selectedPlan.durationDays)} per day</small>
+            <small>{durationLabel(template.id, selectedPlan.durationDays)} · {dailyPrice(selectedPlan.priceInr, selectedPlan.durationDays)} per day</small>
           </div>
-          <h3>Included with this template</h3>
+          <h3>Everything included</h3>
           <ul className="public-pricing-feature-list">
             {templateFeatures(template.id, selectedPlan).map((feature) => <li key={feature}>{feature}</li>)}
           </ul>

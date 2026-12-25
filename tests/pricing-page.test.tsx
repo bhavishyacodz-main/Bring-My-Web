@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   listTemplates: vi.fn(() => [
     { id: "tpl_biostudio_v1", name: "BioStudio", useCases: ["Professionals", "Creators"], description: "A professional website for your work and business." },
     { id: "tpl_skillbridge_education_v1", name: "My SkillBridge", useCases: ["Education", "Training"], description: "A website for courses, faculty and student enquiries." },
+    { id: "tpl_gym_membership_manager_v1", name: "Gym Membership Manager", useCases: ["Gyms", "Fitness studios"], description: "A gym website and owner dashboard for memberships." },
   ]),
   createClient: vi.fn(),
 }));
@@ -30,6 +31,11 @@ const planRows = [
     limits: { storageMb: 250, trafficGbPer30Days: 10, productsOrServices: null, courses: 30, faculty: 20, vehicles: null, drivers: null, enquiriesPer30Days: 500, enquiriesMode: "limited" as const, bookingRequestsPer30Days: null },
     support: "standard" as const,
   })),
+  ...[30, 90, 180].map((durationDays, index) => ({
+    templateId: "tpl_gym_membership_manager_v1", durationDays, priceInr: [299, 499, 749][index],
+    limits: { storageMb: 250, trafficGbPer30Days: 10, productsOrServices: null, courses: null, faculty: null, vehicles: null, drivers: null, enquiriesPer30Days: null, enquiriesMode: "limited" as const, bookingRequestsPer30Days: null },
+    support: "standard" as const,
+  })),
 ];
 
 describe("public commercial pricing page", () => {
@@ -45,7 +51,7 @@ describe("public commercial pricing page", () => {
     expect(metadata.description).not.toContain("RentAnything");
   });
 
-  it("shows standard catalogue prices for both launch templates", async () => {
+  it("shows standard catalogue prices for all published launch templates", async () => {
     const page = await PricingPage({ searchParams: Promise.resolve({ duration: "30" }) });
     const html = renderToStaticMarkup(page);
     expect(html).toContain("₹79");
@@ -54,6 +60,8 @@ describe("public commercial pricing page", () => {
     expect(html).toContain("₹129");
     expect(html).toContain("₹1,499");
     expect(html).toContain("₹2,799");
+    expect(html).toContain("Gym Membership Manager");
+    expect(html).toContain("₹299");
     expect(html).not.toContain("RentAnything");
     expect(html).not.toContain("5 GB");
     expect(html).not.toContain("10 GB");
@@ -79,7 +87,7 @@ describe("public commercial pricing page", () => {
     const html = renderToStaticMarkup(page);
     expect(html).toContain('name="duration"');
     expect(html).toContain("Choose publishing duration");
-    expect(html.match(/Everything included/g)).toHaveLength(2);
+    expect(html.match(/Everything included/g)).toHaveLength(3);
     expect(html).toContain("A public website with a shareable link while publishing access is active");
     expect(html).toContain("Layouts designed for mobile phones, tablets and desktop screens");
   });
@@ -93,6 +101,8 @@ describe("public commercial pricing page", () => {
     expect(html).toContain("Up to 30 courses");
     expect(html).toContain("Up to 20 faculty profiles");
     expect(html).toContain("500 in-app enquiries per 30 days");
+    expect(html).toContain("₹6.63 per day");
+    expect(html).toContain("₹11.63 per day");
     expect(html).toContain("No automatic renewal");
     expect(html).not.toContain("Standard customer support");
     expect(html).not.toContain("Priority support");
