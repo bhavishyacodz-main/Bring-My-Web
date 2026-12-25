@@ -453,6 +453,7 @@ describe("website appearance safety and Gym rendering", () => {
     const guided = readFileSync(join(process.cwd(), "src/site-studio/editor/GuidedStudio.jsx"), "utf8");
     const editor = readFileSync(join(process.cwd(), "src/site-studio/editor/EasyEditingTemplateEditor.jsx"), "utf8");
     expect(guided).toContain("Reset to default colours");
+    expect(guided).not.toContain("Save draft");
     expect(guided).toContain("Reload preview");
     expect(guided).toContain("Open full-screen preview");
     expect(guided).toContain("setPreviewFullscreen(false)");
