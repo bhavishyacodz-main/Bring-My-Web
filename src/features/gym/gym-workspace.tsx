@@ -665,7 +665,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
         ? "/api/gym/"+encodeURIComponent(siteId)+"?"+paymentQueryString(offsets.payments)
         : "/api/gym/"+encodeURIComponent(siteId)+"?collection="+collection+"&offset="+offsets[collection]+"&limit="+GYM_COLLECTION_PAGE_SIZE+(collection==="members"&&query.trim()?"&q="+encodeURIComponent(query.trim()):"");
       const response=await fetch(url);
-      const result=await response.json() as {items?:unknown[];count?:number;error?:string};
+      const result=await response.json() as {items?:unknown[];count?:number;financialTotals?:FilteredPaymentTotals;error?:string};
       if(!response.ok||!Array.isArray(result.items)) throw new Error(result.error??"More records could not be loaded.");
       if(collection==="members"&&searchVersion!==memberSearchRequestIdRef.current) return;
       if(collection==="payments"&&paymentSearchVersion!==paymentSearchRequestIdRef.current) return;
