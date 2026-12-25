@@ -206,6 +206,18 @@ describe("createSiteDraft persistence response contract", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  it("returns a definitive no-write result when the registered starter document is invalid", async () => {
+    validateTemplateDocumentMock.mockReturnValue({ valid: false, issues: [{ message: "Invalid starter" }] });
+    await expect(createSiteDraft({
+      ownerId, templateId: template.manifest.id, name: "Example studio", requestKey,
+    })).resolves.toEqual({
+      ok: false,
+      reason: "unavailable",
+      message: "This template is temporarily unavailable while its starter content is being checked. No website was created.",
+    });
+    expect(createClientMock).not.toHaveBeenCalled();
+  });
+
   it("does not call persistence when the template is unpublished", async () => {
     getTemplatePackageMock.mockReturnValue({
       ...template,
