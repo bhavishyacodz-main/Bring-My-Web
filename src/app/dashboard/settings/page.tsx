@@ -22,7 +22,7 @@ export default async function AccountSettingsPage() {
 
   return (
     <main className="workspace-shell workspace-shell-light">
-      <WorkspaceNavigation active="settings" />
+      <WorkspaceNavigation active="settings" accountLabel={user.email ?? "Your account"} />
       <section className="workspace-main">
         <header className="workspace-topbar workspace-topbar-light">
           <span>Account</span>
