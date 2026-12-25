@@ -112,7 +112,7 @@ export default async function EnquiriesPage({ searchParams }: {
               <h1>Enquiries</h1>
               <p className="sites-subtitle">Messages from people who contacted your websites.</p>
             </div>
-            <Link className="sites-secondary-button" href="/dashboard/enquiries">Refresh</Link>
+            <Link className="sites-secondary-button" href={pageHref(displayPage)}>Refresh</Link>
           </div>
           {sitesError ? <section className="bmw-enquiries-empty" role="alert">
             <h2>Website details could not be loaded</h2>
