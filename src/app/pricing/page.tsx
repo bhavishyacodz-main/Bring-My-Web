@@ -26,15 +26,30 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
   const params = await searchParams;
   const siteParam = typeof params.site === "string" ? params.site : "";
   const siteId = UUID_PATTERN.test(siteParam) ? siteParam : "";
-  const selectedTemplate = typeof params.template === "string" ? params.template : "";
-  const requestedDuration = typeof params.duration === "string" ? Number(params.duration) : 30;
-  const initialDurationDays = Number.isSafeInteger(requestedDuration) && requestedDuration > 0 && requestedDuration <= 3650 ? requestedDuration : 30;
+  const requestedTemplate = typeof params.template === "string" ? params.template : "";
+  const selectedTemplate = templates.some((template) => template.id === requestedTemplate) ? requestedTemplate : "";
+  const requestedDuration = typeof params.duration === "string" && /^\\d+$/.test(params.duration)
+    ? Number(params.duration)
+    : null;
 
   const [plansResult, authResult] = await Promise.allSettled([
     listPublicCommercialPlans(),
     createClient().then((supabase) => supabase.auth.getUser()),
   ]);
   const plans = plansResult.status === "fulfilled" ? plansResult.value : [];
+  const initialDurationDays = requestedDuration !== null &&
+    Number.isSafeInteger(requestedDuration) &&
+    requestedDuration > 0 &&
+    requestedDuration <= 3650 &&
+    selectedTemplate &&
+    plans.some((plan) => plan.templateId === selectedTemplate && plan.durationDays === requestedDuration)
+      ? requestedDuration
+      : 30;
+  const retryParams = new URLSearchParams();
+  if (siteId) retryParams.set("site", siteId);
+  if (selectedTemplate) retryParams.set("template", selectedTemplate);
+  if (requestedDuration !== null && initialDurationDays === requestedDuration) retryParams.set("duration", String(requestedDuration));
+  const retryHref = retryParams.size ? "/pricing?" + retryParams.toString() : "/pricing";
   const signedIn = authResult.status === "fulfilled" && !authResult.value.error && Boolean(authResult.value.data.user);
   const authUnavailable = authResult.status === "rejected" || (authResult.status === "fulfilled" && Boolean(authResult.value.error));
 
@@ -63,7 +78,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
         <section className="billing-notice" role="alert">
           <strong>Pricing could not be loaded.</strong>
           <p>We could not retrieve the current catalogue, so we are not displaying estimated or outdated prices. Please retry.</p>
-          <Link href="/pricing" className="sites-secondary-button">Retry pricing</Link>
+          <Link href={retryHref} className="sites-secondary-button">Retry pricing</Link>
         </section>
       ) : plans.length === 0 ? (
         <>
@@ -82,7 +97,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
               <li>Saved website data remains in your account after expiry; public access pauses until publishing access is restored.</li>
             </ul>
           </section>
-          <PublicPricingCards templates={templates} plans={plans} siteId={siteId} selectedTemplate={selectedTemplate} signedIn={signedIn} />
+          <PublicPricingCards templates={templates} plans={plans} siteId={siteId} selectedTemplate={selectedTemplate} signedIn={signedIn} initialDurationDays={initialDurationDays} />
         </>
       )}
 
@@ -95,7 +110,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
         <h3>Traffic and availability</h3>
         <p>No traffic allowance is published in this plan comparison. We do not promise unlimited traffic or guaranteed uptime. Check the applicable usage terms before relying on the service for high-volume traffic.</p>
         <h3>Support</h3>
-        <p>A verified customer support channel and service expectations must be published before live payments are enabled. No premium support, 24/7 availability or response-time guarantee is promised here.</p>
+        <p>For account and payment history, open Billing &amp; Plans after signing in. Support availability and response times are not guaranteed through this page.</p>
         <h3>Taxes and final amount</h3>
         <p>The order review shows the amount that will be sent to Razorpay. Any applicable tax or fee must be made clear before you authorize payment. Do not proceed if the final total is unclear or differs from the amount you expect.</p>
         <h3>Refunds</h3>
@@ -106,7 +121,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
         <details><summary>Will I be charged automatically?</summary><p>No. Plans are one-time purchases and do not renew automatically.</p></details>
         <details><summary>What happens when publishing access expires?</summary><p>Your saved website and draft remain available for editing. Public access pauses until publishing access is restored.</p></details>
         <details><summary>Can I republish changes during active access?</summary><p>Yes. Republish saved changes without another publishing charge while eligible access remains active.</p></details>
-        <p>For account and payment history, open <Link href="/login?next=%2Fdashboard%2Fbilling">Billing &amp; Plans</Link>.</p>
+        <p>For account and payment history, open <Link href={signedIn ? "/dashboard/billing" : "/login?next=%2Fdashboard%2Fbilling"}>Billing &amp; Plans</Link>.</p>
       </section>
     </main>
   );
