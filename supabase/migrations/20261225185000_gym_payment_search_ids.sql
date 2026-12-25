@@ -98,6 +98,24 @@ $function$;
 REVOKE ALL ON FUNCTION public.gym_payment_search_ids(uuid,text,integer,integer,text,text,date,date,uuid,uuid,text,text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.gym_payment_search_ids(uuid,text,integer,integer,text,text,date,date,uuid,uuid,text,text) TO authenticated;
 
+-- Preserve the legacy four-argument call shape as a narrow wrapper. PostgreSQL
+-- defaults do not create a four-argument overload, so the compatibility grant
+-- must refer to a real function signature.
+CREATE FUNCTION public.gym_payment_search_ids(
+  p_site_id uuid, p_query text, p_offset integer, p_limit integer
+)
+RETURNS TABLE(payment_id uuid)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $function$
+  SELECT * FROM public.gym_payment_search_ids(
+    p_site_id, p_query, p_offset, p_limit,
+    NULL::text, NULL::text, NULL::date, NULL::date,
+    NULL::uuid, NULL::uuid, NULL::text, NULL::text
+  );
+$function$;
 REVOKE ALL ON FUNCTION public.gym_payment_search_ids(uuid,text,integer,integer) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.gym_payment_search_ids(uuid,text,integer,integer) TO authenticated;
 
