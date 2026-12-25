@@ -1,4 +1,5 @@
 import type { SiteSummary } from "./site-types";
+import { getTemplatePackage } from "@/features/templates/template-registry";
 
 export type WorkspaceSiteFilter = "all" | "published" | "draft" | "expired" | "unconfirmed";
 export type WorkspaceSiteSort = "updated" | "name" | "status";
@@ -67,14 +68,7 @@ export function matchesWorkspaceSiteSearch(site: SiteSummary, rawQuery: string):
   const query = normalizeSearchValue(rawQuery);
   if (!query) return true;
   const publicPath = getWorkspaceSitePublicPath(site).toLowerCase();
-  const templateName = ({
-    biostudio: "BioStudio",
-    tpl_biostudio_v1: "BioStudio",
-    skillbridge: "My SkillBridge",
-    tpl_skillbridge_education_v1: "My SkillBridge",
-    tpl_rentanything_auto_v1: "RentAnything",
-    tpl_gym_membership_manager_v1: "Gym Membership Manager",
-  } as Record<string, string>)[site.templateId] ?? "Website";
+  const templateName = getTemplatePackage(site.templateId)?.manifest.name ?? "Website";
   const searchable = [
     site.name,
     site.slug,
