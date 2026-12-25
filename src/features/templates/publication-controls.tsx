@@ -373,6 +373,36 @@ export default function PublicationControls({
     setError("");
     setMessage("");
     try {
+      // Recheck the exact current state before issuing a write. If history is
+      // unavailable, do not risk duplicating a publish whose response was lost.
+      const { response: latestReadinessResponse, data: latestReadiness } = await requestPublicationJson<Readiness & { error?: string }>(
+        "/api/sites/" + encodeURIComponent(siteId) + "/publication-readiness",
+        { cache: "no-store" },
+        15_000,
+      );
+      if (!latestReadinessResponse.ok || !latestReadiness.publicationEnabled || !latestReadiness.canPublish) {
+        throw new Error(latestReadiness.error ?? latestReadiness.blockers?.join(" ") ?? "Publishing is not currently available. Refresh status before trying again.");
+      }
+      const { response: latestHistoryResponse, data: latestHistory } = await requestPublicationJson<{
+        publications?: Publication[];
+        error?: string;
+      }>(
+        "/api/sites/" + encodeURIComponent(siteId) + "/publications?limit=1",
+        { cache: "no-store" },
+        15_000,
+      );
+      if (!latestHistoryResponse.ok || !Array.isArray(latestHistory.publications)) {
+        throw new Error(latestHistory.error ?? "Publication history could not be verified. No new publish request was sent.");
+      }
+      const latestPublicationRow = latestHistory.publications[0];
+      setReadiness(latestReadiness);
+      setCurrentVersion(latestReadiness.currentPublicationVersion);
+      setLatestPublication(latestPublicationRow);
+      if (isDraftAlreadyPublished(latestReadiness.currentPublicationVersion, latestPublicationRow, draftRevision)) {
+        setPublishFailedRevision(null);
+        setMessage("Your latest saved changes are already live.");
+        return;
+      }
       const { response, data: result } = await requestPublicationJson<{
         ok?: boolean;
         publicUrl?: string;
@@ -384,7 +414,7 @@ export default function PublicationControls({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           expectedDraftRevision: draftRevision,
-          expectedPublicationVersion: currentVersion,
+          expectedPublicationVersion: latestReadiness.currentPublicationVersion,
         }),
       }, 25_000);
       if (!response.ok || !result.ok || !result.publication?.publication_version) {
