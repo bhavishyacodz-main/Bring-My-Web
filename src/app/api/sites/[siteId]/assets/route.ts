@@ -120,10 +120,13 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     const reason = cause instanceof Error ? cause.message : "";
     const status = reason === "site-deletion-pending" || reason === "site-storage-limit-exceeded" ||
       reason === "free-account-storage-limit-exceeded" || reason === "idempotency-conflict" ? 409
+      : reason === "upload-in-progress" ? 503
       : reason === "invalid-size" ? 413
       : reason === "invalid-image" || reason === "invalid-image-dimensions" ? 415
       : reason === "metadata-create-failed" ? 500 : 502;
-    const message = reason === "upload-failed-cleanup-pending"
+    const message = reason === "upload-in-progress"
+      ? "This photo upload is still finishing. Retry the same prepared photo shortly."
+      : reason === "upload-failed-cleanup-pending"
       ? "The upload failed and cleanup needs attention. Retry after checking the media library."
       : reason === "upload-failed" ? "The image upload failed; its pending metadata was cleaned up."
       : reason === "site-deletion-pending" ? "This website has a pending deletion request. Cancel it before uploading media."
