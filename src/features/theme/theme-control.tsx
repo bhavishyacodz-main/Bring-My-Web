@@ -66,7 +66,7 @@ function applyThemePreference(preference: ThemePreference) {
 }
 
 export function ThemeControl() {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
   const [preference, setPreference] = useState<ThemePreference | null>(null);
 
   useEffect(() => {
