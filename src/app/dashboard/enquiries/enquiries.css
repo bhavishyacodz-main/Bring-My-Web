@@ -134,6 +134,10 @@
   color: var(--ui-text, #0f172a);
   overflow-wrap: anywhere;
   line-height: 1.5;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 .bmw-enquiry-details { margin-top: 9px; }
 .bmw-enquiry-details summary { width: fit-content; color: var(--ui-primary, #4f46e5); font-size: .86rem; font-weight: 700; cursor: pointer; }
