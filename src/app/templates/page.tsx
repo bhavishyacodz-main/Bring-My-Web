@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import CreateSiteForm from "@/features/templates/create-site-form";
+import { TemplateSearchFilters } from "@/features/templates/template-search-filters";
 import { canCreateTemplate, listAvailableTemplateVersions } from "@/server/templates/customer-template-availability";
 import { listCustomerTemplates } from "@/server/templates/customer-catalogue";
 import { getTemplatePackage } from "@/features/templates/template-registry";
@@ -63,24 +64,13 @@ export default async function TemplatesPage({
         <h1>Choose your website template</h1>
         <p>Explore the published designs, see how they look on different screens, then choose a template before creating your website.</p>
       </header>
-      <form className="customer-catalogue-filters" action="/templates" method="get" role="search">
-        <label>
-          <span>Search templates</span>
-          <input type="search" name="q" maxLength={80} placeholder="Search by business type or feature" defaultValue={query} />
-        </label>
-        <label>
-          <span>Category</span>
-          <select name="category" defaultValue={category ?? ""}>
-            <option value="">All categories</option>
-            <option value="business">Business</option>
-            <option value="education">Education</option>
-          </select>
-        </label>
-        {draftName ? <input type="hidden" name="draftName" value={draftName} /> : null}
-        {draftTemplate ? <input type="hidden" name="draftTemplate" value={draftTemplate} /> : null}
-        <button className="primary-button" type="submit">Search</button>
-        {(query || category) ? <Link className="secondary-button" href={"/templates" + (draftName || draftTemplate ? "?" + new URLSearchParams({ ...(draftName ? { draftName } : {}), ...(draftTemplate ? { draftTemplate } : {}) }).toString() : "")}>Clear filters</Link> : null}
-      </form>
+      <TemplateSearchFilters
+        query={query}
+        category={category}
+        draftName={draftName}
+        draftTemplate={draftTemplate}
+        suggestions={[...new Set(templates.flatMap((template) => [template.name, ...template.useCases]))].slice(0, 16)}
+      />
 
       {plansUnavailable ? (
         <section className="customer-catalogue-empty" role="alert">
