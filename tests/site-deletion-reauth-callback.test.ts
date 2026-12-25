@@ -66,7 +66,7 @@ describe("OAuth callback for website deletion recovery", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it("does not accept a stale authentication event", async () => {
+  it("does not accept a stale authentication event but preserves the valid session", async () => {
     const rpc = vi.fn();
     const signOut = vi.fn();
     createClientMock.mockResolvedValue({
@@ -79,8 +79,26 @@ describe("OAuth callback for website deletion recovery", () => {
       rpc,
     });
     const response = await GET(callbackRequest({ action: "cancel", siteId, ownerId, startedAt: Math.floor(Date.now() / 1000) - 3600 }));
-    expect(response.headers.get("location")).toContain("deletion_reauth_account_mismatch");
+    expect(response.headers.get("location")).toContain("deletion-error=verification_expired");
     expect(rpc).not.toHaveBeenCalled();
-    expect(signOut).toHaveBeenCalledOnce();
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it("preserves the session and reports temporary verification outages", async () => {
+    const rpc = vi.fn();
+    const signOut = vi.fn();
+    createClientMock.mockResolvedValue({
+      auth: {
+        exchangeCodeForSession: vi.fn().mockResolvedValue({ error: null }),
+        getUser: vi.fn().mockResolvedValue({ data: { user: { id: ownerId, app_metadata: { provider: "google" }, identities: [{ provider: "google" }] } }, error: null }),
+        getClaims: vi.fn().mockResolvedValue({ data: { claims: null }, error: { status: 503 } }),
+        signOut,
+      },
+      rpc,
+    });
+    const response = await GET(callbackRequest({ action: "cancel", siteId, ownerId, startedAt: Math.floor(Date.now() / 1000) - 1 }));
+    expect(response.headers.get("location")).toContain("deletion-error=verification_unavailable");
+    expect(rpc).not.toHaveBeenCalled();
+    expect(signOut).not.toHaveBeenCalled();
   });
 });
