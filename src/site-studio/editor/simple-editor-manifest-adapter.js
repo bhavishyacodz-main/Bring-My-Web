@@ -1,6 +1,32 @@
 const FORBIDDEN = new Set(["__proto__", "prototype", "constructor"]);
 
-const CUSTOMER_FIELD_LABELS = { heroImageAssetId: "Main website photo", headline: "Main heading", primaryCtaLabel: "Customer action button", accentColor: "Button and highlight colour" };
+const CUSTOMER_FIELD_LABELS = {
+  heroImageAssetId: "Main website photo",
+  headline: "Main heading",
+  primaryCtaLabel: "Customer action button",
+  accentColor: "Button and highlight colour",
+  imagePosition: "Adjust photo position",
+  imageScale: "Change photo size",
+  imageStyle: "Photo style",
+  imageAlignment: "Photo vertical position",
+  layoutVariant: "Page arrangement",
+  backgroundLighting: "Background style"
+};
+const CUSTOMER_OPTION_LABELS = {
+  standard: "Regular photo",
+  cutout: "Person without background",
+  contain: "Show entire photo",
+  cover: "Fill photo area"
+};
+function customerFieldLabel(key, packageId) {
+  if (key === "subheadline") return packageId === "tpl_gym_membership_manager_v1" ? "Introduce your gym" : "Introduce your business";
+  return CUSTOMER_FIELD_LABELS[key] || null;
+}
+function customerOptions(options) {
+  return Array.isArray(options) ? options.map(option => typeof option === "string"
+    ? { value: option, label: CUSTOMER_OPTION_LABELS[option] || humanize(option) }
+    : option) : options;
+}
 
 const humanize = (value = "") => String(value)
   .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
@@ -93,7 +119,7 @@ function buildCollection(field, schema, defaultSection) {
   };
 }
 
-function createFieldDescriptor(key, schema, defaultSection, defaultProps) {
+function createFieldDescriptor(key, schema, defaultSection, defaultProps, packageId) {
   if (!schema || typeof schema !== "object" || FORBIDDEN.has(key)) return null;
   if (schema.type === "object") return null;
   if (schema.type === "array" && !(schema.items?.type === "object" && schema.items.properties?.id)) return null;
@@ -128,11 +154,11 @@ export function createUniversalSimpleEditingManifest(manifest, defaultDocument) 
       const schema = propertyPath.reduce((current, part) => current?.properties?.[part], section.propsSchema);
       const normalized = {
         ...field,
-        label: CUSTOMER_FIELD_LABELS[key] || field.label || humanize(field.id || key),
+        label: customerFieldLabel(key, manifest.id) || field.label || humanize(field.id || key),
         control: controlForSchema(schema, key, field.control),
         ...(schema ? { defaultValue: resolveFieldDefault(schema, defaultSection, section.defaultProps, field.path) } : {}),
         ...(Number.isInteger(schema?.maxLength) ? { maxLength: schema.maxLength } : {}),
-        ...(Array.isArray(schema?.enum) ? { options: schema.enum } : {})
+        ...(Array.isArray(schema?.enum) ? { options: customerOptions(schema.enum) } : {})
       };
       if (normalized.control === "collection") return buildCollection(normalized, schema, defaultSection);
       return normalized;
@@ -140,7 +166,7 @@ export function createUniversalSimpleEditingManifest(manifest, defaultDocument) 
     const declaredPaths = new Set(declaredFields.map((field) => field.path));
     const generatedFields = Object.entries(properties)
       .filter(([key]) => !declaredPaths.has("props." + key))
-      .map(([key, schema]) => createFieldDescriptor(key, schema, defaultSection, section.defaultProps))
+      .map(([key, schema]) => createFieldDescriptor(key, schema, defaultSection, section.defaultProps, manifest.id))
       .filter(Boolean)
       .map((field) => field.control === "collection" ? buildCollection(field, properties[field.id], defaultSection) : field);
     return { ...section, editor: [...declaredFields, ...generatedFields] };
