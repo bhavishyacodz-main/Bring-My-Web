@@ -5,7 +5,6 @@ import { getSafeNextPath } from "@/server/auth/safe-next-path";
 import { readDeletionReauthToken, type DeletionReauthAttempt } from "@/server/auth/deletion-reauth-token";
 
 const DELETION_REAUTH_COOKIE = "bmw_site_deletion_reauth";
-const DELETION_REAUTH_COOKIE = "bmw_site_deletion_reauth";
 
 function clearReauthCookie(response: NextResponse) {
   response.cookies.set(DELETION_REAUTH_COOKIE, "", {
