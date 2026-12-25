@@ -133,6 +133,7 @@ function ImageAssetField({ field, value, id, assetUrls, uploading, uploadStage, 
   const [imageInfo, setImageInfo] = useState("");
   const [retry, setRetry] = useState(0);
   const [altText,setAltText]=useState("");
+  useEffect(() => { setAltText(""); }, [id]);
   useEffect(() => { setImageState(src ? "loading" : "unavailable"); setImageInfo(""); }, [src]);
   const label = String(field.label || "");
   const uploadLabel = /logo/i.test(label) ? (value ? "Replace logo" : "Upload logo")
