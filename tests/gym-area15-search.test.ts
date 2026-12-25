@@ -6,6 +6,9 @@ const workspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx", 
 const publicJoinRoute = readFileSync(new URL("../src/app/api/gym/[siteId]/join/route.ts", import.meta.url), "utf8");
 const publicJoinForm = readFileSync(new URL("../src/features/gym/gym-join-form.tsx", import.meta.url), "utf8");
 const publicRegistrationMigration = readFileSync(new URL("../supabase/migrations/20261225186000_gym_public_optional_registration_fields.sql", import.meta.url), "utf8");
+const pendingPaymentMigration = readFileSync(new URL("../supabase/migrations/20261225181000_gym_pending_payment_preview_amount_guard.sql", import.meta.url), "utf8");
+const memberUpdateMigration = readFileSync(new URL("../supabase/migrations/20261225185000_gym_optional_member_contact_fields.sql", import.meta.url), "utf8");
+const packageJson = readFileSync(new URL("../package.json", import.meta.url), "utf8");
 
 describe("Gym Manager server-side search and registration contracts", () => {
   it("scopes member search to the authenticated owner and gym site", () => {
@@ -70,5 +73,25 @@ describe("Gym Manager server-side search and registration contracts", () => {
     expect(publicRegistrationMigration).toContain("public.is_site_publication_entitled(site.id)");
     expect(publicRegistrationMigration).toContain("'REGISTRATION_LIMIT_REACHED'");
     expect(publicRegistrationMigration).toContain("ON CONFLICT (site_id, whatsapp_number) DO NOTHING");
+  });
+
+  it("loads renewal history by member instead of paging one global history list", () => {
+    expect(api).toContain('if (collection==="memberships" && url.searchParams.has("memberId"))');
+    expect(workspace).toContain("function loadMemberHistory(memberId: string)");
+    expect(workspace).toContain("function loadMoreMemberHistory(memberId: string)");
+    expect(workspace).toContain("collection=memberships&memberId=");
+  });
+
+  it("keeps payment creation protected by preview snapshots and database idempotency", () => {
+    expect(pendingPaymentMigration).toContain("pg_catalog.pg_advisory_xact_lock");
+    expect(pendingPaymentMigration).toContain("p_expected_amount_inr integer");
+    expect(pendingPaymentMigration).toContain("p_expected_starts_on date");
+    expect(pendingPaymentMigration).toContain("p_expected_expires_on date");
+    expect(pendingPaymentMigration).toContain("p_expected_duration_months integer");
+    expect(pendingPaymentMigration).toContain("v_end := ((v_start + pg_catalog.make_interval(months => v_months))::date - 1);");
+    expect(memberUpdateMigration).toContain("A changed WhatsApp number requires fresh consent");
+    expect(memberUpdateMigration).toContain("v_email <> ''");
+    expect(packageJson).toContain("test-gym-member-update-postgres.mjs");
+    expect(packageJson).toContain("test-gym-pending-payment-postgres.mjs");
   });
 });
