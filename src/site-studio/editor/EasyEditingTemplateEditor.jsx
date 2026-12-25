@@ -990,7 +990,7 @@ export default function EasyEditingTemplateEditor({
     {flowEnabled && !bioCustomizing && !flowPreview && <nav className={"flow-studio-dock"+(gymGuidedEnabled?" flow-studio-dock--gym":"")} aria-label="Creative Studio tools">
       <button type="button" className="ss-editor-content-action" aria-pressed={panelOpen&&panelMode==="content"} onClick={openFlowContent} disabled={flowBusy}><PenLine size={22} aria-hidden="true"/><strong>Content</strong><small>Words &amp; photos</small></button>
       <button type="button" className="ss-editor-layout-action" data-creative-tour-target="layout" aria-pressed={bioCustomizing || (templateDesignEnabled && panelOpen && panelMode==="design")} onClick={openFlowDesign} disabled={flowBusy}><LayoutTemplate size={22} aria-hidden="true"/><strong>Design</strong><small>{rentalGuidedEnabled?"Colour palette":gymGuidedEnabled?"Gym colours":"Page arrangement & colours"}</small></button>
-      <button type="button" aria-pressed={panelOpen&&panelMode==="sections"} onClick={openFlowSections} disabled={flowBusy}><Layers size={22} aria-hidden="true"/><strong>Sections</strong><small>Manage your site</small></button>
+      <button type="button" aria-pressed={panelOpen&&panelMode==="sections"} onClick={openFlowSections} disabled={flowBusy}><Layers size={22} aria-hidden="true"/><strong>Sections</strong><small>Show or hide website parts</small></button>
       {gymGuidedEnabled&&<button type="button" onClick={()=>void openGymManager()} disabled={flowBusy||!gymManagerHref}><Dumbbell size={22} aria-hidden="true"/><strong>Gym</strong><small>Manager</small></button>}
       <button type="button" className="ss-editor-layout-action" aria-pressed={panelOpen&&panelMode==="settings"} onClick={openFlowSettings} disabled={flowBusy}><Settings size={22} aria-hidden="true"/><strong>Settings</strong><small>{rentalGuidedEnabled?"Pickup & booking":gymGuidedEnabled?"Gym & contact details":"Business & contact details"}</small></button>
     </nav>}
@@ -1068,7 +1068,7 @@ export default function EasyEditingTemplateEditor({
           {!selectedItemField&&flowEnabled&&manifest.packageId==="tpl_biostudio_v1"&&selection.sectionType==="contact_info"&&selectedField.path==="props.whatsapp"&&<small className="easy-editing__note">Product and contact WhatsApp buttons use this number automatically.</small>}
         </div>
         {flowHasItems&&selection.sectionType===flowItemType&&<button type="button" className="easy-editing__secondary" disabled={flowBusy} onClick={openFlowItems}>{manifest.packageId===SKILL_PACKAGE?"Manage courses":"Manage products"}</button>}
-        <button type="button" className="easy-editing__text-button" onClick={() => openStackEditing(selection.sectionType)}>Edit all {labelForSection(selectedDefinition).toLowerCase()} details</button>
+        {!flowEnabled && <button type="button" className="easy-editing__text-button" onClick={() => openStackEditing(selection.sectionType)}>Edit all {labelForSection(selectedDefinition).toLowerCase()} details</button>}
       </div>}
       {panelMode === "element" && (!selectedField || !selectedSection) && <p className="easy-editing__note">Tap a text, image or other supported element in the website preview. Its matching control will appear here.</p>}
       {panelMode === "stack" && <>
