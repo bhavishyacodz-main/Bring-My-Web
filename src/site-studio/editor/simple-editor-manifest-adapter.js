@@ -215,7 +215,7 @@ function buildCollection(field, schema, defaultSection, packageId) {
         return {
           ...item,
           label: customerFieldLabel(key, packageId, field.collection.itemLabel || field.label) || customerFriendlyLabel(item.label || humanize(item.id || key)),
-          ...(Array.isArray(item.options) ? { options: customerOptions(item.options) } : {})
+          ...(Array.isArray(item.options) ? { options: customerOptions(item.options, key) } : {})
         };
       })
     }
@@ -246,7 +246,7 @@ function buildCollection(field, schema, defaultSection, packageId) {
       ...(Number.isInteger(propertySchema?.maxLength) ? { maxLength: propertySchema.maxLength } : {}),
       ...(Number.isFinite(propertySchema?.minimum) ? { min: propertySchema.minimum } : {}),
       ...(Number.isFinite(propertySchema?.maximum) ? { max: propertySchema.maximum } : {}),
-      ...(Array.isArray(propertySchema?.enum) ? { options: customerOptions(propertySchema.enum) } : {})
+      ...(Array.isArray(propertySchema?.enum) ? { options: customerOptions(propertySchema.enum, key) } : {})
     }));
 
   if (!itemFields.length) return field;
@@ -277,7 +277,7 @@ function createFieldDescriptor(key, schema, defaultSection, defaultProps, packag
     control: controlForSchema(schema, key),
     defaultValue: resolveFieldDefault(schema, defaultSection, defaultProps, "props." + key),
     ...(Number.isInteger(schema.maxLength) ? { maxLength: schema.maxLength } : {}),
-    ...(Array.isArray(schema.enum) ? { options: customerOptions(schema.enum) } : {})
+    ...(Array.isArray(schema.enum) ? { options: customerOptions(schema.enum, key) } : {})
   };
 }
 
@@ -318,7 +318,7 @@ export function createUniversalSimpleEditingManifest(manifest, defaultDocument) 
         control: controlForSchema(schema, key, field.control),
         ...(schema ? { defaultValue: resolveFieldDefault(schema, defaultSection, section.defaultProps, field.path) } : {}),
         ...(Number.isInteger(schema?.maxLength) ? { maxLength: schema.maxLength } : {}),
-        ...(Array.isArray(schema?.enum) ? { options: customerOptions(schema.enum) } : {})
+        ...(Array.isArray(schema?.enum) ? { options: customerOptions(schema.enum, key) } : {})
       };
       if (normalized.control === "collection") return buildCollection(normalized, schema, defaultSection, manifest.id || manifest.packageId);
       return normalized;
