@@ -49,7 +49,8 @@ describe("Creative Studio preview context", () => {
   it("opens checklist entries by their step IDs so image tasks select their exact fields", () => {
     expect(editorSource).toContain("getSmartStartSteps(manifest.packageId,document,editingContract.sections");
     expect(editorSource).toContain("openSmartStartStep(step.id)");
-    expect(editorSource).toContain("openSmartStartStep(next.id)");\n    expect(editorSource).toContain("openStackEditing(target?.[0] || type)");
+    expect(editorSource).toContain("openSmartStartStep(next.id)");
+    expect(editorSource).toContain("openStackEditing(target?.[0] || type)");
     expect(editorSource).toContain('"hero-image":["hero","props.heroImageAssetId"]');
   });
 
