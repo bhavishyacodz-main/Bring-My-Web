@@ -23,7 +23,10 @@ export async function GET(request:Request){
     .order("activated_at",{ascending:false})
     .order("id",{ascending:false})
     .range(offset,offset+limit);
-  if(error)return NextResponse.json({error:"Trial history is temporarily unavailable."},{status:503,headers:{"Cache-Control":"no-store"}});
+  if(error){
+    console.error("[billing.trials] history query failed",{code:error.code??"UNKNOWN",message:error.message.slice(0,240)});
+    return NextResponse.json({error:"Trial history is temporarily unavailable."},{status:503,headers:{"Cache-Control":"no-store"}});
+  }
   const rows=data??[];
   const page=rows.slice(0,limit);
   const siteIds=[...new Set(page.map((trial)=>trial.site_id).filter((id):id is string=>typeof id==="string"&&UUID.test(id)))];
@@ -31,6 +34,7 @@ export async function GET(request:Request){
   if(siteIds.length){
     const {data:entitlements,error:entitlementError}=await supabase.rpc("get_my_site_publication_entitlements",{p_site_ids:siteIds});
     if(entitlementError||!Array.isArray(entitlements)){
+      console.error("[billing.trials] entitlement lookup failed",{code:entitlementError?.code??"INVALID_RESPONSE",message:entitlementError?.message?.slice(0,240)??"The entitlement RPC returned an invalid response."});
       return NextResponse.json({error:"Current access details are temporarily unavailable. Trial history could not be verified."},{status:503,headers:{"Cache-Control":"no-store"}});
     }
     entitlementBySite=new Map(entitlements.filter((item)=>item&&typeof item.site_id==="string").map((item)=>[item.site_id,item as Record<string,unknown>]));

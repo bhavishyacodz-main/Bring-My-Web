@@ -1086,18 +1086,6 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 </div> : null}
                 {(checkoutActive || paymentVerifying || pendingCheckout || existingPendingOrder || publicationBusy || publicationNeedsRetry) ? <p className="billing-smallprint" role="status">Website selection is temporarily locked while this order or publication is being confirmed. This keeps the payment attached to the correct website and prevents an accidental second checkout.</p> : null}
                 <p className="billing-smallprint">“Published” means a saved publication exists; current public access is checked separately before publishing or renewal.</p>
-                {selectedSite ? <section className="billing-confirmation" aria-labelledby="billing-validity-title">
-                  <p className="sites-eyebrow">PUBLISHING VALIDITY</p>
-                  <h3 id="billing-validity-title">Current and upcoming access</h3>
-                  {selectedSite.accountComplimentaryPermanent ? <div><span>Current access</span><strong>Complimentary · checked before publishing</strong></div> : selectedSite.trialStatusAvailable && selectedSite.serverNow && selectedSite.trialExpiresAt && Date.parse(selectedSite.trialExpiresAt) > Date.parse(selectedSite.serverNow) ? <div><span>Free trial ends</span><strong>{date(selectedSite.trialExpiresAt)}</strong></div> : selectedSite.currentPublishingExpiresAt ? <div><span>Current access ends</span><strong>{date(selectedSite.currentPublishingExpiresAt)}</strong></div> : <div><span>Current access</span><strong>{selectedSite.trialStatusAvailable === false ? "Validity unavailable" : "No active publishing period"}</strong></div>}
-                  {selectedSite.upcomingPublishingPlans?.map((plan, index) => <div key={plan.startsAt + "-" + index}>
-                    <span>{plan.durationDays ? formatCommercialDuration(selectedSite.templateId, plan.durationDays) : "Purchased plan"}</span>
-                    <strong>{date(plan.startsAt)} – {date(plan.expiresAt)}{plan.amountInr !== null ? " · " + money(plan.amountInr) : ""}</strong>
-                  </div>)}
-                  {selectedSite.publishingExpiresAt ? <div className="billing-order-total"><span>End of purchased access</span><strong>{date(selectedSite.publishingExpiresAt)}</strong></div> : null}
-                  {selectedSite.currentPublishingDaysRemaining !== undefined ? <p>{selectedSite.currentPublishingDaysRemaining} days remain in the current access period.</p> : selectedSite.serverNow && selectedSite.currentPublishingExpiresAt ? <p>Access expiry is checked against server time.</p> : null}
-                  {selectedSite.upcomingPublishingPlans?.length ? <p>These are plans you have already purchased. They begin after the preceding access period; they do not renew automatically.</p> : null}
-                </section> : null}
                 {existingPendingOrder && !pendingCheckout ? <section ref={existingOrderReviewRef} tabIndex={-1} className="billing-confirmation" aria-labelledby="billing-existing-order-title">
                   <p className="sites-eyebrow">EXISTING CHECKOUT · REVIEW REQUIRED</p>
                   <h3 id="billing-existing-order-title">You have an unfinished payment</h3>
