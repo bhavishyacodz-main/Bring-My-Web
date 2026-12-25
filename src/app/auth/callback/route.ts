@@ -35,10 +35,20 @@ function loginRedirect(origin: string, nextPath: string, error: string) {
   return NextResponse.redirect(url);
 }
 
-function deletionRecoveryRedirect(origin: string, result: "requested" | "restored" | "failed") {
+function deletionRecoveryRedirect(
+  origin: string,
+  result: "requested" | "restored" | "failed",
+  reason?: "verification_expired" | "verification_unavailable" | "account_mismatch" | "provider_cancelled" | "operation_unavailable",
+) {
   const url = new URL("/dashboard", origin);
   url.searchParams.set("deletion-recovery", result);
+  if (reason) url.searchParams.set("deletion-error", reason);
   return NextResponse.redirect(url);
+}
+
+function isTransientAuthFailure(error: { status?: number } | null | undefined) {
+  const status = error?.status;
+  return status === undefined || status === 0 || status === 408 || status === 429 || status >= 500;
 }
 
 async function completeDeletionReauth(
@@ -46,23 +56,44 @@ async function completeDeletionReauth(
   attempt: DeletionReauthAttempt,
   origin: string,
 ) {
-  const { data: { user }, error: userError } = await supabase.auth.getUser();
-  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
-  const claims = claimsData?.claims as Record<string, unknown> | undefined;
-  const authTime = Number(claims?.auth_time);
+  // These reads are independent after the authorization code has been exchanged.
+  const [userResult, claimsResult] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.auth.getClaims(),
+  ]);
+  const user = userResult.data.user;
+  const claims = claimsResult.data?.claims as Record<string, unknown> | undefined;
   const now = Math.floor(Date.now() / 1000);
+  const authTime = Number(claims?.auth_time);
   const hasGoogle = Boolean(user && (
     user.app_metadata?.provider === "google" ||
     (user.identities ?? []).some(identity => identity.provider === "google")
   ));
-  const attemptIsFresh = attempt.startedAt <= now + 5 && now - attempt.startedAt <= 300;
-  const freshGoogleAuthentication = !claimsError && Number.isSafeInteger(authTime) &&
-    authTime <= now + 30 && authTime >= attempt.startedAt - 5 && now - authTime <= 900;
 
-  if (userError || !user || user.id !== attempt.ownerId || !hasGoogle ||
-      !attemptIsFresh || !freshGoogleAuthentication) {
+  if (userResult.error || claimsResult.error) {
+    const transient = isTransientAuthFailure(userResult.error) || isTransientAuthFailure(claimsResult.error);
+    if (transient) return deletionRecoveryRedirect(origin, "failed", "verification_unavailable");
+    // A failed verification is not proof of an account mismatch. Keep the
+    // session intact and require a fresh verification attempt.
+    return deletionRecoveryRedirect(origin, "failed", "verification_expired");
+  }
+
+  if (!user) {
+    return deletionRecoveryRedirect(origin, "failed", "verification_expired");
+  }
+
+  if (user.id !== attempt.ownerId || !hasGoogle) {
+    // Sign out only after a successful identity read confirms the wrong account
+    // or absence of the required Google identity.
     await supabase.auth.signOut({ scope: "local" });
     return loginRedirect(origin, "/dashboard", "deletion_reauth_account_mismatch");
+  }
+
+  const attemptIsFresh = attempt.startedAt <= now + 5 && now - attempt.startedAt <= 300;
+  const freshGoogleAuthentication = Number.isSafeInteger(authTime) &&
+    authTime <= now + 30 && authTime >= attempt.startedAt - 5 && now - authTime <= 900;
+  if (!attemptIsFresh || !freshGoogleAuthentication) {
+    return deletionRecoveryRedirect(origin, "failed", "verification_expired");
   }
 
   if (attempt.action === "request") {
@@ -72,11 +103,11 @@ async function completeDeletionReauth(
       row.site_id.toLowerCase() === attempt.siteId.toLowerCase() && row.status === "pending" &&
       typeof row.requested_at === "string" && Number.isFinite(Date.parse(row.requested_at)) &&
       typeof row.grace_until === "string" && Number.isFinite(Date.parse(row.grace_until));
-    return deletionRecoveryRedirect(origin, confirmed ? "requested" : "failed");
+    return deletionRecoveryRedirect(origin, confirmed ? "requested" : "failed", error ? "operation_unavailable" : undefined);
   }
 
   const { data, error } = await supabase.rpc("cancel_site_deletion", { p_site_id: attempt.siteId });
-  return deletionRecoveryRedirect(origin, !error && data === true ? "restored" : "failed");
+  return deletionRecoveryRedirect(origin, !error && data === true ? "restored" : "failed", error ? "operation_unavailable" : undefined);
 }
 
 export async function GET(request: NextRequest) {
@@ -96,15 +127,20 @@ export async function GET(request: NextRequest) {
   if (isDeletionReauth) {
     const providerError = params.get("error");
     const code = params.get("code");
-    if (providerError || !code) return clearReauthCookie(deletionRecoveryRedirect(appOrigin, "failed"));
+    if (providerError || !code) {
+      return clearReauthCookie(deletionRecoveryRedirect(appOrigin, "failed", providerError === "access_denied" ? "provider_cancelled" : "verification_expired"));
+    }
     try {
       const supabase = await createClient();
       const { error } = await supabase.auth.exchangeCodeForSession(code);
-      if (error) return clearReauthCookie(deletionRecoveryRedirect(appOrigin, "failed"));
+      if (error) {
+        const reason = isTransientAuthFailure(error) ? "verification_unavailable" : "verification_expired";
+        return clearReauthCookie(deletionRecoveryRedirect(appOrigin, "failed", reason));
+      }
       const response = await completeDeletionReauth(supabase, attempt as DeletionReauthAttempt, appOrigin);
       return clearReauthCookie(response);
     } catch {
-      return clearReauthCookie(deletionRecoveryRedirect(appOrigin, "failed"));
+      return clearReauthCookie(deletionRecoveryRedirect(appOrigin, "failed", "verification_unavailable"));
     }
   }
 
