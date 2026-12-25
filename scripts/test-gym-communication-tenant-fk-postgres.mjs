@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 
 const indexMigration = readFileSync(new URL("../supabase/migrations/20261225150000_gym_communication_log_member_fk_index.sql", import.meta.url), "utf8");
-const migration = readFileSync(new URL("../supabase/migrations/20261225189000_gym_communication_history_tenant_fk.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20261225193000_gym_communication_history_tenant_fk.sql", import.meta.url), "utf8");
 const db = await PGlite.create({ dataDir: "memory://" });
 const owner = "10000000-0000-4000-8000-000000000001";
 const otherOwner = "10000000-0000-4000-8000-000000000002";

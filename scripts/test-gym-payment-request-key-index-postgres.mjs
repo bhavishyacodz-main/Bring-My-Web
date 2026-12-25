@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 
-const migration = readFileSync(new URL("../supabase/migrations/20261225188000_gym_payment_request_keys_owner_fk_index.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20261225192000_gym_payment_request_keys_owner_fk_index.sql", import.meta.url), "utf8");
 const db = await PGlite.create({ dataDir: "memory://" });
 
 try {
