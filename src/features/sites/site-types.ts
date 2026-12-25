@@ -31,6 +31,8 @@ export type SiteSummary = {
     amountInr: number | null;
   }>;
   publishingEntitlementSource?: string;
+  /** Whether this website has ever had a paid publishing entitlement. */
+  hasPaidEntitlement?: boolean;
   /** True only for a permanent account-level complimentary publishing override. */
   accountComplimentaryPermanent?: boolean;
   trialStartedAt?: string;
