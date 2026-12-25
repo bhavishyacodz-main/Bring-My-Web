@@ -135,11 +135,20 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
     const to=url.searchParams.get("to");
     if ((from!==null&&!validDate(from))||(to!==null&&!validDate(to))||(from&&to&&from>to))
       return json({error:"The payment date range is invalid."},400);
-    if(from) query=query.gte("created_at",from+"T00:00:00+05:30");
-    if(to) {
-      const dayAfter=new Date(to+"T00:00:00+05:30");
-      dayAfter.setUTCDate(dayAfter.getUTCDate()+1);
-      query=query.lt("created_at",dayAfter.toISOString());
+    if(from||to) {
+      const start=from?new Date(from+"T00:00:00+05:30").toISOString():null;
+      const end=to?new Date(to+"T00:00:00+05:30"):null;
+      if(end) end.setUTCDate(end.getUTCDate()+1);
+      const endExclusive=end?.toISOString()??null;
+      const ranges=(column:string)=>[
+        ...(start?[column+".gte."+start]:[]),
+        ...(endExclusive?[column+".lt."+endExclusive]:[]),
+      ].join(",");
+      query=query.or([
+        "and(status.eq.paid,"+ranges("paid_at")+")",
+        "and(status.eq.cancelled,"+ranges("cancelled_at")+")",
+        "and(status.eq.pending,"+ranges("created_at")+")",
+      ].join(","));
     }
     if (url.searchParams.has("reference")) {
       const reference=url.searchParams.get("reference");
