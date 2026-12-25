@@ -14,9 +14,11 @@ describe("platform theme control", () => {
 
   it("renders on platform routes", () => {
     const html = renderToStaticMarkup(<ThemeControl />);
-    expect(html).toContain("Editor appearance: Loading…");
+    expect(html).toContain("Appearance");
+    expect(html).toContain("value=\"system\"");
+    expect(html).toContain("value=\"light\"");
+    expect(html).toContain("value=\"dark\"");
     expect(html).toContain("disabled");
-    expect(html).toContain("aria-pressed");
   });
 
   it("does not render editor appearance controls on public Gym registration routes", () => {
@@ -46,6 +48,7 @@ describe("platform theme coverage", () => {
   const stackCss = readFileSync(join(process.cwd(), "src/site-studio/editor/stack-mode-theme.css"), "utf8");
   const rootLayout = readFileSync(join(process.cwd(), "src/app/layout.tsx"), "utf8");
   const editorSource = readFileSync(join(process.cwd(), "src/site-studio/editor/EasyEditingTemplateEditor.jsx"), "utf8");
+  const workspaceNavigation = readFileSync(join(process.cwd(), "src/features/sites/workspace-navigation.tsx"), "utf8");
 
   it("defines semantic light and dark surface, text, border and input tokens", () => {
     for (const token of ["--ui-background", "--ui-surface", "--ui-surface-raised", "--ui-text", "--ui-muted", "--ui-border", "--ui-input"]) {
@@ -186,7 +189,8 @@ describe("platform theme coverage", () => {
     expect(initializer).toContain('window.location.pathname.startsWith("/gym/")');
     expect(bootstrap).toContain('window.location.pathname.startsWith("/gym/")');
     expect(initializer).toContain('window.sessionStorage.removeItem("bmw-theme-fallback")');
-    expect(rootLayout).toContain("<ThemeControl />");
+    expect(rootLayout).not.toContain("<ThemeControl />");
+    expect(workspaceNavigation).toContain("<ThemeControl />");
     expect(editorSource).toContain("<ThemeToggleButton");
     expect(bootstrap).toContain("bmw-theme-fallback");
     expect(bootstrap.indexOf("bmw-theme-fallback")).toBeLessThan(bootstrap.indexOf('getItem("bmw-theme")'));

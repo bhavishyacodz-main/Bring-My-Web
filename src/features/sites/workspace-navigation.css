@@ -15,3 +15,41 @@
   background: #312e81;
   color: #e0e7ff;
 }
+
+
+.workspace-appearance-row{
+  margin-top:auto;
+  padding:14px 0 10px;
+  border-top:1px solid var(--ui-border,#e2e8f0);
+}
+.workspace-appearance-control{
+  display:flex;
+  min-width:0;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  color:var(--ui-muted,#64748b);
+  font-size:.8rem;
+  font-weight:650;
+}
+.workspace-appearance-control select{
+  min-width:0;
+  min-height:40px;
+  max-width:132px;
+  padding:7px 28px 7px 10px;
+  border:1px solid var(--ui-border,#cbd5e1);
+  border-radius:9px;
+  background:var(--ui-surface,#fff);
+  color:var(--ui-text,#0f172a);
+  font:inherit;
+}
+.workspace-appearance-control select:focus-visible{
+  outline:2px solid var(--ui-primary,#4f46e5);
+  outline-offset:2px;
+}
+@media(max-width:760px){
+  .workspace-appearance-row{margin:0 0 0 auto;padding:0;border:0}
+  .workspace-appearance-control{gap:6px}
+  .workspace-appearance-control>span{font-size:.75rem}
+  .workspace-appearance-control select{min-height:40px;max-width:112px}
+}

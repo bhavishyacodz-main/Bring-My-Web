@@ -42,10 +42,70 @@ export function ThemeToggleButton({ className = "bmw-global-theme-toggle" }: { c
   );
 }
 
+type ThemePreference = "system" | "light" | "dark";
+
+function readThemePreference(): ThemePreference {
+  try {
+    const fallback = window.sessionStorage.getItem("bmw-theme-fallback");
+    if (fallback === "dark" || fallback === "light" || fallback === "system") return fallback;
+  } catch { /* Continue with persistent storage. */ }
+  try {
+    const value = window.localStorage.getItem("bmw-theme");
+    return value === "dark" || value === "light" || value === "system" ? value : "system";
+  } catch {
+    return "system";
+  }
+}
+
+function applyThemePreference(preference: ThemePreference) {
+  const systemDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
+  const resolved = preference === "system" ? (systemDark ? "dark" : "light") : preference;
+  document.documentElement.dataset.theme = resolved;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolved === "dark" ? "#0b1020" : "#f8fafc");
+  window.dispatchEvent(new Event("bmw-theme-change"));
+}
+
 export function ThemeControl() {
   const pathname = usePathname();
+  const [preference, setPreference] = useState<ThemePreference | null>(null);
+
+  useEffect(() => {
+    const syncPreference = () => setPreference(readThemePreference());
+    syncPreference();
+    window.addEventListener("bmw-theme-change", syncPreference);
+    window.addEventListener("storage", syncPreference);
+    return () => {
+      window.removeEventListener("bmw-theme-change", syncPreference);
+      window.removeEventListener("storage", syncPreference);
+    };
+  }, []);
+
+  const changePreference = (value: string) => {
+    if (value !== "system" && value !== "light" && value !== "dark") return;
+    const next = value as ThemePreference;
+    try {
+      window.localStorage.setItem("bmw-theme", next);
+      try { window.sessionStorage.removeItem("bmw-theme-fallback"); } catch { /* Optional fallback only. */ }
+    } catch {
+      try { window.sessionStorage.setItem("bmw-theme-fallback", next); } catch { /* The current document still changes theme. */ }
+    }
+    setPreference(next);
+    applyThemePreference(next);
+  };
+
   const isPublicSite = pathname.startsWith("/s/") || pathname.startsWith("/gym/");
-  const isCreativeStudio = /^\/dashboard\/sites\/[^/]+\/edit(?:\/|$)/.test(pathname);
+  const isCreativeStudio = /^\\/dashboard\\/sites\\/[^/]+\\/edit(?:\\/|$)/.test(pathname);
   if (isPublicSite || isCreativeStudio) return null;
-  return <ThemeToggleButton />;
+
+  return (
+    <label className="workspace-appearance-control">
+      <span>Appearance</span>
+      <select aria-label="Appearance" value={preference ?? "system"} disabled={preference === null}
+        onChange={(event) => changePreference(event.target.value)}>
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
+  );
 }
