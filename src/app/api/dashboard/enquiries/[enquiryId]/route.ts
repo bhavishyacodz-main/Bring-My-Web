@@ -7,6 +7,34 @@ export const dynamic = "force-dynamic";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ACTIONS = new Set(["read", "unread", "replied", "unreplied", "archive", "restore"]);
 
+export async function GET(request: Request, context: { params: Promise<{ enquiryId: string }> }) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ error: "This request origin is not allowed." }, { status: 403 });
+  }
+  const user = await requireUser();
+  const { enquiryId } = await context.params;
+  if (!UUID_PATTERN.test(enquiryId)) {
+    return NextResponse.json({ error: "This enquiry is unavailable." }, { status: 404 });
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("site_enquiries")
+    .select("message")
+    .eq("id", enquiryId)
+    .eq("owner_id", user.id)
+    .maybeSingle();
+  if (error) {
+    return NextResponse.json({ error: "The enquiry message could not be loaded." }, {
+      status: 503,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+  if (!data) {
+    return NextResponse.json({ error: "This enquiry is unavailable." }, { status: 404 });
+  }
+  return NextResponse.json({ message: data.message ?? "" }, { headers: { "Cache-Control": "no-store" } });
+}
+
 export async function PATCH(request: Request, context: { params: Promise<{ enquiryId: string }> }) {
   if (!isSameOriginRequest(request)) {
     return NextResponse.json({ error: "This request origin is not allowed." }, { status: 403 });
