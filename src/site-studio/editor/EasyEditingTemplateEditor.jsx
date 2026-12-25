@@ -867,10 +867,8 @@ export default function EasyEditingTemplateEditor({
     const targets={
       brand:["header","props.brandName"],
       story:["hero","props.subheadline"],
-      logo:["header","props.logoAssetId"],
       "image":["hero","props.heroImageAssetId"],
-      "contact-details":["contact_info","props.phone"],
-      whatsapp:["contact_info","props.whatsapp"]
+      contact:["contact_info",isBio?"props.whatsapp":"props.phone"]
     };
     const target=targets[type];
     const section=target&&document.sections.find(item=>item.type===target[0]);
