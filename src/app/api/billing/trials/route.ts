@@ -18,7 +18,7 @@ export async function GET(request:Request){
     return NextResponse.json({error:"The trial-history page is invalid."},{status:400,headers:{"Cache-Control":"no-store"}});
   }
   const {data,error}=await supabase.from("site_template_trial_redemptions")
-    .select("id,site_id,template_id,site_name_snapshot,activated_at,expires_at")
+    .select("id,site_id,template_id,site_name_snapshot,site_name_snapshot_source,activated_at,expires_at")
     .eq("owner_id",auth.user.id)
     .order("activated_at",{ascending:false})
     .order("id",{ascending:false})
@@ -52,6 +52,7 @@ export async function GET(request:Request){
       id:trial.id,
       site_id:trial.site_id,
       site_name:trial.site_name_snapshot,
+      site_name_snapshot_source:trial.site_name_snapshot_source,
       template_id:trial.template_id,
       amount_inr:0,
       record_type:"trial" as const,
