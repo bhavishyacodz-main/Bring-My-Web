@@ -5,28 +5,50 @@ export const MAX_IMAGE_SOURCE_PIXELS = 40_000_000;
 
 export type ImageOptimizationProfile = {
   maxLongEdge: number;
-  targetMinBytes: number;
   targetMaxBytes: number;
 };
 
 export const IMAGE_OPTIMIZATION_PROFILES: Record<string, ImageOptimizationProfile> = {
-  logo: { maxLongEdge: 512, targetMinBytes: 30 * 1024, targetMaxBytes: 80 * 1024 },
-  profile: { maxLongEdge: 800, targetMinBytes: 50 * 1024, targetMaxBytes: 100 * 1024 },
-  hero: { maxLongEdge: 1920, targetMinBytes: 250 * 1024, targetMaxBytes: 400 * 1024 },
-  gallery: { maxLongEdge: 1280, targetMinBytes: 100 * 1024, targetMaxBytes: 200 * 1024 },
-  product: { maxLongEdge: 1200, targetMinBytes: 100 * 1024, targetMaxBytes: 200 * 1024 },
-  service: { maxLongEdge: 1200, targetMinBytes: 100 * 1024, targetMaxBytes: 200 * 1024 },
-  background: { maxLongEdge: 1920, targetMinBytes: 200 * 1024, targetMaxBytes: 350 * 1024 },
-  thumbnail: { maxLongEdge: 480, targetMinBytes: 20 * 1024, targetMaxBytes: 60 * 1024 },
-  general: { maxLongEdge: 1600, targetMinBytes: 150 * 1024, targetMaxBytes: 300 * 1024 },
+  logo: { maxLongEdge: 512, targetMaxBytes: 80 * 1024 },
+  profile: { maxLongEdge: 800, targetMaxBytes: 100 * 1024 },
+  hero: { maxLongEdge: 1920, targetMaxBytes: 400 * 1024 },
+  gallery: { maxLongEdge: 1280, targetMaxBytes: 200 * 1024 },
+  product: { maxLongEdge: 1200, targetMaxBytes: 200 * 1024 },
+  service: { maxLongEdge: 1200, targetMaxBytes: 200 * 1024 },
+  background: { maxLongEdge: 1920, targetMaxBytes: 350 * 1024 },
+  thumbnail: { maxLongEdge: 480, targetMaxBytes: 60 * 1024 },
+  general: { maxLongEdge: 1600, targetMaxBytes: 300 * 1024 },
 };
 
 const ACCEPTED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
 
 export function getImageOptimizationProfile(purpose?: string, path?: string): ImageOptimizationProfile {
-  const hint = (String(purpose || "") + " " + String(path || "")).toLowerCase();
-  const key = /logo|brand.?mark/.test(hint) ? "logo"
-    : /avatar|profile|portrait/.test(hint) ? "profile"
+  const fieldId = String(path || "").split(".").filter(Boolean).slice(-1)[0] || "";
+  const fieldProfiles: Record<string, string> = {
+    logoAssetId: "logo", faviconAssetId: "logo", brandMarkAssetId: "logo",
+    avatarAssetId: "profile", avatarOneAssetId: "profile", avatarTwoAssetId: "profile", avatarThreeAssetId: "profile",
+    trainerAssetId: "profile", athleteAssetId: "profile", portraitAssetId: "profile",
+    thumbnailAssetId: "thumbnail", backgroundAssetId: "background", backdropAssetId: "background",
+    heroImageAssetId: "hero", bannerAssetId: "hero",
+  };
+  const fieldProfile = fieldProfiles[fieldId];
+  if (fieldProfile) return IMAGE_OPTIMIZATION_PROFILES[fieldProfile];
+
+  const purposeProfiles: Record<string, string> = {
+    header: "logo", logo: "logo", brand: "logo",
+    hero: "hero", banner: "hero",
+    gallery: "gallery", carousel: "gallery", vehicle: "gallery", fleet: "gallery",
+    products: "product", product: "product", courses: "product", course: "product",
+    services: "service", service: "service",
+    background: "background", backdrop: "background",
+    profile: "profile", avatar: "profile", thumbnail: "thumbnail",
+  };
+  const purposeProfile = purposeProfiles[String(purpose || "").toLowerCase()];
+  if (purposeProfile) return IMAGE_OPTIMIZATION_PROFILES[purposeProfile];
+
+  const hint = String(path || "").toLowerCase();
+  const fallbackKey = /logo|brand.?mark/.test(hint) ? "logo"
+    : /avatar|profile|portrait|trainer|athlete/.test(hint) ? "profile"
     : /thumbnail|thumb/.test(hint) ? "thumbnail"
     : /background|backdrop/.test(hint) ? "background"
     : /hero|banner/.test(hint) ? "hero"
@@ -34,7 +56,7 @@ export function getImageOptimizationProfile(purpose?: string, path?: string): Im
     : /service/.test(hint) ? "service"
     : /product|course|item/.test(hint) ? "product"
     : "general";
-  return IMAGE_OPTIMIZATION_PROFILES[key];
+  return IMAGE_OPTIMIZATION_PROFILES[fallbackKey];
 }
 
 export type OptimizedImageResult = {
