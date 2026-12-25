@@ -63,6 +63,14 @@ function request(body = rawEvent) {
   });
 }
 
+function paymentAttemptLookup() {
+  return {
+    select: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+    maybeSingle: vi.fn().mockResolvedValue({ data: { provider_mode: "test" }, error: null }),
+  };
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("RAZORPAY_KEY_ID", "rzp_test_example123");
@@ -98,6 +106,7 @@ beforeEach(() => {
     status: "processed",
   });
   createServiceClientMock.mockReturnValue({
+    from: vi.fn().mockReturnValue(paymentAttemptLookup()),
     rpc: vi.fn().mockImplementation(async (name: string) => name === "publish_paid_site_snapshot" ? { data: [{ disposition: "published", publication_version: 1 }], error: null } : { data: [{ order_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", site_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", disposition: "fulfilled" }], error: null }),
   });
 });
@@ -174,7 +183,7 @@ describe("Razorpay captured-payment webhook", () => {
 
   it("fulfils only after signature and provider order checks succeed", async () => {
     const rpc = vi.fn().mockImplementation(async (name: string) => name === "publish_paid_site_snapshot" ? { data: [{ disposition: "published", publication_version: 1 }], error: null } : { data: [{ order_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", site_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", disposition: "fulfilled" }], error: null });
-    createServiceClientMock.mockReturnValue({ rpc });
+    createServiceClientMock.mockReturnValue({ from: vi.fn().mockReturnValue(paymentAttemptLookup()), rpc });
     const response = await POST(request());
     expect(response.status).toBe(200);
     expect(fetchRazorpayOrderMock).toHaveBeenCalledWith({
@@ -191,7 +200,7 @@ describe("Razorpay captured-payment webhook", () => {
 
   it("acknowledges a duplicate capture only after recording it for manual reconciliation", async () => {
     const rpc = vi.fn().mockResolvedValue({ data: [{ order_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", disposition: "duplicate_capture" }], error: null });
-    createServiceClientMock.mockReturnValue({ rpc });
+    createServiceClientMock.mockReturnValue({ from: vi.fn().mockReturnValue(paymentAttemptLookup()), rpc });
     const response = await POST(request());
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({ received: true, reconciled: false, manualReviewRequired: true, disposition: "duplicate_capture" });
@@ -199,7 +208,7 @@ describe("Razorpay captured-payment webhook", () => {
 
   it("does not acknowledge a captured payment when the fulfilment RPC returns no billing row", async () => {
     const rpc = vi.fn().mockResolvedValue({ data: [], error: null });
-    createServiceClientMock.mockReturnValue({ rpc });
+    createServiceClientMock.mockReturnValue({ from: vi.fn().mockReturnValue(paymentAttemptLookup()), rpc });
     const response = await POST(request());
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ error: "Payment fulfilment is temporarily unavailable." });
@@ -210,7 +219,7 @@ describe("Razorpay captured-payment webhook", () => {
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       maybeSingle: vi.fn().mockResolvedValue({
-        data: { billing_order_id:"order-row-id",amount_inr:199,currency:"INR" },
+        data: { billing_order_id:"order-row-id",amount_inr:199,currency:"INR",provider_mode:"test" },
         error:null,
       }),
     };
@@ -286,7 +295,7 @@ describe("Razorpay captured-payment webhook", () => {
       select:vi.fn().mockReturnThis(),
       eq:vi.fn().mockReturnThis(),
       maybeSingle:vi.fn().mockResolvedValue({
-        data:{billing_order_id:"order-row-id",amount_inr:199,currency:"INR"},
+        data:{billing_order_id:"order-row-id",amount_inr:199,currency:"INR",provider_mode:"test"},
         error:null,
       }),
     };
@@ -332,7 +341,7 @@ describe("Razorpay captured-payment webhook", () => {
       select:vi.fn().mockReturnThis(),
       eq:vi.fn().mockReturnThis(),
       maybeSingle:vi.fn().mockResolvedValue({
-        data:{billing_order_id:"order-row-id",amount_inr:199,currency:"INR"},
+        data:{billing_order_id:"order-row-id",amount_inr:199,currency:"INR",provider_mode:"test"},
         error:null,
       }),
     };
@@ -390,7 +399,7 @@ describe("Razorpay captured-payment webhook", () => {
     const rpc = vi.fn()
       .mockResolvedValueOnce({ data: [{ order_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", site_id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", disposition: "fulfilled" }], error: null })
       .mockResolvedValueOnce({ data: [{ disposition: "pending" }], error: null });
-    createServiceClientMock.mockReturnValue({ rpc });
+    createServiceClientMock.mockReturnValue({ from: vi.fn().mockReturnValue(paymentAttemptLookup()), rpc });
     const response = await POST(request());
     expect(response.status).toBe(503);
     await expect(response.json()).resolves.toMatchObject({
