@@ -11,6 +11,13 @@ SET site_name_snapshot='Website'
 WHERE site_name_snapshot IS NULL OR pg_catalog.btrim(site_name_snapshot)='';
 ALTER TABLE public.billing_orders
   ALTER COLUMN site_name_snapshot SET NOT NULL;
+ALTER TABLE public.billing_orders
+  ADD COLUMN IF NOT EXISTS site_name_snapshot_source text NOT NULL DEFAULT 'migration_backfill';
+ALTER TABLE public.billing_orders
+  DROP CONSTRAINT IF EXISTS billing_orders_site_name_snapshot_source_check;
+ALTER TABLE public.billing_orders
+  ADD CONSTRAINT billing_orders_site_name_snapshot_source_check
+  CHECK(site_name_snapshot_source IN ('purchase','migration_backfill'));
 
 CREATE OR REPLACE FUNCTION public.capture_billing_order_site_name()
 RETURNS trigger
@@ -28,6 +35,7 @@ BEGIN
       RAISE EXCEPTION 'Website is unavailable for this billing order' USING ERRCODE='P0002';
     END IF;
     NEW.site_name_snapshot:=v_name;
+    NEW.site_name_snapshot_source:='purchase';
   END IF;
   RETURN NEW;
 END;
@@ -58,6 +66,16 @@ SET site_name_snapshot='Website (may have been deleted)'
 WHERE site_name_snapshot IS NULL OR pg_catalog.btrim(site_name_snapshot)='';
 ALTER TABLE public.site_template_trial_redemptions
   ALTER COLUMN site_name_snapshot SET NOT NULL;
+ALTER TABLE public.site_template_trial_redemptions
+  ADD COLUMN IF NOT EXISTS site_name_snapshot_source text NOT NULL DEFAULT 'migration_backfill';
+UPDATE public.site_template_trial_redemptions
+SET site_name_snapshot_source='deleted_fallback'
+WHERE site_name_snapshot='Website (may have been deleted)';
+ALTER TABLE public.site_template_trial_redemptions
+  DROP CONSTRAINT IF EXISTS site_template_trial_redemptions_site_name_snapshot_source_check;
+ALTER TABLE public.site_template_trial_redemptions
+  ADD CONSTRAINT site_template_trial_redemptions_site_name_snapshot_source_check
+  CHECK(site_name_snapshot_source IN ('trial_activation','migration_backfill','deleted_fallback'));
 
 CREATE OR REPLACE FUNCTION public.capture_trial_site_name()
 RETURNS trigger
@@ -72,6 +90,7 @@ BEGIN
     FROM public.sites s
     WHERE s.id=NEW.site_id AND s.user_id=NEW.owner_id;
     NEW.site_name_snapshot:=COALESCE(v_name,'Website (may have been deleted)');
+    NEW.site_name_snapshot_source:=CASE WHEN v_name IS NULL THEN 'deleted_fallback' ELSE 'trial_activation' END;
   END IF;
   RETURN NEW;
 END;
@@ -141,6 +160,10 @@ AS $function$
       SELECT 1 FROM information_schema.columns
       WHERE table_schema='public' AND table_name='billing_orders'
         AND column_name='site_name_snapshot' AND is_nullable='NO'
+    ) AND EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema='public' AND table_name='billing_orders'
+        AND column_name='site_name_snapshot_source'
     )
     AND EXISTS (
       SELECT 1 FROM information_schema.columns
@@ -151,6 +174,11 @@ AS $function$
       SELECT 1 FROM information_schema.columns
       WHERE table_schema='public' AND table_name='site_template_trial_redemptions'
         AND column_name='site_name_snapshot' AND is_nullable='NO'
+    )
+    AND EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema='public' AND table_name='site_template_trial_redemptions'
+        AND column_name='site_name_snapshot_source'
     )
     AND pg_catalog.pg_get_function_result(
       'public.get_my_site_publication_entitlements(uuid[])'::regprocedure
@@ -170,6 +198,12 @@ BEGIN
   ) OR NOT EXISTS (
     SELECT 1 FROM information_schema.columns
     WHERE table_schema='public' AND table_name='site_template_trial_redemptions' AND column_name='site_name_snapshot'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='billing_orders' AND column_name='site_name_snapshot_source'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='site_template_trial_redemptions' AND column_name='site_name_snapshot_source'
   ) OR pg_catalog.to_regprocedure('public.get_my_site_publication_entitlements(uuid[])') IS NULL THEN
     RAISE EXCEPTION 'Billing Centre history contract is incomplete';
   END IF;
