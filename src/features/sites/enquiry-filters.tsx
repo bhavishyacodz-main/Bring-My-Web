@@ -64,7 +64,7 @@ export function EnquiryFilters({ sites, query, site, sort }: {
     if (value) params.set(key, value);
     else params.delete(key);
     params.delete("after");
-      params.delete("before");
+    params.delete("before");
     navigate(params);
   }
 
