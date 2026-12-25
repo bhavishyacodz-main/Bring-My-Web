@@ -217,6 +217,7 @@ export default function EasyEditingTemplateEditor({
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState("");
   const [uploadStage, setUploadStage] = useState("");
+  const [pendingImageRetry, setPendingImageRetry] = useState(null);
   const bioNav = useBioPanelNavigation(isBio,recoveryScope,document,saving||Boolean(uploading));
   const bioCustomizing = isBio && Boolean(bioNav.panel);
   useEffect(()=>{onWorkflowModeChange?.(!(guidedOpen||flowPreview||flowPublishReview||bioCustomizing||Boolean(flowConflict)));},[onWorkflowModeChange,guidedOpen,flowPreview,flowPublishReview,bioCustomizing,flowConflict]);
@@ -526,18 +527,19 @@ export default function EasyEditingTemplateEditor({
       if (!prepared) return;
       setUploadStage("Optimizing photo…");
       const optimized = await optimizeImageFile(prepared, getImageOptimizationProfile(sectionType, path), { alreadyCropped: true });
-      setUploadStage("Uploading image…");
+      const applyUploaded = result => { updateField(sectionType, path, result.assetId); setAssetUrls(current => ({ ...current, [result.assetId]: result.publicUrl })); };
+      setUploadStage("Uploading photo…");
       const result = await onUploadImage(optimized.file);
-      if (!result?.assetId || !result?.publicUrl) throw new Error("The image service returned an invalid asset.");
-      updateField(sectionType, path, result.assetId);
-      setAssetUrls((current) => ({ ...current, [result.assetId]: result.publicUrl }));
+      if (!result?.assetId || !result?.publicUrl) { setPendingImageRetry({ file: optimized.file, apply: applyUploaded }); throw new Error("The image service returned an invalid asset."); }
+      applyUploaded(result);
+      setPendingImageRetry(null);
       const recommendation = recommendedStyle === "cutout"
         ? "This photo appears to have a transparent background. We recommend Person without background; your current choice was kept."
         : recommendedStyle === "standard"
           ? "This looks like a regular photograph. We recommend Regular photograph; your current choice was kept."
           : recommendGymPhotoStyle ? "We couldn’t confidently identify the background. Your current photo style was kept." : "";
       setNotice([recommendation, optimized.unchanged ? "Photo uploaded. Save your website changes to keep it." : "Photo optimized and uploaded. Save your website changes to keep it."].filter(Boolean).join(" "));
-    } catch (reason) { setError((reason.message || "Could not upload this image.")+" Your previous photo is unchanged. Choose the photo again to retry."); }
+    } catch (reason) { setError((reason.message || "Could not upload this image.")+" Your previous photo is unchanged." + (pendingImageRetry ? " Use Retry upload to send the prepared photo again." : " Choose the photo again to retry.")); }
     finally { operationRef.current = false; setUploading(""); setUploadStage(""); input.value = ""; }
   };
 
@@ -567,13 +569,14 @@ export default function EasyEditingTemplateEditor({
       if (!prepared) return;
       setUploadStage("Optimizing image…");
       const optimized = await optimizeImageFile(prepared, getImageOptimizationProfile(sectionType, imagePath), { alreadyCropped: true });
-      setUploadStage("Uploading image…");
+      const applyUploaded = result => { const currentTarget = collectionUploadTarget(sectionType, path, itemId, itemFieldId); if (!currentTarget) throw new Error("This list item changed while the photo was uploading. Reopen the item before retrying."); updateCollectionField(sectionType, path, currentTarget.field, itemId, itemFieldId, result.assetId); setAssetUrls(current => ({ ...current, [result.assetId]: result.publicUrl })); };
+      setUploadStage("Uploading photo…");
       const result = await onUploadImage(optimized.file);
-      if (!result?.assetId || !result?.publicUrl) throw new Error("The image service returned an invalid asset.");
-      updateCollectionField(sectionType, path, field, itemId, itemFieldId, result.assetId);
-      setAssetUrls((current) => ({ ...current, [result.assetId]: result.publicUrl }));
+      if (!result?.assetId || !result?.publicUrl) { setPendingImageRetry({ file: optimized.file, apply: applyUploaded }); throw new Error("The image service returned an invalid asset."); }
+      applyUploaded(result);
+      setPendingImageRetry(null);
       setNotice(optimized.unchanged ? "Image uploaded. Save your website changes to keep it." : "Image optimized: " + Math.round(file.size / 1024) + " KB → " + Math.round(optimized.file.size / 1024) + " KB. Image uploaded. Save your website changes to keep it.");
-    } catch (reason) { setError((reason.message || "Could not upload this image.")+" Your previous photo is unchanged. Choose the photo again to retry."); }
+    } catch (reason) { setError((reason.message || "Could not upload this image.")+" Your previous photo is unchanged." + (pendingImageRetry ? " Use Retry upload to send the prepared photo again." : " Choose the photo again to retry.")); }
     finally { operationRef.current = false; setUploading(""); setUploadStage(""); input.value = ""; }
   };
 
@@ -605,14 +608,15 @@ export default function EasyEditingTemplateEditor({
       if (!prepared) return;
       setUploadStage("Preparing your adjusted photo…");
       const optimized = await optimizeImageFile(prepared, getImageOptimizationProfile(sectionType, path), { alreadyCropped: true });
-      setUploadStage("Saving your adjusted photo…");
+      const applyUploaded = result => { applyValue(result.assetId); setAssetUrls(current => ({ ...current, [result.assetId]: result.publicUrl })); };
+      setUploadStage("Uploading adjusted photo…");
       const result = await onUploadImage(optimized.file);
-      if (!result?.assetId || !result?.publicUrl) throw new Error("The photo service returned an invalid result.");
-      applyValue(result.assetId);
-      setAssetUrls(current => ({ ...current, [result.assetId]: result.publicUrl }));
+      if (!result?.assetId || !result?.publicUrl) { setPendingImageRetry({ file: optimized.file, apply: applyUploaded }); throw new Error("The photo service returned an invalid result."); }
+      applyUploaded(result);
+      setPendingImageRetry(null);
       setNotice("Adjusted photo uploaded. Save your website changes to keep it.");
     } catch (reason) {
-      setError((reason?.message || "Could not adjust this photo.") + " Your previous photo is unchanged. You can try again.");
+      setError((reason?.message || "Could not adjust this photo.") + " Your previous photo is unchanged." + (pendingImageRetry ? " Use Retry upload to send the prepared photo again." : " You can try again."));
     } finally {
       operationRef.current = false;
       setUploading("");
@@ -627,11 +631,32 @@ export default function EasyEditingTemplateEditor({
     }
     if (typeof onUploadImage !== "function") { setError("Image upload is unavailable."); return; }
     operationRef.current=true;setUploading("bio-product");setError("");
-    try { setUploadStage("Preparing image…");const prepared=await requestImageAdjustment(file,ratio,"fill",0.5,"",getImageOptimizationProfile("product").maxLongEdge);if(!prepared)return;setUploadStage("Optimizing image…");const optimized=await optimizeImageFile(prepared,getImageOptimizationProfile("product"),{alreadyCropped:true});setUploadStage("Uploading image…");
-      const result=await onUploadImage(optimized.file);if(!result?.assetId||!result?.publicUrl)throw Error("Image upload failed.");setAssetUrls(current=>({...current,[result.assetId]:result.publicUrl}));setNotice(optimized.unchanged?"Image uploaded. Save your website changes to keep it.":"Image optimized: "+Math.round(file.size/1024)+" KB → "+Math.round(optimized.file.size/1024)+" KB. Image uploaded. Save your website changes to keep it.");apply(result); }
-    catch(reason){setError((reason.message||"Could not upload photo.")+" Your previous photo is unchanged. Choose the photo again to retry.");}
+    try { setUploadStage("Preparing image…");const prepared=await requestImageAdjustment(file,ratio,"fill",0.5,"",getImageOptimizationProfile("product").maxLongEdge);if(!prepared)return;setUploadStage("Optimizing image…");const optimized=await optimizeImageFile(prepared,getImageOptimizationProfile("product"),{alreadyCropped:true});const applyUploaded=result=>{setAssetUrls(current=>({...current,[result.assetId]:result.publicUrl}));apply(result);};setUploadStage("Uploading photo…");
+      const result=await onUploadImage(optimized.file);if(!result?.assetId||!result?.publicUrl){setPendingImageRetry({file:optimized.file,apply:applyUploaded});throw Error("Image upload failed.");}applyUploaded(result);setPendingImageRetry(null);setNotice(optimized.unchanged?"Image uploaded. Save your website changes to keep it.":"Image optimized and uploaded. Save your website changes to keep it."); }
+    catch(reason){setError((reason.message||"Could not upload photo.")+" Your previous photo is unchanged."+(pendingImageRetry?" Use Retry upload to send the prepared photo again.":" Choose the photo again to retry."));}
     finally{operationRef.current=false;setUploading("");setUploadStage("");}
   };
+  const retryPreparedImageUpload = async () => {
+    if (!pendingImageRetry || typeof onUploadImage !== "function" || saving || operationRef.current) return;
+    operationRef.current = true;
+    setUploading("image-retry");
+    setUploadStage("Uploading prepared photo…");
+    setError("");
+    try {
+      const result = await onUploadImage(pendingImageRetry.file);
+      if (!result?.assetId || !result?.publicUrl) throw new Error("The image service returned an invalid asset.");
+      pendingImageRetry.apply(result);
+      setPendingImageRetry(null);
+      setNotice("Photo uploaded. Save your website changes to keep it in your draft.");
+    } catch (reason) {
+      setError((reason?.message || "The prepared photo could not be uploaded.") + " Your previous photo is unchanged. You can retry again.");
+    } finally {
+      operationRef.current = false;
+      setUploading("");
+      setUploadStage("");
+    }
+  };
+
   const save = useCallback(async () => {
     if (saving || uploading || operationRef.current || (flowEnabled&&(!flowOnline||conflictRef.current))) return false;
     if (issues.length) {
@@ -1032,7 +1057,7 @@ export default function EasyEditingTemplateEditor({
     {statusPanel ? <div className="easy-editing__status-panel">{setupEnabled&&next ? <details className="flow-publishing-deferred"><summary>Publishing checks</summary>{statusPanel}</details> : statusPanel}</div> : null}
     {isBio&&!flowEnabled&&!bioCustomizing&&!flowPreview&&!introOpen&&tourStep===0&&<button type="button" className="creative-help-link" onClick={()=>setIntroOpen(true)}>Need help editing?</button>}
     {introOpen&&!bioCustomizing&&!flowPreview&&<div className="creative-intro" role="region" aria-label="Getting started with editing"><strong>Make your website yours</strong><p>For your first edit, we recommend a computer or laptop. Start by choosing a page arrangement or colours, then make the website content your own and save. You can also edit on mobile.</p><div><button type="button" onClick={()=>finishIntro("desktop")}>Use desktop preview</button><button type="button" onClick={()=>finishIntro("mobile")}>Continue on mobile</button><button type="button" onClick={()=>finishIntro()}>Skip</button></div></div>}
-    {error && !bioCustomizing && <p className="easy-editing__error" role="alert">{error}</p>}
+    {error && !bioCustomizing && <div className="easy-editing__error" role="alert"><p>{error}</p>{pendingImageRetry && <button type="button" className="easy-editing__secondary" disabled={flowBusy} onClick={() => void retryPreparedImageUpload()}>Retry upload</button>}</div>}
     {flowEnabled&&!bioCustomizing&&flowConflict==="current"&&<section className="flow-conflict-panel" role="region" aria-label="Draft conflict"><strong>Review newer changes</strong><p>Saving and publishing are paused. Download your current draft copy, then reload to review the newer saved version.</p><button type="button" onClick={exportFlowRecovery}>Download my draft copy</button><button type="button" disabled={flowBusy||Boolean(recoveryWarning)} onClick={()=>window.location.reload()}>Reload and review</button></section>}
     {flowEnabled&&!bioCustomizing&&!flowConflict&&resumeContext&&<div className="flow-resume-panel" role="group" aria-label="Resume previous editing session"><button type="button" disabled={flowBusy} onClick={restoreFlowContext}>Resume last edit</button><button type="button" onClick={()=>setResumeContext(null)}>Dismiss</button></div>}
 {setupEnabled&&!smartStartDismissed&&!bioCustomizing&&!flowPreview&&!flowConflict&&smartStartSteps.length>0&&
