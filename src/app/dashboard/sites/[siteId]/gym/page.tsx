@@ -190,6 +190,7 @@ export default async function GymManagerPage({ params }: { params: Promise<{ sit
 
   const now = typeof bootstrap.server_now === "string" && Number.isFinite(Date.parse(bootstrap.server_now)) ? bootstrap.server_now : new Date().toISOString();
   const configuredPublicOrigin = process.env.NEXT_PUBLIC_APP_URL
+    || process.env.APP_URL
     || process.env.RENDER_EXTERNAL_URL
     || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL : "");
   let canonicalPublicOrigin: string | null = null;
