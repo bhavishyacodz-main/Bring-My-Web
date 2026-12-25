@@ -52,7 +52,7 @@ try {
         WHERE site_id=p_site_id AND status='pending'
       ) $f$;
     INSERT INTO public.sites(id,user_id,public_id,slug,name)
-      VALUES (${site},${owner},'public-stable-id','stable-slug','Original name');
+      VALUES ('${site}','${owner}','public-stable-id','stable-slug','Original name');
   `);
   await db.exec(migration);
 
