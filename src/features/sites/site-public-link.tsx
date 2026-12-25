@@ -16,6 +16,7 @@ export function SitePublicLink({
   const [feedback, setFeedback] = useState("");
   const [availability, setAvailability] = useState<Availability>("idle");
   const [verifiedPath, setVerifiedPath] = useState<string | null>(null);
+  const [verifiedVersion, setVerifiedVersion] = useState<number | null | undefined>(undefined);
   const [shouldCheck, setShouldCheck] = useState(false);
   const sectionRef = useRef<HTMLElement | null>(null);
   const [verifiedAt, setVerifiedAt] = useState<string | null>(null);
@@ -54,6 +55,7 @@ export function SitePublicLink({
     if (!shouldCheck) return;
     let active = true;
     setVerifiedPath(canonicalUrl);
+    setVerifiedVersion(publishedVersion);
     setAvailability("checking");
     setVerifiedAt(null);
     if (!canonicalUrl) {
@@ -86,7 +88,7 @@ export function SitePublicLink({
     };
   }, [canonicalUrl, publishedVersion, retryKey, shouldCheck]);
 
-  const currentAvailability: Availability = verifiedPath === canonicalUrl ? availability : "idle";
+  const currentAvailability: Availability = !canonicalUrl ? "unavailable" : verifiedPath === canonicalUrl && verifiedVersion === publishedVersion ? availability : "idle";
 
   const copy = async (successMessage = "Website link copied") => {
     if (!canonicalUrl) {
@@ -136,7 +138,7 @@ export function SitePublicLink({
   return (
     <section ref={sectionRef} className="workspace-site-public-link" aria-label="Public website link">
       <span className="workspace-site-live-note" role="status" data-site-id={siteId}>{availabilityLabel}</span>
-      {currentAvailability !== "live" ? <button className="sites-secondary-button" type="button" onClick={() => { setShouldCheck(true); setAvailability("checking"); setVerifiedAt(null); setRetryKey(value => value + 1); }} disabled={currentAvailability === "checking"}>{currentAvailability === "idle" ? "Check availability" : currentAvailability === "checking" ? "Checking…" : "Retry check"}</button> : <a className="sites-secondary-button" href={canonicalUrl ?? undefined} target="_blank" rel="noopener noreferrer">View website</a>}
+      {canonicalUrl && currentAvailability !== "live" ? <button className="sites-secondary-button" type="button" onClick={() => { setShouldCheck(true); setAvailability("checking"); setVerifiedAt(null); setRetryKey(value => value + 1); }} disabled={currentAvailability === "checking"}>{currentAvailability === "idle" ? "Check availability" : currentAvailability === "checking" ? "Checking…" : "Retry check"}</button> : currentAvailability === "live" ? <a className="sites-secondary-button" href={canonicalUrl} target="_blank" rel="noopener noreferrer">View website</a> : null}
       {currentAvailability !== "live" && canonicalUrl ? <span className="workspace-site-live-note">The website link is not confirmed live yet.</span> : null}
       {!canonicalUrl ? <span>Website address unavailable</span> : null}
       <button className="sites-secondary-button" type="button" onClick={() => void copy()} disabled={!canonicalUrl}>Copy link</button>
