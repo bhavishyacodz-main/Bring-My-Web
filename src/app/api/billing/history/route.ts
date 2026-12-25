@@ -7,7 +7,14 @@ export const dynamic="force-dynamic";
 export async function GET(request: Request){
   const supabase=await createClient();
   const {data:auth,error:authError}=await supabase.auth.getUser();
-  if(authError||!auth.user)return NextResponse.json({error:"Authentication required."},{status:401});
+  if(authError){
+    const expired=authError.status===401;
+    return NextResponse.json({
+      error:expired?"Your sign-in session has expired. Sign in again to view payment history.":"Billing history authentication is temporarily unavailable.",
+      code:expired?"SESSION_EXPIRED":"AUTH_UNAVAILABLE",
+    },{status:expired?401:503,headers:{"Cache-Control":"no-store"}});
+  }
+  if(!auth.user)return NextResponse.json({error:"Authentication required.",code:"SESSION_REQUIRED"},{status:401,headers:{"Cache-Control":"no-store"}});
   const url = new URL(request.url);
   const requestedLimit = Number(url.searchParams.get("limit") ?? 25);
   const cursorValue = url.searchParams.get("cursor");
@@ -41,7 +48,11 @@ export async function GET(request: Request){
     .order("created_at",{ascending:false})
     .order("id",{ascending:false})
     .limit(requestedLimit + 1);
-  if(error)return NextResponse.json({error:"Payment history is temporarily unavailable."},{status:503});
+  if(error){
+    const reference=crypto.randomUUID();
+    console.error("[billing.history] payment query failed",{reference,code:error.code??"UNKNOWN"});
+    return NextResponse.json({error:"Payment history is temporarily unavailable.",reference},{status:503,headers:{"Cache-Control":"no-store"}});
+  }
   const page = data ?? [];
   const hasMore = page.length > requestedLimit;
   const ordersPage = page.slice(0, requestedLimit);
