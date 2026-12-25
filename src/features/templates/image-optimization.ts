@@ -250,6 +250,21 @@ export async function optimizeImageFile(
           break;
         }
       }
+      if (!best) {
+        const fallbackTypes = file.type === "image/jpeg" ? ["image/jpeg", "image/png"] : ["image/png"];
+        for (const fallbackType of fallbackTypes) {
+          checkBudget();
+          const fallbackBlob = await withTimeout(
+            canvasBlob(canvas, fallbackType, fallbackType === "image/jpeg" ? 0.88 : undefined),
+            Math.max(1, timeBudgetMs - elapsedMs()),
+            options.signal,
+          );
+          if (fallbackBlob?.type === fallbackType && fallbackBlob.size > 0) {
+            best = { blob: fallbackBlob, width, height };
+            break;
+          }
+        }
+      }
       if (best && best.blob.size <= profile.targetMaxBytes) break;
       canvas.width = 1;
       canvas.height = 1;
