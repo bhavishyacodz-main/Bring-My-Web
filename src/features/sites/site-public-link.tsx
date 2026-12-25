@@ -119,7 +119,9 @@ export function SitePublicLink({
     await copy("Sharing is unavailable. Website link copied instead.");
   };
 
-  const availabilityLabel = availability === "idle"\n    ? "Published · availability not checked yet"\n    : availability === "checking"
+  const availabilityLabel = availability === "idle"
+    ? "Published · availability not checked yet"
+    : availability === "checking"
     ? "Checking website availability…"
     : availability === "live"
       ? "Website is live" + (verifiedAt ? " · checked " + new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(verifiedAt)) + " IST" : "")
