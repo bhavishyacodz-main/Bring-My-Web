@@ -2,6 +2,7 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 import { toSiteSummary, type SiteRecord, type SiteSummary } from "@/features/sites/site-types";
+import { getContinuousEntitlementExpiry } from "./entitlement-coverage";
 
 function readAccountPublishingOverride(value: unknown): {
   entitled: boolean;
@@ -63,9 +64,15 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
     startsAt: string; expiresAt: string; durationDays: number | null; amountInr: number | null;
   }>>();
   const activeSourceBySite = new Map<string, string>();
+  const entitlementPeriodsBySite = new Map<string, Array<{ startsAt: string; expiresAt: string }>>();
+  const continuousExpiryBySite = new Map<string, string>();
   const paidEntitlementSiteIds = new Set<string>();
 
   for (const item of overview.entitlements) {
+    if (item.source === "payment") paidEntitlementSiteIds.add(item.site_id);
+    const periods = entitlementPeriodsBySite.get(item.site_id) ?? [];
+    periods.push({ startsAt: item.starts_at, expiresAt: item.expires_at });
+    entitlementPeriodsBySite.set(item.site_id, periods);
     const startsAt = Date.parse(item.starts_at);
     const expiresAt = Date.parse(item.expires_at);
     if (Number.isFinite(expiresAt)) {
@@ -94,6 +101,11 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
     }
   }
 
+  for (const [siteId, periods] of entitlementPeriodsBySite) {
+    const expiry = getContinuousEntitlementExpiry(periods, now);
+    if (expiry !== null) continuousExpiryBySite.set(siteId, new Date(expiry).toISOString());
+  }
+
   const entitlementBySite = new Map(records.map((record) => [record.id, activeSiteIds.has(record.id)]));
   let accountComplimentaryAccess = false;
   let accountComplimentaryPermanent = false;
@@ -109,26 +121,35 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
     const probeHasSiteAccess = activeSiteIds.has(overrideProbe.id);
     const probeSiteExpiry = activeExpiryBySite.get(overrideProbe.id);
     const overrideExpiry = override.expiresAt ? Date.parse(override.expiresAt) : Number.NaN;
-    const accountOverrideApplies = override.entitled && override.source === "complimentary_override" && (
-      !probeHasSiteAccess ||
-      !override.expiresAt ||
-      (Number.isFinite(overrideExpiry) && probeSiteExpiry !== undefined &&
-        overrideExpiry > Date.parse(probeSiteExpiry))
-    );
+    const validFiniteOverride = override.expiresAt !== null && Number.isFinite(overrideExpiry) && overrideExpiry > now;
+    const validPermanentOverride = override.expiresAt === null;
+    const accountOverrideApplies = override.entitled && override.source === "complimentary_override" &&
+      (validPermanentOverride || validFiniteOverride) && (
+        !probeHasSiteAccess ||
+        validPermanentOverride ||
+        (probeSiteExpiry !== undefined && overrideExpiry > Date.parse(probeSiteExpiry))
+      );
     accountComplimentaryAccess = accountOverrideApplies;
-    accountComplimentaryPermanent = accountOverrideApplies && !override.expiresAt;
+    accountComplimentaryPermanent = accountOverrideApplies && validPermanentOverride;
     if (accountOverrideApplies) {
       for (const record of records) activeSourceBySite.set(record.id, "complimentary_override");
-      if (!override.expiresAt) {
+      if (validPermanentOverride) {
+        // Preserve paid-plan history and scheduled purchases. The permanent
+        // account override itself has no finite expiry.
         activeExpiryBySite.clear();
-        latestExpiryBySite.clear();
-        upcomingPlansBySite.clear();
-      } else if (Number.isFinite(overrideExpiry) && overrideExpiry > now) {
+        continuousExpiryBySite.clear();
+      } else {
         for (const record of records) {
           const currentExpiry = activeExpiryBySite.get(record.id);
           if (!currentExpiry || overrideExpiry > Date.parse(currentExpiry)) {
-            activeExpiryBySite.set(record.id, override.expiresAt);
+            activeExpiryBySite.set(record.id, override.expiresAt as string);
           }
+          const periods = entitlementPeriodsBySite.get(record.id) ?? [];
+          const coveredUntil = getContinuousEntitlementExpiry(
+            [...periods, { startsAt: serverNow, expiresAt: override.expiresAt as string }],
+            now,
+          );
+          if (coveredUntil !== null) continuousExpiryBySite.set(record.id, new Date(coveredUntil).toISOString());
         }
       }
     }
@@ -162,12 +183,10 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
     const latestExpiry = latestExpiryBySite.get(record.id);
     const activeExpiryTimestamp = activeExpiry ? Date.parse(activeExpiry) : Number.NaN;
     const latestExpiryTimestamp = latestExpiry ? Date.parse(latestExpiry) : Number.NaN;
-    const publishingExpiresAt = activeExpiry
-      ? (Number.isFinite(latestExpiryTimestamp) && latestExpiryTimestamp > activeExpiryTimestamp ? latestExpiry : activeExpiry)
-      : Number.isFinite(latestExpiryTimestamp) ? latestExpiry : undefined;
+    const publishingExpiresAt = continuousExpiryBySite.get(record.id);
     const currentExpiryTimestamp = activeExpiry ? Date.parse(activeExpiry) : Number.NaN;
     const totalExpiryTimestamp = publishingExpiresAt ? Date.parse(publishingExpiresAt) : Number.NaN;
-    const currentPublishingDaysRemaining = Number.isFinite(currentExpiryTimestamp)
+    const currentPublishingDaysRemaining = Number.isFinite(currentExpiryTimestamp) && currentExpiryTimestamp > now
       ? Math.max(0, Math.ceil((currentExpiryTimestamp - now) / 86_400_000))
       : undefined;
     const publishingDaysRemaining = Number.isFinite(totalExpiryTimestamp) && totalExpiryTimestamp > now
@@ -180,6 +199,7 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
       currentPublishingExpiresAt: activeExpiry,
       currentPublishingDaysRemaining,
       publishingExpiresAt,
+      latestPurchasedPublishingExpiresAt: latestExpiry,
       publishingDaysRemaining,
       upcomingPublishingPlans,
       publishingEntitlementSource: activeSourceBySite.get(record.id),
