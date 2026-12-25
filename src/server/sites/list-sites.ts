@@ -99,15 +99,21 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
   const unreadCountBySite = new Map<string, number>();
   if (Array.isArray(overview.unread_counts)) {
     for (const record of records) unreadCountBySite.set(record.id, 0);
+    const seenUnreadCountSiteIds = new Set<string>();
+    let unreadCountsValid = true;
     for (const item of overview.unread_counts) {
       if (!isObject(item) || typeof item.site_id !== "string" || !siteIds.has(item.site_id) ||
           typeof item.count !== "number" || !Number.isSafeInteger(item.count) || item.count < 0 ||
-          unreadCountBySite.has(item.site_id)) {
-        console.error("[my-sites] unread enquiry counts were incomplete; showing their status as unavailable.");
-        unreadCountBySite.clear();
+          seenUnreadCountSiteIds.has(item.site_id)) {
+        unreadCountsValid = false;
         break;
       }
+      seenUnreadCountSiteIds.add(item.site_id);
       unreadCountBySite.set(item.site_id, item.count);
+    }
+    if (!unreadCountsValid || seenUnreadCountSiteIds.size !== records.length) {
+      console.error("[my-sites] unread enquiry counts were incomplete; showing their status as unavailable.");
+      unreadCountBySite.clear();
     }
   } else if (overview.unread_counts !== undefined) {
     console.error("[my-sites] unread enquiry counts were malformed; showing their status as unavailable.");
