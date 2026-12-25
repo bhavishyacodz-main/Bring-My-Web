@@ -1,0 +1,160 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(3 7 18 / 72%);
+  backdrop-filter: blur(8px);
+}
+
+.dialog {
+  position: relative;
+  width: min(100%, 420px);
+  padding: 30px 24px 22px;
+  border: 1px solid rgb(148 163 184 / 22%);
+  border-radius: 24px;
+  background: #fff;
+  color: #172033;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 28%);
+  text-align: center;
+}
+
+.brandMark {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 12px;
+  place-items: center;
+  border-radius: 15px;
+  background: #4f46e5;
+  color: #fff;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  color: #4f46e5;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.dialog h2 {
+  margin: 0;
+  font-size: clamp(22px, 5vw, 27px);
+  line-height: 1.2;
+  letter-spacing: -.035em;
+}
+
+.description {
+  margin: 13px 0 22px;
+  color: #596579;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.primaryButton,
+.secondaryButton {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.primaryButton {
+  background: #4f46e5;
+  color: #fff;
+}
+
+.primaryButton:hover {
+  background: #4338ca;
+}
+
+.secondaryButton {
+  margin-top: 9px;
+  border: 1px solid #dbe1ec;
+  background: #f8fafc;
+  color: #273449;
+}
+
+.instructions {
+  margin-top: 17px;
+  padding: 12px 13px;
+  border-radius: 12px;
+  background: #f1f5f9;
+  color: #536176;
+  font-size: 12px;
+  line-height: 1.55;
+  text-align: left;
+}
+
+.instructions p {
+  margin: 0;
+}
+
+.instructions strong {
+  color: #263449;
+}
+
+.continueButton {
+  margin-top: 16px;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: #4f46e5;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.closeButton {
+  position: absolute;
+  top: 10px;
+  right: 13px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  font-size: 25px;
+}
+
+.closeButton:hover {
+  background: #f1f5f9;
+}
+
+.primaryButton:focus-visible,
+.secondaryButton:focus-visible,
+.continueButton:focus-visible,
+.closeButton:focus-visible {
+  outline: 3px solid #a5b4fc;
+  outline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  .backdrop {
+    align-items: end;
+    padding: 12px;
+  }
+
+  .dialog {
+    padding: 26px 19px 17px;
+    border-radius: 22px;
+  }
+}
