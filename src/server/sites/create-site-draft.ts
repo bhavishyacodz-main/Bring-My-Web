@@ -7,19 +7,22 @@ import { makeSiteSlug } from "./site-slug";
 
 export type CreateSiteDraftResult =
   | { ok: true; siteId: string; name: string; slug: string; existing?: boolean }
-  | { ok: false; reason: "unavailable" | "invalid" | "limit"; message: string };
+  | { ok: false; reason: "unavailable" | "invalid" | "limit"; message: string; field?: "name" };
 
 export async function createSiteDraft(input: {
+  ownerId: string;
   templateId: string;
   name: string;
   requestKey: string;
 }): Promise<CreateSiteDraftResult> {
-  const name = input.name.trim();
+  const rawName = input.name;
+  if (/[\u0000-\u001f\u007f-\u009f]/.test(rawName)) return { ok: false, reason: "invalid", field: "name", message: "Remove unsupported characters from the website name." };
+  const name = rawName.normalize("NFC").replace(/\s+/g, " ").trim();
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.requestKey)) {
     return { ok: false, reason: "invalid", message: "The website creation request is invalid. Please refresh and try again." };
   }
   if (!name || name.length > 80) {
-    return { ok: false, reason: "invalid", message: "Enter a website name between 1 and 80 characters." };
+    return { ok: false, reason: "invalid", field: "name", message: "Enter a website name between 1 and 80 characters." };
   }
 
   const template = getTemplatePackage(input.templateId);
@@ -47,6 +50,7 @@ export async function createSiteDraft(input: {
       const { data: existing, error: existingError } = await supabase
         .from("sites")
         .select("id,name,slug,template_id")
+        .eq("owner_id", input.ownerId)
         .eq("template_id", template.manifest.id)
         .order("updated_at", { ascending: false })
         .order("id", { ascending: false })
@@ -78,10 +82,10 @@ export async function createSiteDraft(input: {
       return {
         ok: false,
         reason: "unavailable",
-        message: "This template is not enabled in the connected database yet. Please try again after the template setup has been completed.",
+        message: "This template is temporarily unavailable. Please try again later.",
       };
     }
-    throw new Error("The website draft could not be created. Please try again.");
+    throw new Error("The website draft could not be confirmed. Retry the same request safely; it will not create a duplicate.");
   }
   const created = Array.isArray(data) ? data[0] : null;
   if (!created || typeof created.id !== "string" ||
