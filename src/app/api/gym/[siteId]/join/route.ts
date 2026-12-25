@@ -17,15 +17,18 @@ export async function POST(request:Request,context:{params:Promise<{siteId:strin
   let parsed:unknown;try{parsed=JSON.parse(bounded.text);}catch{return json({error:"A valid registration request is required."},400);}
   if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))return json({error:"The registration details are invalid."},400);
   const body=parsed as Record<string,unknown>;
+  const email=typeof body.email==="string"?body.email.trim().toLowerCase():"";
+  const location=typeof body.location==="string"?body.location.trim():"";
   if(Object.keys(body).some(k=>!["name","whatsapp","email","location","whatsappConsent"].includes(k))||
     typeof body.name!=="string"||body.name.trim().length<2||body.name.length>100||
     typeof body.whatsapp!=="string"||body.whatsapp.length<9||body.whatsapp.length>16||!PHONE.test(normalizePhone(body.whatsapp))||
-    typeof body.email!=="string"||body.email.trim().length>254||!EMAIL.test(body.email.trim())||
-    typeof body.location!=="string"||body.location.trim().length<2||body.location.length>160||typeof body.whatsappConsent!=="boolean")
-    return json({error:"Complete all four required fields. WhatsApp reminders are optional."},400);
+    (body.email!==undefined&&typeof body.email!=="string")||email.length>254||(email!==""&&!EMAIL.test(email))||
+    (body.location!==undefined&&typeof body.location!=="string")||location.length>160||(location!==""&&location.length<2)||
+    typeof body.whatsappConsent!=="boolean")
+    return json({error:"Enter your name and a valid WhatsApp number. Email and location are optional."},400);
   const supabase=await createClient();
   const {data,error}=await supabase.rpc("gym_public_register_member",{p_site_id:siteId,p_name:body.name.trim(),
-    p_whatsapp:normalizePhone(body.whatsapp),p_email:body.email.trim().toLowerCase(),p_location:body.location.trim(),p_whatsapp_consent:body.whatsappConsent});
+    p_whatsapp:normalizePhone(body.whatsapp),p_email:email,p_location:location,p_whatsapp_consent:body.whatsappConsent});
   if(error){if(error.code==="P0002")return json({error:"This gym is not accepting registrations right now."},404);
     if(error.code==="22023")return json({error:"Check the registration details and try again."},400);
     return json({error:"Your details could not be submitted. Please try again."},503);}
