@@ -53,6 +53,7 @@ export function EnquiryContactActions({ email, phone, consentAt }: { email: stri
   const digits = phone.replace(/\D/g, "");
   const whatsappDigits = digits.length === 10 ? "91" + digits : digits.length === 11 && digits.startsWith("0") ? "91" + digits.slice(1) : digits;
   const validPhone = whatsappDigits.length >= 8 && whatsappDigits.length <= 15;
+  const validEmail = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);
   const canContact = Boolean(consentAt);
   const [copyFeedback, setCopyFeedback] = useState("");
   async function copy(label: string, value: string) {
@@ -71,8 +72,8 @@ export function EnquiryContactActions({ email, phone, consentAt }: { email: stri
       {phone ? <button type="button" onClick={() => void copy("Number", phone)}>Copy number</button> : null}
       {email ? <button type="button" onClick={() => void copy("Email", email)}>Copy email</button> : null}
       {phone && validPhone && canContact ? <a href={"https://wa.me/" + whatsappDigits} target="_blank" rel="noopener noreferrer">WhatsApp</a> : null}
-      {phone ? <a href={"tel:" + phone}>Call</a> : null}
-      {email ? <a href={"mailto:" + email}>Email</a> : null}
+      {phone && validPhone && canContact ? <a href={"tel:" + phone}>Call</a> : null}
+      {email && validEmail && canContact ? <a href={"mailto:" + email}>Email</a> : null}
       {copyFeedback ? <span role="status" className="bmw-enquiry-copy-feedback">{copyFeedback}</span> : null}
     </div>
   );
