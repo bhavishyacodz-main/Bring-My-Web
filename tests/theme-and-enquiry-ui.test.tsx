@@ -18,6 +18,11 @@ describe("platform theme control", () => {
     expect(html).toContain("aria-pressed");
   });
 
+  it("does not render editor appearance controls on public Gym registration routes", () => {
+    pathname.value = "/gym/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/join";
+    expect(renderToStaticMarkup(<ThemeControl />)).toBe("");
+  });
+
   it("does not render on public customer website routes", () => {
     pathname.value = "/s/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
     expect(renderToStaticMarkup(<ThemeControl />)).toBe("");
@@ -169,6 +174,8 @@ describe("platform theme coverage", () => {
     expect(initializer).toContain("saved ?? (systemDark ? \"dark\" : \"light\")");
     expect(initializer).toContain("window.matchMedia(\"(prefers-color-scheme: dark)\")");
     expect(initializer).toContain("bmw-theme-fallback");
+    expect(initializer).toContain('window.location.pathname.startsWith("/gym/")');
+    expect(bootstrap).toContain('window.location.pathname.startsWith("/gym/")');
     expect(initializer).toContain('window.sessionStorage.removeItem("bmw-theme-fallback")');
     expect(rootLayout).toContain("<ThemeControl />");
     expect(bootstrap).toContain("bmw-theme-fallback");
