@@ -84,7 +84,7 @@ function getSmartStartDraftSteps(packageId, document, definitions, { membershipP
     const heroId=clean(hero.props?.heroImageAssetId);
     steps.push({id:"hero-image",target:"hero",label:"Main website photo",action:"Add your main website photo",detail:"Choose the photo visitors will see on the first part of your website. The sample athlete image does not count as your own photo.",complete:Boolean(/^ast_[A-Za-z0-9_-]{4,64}$/.test(heroId)&&clean(assetUrls[heroId]))});
   } else if(isGym){
-    steps.push({id:"hero-image",target:"hero",label:"Main website photo",action:"Review your main website photo",detail:hero?"The photo setting is not available in this editor view. Open the Home section to review it; your existing website photo has not been changed.":"The Home section is currently missing or hidden. Restore the Home section before adding your main website photo.",complete:false,available:false});
+    steps.push({id:"hero-image",target:"hero",label:"Main website photo",action:"Review your main website photo",detail:hero?"The photo control is not available here. Open Home page editing to review it; your current photo has not changed.":"The Home page is currently missing or hidden. Restore it before adding your main website photo.",complete:false,available:false});
   }
   const contact=find("contact_info");
   if(isGym&&contact){
