@@ -83,12 +83,20 @@ function getSmartStartDraftSteps(packageId, document, definitions, { membershipP
     const heroId=clean(hero.props?.heroImageAssetId);
     steps.push({id:"hero-image",target:"hero",label:"Hero photograph",action:"Replace the starter hero image",detail:"Choose a photo that represents your business. A starter athlete image does not count as your own photo.",complete:Boolean(/^ast_[A-Za-z0-9_-]{4,64}$/.test(heroId)&&clean(assetUrls[heroId]))});
   }
-  const contact=find("contact_info"),field=isBio||isGym?"whatsapp":"phone";
+  const contact=find("contact_info");
+  if(isGym&&contact){
+    const phone=clean(contact.props?.phone),digits=phone.replace(/[\s()+.-]/g,"");
+    const validPhone=/^[+\d\s().-]+$/.test(phone)&&/^[1-9]\d{7,14}$/.test(digits);
+    const email=clean(contact.props?.email);
+    const validEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    steps.push({id:"contact-details",target:"contact_info",label:"Contact information",action:"Add a phone number or email",detail:"Give members a reliable way to reach the gym.",complete:validPhone||validEmail});
+  }
+  const field=isBio||isGym?"whatsapp":"phone";
   if(contact&&editable("contact_info","props."+field)){
     const value=clean(contact.props?.[field]);
     const phoneDigits=value.replace(/[\s()+.-]/g,"");
-    const valid=isBio?Boolean(whatsappLink(value)):/^[+\d\s().-]+$/.test(value)&&/^[1-9]\d{7,14}$/.test(phoneDigits);
-    steps.push({id:"contact",target:"contact_info",label:isBio||isGym?"WhatsApp number":"Contact number",action:isBio||isGym?"Add WhatsApp number":"Add contact number",detail:"Help customers reach you.",complete:valid});
+    const valid=isBio||isGym?Boolean(whatsappLink(value)):/^[+\d\s().-]+$/.test(value)&&/^[1-9]\d{7,14}$/.test(phoneDigits);
+    steps.push({id:isGym?"whatsapp":"contact",target:"contact_info",label:isBio||isGym?"WhatsApp number":"Contact number",action:isBio||isGym?"Add WhatsApp number":"Add contact number",detail:"Help customers reach you.",complete:valid});
   }
   return steps;
 }
