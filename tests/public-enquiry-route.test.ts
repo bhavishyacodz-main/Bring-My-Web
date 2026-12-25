@@ -56,6 +56,7 @@ describe("public website enquiry route", () => {
 
   it("accepts Gym Membership Manager enquiries through the shared route", async () => {
     const gymPayload = {
+      submissionId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
       name: "Gym Visitor",
       email: "",
       phone: "+919876543210",
