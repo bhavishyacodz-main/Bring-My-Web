@@ -262,7 +262,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     () => availablePlans.find((plan) => plan.templateId === selectedSite?.templateId && plan.durationDays === durationDays),
     [availablePlans, selectedSite?.templateId, durationDays],
   );
-  const publicationNeedsRetry = Boolean(verifiedPayment && verifiedSiteId && !publishedUrl);
+  const publicationNeedsRetry = Boolean(verifiedPayment && verifiedSiteId && !publishedUrl && !sites.find((site) => site.id === verifiedSiteId)?.publishedVersion);
   const availableDurations = useMemo(
     () => [...new Set(availablePlans.filter((plan) => plan.templateId === selectedSite?.templateId).map((plan) => plan.durationDays))].sort((a, b) => a - b),
     [availablePlans, selectedSite?.templateId],
