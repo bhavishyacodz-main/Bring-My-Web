@@ -48,10 +48,8 @@ const CUSTOMER_FIELD_LABELS = {
   assetId: "Photo",
   altText: "Photo description",
   priceOrMeta: "Price or extra details",
-  ctaHref: "Button destination",
   price: "Membership price",
   priceNote: "Price period",
-  ctaLabel: "Button text",
   addressLine: "Gym address",
   phone: "Phone number",
   email: "Email address",
@@ -111,8 +109,7 @@ const CUSTOMER_OPTION_LABELS = {
   "icon-list": "Simple list",
   "image-cards": "Photo cards",
   numbered: "Numbered list",
-  featured: "Featured service",
-  "standard": "Standard"
+  featured: "Featured service"
 };
 function customerFieldLabel(key, packageId) {
   if (key === "subheadline") return packageId === "tpl_gym_membership_manager_v1" ? "Introduce your gym" : "Introduce your business";
