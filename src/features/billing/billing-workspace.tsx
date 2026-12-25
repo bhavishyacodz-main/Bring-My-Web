@@ -278,7 +278,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       cache: "no-store",
       signal: AbortSignal.timeout(12_000),
     }).catch(() => null);
-    const ordersResult = await ordersResponse?.json().catch(() => null) as { orders?: BillingOrder[]; nextCursor?: string | null } | null | undefined;
+    const ordersResult = await ordersResponse?.json().catch(() => null) as { orders?: BillingOrder[]; nextCursor?: string | null; error?: string; code?: string } | null | undefined;
     let loadedOrders: BillingOrder[] | null = null;
     if (ordersResponse?.ok && ordersResult && Array.isArray(ordersResult.orders)) {
       loadedOrders = ordersResult.orders;
@@ -308,7 +308,9 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         }
       }
     } else {
-      setHistoryError("Payment history is temporarily unavailable. Previously loaded records are being kept.");
+      setHistoryError(ordersResult?.code === "SESSION_EXPIRED" || ordersResponse?.status === 401
+        ? "Your sign-in session expired. Sign in again to view billing history."
+        : "Payment history is temporarily unavailable. Previously loaded records are being kept.");
     }
     setHistoryLoading(false);
     return loadedOrders;
@@ -1211,7 +1213,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
 
             <section className="billing-history-section" aria-labelledby="billing-history-title">
               <h2 id="billing-history-title">Payment history</h2>
-              {historyError ? <div className="billing-notice" role="alert"><p>{historyError}</p><button className="billing-refund-button" type="button" onClick={() => { if (ordersNextCursor !== null && orders.length) void loadMoreOrders(); else { setHistoryLoading(true); void loadHistory(); } }}>Retry</button></div> : null}
+              {historyError ? <div className="billing-notice" role="alert"><p>{historyError}</p>{historyError.includes("sign-in session expired") ? <Link className="billing-refund-button" href="/login?next=%2Fdashboard%2Fbilling">Sign in again</Link> : <button className="billing-refund-button" type="button" onClick={() => { if (ordersNextCursor !== null && orders.length) void loadMoreOrders(); else { setHistoryLoading(true); void loadHistory(); } }}>Retry</button>}</div> : null}
               {orders.length ? <div className={billingHistoryStyles.toolbar}>
                 <label className={billingHistoryStyles.control}>Search transactions<input type="search" value={paymentSearch} onChange={(event) => setPaymentSearch(event.target.value)} placeholder="Website, order or payment reference"/></label>
                 <label className={billingHistoryStyles.control}>Payment status<select value={paymentStatusFilter} onChange={(event) => setPaymentStatusFilter(event.target.value)}><option value="all">All statuses</option><option value="paid">Paid</option><option value="pending">Pending</option><option value="failed">Failed</option><option value="cancelled">Cancelled</option><option value="refunded">Refunded</option></select></label>
