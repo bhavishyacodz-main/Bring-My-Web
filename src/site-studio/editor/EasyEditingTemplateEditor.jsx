@@ -1184,7 +1184,7 @@ export default function EasyEditingTemplateEditor({
       <button type="button" className="ss-editor-content-action"  onClick={openFlowContent} disabled={flowBusy}><PenLine size={22} aria-hidden="true"/><strong>Edit website</strong><small>Text, photos &amp; details</small></button>
       <button type="button" className="ss-editor-layout-action" data-creative-tour-target="layout"  onClick={openFlowDesign} disabled={flowBusy}><LayoutTemplate size={22} aria-hidden="true"/><strong>Appearance</strong><small>{rentalGuidedEnabled?"Colour palette":gymGuidedEnabled?"Gym colours":"Page arrangement & colours"}</small></button>
       <button type="button"  onClick={openFlowSections} disabled={flowBusy}><Layers size={22} aria-hidden="true"/><strong>Page sections</strong><small>Arrange, show or hide</small></button>
-      {gymGuidedEnabled&&<button type="button" onClick={()=>void openGymManager()} disabled={flowBusy||!gymManagerHref} title={!gymManagerHref?"Gym Manager is unavailable for this website":undefined}><Dumbbell size={22} aria-hidden="true"/><strong>Gym Manager</strong><small>Membership tools</small></button>}
+      {gymGuidedEnabled&&<button type="button" onClick={()=>void openGymManager()} disabled={flowBusy||!gymManagerHref} title={!gymManagerHref?"Gym Manager is unavailable for this website":undefined}><Dumbbell size={22} aria-hidden="true"/><strong>Gym Manager</strong><small>{gymManagerHref?"Membership tools":"Unavailable for this website"}</small></button>}
       
     </nav>}
     {panelOpen && !bioCustomizing && <aside
