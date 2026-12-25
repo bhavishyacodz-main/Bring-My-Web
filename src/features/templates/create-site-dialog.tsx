@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import CreateSiteForm from "./create-site-form";
 
 export default function CreateSiteDialog({
@@ -16,6 +16,7 @@ export default function CreateSiteDialog({
   nextPath: string;
   initialName?: string;
 }) {
+  const titleId = useId();
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
 
@@ -28,17 +29,17 @@ export default function CreateSiteDialog({
 
   return (
     <>
-      <button className="primary-button" type="button" onClick={() => setOpen(true)}>Use template</button>
+      <button className="primary-button" type="button" aria-label={`Use template: ${templateName}`} onClick={() => setOpen(true)}>Use template</button>
       <dialog
         ref={dialogRef}
         className="customer-create-dialog"
-        aria-labelledby={"create-template-title-" + templateId}
+        aria-labelledby={titleId}
         onClose={() => setOpen(false)}
       >
         <div className="customer-create-dialog-heading">
           <div>
             <p className="template-dev-meta">Free website customization</p>
-            <h2 id={"create-template-title-" + templateId}>Create your website</h2>
+            <h2 id={titleId}>Create your {templateName} website</h2>
             <p>Give your {templateName} website a name. You can change it later.</p>
           </div>
           <button className="secondary-button" type="button" onClick={() => setOpen(false)} aria-label="Close create website dialog">Close</button>
