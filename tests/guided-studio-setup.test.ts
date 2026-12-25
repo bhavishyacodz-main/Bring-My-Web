@@ -436,3 +436,16 @@ describe("website appearance safety and Gym rendering", () => {
     expect(css).not.toContain(":root[data-theme");
   });
 });
+
+
+describe("publishing readiness save-state parity", () => {
+  it("blocks publishing when a valid setup task changed after the last successful save", () => {
+    const template = getTemplatePackage("gym-membership-manager")!;
+    const savedDocument = structuredClone(template.defaultDocument);
+    const draftDocument = structuredClone(savedDocument);
+    savedDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "header")!.props.brandName = "North Star Fitness";
+    draftDocument.sections.find((section: SiteDocument["sections"][number]) => section.type === "header")!.props.brandName = "North Star Fitness Club";
+    const review = publishReview({ packageId: template.manifest.id, document: draftDocument, savedDocument, definitions: template.schema.sections });
+    expect(review.blocking.map((item) => item.id)).toContain("unsaved-setup");
+  });
+});
