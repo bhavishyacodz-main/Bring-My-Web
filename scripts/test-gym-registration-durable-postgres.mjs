@@ -14,7 +14,6 @@ const optionalFieldsMigration = readFileSync(
   "utf8",
 );
 const db = await PGlite.create({ dataDir: "memory://" });
-const owner = "10000000-0000-4000-8000-000000000001";
 const site = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
 try {
@@ -31,8 +30,11 @@ try {
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),site_id uuid NOT NULL,owner_id uuid NOT NULL,
       name text NOT NULL,whatsapp_number text NOT NULL,email text NOT NULL DEFAULT '',
       location text NOT NULL DEFAULT '',whatsapp_consent boolean NOT NULL,whatsapp_consent_at timestamptz,
+      whatsapp_general_consent boolean NOT NULL DEFAULT false,whatsapp_marketing_consent boolean NOT NULL DEFAULT false,
       UNIQUE(site_id,whatsapp_number)
     );
+    CREATE TABLE public.gym_payments (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),site_id uuid NOT NULL,owner_id uuid NOT NULL,member_id uuid NOT NULL,status text NOT NULL);
+    CREATE TABLE public.gym_communication_logs (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),site_id uuid NOT NULL,owner_id uuid NOT NULL,member_id uuid NOT NULL,message_type text NOT NULL,message_text text NOT NULL,idempotency_key uuid NOT NULL,recorded_at timestamptz NOT NULL DEFAULT now());
     CREATE TABLE public.gym_public_registration_limits (
       site_id uuid NOT NULL,registration_day date NOT NULL,rate_key_hash text NOT NULL,
       attempt_count integer NOT NULL DEFAULT 0,updated_at timestamptz NOT NULL DEFAULT now(),
@@ -94,8 +96,9 @@ try {
   await db.query("UPDATE public.gym_profiles SET public_registration_day=$2::date,public_registration_count=500 WHERE site_id=$1::uuid",[site,day.rows[0].day]);
   const daily=await register("Member Three","9876543212");
   assert.deepEqual(daily.rows[0].result,{ok:false,code:"DAILY_REGISTRATION_LIMIT_REACHED"});
-  const dailyRate=await db.query("SELECT attempt_count FROM public.gym_public_registration_limits WHERE site_id=$1::uuid AND rate_key_hash <> (SELECT rate_key_hash FROM public.gym_public_registration_limits WHERE site_id=$1::uuid ORDER BY attempt_count DESC LIMIT 1)",[site]);
-  assert.ok(dailyRate.rows.length>=0);
+  const rateTotals=await db.query("SELECT count(*)::integer AS phone_keys,sum(attempt_count)::integer AS attempts FROM public.gym_public_registration_limits WHERE site_id=$1::uuid",[site]);
+  assert.equal(rateTotals.rows[0].phone_keys,3);
+  assert.equal(rateTotals.rows[0].attempts,8,"successful, duplicate, throttled and daily-cap attempts must all persist");
 
   let invalidPhone;
   try{await register("Invalid","call-me-9876543213");}catch(error){invalidPhone=error;}
