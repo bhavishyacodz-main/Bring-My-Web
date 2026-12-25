@@ -1,80 +1,101 @@
 # Whole-website and Supabase audit — refreshed 2026-12-25
 
-## Scope and exact revision
+## Exact revision and scope
 
-- Repository: `bhavishyacodz-main/Bring-My-Web`
-- Branch: `work/unified-studio-replacement`
-- Application and migration source revision inspected: `dccc543f6920b5563446f10a8dae907cd4763b72` (subsequent commits in this batch only update audit documentation).
-- Repository inventory: 21 App Router pages; 29 API route files; 105 test/spec files; 145 SQL migrations.
-- Supabase project: `noclvtkwkgyxatfjokra` (previously confirmed ACTIVE_HEALTHY; PostgreSQL 17.12.0.010).
+- Repository: \`bhavishyacodz-main/Bring-My-Web\`
+- Branch: \`work/unified-studio-replacement\`
+- Inspected source HEAD: \`f44ca371aa8270d5aa46d642a055cfc1c6abdf2a\`
+- Branch comparison: 5,662 commits ahead of \`main\`, zero behind. \`main\` was not modified.
+- Repository migration inventory: 162 SQL migration files.
+- Supabase project: \`noclvtkwkgyxatfjokra\`, PostgreSQL 17.12.
+- Hosted migration ledger: 144 versions; latest \`20261225145000\`.
 
-This is a repository inventory, targeted source review and hosted-database catalog/advisor audit. It is not proof that every source line or every customer journey was manually tested in a browser.
+This report records a fresh repository inventory, selected application and migration source inspection, read-only hosted catalog queries, and current Supabase Advisor output. It does not claim full source review, runtime acceptance, or launch readiness.
 
-## Changes made in this continuation
+## Work completed in this continuation
 
-- Added source migration `20261225150000_gym_communication_log_member_fk_index.sql` to create `gym_communication_logs(member_id)`, the missing leading-column index for the member foreign key.
-- Added a Vitest migration-contract assertion that checks the index name and indexed column.
-- The new migration is source-only at present. It is not in hosted migration history and was not applied to the hosted project. It still needs full-migration replay against a disposable PostgreSQL/Supabase database before it can be considered verified.
+- Added the four existing Gym PostgreSQL contracts to \`check:all\` after finding they were present in \`test:postgres\` but absent from the consolidated runner.
+- Added a source-only migration for \`gym_payment_request_keys(owner_id)\`, the second FK index reported missing by Supabase Advisor.
+- Added a PGlite contract for the owner FK index and included it in both \`check:all\` and \`test:postgres\`.
+- Made Gym communication-log timestamps database-owned in \`20261225180000_gym_registration_durable_limits_and_communication_guards.sql\`. The trigger overwrites any supplied \`recorded_at\` with \`clock_timestamp()\`.
+- Removed the client-generated \`recorded_at\` field from the Gym API insert. The database is now the source of truth for the history timestamp.
+- Added a PGlite contract for the actual communication-trigger function body. It checks server timestamp replacement, promotional consent, and payment-reminder eligibility.
+- Strengthened the source-only Gym tenant identity migration: explicitly revoke column-level updates to \`gym_profiles.site_id\` and \`gym_profiles.owner_id\`; make profile \`id\` immutable; generate profile \`created_at\` on insert; and revoke direct authenticated updates to \`profiles.created_at\`.
+- Added a PGlite contract for immutable profile identity and server-generated creation time. It preserves the existing same-ID profile upsert behavior.
+- Added the profile and communication contracts to both consolidated and PostgreSQL test runners.
 
-Earlier confirmed corrections remain:
-- Gym payment acknowledgement output uses real newline separators.
-- Acknowledgement download controls are limited to confirmed/paid payments; cancelled records do not show a misleading receipt action.
-- Regression assertions cover paid/pending/cancelled acknowledgement states and readable line separation.
-- Stale test expectations for the setup checklist heading and editor validation selector were corrected.
-- Gym member-registration form closes after successful registration.
+These are source changes only. The tests were not executed in this connected session; no test pass is claimed.
 
-The full local `npm run check:all` suite has not been executed against this exact HEAD. No test pass is claimed.
+## Migration parity — unresolved and release-blocking
 
-## Hosted migration parity
+The current exact comparison is:
 
-- Repository migration files: 145.
-- Hosted migration records: 144.
-- Source migrations missing from hosted history: `20261225150000_gym_communication_log_member_fk_index`.
-- Hosted-only migration versions: 0.
-- All 144 previously applied migration versions and names match exactly.
+| Measure | Count |
+|---|---:|
+| Source migration files | 162 |
+| Hosted migration records | 144 |
+| Source versions absent from hosted history | 18 |
+| Hosted-only versions | 0 |
 
-Do not re-apply any of the 144 migrations already recorded by the hosted project. The new index migration requires disposable-database replay and backup/restore readiness before any hosted application.
+The 18 source versions absent from the hosted ledger are:
 
-## Current hosted Supabase findings
+1. \`20261225150000_gym_communication_log_member_fk_index\`
+2. \`20261225160000_site_enquiry_workflow_and_idempotent_intake\`
+3. \`20261225160800_my_sites_unread_counts\`
+4. \`20261225161000_billing_centre_history_contract\`
+5. \`20261225161100_my_sites_unread_counts_include_zero\`
+6. \`20261225163000_idempotent_refund_request_recovery\`
+7. \`20261225170000_refund_exception_and_review_policy\`
+8. \`20261225180000_gym_registration_durable_limits_and_communication_guards\`
+9. \`20261225181000_gym_pending_payment_preview_amount_guard\`
+10. \`20261225182000_gym_tenant_identity_and_history_protection\`
+11. \`20261225183000_gym_public_complimentary_access_alignment\`
+12. \`20261225184000_gym_atomic_member_consent_update\`
+13. \`20261225185000_gym_payment_search_ids\`
+14. \`20261225185100_my_sites_site_rename\`
+15. \`20261225185500_gym_optional_member_contact_fields\`
+16. \`20261225186000_gym_public_optional_registration_fields\`
+17. \`20261225187000_gym_owner_write_access_source_parity\`
+18. \`20261225188000_gym_payment_request_keys_owner_fk_index\`
 
-### Security
+A missing migration record does not prove that none of its SQL effects were manually introduced. The live catalog was therefore checked for selected expected objects:
 
-The latest read-only catalog review found 46 public-schema `SECURITY DEFINER` functions executable by `authenticated`, of which 10 are also executable by `anon`. All 46 have a fixed empty `search_path`.
+- \`site_enquiries\` does not have the workflow/idempotency columns introduced by the source migration.
+- \`billing_orders\` does not have the site-name snapshot columns introduced by the billing history migration.
+- \`get_site_enquiry_summary\`, \`rename_site\`, \`gym_update_member\`, and \`gym_payment_search_ids\` were not found in the live function catalog.
+- The live catalog does contain \`get_my_sites_overview\`, \`gym_owner_write_allowed\`, the two- and three-argument refund request functions, and the refund review function. Their live bodies must be compared with the source migration versions before deciding whether any migration is safe to replay.
+- The live \`gym_communication_logs_member_id_fkey\` remains a single-column FK to \`gym_members(id)\` with \`ON DELETE CASCADE\`; it does not enforce the full \`(member_id, site_id, owner_id)\` tenant tuple.
 
-Static guard-marker screening found only `get_public_site_snapshot_by_identifier(text)` without an inline auth/owner/public-eligibility marker; its body resolves the identifier and delegates all returned data to `get_public_site_snapshot(uuid)`, which applies publication entitlement, deletion-state, template-availability and snapshot-checksum predicates. This is a delegated public read, not an owner RPC.
+Do not mark migrations as applied merely to equalize counts. Do not replay the 18 missing versions against production as a batch. First reconcile exact live definitions, dependency order, existing data constraints, migration checksums, and idempotency in a disposable PostgreSQL/Supabase database.
 
-The ten anonymous-callable functions correspond to intentionally public site assets/sitemap/snapshot, rental public photo, Gym public profile/plans/registration and public enquiry workflows. Their public predicates and output contracts must remain covered by direct anon-role tests. The authenticated functions cover site lifecycle, billing, media and Gym owner operations; the prior source review found explicit auth/owner helper checks, but adversarial two-account JWT tests are still outstanding. Static pattern screening is not a substitute for runtime authorization tests.
+## Fresh hosted Supabase catalog and Advisor
 
-A fresh catalog query found 11 RLS-enabled public tables with no policies. For every one of those 11 tables, direct SELECT/INSERT/UPDATE/DELETE privileges were false for both `anon` and `authenticated`. No blanket policies or permission changes were made.
+- Public application tables: 31; RLS enabled on all 31.
+- RLS-enabled tables without policies: 11 in \`public\` plus 6 in \`rental\` (17 Advisor notices). These are not automatically vulnerabilities. The previous direct-privilege audit found no direct \`anon\` or \`authenticated\` table privileges on those no-policy tables; do not add broad policies just to silence the INFO notice.
+- Private schema: one table, \`private.gym_registration_rate_secret\`, has RLS disabled. Direct table SELECT/INSERT privileges for \`anon\` and \`authenticated\` are false, but both roles currently have schema \`USAGE\`. The schema exposure and every function dependency must be reviewed before revoking access.
+- SECURITY DEFINER warnings: 10 functions executable by \`anon\`; 46 executable by \`authenticated\`. Public site reads, public Gym registration and public enquiries have deliberate anonymous use cases. Do not blanket-revoke these functions. The function-by-function authorization contract and two-account tests remain required.
+- The previously inspected SECURITY DEFINER functions have fixed empty \`search_path\` settings. Recheck changed function bodies and grants when replaying migrations.
+- Unindexed FK notices: \`gym_communication_logs(member_id)\` and \`gym_payment_request_keys(owner_id)\`. Source migrations/tests now cover both indexes, but neither source migration has been applied to hosted Supabase.
+- 25 unused-index INFO candidates remain. No indexes were dropped; low observed use is not sufficient evidence that an index is unnecessary.
+- Leaked-password protection remains disabled. The prior security review records that native protection is unavailable on this project's Free plan. Recheck plan availability before release; do not claim it is enabled.
+- The current issue response reports the security, performance and health checks as completed. The Health category has no reported finding in this response.
 
-Supabase's security issue check previously reported leaked-password protection disabled. The repository's security review documents that native leaked-password protection is unavailable on the project's Free plan; do not claim it can be enabled by toggling a setting. Recheck current plan/feature availability before release.
+## Remaining database and application risks
 
-### Performance and health
-
-- Current Supabase issue checks returned no performance or health findings.
-- Independent PostgreSQL catalog inspection found `public.gym_communication_logs(member_id)` without a valid leading-column index.
-- Source migration and a regression assertion have now been added for that index, but the migration has not been replayed or applied.
-- Do not remove unused indexes solely from advisor output. Use production query plans and usage statistics before proposing removals.
-
-## Hosting and release state
-
-Fresh Render inspection confirms both services target `work/unified-studio-replacement` with auto-deploy disabled. Production `Bring-My-Web` is still serving commit `a0c1214f60962cdbde1a3774307112f47e7d892a` (2026-12-20); its two newest later builds are failed on older commits `6445fab` and `72545bd`. Staging is still serving `3705294ecd0c6265a04a24d7869056206b30f3ad` (2026-12-22). No deployment was triggered. Current live browser/mobile acceptance has not been established. GitHub combined status for the latest inspected source revision returned no status checks.
-
-## Remaining work before release
-
-1. Replay all migrations, including the new index migration, against a disposable PostgreSQL/Supabase environment; verify the FK index and run Gym DB contracts.
-2. Run `npm run check:all` at exact source HEAD `dccc543f6920b5563446f10a8dae907cd4763b72` and retain complete logs.
-3. Complete two-account tenant-isolation and authorization tests for authenticated RPCs, plus direct anonymous tests for the ten public RPCs and public-site asset boundaries.
-4. Review the full definitions and grants of all 46 privileged functions whenever any body or grant changes; static catalog review confirms fixed empty search paths, but runtime exploit-resistance is not yet proven.
-5. Recheck leaked-password protection against current plan/feature availability and keep the Free-plan limitation documented if unchanged.
-6. Complete authenticated browser journeys and physical-device mobile/desktop acceptance for create, edit, save, reopen, preview, publish, enquiries and Gym Manager.
-7. Re-verify Render environment groups, Auth/OAuth redirects, backup/PITR and an actual restore rehearsal.
-8. Complete authorized Test Mode payment, webhook, duplicate-event, recovery/reconciliation and refund acceptance. Keep Live billing disabled until an authorized adult merchant has approved merchant identity, policies and support details.
+1. The 18-version migration gap must be reconciled and replayed in an isolated database.
+2. The current Gym communication log FK permits a member deletion to cascade-delete communication history. Retention/archival policy and a composite tenant FK need a reviewed migration and data preflight.
+3. The source-only communication trigger now owns timestamps, but the live database has not received it. Authenticated callers still have direct INSERT grants on communication fields in the live catalog.
+4. The source-only profile and Gym identity hardening has not been applied. Live column privileges still include authenticated UPDATE on \`gym_profiles.owner_id\`, \`gym_profiles.site_id\`, and \`profiles.created_at\`; \`profiles.id\` also has UPDATE privilege. The new profile trigger prevents an actual ID change once replayed.
+5. The private schema \`USAGE\` grants need a full dependency review before changing.
+6. Two-account tenant isolation, anonymous public RPC output boundaries, consent race conditions, duplicate payment/webhook behavior, refund recovery, and concurrent writes need runtime acceptance.
+7. Backup/PITR settings and an actual isolated restore rehearsal remain unverified.
+8. Auth Before User Created hook activation, Google OAuth credentials/redirects, browser acceptance, and physical-device mobile acceptance remain external gates.
+9. Razorpay Test Mode success, interrupted checkout, duplicate webhook, delayed reconciliation, publication retry and refund journeys remain unverified. Live Mode must remain disabled until an authorized adult merchant has approved merchant identity, policies and support details.
 
 ## Change boundaries
 
-- `main` was not modified.
-- No Render deployment was triggered.
-- No GitHub Actions workflow was run.
-- No hosted Supabase migration, SQL DDL, privilege, setting or customer-data change was made.
+- No hosted Supabase migration, SQL DDL, privilege, Auth setting or customer-data change was made.
+- No deployment or GitHub Actions run was triggered.
 - No payment or refund was created.
+- \`main\` was not modified.
+- No claim of zero errors, complete database parity, or launch readiness is made.
