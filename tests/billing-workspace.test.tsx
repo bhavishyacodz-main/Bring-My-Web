@@ -197,6 +197,9 @@ describe("Billing Centre", () => {
     expect(source).toContain("Copy order reference");
     expect(source).toContain("billing-access-progress");
     expect(source).toContain("refundHistoryError");
+    expect(source).not.toContain("Request exception");
+    expect(source).toContain("initialOrderId");
+    expect(source).toContain("rememberVerifiedPayment");
     expect(historyApi).toContain("refund_request:");
     expect(historyApi).toContain("payment_mode:");
     expect(historyApi).toContain("access_starts_at:");
