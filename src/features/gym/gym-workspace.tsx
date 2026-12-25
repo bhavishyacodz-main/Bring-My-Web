@@ -339,9 +339,24 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     });
     return result;
   }, [reminders]);
-  const latestMembershipByMember = useMemo(() => {
+  const membershipHistoryByMember = useMemo(() => {
     const grouped = new Map<string, Membership[]>();
-    memberships.forEach((item) => grouped.set(item.member_id, [...(grouped.get(item.member_id) ?? []), item]));
+    memberships.forEach(item => {
+      const history = grouped.get(item.member_id) ?? [];
+      history.push(item);
+      grouped.set(item.member_id, history);
+    });
+    return grouped;
+  }, [memberships]);
+  const pendingPaymentsByMember = useMemo(() => {
+    const pending = new Map<string, Payment>();
+    payments.forEach(payment => {
+      if (payment.status === "pending" && !pending.has(payment.member_id)) pending.set(payment.member_id, payment);
+    });
+    return pending;
+  }, [payments]);
+  const latestMembershipByMember = useMemo(() => {
+    const grouped = membershipHistoryByMember;
     const latest = new Map<string, Membership>();
     grouped.forEach((items, memberId) => {
       const active = items.filter((item) => item.starts_on <= currentDay && item.expires_on >= currentDay)
@@ -369,7 +384,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       });
     });
     return latest;
-  }, [memberships, members, currentDay]);
+  }, [membershipHistoryByMember, members, currentDay]);
 
   const filteredMembers = members.filter((member) => [member.name, member.whatsapp_number, member.email]
     .some((value) => value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
@@ -1140,9 +1155,9 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
         const item=latestMembershipByMember.get(member.id); const plan=item?planById.get(item.plan_id):null;
         const active=!!item&&item.starts_on<=currentDay&&item.expires_on>=currentDay;
          const daysRemaining=item?Math.floor((Date.parse(item.expires_on+"T00:00:00Z")-Date.parse(currentDay+"T00:00:00Z"))/86400000):null;
-        const history=memberships.filter(m=>m.member_id===member.id);
+        const history=membershipHistoryByMember.get(member.id)??[];
         const historyCount=member.membership_summary?.membership_count??history.length;
-        const daysLeft=item?Math.floor((Date.parse(item.expires_on+"T00:00:00Z")-Date.parse(currentDay+"T00:00:00Z"))/86400000):null;const pendingPayment=Object.prototype.hasOwnProperty.call(pendingPaymentByMember,member.id)?pendingPaymentByMember[member.id]??undefined:payments.find(payment=>payment.member_id===member.id&&payment.status==="pending");const canRenewal=daysLeft!==null&&daysLeft<=7&&member.whatsapp_consent;const selectedType=communicationTypes[member.id]??"welcome";const messageText=communicationMessages[member.id]??communicationText(member,selectedType,daysLeft,pendingPayment);const href=whatsappHref(member,messageText);const whatsappAvailability=getWhatsAppActionState(member.whatsapp_general_consent===true,member.whatsapp_number);
+        const daysLeft=daysRemaining;const pendingPayment=Object.prototype.hasOwnProperty.call(pendingPaymentByMember,member.id)?pendingPaymentByMember[member.id]??undefined:pendingPaymentsByMember.get(member.id);const canRenewal=daysLeft!==null&&daysLeft<=7&&member.whatsapp_consent;const selectedType=communicationTypes[member.id]??"welcome";const messageText=communicationMessages[member.id]??communicationText(member,selectedType,daysLeft,pendingPayment);const href=whatsappHref(member,messageText);const whatsappAvailability=getWhatsAppActionState(member.whatsapp_general_consent===true,member.whatsapp_number);
         return <article className="gym-member-card" key={member.id}>
           <div className="gym-member-main"><div className="gym-avatar">{member.name.slice(0,1).toUpperCase()}</div><div><strong>{member.name}</strong><span>{member.whatsapp_number}{member.email?" · "+member.email:""}</span><small>{member.membership_summary_available===false?"Membership status unavailable":item?(item.plan_name_snapshot??plan?.name??"Membership")+" · "+(active?(daysRemaining===0?"Expires today":daysRemaining===1?"1 day left":daysRemaining+" days left"):item.expires_on<currentDay?"Expired "+Math.abs(daysRemaining??0)+" days ago":"Not started")+" · expires "+dateLabel(item.expires_on):"No membership yet"}</small></div></div>
           <div className="gym-member-actions"><button className="gym-text-button" type="button" disabled={readOnly} onClick={()=>setEditMember(editMember===member.id?"":member.id)}>{editMember===member.id?"Close":"Edit"}</button><button className="gym-button gym-button--soft" type="button" disabled={readOnly} onClick={()=>{setPaymentMemberOptions(items=>[member,...items.filter(item=>item.id!==member.id)]);setSelectedMember(member.id);setMemberSelector(member.name+" — "+member.whatsapp_number);setTab("payments");}}>Renew / add plan</button><button className="gym-button gym-button--soft" type="button" disabled={!whatsappAvailability.enabled} aria-describedby={!whatsappAvailability.enabled?"gym-whatsapp-status-"+member.id:undefined} title={whatsappAvailability.reason==="consent-required"?"General WhatsApp consent is required":whatsappAvailability.reason==="invalid-number"?"Add a valid WhatsApp number to enable messaging":undefined} onClick={()=>void toggleCommunication(member)}>WhatsApp</button>{!whatsappAvailability.enabled?<span className="gym-muted" id={"gym-whatsapp-status-"+member.id} role="status">{whatsappAvailability.reason==="consent-required"?"Ask the member for general WhatsApp permission, then update their consent.":"Add a valid WhatsApp number in member details to enable messaging."}</span>:null}</div>
