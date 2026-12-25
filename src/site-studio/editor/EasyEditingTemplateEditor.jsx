@@ -44,6 +44,7 @@ import EditorPreviewMode from "./EditorPreviewMode.jsx";
 import {LayoutTemplate,Save,Globe,PenLine,Layers,Eye,EyeOff,Monitor,Tablet,Smartphone,Settings,Dumbbell,Check,X} from "lucide-react";
 import { readEasyEditingPath } from "./easy-editing-paths.js";
 import { getImageOptimizationProfile, MAX_IMAGE_INPUT_BYTES, optimizeImageFile } from "../../features/templates/image-optimization";
+import { detectImageTransparency } from "../../features/templates/image-transparency.js";
 const ImageStudio = dynamic(() => import("./ImageStudio.jsx"), { ssr: false });
 const FlowFormEditor = dynamic(() => import("./FlowFormEditor.jsx"), { ssr: false });
 const GuidedStudio = dynamic(() => import("./GuidedStudio.jsx"), { ssr: false, loading: () => <section aria-label="Website setup" role="status">Loading guided experience…</section> });
@@ -118,30 +119,6 @@ function imageInitialPositionY(packageId, document, sectionType) {
   return packageId === "tpl_gym_membership_manager_v1" && sectionType === "hero" && section?.props?.imageStyle === "cutout" ? 1 : 0.5;
 }
 
-async function imageHasTransparentBackground(file) {
-  if (!file || !["image/png", "image/webp", "image/avif"].includes(file.type) || typeof createImageBitmap !== "function") return false;
-  let bitmap;
-  try {
-    bitmap = await createImageBitmap(file);
-    const canvas = window.document.createElement("canvas");
-    canvas.width = 64;
-    canvas.height = 64;
-    const context = canvas.getContext("2d", { willReadFrequently: true });
-    if (!context) return false;
-    context.clearRect(0, 0, 64, 64);
-    context.drawImage(bitmap, 0, 0, 64, 64);
-    const pixels = context.getImageData(0, 0, 64, 64).data;
-    let transparent = 0;
-    for (let index = 3; index < pixels.length; index += 4) {
-      if (pixels[index] < 245) transparent += 1;
-    }
-    return transparent >= 64;
-  } catch {
-    return false;
-  } finally {
-    bitmap?.close?.();
-  }
-}
 
 function EasyField({ field, value, id, assetUrls, uploading, uploadStage = "", uploadDisabled = false, editingDisabled = false, onChange, onUpload, onUploadCollection, onAdjust, onAdjustCollection }) {
   const control = field.control || "text";
@@ -495,20 +472,16 @@ export default function EasyEditingTemplateEditor({
     setUploading(key); setError("");
     try {
       const recommendGymPhotoStyle = gymGuidedEnabled && sectionType === "hero" && path === "props.heroImageAssetId";
-      const transparentBackground = recommendGymPhotoStyle ? await imageHasTransparentBackground(file) : false;
-      const recommendedStyle = recommendGymPhotoStyle ? (transparentBackground ? "cutout" : "standard") : null;
-      const photoDocument = recommendedStyle ? {
-        ...document,
-        sections: document.sections.map(section => section.type === "hero"
-          ? { ...section, props: { ...section.props, imageStyle: recommendedStyle } }
-          : section)
-      } : document;
+      setUploadStage("Analyzing photo…");
+      const transparency = recommendGymPhotoStyle ? await detectImageTransparency(file) : "unknown";
+      const recommendedStyle = recommendGymPhotoStyle && transparency !== "unknown"
+        ? (transparency === "transparent" ? "cutout" : "standard") : null;
       setUploadStage("Preparing photo…");
       const prepared = await requestImageAdjustment(
         file,
-        imageFrameRatio(manifest.packageId, photoDocument, sectionType, path),
-        recommendedStyle ? (transparentBackground ? "fit" : "fill") : imageInitialMode(manifest.packageId, document, sectionType, path),
-        imageInitialPositionY(manifest.packageId, photoDocument, sectionType),
+        imageFrameRatio(manifest.packageId, document, sectionType, path),
+        imageInitialMode(manifest.packageId, document, sectionType, path),
+        imageInitialPositionY(manifest.packageId, document, sectionType),
         "",
         getImageOptimizationProfile(sectionType, path).maxLongEdge
       );
@@ -519,11 +492,13 @@ export default function EasyEditingTemplateEditor({
       const result = await onUploadImage(optimized.file);
       if (!result?.assetId || !result?.publicUrl) throw new Error("The image service returned an invalid asset.");
       updateField(sectionType, path, result.assetId);
-      if (recommendedStyle) updateField(sectionType, "props.imageStyle", recommendedStyle);
       setAssetUrls((current) => ({ ...current, [result.assetId]: result.publicUrl }));
-      setNotice(recommendedStyle
-        ? (transparentBackground ? "We found a transparent background and selected Person without background." : "This looks like a regular photo, so we selected Regular photo.") + " Photo uploaded — save your website changes to keep it in your draft."
-        : optimized.unchanged ? "Photo uploaded. Save your website changes to keep it." : "Photo optimized: " + Math.round(file.size / 1024) + " KB → " + Math.round(optimized.file.size / 1024) + " KB. Photo uploaded. Save your website changes to keep it.");
+      const recommendation = recommendedStyle === "cutout"
+        ? "This photo appears to have a transparent background. We recommend Person without background; your current choice was kept."
+        : recommendedStyle === "standard"
+          ? "This looks like a regular photograph. We recommend Regular photograph; your current choice was kept."
+          : recommendGymPhotoStyle ? "We couldn’t confidently identify the background. Your current photo style was kept." : "";
+      setNotice([recommendation, optimized.unchanged ? "Photo uploaded. Save your website changes to keep it." : "Photo optimized and uploaded. Save your website changes to keep it."].filter(Boolean).join(" "));
     } catch (reason) { setError((reason.message || "Could not upload this image.")+" Your previous photo is unchanged. Choose the photo again to retry."); }
     finally { operationRef.current = false; setUploading(""); setUploadStage(""); input.value = ""; }
   };
@@ -840,6 +815,7 @@ export default function EasyEditingTemplateEditor({
           adjustExistingPhoto(definition.type, field.path, assetId, nextAssetId => updateCollectionField(definition.type, field.path, collectionDefinition, itemId, itemFieldId, nextAssetId), { itemId });
         }}
       />
+      {gymGuidedEnabled && definition.type === "hero" && field.path === "props.heroImageAssetId" && <fieldset className="easy-editing__photo-style"><legend>How should your photo appear?</legend><p>Choose the presentation that suits your image. We can recommend a style, but we won’t change your choice automatically.</p><div role="group" aria-label="Gym hero photo style"><button type="button" className="easy-editing__secondary" aria-pressed={(document.sections.find(item => item.type === "hero")?.props?.imageStyle || "cutout") === "cutout"} disabled={saving || Boolean(uploading)} onClick={() => updateField("hero", "props.imageStyle", "cutout")}>Person without background</button><button type="button" className="easy-editing__secondary" aria-pressed={document.sections.find(item => item.type === "hero")?.props?.imageStyle === "standard"} disabled={saving || Boolean(uploading)} onClick={() => updateField("hero", "props.imageStyle", "standard")}>Regular photograph</button></div><small>Use the first option for transparent athlete images and the second for gym interiors, equipment and group photos.</small></fieldset>}
       {definition.type==="header"&&field.path==="props.brandName"&&renderBrandSync()}
     </div>;
   };
