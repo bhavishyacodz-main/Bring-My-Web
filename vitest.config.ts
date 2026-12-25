@@ -17,7 +17,6 @@ export default defineConfig({
     // Forked workers can fail during startup on devices with tight process limits.
     pool: "threads",
     fileParallelism: false,
-    minWorkers: 1,
     maxWorkers: 1,
   },
 });
