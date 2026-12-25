@@ -218,9 +218,11 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     () => [...new Set(availablePlans.filter((plan) => plan.templateId === selectedSite?.templateId).map((plan) => plan.durationDays))].sort((a, b) => a - b),
     [availablePlans, selectedSite?.templateId],
   );
-  if (availableDurations.length && !availableDurations.includes(durationDays)) {
-    setDurationDays(availableDurations.includes(30) ? 30 : availableDurations[0]);
-  }
+  useEffect(() => {
+    if (availableDurations.length && !availableDurations.includes(durationDays)) {
+      setDurationDays(availableDurations.includes(30) ? 30 : availableDurations[0]);
+    }
+  }, [availableDurations, durationDays]);
 
   const loadHistory = useCallback(async (): Promise<BillingOrder[] | null> => {
     const [ordersResponse, refundsResponse] = await Promise.all([
