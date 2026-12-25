@@ -43,3 +43,12 @@ next-env.d.ts
 
 # Local Supabase CLI metadata (never commit)
 /supabase/.temp/
+
+# Generated browser-test artifacts
+/playwright-report/
+/test-results/
+
+# Build and profiling artifacts
+/dist/
+*.heapsnapshot
+*.cpuprofile
