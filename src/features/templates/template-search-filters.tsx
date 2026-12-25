@@ -21,6 +21,7 @@ export function TemplateSearchFilters({
 }) {
   const router = useRouter();
   const suggestionsId = useId();
+  const searchInputId = useId();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const current = searchParams.toString();
@@ -89,10 +90,11 @@ export function TemplateSearchFilters({
 
   return (
     <div className="customer-catalogue-filters" role="search">
-      <label>
-        <span>Search templates</span>
+      <div className="customer-catalogue-search-field">
+        <label htmlFor={searchInputId}>Search templates</label>
         <div style={{ position: "relative" }}>
           <input
+            id={searchInputId}
             type="search"
             name="q"
             maxLength={80}
@@ -145,7 +147,7 @@ export function TemplateSearchFilters({
             </div>
           ) : null}
         </div>
-      </label>
+      </div>
       <label>
         <span>Category</span>
         <select value={category ?? ""} onChange={(event) => updateCategory(event.target.value)}>
