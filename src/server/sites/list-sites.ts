@@ -173,6 +173,7 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
 
   return records.map((record) => {
     const summary = toSiteSummary(record);
+    if (!serverNowAvailable && summary.status === "published") summary.status = "unknown";
     const templateTrial = trialByTemplate.get(record.template_id);
     const templateTrialActive = Boolean(templateTrial &&
       Date.parse(templateTrial.activated_at) <= now &&
