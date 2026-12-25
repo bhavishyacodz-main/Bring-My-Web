@@ -726,7 +726,7 @@ export default function EasyEditingTemplateEditor({
     finally { operationRef.current = false; setSaving(false); }
   }, [saving, uploading, flowEnabled, flowOnline, issues, isBio, document, onSave, markSaved]);
   const publish = async () => {
-    if (saving || uploading || issues.length || operationRef.current || (flowEnabled&&(!flowOnline||conflictRef.current))) return;
+    if (saving || uploading || pendingImageRetry || issues.length || operationRef.current || (flowEnabled&&(!flowOnline||conflictRef.current))) return;
     operationRef.current = true;
     setSaving(true); setError(""); setNotice("");
     try { const saved = await onSave(document); if(flowEnabled&&Number.isSafeInteger(saved?.revision))revisionRef.current=saved.revision; markSaved(document); setFlowSaveFailed(false); await onPublish(saved); setFlowPublishReview(false); setNotice("Website published successfully"); }
@@ -736,6 +736,7 @@ export default function EasyEditingTemplateEditor({
 
   const exitEditor = () => {
     if (saving || uploading || operationRef.current) return;
+    if (pendingImageRetry) { setError("Retry or discard the prepared photo before leaving the editor."); return; }
     if (isDirty) { exitDialogTriggerRef.current = window.document.activeElement instanceof HTMLElement ? window.document.activeElement : null; setExitDialogOpen(true); return; }
     onExit?.();
   };
@@ -957,7 +958,7 @@ export default function EasyEditingTemplateEditor({
         assetUrls={effectiveAssetUrls}
         uploading={uploading.startsWith(definition.type + ":" + field.path)}
         uploadStage={uploadStage}
-         uploadDisabled={Boolean(uploading)}
+         uploadDisabled={Boolean(uploading) || Boolean(pendingImageRetry)}
         editingDisabled={saving}
         onChange={(value) => updateField(definition.type, field.path, value)}
         onUpload={(event) => upload(definition.type, field.path, event)}
@@ -1081,7 +1082,7 @@ export default function EasyEditingTemplateEditor({
   if(flowEnabled&&flowPreview&&Renderer)return <FlowCustomerView document={document} assetUrls={effectiveAssetUrls} Renderer={Renderer} packageId={manifest.packageId} initialDevice={previewDevice} onDeviceChange={setPreviewDevice} onClose={toggleFlowPreview}/>;
   return <main className="easy-editing" data-flow-edition={flowEnabled ? "true" : undefined} data-flow-preview={flowEnabled && flowPreview ? "true" : undefined} data-easy-editing-root data-creative-device={previewDevice} data-creative-tour={tourStep||undefined}>
     <header className="easy-editing__bar">
-      <button type="button" className="easy-editing__back" onClick={exitEditor} disabled={saving || Boolean(uploading)}>← {exitLabel}</button>
+      <button type="button" className="easy-editing__back" onClick={exitEditor} disabled={saving || Boolean(uploading) || Boolean(pendingImageRetry)}>← {exitLabel}</button>
       <div className="easy-editing__identity"><strong>{document.sections.find(section=>section.type==="header")?.props?.brandName||document.sections.find(section=>section.type==="identity")?.props?.businessName||templateName}</strong><small>{flowEnabled ? "Creative Studio" : "Easy Editing"}</small></div>
       {headerExtras ? <div className="easy-editing__header-extras">{headerExtras}</div> : null}
       <div className="easy-editing__status" data-state={editorStatusState({uploading,saving,conflict:flowEnabled&&flowConflict,error,offline:flowEnabled&&!flowOnline,dirty:isDirty})} role="status" aria-live="polite">{uploading ? (uploadStage || "Preparing photo…") : saving ? "Saving website changes…"  : error&&!isDirty&&!flowConflict ? "Review the editor message" : flowEnabled&&!flowOnline&&!isDirty&&!flowConflict ? "Offline · No unsaved changes" : flowEnabled?(!isDirty&&notice?notice:flowSaveStatus({online:flowOnline,dirty:isDirty,protectedDraft:Boolean(recoveryScope)&&!recoveryWarning,busy:saving,conflict:flowConflict,failed:flowSaveFailed})):isDirty ? (isBio&&recoveryScope&&!recoveryWarning?"Draft protected on this tab · Save to account":"Unsaved changes") : notice || "All changes saved"}{uploadStage.toLowerCase().includes("optimizing") && <button type="button" className="easy-editing__text-button" onClick={() => imageProcessingControllerRef.current?.abort()}>Cancel processing</button>}</div>
@@ -1109,7 +1110,7 @@ export default function EasyEditingTemplateEditor({
     {statusPanel ? <div className="easy-editing__status-panel">{setupEnabled&&next ? <details className="flow-publishing-deferred"><summary>Publishing checks</summary>{statusPanel}</details> : statusPanel}</div> : null}
     {isBio&&!flowEnabled&&!bioCustomizing&&!flowPreview&&!introOpen&&tourStep===0&&<button type="button" className="creative-help-link" onClick={()=>setIntroOpen(true)}>Need help editing?</button>}
     {introOpen&&!bioCustomizing&&!flowPreview&&<div className="creative-intro" role="region" aria-label="Getting started with editing"><strong>Make your website yours</strong><p>For your first edit, we recommend a computer or laptop. Start by choosing a page arrangement or colours, then make the website content your own and save. You can also edit on mobile.</p><div><button type="button" onClick={()=>finishIntro("desktop")}>Preview at desktop size</button><button type="button" onClick={()=>finishIntro("mobile")}>Continue editing</button><button type="button" onClick={()=>finishIntro()}>Skip</button></div></div>}
-    {error && !bioCustomizing && <div className="easy-editing__error" role="alert"><p>{error}</p>{pendingImageRetry && <button type="button" className="easy-editing__secondary" disabled={flowBusy} onClick={() => void retryPreparedImageUpload()}>Retry upload</button>}</div>}
+    {error && !bioCustomizing && <div className="easy-editing__error" role="alert"><p>{error}</p>{pendingImageRetry && <><button type="button" className="easy-editing__secondary" disabled={flowBusy} onClick={() => void retryPreparedImageUpload()}>Retry upload</button><button type="button" className="easy-editing__text-button" disabled={flowBusy} onClick={() => { setPendingImageRetry(null); setError("Prepared photo discarded. Your existing photo is unchanged."); }}>Discard prepared photo</button></>}</div>}
     {flowEnabled&&!bioCustomizing&&flowConflict==="current"&&<section className="flow-conflict-panel" role="region" aria-label="Draft conflict"><strong>Review newer changes</strong><p>Saving and publishing are paused. Download your current draft copy, then reload to review the newer saved version.</p><button type="button" onClick={exportFlowRecovery}>Download my draft copy</button><button type="button" disabled={flowBusy||Boolean(recoveryWarning)} onClick={()=>window.location.reload()}>Reload and review</button></section>}
     {flowEnabled&&!bioCustomizing&&!flowConflict&&resumeContext&&<div className="flow-resume-panel" role="group" aria-label="Resume previous editing session"><button type="button" disabled={flowBusy} onClick={restoreFlowContext}>Resume editing: {resumeContext.section ? labelForSection(sectionDefinitions.find(definition=>definition.type===resumeContext.section)||{type:resumeContext.section}) : "your last section"}</button><button type="button" onClick={()=>setResumeContext(null)}>Dismiss</button></div>}
 {setupEnabled&&!smartStartDismissed&&!bioCustomizing&&!flowPreview&&!flowConflict&&smartStartSteps.length>0&&
@@ -1192,7 +1193,7 @@ export default function EasyEditingTemplateEditor({
             id={"easy-element-" + activeElementField?.id}
             assetUrls={effectiveAssetUrls}
             uploading={uploading.startsWith(selection.sectionType + ":" + selectedField.path)}
-            uploadDisabled={Boolean(uploading)}
+            uploadDisabled={Boolean(uploading) || Boolean(pendingImageRetry)}
             editingDisabled={saving}
             onChange={(value) => {
               if (selectedItemField && selectedItem) {
