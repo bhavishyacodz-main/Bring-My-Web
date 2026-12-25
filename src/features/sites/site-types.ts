@@ -1,3 +1,5 @@
+export type AccountRecoveryMethod = "google" | "password" | "unsupported";
+
 export type SiteRecord = {
   id: string;
   public_id: string;
