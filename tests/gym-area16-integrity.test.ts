@@ -88,7 +88,13 @@ describe("Gym Area 16 financial and registration integrity", () => {
     expect(paymentSearchMigration).toContain("member.name");
     expect(paymentSearchMigration).toContain("plan.name");
     expect(paymentSearchMigration).toContain("payment.id::text");
+    expect(paymentSearchMigration).toContain("gym_payment_filtered_summary_readonly");
+    expect(paymentSearchMigration).toContain("paid_total_inr bigint");
+    expect(paymentSearchMigration).toContain("pending_total_inr bigint");
+    expect(paymentSearchMigration).toContain("cancelled_total_inr bigint");
     expect(ownerRoute).toContain('supabase.rpc("gym_payment_search_ids"');
+    expect(ownerRoute).toContain('supabase.rpc("gym_payment_filtered_summary_readonly"');
+    expect(ownerRoute).toContain("financialTotals:{paidInr");
     expect(ownerRoute).toContain("query=query.in(\"id\",matchedIds as string[])");
   });
 
