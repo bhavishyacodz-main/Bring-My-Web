@@ -155,6 +155,7 @@ export function createUniversalSimpleEditingManifest(manifest, defaultDocument) 
       const normalized = {
         ...field,
         label: customerFieldLabel(key, manifest.id || manifest.packageId) || field.label || humanize(field.id || key),
+        ...(key === "heroImageAssetId" ? { helpText: "Choose a photo of your gym, training space or team. You can adjust how it appears before applying it." } : {}),
         control: controlForSchema(schema, key, field.control),
         ...(schema ? { defaultValue: resolveFieldDefault(schema, defaultSection, section.defaultProps, field.path) } : {}),
         ...(Number.isInteger(schema?.maxLength) ? { maxLength: schema.maxLength } : {}),
