@@ -1268,10 +1268,12 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     <input id="billing-refund-mobile" type="tel" inputMode="tel" autoComplete="tel-national" maxLength={24} required value={refundMobile}
                       onChange={(event) => setRefundMobile(event.target.value)} placeholder="Mobile number" aria-describedby="billing-refund-mobile-help"/>
                     <small id="billing-refund-mobile-help">If you enter a number beginning with +, its country code is used instead of the selection.</small>
+                    {refundMobile && (refundMobile.replace(/[^0-9]/g, "").length < 8 || refundMobile.replace(/[^0-9]/g, "").length > 15) ? <small role="alert">Enter a mobile number containing 8 to 15 digits.</small> : null}
                     <label htmlFor="billing-refund-reason">Why are you requesting a refund?</label>
                     <textarea id="billing-refund-reason" value={refundReason} minLength={10} maxLength={1000} required
                       onChange={(event) => setRefundReason(event.target.value)} placeholder="Explain your request (at least 10 characters)…" aria-describedby="billing-refund-reason-help"/>
                     <small id="billing-refund-reason-help">{refundReason.trim().length < 10 ? (10 - refundReason.trim().length) + " more characters needed · " : ""}{refundReason.length}/1000 characters.</small>
+                    {refundReason.trim().length > 0 && refundReason.trim().length < 10 ? <small role="alert">Please provide at least 10 characters so the owner can review the request.</small> : null}
                     <p>Requests submitted within 72 hours follow the standard refund window. Later requests may be submitted as exceptions for owner discretion, but approval is not guaranteed. If approved, the refund is processed separately and access changes only after completion is recorded.</p>
                     {refundMessage ? <p role="alert">{refundMessage}</p> : null}
                     <div className="billing-refund-dialog-actions">
