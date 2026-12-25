@@ -98,7 +98,10 @@ describe("Gym Manager server-side search and registration contracts", () => {
 
   it("uses one authoritative search and event-date contract for payment lists and totals", () => {
     expect(api).toContain('supabase.rpc("gym_payment_search_ids"');
+    expect(api).toContain("p_query:term,p_offset:offset,p_limit:limit");
     expect(api).toContain("p_query:paymentSearchTerm");
+    expect(paymentSearchMigration).toContain("p_offset integer DEFAULT 0");
+    expect(paymentSearchMigration).toContain("LIMIT p_limit OFFSET p_offset");
     expect(paymentSearchMigration).toContain("member.whatsapp_number");
     expect(paymentSearchMigration).toContain("member.email");
     expect(paymentSearchMigration).toContain("payment.payment_method");
@@ -107,6 +110,8 @@ describe("Gym Manager server-side search and registration contracts", () => {
     expect(paymentSearchMigration).toContain("payment.paid_at");
     expect(paymentSearchMigration).toContain("payment.cancelled_at");
     expect(paymentSearchMigration).toContain("payment.created_at");
+    expect(workspace).toContain("paymentMemberNameFilter");
+    expect(workspace).toContain('params.set("memberName", paymentMemberNameFilter.trim())');
     expect(packageJson).toContain("test-gym-payment-search-postgres.mjs");
   });
 });
