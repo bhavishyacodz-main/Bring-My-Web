@@ -10,7 +10,7 @@ const STARTERS = {"tpl_biostudio_v1":bio,"tpl_skillbridge_education_v1":skill,"t
 const clean = value => typeof value === "string" ? value.trim() : "";
 const normalized = value => clean(value).replace(/\s+/g," ").toLowerCase();
 const placeholder = new Set(["new product","new course","new service","untitled","untitled product","untitled course","untitled service","your business","your gym","your academy","business name","gym name","academy name"]);
-export function getSmartStartSteps(packageId, document, definitions, { membershipPlans } = {}) {
+function getSmartStartDraftSteps(packageId, document, definitions, { membershipPlans, assetUrls = {} } = {}) {
   if (!Object.hasOwn(STARTERS,packageId) || !Array.isArray(document?.sections) || !Array.isArray(definitions)) return [];
   const starter=STARTERS[packageId], isBio=packageId==="tpl_biostudio_v1", isGym=packageId==="tpl_gym_membership_manager_v1";
  if(packageId==="tpl_rentanything_auto_v1"){
@@ -51,8 +51,14 @@ export function getSmartStartSteps(packageId, document, definitions, { membershi
     const starterTitles=new Set((defaults(type).items||[]).map(item=>normalized(item.title)));
     const items=Array.isArray(section.props?.items)?section.props.items:[];
     const hasOwnItem=isGym&&type==="products"
-      ? Array.isArray(membershipPlans)&&membershipPlans.some(plan=>plan.is_active!==false)
-      : items.some(item=>{const title=normalized(item?.title);return title.length>=2&&!placeholder.has(title)&&!starterTitles.has(title);});
+      ? Array.isArray(membershipPlans)&&membershipPlans.some(plan=>plan.is_active!==false&&clean(plan?.name).length>=2&&Number.isFinite(Number(plan?.price_inr))&&Number(plan.price_inr)>0&&Number.isInteger(Number(plan?.duration_months))&&Number(plan.duration_months)>0)
+      : items.some(item=>{
+        const title=normalized(item?.title), description=normalized(item?.description);
+        const starterItem=(defaults(type).items||[]).find(base=>base.id===item?.id);
+        const customTitle=title.length>=2&&!placeholder.has(title)&&!starterTitles.has(title);
+        const customDescription=description.length>=12&&description!==normalized(starterItem?.description);
+        return title.length>=2&&!placeholder.has(title)&&(customTitle||customDescription);
+      });
     steps.push({id:type,target:type,label:"Your first "+word,action:items.length?"Edit your "+word+" details":"Add "+(word==="course"?"a course":word==="service"?"a service":word==="membership plan"?"a membership plan":"a product"),detail:isGym?"Show members the plans and training you offer.":isBio?"Show customers what you offer.":"Show learners what you teach.",complete:hasOwnItem});
   }
   if(packageId==="tpl_skillbridge_education_v1"&&find("pricing")&&editable("pricing","props.items")){
@@ -67,10 +73,13 @@ export function getSmartStartSteps(packageId, document, definitions, { membershi
     steps.push({id:"pricing",target:"pricing",label:"Course fees and options",action:"Review your course fees",detail:"Set accurate fees or make it clear that customers should enquire for current pricing.",complete:hasCustomPricing});
   }
   const hero=find("hero");
+  if(header&&editable("header","props.logoAssetId")){
+    const logoId=clean(header.props?.logoAssetId);
+    steps.push({id:"logo",target:"header",label:"Business logo",action:"Add your business logo",detail:"Your logo is saved separately from the website hero photo.",complete:Boolean(/^ast_[A-Za-z0-9_-]{4,64}$/.test(logoId)&&clean(assetUrls[logoId]))});
+  }
   if(hero&&editable("hero","props.heroImageAssetId")){
-    const hasLogo=Boolean(clean(header?.props?.logoAssetId));
-    const hasHeroImage=Boolean(clean(hero.props?.heroImageAssetId));
-    steps.push({id:"image",target:"hero",label:"Website photo or logo",action:"Add your own photo or logo",detail:"Replace the starter visual with an image customers recognize.",complete:hasLogo||hasHeroImage});
+    const heroId=clean(hero.props?.heroImageAssetId);
+    steps.push({id:"hero-image",target:"hero",label:"Hero photograph",action:"Replace the starter hero image",detail:"Choose a photo that represents your business. A starter athlete image does not count as your own photo.",complete:Boolean(/^ast_[A-Za-z0-9_-]{4,64}$/.test(heroId)&&clean(assetUrls[heroId]))});
   }
   const contact=find("contact_info"),field=isBio||isGym?"whatsapp":"phone";
   if(contact&&editable("contact_info","props."+field)){
@@ -80,4 +89,29 @@ export function getSmartStartSteps(packageId, document, definitions, { membershi
     steps.push({id:"contact",target:"contact_info",label:isBio||isGym?"WhatsApp number":"Contact number",action:isBio||isGym?"Add WhatsApp number":"Add contact number",detail:"Help customers reach you.",complete:valid});
   }
   return steps;
+}
+
+
+/**
+ * Completion is evaluated twice: once against the live editor draft and once
+ * against the exact document snapshot last acknowledged by the save service.
+ * Asset references only count when their site-scoped URL has been resolved.
+ */
+export function getSmartStartSteps(packageId, document, definitions, options = {}) {
+  const { savedDocument = document, assetUrls = {}, membershipPlans, saveFailed = false } = options;
+  const draftSteps = getSmartStartDraftSteps(packageId, document, definitions, { membershipPlans, assetUrls });
+  const savedSteps = getSmartStartDraftSteps(packageId, savedDocument, definitions, { membershipPlans, assetUrls });
+  const savedById = new Map(savedSteps.map(step => [step.id, step]));
+  return draftSteps.map(step => {
+    const savedComplete = Boolean(savedById.get(step.id)?.complete);
+    const draftComplete = Boolean(step.complete);
+    const changed = savedComplete !== draftComplete;
+    return {
+      ...step,
+      complete: savedComplete,
+      draftComplete,
+      savedComplete,
+      status: saveFailed && changed ? "error" : savedComplete && draftComplete ? "saved" : changed ? "unsaved" : "incomplete"
+    };
+  });
 }
