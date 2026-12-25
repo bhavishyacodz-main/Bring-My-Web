@@ -17,7 +17,7 @@ const db = await PGlite.create({ dataDir: "memory://" });
 const site = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
 try {
-  await db.exec(\`
+  await db.exec(`
     CREATE ROLE anon;
     CREATE ROLE authenticated;
     CREATE SCHEMA private;
@@ -55,7 +55,7 @@ try {
       VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','10000000-0000-4000-8000-000000000001',now()-interval '1 day',now()+interval '1 day');
     INSERT INTO private.gym_registration_rate_secret(id,secret)
       VALUES (1,'test-only-private-secret-for-registration');
-  \`);
+  `);
 
   await db.exec(durableMigration);
   await db.exec(optionalFieldsMigration);
@@ -104,10 +104,10 @@ try {
   try{await register("Invalid","call-me-9876543213");}catch(error){invalidPhone=error;}
   assert.equal(invalidPhone?.code,"22023");
 
-  const grants=await db.query(\`
+  const grants=await db.query(`
     SELECT has_function_privilege('anon','public.gym_public_register_member(uuid,text,text,text,text,boolean)','EXECUTE') AS anon_execute,
       has_function_privilege('authenticated','public.gym_public_register_member(uuid,text,text,text,text,boolean)','EXECUTE') AS authenticated_execute
-  \`);
+  `);
   assert.equal(grants.rows[0].anon_execute,true);
   assert.equal(grants.rows[0].authenticated_execute,true);
 
