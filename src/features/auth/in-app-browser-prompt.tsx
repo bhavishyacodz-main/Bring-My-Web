@@ -62,7 +62,8 @@ export function InAppBrowserPrompt() {
       await navigator.clipboard.writeText(currentUrl);
       setCopyLabel("Link copied");
     } catch {
-      setCopyLabel("Select and copy the address from your browser menu");
+      window.prompt("Copy your BringMyWeb link:", currentUrl);
+      setCopyLabel("Copy link using your browser menu");
     }
   }
 
@@ -74,6 +75,7 @@ export function InAppBrowserPrompt() {
       return;
     }
 
+    // iOS does not provide a reliable website API for forcing Safari from an embedded browser.
     void copyLink();
   }
 
@@ -94,7 +96,7 @@ export function InAppBrowserPrompt() {
         </p>
 
         <button className={styles.primaryButton} onClick={openExternalBrowser} type="button">
-          Open in browser
+          {isIos ? "Copy link for Safari" : "Open in browser"}
         </button>
         <button className={styles.secondaryButton} onClick={copyLink} type="button">
           {copyLabel}
@@ -104,7 +106,7 @@ export function InAppBrowserPrompt() {
           {isAndroid ? (
             <p>If Chrome does not open, use the {appName} menu (⋯) and choose <strong>Open in external browser</strong>.</p>
           ) : isIos ? (
-            <p>Use the {appName} menu (⋯) and choose <strong>Open in browser</strong> or <strong>Open in Safari</strong>. You can also copy the link above.</p>
+            <p>Use the {appName} menu (⋯) and choose <strong>Open in browser</strong> or <strong>Open in Safari</strong>. You can also paste the copied link into Safari.</p>
           ) : (
             <p>Use the {appName} menu and choose <strong>Open in browser</strong>.</p>
           )}
