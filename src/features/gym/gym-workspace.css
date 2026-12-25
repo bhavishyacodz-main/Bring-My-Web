@@ -220,3 +220,15 @@
 :root[data-theme="light"] .gym-shell .gym-payment-filter input{border-color:#cbd5e1;background:#fff;color:#0f172a}
 @media(max-width:900px){.gym-shell--nav-collapsed{padding-left:16px!important}}
 @media(max-width:680px){.gym-shell .gym-nav-toggle{min-height:40px}.gym-shell--nav-collapsed{padding-left:12px!important}}
+
+.gym-shell .gym-activity-card{margin-top:20px;padding:18px;border:1px solid #ffffff18;border-radius:16px;background:#20222b}
+.gym-shell .gym-activity-card .gym-section-heading{margin-bottom:8px}
+.gym-shell .gym-activity-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid #ffffff12}
+.gym-shell .gym-activity-row:last-of-type{border-bottom:0}
+.gym-shell .gym-activity-row>div{display:grid;gap:5px;min-width:0}
+.gym-shell .gym-activity-row>div:last-child{text-align:right;justify-items:end}
+.gym-shell .gym-activity-row span{color:var(--ffl-muted,#a4a7b3);font-size:.8rem;overflow-wrap:anywhere}
+:root[data-theme="light"] .gym-shell .gym-activity-card{border-color:#e2e8f0;background:#fff}
+:root[data-theme="light"] .gym-shell .gym-activity-row{border-color:#e2e8f0}
+:root[data-theme="light"] .gym-shell .gym-activity-row span{color:#64748b}
+@media(max-width:520px){.gym-shell .gym-activity-row{align-items:flex-start}.gym-shell .gym-activity-row>div:last-child{justify-items:end}}
