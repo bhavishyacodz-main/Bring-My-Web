@@ -125,6 +125,40 @@ $function$;
 REVOKE ALL ON FUNCTION public.get_my_site_publication_entitlements(uuid[]) FROM PUBLIC,anon,service_role;
 GRANT EXECUTE ON FUNCTION public.get_my_site_publication_entitlements(uuid[]) TO authenticated;
 
+CREATE OR REPLACE FUNCTION public.billing_centre_schema_status_v1()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path=''
+AS $function$
+  SELECT
+    pg_catalog.to_regclass('public.billing_orders') IS NOT NULL
+    AND pg_catalog.to_regclass('public.billing_payment_attempts') IS NOT NULL
+    AND pg_catalog.to_regclass('public.site_template_trial_redemptions') IS NOT NULL
+    AND pg_catalog.to_regprocedure('public.get_my_site_publication_entitlements(uuid[])') IS NOT NULL
+    AND EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema='public' AND table_name='billing_orders'
+        AND column_name='site_name_snapshot' AND is_nullable='NO'
+    )
+    AND EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema='public' AND table_name='billing_payment_attempts'
+        AND column_name='provider_mode'
+    )
+    AND EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema='public' AND table_name='site_template_trial_redemptions'
+        AND column_name='site_name_snapshot' AND is_nullable='NO'
+    )
+    AND pg_catalog.pg_get_function_result(
+      'public.get_my_site_publication_entitlements(uuid[])'::regprocedure
+    ) LIKE '%upcoming_entitlement_count integer%';
+$function$;
+REVOKE ALL ON FUNCTION public.billing_centre_schema_status_v1() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.billing_centre_schema_status_v1() TO service_role;
+
 DO $verify$
 BEGIN
   IF NOT EXISTS (
