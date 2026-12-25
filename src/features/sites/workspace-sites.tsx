@@ -150,11 +150,12 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin, isPla
               const daysRemaining = typeof site.publishingDaysRemaining === "number"
                 ? site.publishingDaysRemaining
                 : null;
-              const expiryDate = site.publishingExpiresAt && Number.isFinite(Date.parse(site.publishingExpiresAt))
-                ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(site.publishingExpiresAt))
+              const expirySource = site.latestPurchasedPublishingExpiresAt ?? site.publishingExpiresAt;
+              const expiryDate = expirySource && Number.isFinite(Date.parse(expirySource))
+                ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(expirySource)) + " IST"
                 : null;
               const currentExpiryDate = site.currentPublishingExpiresAt && Number.isFinite(Date.parse(site.currentPublishingExpiresAt))
-                ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(site.currentPublishingExpiresAt))
+                ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(site.currentPublishingExpiresAt)) + " IST"
                 : null;
               const trialStatusLabel = site.publishingEntitlementSource === "payment"
                 ? "Paid plan active"
@@ -185,7 +186,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin, isPla
                     <strong>{site.upcomingPublishingPlans.length} upcoming {site.upcomingPublishingPlans.length === 1 ? "plan" : "plans"} purchased</strong>
                     {site.upcomingPublishingPlans.map((plan, index) => <p key={plan.startsAt + "-" + index}>Starts {dateLabel(plan.startsAt)}{plan.durationDays ? " · " + plan.durationDays + " days" : ""}{plan.amountInr !== null ? " · " + new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(plan.amountInr) : ""}</p>)}
                   </div> : null}
-                  {site.upcomingPublishingPlans?.length && expiryDate && daysRemaining !== null ? <p className="workspace-site-expiry-note"><strong>Total purchased access ends {expiryDate}</strong> · {daysRemaining} {daysRemaining === 1 ? "day" : "days"} remaining across current and scheduled plans.</p> : null}
+                  {site.upcomingPublishingPlans?.length && expiryDate && daysRemaining !== null ? <p className="workspace-site-expiry-note"><strong>Continuous publishing access ends {site.publishingExpiresAt ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(site.publishingExpiresAt)) + " IST" : expiryDate}</strong> · {daysRemaining} {daysRemaining === 1 ? "day" : "days"} remaining across current and scheduled plans.</p> : null}
                   {site.trialStatusAvailable !== false && site.trialUsed && site.trialStartedAt && site.trialExpiresAt && (site.publishingEntitlementSource === "trial" || (site.status === "expired" && !site.hasPaidEntitlement))
                     ? <SiteTrialCountdown startedAt={site.trialStartedAt} expiresAt={site.trialExpiresAt} serverNow={site.serverNow} onExpire={() => router.refresh()} />
                     : null}
