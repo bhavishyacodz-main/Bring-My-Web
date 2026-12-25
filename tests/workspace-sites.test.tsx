@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
+  usePathname: () => "/",
 }));
 import { renderToStaticMarkup } from "react-dom/server";
 import { WorkspaceSites } from "@/features/sites/workspace-sites";
