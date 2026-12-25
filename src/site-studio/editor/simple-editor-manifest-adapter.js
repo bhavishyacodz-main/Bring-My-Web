@@ -1,22 +1,118 @@
 const FORBIDDEN = new Set(["__proto__", "prototype", "constructor"]);
 
 const CUSTOMER_FIELD_LABELS = {
-  heroImageAssetId: "Main website photo",
+  brandName: "Gym name",
+  tagline: "Short gym tagline",
+  logoAssetId: "Gym logo",
+  logoAltText: "Logo description",
+  navItems: "Website menu links",
+  ctaLabel: "Customer action button",
+  ctaHref: "Where the button takes visitors",
+  showCta: "Show the top button",
+  showTagline: "Show the gym tagline",
+  navigationStyle: "Menu appearance",
+  eyebrow: "Short label above the heading",
   headline: "Main heading",
+  subheadline: "Introduce your gym",
   primaryCtaLabel: "Customer action button",
-  accentColor: "Button and highlight colour",
-  imagePosition: "Adjust photo position",
-  imageScale: "Change photo size",
+  primaryCtaHref: "Where the button takes visitors",
+  secondaryCtaLabel: "Second button",
+  secondaryCtaHref: "Where the second button takes visitors",
+  heroImageAssetId: "Main website photo",
+  heroImageAlt: "Photo description",
+  layoutVariant: "Home page arrangement",
+  proofTitle: "Training highlight heading",
+  proofSubtitle: "Training highlight text",
   imageStyle: "Photo style",
+  imagePosition: "Photo left or right",
+  imageScale: "Photo size",
   imageAlignment: "Photo vertical position",
-  layoutVariant: "Page arrangement",
-  backgroundLighting: "Background style"
+  headlineSize: "Heading size",
+  headlineAlignment: "Heading alignment",
+  backgroundLighting: "Background effect",
+  secondaryCtaMode: "Second button action",
+  videoUrl: "Video link",
+  showEyebrow: "Show the short heading",
+  showSocialProof: "Show member feedback",
+  reviewRating: "Review rating",
+  reviewCount: "Number of reviews",
+  avatarOneAssetId: "First member photo",
+  avatarTwoAssetId: "Second member photo",
+  avatarThreeAssetId: "Third member photo",
+  showServiceChips: "Show training services",
+  mobileImagePosition: "Photo position on phones",
+  serviceChipIds: "Training services to highlight",
+  title: "Name or heading",
+  description: "Description",
+  label: "Short supporting label",
+  assetId: "Photo",
+  altText: "Photo description",
+  priceOrMeta: "Price or extra details",
+  ctaHref: "Button destination",
+  price: "Membership price",
+  priceNote: "Price period",
+  ctaLabel: "Button text",
+  addressLine: "Gym address",
+  phone: "Phone number",
+  email: "Email address",
+  whatsapp: "WhatsApp number",
+  website: "Website link",
+  businessHours: "Opening hours",
+  noteTitle: "Contact message heading",
+  noteBody: "Contact message",
+  contactEyebrow: "Short contact heading",
+  websiteLabel: "Website link text",
+  openingHoursLabel: "Opening hours heading",
+  whatsappLabel: "WhatsApp button text",
+  enquiryTitle: "Enquiry form heading",
+  planEnquiryPrefix: "Membership enquiry introduction",
+  nameLabel: "Name field text",
+  phoneLabel: "Phone field text",
+  emailLabel: "Email field text",
+  messageLabel: "Message field text",
+  consentLabel: "Permission message",
+  previewMessage: "Preview message",
+  submitLabel: "Send button text",
+  sendingLabel: "Sending message",
+  successMessage: "Confirmation message",
+  days: "Days",
+  hours: "Opening times"
 };
 const CUSTOMER_OPTION_LABELS = {
   standard: "Regular photo",
   cutout: "Person without background",
   contain: "Show entire photo",
-  cover: "Fill photo area"
+  cover: "Fill photo area",
+  cinematic: "Dramatic background",
+  subtle: "Soft background",
+  none: "No background effect",
+  split: "Text beside photo",
+  centered: "Centered content",
+  contained: "Contained photo",
+  "image-left": "Photo on the left",
+  "full-bleed": "Full-width photo",
+  minimal: "Simple layout",
+  banner: "Wide banner",
+  floating: "Floating menu",
+  left: "Left",
+  right: "Right",
+  center: "Center",
+  top: "Top",
+  bottom: "Bottom",
+  compact: "Compact",
+  bold: "Large and bold",
+  contact: "Contact the gym",
+  video: "Watch a video",
+  whatsapp: "Open WhatsApp",
+  hidden: "No second button",
+  above: "Above the text",
+  below: "Below the text",
+  cards: "Photo and text cards",
+  "icon-list": "Simple list",
+  "image-cards": "Photo cards",
+  numbered: "Numbered list",
+  featured: "Featured service",
+  "standard": "Standard"
 };
 function customerFieldLabel(key, packageId) {
   if (key === "subheadline") return packageId === "tpl_gym_membership_manager_v1" ? "Introduce your gym" : "Introduce your business";
@@ -72,7 +168,20 @@ function resolveFieldDefault(schema, defaultSection, defaultProps, path) {
 }
 
 function buildCollection(field, schema, defaultSection, packageId) {
-  if (field.collection && Array.isArray(field.collection.itemFields)) return field;
+  if (field.collection && Array.isArray(field.collection.itemFields)) return {
+    ...field,
+    collection: {
+      ...field.collection,
+      itemFields: field.collection.itemFields.map(item => {
+        const key = String(item.path || item.id || "").split(".").pop();
+        return {
+          ...item,
+          label: customerFieldLabel(key, packageId) || item.label || humanize(item.id || key),
+          ...(Array.isArray(item.options) ? { options: customerOptions(item.options) } : {})
+        };
+      })
+    }
+  };
   const itemSchema = schema?.items;
   const properties = itemSchema?.properties;
   if (itemSchema?.type !== "object" || !properties || typeof properties !== "object") return field;
@@ -144,6 +253,18 @@ export function createUniversalSimpleEditingManifest(manifest, defaultDocument) 
     throw new TypeError("A template manifest with sections is required.");
   }
   const labels = new Map((manifest.showcase?.slides || []).map((slide) => [slide.sectionType, slide.label]));
+  if (manifest.packageId === "tpl_gym_membership_manager_v1") {
+    for (const [type, label] of Object.entries({
+      header: "Gym name and logo",
+      hero: "Home page",
+      about: "About your gym",
+      services: "Training services",
+      products: "Membership plans",
+      testimonials: "Member reviews",
+      contact_info: "Contact information",
+      footer: "Website footer"
+    })) labels.set(type, label);
+  }
   const sections = manifest.sections.map((section) => {
     const defaultSection = defaultDocument?.sections?.find((item) => item.type === section.type);
     const properties = section.propsSchema?.properties || {};
