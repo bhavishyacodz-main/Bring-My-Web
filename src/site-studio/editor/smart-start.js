@@ -75,10 +75,6 @@ function getSmartStartDraftSteps(packageId, document, definitions, { membershipP
     steps.push({id:"pricing",target:"pricing",label:"Course fees and options",action:"Review your course fees",detail:"Set accurate fees or make it clear that customers should enquire for current pricing.",complete:hasCustomPricing});
   }
   const hero=find("hero");
-  if(header&&editable("header","props.logoAssetId")){
-    const logoId=clean(header.props?.logoAssetId);
-    steps.push({id:"logo",target:"header",label:"Business logo",action:"Add your business logo",detail:"Your logo is saved separately from the website hero photo.",complete:Boolean(/^ast_[A-Za-z0-9_-]{4,64}$/.test(logoId)&&clean(assetUrls[logoId]))});
-  }
   const heroPhotoEditable=editable("hero","props.heroImageAssetId");
   if(hero&&heroPhotoEditable){
     const heroId=clean(hero.props?.heroImageAssetId);
@@ -88,15 +84,15 @@ function getSmartStartDraftSteps(packageId, document, definitions, { membershipP
   }
   const contact=find("contact_info");
   if(contact){
-    const phone=clean(contact.props?.phone),phoneDigits=phone.replace(/[\\s()+.-]/g,"");
-    const validPhone=/^[+\\d\\s().-]+$/.test(phone)&&/^[1-9]\\d{7,14}$/.test(phoneDigits);
+    const phone=clean(contact.props?.phone),phoneDigits=phone.replace(/[\s()+.-]/g,"");
+    const validPhone=/^[+\d\s().-]+$/.test(phone)&&/^[1-9]\d{7,14}$/.test(phoneDigits);
     const email=clean(contact.props?.email);
-    const validEmail=/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);
+    const validEmail=/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email);
     const whatsapp=clean(contact.props?.whatsapp);
     const validWhatsApp=Boolean(whatsappLink(whatsapp));
     const field=isBio?"whatsapp":"phone";
-    const ordinary=clean(contact.props?.[field]),ordinaryDigits=ordinary.replace(/[\\s()+.-]/g,"");
-    const validOrdinary=isBio?Boolean(whatsappLink(ordinary)):/^[+\\d\\s().-]+$/.test(ordinary)&&/^[1-9]\\d{7,14}$/.test(ordinaryDigits);
+    const ordinary=clean(contact.props?.[field]),ordinaryDigits=ordinary.replace(/[\s()+.-]/g,"");
+    const validOrdinary=isBio?Boolean(whatsappLink(ordinary)):/^[+\d\s().-]+$/.test(ordinary)&&/^[1-9]\d{7,14}$/.test(ordinaryDigits);
     const complete=isGym?(validPhone||validEmail||validWhatsApp):validOrdinary;
     if(isGym||editable("contact_info","props."+field)){
       steps.push({id:"contact",target:"contact_info",label:isGym?"Contact information":isBio?"WhatsApp number":"Contact number",action:isGym?"Add a phone number, email or WhatsApp number":isBio?"Add WhatsApp number":"Add contact number",detail:"Give customers and members a reliable way to reach you.",complete});
