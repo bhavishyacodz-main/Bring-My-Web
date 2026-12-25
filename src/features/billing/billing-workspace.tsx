@@ -308,13 +308,13 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
 
   useEffect(() => {
     if (!planLoadError || automaticPlanRetry.current || !sites.length || selectedSiteComplimentary) return;
-    automaticPlanRetry.current = true;
     const timer = setTimeout(async () => {
+      automaticPlanRetry.current = true;
       setPlansLoading(true);
       try {
-        const response = await fetch("/api/billing/plans", { cache: "no-store" });
-        const result = await response.json() as { plans?: Plan[]; error?: string };
-        if (!response.ok || !Array.isArray(result.plans)) throw new Error(result.error ?? "Publishing plans are temporarily unavailable.");
+        const response = await fetch("/api/billing/plans", { cache: "no-store", signal: AbortSignal.timeout(12_000) });
+        const result = await response.json().catch(() => null) as { plans?: Plan[]; error?: string } | null;
+        if (!response.ok || !result || !Array.isArray(result.plans)) throw new Error(result?.error ?? "Publishing plans are temporarily unavailable.");
         setAvailablePlans(result.plans);
         setPlanLoadError("");
       } catch (cause) {
@@ -372,9 +372,9 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     setPlansLoading(true);
     setPlanLoadError("");
     try {
-      const response = await fetch("/api/billing/plans", { cache: "no-store" });
-      const result = await response.json() as { plans?: Plan[]; error?: string };
-      if (!response.ok || !Array.isArray(result.plans)) throw new Error(result.error ?? "Publishing plans are temporarily unavailable.");
+      const response = await fetch("/api/billing/plans", { cache: "no-store", signal: AbortSignal.timeout(12_000) });
+      const result = await response.json().catch(() => null) as { plans?: Plan[]; error?: string } | null;
+      if (!response.ok || !result || !Array.isArray(result.plans)) throw new Error(result?.error ?? "Publishing plans are temporarily unavailable.");
       setAvailablePlans(result.plans);
     } catch (cause) {
       setPlanLoadError(cause instanceof Error ? cause.message : "Publishing plans are temporarily unavailable.");
