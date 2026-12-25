@@ -16,6 +16,8 @@ export function EnquiryFilters({ sites, query, site, sort }: {
   const current = searchParams.toString();
   const currentQuery = searchParams.get("q") ?? "";
   const committedQuery = useRef(query);
+  const searchTimer = useRef<number | null>(null);
+  const effectivePending = pendingParams === current ? null : pendingParams;
 
   useEffect(() => {
     if (query !== committedQuery.current) {
@@ -28,7 +30,7 @@ export function EnquiryFilters({ sites, query, site, sort }: {
     const nextQuery = search.trim();
     if (nextQuery === currentQuery) return;
     const timer = window.setTimeout(() => {
-      const params = new URLSearchParams(pendingParams ?? current);
+      const params = new URLSearchParams(effectivePending ?? current);
       if (nextQuery) params.set("q", nextQuery);
       else params.delete("q");
       params.delete("after");
@@ -37,13 +39,16 @@ export function EnquiryFilters({ sites, query, site, sort }: {
       setPendingParams(next);
       router.replace(next ? pathname + "?" + next : pathname, { scroll: false });
     }, 500);
-    return () => window.clearTimeout(timer);
-  }, [search, current, currentQuery, pathname, router, pendingParams]);
+    searchTimer.current = timer;
+    return () => { window.clearTimeout(timer); if (searchTimer.current === timer) searchTimer.current = null; };
+  }, [search, current, currentQuery, pathname, router, effectivePending]);
 
   const updating = pendingParams !== null && pendingParams !== current;
 
   function navigate(params: URLSearchParams) {
+    if (searchTimer.current !== null) window.clearTimeout(searchTimer.current);
     const next = params.toString();
+    if (next === current) { setPendingParams(null); return; }
     setPendingParams(next);
     router.replace(next ? pathname + "?" + next : pathname, { scroll: false });
   }
@@ -72,13 +77,13 @@ export function EnquiryFilters({ sites, query, site, sort }: {
         <input type="search" maxLength={100} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Name, email, phone or message" />
       </label>
       <label>Website
-        <select value={site} onChange={(event) => update("site", event.target.value)}>
+        <select value={effectivePending !== null ? new URLSearchParams(effectivePending).get("site") ?? "" : site} onChange={(event) => update("site", event.target.value)}>
           <option value="">All websites</option>
-          {sites.map((item) => <option key={item.id} value={item.id}>{item.name}{item.template_id ? ` · ${item.template_id}` : ""}</option>)}
+          {sites.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
       </label>
       <label>Sort
-        <select value={sort} onChange={(event) => update("sort", event.target.value)}>
+        <select value={effectivePending !== null ? new URLSearchParams(effectivePending).get("sort") ?? "newest" : sort} onChange={(event) => update("sort", event.target.value)}>
           <option value="newest">Newest first</option>
           <option value="oldest">Oldest first</option>
         </select>
