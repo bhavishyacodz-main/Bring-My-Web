@@ -436,3 +436,14 @@ describe("Gym setup service confirmation", () => {
     expect(source).toContain("requestPanelClose();");
   });
 });
+
+
+describe("Creative Studio section editing consistency", () => {
+  it("keeps visibility management in Page sections and checks the actually editable fields", () => {
+    const source = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
+    expect(source).toContain("!flowEnabled && activeStackDefinition.required === false");
+    expect(source).toContain("activeStackFields.length === 0");
+    expect(source).toContain("No page sections match");
+    expect(source).toContain("Product and contact WhatsApp buttons use this number automatically.");
+  });
+});
