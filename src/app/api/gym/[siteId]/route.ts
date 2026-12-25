@@ -197,7 +197,8 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
   let parsed: unknown; try { parsed = JSON.parse(bounded.text); } catch { return json({ error: "A valid JSON request is required." }, 400); }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return json({ error: "The request is invalid." }, 400);
   const body = parsed as Record<string, unknown>;
-  if (typeof body.action !== "string") return json({ error: "Choose a valid action." }, 400);
+  const allowedActions = new Set(["get_payment_request_key","complete_payment_request","save_profile","save_plan","toggle_plan","add_member","update_member","preview_payment","record_payment","cancel_payment","confirm_payment","log_communication","log_reminder"]);
+  if (typeof body.action !== "string" || !allowedActions.has(body.action)) return json({ error: "Choose a valid Gym Manager action." }, 400);
   const { data: site, error: siteError } = await supabase.from("sites").select("id")
     .eq("id", siteId).eq("user_id", auth.user.id).eq("template_id", "tpl_gym_membership_manager_v1").maybeSingle();
   if (siteError) return json({ error: "Gym access could not be checked." }, 503);
@@ -208,11 +209,9 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
   if (deletionRequest.data) return json({ error: "A website deletion request is pending. Cancel it from My Sites before making changes." }, 409);
   const isPaymentRecovery = body.action === "get_payment_request_key" || body.action === "complete_payment_request";
   if (!isPaymentRecovery) {
-    const now = new Date().toISOString();
-    const { data: entitlements, error: entitlementError } = await supabase.from("site_publish_entitlements").select("id")
-      .eq("site_id", siteId).eq("owner_id", auth.user.id).lte("starts_at", now).gt("expires_at", now).limit(1);
-    if (entitlementError) return json({ error: "Gym subscription status could not be checked." }, 503);
-    if (!entitlements?.length) return json({ error: "Your Gym Manager subscription has expired. Renew access to continue." }, 402);
+    const { data: allowed, error: accessError } = await supabase.rpc("gym_owner_write_allowed", { p_site_id: siteId });
+    if (accessError) return json({ error: "Gym access could not be verified." }, 503);
+    if (allowed !== true) return json({ error: "Active Gym Manager access is required." }, 402);
   }
   try {
     if (body.action === "get_payment_request_key") {
@@ -329,7 +328,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       });
       if(error) throw error;
       const preview=Array.isArray(data)?data[0]:data;
-      if(!preview||!validDate(preview.starts_on)||!validDate(preview.expires_on)||
+      if(!preview||!validDate(preview.starts_on)||!validDate(preview.expires_on)||preview.expires_on<preview.starts_on||
         (preview.current_expires_on!==null&&!validDate(preview.current_expires_on))||
         !Number.isSafeInteger(preview.amount_inr)||preview.amount_inr<1||
         !Number.isSafeInteger(preview.duration_months)||preview.duration_months<1||preview.duration_months>36)
@@ -337,7 +336,8 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       return json({ok:true,preview});
     }
     if(body.action==="record_payment"){
-      if(typeof body.memberId!=="string"||!UUID.test(body.memberId)||typeof body.planId!=="string"||!UUID.test(body.planId)||
+      if(Object.keys(body).some(k=>!["action","memberId","planId","idempotencyKey","paymentMethod","status","startsOn","note","expectedStartsOn","expectedExpiresOn","expectedAmountInr"].includes(k))||
+        typeof body.memberId!=="string"||!UUID.test(body.memberId)||typeof body.planId!=="string"||!UUID.test(body.planId)||
         typeof body.idempotencyKey!=="string"||!UUID.test(body.idempotencyKey)||
         !["cash","upi","bank","other"].includes(String(body.paymentMethod))||!["paid","pending"].includes(String(body.status))||
         (body.startsOn!==null&&body.startsOn!==""&&!validDate(body.startsOn))||(body.note!==undefined&&(typeof body.note!=="string"||body.note.length>300)))
@@ -362,8 +362,11 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         return json({ok:true,paymentId:row.payment_id,membershipId:row.membership_id,
           startsOn:row.starts_on,expiresOn:row.expires_on,amountInr:row.amount_inr});
       }
+      if(!Number.isSafeInteger(body.expectedAmountInr)||Number(body.expectedAmountInr)<1||Number(body.expectedAmountInr)>10000000)
+        return json({error:"Preview the current plan price before recording a pending payment."},400);
       const {data,error}=await supabase.rpc("gym_record_payment",{p_site_id:siteId,p_member_id:body.memberId,p_plan_id:body.planId,
-        p_payment_method:body.paymentMethod,p_status:body.status,p_starts_on:body.startsOn||null,p_note:body.note??"",p_idempotency_key:body.idempotencyKey});
+        p_payment_method:body.paymentMethod,p_status:body.status,p_starts_on:body.startsOn||null,p_note:body.note??"",
+        p_idempotency_key:body.idempotencyKey,p_expected_amount_inr:body.expectedAmountInr});
       if(error) throw error;
       if(typeof data!=="string"||!UUID.test(data)) return json({error:"The payment record could not be confirmed. Refresh the page before retrying."},503);
       return json({ok:true,paymentId:data});
