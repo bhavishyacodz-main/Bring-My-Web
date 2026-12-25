@@ -72,7 +72,7 @@ export function guidedPalettes(packageId){
 }
 export function guidedCurrentPalette(packageId,doc){
  const supported=guidedPalettes(packageId);
- const current=packageId===RENTAL?unique(doc,"identity")?.props?.palette||"River":packageId===GYM?doc?.metadata?.themeTokens?.["gym.palette"]||"forge":packageId===BIO?resolveBioDesign(doc).palette:packageId===SKILL?skillPalette(doc):"";
+ const current=packageId===RENTAL?unique(doc,"identity")?.props?.palette||"River":packageId===GYM?doc?.metadata?.themeTokens?.["gym.palette"]||"midnight":packageId===BIO?resolveBioDesign(doc).palette:packageId===SKILL?skillPalette(doc):"";
  return current;
 }
 export function applyGuidedPalette(packageId,doc,id){
