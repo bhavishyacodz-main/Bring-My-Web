@@ -104,7 +104,7 @@ export default async function EnquiriesPage({ searchParams }: {
 
   return (
     <main className="workspace-shell workspace-shell-light">
-      <WorkspaceNavigation active="enquiries" />
+      <WorkspaceNavigation active="enquiries" accountLabel={user.email ?? "Your account"} />
       <section className="workspace-main">
         <header className="workspace-topbar workspace-topbar-light">
           <span>Workspace <span aria-hidden="true">/</span> Enquiries</span>
