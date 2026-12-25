@@ -2,6 +2,22 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+/** Bound the complete request, including response-body parsing. */
+async function requestPublicationJson<T>(input: RequestInfo | URL, init: RequestInit = {}, timeoutMs = 15_000) {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(input, { ...init, signal: controller.signal });
+    let data: T;
+    try { data = await response.json() as T; }
+    catch { throw new Error("The publishing service returned an invalid response. Check publication status before retrying."); }
+    return { response, data };
+  } catch (cause) {
+    if (cause instanceof Error && cause.name === "AbortError") throw new Error("The publishing request timed out. Check publication status before retrying.");
+    throw cause;
+  } finally { window.clearTimeout(timeout); }
+}
+
 
 type PublicationBlockerCode = "MEDIA_REFERENCES_INVALID" | "PUBLICATION_SCHEMA_UNAVAILABLE" | "PUBLISHING_ENTITLEMENT_REQUIRED";
 
@@ -357,21 +373,20 @@ export default function PublicationControls({
     setError("");
     setMessage("");
     try {
-      const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publications", {
+      const { response, data: result } = await requestPublicationJson<{
+        ok?: boolean;
+        publicUrl?: string;
+        publication?: { publication_version?: number; source_draft_revision?: number };
+        message?: string;
+        error?: string;
+      }>("/api/sites/" + encodeURIComponent(siteId) + "/publications", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           expectedDraftRevision: draftRevision,
           expectedPublicationVersion: currentVersion,
         }),
-      });
-      const result = await response.json() as {
-        ok?: boolean;
-        publicUrl?: string;
-        publication?: { publication_version?: number; source_draft_revision?: number };
-        message?: string;
-        error?: string;
-      };
+      }, 25_000);
       if (!response.ok || !result.ok || !result.publication?.publication_version) {
         throw new Error(result.message ?? result.error ?? "The publication could not be created.");
       }
@@ -437,20 +452,20 @@ export default function PublicationControls({
       if (latestReadiness.currentPublicationVersion !== currentVersion) {
         throw new Error("The current publication changed. Refresh status and review the latest version before restoring.");
       }
-      const response = await fetch(
+      const { response, data: result } = await requestPublicationJson<{
+        ok?: boolean;
+        publication?: { publication_version?: number };
+        message?: string;
+        error?: string;
+      }>(
         "/api/sites/" + encodeURIComponent(siteId) + "/publications/" + targetVersion + "/rollback",
         {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ expectedPublicationVersion: currentVersion }),
         },
+        25_000,
       );
-      const result = await response.json() as {
-        ok?: boolean;
-        publication?: { publication_version?: number };
-        message?: string;
-        error?: string;
-      };
       if (!response.ok || !result.ok || !result.publication?.publication_version) {
         throw new Error(result.message ?? result.error ?? "The rollback could not be created.");
       }
