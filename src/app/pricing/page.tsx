@@ -51,13 +51,16 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
   if (selectedTemplate) retryParams.set("template", selectedTemplate);
   if (requestedDuration !== null && initialDurationDays === requestedDuration) retryParams.set("duration", String(requestedDuration));
   const retryHref = retryParams.size ? "/pricing?" + retryParams.toString() : "/pricing";
-  const signedIn = authResult.status === "fulfilled" && !authResult.value.error && Boolean(authResult.value.data.user);
+  const authenticatedUser = authResult.status === "fulfilled" && !authResult.value.error
+    ? authResult.value.data.user
+    : null;
+  const signedIn = Boolean(authenticatedUser);
   const authUnavailable = authResult.status === "rejected" || (authResult.status === "fulfilled" && Boolean(authResult.value.error));
   // A URL template parameter is a display preference, not proof that a site
   // belongs to the current customer. Resolve existing-site actions from the
   // authenticated owner's server-side site list.
-  const ownedSite = signedIn && siteId
-    ? (await listSitesForUser(authResult.value.data.user!.id).catch(() => [])).find((site) => site.id === siteId)
+  const ownedSite = authenticatedUser && siteId
+    ? (await listSitesForUser(authenticatedUser.id).catch(() => [])).find((site) => site.id === siteId)
     : undefined;
   const siteTemplate = siteId ? ownedSite?.templateId ?? "" : selectedTemplate;
 
