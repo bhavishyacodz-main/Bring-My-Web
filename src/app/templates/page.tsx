@@ -107,11 +107,11 @@ export default async function TemplatesPage({
               );
             }
             const existingSite = sites.find((site) => site.templateId === template.id);
-            const trial = trialRedemptions?.find((item) => item.template_id === template.id);
-            const firstPublication = firstPublications?.find((item) => item.template_id === template.id);
+            const trial = trialRedemptions.available ? trialRedemptions.records.find((item) => item.template_id === template.id) : undefined;
+            const firstPublication = firstPublications.available ? firstPublications.records.find((item) => item.template_id === template.id) : undefined;
             const trialStatus = getTemplateTrialStatus({
-              trialHistoryAvailable: trialRedemptions !== null,
-              firstPublicationHistoryAvailable: firstPublications !== null,
+              trialHistoryAvailable: trialRedemptions.available,
+              firstPublicationHistoryAvailable: firstPublications.available,
               hasRedemption: Boolean(trial),
               hasFirstPublication: Boolean(firstPublication),
               activeTrial: existingSite?.publishingEntitlementSource === "trial" && Boolean(trial),
