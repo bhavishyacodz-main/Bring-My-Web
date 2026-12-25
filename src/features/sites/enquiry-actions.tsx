@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 type Action = "read" | "unread" | "replied" | "unreplied" | "archive" | "restore";
@@ -9,9 +9,13 @@ type WorkflowResult = { ok?: boolean; error?: string; workflow?: { read_at: stri
 function notifyWorkflowChanged() {
   window.dispatchEvent(new Event("bmw-enquiry-workflow-change"));
   if (typeof BroadcastChannel !== "undefined") {
-    const channel = new BroadcastChannel("bmw-enquiry-workflow");
-    channel.postMessage({ type: "changed" });
-    channel.close();
+    try {
+      const channel = new BroadcastChannel("bmw-enquiry-workflow");
+      channel.postMessage({ type: "changed" });
+      channel.close();
+    } catch {
+      // Local refresh and polling remain available when cross-tab messaging is blocked.
+    }
   }
 }
 
@@ -23,7 +27,19 @@ export function EnquiryActions({ enquiryId, readAt, repliedAt, archivedAt }: {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [locallyArchived, setLocallyArchived] = useState(Boolean(archivedAt));
+  const [undoAvailable, setUndoAvailable] = useState(false);
   const inFlight = useRef(false);
+  const undoTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    setLocallyArchived(Boolean(archivedAt));
+    if (archivedAt) setUndoAvailable(false);
+  }, [archivedAt]);
+
+  useEffect(() => () => {
+    if (undoTimer.current !== null) window.clearTimeout(undoTimer.current);
+  }, []);
 
   async function update(action: Action) {
     if (inFlight.current) return;
@@ -46,15 +62,29 @@ export function EnquiryActions({ enquiryId, readAt, repliedAt, archivedAt }: {
         read: "Marked as read", unread: "Marked as unread", replied: "Marked as replied",
         unreplied: "Marked as not replied", archive: "Enquiry archived", restore: "Enquiry restored",
       };
-      setSuccess(labels[action]);
+      setSuccess(action === "archive" ? "Enquiry archived. You can undo this for 5 seconds." : labels[action]);
       notifyWorkflowChanged();
-      startTransition(() => router.refresh());
+
+      if (action === "archive") {
+        setLocallyArchived(true);
+        setUndoAvailable(true);
+        if (undoTimer.current !== null) window.clearTimeout(undoTimer.current);
+        undoTimer.current = window.setTimeout(() => {
+          setUndoAvailable(false);
+          startTransition(() => router.refresh());
+        }, 5000);
+      } else {
+        if (undoTimer.current !== null) window.clearTimeout(undoTimer.current);
+        undoTimer.current = null;
+        setUndoAvailable(false);
+        setLocallyArchived(action === "restore" ? false : Boolean(archivedAt));
+        startTransition(() => router.refresh());
+      }
     } catch (cause) {
       setError(cause instanceof Error && cause.name === "TimeoutError"
         ? "The update is taking longer than expected. Refresh to verify its status."
         : cause instanceof Error ? cause.message : "Could not update this enquiry.");
       notifyWorkflowChanged();
-      // A timed-out request may have reached the server; reconcile from authoritative state.
       startTransition(() => router.refresh());
     } finally {
       inFlight.current = false;
@@ -65,8 +95,12 @@ export function EnquiryActions({ enquiryId, readAt, repliedAt, archivedAt }: {
   const disabled = pending || saving;
   return (
     <div className="bmw-enquiry-actions" aria-busy={disabled}>
-      {archivedAt ? (
-        <button type="button" disabled={disabled} onClick={() => void update("restore")}>{disabled ? "Updating…" : "Restore to inbox"}</button>
+      {locallyArchived ? (
+        undoAvailable ? (
+          <button type="button" disabled={disabled} onClick={() => void update("restore")}>Undo archive</button>
+        ) : (
+          <button type="button" disabled={disabled} onClick={() => void update("restore")}>{disabled ? "Updating…" : "Restore to inbox"}</button>
+        )
       ) : (
         <>
           <button type="button" disabled={disabled} onClick={() => void update(readAt ? "unread" : "read")}>{disabled ? "Updating…" : readAt ? "Mark as unread" : "Mark as read"}</button>
