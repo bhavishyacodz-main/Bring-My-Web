@@ -947,7 +947,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
         </div>
         <div className="gym-dashboard-actions" aria-label="Common gym tasks">
           <button type="button" className="gym-dashboard-action gym-dashboard-action--primary" disabled={!profile||readOnly} onClick={openMemberForm}><span className="gym-dashboard-action-icon" aria-hidden="true">＋</span><span><strong>Add a member</strong><small>Register someone new</small></span></button>
-          <button type="button" className="gym-dashboard-action" disabled={readOnly} onClick={()=>{setSelectedMember("");setMemberSelector("");setPaymentDraft(current=>({...current,status:""}));setTab("payments");}}><span className="gym-dashboard-action-icon" aria-hidden="true">₹</span><span><strong>Record a payment</strong><small>Save money received or due</small></span></button>
+          <button type="button" className="gym-dashboard-action" disabled={!profile||readOnly} onClick={()=>{setSelectedMember("");setMemberSelector("");setPaymentDraft(current=>({...current,status:""}));setTab("payments");}}><span className="gym-dashboard-action-icon" aria-hidden="true">₹</span><span><strong>Record a payment</strong><small>Save money received or due</small></span></button>
           <button type="button" className="gym-dashboard-action" onClick={()=>setTab("expiring")}><span className="gym-dashboard-action-icon" aria-hidden="true">↻</span><span><strong>Review renewals</strong><small>See who needs a follow-up</small></span></button>
         </div>
       </section>
