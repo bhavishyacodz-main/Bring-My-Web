@@ -34,7 +34,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       {deletionRecovery === "requested" ? <p className="form-message form-success" role="status">Deletion request submitted. Your website is temporarily offline, and its data remains stored.</p> : null}
       {deletionRecovery === "restored" ? <p className="form-message form-success" role="status">Website restored. You can edit your website again.</p> : null}
       {deletionRecovery === "failed" ? <p className="form-message form-error" role="alert">Google verification succeeded, but the website recovery action could not be confirmed. Refresh My Sites and try again.</p> : null}
-      <WorkspaceSites sites={dashboardSites} ownerId={user.id} ownerEmail={user.email ?? ""} publicOrigin={process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || ""} recoveryMethod={recoveryMethod} isPlatformOwner={isOwnerUserId(user.id)} />
+      <WorkspaceSites sites={dashboardSites} ownerId={user.id} ownerEmail={user.email ?? ""} publicOrigin={process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || ""} recoveryMethod={recoveryMethod} isPlatformOwner={isOwnerUserId(user.id)} />
     </>
   );
 }
