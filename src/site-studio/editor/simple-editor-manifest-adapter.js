@@ -276,7 +276,7 @@ function createFieldDescriptor(key, schema, defaultSection, defaultProps, packag
   return {
     id: key,
     path: "props." + key,
-    label: customerFieldLabel(key, packageId, field.label) || customerFriendlyLabel(humanize(key)),
+    label: customerFieldLabel(key, packageId) || customerFriendlyLabel(humanize(key)),
     control: controlForSchema(schema, key),
     defaultValue: resolveFieldDefault(schema, defaultSection, defaultProps, "props." + key),
     ...(Number.isInteger(schema.maxLength) ? { maxLength: schema.maxLength } : {}),
