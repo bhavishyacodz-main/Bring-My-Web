@@ -63,7 +63,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
     ? (await listSitesForUser(authenticatedUser.id).catch(() => [])).find((site) => site.id === siteId)
     : undefined;
   const siteTemplate = siteId
-    ? ownedSite && templates.some((template) => template.id === ownedSite.templateId) ? ownedSite.templateId : ""
+    ? (ownedSite && templates.some((template) => template.id === ownedSite.templateId) ? ownedSite.templateId : "")
     : selectedTemplate;
 
   return (
