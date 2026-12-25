@@ -125,6 +125,7 @@ describe("Gym template preview text editing", () => {
     expect(workspace).toContain("Unpaid records");
     expect(workspace).toContain("Membership overview");
     expect(workspace).toContain("Financial overview");
+    expect(workspace).toContain('collection: "payments", apply: result => { setPayments(result.items as Payment[])');
   });
   it("filters loaded payment history by query and status", () => {
     expect(workspace).toContain("const filteredPayments = useMemo(() =>");
