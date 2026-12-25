@@ -2,6 +2,7 @@
 
 import { Component, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ErrorInfo, ReactNode } from "react";
+import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import type { SiteDocument } from "./template-types";
 
@@ -12,12 +13,17 @@ const TemplatePreviewRenderer = dynamic(() => import("./template-renderers"), {
 type Viewport = "desktop" | "tablet" | "mobile";
 const MOBILE_VIEWPORT_QUERY = "(max-width: 760px)";
 const DEVICE_WIDTHS: Record<Viewport, number> = { desktop: 1200, tablet: 768, mobile: 390 };
+const PREVIEW_SRC_DOC = "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"></head><body><div id=\"bmw-template-preview-root\"></div></body></html>";
 
 function subscribeToMobileViewport(onChange: () => void) {
   if (typeof window.matchMedia !== "function") return () => undefined;
   const media = window.matchMedia(MOBILE_VIEWPORT_QUERY);
-  media.addEventListener?.("change", onChange);
-  return () => media.removeEventListener?.("change", onChange);
+  if (typeof media.addEventListener === "function") {
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }
+  media.addListener(onChange);
+  return () => media.removeListener(onChange);
 }
 function getMobileViewportSnapshot() {
   return typeof window.matchMedia === "function" && window.matchMedia(MOBILE_VIEWPORT_QUERY).matches;
@@ -47,11 +53,12 @@ export default function TemplatePreviewFrame({ templateId, document, compact = f
   const [selectedViewport, setSelectedViewport] = useState<Viewport | null>(null);
   const viewport = selectedViewport ?? (isMobileViewport ? "mobile" : "desktop");
   const [scale, setScale] = useState(1);
-  const [documentHeight, setDocumentHeight] = useState(600);
+  const [documentHeight, setDocumentHeight] = useState(720);
   const [zoomMode, setZoomMode] = useState<"fit" | "actual">("fit");
   const [retryKey, setRetryKey] = useState(0);
+  const [frameRoot, setFrameRoot] = useState<HTMLElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
-  const documentRef = useRef<HTMLDivElement | null>(null);
+  const frameRef = useRef<HTMLIFrameElement | null>(null);
   const width = DEVICE_WIDTHS[viewport];
   const [compactPreviewVisible, setCompactPreviewVisible] = useState(!compact);
 
@@ -73,30 +80,93 @@ export default function TemplatePreviewFrame({ templateId, document, compact = f
     return () => observer.disconnect();
   }, [compact, compactPreviewVisible]);
 
+  function handleFrameLoad() {
+    const frameDocument = frameRef.current?.contentDocument;
+    if (!frameDocument) return;
+    const root = frameDocument.getElementById("bmw-template-preview-root");
+    if (!root) return;
+    frameDocument.documentElement.style.background = "#fff";
+    frameDocument.body.style.margin = "0";
+    frameDocument.body.style.background = "#fff";
+    frameDocument.body.style.color = "#0f172a";
+    root.style.width = "100%";
+    root.style.minHeight = "100vh";
+    root.style.background = "#fff";
+    root.style.color = "#0f172a";
+    setFrameRoot(root);
+  }
+
+  useEffect(() => {
+    if (!frameRoot) return undefined;
+    const frameHead = frameRoot.ownerDocument.head;
+    const syncStyles = () => {
+      const sourceNodes = Array.from(window.document.head.querySelectorAll('link[rel="stylesheet"],style'));
+      const activeKeys = new Set<string>();
+      sourceNodes.forEach((source, index) => {
+        const key = String(index);
+        activeKeys.add(key);
+        const signature = source.outerHTML;
+        const existing = frameHead.querySelector<HTMLElement>('[data-bmw-preview-style="' + key + '"]');
+        if (existing?.dataset.bmwPreviewSignature === signature) return;
+        existing?.remove();
+        const clone = source.cloneNode(true) as HTMLElement;
+        clone.dataset.bmwPreviewStyle = key;
+        clone.dataset.bmwPreviewSignature = signature;
+        frameHead.append(clone);
+      });
+      frameHead.querySelectorAll<HTMLElement>("[data-bmw-preview-style]").forEach((node) => {
+        if (!activeKeys.has(node.dataset.bmwPreviewStyle ?? "")) node.remove();
+      });
+    };
+    syncStyles();
+    if (typeof MutationObserver === "undefined") return undefined;
+    const observer = new MutationObserver(syncStyles);
+    observer.observe(window.document.head, { childList: true, subtree: true, attributes: true, characterData: true });
+    return () => observer.disconnect();
+  }, [frameRoot]);
+
   useEffect(() => {
     if (compact) return undefined;
     const measure = () => {
       const availableWidth = viewportRef.current?.clientWidth ?? width;
-      const contentHeight = documentRef.current?.scrollHeight ?? 600;
+      const contentHeight = frameRoot
+        ? Math.max(frameRoot.scrollHeight, frameRoot.ownerDocument.documentElement.scrollHeight)
+        : documentHeight;
       setScale(zoomMode === "actual" ? 1 : Math.min(1, Math.max(0.1, availableWidth / width)));
-      setDocumentHeight(Math.max(600, contentHeight));
+      setDocumentHeight(Math.max(600, Math.ceil(contentHeight)));
     };
     measure();
-    if (typeof ResizeObserver !== "undefined") {
+    if (frameRoot && typeof ResizeObserver !== "undefined") {
       const observer = new ResizeObserver(measure);
-      if (viewportRef.current) observer.observe(viewportRef.current);
-      if (documentRef.current) observer.observe(documentRef.current);
+      observer.observe(frameRoot);
+      if (frameRoot.firstElementChild) observer.observe(frameRoot.firstElementChild);
       return () => observer.disconnect();
+    }
+    if (frameRoot && typeof MutationObserver !== "undefined") {
+      const observer = new MutationObserver(measure);
+      observer.observe(frameRoot, { childList: true, subtree: true, attributes: true, characterData: true });
+      window.addEventListener("resize", measure);
+      return () => {
+        observer.disconnect();
+        window.removeEventListener("resize", measure);
+      };
     }
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [compact, document, templateId, width, zoomMode]);
+  }, [compact, document, documentHeight, frameRoot, templateId, width, zoomMode, retryKey]);
 
   async function openFullscreen() {
     const target = viewportRef.current;
     if (!target || typeof target.requestFullscreen !== "function") return;
     try { await target.requestFullscreen(); } catch { /* Browser may deny fullscreen. */ }
   }
+
+  const portal = !compact && frameRoot ? createPortal(
+    <PreviewErrorBoundary onRetry={() => setRetryKey((value) => value + 1)}>
+      <TemplatePreviewRenderer key={retryKey} templateId={templateId} document={document} cataloguePreview />
+    </PreviewErrorBoundary>,
+    frameRoot,
+  ) : null;
 
   return (
     <section className={compact ? "customer-template-preview customer-template-preview--compact" : "customer-template-preview"}
@@ -128,12 +198,12 @@ export default function TemplatePreviewFrame({ templateId, document, compact = f
           : <div className="customer-template-preview-document customer-template-preview-document--compact customer-template-preview-skeleton"
               aria-hidden="true" style={{ width: "1200px", maxWidth: "none", minHeight: "600px" }} />)
           : <div className="customer-template-preview-stage" style={{ width: width * scale, height: documentHeight * scale }}>
-              <div ref={documentRef} className="customer-template-preview-document" inert
-                style={{ width: width + "px", maxWidth: "none", transform: "scale(" + scale + ")", transformOrigin: "top left" }}>
-                <PreviewErrorBoundary onRetry={() => setRetryKey((value) => value + 1)}>
-                  <TemplatePreviewRenderer key={retryKey} templateId={templateId} document={document} cataloguePreview />
-                </PreviewErrorBoundary>
-              </div>
+              <iframe ref={frameRef} title={"Preview of " + templateId} srcDoc={PREVIEW_SRC_DOC}
+                sandbox="allow-same-origin" onLoad={handleFrameLoad} tabIndex={-1} inert
+                className="customer-template-preview-frame"
+                style={{ position: "absolute", inset: "0 auto auto 0", display: "block", width: width + "px", height: documentHeight + "px", border: 0, background: "#fff", transform: "scale(" + scale + ")", transformOrigin: "top left" }} />
+              {!frameRoot ? <div className="customer-template-preview-loading" role="status">Preparing preview…</div> : null}
+              {portal}
             </div>}
       </div>
     </section>
