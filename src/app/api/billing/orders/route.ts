@@ -253,7 +253,15 @@ export async function POST(request: Request) {
 
     if(historicalCaptureDetected){
       if(historicalFulfilledPaymentId){
-        const {data:publicationRows,error:publicationError}=await service.rpc("publish_paid_site_snapshot",{p_site_id:order.site_id});
+        let publicationRows: unknown = null;
+        let publicationError: unknown = null;
+        try {
+          const publicationResult = await service.rpc("publish_paid_site_snapshot",{p_site_id:order.site_id});
+          publicationRows = publicationResult?.data;
+          publicationError = publicationResult?.error;
+        } catch {
+          publicationError = new Error("Paid-site publication is temporarily unavailable.");
+        }
         const publication=Array.isArray(publicationRows)?publicationRows[0] as Record<string,unknown>|undefined:undefined;
         if(publicationError||!publication||!["published","already_published"].includes(String(publication.disposition))){
           return NextResponse.json({status:"paid",orderId:order.order_id,siteId:order.site_id,amountInr:order.amount_due_inr,currency:"INR",paymentId:historicalFulfilledPaymentId,publicationStatus:"pending",manualReviewRequired:historicalDuplicateCaptureDetected},{status:200,headers:{"Cache-Control":"no-store"}});
@@ -346,9 +354,17 @@ export async function POST(request: Request) {
         // A capture reconciled from an expired checkout is a successful purchase,
         // not a checkout conflict. Return the same authoritative response shape as
         // every other paid-recovery path so the customer never sees a false failure.
-        const {data:publicationRows,error:publicationError}=await service.rpc("publish_paid_site_snapshot",{
-          p_site_id:order.site_id,
-        });
+        let publicationRows: unknown = null;
+        let publicationError: unknown = null;
+        try {
+          const publicationResult = await service.rpc("publish_paid_site_snapshot",{
+            p_site_id:order.site_id,
+          });
+          publicationRows = publicationResult?.data;
+          publicationError = publicationResult?.error;
+        } catch {
+          publicationError = new Error("Paid-site publication is temporarily unavailable.");
+        }
         const publication=Array.isArray(publicationRows)
           ? publicationRows[0] as Record<string,unknown>|undefined
           : undefined;
@@ -456,7 +472,15 @@ export async function POST(request: Request) {
           if(!recoveredFulfilledPaymentId){
             return NextResponse.json({error:"A recovered captured payment needs manual reconciliation. Do not pay again.",manualReviewRequired:true},{status:409,headers:{"Cache-Control":"no-store"}});
           }
-          const {data:publicationRows,error:publicationError}=await service.rpc("publish_paid_site_snapshot",{p_site_id:order.site_id});
+          let publicationRows: unknown = null;
+          let publicationError: unknown = null;
+          try {
+            const publicationResult = await service.rpc("publish_paid_site_snapshot",{p_site_id:order.site_id});
+            publicationRows = publicationResult?.data;
+            publicationError = publicationResult?.error;
+          } catch {
+            publicationError = new Error("Paid-site publication is temporarily unavailable.");
+          }
           const publication=Array.isArray(publicationRows)?publicationRows[0] as Record<string,unknown>|undefined:undefined;
           const publicationConfirmed=!publicationError&&publication&&["published","already_published"].includes(String(publication.disposition));
           return NextResponse.json({
