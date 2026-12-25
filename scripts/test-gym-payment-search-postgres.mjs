@@ -25,10 +25,10 @@ async function asOwner(userId, sql, params = []) {
   finally { await db.exec("RESET ROLE"); }
 }
 
-async function search(term) {
+async function search(term, offset = 0, limit = 50) {
   return asOwner(owner,
-    "SELECT payment_id FROM public.gym_payment_search_ids($1::uuid,$2::text)",
-    [site,term]);
+    "SELECT payment_id FROM public.gym_payment_search_ids($1::uuid,$2::text,$3::integer,$4::integer)",
+    [site,term,offset,limit]);
 }
 
 try {
@@ -84,6 +84,13 @@ try {
     assert.equal(result.rows.length,expected,`payment search term ${term} should match the expected records`);
   }
 
+  const firstPage=await search("rahul",0,1);
+  const secondPage=await search("rahul",1,1);
+  assert.equal(firstPage.rows.length,1);
+  assert.equal(secondPage.rows.length,1);
+  assert.notEqual(firstPage.rows[0].payment_id,secondPage.rows[0].payment_id,
+    "payment search pagination must return distinct stable pages");
+
   const dailySummary=await asOwner(owner,`
     SELECT * FROM public.gym_payment_filtered_summary_readonly(
       $1::uuid,NULL,NULL,'2026-12-01'::date,'2026-12-01'::date,NULL,NULL,NULL,NULL,NULL
@@ -116,8 +123,8 @@ try {
     "filtered financial summaries must not expose another owner's records");
 
   const privileges=await db.query(`
-    SELECT has_function_privilege('anon','public.gym_payment_search_ids(uuid,text)','EXECUTE') AS anon_search,
-      has_function_privilege('authenticated','public.gym_payment_search_ids(uuid,text)','EXECUTE') AS owner_search,
+    SELECT has_function_privilege('anon','public.gym_payment_search_ids(uuid,text,integer,integer)','EXECUTE') AS anon_search,
+      has_function_privilege('authenticated','public.gym_payment_search_ids(uuid,text,integer,integer)','EXECUTE') AS owner_search,
       has_function_privilege('anon','public.gym_payment_filtered_summary_readonly(uuid,text,text,date,date,uuid,uuid,text,text,text)','EXECUTE') AS anon_summary,
       has_function_privilege('authenticated','public.gym_payment_filtered_summary_readonly(uuid,text,text,date,date,uuid,uuid,text,text,text)','EXECUTE') AS owner_summary
   `);
