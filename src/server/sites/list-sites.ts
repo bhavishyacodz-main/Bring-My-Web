@@ -14,9 +14,15 @@ function readAccountPublishingOverride(value: unknown): {
     return { entitled: false, expiresAt: null, source: null };
   }
   const entitlement = row as { entitled?: unknown; expires_at?: unknown; entitlement_source?: unknown };
+  const hasExpiry = Object.prototype.hasOwnProperty.call(entitlement, "expires_at");
+  const expiryIsPermanent = entitlement.expires_at === null;
+  const expiryIsValidFinite = typeof entitlement.expires_at === "string" && Number.isFinite(Date.parse(entitlement.expires_at));
+  if (!hasExpiry || (!expiryIsPermanent && !expiryIsValidFinite)) {
+    return { entitled: false, expiresAt: null, source: null };
+  }
   return {
     entitled: entitlement.entitled === true,
-    expiresAt: typeof entitlement.expires_at === "string" ? entitlement.expires_at : null,
+    expiresAt: expiryIsValidFinite ? entitlement.expires_at as string : null,
     source: typeof entitlement.entitlement_source === "string" ? entitlement.entitlement_source : null,
   };
 }
