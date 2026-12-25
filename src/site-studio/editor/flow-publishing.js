@@ -14,7 +14,7 @@ export function publishReview({packageId,document,savedDocument=document,assetUr
  if(conflict)blocking.push({id:"conflict",label:"Review the newer saved draft before continuing."});
  const suggestions=[];
  const template=getTemplatePackage(packageId);
- if(template?.manifest.publicationStatus==="published"){
+ if(template){
   const steps=getSmartStartSteps(packageId,document,definitions,{savedDocument,assetUrls,membershipPlans,saveFailed});
   if(steps.some((step)=>step.status==="unsaved"||step.status==="error"))blocking.push({id:"unsaved-setup",label:"Save your latest website changes before publishing."});
   for(const step of steps.filter(s=>!s.draftComplete&&s.id!=="sample"))suggestions.push({id:step.id,label:step.label,detail:step.detail,target:step.target});
