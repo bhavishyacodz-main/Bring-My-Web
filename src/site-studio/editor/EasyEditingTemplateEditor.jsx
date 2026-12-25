@@ -831,7 +831,7 @@ export default function EasyEditingTemplateEditor({
     setPanelOffset({x:0,y:0});
     if (restoreFocus) restorePanelFocus();
   }, [clearCanvasSelection, restorePanelFocus]);
-  const requestPanelClose = () => {
+  const requestPanelClose = useCallback(() => {
     if (flowBusy) return;
     if (isDirty) {
       panelCloseTriggerRef.current = window.document.activeElement instanceof HTMLElement ? window.document.activeElement : panelElementRef.current?.querySelector(".easy-editing__panel-close") || null;
@@ -839,7 +839,7 @@ export default function EasyEditingTemplateEditor({
       return;
     }
     closePanel(true);
-  };
+  }, [flowBusy, isDirty, closePanel]);
   useEffect(() => {
     if (!flowEnabled) return;
     if (panelOpen && !panelHistoryRef.current) {
@@ -856,6 +856,12 @@ export default function EasyEditingTemplateEditor({
     if (!flowEnabled) return;
     const onPopState = () => {
       if (!panelHistoryRef.current) return;
+      if (panelCloseDialogOpen) {
+        window.history.pushState({ ...window.history.state, bmwEditorPanel: true, bmwEditorScope: recoveryScope, bmwEditorPanelDepth: panelHistoryDepthRef.current }, "", window.location.href);
+        panelHistoryRef.current = true;
+        setPanelCloseDialogOpen(false);
+        return;
+      }
       if (saving || uploading || operationRef.current) {
         // The browser already popped the panel entry. Restore it so an active
         // upload/save cannot be abandoned by hardware or browser Back.
@@ -887,9 +893,14 @@ export default function EasyEditingTemplateEditor({
       restorePanelFocus();
     };
     const onKeyDown = (event) => {
+      if (event.key === "Escape" && panelCloseDialogOpen) {
+        event.preventDefault();
+        setPanelCloseDialogOpen(false);
+        return;
+      }
       if (event.key === "Escape" && panelOpen && !saving && !uploading && !operationRef.current) {
         event.preventDefault();
-        closePanel(true);
+        requestPanelClose();
         return;
       }
       const target = event.target;
@@ -905,7 +916,7 @@ export default function EasyEditingTemplateEditor({
       window.removeEventListener("popstate", onPopState);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [flowEnabled, panelOpen, saving, uploading, isDirty, recoveryScope, closePanel, clearCanvasSelection, restorePanelFocus]);
+  }, [flowEnabled, panelOpen, panelCloseDialogOpen, saving, uploading, isDirty, recoveryScope, closePanel, requestPanelClose, clearCanvasSelection, restorePanelFocus]);
   const elementTitle = activeElementField?.label || (activeElementField?.control === "image-asset" ? "Change photo" : activeElementField?.control === "color" ? "Change colour" : activeElementField?.control === "link" ? "Edit link" : ["text","textarea"].includes(activeElementField?.control || "text") ? "Edit text" : "Edit selected item");
   useEffect(() => {
     if (!panelOpen) return;
