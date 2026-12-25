@@ -144,7 +144,7 @@ BEGIN
   IF v_member.whatsapp_general_consent IS NOT TRUE THEN
     RAISE EXCEPTION 'General WhatsApp communication consent is required' USING ERRCODE = '42501';
   END IF;
-  IF NEW.message_type IN ('announcement', 'holiday', 'membership_offer')
+  IF NEW.message_type IN ('announcement', 'holiday', 'membership_offer', 'custom')
      AND v_member.whatsapp_marketing_consent IS NOT TRUE THEN
     RAISE EXCEPTION 'Promotional WhatsApp consent is required' USING ERRCODE = '42501';
   END IF;
@@ -156,10 +156,6 @@ BEGIN
       AND payment.status = 'pending'
   ) THEN
     RAISE EXCEPTION 'A payment reminder requires a pending payment' USING ERRCODE = '23514';
-  END IF;
-  IF NEW.message_type = 'membership_offer'
-     AND v_member.whatsapp_marketing_consent IS NOT TRUE THEN
-    RAISE EXCEPTION 'Membership offers require promotional consent' USING ERRCODE = '42501';
   END IF;
   RETURN NEW;
 END;
