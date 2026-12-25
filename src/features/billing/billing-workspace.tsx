@@ -186,6 +186,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const existingOrderReviewRef = useRef<HTMLElement | null>(null);
   const previousRefundFocus = useRef<HTMLElement | null>(null);
   const selectedSite = sites.find((site) => site.id === siteId);
+  const selectedSiteComplimentary = Boolean(selectedSite?.templateId !== "tpl_gym_membership_manager_v1" && selectedSite?.accountComplimentaryPermanent);
   const existingPendingOrder = orders.find((order) =>
     order.site_id === siteId && order.status === "pending"
   );
@@ -287,7 +288,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   }, [loadHistory, loadTrialHistory]);
 
   useEffect(() => {
-    if (!planLoadError || automaticPlanRetry.current || !sites.length || complimentaryPublishing) return;
+    if (!planLoadError || automaticPlanRetry.current || !sites.length || selectedSiteComplimentary) return;
     automaticPlanRetry.current = true;
     const timer = setTimeout(async () => {
       setPlansLoading(true);
@@ -304,7 +305,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       }
     }, 1200);
     return () => clearTimeout(timer);
-  }, [planLoadError, sites.length, complimentaryPublishing]);
+  }, [planLoadError, sites.length, selectedSiteComplimentary]);
 
   useEffect(() => {
     if (!focusExistingOrderReview || !existingPendingOrder) return;
@@ -822,7 +823,33 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
             </div>
 
             {siteSelectionNotice ? <p className="billing-notice" role="status">{siteSelectionNotice}</p> : null}
-            {complimentaryPublishing && selectedSite ? <section className="billing-purchase-card" aria-labelledby="billing-complimentary-title">
+            {selectedSite ? <section className="billing-purchase-card billing-access-overview" aria-labelledby="billing-access-overview-title">
+              <div className="billing-purchase-heading">
+                <div><p className="sites-eyebrow">ACCOUNT OVERVIEW</p><h2 id="billing-access-overview-title">{selectedSite.name} · Current access</h2>
+                  <p className="billing-section-copy">{selectedSite.templateId === "tpl_gym_membership_manager_v1" ? "Review the current Gym Manager subscription and any already-purchased future access." : "Review verified publishing access and any already-purchased future periods."}</p></div>
+                <span className="billing-free-editing">{websiteAccessLabel(selectedSite)}</span>
+              </div>
+              <div className="billing-order-review">
+                {selectedSite.accountComplimentaryPermanent && selectedSite.templateId !== "tpl_gym_membership_manager_v1"
+                  ? <div><span>Access type</span><strong>Permanent complimentary access</strong></div>
+                  : selectedSite.trialExpiresAt
+                    ? <div><span>Trial expires</span><strong>{date(selectedSite.trialExpiresAt)}</strong></div>
+                    : selectedSite.currentPublishingExpiresAt
+                      ? <div><span>Current access expires</span><strong>{date(selectedSite.currentPublishingExpiresAt)}</strong></div>
+                      : <div><span>Current access</span><strong>{selectedSite.status === "unknown" ? "Status unavailable" : "No active paid period confirmed"}</strong></div>}
+                {typeof selectedSite.currentPublishingDaysRemaining === "number" && selectedSite.currentPublishingExpiresAt
+                  ? <div><span>Current access remaining</span><strong>{Math.max(0,selectedSite.currentPublishingDaysRemaining)} days</strong></div>
+                  : null}
+                {selectedSite.upcomingPublishingPlans?.length
+                  ? selectedSite.upcomingPublishingPlans.map((plan,index)=><div key={plan.startsAt + "-" + index}>
+                      <span>Upcoming purchased access · {date(plan.startsAt)}</span>
+                      <strong>{plan.durationDays ? formatCommercialDuration(selectedSite.templateId,plan.durationDays) : "Purchased period"} · {date(plan.expiresAt)}{typeof plan.amountInr==="number"?" · "+money(plan.amountInr)+" paid":""}</strong>
+                    </div>)
+                  : null}
+              </div>
+              <p className="billing-smallprint">No automatic renewal. Future access shown here is based only on saved entitlement records. Publishing changes during active access does not require another payment.</p>
+            </section> : null}
+            {selectedSiteComplimentary && selectedSite ? <section className="billing-purchase-card" aria-labelledby="billing-complimentary-title">
               <div className="billing-purchase-heading">
                 <div><p className="sites-eyebrow">FREE PUBLISHING ACCESS</p><h2 id="billing-complimentary-title">Free publishing access</h2>
                   <p className="billing-section-copy">This account currently has complimentary publishing access. No payment is required while the entitlement remains active. Eligibility is checked again before each publication.</p></div>
@@ -842,7 +869,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
             </section> : !sites.length ? <section className="sites-empty-filter">
               <h2>Create a website first</h2><p>Choose a website template, then return here to choose its publishing plan.</p>
               <Link className="sites-primary-button" href="/templates">Browse templates</Link>
-            </section> : complimentaryPublishing ? null : !availablePlans.length ? <p className="billing-notice" role="status">No publishing plans are currently available for this website. Please check again later.</p> : (
+            </section> : selectedSiteComplimentary ? null : !availablePlans.length ? <p className="billing-notice" role="status">No publishing plans are currently available for this website. Please check again later.</p> : (
               <section className="billing-purchase-card" aria-labelledby="billing-purchase-title">
                 <div className="billing-purchase-heading">
                   <div><p className="sites-eyebrow">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "GYM MANAGER ACCESS" : "PUBLISHING ACCESS"}</p><h2 id="billing-purchase-title">"Choose your access period"</h2>
