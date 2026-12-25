@@ -65,6 +65,11 @@ type BillingOrder = {
   failure_code: string | null;
   refund_window_eligible?: boolean;
   refund_window_reason?: string | null;
+  refund_deadline_at?: string | null;
+  refund_status_available?: boolean;
+  refund_request?: { id: string; status: "pending" | "approved" | "rejected" | "completed"; amount_inr: number; refund_reference: string | null; created_at: string } | null;
+  site_name_snapshot?: string;
+  expires_at?: string;
 };
 type CheckoutResponse = {
   status?: "paid";
@@ -976,24 +981,26 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
               <h2 id="billing-history-title">Payment history</h2>
               {historyError ? <div className="billing-notice" role="alert"><p>{historyError}</p><button className="billing-refund-button" type="button" onClick={() => { setHistoryLoading(true); void loadHistory(); }}>Retry</button></div> : null}{historyLoading && !orders.length ? <p>Loading payment history…</p> : orders.length ? <div className="billing-history-table-wrap">
                 <table className="billing-history-table">
-                  <thead><tr><th>Website</th><th>Plan</th><th>Amount</th><th>Status</th><th>Payment date</th><th>Razorpay payment reference</th><th>Refund eligibility</th></tr></thead>
+                  <thead><tr><th>Website</th><th>Plan</th><th>Amount</th><th>Status</th><th>Payment date</th><th>Razorpay payment reference</th><th>Refund eligibility</th><th>Receipt</th></tr></thead>
                   <tbody>{orders.map((order) => <tr key={order.id}>
-                    <td data-label="Website">{sites.find((site) => site.id === order.site_id)?.name ?? "Website"}</td>
+                    <td data-label="Website">{order.site_name_snapshot || sites.find((site) => site.id === order.site_id)?.name || "Website"}</td>
                     <td data-label="Plan">{templateNames[order.template_id] ?? "Website"} · {formatCommercialDuration(order.template_id, order.duration_days)}</td>
-                    <td data-label="Amount">{money(order.amount_due_inr)}</td>
+                    <td data-label={order.status === "paid" || order.status === "refunded" ? "Amount paid" : "Amount due"}>{order.status === "paid" || order.status === "refunded" ? money(order.amount_due_inr) : "Not paid · " + money(order.amount_due_inr) + " due"}</td>
                     <td data-label="Status"><span className={"billing-status billing-status--" + order.status}>{statusLabel(order.status)}</span></td>
                     <td data-label="Payment date">{order.paid_at ? date(order.paid_at) : "Not paid"}</td>
                     <td data-label="Razorpay payment reference">{order.razorpay_payment_id ?? "Not available"}</td>
                     <td data-label="Refund">
                       {(() => {
-                        const refund = refunds.find((item) => item.billing_order_id === order.id);
+                        const refund = order.refund_request ?? refunds.find((item) => item.billing_order_id === order.id);
+                        if (!order.refund_status_available) return <span>Refund status unavailable · refresh before requesting</span>;
                         if (refund) return <span className={"billing-status billing-status--" + refund.status}>{statusLabel(refund.status)}</span>;
                         if (order.status !== "paid") return "—";
-                        if (!order.refund_window_eligible) return <span title={order.refund_window_reason ?? "Refund eligibility is determined by the payment record."}>Refund window unavailable</span>;
+                        if (!order.refund_window_eligible) return <span>{order.refund_window_reason ?? "Refund period ended"}</span>;
                         if (refundOrderId !== order.id) return <button className="billing-refund-button" type="button" ref={refundTriggerRef} onClick={() => { setRefundOrderId(order.id); setRefundReason(""); setRefundMobile(""); setRefundMessage(""); }}>Request refund</button>;
                         return <span>Refund form open</span>;
                       })()}
                     </td>
+                    <td data-label="Receipt">{order.status === "paid" || order.status === "refunded" ? <Link className="billing-refund-button" href={"/api/billing/orders/" + encodeURIComponent(order.id) + "/receipt"}>Download receipt</Link> : "Available after payment"}</td>
                   </tr>)}</tbody>
                 </table>
               </div> : <p>No payment records yet.</p>}
