@@ -40,15 +40,21 @@ describe("customer navigation context", () => {
 
   it("guards plan navigation and offers a return after verified payment", () => {
     const publication = source("src/features/templates/publication-controls.tsx");
+    const billingPage = source("src/app/dashboard/billing/page.tsx");
     const billing = source("src/features/billing/billing-workspace.tsx");
     expect(publication).toContain("hasUnsavedChanges || saving");
     expect(publication).toContain("Save your draft before choosing a plan");
+    expect(publication).toContain("encodeURIComponent(\"/dashboard/sites/\" + siteId + \"/edit\")");
+    expect(billingPage).toContain('requestedReturnTo === "/dashboard/sites/" + requestedSiteId + "/edit"');
+    expect(billingPage).toContain('requestedReturnTo === "/dashboard/sites/" + requestedSiteId + "/gym"');
     expect(billing).toContain("setVerifiedSiteId(pending.siteId)");
     expect(billing).toContain("setVerifiedSiteId(pendingCheckout.siteId)");
     expect(billing).toContain("Open editor to resolve publication");
+    expect(billing).toContain('href={returnTo || "/dashboard"}');
+    expect(billing).toContain('returnTo === "/dashboard" ? "Back to My Sites"');
+    expect(billing).toContain('returnTo === "/dashboard/sites/" + verifiedSiteId + "/edit" ? returnTo : "/dashboard/sites/" + encodeURIComponent(verifiedSiteId) + "/edit"');
     expect(billing).toContain("url.searchParams.set(\"duration\", String(days))");
     expect(billing).toContain("url.searchParams.set(\"site\", site.id)");
-    expect(billing).toContain("Back to website editor");
   });
 
   it("uses one shared mobile workspace navigation bar", () => {
