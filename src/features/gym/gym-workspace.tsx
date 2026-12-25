@@ -694,6 +694,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
         expectedStartsOn: currentPaymentPreview?.starts_on ?? null,
         expectedExpiresOn: currentPaymentPreview?.expires_on ?? null,
         expectedAmountInr: currentPaymentPreview?.amount_inr ?? null,
+        expectedDurationMonths: currentPaymentPreview?.duration_months ?? null,
       };
       if (!globalThis.crypto?.subtle?.digest || !globalThis.crypto?.randomUUID) {
         throw new Error("This browser cannot prepare a secure payment request. Update your browser and try again; no payment record was submitted.");
