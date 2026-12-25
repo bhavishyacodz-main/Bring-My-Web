@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const migration = readFileSync("supabase/migrations/20261225185000_my_sites_site_rename.sql", "utf8");
+const migration = readFileSync("supabase/migrations/20261225185100_my_sites_site_rename.sql", "utf8");
 
 describe("My Sites rename database contract", () => {
   it("uses a narrow authenticated RPC instead of exposing general site updates", () => {
