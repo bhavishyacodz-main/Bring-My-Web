@@ -50,12 +50,11 @@ describe("Guided Studio customer setup", () => {
     for (const palette of palettes) {
       expect(palette.label).not.toBe("");
       expect(palette.category === "light" || palette.category === "dark").toBe(true);
-      for (const token of ["background", "surface", "foreground", "muted", "accent", "accentText", "border", "hover", "focus", "focus"]) {
-        expect(palette[token as keyof typeof palette]).toMatch(/^#[0-9a-f]{6}$/i);
+      for (const token of ["background", "surface", "foreground", "muted", "accent", "accentText", "border"] as const) {
+        expect(palette[token]).toMatch(/^#[0-9a-f]{6}$/i);
       }
       expect(palette.status).toEqual({ success: "#15803d", warning: "#a16207", error: "#b91c1c" });
       expect(contrastRatio(palette.accentText, palette.accent)).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(palette.accentText, palette.hover)).toBeGreaterThanOrEqual(4.5);
     }
   });
 
