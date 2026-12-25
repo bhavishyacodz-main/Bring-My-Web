@@ -133,7 +133,10 @@ export default async function TemplatesPage({
                     const templatePlans = plans.filter((plan) => plan.templateId === template.id);
                     const startingPlan = templatePlans.sort((a, b) => a.priceInr - b.priceInr)[0] ?? null;
                     const priceLabel = plansUnavailable ? "Publishing price couldn't be loaded" : startingPlan === null ? "No publishing plan currently available" : (template.id === "tpl_gym_membership_manager_v1" ? "Gym Manager and publishing access from ₹" : "Publishing from ₹") + startingPlan.priceInr.toLocaleString("en-IN") + " for " + formatPlanDuration(startingPlan.durationDays);
-                    return <p className="customer-template-publishing">Free to customize · {priceLabel}</p>;
+                    return <>
+                      <p className="customer-template-publishing">Free to customize · {priceLabel}</p>
+                      {startingPlan ? <p className="customer-catalogue-note">One-time purchase · no automatic renewal.</p> : null}
+                    </>;
                   })()}
                   <ul className="customer-template-tags">{template.useCases.slice(0, 3).map((useCase) => <li key={useCase}>{useCase}</li>)}</ul>
                   <Link className="secondary-button" href={"/templates/" + template.slug + "?" + new URLSearchParams({
