@@ -43,7 +43,16 @@ describe("Guided Studio customer setup", () => {
     expect(questions[0]!.title).toContain(id === "bio-studio" ? "business" : id === "rent-anything-auto" ? "rental business" : id === "gym-membership-manager" ? "business" : "academy");
     if (id !== "rent-anything-auto") expect(questions[2]!.key).toBe(id === "bio-studio" || id === "gym-membership-manager" ? "whatsapp" : "phone");
     else expect(questions[2]!.key).toBe("pickupPoint");
-    expect(guidedPalettes(packageId)).toHaveLength(packageId === "tpl_gym_membership_manager_v1" ? 15 : 3);
+    const palettes = guidedPalettes(packageId);
+    expect(palettes).toHaveLength(packageId === "tpl_gym_membership_manager_v1" ? 15 : 3);
+    for (const palette of palettes) {
+      expect(palette.label).not.toBe("");
+      expect(palette.category === "light" || palette.category === "dark").toBe(true);
+      for (const token of ["background", "surface", "foreground", "muted", "accent", "accentText", "border", "hover"]) {
+        expect(palette[token as keyof typeof palette]).toMatch(/^#[0-9a-f]{6}$/i);
+      }
+      expect(palette.status).toEqual({ success: "#15803d", warning: "#a16207", error: "#b91c1c" });
+    }
   });
 
   it.each(cases)("can finish guided setup and save every palette for $id", ({ id, packageId, name, contact }) => {
