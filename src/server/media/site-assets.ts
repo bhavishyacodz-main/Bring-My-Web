@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 
 export const SITE_MEDIA_BUCKET = "site-media";
 export const SITE_MEDIA_MAX_BYTES = 3 * 1024 * 1024;
@@ -156,7 +156,7 @@ export async function createSiteAsset(input: {
     bucket_id: SITE_MEDIA_BUCKET, object_path: objectPath,
     mime_type: mimeType, byte_size: input.bytes.byteLength, alt_text: input.altText.trim(),
   };
-  let insertError: typeof existingResult.error = null;
+  let insertError: PostgrestError | null = null;
   if (!existing) {
     const inserted = await input.supabase.rpc("create_site_asset_metadata", {
       p_asset_id: assetId,
