@@ -181,6 +181,26 @@ describe("Billing Centre", () => {
     expect(source).toContain("Current access");
   });
 
+  it("exposes independent account history, transaction tools and verified receipts", () => {
+    const source = readFileSync("src/features/billing/billing-workspace.tsx", "utf8");
+    const historyApi = readFileSync("src/app/api/billing/history/route.ts", "utf8");
+    const receiptRoute = readFileSync("src/app/api/billing/orders/[orderId]/receipt/route.ts", "utf8");
+    expect(source).toContain("loadTrialHistory");
+    expect(source).toContain("loadRefundHistory");
+    expect(source).toContain("Search transactions");
+    expect(source).toContain("Payment status");
+    expect(source).toContain("Export loaded CSV");
+    expect(source).toContain("Download receipt");
+    expect(source).toContain("Copy order reference");
+    expect(source).toContain("billing-access-progress");
+    expect(source).toContain("refundHistoryError");
+    expect(historyApi).toContain("refund_request:");
+    expect(historyApi).toContain("payment_mode:");
+    expect(historyApi).toContain("access_starts_at:");
+    expect(receiptRoute).toContain("Payment receipt");
+    expect(receiptRoute).toContain("not a GST tax invoice");
+  });
+
   it("requires durable Billing Centre history contracts before checkout", () => {
     const migration = readFileSync("supabase/migrations/20261225161000_billing_centre_history_contract.sql", "utf8");
     const checkoutRoute = readFileSync("src/app/api/billing/orders/route.ts", "utf8");
