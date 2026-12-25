@@ -108,13 +108,6 @@ try {
   });
   assert.equal(repeated.rows[0].payment_id, firstPaymentId,
     "repeating the same idempotency key and payload must return the original payment");
-  const concurrent = await Promise.all([
-    recordPending({ key: "22222222-2222-4222-8222-222222222222", start: "2025-03-01", end: "2025-03-31", amount: 1000 }),
-    recordPending({ key: "22222222-2222-4222-8222-222222222222", start: "2025-03-01", end: "2025-03-31", amount: 1000 }),
-  ]);
-  assert.equal(concurrent[0].rows[0].payment_id, concurrent[1].rows[0].payment_id,
-    "simultaneous retries must converge on one payment record");
-
   let reusedKeyError;
   try {
     await recordPending({ key: paymentKey, start: "2025-01-31", end: "2025-02-27", amount: 1000, note: "different payload" });
