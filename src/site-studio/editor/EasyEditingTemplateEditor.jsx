@@ -103,9 +103,10 @@ function imageFrameRatio(packageId, document, sectionType, path) {
   const field = String(path || "");
   if (sectionType === "header" || /logo|favicon/i.test(field)) return 1;
   if (/banner/i.test(field)) return 16 / 9;
-  const section = document?.sections?.find(item => item?.type === sectionType);
+  const matchingSections = Array.isArray(document?.sections) ? document.sections.filter(item => item?.type === sectionType) : [];
+  const section = matchingSections.length === 1 ? matchingSections[0] : null;
   if (/athlete|cutout|trainer|portrait/i.test(field) || (packageId === "tpl_gym_membership_manager_v1" && sectionType === "hero" && section?.props?.imageStyle === "cutout")) return 3 / 4;
-  if (packageId === "tpl_biostudio_v1") return bioFrameRatio(document, sectionType, field);
+  if (packageId === "tpl_biostudio_v1") return bioFrameRatio(document, sectionType, field, section?.id);
   if (sectionType === "products" || /product|item/i.test(field)) return 1;
   if (sectionType === "services") return 4 / 3;
   return creativeCropRatio(document, sectionType, field);
