@@ -43,7 +43,10 @@ export function getWorkspaceSitePublicPath(site: SiteSummary): string {
 function normalizeSearchValue(value: string): string {
   const trimmed = value.trim().toLowerCase();
   if (!trimmed) return "";
-  if (trimmed.startsWith("/")) return decodeURIComponent(trimmed.split(/[?#]/, 1)[0]).replace(/\/$/, "");
+  if (trimmed.startsWith("/")) {
+    const path = trimmed.split(/[?#]/, 1)[0].replace(/\/$/, "");
+    try { return decodeURIComponent(path); } catch { return path; }
+  }
   try {
     const parsed = new URL(trimmed.includes("://") ? trimmed : "https://" + trimmed);
     if (parsed.pathname !== "/") return decodeURIComponent(parsed.pathname).replace(/\/$/, "");
