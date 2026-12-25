@@ -174,7 +174,8 @@ describe("listSitesForUser publishing status", () => {
     expect(summary.status).toBe("expired");
     expect(summary.currentPublishingExpiresAt).toBeUndefined();
     expect(summary.publishingExpiresAt).toBe(expiresAt);
-    expect(summary.publishingDaysRemaining).toBeGreaterThan(0);
+    expect(summary.publishingDaysRemaining).toBeUndefined();
+    expect(summary.continuousPublishingExpiresAt).toBeUndefined();
     expect(summary.upcomingPublishingPlans?.[0]).toMatchObject({
       startsAt, expiresAt, durationDays: 180, amountInr: 749,
     });
