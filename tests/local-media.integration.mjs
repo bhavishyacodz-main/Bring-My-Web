@@ -16,10 +16,11 @@ function signedTokenExpiry(url) {
   return payload.exp;
 }
 
-async function upload(appUrl, cookie, siteId, altText, bytes = png) {
+async function upload(appUrl, cookie, siteId, altText, bytes = png, assetId) {
   const form = new FormData();
   form.append("file", new Blob([bytes], { type: "image/png" }), "pixel.png");
   form.append("altText", altText);
+  if (assetId) form.append("assetId", assetId);
   return fetch(`${appUrl}/api/sites/${siteId}/assets`, {
     method: "POST",
     headers: { cookie, origin: appUrl },
@@ -60,7 +61,8 @@ export async function runLocalMediaIntegration({
     // The origin check runs before authentication or body processing.
     assert.equal(crossOrigin.status, 403, "Cross-origin media uploads must be rejected");
 
-    const firstResponse = await upload(appUrl, cookie, siteId, "First site image");
+    const uploadIdempotencyKey = randomUUID();
+    const firstResponse = await upload(appUrl, cookie, siteId, "First site image", png, uploadIdempotencyKey);
     assert.equal(firstResponse.status, 201, "Authenticated owner should upload an image");
     const firstPayload = await firstResponse.json();
     assert.ok(firstPayload.asset?.id && firstPayload.asset?.signedUrl && firstPayload.asset?.objectPath);
@@ -68,6 +70,14 @@ export async function runLocalMediaIntegration({
     assert.equal(firstPayload.asset.altText, "First site image");
     assert.equal(firstPayload.asset.mimeType, "image/png");
     assert.equal(firstPayload.asset.byteSize, png.byteLength);
+
+    const retriedResponse = await upload(appUrl, cookie, siteId, "First site image", png, uploadIdempotencyKey);
+    assert.equal(retriedResponse.status, 201, "Retrying an upload with the same key should return the existing asset");
+    const retriedPayload = await retriedResponse.json();
+    assert.equal(retriedPayload.asset?.id, firstPayload.asset.id, "A retry must reuse the original asset ID");
+    const duplicateMetadata = await admin.from("site_assets").select("id").eq("site_id", siteId).eq("id", firstPayload.asset.id);
+    assert.ifError(duplicateMetadata.error);
+    assert.equal(duplicateMetadata.data.length, 1, "A retry must not create duplicate metadata rows");
 
     const listingResponse = await fetch(`${appUrl}/api/sites/${siteId}/assets`, {
       headers: { cookie },
@@ -239,6 +249,7 @@ export async function runLocalMediaIntegration({
     assert.equal(unauthenticated.status, 401, "Unauthenticated media library access must be rejected");
 
     console.log("PASS: authenticated private media upload, listing, signed preview and signed URL expiry");
+    console.log("PASS: repeated uploads with the same idempotency key reuse one asset and metadata row");
     console.log("PASS: site and storage RLS isolation blocks foreign-owner media access");
     console.log("PASS: draft persistence accepts same-site assets and rejects foreign-site references");
     console.log("PASS: image replacement persists the new reference and protects the active asset from deletion");
