@@ -5,17 +5,34 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 /** Bound the complete request, including response-body parsing. */
 export async function requestPublicationJson<T>(input: RequestInfo | URL, init: RequestInit = {}, timeoutMs = 15_000) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  const externalSignal = init.signal;
+  let timedOut = false;
+  const timeout = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  const abortFromCaller = () => controller.abort(externalSignal?.reason);
+  if (externalSignal?.aborted) abortFromCaller();
+  else externalSignal?.addEventListener("abort", abortFromCaller, { once: true });
+
   try {
     const response = await fetch(input, { ...init, signal: controller.signal });
-    let data: T;
-    try { data = await response.json() as T; }
-    catch { throw new Error("The publishing service returned an invalid response. Check publication status before retrying."); }
+    const data = await response.json() as T;
     return { response, data };
   } catch (cause) {
-    if (cause instanceof Error && cause.name === "AbortError") throw new Error("The publishing request timed out. Check publication status before retrying.");
+    // The deadline covers both fetch() and response.json(). Check it before
+    // classifying a body-read AbortError or SyntaxError.
+    if (timedOut) {
+      throw new Error("The publishing request timed out. Check publication status before retrying.");
+    }
+    if (cause instanceof SyntaxError) {
+      throw new Error("The publishing service returned an invalid response. Check publication status before retrying.");
+    }
     throw cause;
-  } finally { clearTimeout(timeout); }
+  } finally {
+    clearTimeout(timeout);
+    externalSignal?.removeEventListener("abort", abortFromCaller);
+  }
 }
 
 

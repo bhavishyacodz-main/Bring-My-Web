@@ -25,11 +25,18 @@ const captures = [{
 }];
 
 function query(data: unknown) {
+  const result = { data, error: null };
   const builder = {
     select: vi.fn().mockReturnThis(),
     in: vi.fn().mockReturnThis(),
     order: vi.fn().mockReturnThis(),
-    limit: vi.fn().mockResolvedValue({ data, error: null }),
+    limit: vi.fn().mockResolvedValue(result),
+    // Supabase query builders are thenable; the route awaits the related
+    // order and attempt queries without adding a limit() call.
+    then: (
+      resolve: (value: typeof result) => unknown,
+      reject?: (reason: unknown) => unknown,
+    ) => Promise.resolve(result).then(resolve, reject),
   };
   return builder;
 }
