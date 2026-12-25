@@ -431,13 +431,19 @@ export default function EasyEditingTemplateEditor({
   };
   const save = useCallback(async () => {
     if (saving || uploading || operationRef.current || (flowEnabled&&(!flowOnline||conflictRef.current))) return false;
-    if (issues.length) { setError("Review the invalid fields before saving your changes."); return false; }
+    if (issues.length) {
+      const issue = issues[0];
+      setError(issue.path.startsWith("$manifest")
+        ? "This template’s editor configuration needs an update. Your draft has not been uploaded."
+        : "Review " + issue.path.replace(/^\$\.sections\[(\d+)\]/, (_, index) => humanize(document.sections[Number(index)]?.type || "section")).replace(/\.props\./, " · ").replace(/^\$\./, "") + ": " + issue.message);
+      return false;
+    }
     operationRef.current = true;
     setSaving(true); setError(""); setNotice("");
     try { const receipt=await onSave(document); if(flowEnabled&&Number.isSafeInteger(receipt?.revision))revisionRef.current=receipt.revision; markSaved(document); setFlowSaveFailed(false); setNotice("Draft saved just now"); return true; }
     catch (reason) { if(flowEnabled){setFlowSaveFailed(true);if(isDraftRevisionConflict(reason)){conflictRef.current="current";setFlowConflict("current");setError("A newer draft exists. Your edits have not been uploaded. Review or export your recovery copy before reopening.");return false;}} setError(getEditorSaveFailureMessage(reason,isBio)); return false; }
     finally { operationRef.current = false; setSaving(false); }
-  }, [saving, uploading, flowEnabled, flowOnline, issues.length, isBio, document, onSave, markSaved]);
+  }, [saving, uploading, flowEnabled, flowOnline, issues, isBio, document, onSave, markSaved]);
   const publish = async () => {
     if (saving || uploading || issues.length || operationRef.current || (flowEnabled&&(!flowOnline||conflictRef.current))) return;
     operationRef.current = true;

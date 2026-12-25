@@ -8,6 +8,8 @@ import {
   guidedQuestions,
   shouldStartGuided,
 } from "../src/site-studio/editor/guided-studio.js";
+import { validateSiteDocument } from "../src/site-studio/schema/validate-site-document.js";
+import { validateTemplateDocument } from "../src/features/templates/validate-template-document";
 import { getTemplatePackage } from "../src/features/templates/template-registry";
 import type { SiteDocument } from "../src/features/templates/template-types";
 import { getSmartStartSteps } from "../src/site-studio/editor/smart-start.js";
@@ -34,6 +36,35 @@ describe("Guided Studio customer setup", () => {
     if (id !== "rent-anything-auto") expect(questions[2]!.key).toBe(id === "bio-studio" || id === "gym-membership-manager" ? "whatsapp" : "phone");
     else expect(questions[2]!.key).toBe("pickupPoint");
     expect(guidedPalettes(packageId)).toHaveLength(packageId === "tpl_gym_membership_manager_v1" ? 12 : 3);
+  });
+
+  it.each(cases)("can finish guided setup and save every palette for $id", ({ id, packageId, name, contact }) => {
+    const template = getTemplatePackage(id)!;
+    const manifest = { ...template.schema, packageId: template.manifest.id, name: template.manifest.name };
+    let document = structuredClone(template.defaultDocument);
+    const answers: Record<string, string> = { name, contact, story: "Train with our supportive team", city: "Jabalpur", pickup: "Main station", policy: "Contact us for booking details" };
+    expect(validateSiteDocument(document, manifest)).toEqual([]);
+    for (const question of guidedQuestions(packageId, document, manifest)) {
+      expect(guidedAnswerValid(packageId, question, answers[question.id])).toBe(true);
+      document = applyGuidedAnswer(packageId, document, manifest, question.id, answers[question.id]);
+      expect(validateSiteDocument(document, manifest)).toEqual([]);
+    }
+    for (const palette of guidedPalettes(packageId)) {
+      const updated = applyGuidedPalette(packageId, document, palette.id);
+      expect(validateSiteDocument(updated, manifest)).toEqual([]);
+      expect(validateTemplateDocument(updated, template).valid).toBe(true);
+    }
+  });
+
+  it("rejects multi-select on a non-array field instead of weakening the schema contract", () => {
+    const template = getTemplatePackage("gym-membership-manager")!;
+    const manifest = structuredClone(template.schema);
+    const hero = manifest.sections.find((section) => section.type === "hero")!;
+    const field = hero.editor!.find((item) => item.id === "service_chip_ids")!;
+    field.path = "props.headline";
+    expect(validateSiteDocument(template.defaultDocument, manifest)).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: "multi_select_string_array_required" }),
+    ]));
   });
 
   it("provides twelve distinct, complete Gym palettes and persists every token", () => {

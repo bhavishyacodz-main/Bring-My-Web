@@ -133,11 +133,17 @@ export function validatePackageManifest(manifest) {
       if (typeof field.id !== "string" || !SAFE_ID.test(field.id)) add(issues, fieldPath + ".id", "invalid_editor_field_id", "Editor field ID is invalid.");
       if (fieldIds.has(field.id)) add(issues, fieldPath + ".id", "duplicate_editor_field_id", "Editor field IDs must be unique within a section.");
       fieldIds.add(field.id);
-      if (!["text", "textarea", "number", "toggle", "select", "image-asset", "link", "theme-token", "collection"].includes(field.control)) add(issues, fieldPath + ".control", "unsupported_editor_control", "Editor control is not supported.");
+      if (!["text", "textarea", "number", "toggle", "select", "image-asset", "link", "theme-token", "collection", "multi-select"].includes(field.control)) add(issues, fieldPath + ".control", "unsupported_editor_control", "Editor control is not supported.");
       if (field.control === "collection") issues.push(...validateSimpleEditorCollectionDescriptor(field, section.propsSchema, fieldPath));
       else if (Object.prototype.hasOwnProperty.call(field, "collection")) add(issues, fieldPath + ".collection", "collection_definition_without_control", "Collection settings require the collection control.");
       if (typeof field.path !== "string" || !field.path.startsWith("props.")) add(issues, fieldPath + ".path", "invalid_editor_path", "Editor field must map to a props path.");
       else if (!hasSchemaPath(section.propsSchema, field.path.slice(6))) add(issues, fieldPath + ".path", "editor_path_not_in_schema", "Editor field path must exist in the section property schema.");
+      else if (field.control === "multi-select") {
+        const fieldSchema = field.path.slice(6).split(".").reduce((parent, part) => parent?.properties?.[part], section.propsSchema);
+        if (fieldSchema?.type !== "array" || fieldSchema.items?.type !== "string") {
+          add(issues, fieldPath + ".control", "multi_select_string_array_required", "Multi-select requires an array of string values.");
+        }
+      }
     }
   }
   issues.push(...validateSimpleEditingManifest(manifest));

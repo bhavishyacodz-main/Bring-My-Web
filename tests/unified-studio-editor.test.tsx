@@ -105,7 +105,7 @@ describe("original Unified Studio editor", () => {
     expect(source).toContain('Pickup & booking');
   });
 
-  it.each(["bio-studio", "skillbridge-education", "rent-anything-auto"])(
+  it.each(["bio-studio", "skillbridge-education", "rent-anything-auto", "gym-membership-manager"])(
     "passes the complete publication manifest contract for %s",
     (templateId) => {
       const template = getTemplatePackage(templateId)!;

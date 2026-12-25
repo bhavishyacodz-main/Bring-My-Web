@@ -1667,6 +1667,18 @@
             "featured",
             "minimal"
           ]
+        },
+        {
+          "id": "eyebrow",
+          "path": "props.eyebrow",
+          "control": "text",
+          "label": "Section eyebrow"
+        },
+        {
+          "id": "all_services_label",
+          "path": "props.allServicesLabel",
+          "control": "text",
+          "label": "All services button label"
         }
       ]
     },
@@ -1908,6 +1920,42 @@
               }
             ]
           }
+        },
+        {
+          "id": "eyebrow",
+          "path": "props.eyebrow",
+          "control": "text",
+          "label": "Section eyebrow"
+        },
+        {
+          "id": "plan_label",
+          "path": "props.planLabel",
+          "control": "text",
+          "label": "Membership label"
+        },
+        {
+          "id": "plans_loading_label",
+          "path": "props.plansLoadingLabel",
+          "control": "text",
+          "label": "Membership loading message"
+        },
+        {
+          "id": "plans_unavailable_label",
+          "path": "props.plansUnavailableLabel",
+          "control": "textarea",
+          "label": "Membership unavailable message"
+        },
+        {
+          "id": "plans_empty_label",
+          "path": "props.plansEmptyLabel",
+          "control": "textarea",
+          "label": "No membership plans message"
+        },
+        {
+          "id": "enquiry_cta_label",
+          "path": "props.enquiryCtaLabel",
+          "control": "text",
+          "label": "Membership enquiry button label"
         }
       ]
     },
@@ -2254,6 +2302,96 @@
           "path": "props.noteBody",
           "control": "textarea",
           "label": "Contact note"
+        },
+        {
+          "id": "contact_eyebrow",
+          "path": "props.contactEyebrow",
+          "control": "text",
+          "label": "Contact eyebrow"
+        },
+        {
+          "id": "website_label",
+          "path": "props.websiteLabel",
+          "control": "text",
+          "label": "Website label"
+        },
+        {
+          "id": "opening_hours_label",
+          "path": "props.openingHoursLabel",
+          "control": "text",
+          "label": "Opening hours label"
+        },
+        {
+          "id": "whatsapp_label",
+          "path": "props.whatsappLabel",
+          "control": "text",
+          "label": "WhatsApp button label"
+        },
+        {
+          "id": "enquiry_title",
+          "path": "props.enquiryTitle",
+          "control": "text",
+          "label": "Enquiry form heading"
+        },
+        {
+          "id": "plan_enquiry_prefix",
+          "path": "props.planEnquiryPrefix",
+          "control": "text",
+          "label": "Selected plan enquiry prefix"
+        },
+        {
+          "id": "name_label",
+          "path": "props.nameLabel",
+          "control": "text",
+          "label": "Name field label"
+        },
+        {
+          "id": "phone_label",
+          "path": "props.phoneLabel",
+          "control": "text",
+          "label": "Phone field label"
+        },
+        {
+          "id": "email_label",
+          "path": "props.emailLabel",
+          "control": "text",
+          "label": "Email field label"
+        },
+        {
+          "id": "message_label",
+          "path": "props.messageLabel",
+          "control": "text",
+          "label": "Message field label"
+        },
+        {
+          "id": "consent_label",
+          "path": "props.consentLabel",
+          "control": "textarea",
+          "label": "Consent label"
+        },
+        {
+          "id": "preview_message",
+          "path": "props.previewMessage",
+          "control": "textarea",
+          "label": "Preview notification"
+        },
+        {
+          "id": "submit_label",
+          "path": "props.submitLabel",
+          "control": "text",
+          "label": "Submit button label"
+        },
+        {
+          "id": "sending_label",
+          "path": "props.sendingLabel",
+          "control": "text",
+          "label": "Sending button label"
+        },
+        {
+          "id": "success_message",
+          "path": "props.successMessage",
+          "control": "textarea",
+          "label": "Enquiry success message"
         }
       ]
     },

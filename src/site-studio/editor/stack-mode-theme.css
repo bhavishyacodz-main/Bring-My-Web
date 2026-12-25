@@ -521,3 +521,11 @@
 :root[data-theme="dark"] .ss-direct-workspace .ss-direct-error-card button:last-child {
   background: #26364d;
 }
+
+/* Completion notices must use a matching foreground and surface in dark mode. */
+:root[data-theme="dark"] .guided-studio > .guided-layout > .guided-question > .qc-guided-next-step {
+  background: #182230; border-color: #475569; color: #e2e8f0;
+}
+:root[data-theme="dark"] .guided-studio > .guided-layout > .guided-question > .guided-error {
+  background: #3b1723; border-color: #fda4af; color: #fecdd3 !important;
+}
