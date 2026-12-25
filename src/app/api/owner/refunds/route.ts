@@ -26,6 +26,20 @@ export async function GET(request:Request){
    .order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+pageSize);
   if(queryError)return NextResponse.json({error:"Refund requests could not be loaded."},{status:503});
   const rows=data??[];
-  return NextResponse.json({refunds:rows.slice(0,pageSize),nextOffset:rows.length>pageSize?offset+pageSize:null},{headers:{"Cache-Control":"private,no-store"}});
+  const page=rows.slice(0,pageSize);
+  const orderIds=[...new Set(page.map((refund)=>refund.billing_order_id))];
+  const {data:orders,error:ordersError}=orderIds.length
+   ? await service.from("billing_orders").select("id,site_name_snapshot,template_id,duration_days")
+     .eq("owner_id",auth.user.id).in("id",orderIds)
+   : {data:[],error:null};
+  if(ordersError)return NextResponse.json({error:"Refund purchase details could not be loaded."},{status:503});
+  const orderById=new Map((orders??[]).map((order)=>[order.id,order]));
+  const refunds=page.map((refund)=>({
+   ...refund,
+   site_name_snapshot:orderById.get(refund.billing_order_id)?.site_name_snapshot??"Website identity unavailable",
+   template_id:orderById.get(refund.billing_order_id)?.template_id??null,
+   duration_days:orderById.get(refund.billing_order_id)?.duration_days??null,
+  }));
+  return NextResponse.json({refunds,nextOffset:rows.length>pageSize?offset+pageSize:null},{headers:{"Cache-Control":"private,no-store"}});
  }catch{return NextResponse.json({error:"Owner refund service is not configured."},{status:503});}
 }
