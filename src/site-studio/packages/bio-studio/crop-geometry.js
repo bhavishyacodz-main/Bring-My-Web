@@ -73,7 +73,8 @@ export function photoFramePlan(width, height, ratio, zoom = 1, x = .5, y = .5, r
   const outputHeight = Math.max(1, Math.round(max * Math.min(1, 1 / ratio)));
 
   if (mode === "fit") {
-    const scale = Math.min(outputWidth / g.width, outputHeight / g.height);
+    const fitZoom = Number.isFinite(zoom) ? Math.max(0.5, Math.min(1, zoom)) : 1;
+    const scale = Math.min(outputWidth / g.width, outputHeight / g.height) * fitZoom;
     return {
       ...g,
       outputWidth,
