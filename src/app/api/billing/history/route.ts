@@ -48,21 +48,32 @@ export async function GET(request: Request){
   const nextCursor = hasMore && lastOrder
     ? Buffer.from(JSON.stringify({createdAt:lastOrder.created_at,id:lastOrder.id})).toString("base64url")
     : null;
-  const now = Date.now();
-  const orders = ordersPage.map((order) => {
-    const paidAt = typeof order.paid_at === "string" ? Date.parse(order.paid_at) : Number.NaN;
-    const refundDeadline = paidAt + 3 * 24 * 60 * 60 * 1000;
-    const refundWindowEligible = order.status === "paid" && Number.isFinite(paidAt) && now <= refundDeadline;
+  const orderIds=ordersPage.map((order)=>order.id);
+  const {data:refundRows,error:refundStatusError}=orderIds.length
+    ? await supabase.from("billing_refund_requests")
+      .select("id,billing_order_id,status,amount_inr,refund_reference,created_at,reviewed_at,completed_at")
+      .eq("owner_id",auth.user.id)
+      .in("billing_order_id",orderIds)
+    : {data:[],error:null};
+  const refundsByOrder=new Map((refundRows??[]).map((refund)=>[refund.billing_order_id,refund]));
+  const now=Date.now();
+  const orders=ordersPage.map((order)=>{
+    const paidAt=typeof order.paid_at==="string"?Date.parse(order.paid_at):Number.NaN;
+    const refundDeadline=paidAt+3*24*60*60*1000;
+    const refundWindowEligible=order.status==="paid"&&Number.isFinite(paidAt)&&now<=refundDeadline;
     return {
       ...order,
-      refund_window_eligible: refundWindowEligible,
-      refund_window_reason: order.status !== "paid"
-        ? "A completed payment is required."
-        : !Number.isFinite(paidAt)
-          ? "The payment confirmation date is unavailable."
-          : refundWindowEligible
-            ? "Refund requests may be submitted within three days of successful payment."
-            : "The three-day refund request window has expired.",
+      refund_deadline_at:Number.isFinite(refundDeadline)?new Date(refundDeadline).toISOString():null,
+      refund_window_eligible:refundWindowEligible,
+      refund_window_reason:order.status!=="paid"
+        ?"A completed payment is required."
+        :!Number.isFinite(paidAt)
+          ?"The payment confirmation date is unavailable."
+          :refundWindowEligible
+            ?"Refund requests may be submitted within three days of successful payment."
+            :"The three-day refund request window has expired.",
+      refund_status_available:!refundStatusError,
+      refund_request:refundRows?refundsByOrder.get(order.id)??null:null,
     };
   });
   return NextResponse.json({orders,nextCursor},{headers:{"Cache-Control":"private,no-store"}});
