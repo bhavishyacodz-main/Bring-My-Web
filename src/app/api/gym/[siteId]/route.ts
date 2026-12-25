@@ -605,7 +605,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       }
       let {data,error}=await supabase.from("gym_communication_logs").insert({
         site_id:siteId,owner_id:auth.user.id,member_id:body.memberId,
-        message_type:body.messageType,message_text:body.messageText.trim(),idempotency_key:body.idempotencyKey,recorded_at:new Date().toISOString(),
+        message_type:body.messageType,message_text:body.messageText.trim(),idempotency_key:body.idempotencyKey,
       }).select("id,member_id,message_type,message_text,recorded_at").single();
       if(error?.code==="23505") {
         const existing=await supabase.from("gym_communication_logs").select("id,member_id,message_type,message_text,recorded_at")
