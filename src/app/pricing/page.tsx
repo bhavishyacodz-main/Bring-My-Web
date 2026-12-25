@@ -83,7 +83,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
       ) : plans.length === 0 ? (
         <>
           <p className="billing-notice" role="status">No publishing plans are currently available. Free website editing remains available.</p>
-          <PublicPricingCards templates={templates} plans={plans} siteId={siteId} selectedTemplate={selectedTemplate} signedIn={signedIn} initialDurationDays={initialDurationDays} />
+          <PublicPricingCards templates={templates} plans={plans} siteId={siteId} selectedTemplate={selectedTemplate} signedIn={signedIn} initialDurationDays={initialDurationDays} initialDurationTemplate={selectedTemplate} />
         </>
       ) : (
         <>
