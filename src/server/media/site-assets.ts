@@ -120,20 +120,34 @@ export async function listSiteAssets(supabase: SupabaseClient, siteId: string, o
 
 export async function createSiteAsset(input: {
   supabase: SupabaseClient; siteId: string; userId: string;
-  bytes: Uint8Array; declaredType: string; altText: string;
+  bytes: Uint8Array; declaredType: string; altText: string; assetId?: string;
 }) {
   if (input.bytes.byteLength < 1 || input.bytes.byteLength > SITE_MEDIA_MAX_BYTES) throw new Error("invalid-size");
   const mimeType = detectImageType(input.bytes);
   if (!mimeType || mimeType !== input.declaredType) throw new Error("invalid-image");
   try { validateImageDimensions(input.bytes, mimeType); } catch { throw new Error("invalid-image-dimensions"); }
-  const assetId = crypto.randomUUID();
+  const requestedAssetId = input.assetId;
+  if (requestedAssetId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedAssetId)) throw new Error("invalid-asset-id");
+  const assetId = requestedAssetId || crypto.randomUUID();
   const objectPath = mediaObjectPath(input.siteId, assetId, mimeType);
+  const existingResult = await input.supabase.from("site_assets")
+    .select("id, site_id, owner_id, object_path, mime_type, byte_size, alt_text")
+    .eq("id", assetId).eq("site_id", input.siteId).eq("owner_id", input.userId).maybeSingle();
+  if (existingResult.error) throw new Error("metadata-read-failed");
+  const existing = existingResult.data;
+  if (existing && (existing.object_path !== objectPath || existing.mime_type !== mimeType || existing.byte_size !== input.bytes.byteLength)) {
+    throw new Error("idempotency-conflict");
+  }
+  if (existing) {
+    const { data: existingUrl } = await input.supabase.storage.from(SITE_MEDIA_BUCKET).createSignedUrl(existing.object_path, 60);
+    if (existingUrl?.signedUrl) return { id: existing.id, objectPath: existing.object_path, mimeType: existing.mime_type, byteSize: existing.byte_size, altText: existing.alt_text, signedUrl: existingUrl.signedUrl };
+  }
   const metadata = {
     id: assetId, site_id: input.siteId, owner_id: input.userId,
     bucket_id: SITE_MEDIA_BUCKET, object_path: objectPath,
     mime_type: mimeType, byte_size: input.bytes.byteLength, alt_text: input.altText.trim(),
   };
-  const { error: insertError } = await input.supabase.rpc("create_site_asset_metadata", {
+  const { error: insertError } = existing ? { error: null } : await input.supabase.rpc("create_site_asset_metadata", {
     p_asset_id: assetId,
     p_site_id: input.siteId,
     p_object_path: objectPath,
@@ -153,6 +167,8 @@ export async function createSiteAsset(input: {
   const { error: uploadError } = await input.supabase.storage.from(SITE_MEDIA_BUCKET)
     .upload(objectPath, input.bytes, { contentType: mimeType, upsert: false });
   if (uploadError) {
+    const { data: recoveredUrl } = await input.supabase.storage.from(SITE_MEDIA_BUCKET).createSignedUrl(objectPath, 60);
+    if (recoveredUrl?.signedUrl) return { id: assetId, objectPath, mimeType, byteSize: input.bytes.byteLength, altText: metadata.alt_text, signedUrl: recoveredUrl.signedUrl };
     // A transport failure is ambiguous. Reserve deletion first so Storage RLS
     // permits only this exact, currently unreferenced object to be removed.
     const { data: prepared, error: prepareError } = await input.supabase.rpc("prepare_site_asset_deletion", {
