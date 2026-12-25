@@ -965,9 +965,9 @@ export default function EasyEditingTemplateEditor({
         onUploadCollection={(event, itemId, itemFieldId) => uploadCollection(definition.type, field.path, event, itemId, itemFieldId)}
         onAdjust={() => adjustExistingPhoto(definition.type, field.path, fieldValue, assetId => updateField(definition.type, field.path, assetId))}
         onAdjustCollection={(itemId, itemFieldId, assetId) => {
-          const collectionDefinition = editingContract.sections.find(item => item.type === definition.type)?.editor?.find(item => item.path === field.path);
-          if (!collectionDefinition) return;
-          adjustExistingPhoto(definition.type, field.path, assetId, nextAssetId => updateCollectionField(definition.type, field.path, collectionDefinition, itemId, itemFieldId, nextAssetId), { itemId });
+          const target = collectionUploadTarget(definition.type, field.path, itemId, itemFieldId);
+          if (!target) return;
+          adjustExistingPhoto(definition.type, target.imagePath, assetId, nextAssetId => updateCollectionField(definition.type, field.path, target.field, itemId, itemFieldId, nextAssetId), { itemId });
         }}
       />
       {gymGuidedEnabled && definition.type === "hero" && field.path === "props.heroImageAssetId" && <fieldset className="easy-editing__photo-style"><legend>How should your photo appear?</legend><p>Choose the presentation that suits your image. We can recommend a style, but we won’t change your choice automatically.</p><div role="group" aria-label="Gym hero photo style"><button type="button" className="easy-editing__secondary" aria-pressed={(document.sections.find(item => item.type === "hero")?.props?.imageStyle || "cutout") === "cutout"} disabled={saving || Boolean(uploading)} onClick={() => updateField("hero", "props.imageStyle", "cutout")}>Person without background</button><button type="button" className="easy-editing__secondary" aria-pressed={document.sections.find(item => item.type === "hero")?.props?.imageStyle === "standard"} disabled={saving || Boolean(uploading)} onClick={() => updateField("hero", "props.imageStyle", "standard")}>Regular photograph</button></div><small>Use the first option for transparent athlete images and the second for gym interiors, equipment and group photos.</small></fieldset>}
@@ -1211,7 +1211,9 @@ export default function EasyEditingTemplateEditor({
               adjustExistingPhoto(selection.sectionType, selectedField.path, selectedValue, applyValue, selectedItemField ? { itemId: selection.itemId } : null);
             }}
             onAdjustCollection={(itemId, itemFieldId, assetId) => {
-              adjustExistingPhoto(selection.sectionType, selectedField.path, assetId, nextAssetId => updateCollectionField(selection.sectionType, selectedField.path, selectedField, itemId, itemFieldId, nextAssetId), { itemId });
+              const target = collectionUploadTarget(selection.sectionType, selectedField.path, itemId, itemFieldId);
+              if (!target) return;
+              adjustExistingPhoto(selection.sectionType, target.imagePath, assetId, nextAssetId => updateCollectionField(selection.sectionType, selectedField.path, target.field, itemId, itemFieldId, nextAssetId), { itemId });
             }}
           />
           {selectedFieldIssues.map((issue,index)=><small className="easy-editing__field-error" role="alert" key={issue.path+index}>{issue.message}</small>)}
