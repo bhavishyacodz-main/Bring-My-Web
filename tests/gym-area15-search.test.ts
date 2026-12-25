@@ -21,12 +21,13 @@ describe("Gym Manager server-side search and registration contracts", () => {
   });
 
   it("applies payment text and structured filters before database pagination", () => {
-    expect(api).toContain('if (url.searchParams.has("q"))');
-    expect(api).toContain('query=query.or(filters.join(","))');
+    expect(api).toContain('if (collection==="payments" && url.searchParams.has("q"))');
+    expect(api).toContain('supabase.rpc("gym_payment_search_ids"');
+    expect(api).toContain("p_query:term,p_offset:offset,p_limit:limit");
     expect(api).toContain('query=query.eq("status",status)');
     expect(api).toContain('query=query.eq("payment_method",method)');
     expect(api).toContain('query=query.eq("member_id",memberId)');
-    expect(api).toContain(".range(offset,offset+limit-1)");
+    expect(api).toContain(".range(pageOffset,pageOffset+limit-1)");
     expect(workspace).toContain("paymentQueryString(0)");
     expect(workspace).toContain("paymentQueryString(offsets.payments)");
     expect(workspace).toContain("paymentSearchRequestIdRef.current");
@@ -74,6 +75,13 @@ describe("Gym Manager server-side search and registration contracts", () => {
     expect(publicRegistrationMigration).toContain("public.is_site_publication_entitled(site.id)");
     expect(publicRegistrationMigration).toContain("'REGISTRATION_LIMIT_REACHED'");
     expect(publicRegistrationMigration).toContain("ON CONFLICT (site_id, whatsapp_number) DO NOTHING");
+  });
+
+  it("keeps dashboard recent payments independent from payment-history filters", () => {
+    expect(workspace).toContain("recentPayments.map(payment");
+    expect(workspace).toContain("function refreshRecentPayments()");
+    expect(workspace).toContain("void refreshRecentPayments()");
+    expect(workspace).toContain("payment.cancelled_at??payment.created_at");
   });
 
   it("loads renewal history by member instead of paging one global history list", () => {
