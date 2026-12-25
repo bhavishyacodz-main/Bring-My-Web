@@ -51,7 +51,7 @@ describe("Gym Creative Studio navigation and responsive defaults", () => {
     expect(source).toContain('{completed} of {smartStartSteps.length} tasks completed');
     expect(source).toContain('<ThemeToggleButton className="easy-editing__secondary" />');
     const guidedSource = readFileSync(new URL("../src/site-studio/editor/GuidedStudio.jsx", import.meta.url), "utf8");
-    expect(guidedSource).toContain("background:transparent}#guided-site-root{min-height:100vh;background:transparent}");
+    expect(guidedSource).toContain("background:transparent;color-scheme:light}#guided-site-root{min-height:100vh;background:transparent}");
     const editorStyles = readFileSync(new URL("../src/site-studio/editor/easy-editing.css", import.meta.url), "utf8");
     expect(editorStyles).toContain("height:clamp(240px,40dvh,360px)");
     expect(source).not.toContain('Gym &amp; contact details');
