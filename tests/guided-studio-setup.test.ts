@@ -421,6 +421,21 @@ describe("website appearance safety and Gym rendering", () => {
     expect(updated.sections.find((section: SiteDocument["sections"][number]) => section.type === "identity")?.props.palette).toBe(current);
   });
 
+  it("keeps palette reset, cancellation and preview recovery explicit", () => {
+    const guided = readFileSync(join(process.cwd(), "src/site-studio/editor/GuidedStudio.jsx"), "utf8");
+    const editor = readFileSync(join(process.cwd(), "src/site-studio/editor/EasyEditingTemplateEditor.jsx"), "utf8");
+    expect(guided).toContain("Reset to default colours");
+    expect(guided).toContain("Reload preview");
+    expect(guided).toContain('data-theme="customer"');
+    expect(guided).toContain('typeof ResizeObserver==="function"');
+    expect(guided).toContain("Preview styles did not finish loading");
+    expect(guided).toContain("previewManualScroll.current");
+    expect(editor).toContain("onResetPalette");
+    expect(editor).toContain("resetGuidedPalette(manifest.packageId,current)");
+    expect(editor).toContain("designPaletteBeforeOpenRef.current=document");
+    expect(editor).toContain("if(previous)setDocument(previous)");
+  });
+
   it("uses saved Gym website tokens for renderer buttons and accessible interaction states", () => {
     const css = readFileSync(join(process.cwd(), "src/features/templates/packages/gym-membership-manager/v1/styles.css"), "utf8");
     const renderer = readFileSync(join(process.cwd(), "src/features/templates/packages/gym-membership-manager/v1/Template.jsx"), "utf8");
