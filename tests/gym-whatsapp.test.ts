@@ -31,6 +31,11 @@ describe("gym WhatsApp communication availability", () => {
     expect(normalizeWhatsAppNumber("98765 43210")).toBe("919876543210");
   });
 
+  it("normalizes Indian national trunk prefixes consistently", () => {
+    expect(normalizeWhatsAppNumber("09876543210")).toBe("919876543210");
+    expect(normalizeWhatsAppNumber("+91 09876543210")).toBe("919876543210");
+  });
+
   it("preserves a supplied international country code", () => {
     expect(normalizeWhatsAppNumber("+1 415 555 2671")).toBe("14155552671");
   });
