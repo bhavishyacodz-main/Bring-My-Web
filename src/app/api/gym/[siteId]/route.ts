@@ -343,8 +343,9 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         (body.startsOn!==null&&body.startsOn!==""&&!validDate(body.startsOn))||(body.note!==undefined&&(typeof body.note!=="string"||body.note.length>300)))
         return json({error:"The payment details or request key are invalid."},400);
       if(body.status==="paid"){
-        if(!validDate(body.expectedStartsOn)||!validDate(body.expectedExpiresOn)||!Number.isSafeInteger(body.expectedAmountInr))
-          return json({error:"Preview the server-calculated membership dates before confirming payment."},400);
+        if(!validDate(body.expectedStartsOn)||!validDate(body.expectedExpiresOn)||!Number.isSafeInteger(body.expectedAmountInr)||
+          Number(body.expectedAmountInr)<1||Number(body.expectedAmountInr)>10000000)
+          return json({error:"Preview the server-calculated membership dates and valid amount before confirming payment."},400);
         const {data,error}=await supabase.rpc("gym_record_payment_with_period",{
           p_site_id:siteId,p_member_id:body.memberId,p_plan_id:body.planId,
           p_payment_method:body.paymentMethod,p_starts_on:body.startsOn||null,
