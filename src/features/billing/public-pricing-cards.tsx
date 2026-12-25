@@ -85,9 +85,10 @@ function PricingCard({
   const [durationDays, setDurationDays] = useState(() => initialDurationTemplate === template.id && plans.some((plan) => plan.durationDays === initialDurationDays) ? initialDurationDays : defaultPlan?.durationDays ?? 0);
   const selectedPlan = plans.find((plan) => plan.durationDays === durationDays) ?? defaultPlan;
   const matchingSite = Boolean(siteId && selectedTemplate === template.id);
+  const hasUnverifiedSiteContext = Boolean(siteId && !selectedTemplate);
   const editorPath = "/dashboard/sites/" + encodeURIComponent(siteId) + "/edit";
   const planPath = "/dashboard/billing?site=" + encodeURIComponent(siteId) + "&duration=" + selectedPlan?.durationDays + "&returnTo=" + encodeURIComponent(editorPath);
-  const nextPath = matchingSite ? editorPath : "/templates?draftTemplate=" + encodeURIComponent(template.id) + (selectedPlan ? "&duration=" + selectedPlan.durationDays : "");
+  const nextPath = hasUnverifiedSiteContext ? "/dashboard" : matchingSite ? editorPath : "/templates?draftTemplate=" + encodeURIComponent(template.id) + (selectedPlan ? "&duration=" + selectedPlan.durationDays : "");
   const href = signedIn ? nextPath : "/login?next=" + encodeURIComponent(nextPath);
   const paidPlanHref = signedIn ? planPath : "/login?next=" + encodeURIComponent(planPath);
 
@@ -131,7 +132,7 @@ function PricingCard({
         </>
       )}
       <Link className="sites-primary-button" href={href}>
-        {matchingSite ? "Return to editor · Check free trial" : "Create a free website"}
+        {hasUnverifiedSiteContext ? "Return to My Sites" : matchingSite ? "Return to editor · Check free trial" : "Create a free website"}
       </Link>
     </article>
   );
