@@ -265,10 +265,15 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
     const { data: memberNames, error: memberNamesError } = await supabase.from("gym_members")
       .select("id,name").eq("site_id",siteId).eq("owner_id",auth.user.id).in("id",memberIds);
     if (memberNamesError || !Array.isArray(memberNames)) {
-      return json({ error: "Reminder member details could not be loaded." }, 503);
+      items = reminderRows.map(item => ({ ...item, member_name: null, member_name_available: false }));
+    } else {
+      const nameByMember = new Map(memberNames.filter(member => typeof member.id === "string" && UUID.test(member.id) && typeof member.name === "string")
+        .map(member => [member.id, member.name]));
+      items = reminderRows.map(item => ({
+        ...item, member_name: nameByMember.get(item.member_id) ?? null,
+        member_name_available: nameByMember.has(item.member_id),
+      }));
     }
-    const nameByMember = new Map(memberNames.map(member => [member.id, member.name]));
-    items = reminderRows.map(item => ({ ...item, member_name: nameByMember.get(item.member_id) ?? null }));
   }
   if (collection === "members" && items.length) {
     const memberRows = items as unknown as Array<{ id: string }>;
@@ -276,7 +281,16 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
       p_site_id: siteId,
       p_member_ids: memberRows.map(member => member.id),
     });
-    if (summaryError || !Array.isArray(summaries)) {
+    const validSummaries = Array.isArray(summaries) && summaries.every(summary =>
+      isRecord(summary) && typeof summary.member_id === "string" && UUID.test(summary.member_id) &&
+      typeof summary.membership_id === "string" && UUID.test(summary.membership_id) &&
+      typeof summary.plan_id === "string" && UUID.test(summary.plan_id) &&
+      validDate(summary.starts_on) && validDate(summary.expires_on) && summary.expires_on >= summary.starts_on &&
+      validDateTime(summary.created_at) && Number.isSafeInteger(summary.membership_count) && summary.membership_count >= 1 &&
+      (summary.plan_name_snapshot === null || typeof summary.plan_name_snapshot === "string") &&
+      (summary.duration_months_snapshot === null || (Number.isSafeInteger(summary.duration_months_snapshot) &&
+        summary.duration_months_snapshot >= 1 && summary.duration_months_snapshot <= 36)));
+    if (summaryError || !validSummaries) {
       items = memberRows.map(member => ({ ...member, membership_summary: null, membership_summary_available: false }));
     } else {
       const summaryByMember = new Map(summaries.map(summary => [summary.member_id, summary]));
