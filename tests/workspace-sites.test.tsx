@@ -25,8 +25,10 @@ describe("workspace sites dashboard", () => {
     expect(html).toContain("Published Portfolio");
     expect(html).toContain("Publishing access ends");
     expect(html).toContain("days remaining");
-    expect(html).toContain("View website");
-    expect(html).toContain('href="/s/published-portfolio-00000000"');
+    expect(html).toContain("Check availability");
+    expect(html).not.toContain("View website");
+    expect(html).toContain("Website address: /s/published-portfolio-00000000");
+    expect(html).not.toContain('href="/s/published-portfolio-00000000"');
     expect(html).toContain("Copy link");
     expect(html).toContain("Share");
     expect(html).not.toContain('href="/s/one"');
