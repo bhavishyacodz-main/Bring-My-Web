@@ -66,7 +66,7 @@ export function SiteDeletionRequest({
       const supabase = createClient();
       const { data: previousData, error: previousError } = await supabase.auth.getSession();
       const previous = previousData.session;
-      if (previousError || previous?.user.id !== ownerId || !previous.access_token || !previous.refresh_token) {
+      if (previousError || !previous || previous.user.id !== ownerId || !previous.access_token || !previous.refresh_token) {
         throw new Error("Your signed-in account could not be verified. Refresh My Sites and sign in again.");
       }
       const { data, error: authError } = await supabase.auth.signInWithPassword({ email: ownerEmail, password });
