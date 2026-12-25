@@ -8,6 +8,7 @@ describe("shared website enquiry workflow", () => {
   const page = read("src/app/dashboard/enquiries/page.tsx");
   const actions = read("src/features/sites/enquiry-actions.tsx");
   const endpoint = read("src/app/api/dashboard/enquiries/[enquiryId]/route.ts");
+  const messageComponent = read("src/features/sites/enquiry-message.tsx");
   const navigation = read("src/features/sites/workspace-navigation.tsx");
   const migration = read("supabase/migrations/20261225160000_site_enquiry_workflow_and_idempotent_intake.sql");
   const publicRoute = read("src/app/api/public/sites/[siteId]/enquiries/route.ts");
@@ -58,6 +59,10 @@ describe("shared website enquiry workflow", () => {
     expect(page).not.toContain("tpl_gym_membership_manager_v1");
     expect(page).toContain("EnquiryContactActions");
     expect(page).toContain("EnquiryActions");
+    expect(page).toContain("EnquiryMessage");
+    expect(page).not.toContain("phone, message, created_at");
+    expect(messageComponent).toContain("onToggle");
+    expect(endpoint).toContain('.select("message")');
     expect(page).toContain("templateSupportsEnquiries");
     expect(page).toContain("historicalSiteIds");
     expect(registry).toContain("capabilities: { enquiries: true }");
