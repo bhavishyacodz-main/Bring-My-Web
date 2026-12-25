@@ -30,7 +30,6 @@ function customerError(code: string | undefined): string {
 
 export default function CreateSiteForm({
   templateId,
-  templateName,
   accountScope,
   nextPath = "/dashboard",
   initialName,
