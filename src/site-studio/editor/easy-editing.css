@@ -1161,3 +1161,48 @@ body:has(.guided-studio){margin:0}
     min-width:68px;
   }
 }
+
+
+/* Palette previews use four distinct, real theme tokens rather than a single
+   generic card background. Inline swatch colours come from the template palette. */
+.guided-studio .guided-palettes .guided-palette-swatches {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-template-rows:22px 28px;
+  align-items:stretch;
+  gap:3px;
+  min-height:0;
+  padding:6px;
+  border-radius:9px;
+  overflow:hidden;
+}
+.guided-studio .guided-palettes .guided-palette-swatches > i {
+  display:block;
+  min-width:0;
+  min-height:18px;
+  border-radius:4px;
+}
+.guided-studio .guided-palettes .guided-palette-swatches > b {
+  grid-column:1/-1;
+  display:grid;
+  place-items:center;
+  min-width:0;
+  border-radius:5px;
+  font-size:20px;
+  line-height:1;
+  font-style:normal;
+}
+.guided-studio .guided-palettes > button {
+  align-content:start;
+  text-align:left;
+  font-size:12px;
+  font-weight:650;
+}
+.guided-studio .guided-palettes > button[aria-pressed="true"] {
+  border-color:#6366f1;
+  box-shadow:0 0 0 2px #6366f1;
+}
+:root[data-theme="dark"] .guided-studio .guided-palettes > button[aria-pressed="true"] {
+  border-color:#a5b4fc;
+  box-shadow:0 0 0 2px #a5b4fc;
+}

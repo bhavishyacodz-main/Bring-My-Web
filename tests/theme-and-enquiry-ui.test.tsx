@@ -127,6 +127,14 @@ describe("platform theme coverage", () => {
     expect(easyEditorCss).toContain('color:#f8fafc;');
   });
 
+
+  it("renders the palette chooser with distinct colour-token swatches", () => {
+    expect(easyEditorCss).toContain(".guided-palette-swatches > i");
+    expect(easyEditorCss).toContain("grid-template-columns:repeat(4,minmax(0,1fr))");
+    expect(easyEditorCss).toContain(".guided-palette-swatches > b");
+    expect(easyEditorCss).toContain("box-shadow:0 0 0 2px #6366f1");
+  });
+
   it("keeps customer template palettes independent from the account appearance", () => {
     const customerStyles = [
       "src/features/templates/packages/bio-studio/v1/styles.css",
