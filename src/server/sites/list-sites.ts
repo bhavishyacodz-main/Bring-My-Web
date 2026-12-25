@@ -55,6 +55,7 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
     trials?: Array<{ template_id: string; activated_at: string; expires_at: string }>;
     first_publications?: Array<{ template_id: string; entitlement_source: string }>;
     account_entitlement?: unknown;
+    unread_counts?: unknown;
     server_now?: string;
   };
   const validSites = Array.isArray(overview.sites) && overview.sites.every((site) =>
@@ -95,6 +96,21 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
   const trials = overview.trials as NonNullable<typeof overview.trials>;
   const firstPublications = overview.first_publications as NonNullable<typeof overview.first_publications>;
   const siteIds = new Set(records.map(record => record.id));
+  const unreadCountBySite = new Map<string, number>();
+  if (Array.isArray(overview.unread_counts)) {
+    for (const item of overview.unread_counts) {
+      if (!isObject(item) || typeof item.site_id !== "string" || !siteIds.has(item.site_id) ||
+          typeof item.count !== "number" || !Number.isSafeInteger(item.count) || item.count < 0 ||
+          unreadCountBySite.has(item.site_id)) {
+        console.error("[my-sites] unread enquiry counts were incomplete; showing their status as unavailable.");
+        unreadCountBySite.clear();
+        break;
+      }
+      unreadCountBySite.set(item.site_id, item.count);
+    }
+  } else if (overview.unread_counts !== undefined) {
+    console.error("[my-sites] unread enquiry counts were malformed; showing their status as unavailable.");
+  }
   if (new Set(records.map(record => record.id)).size !== records.length ||
       deletionRequests.some(item => !siteIds.has(item.site_id)) ||
       entitlements.some(item => !siteIds.has(item.site_id))) {
@@ -249,6 +265,7 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
       .sort((left, right) => Date.parse(left.startsAt) - Date.parse(right.startsAt));
     return {
       ...summary,
+      unreadEnquiryCount: unreadCountBySite.get(record.id),
       currentPublishingExpiresAt: activeExpiry,
       currentPublishingDaysRemaining,
       publishingExpiresAt,
