@@ -34,19 +34,19 @@ describe("Gym Creative Studio navigation and responsive defaults", () => {
         recoveryStatus="none"
       />,
     );
+    const source = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
     expect(html).toContain('class="flow-studio-dock flow-studio-dock--gym"');
     expect(html).toContain("<strong>Gym Manager</strong>");
     expect(source).toContain('gymManagerHref?"Membership tools":"Unavailable for this website"');
     expect(html).toContain('<summary aria-label="More editing actions"><span aria-hidden="true">⋯</span> More options</summary>');
     expect(html).toContain("Undo");
     expect(html).toContain("Redo");
-    const source = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
     expect(source).toContain('const [previewDevice,setPreviewDevice]=useState(()=>{');
     expect(source).toContain('if(["desktop","tablet","mobile"].includes(resumeContext?.device))return resumeContext.device;');
     expect(source).toContain('typeof window!=="undefined"&&window.matchMedia?.("(max-width: 760px)").matches?"mobile":"auto"');
     expect(source).not.toContain('setPreviewDevice("mobile");},[resumeContext?.device]);');
     expect(source).toContain('window.location.assign(gymManagerHref)');
-    expect(source).toContain('Gym & contact details');
+    expect(source).toContain("Business information");
     expect(source).toContain('!smartStartDismissed');
     expect(source).toContain('{completed} of {smartStartSteps.length} tasks completed');
     expect(source).toContain('<ThemeToggleButton className="easy-editing__secondary" />');
