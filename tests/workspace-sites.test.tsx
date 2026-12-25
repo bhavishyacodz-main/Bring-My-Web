@@ -54,7 +54,8 @@ describe("workspace sites dashboard", () => {
     expect(html).toContain("More actions for Olive Studio");
     expect(html).toContain("Rename website");
     expect(html).toContain("Preview draft");
-    expect(html).toContain("Delete website");
+    expect(html).toContain("Website deletion is unavailable until a supported account recovery method is linked.");
+    expect(html).not.toContain("Delete website");
     expect(html).toContain("Refresh");
     expect(html).toContain('role="group" aria-label="Filter websites"');
     expect(html).not.toContain('role="tablist"');
@@ -106,7 +107,7 @@ describe("shared workspace navigation", () => {
     expect(templatesHtml).toContain('href="/dashboard"');
     expect(templatesHtml).toContain('href="/templates"');
     expect(templatesHtml).toContain('aria-current="page"');
-    expect(templatesHtml).toContain("Template Gallery");
+    expect(templatesHtml).toContain("Templates");
     expect(sitesHtml).toContain("Sign out");
     const enquiriesHtml = renderToStaticMarkup(<WorkspaceNavigation active="enquiries" />);
     expect(enquiriesHtml).toContain('href="/dashboard/enquiries"');
