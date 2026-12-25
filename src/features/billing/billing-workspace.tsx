@@ -169,7 +169,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [publishedUrl, setPublishedUrl] = useState("");
   const [publicationMessage, setPublicationMessage] = useState("");
   const [publicationBusy, setPublicationBusy] = useState(false);
-  const [verifiedPayment, setVerifiedPayment] = useState<{ orderId: string; paymentId: string | null; amountInr: number; durationDays: number; siteId: string } | null>(null);
+  const [verifiedPayment, setVerifiedPayment] = useState<{ orderId: string; paymentId: string | null; amountInr: number; durationDays: number; siteId: string; accessStartsAt?: string | null; accessExpiresAt?: string | null } | null>(null);
   const [pendingCheckout, setPendingCheckout] = useState<{ response: CheckoutResponse; amountInr: number; basePriceInr: number; siteName: string; templateId: string; siteId: string; durationDays: number } | null>(null);
   const [message, setMessage] = useState("");
   const [orders, setOrders] = useState<BillingOrder[]>([]);
@@ -270,6 +270,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
             amountInr: confirmedOrder.amount_due_inr,
             durationDays: confirmedOrder.duration_days,
             siteId: confirmedOrder.site_id,
+            accessStartsAt: confirmedOrder.access_starts_at ?? null,
+            accessExpiresAt: confirmedOrder.access_expires_at ?? null,
           });
           setSiteId(confirmedOrder.site_id);
           setShowSitePicker(false);
@@ -1127,6 +1129,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     : <p>{sites.find((site) => site.id === verifiedPayment.siteId)?.name ?? "Your website"} · {formatCommercialDuration(sites.find((site) => site.id === verifiedPayment.siteId)?.templateId ?? "", verifiedPayment.durationDays)} publishing plan</p>}
                   <p>Order reference: {verifiedPayment.orderId} <button className="billing-refund-button" type="button" onClick={() => void copyReference(verifiedPayment.orderId, "Order reference")}>Copy</button></p>
                   <p>Payment reference: {verifiedPayment.paymentId ?? "Available in payment history"} {verifiedPayment.paymentId ? <button className="billing-refund-button" type="button" onClick={() => void copyReference(verifiedPayment.paymentId!, "Payment reference")}>Copy</button> : null}</p>
+                  {verifiedPayment.accessStartsAt && verifiedPayment.accessExpiresAt ? <p>Purchased access: {date(verifiedPayment.accessStartsAt)} – {date(verifiedPayment.accessExpiresAt)}</p> : null}
                   {publicationMessage ? <p role="status">{publicationMessage}</p> : null}
                   <p>{publishedUrl ? "Your website is live and ready to share." : sites.find((site) => site.id === verifiedPayment.siteId)?.publishedVersion ? "A published website version is recorded. Open My Sites to review the current public status." : "Your payment and publishing access are confirmed. If publication is still pending, retry it here without making another payment."}</p>
                   {publishedUrl ? <div><a className="sites-primary-button billing-checkout-button" href={publishedUrl} target="_blank" rel="noopener noreferrer">View published website ↗</a><p>Website address: <code>{publishedUrl}</code></p><button className="sites-secondary-button" type="button" onClick={() => void copyReference(publishedUrl, "Website link")}>Copy website link</button>{copyFeedback ? <p role="status">{copyFeedback}</p> : null}</div> : sites.find((site) => site.id === verifiedPayment.siteId)?.publishedVersion ? <Link className="sites-primary-button billing-checkout-button" href="/dashboard/sites">Manage website in My Sites</Link> : <div><button className="sites-primary-button billing-checkout-button" type="button" disabled={publicationBusy} onClick={() => void retryPublication()}>{publicationBusy ? "Publishing website…" : "Publish website — no new payment"}</button><Link className="sites-secondary-button" href={returnTo === "/dashboard/sites/" + verifiedSiteId + "/edit" ? returnTo : "/dashboard/sites/" + encodeURIComponent(verifiedSiteId) + "/edit"}>Fix website details</Link></div>}
