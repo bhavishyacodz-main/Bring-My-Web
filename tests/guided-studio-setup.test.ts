@@ -482,10 +482,13 @@ describe("website appearance safety and Gym rendering", () => {
     const renderer = readFileSync(join(process.cwd(), "src/features/templates/packages/gym-membership-manager/v1/Template.jsx"), "utf8");
     expect(renderer).toContain('"--gym-border":safeThemeColor(themeTokens["gym.border"]');
     expect(renderer).toContain('"--gym-success":"#15803d"');
+    expect(renderer).toContain('"--gym-accent-hover":safeThemeColor(themeTokens["gym.accentHover"]');
     expect(css).toContain(".gym-public-nav-cta,.gym-public-button,.gym-public-enquiry button,.gym-public-plan-grid .featured a{background:var(--gym-orange);color:var(--gym-accent-text)");
     expect(css).toContain(".gym-public-tags button.active,.gym-public-tags button[aria-pressed=\"true\"]");
     expect(css).toContain(".gym-public :is(a,button,input,textarea,select):focus-visible");
     expect(css).toContain("var(--gym-accent-hover)");
+    expect(css).toContain(".gym-public-plan-grid article.featured");
+    expect(css).toContain(".gym-public-video-dialog{border-color:var(--gym-border);background:var(--gym-card)}");
     expect(css).toContain(".gym-public :is(button,a):disabled");
     expect(css).toContain(".gym-public-enquiry [role=\"alert\"]{color:var(--gym-danger)}");
     expect(renderer).not.toContain("document.documentElement.dataset.theme");
