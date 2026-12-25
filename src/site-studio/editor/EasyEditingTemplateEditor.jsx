@@ -761,7 +761,7 @@ export default function EasyEditingTemplateEditor({
     const fieldPath=type==="contact-details"&&!section?.props?.phone?"props.email":target?.[1];
     const selection=section&&fieldPath?resolveSimpleEditorPreviewSelection(editingContract,document,section.id,fieldPath):null;
     if(selection){rememberPanelOpener();enterNestedPanel(panelOpen?panelMode:"sections");clearCanvasSelection();setSelection(selection);setPanelMode("element");setPanelOpen(true);return;}
-    openStackEditing(type);
+    openStackEditing(target?.[0] || type);
   };
   const confirmGymServices=()=>{const services=document.sections.find(section=>section.type==="services")?.props?.items||[];const ids=services.filter(item=>typeof item?.id==="string"&&typeof item?.title==="string"&&item.title.trim().length>=2).map(item=>item.id);if(!ids.length){openStackEditing("services");return;}setDocument(current=>({...current,metadata:{...current.metadata,creativeStudioSetup:{...current.metadata?.creativeStudioSetup,confirmedServiceIds:ids}}}));setNotice("Service names confirmed in this draft. Save your changes to complete this step.");};
   const flowHasForm=manifest.packageId===SKILL_PACKAGE&&document.sections.some(section=>section.type==="enquiry_form");
