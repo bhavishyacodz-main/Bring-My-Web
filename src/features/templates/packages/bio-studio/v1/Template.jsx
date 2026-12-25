@@ -51,7 +51,7 @@ export default function BioStudioTemplate(props){
  const brand=context.find(s=>s.type==="header")?.props||{};
  const link=whatsappLink(contact.whatsapp);
  const design=resolveBioDesign(document);
- return <div className="bio-studio" style={bioThemeVariables(design.palette)} data-bio-header={design.header} data-bio-products={design.products} data-bio-font={design.font} data-bio-button={design.button} data-bio-contact={design.contact} data-bio-footer={design.footer}><main className="bio-page">
+ return <div className="bio-studio" style={bioThemeVariables(design.palette)} data-bio-palette={design.palette} data-bio-header={design.header} data-bio-products={design.products} data-bio-font={design.font} data-bio-button={design.button} data-bio-contact={design.contact} data-bio-footer={design.footer}><main className="bio-page">
  {sections.map(section=>{const p=section.props||{}, common={id:section.id,"data-section-id":section.id,"data-section-type":section.type,"data-bmw-id":"section-"+section.id,"data-layout-variant":p.layoutVariant||""};
  switch(section.type){
  case "header":return <header key={section.id} {...common} className="bio-profile">
