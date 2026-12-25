@@ -192,7 +192,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
                 ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(expirySource)) + " IST"
                 : null;
               const paidPlanRemainingPercent = (() => {
-                if (site.publishingEntitlementSource !== "payment" || !site.currentPublishingStartsAt ||
+                if (site.trialStatusAvailable === false || site.publishingEntitlementSource !== "payment" || !site.currentPublishingStartsAt ||
                     !site.currentPublishingExpiresAt || !site.serverNow) return null;
                 const start = Date.parse(site.currentPublishingStartsAt);
                 const end = Date.parse(site.currentPublishingExpiresAt);
