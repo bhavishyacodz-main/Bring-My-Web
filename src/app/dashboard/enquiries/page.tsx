@@ -33,9 +33,9 @@ export default async function EnquiriesPage({ searchParams }: {
   const user = await requireUser();
   const params = await searchParams;
   const requestedPage = Number(typeof params.page === "string" ? params.page : "1");
-  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? Math.min(requestedPage, 10000) : 1;
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? Math.min(requestedPage, 1000) : 1;
   const query = (typeof params.q === "string" ? params.q : "").trim().slice(0, 100);
-  const safeQuery = query.replace(/[,%_()\\]/g, " ").replace(/\s+/g, " ").trim();
+  const safeQuery = query.replace(/[,%_*()"\\]/g, " ").replace(/\s+/g, " ").trim();
   const sort = params.sort === "oldest" ? "oldest" : "newest";
   const status: Status = params.status === "unread" || params.status === "replied" || params.status === "archived" ? params.status : "all";
   const supabase = await createClient();
@@ -71,7 +71,7 @@ export default async function EnquiriesPage({ searchParams }: {
 
   let { data, error, count } = await buildQuery(true).range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   const total = count ?? 0;
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const totalPages = Math.min(1000, Math.max(1, Math.ceil(total / PAGE_SIZE)));
   const displayPage = Math.min(page, totalPages);
   if (!error && displayPage !== page) {
     const corrected = await buildQuery(false).range((displayPage - 1) * PAGE_SIZE, displayPage * PAGE_SIZE - 1);
