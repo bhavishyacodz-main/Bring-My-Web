@@ -69,10 +69,17 @@ describe("owner refund review and completion routes", () => {
   });
 
   it("loads owner refund records after MFA step-up", async () => {
-    const range = vi.fn().mockResolvedValue({ data: [{ id: refundId, mobile_number: "+911234567890" }], error: null });
+    const range = vi.fn().mockResolvedValue({ data: [{ id: refundId, billing_order_id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", mobile_number: "+911234567890" }], error: null });
     const order = vi.fn().mockReturnValue({ order: vi.fn().mockReturnValue({ range }) });
     const select = vi.fn().mockReturnValue({ order });
-    createServiceClientMock.mockReturnValue({ from: vi.fn().mockReturnValue({ select }) });
+    const purchaseQuery = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      in: vi.fn().mockResolvedValue({ data: [{ id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", site_name_snapshot: "Customer Website", template_id: "tpl_biostudio_v1", duration_days: 30 }], error: null }),
+    };
+    createServiceClientMock.mockReturnValue({
+      from: vi.fn((table: string) => table === "billing_refund_requests" ? { select } : purchaseQuery),
+    });
     const response = await listRefundsGET(new Request("https://example.test/api/owner/refunds"));
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({ refunds: [{ id: refundId }] });
