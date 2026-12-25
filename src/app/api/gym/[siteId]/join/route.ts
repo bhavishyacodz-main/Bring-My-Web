@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PHONE=/^\+[1-9][0-9]{7,14}$/;
 const normalizePhone=(value:string)=>normalizePhoneNumber(value)??"";
-const EMAIL=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const json=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{"Cache-Control":"no-store"}});
 export async function POST(request:Request,context:{params:Promise<{siteId:string}>}) {
   if(!isSameOriginRequest(request)) return json({error:"This request origin is not allowed."},403);
