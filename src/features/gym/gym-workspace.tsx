@@ -520,7 +520,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     } catch(cause) {
       if(requestId===memberSearchRequestIdRef.current && !controller.signal.aborted) setError(cause instanceof Error?cause.message:"Member search could not be completed.");
     } finally {
-      if(requestId===memberSearchRequestIdRef.current) setLoadingMore(false);
+      if(memberSearchAbortRef.current===controller) setLoadingMore(false);
     }
   }, [query, siteId]);
 
@@ -556,7 +556,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
         setError(cause instanceof Error ? cause.message : "Payment search could not be completed.");
       }
     } finally {
-      if (requestId === paymentSearchRequestIdRef.current) setPaymentSearchLoading(false);
+      if (paymentSearchAbortRef.current === controller) setPaymentSearchLoading(false);
     }
   }, [siteId, paymentQueryString]);
 
@@ -577,7 +577,6 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       window.clearTimeout(timeout);
       paymentSearchAbortRef.current?.abort();
       paymentSearchRequestIdRef.current++;
-      setPaymentSearchLoading(false);
     };
   }, [tab, loadedTabs, searchPayments]);
 
