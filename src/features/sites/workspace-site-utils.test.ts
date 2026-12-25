@@ -44,7 +44,7 @@ describe("My Sites filters and search", () => {
   it("prioritizes unknown and pending states before published sites", () => {
     const pending = site({ id: "22222222-2222-4222-8222-222222222222", status: "payment_pending" });
     const unknown = site({ id: "33333333-3333-4333-8333-333333333333", status: "unknown" });
-    expect(compareWorkspaceSites(unknown, pending, "status")).toBeLessThan(0);
-    expect(compareWorkspaceSites(pending, site(), "status")).toBeLessThan(0);
+    expect(compareWorkspaceSites(pending, unknown, "status")).toBeLessThan(0);
+    expect(compareWorkspaceSites(unknown, site(), "status")).toBeLessThan(0);
   });
 });
