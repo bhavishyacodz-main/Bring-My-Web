@@ -6,6 +6,7 @@ export function EnquiryMessage({ enquiryId, consentLabel }: { enquiryId: string;
   const [message, setMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [copyFeedback, setCopyFeedback] = useState("");
   const request = useRef<AbortController | null>(null);
   const inFlight = useRef(false);
 
@@ -48,8 +49,10 @@ export function EnquiryMessage({ enquiryId, consentLabel }: { enquiryId: string;
     try {
       await navigator.clipboard.writeText(message);
       setError("");
+      setCopyFeedback("Message copied");
+      window.setTimeout(() => setCopyFeedback(""), 2500);
     } catch {
-      setError("Clipboard unavailable. Select the message text to copy it manually.");
+      setCopyFeedback("Clipboard unavailable. Select the message text to copy it manually.");
     }
   }
 
@@ -64,6 +67,7 @@ export function EnquiryMessage({ enquiryId, consentLabel }: { enquiryId: string;
       {message !== null ? <>
         <p className="bmw-enquiry-message">{message || "No message provided."}</p>
         <button type="button" onClick={() => void copyMessage()}>Copy message</button>
+        {copyFeedback ? <small role="status" className="bmw-enquiry-copy-feedback">{copyFeedback}</small> : null}
       </> : null}
       <small className="bmw-enquiry-consent">{consentLabel}</small>
     </details>
