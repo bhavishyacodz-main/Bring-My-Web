@@ -14,6 +14,7 @@ import { POST } from "@/app/api/public/sites/[siteId]/enquiries/route";
 
 const siteId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const validPayload = {
+  submissionId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
   name: "Student Name",
   email: "student@example.invalid",
   phone: "",
@@ -49,6 +50,7 @@ describe("public website enquiry route", () => {
       p_message: "Please send course details.",
       p_consent: true,
       p_honeypot: "",
+      p_submission_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
     });
   });
 
@@ -77,6 +79,18 @@ describe("public website enquiry route", () => {
       { params: Promise.resolve({ siteId }) },
     );
     expect(response.status).toBe(415);
+    expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed submission IDs before calling the database", async () => {
+    const response = await POST(request({ ...validPayload, submissionId: "not-a-uuid" }), { params: Promise.resolve({ siteId }) });
+    expect(response.status).toBe(400);
+    expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects phone numbers without a valid digit count", async () => {
+    const response = await POST(request({ ...validPayload, email: "", phone: "-----" }), { params: Promise.resolve({ siteId }) });
+    expect(response.status).toBe(400);
     expect(rpcMock).not.toHaveBeenCalled();
   });
 
