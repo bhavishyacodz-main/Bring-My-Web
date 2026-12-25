@@ -1,0 +1,155 @@
+.bmw-enquiries-page {
+  color: var(--ui-text, #0f172a);
+}
+.bmw-enquiries-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 22px 0;
+}
+.bmw-enquiries-stats article {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid var(--ui-border, #e2e8f0);
+  border-radius: 14px;
+  background: var(--ui-surface, #fff);
+}
+.bmw-enquiries-stats span { color: var(--ui-muted, #64748b); font-size: .82rem; }
+.bmw-enquiries-stats strong { color: var(--ui-text, #0f172a); font-size: clamp(1.45rem, 3vw, 2rem); font-variant-numeric: tabular-nums; }
+.bmw-enquiries-toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) minmax(160px, 1fr) minmax(150px, .8fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin: 20px 0;
+}
+.bmw-enquiries-toolbar label {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  color: var(--ui-muted, #64748b);
+  font-size: .82rem;
+  font-weight: 650;
+}
+.bmw-enquiries-toolbar input,
+.bmw-enquiries-toolbar select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--ui-border, #cbd5e1);
+  border-radius: 10px;
+  background: var(--ui-surface, #fff);
+  color: var(--ui-text, #0f172a);
+  font: inherit;
+}
+.bmw-enquiries-toolbar input:focus-visible,
+.bmw-enquiries-toolbar select:focus-visible,
+.bmw-enquiries-tabs a:focus-visible,
+.bmw-enquiry-card button:focus-visible,
+.bmw-enquiry-card a:focus-visible,
+.bmw-enquiry-details summary:focus-visible {
+  outline: 2px solid var(--ui-accent, #6366f1);
+  outline-offset: 2px;
+}
+.bmw-enquiries-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 0 12px;
+  border-bottom: 1px solid var(--ui-border, #e2e8f0);
+}
+.bmw-enquiries-tabs a {
+  flex: 0 0 auto;
+  padding: 9px 13px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--ui-muted, #64748b);
+  font-size: .86rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.bmw-enquiries-tabs a[aria-current="page"] {
+  border-color: var(--ui-border, #e2e8f0);
+  background: var(--ui-surface-raised, #f1f5f9);
+  color: var(--ui-text, #0f172a);
+}
+.bmw-enquiries-list { display: grid; gap: 12px; margin-top: 14px; }
+.bmw-enquiry-card {
+  min-width: 0;
+  padding: clamp(15px, 2.5vw, 21px);
+  border: 1px solid var(--ui-border, #e2e8f0);
+  border-radius: 15px;
+  background: var(--ui-surface, #fff);
+  color: var(--ui-text, #0f172a);
+}
+.bmw-enquiry-card--unread { border-inline-start: 4px solid var(--ui-primary, #4f46e5); }
+.bmw-enquiry-card > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+.bmw-enquiry-person { min-width: 0; }
+.bmw-enquiry-person h2 { margin: 0; overflow-wrap: anywhere; font-size: 1.02rem; }
+.bmw-enquiry-person p { margin: 5px 0 0; color: var(--ui-muted, #64748b); font-size: .84rem; }
+.bmw-enquiry-meta { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 7px; color: var(--ui-muted, #64748b); font-size: .78rem; }
+.bmw-enquiry-status { padding: 4px 8px; border-radius: 999px; background: var(--ui-surface-raised, #f1f5f9); color: var(--ui-text, #0f172a); font-weight: 700; }
+.bmw-enquiry-status--unread { background: #eef2ff; color: #3730a3; }
+.bmw-enquiry-status--replied { background: #ecfdf3; color: #067647; }
+.bmw-enquiry-contact-actions,
+.bmw-enquiry-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
+.bmw-enquiry-contact-actions a,
+.bmw-enquiry-contact-actions button,
+.bmw-enquiry-actions button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  border: 1px solid var(--ui-border, #cbd5e1);
+  border-radius: 9px;
+  background: var(--ui-surface-raised, #f8fafc);
+  color: var(--ui-text, #0f172a);
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.bmw-enquiry-contact-actions a:first-of-type { border-color: var(--ui-primary, #4f46e5); background: var(--ui-primary, #4f46e5); color: white; }
+.bmw-enquiry-card button:disabled { cursor: wait; opacity: .55; }
+.bmw-enquiry-details { margin-top: 12px; }
+.bmw-enquiry-details summary { width: fit-content; color: var(--ui-primary, #4f46e5); font-size: .86rem; font-weight: 700; cursor: pointer; }
+.bmw-enquiry-message { margin: 10px 0; overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.6; }
+.bmw-enquiry-consent { display: block; margin-top: 8px; color: var(--ui-muted, #64748b); font-size: .76rem; }
+.bmw-enquiry-action-error { flex-basis: 100%; color: var(--ui-danger, #b42318); font-size: .82rem; }
+.bmw-enquiries-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 22px 0; color: var(--ui-muted, #64748b); }
+.bmw-enquiries-empty {
+  margin-top: 20px;
+  padding: 28px;
+  border: 1px dashed var(--ui-border, #cbd5e1);
+  border-radius: 15px;
+  background: var(--ui-surface, #fff);
+  color: var(--ui-text, #0f172a);
+}
+.bmw-enquiries-empty p { color: var(--ui-muted, #64748b); line-height: 1.6; }
+:root[data-theme="dark"] .bmw-enquiry-status--unread { background: #312e81; color: #e0e7ff; }
+:root[data-theme="dark"] .bmw-enquiry-status--replied { background: #064e3b; color: #d1fae5; }
+@media (max-width: 760px) {
+  .bmw-enquiries-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .bmw-enquiries-stats article { padding: 13px; }
+  .bmw-enquiries-toolbar { grid-template-columns: 1fr 1fr; }
+  .bmw-enquiries-search { grid-column: 1 / -1; }
+  .bmw-enquiries-toolbar > button { grid-column: 1 / -1; }
+}
+@media (max-width: 390px) {
+  .bmw-enquiry-card > header { flex-direction: column; }
+  .bmw-enquiry-meta { justify-content: flex-start; }
+  .bmw-enquiry-contact-actions a,
+  .bmw-enquiry-contact-actions button,
+  .bmw-enquiry-actions button { flex: 1 1 calc(50% - 8px); }
+}
