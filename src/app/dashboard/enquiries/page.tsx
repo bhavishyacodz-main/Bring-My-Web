@@ -15,19 +15,27 @@ export const dynamic = "force-dynamic";
 
 type Enquiry = {
   id: string; site_id: string; name: string; email: string; phone: string; message_preview: string;
-  created_at: string; consent_at: string;
+  created_at: string; consent_at: string | null;
   read_at: string | null; replied_at: string | null; archived_at: string | null;
 };
 type Status = "all" | "unread" | "replied" | "archived";
 const PAGE_SIZE = 25;
-const formatDate = (value: string) => {
+const enquiryDateFormatter = new Intl.DateTimeFormat("en-IN", {
+  dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata",
+});
+function formatDate(value: string | null) {
+  if (!value) return "Date unavailable";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Date unavailable"
-    : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(date);
-};
-const statusLabel: Record<Status, string> = {
-  all: "All", unread: "Unread", replied: "Replied", archived: "Archived",
-};
+  return Number.isNaN(date.getTime()) ? "Date unavailable" : enquiryDateFormatter.format(date);
+}
+function countText(result: { count: number | null; error: unknown }) {
+  return result.error || !Number.isSafeInteger(result.count) || (result.count as number) < 0
+    ? "Unavailable" : String(result.count);
+}
+function escapePostgrestSearch(value: string) {
+  // Preserve valid email/phone punctuation while escaping PostgREST grammar and LIKE wildcards.
+  return value.replace(/\\/g, "\\\\").replace(/([,()%_])/g, "\\$1");
+}
 
 export default async function EnquiriesPage({ searchParams }: {
   searchParams: Promise<{ page?: string | string[]; site?: string | string[]; q?: string | string[]; sort?: string | string[]; status?: string | string[] }>;
@@ -35,26 +43,42 @@ export default async function EnquiriesPage({ searchParams }: {
   const user = await requireUser();
   const params = await searchParams;
   const requestedPage = Number(typeof params.page === "string" ? params.page : "1");
-  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? Math.min(requestedPage, 1000) : 1;
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0
+    ? Math.min(requestedPage, Math.floor(Number.MAX_SAFE_INTEGER / PAGE_SIZE)) : 1;
   const query = (typeof params.q === "string" ? params.q : "").trim().slice(0, 100);
-  const safeQuery = query.replace(/[,%_*()"\\]/g, " ").replace(/\s+/g, " ").trim();
+  const safeQuery = escapePostgrestSearch(query);
   const sort = params.sort === "oldest" ? "oldest" : "newest";
   const status: Status = params.status === "unread" || params.status === "replied" || params.status === "archived" ? params.status : "all";
   const supabase = await createClient();
 
-  const [{ data: ownedSites, error: sitesError }, existingEnquirySites, activeCount, unreadCount, repliedCount, archivedCount] = await Promise.all([
+  const [{ data: ownedSites, error: sitesError }, historicalEnquiries] = await Promise.all([
     supabase.from("sites").select("id, name, template_id").eq("user_id", user.id).order("name"),
     supabase.from("site_enquiries").select("site_id").eq("owner_id", user.id),
-    supabase.from("site_enquiries").select("id", { count: "exact", head: true }).eq("owner_id", user.id).is("archived_at", null),
-    supabase.from("site_enquiries").select("id", { count: "exact", head: true }).eq("owner_id", user.id).is("read_at", null).is("archived_at", null),
-    supabase.from("site_enquiries").select("id", { count: "exact", head: true }).eq("owner_id", user.id).not("replied_at", "is", null).is("archived_at", null),
-    supabase.from("site_enquiries").select("id", { count: "exact", head: true }).eq("owner_id", user.id).not("archived_at", "is", null),
   ]);
   const sites = ownedSites ?? [];
   const siteNames = new Map(sites.map((site) => [site.id, site.name]));
-  const historicalSiteIds = new Set((existingEnquirySites.data ?? []).map((row) => row.site_id));
-  const enquirySites = sites.filter((site) => templateSupportsEnquiries(site.template_id) || historicalSiteIds.has(site.id));
-  const { siteId: requestedSite, invalid: invalidSiteFilter } = resolveEnquirySiteFilter(params.site, enquirySites.map((site) => site.id));
+  const historicalSiteIds = new Set((historicalEnquiries.data ?? []).map((row) => row.site_id));
+  const enquirySites = sites.filter((site) =>
+    templateSupportsEnquiries(site.template_id) || historicalSiteIds.has(site.id)
+  );
+  const filterableSites = historicalEnquiries.error ? sites : enquirySites;
+  const { siteId: requestedSite, invalid: invalidSiteFilter } =
+    resolveEnquirySiteFilter(params.site, filterableSites.map((site) => site.id));
+
+  const countQuery = (kind: "active" | "unread" | "replied" | "archived") => {
+    let result = supabase.from("site_enquiries")
+      .select("id", { count: "exact", head: true })
+      .eq("owner_id", user.id);
+    if (requestedSite) result = result.eq("site_id", requestedSite);
+    if (kind === "unread") result = result.is("read_at", null).is("archived_at", null);
+    else if (kind === "replied") result = result.not("replied_at", "is", null).is("archived_at", null);
+    else if (kind === "archived") result = result.not("archived_at", "is", null);
+    else result = result.is("archived_at", null);
+    return result;
+  };
+  const [activeCount, unreadCount, repliedCount, archivedCount] = await Promise.all([
+    countQuery("active"), countQuery("unread"), countQuery("replied"), countQuery("archived"),
+  ]);
 
   const buildQuery = (withCount: boolean) => {
     let result = supabase.from("site_enquiries")
@@ -63,7 +87,6 @@ export default async function EnquiriesPage({ searchParams }: {
       .order("created_at", { ascending: sort === "oldest" })
       .order("id", { ascending: true });
     if (requestedSite) result = result.eq("site_id", requestedSite);
-    else if (invalidSiteFilter) result = result.eq("site_id", "00000000-0000-0000-0000-000000000000");
     if (status === "unread") result = result.is("read_at", null).is("archived_at", null);
     else if (status === "replied") result = result.not("replied_at", "is", null).is("archived_at", null);
     else if (status === "archived") result = result.not("archived_at", "is", null);
@@ -74,14 +97,23 @@ export default async function EnquiriesPage({ searchParams }: {
     return result;
   };
 
-  let { data, error, count } = await buildQuery(true).range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+  let data: Enquiry[] | null = null;
+  let error: unknown = null;
+  let count: number | null = null;
+  if (!invalidSiteFilter && !sitesError) {
+    const result = await buildQuery(true).range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+    data = result.data as Enquiry[] | null;
+    error = result.error;
+    count = result.count;
+  }
   const total = count ?? 0;
-  const totalPages = Math.min(1000, Math.max(1, Math.ceil(total / PAGE_SIZE)));
+  const totalPages = count === null ? 1 : Math.max(1, Math.ceil(total / PAGE_SIZE));
   const displayPage = Math.min(page, totalPages);
-  if (!error && displayPage !== page) {
-    const corrected = await buildQuery(false).range((displayPage - 1) * PAGE_SIZE, displayPage * PAGE_SIZE - 1);
-    data = corrected.data;
+  if (!error && !invalidSiteFilter && !sitesError && displayPage !== page) {
+    const corrected = await buildQuery(true).range((displayPage - 1) * PAGE_SIZE, displayPage * PAGE_SIZE - 1);
+    data = corrected.data as Enquiry[] | null;
     error = corrected.error;
+    count = corrected.count;
   }
   const enquiries = (data ?? []) as Enquiry[];
   const base = new URLSearchParams();
@@ -101,6 +133,7 @@ export default async function EnquiriesPage({ searchParams }: {
     else next.set("status", nextStatus);
     return "/dashboard/enquiries" + (next.size ? "?" + next.toString() : "");
   };
+  const countFailed = [activeCount, unreadCount, repliedCount, archivedCount].some((item) => item.error || !Number.isSafeInteger(item.count));
 
   return (
     <main className="workspace-shell workspace-shell-light">
@@ -115,42 +148,49 @@ export default async function EnquiriesPage({ searchParams }: {
             <div>
               <p className="sites-eyebrow">CUSTOMER MESSAGES</p>
               <h1>Enquiries</h1>
-              <p className="sites-subtitle">Messages sent by visitors to your websites.</p>
+              <p className="sites-subtitle">Messages sent by visitors to your websites. Dates and times shown in India Standard Time (IST).</p>
             </div>
-            <Link className="sites-secondary-button" href={pageHref(displayPage)}>Refresh</Link>
+            <Link className="sites-secondary-button" href={pageHref(displayPage)}>Refresh enquiries</Link>
           </div>
           {sitesError ? <section className="bmw-enquiries-empty" role="alert">
             <h2>Website details could not be loaded</h2>
             <p>Your enquiry records have not been changed. Refresh the page to try again.</p>
           </section> : null}
-          {invalidSiteFilter ? <p className="form-message form-error" role="alert">That website filter is unavailable. Choose one of your websites.</p> : null}
+          {historicalEnquiries.error ? <p className="form-message form-error" role="status">Some older website associations could not be checked. Website filtering is temporarily limited to your owned websites.</p> : null}
+          {invalidSiteFilter ? <section className="form-message form-error" role="alert">
+            <p>That website filter is unavailable. Choose one of your websites or reset filters.</p>
+            <Link href="/dashboard/enquiries">Reset filters</Link>
+          </section> : null}
+          {countFailed ? <p className="form-message form-error" role="status">Some summary counts are temporarily unavailable. Retry to refresh them; unavailable counts are not shown as zero.</p> : null}
 
           <div className="bmw-enquiries-stats" aria-label="Enquiry summary">
-            <article><span>Total active enquiries</span><strong>{activeCount.count ?? 0}</strong></article>
-            <article><span>Unread</span><strong>{unreadCount.count ?? 0}</strong></article>
-            <article><span>Replied</span><strong>{repliedCount.count ?? 0}</strong></article>
-            <article><span>Archived</span><strong>{archivedCount.count ?? 0}</strong></article>
+            <article><span>Active enquiries</span><strong>{countText(activeCount)}</strong></article>
+            <article><span>Unread <small>(within active)</small></span><strong>{countText(unreadCount)}</strong></article>
+            <article><span>Replied <small>(within active)</small></span><strong>{countText(repliedCount)}</strong></article>
+            <article><span>Archived</span><strong>{countText(archivedCount)}</strong></article>
           </div>
 
-          <EnquiryFilters sites={enquirySites} query={query} site={requestedSite} sort={sort} />
+          <EnquiryFilters sites={filterableSites} query={query} site={requestedSite} sort={sort} />
 
           <nav className="bmw-enquiries-tabs" aria-label="Filter enquiries">
             {(["all", "unread", "replied", "archived"] as Status[]).map((value) => (
               <Link key={value} href={tabHref(value)} aria-current={status === value ? "page" : undefined}>
-                {statusLabel[value]}{value === "unread" ? ` (${unreadCount.count ?? 0})` : ""}
+                {value === "all" ? "Inbox" : value === "unread" ? `Unread · ${countText(unreadCount)}` : value === "replied" ? "Replied" : "Archived"}
               </Link>
             ))}
           </nav>
 
-          {error ? (
+          {error || sitesError ? (
             <section className="bmw-enquiries-empty" role="alert">
               <h2>Couldn't load your enquiries</h2>
               <p>Your saved messages haven't been changed. Check your connection and try again.</p>
               <Link className="sites-secondary-button" href={pageHref(displayPage)}>Try again</Link>
             </section>
-          ) : enquiries.length ? (
+          ) : invalidSiteFilter ? null : enquiries.length ? (
             <>
-              <p className="sites-subtitle" aria-live="polite">Showing {(displayPage - 1) * PAGE_SIZE + 1}–{Math.min(displayPage * PAGE_SIZE, total)} of {total} {status === "all" ? "active" : status} enquiries</p>
+              <p className="sites-subtitle" aria-live="polite">
+                {count === null ? "Showing results · total unavailable" : `Showing ${(displayPage - 1) * PAGE_SIZE + 1}–${Math.min(displayPage * PAGE_SIZE, total)} of ${total}`} {status === "all" ? "active" : status} enquiries
+              </p>
               <div className="bmw-enquiries-list">
                 {enquiries.map((item) => (
                   <article className={"bmw-enquiry-card" + (!item.read_at && !item.archived_at ? " bmw-enquiry-card--unread" : "")} key={item.id}>
@@ -165,27 +205,27 @@ export default async function EnquiriesPage({ searchParams }: {
                     </header>
                     <EnquiryContactActions email={item.email} phone={item.phone} consentAt={item.consent_at} />
                     <p className="bmw-enquiry-preview">{item.message_preview || "No message provided."}</p>
-                    <EnquiryMessage enquiryId={item.id} consentLabel={"Contact consent recorded · " + formatDate(item.consent_at)} />
+                    <EnquiryMessage enquiryId={item.id} consentLabel={item.consent_at ? "Contact consent recorded · " + formatDate(item.consent_at) : "No contact consent recorded"} />
                     <EnquiryActions enquiryId={item.id} readAt={item.read_at} repliedAt={item.replied_at} archivedAt={item.archived_at} />
                   </article>
                 ))}
               </div>
-              <nav className="bmw-enquiries-pagination" aria-label="Enquiry pages">
+              {count !== null ? <nav className="bmw-enquiries-pagination" aria-label="Enquiry pages">
                 {displayPage > 1 ? <Link className="sites-secondary-button" href={pageHref(displayPage - 1)}>Previous</Link> : <span />}
                 <span>Page {displayPage} of {totalPages}</span>
                 {displayPage < totalPages ? <Link className="sites-secondary-button" href={pageHref(displayPage + 1)}>Next</Link> : <span />}
-              </nav>
+              </nav> : null}
             </>
           ) : (
             <section className="bmw-enquiries-empty">
-              <h2>{query || requestedSite || invalidSiteFilter ? "No matching enquiries" : status === "archived" ? "Nothing archived" : status === "unread" ? "You are all caught up" : status === "replied" ? "No replied enquiries yet" : "No enquiries yet"}</h2>
-              <p>{query || requestedSite || invalidSiteFilter
-                ? "Try another search or clear your filters."
+              <h2>{query || requestedSite ? "No matching enquiries" : status === "archived" ? "Nothing archived" : status === "unread" ? "You are all caught up" : status === "replied" ? "No replied enquiries yet" : "No enquiries yet"}</h2>
+              <p>{query || requestedSite
+                ? "Try another search or reset your filters."
                 : status === "archived" ? "Enquiries you archive will appear here. You can restore them at any time."
                 : status === "unread" ? "New enquiries will appear here when someone contacts you through a website."
                 : status === "replied" ? "Mark an enquiry as replied after you have contacted the visitor."
                 : "When a visitor sends a message through a supported website, it will appear here."}</p>
-              <Link className="sites-secondary-button" href="/dashboard">Go to My Sites</Link>
+              <Link className="sites-secondary-button" href={query || requestedSite ? "/dashboard/enquiries" : "/dashboard"}>{query || requestedSite ? "Reset filters" : "View my websites"}</Link>
             </section>
           )}
         </div>
