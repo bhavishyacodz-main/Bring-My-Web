@@ -268,3 +268,9 @@
 @media(max-width:680px){.gym-shell .gym-dashboard-welcome{padding:18px;border-radius:17px}.gym-shell .gym-dashboard-actions{grid-template-columns:minmax(0,1fr)}.gym-shell .gym-dashboard-action{min-height:60px}.gym-shell .gym-dashboard-pulse{gap:6px}.gym-shell .gym-dashboard-pulse span{font-size:.74rem}}
 @media(max-width:420px){.gym-shell .gym-dashboard-pulse{display:grid;grid-template-columns:minmax(0,1fr)}.gym-shell .gym-dashboard-pulse span{justify-content:flex-start}}
 @media(prefers-reduced-motion:reduce){.gym-shell .gym-dashboard-action{transition:none}.gym-shell .gym-dashboard-action:hover:not(:disabled){transform:none}}
+/* Tablet and long-content safeguards for the dashboard action panel. */
+.gym-shell .gym-dashboard-welcome-copy,.gym-shell .gym-dashboard-welcome-copy h2,.gym-shell .gym-dashboard-welcome-copy>p{min-width:0;overflow-wrap:anywhere}
+.gym-shell .gym-dashboard-pulse strong{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.gym-shell .gym-dashboard-action strong,.gym-shell .gym-dashboard-action small{overflow-wrap:anywhere}
+@media(max-width:900px){.gym-shell .gym-dashboard-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.gym-shell .gym-dashboard-action--primary{grid-column:1/-1}}
+@media(max-width:680px){.gym-shell .gym-dashboard-actions{grid-template-columns:minmax(0,1fr)}.gym-shell .gym-dashboard-action--primary{grid-column:auto}}
