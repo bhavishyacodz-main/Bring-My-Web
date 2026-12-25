@@ -106,7 +106,12 @@ export function TemplateSearchFilters({
             placeholder="Search by business type or feature"
             value={search}
             onFocus={() => setSuggestionsOpen(true)}
-            onBlur={() => setSuggestionsOpen(false)}
+            onBlur={(event) => {
+              const nextTarget = event.relatedTarget;
+              if (!(nextTarget instanceof Node) || !event.currentTarget.parentElement?.contains(nextTarget)) {
+                setSuggestionsOpen(false);
+              }
+            }}
             onKeyDown={(event) => {
               if (event.key === "Escape") {
                 setSuggestionsOpen(false);
