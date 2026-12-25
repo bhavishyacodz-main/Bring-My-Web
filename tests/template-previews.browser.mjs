@@ -893,6 +893,24 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
         "Published preview must render the approved heading for " + template.slug);
       assert.equal(await page.locator(".customer-template-create").count(), 1,
         "Published preview must expose the explicit create-from-template flow for " + template.slug);
+      const responsiveFrame = page.locator(".customer-template-preview-frame");
+      await responsiveFrame.waitFor();
+      await page.getByRole("button", { name: "Mobile" }).click();
+      await page.waitForFunction(() => {
+        const frame = document.querySelector(".customer-template-preview-frame");
+        return Boolean(frame?.contentDocument?.querySelector("#bmw-template-preview-root > *"));
+      });
+      const mobileViewport = await responsiveFrame.evaluate((frame) => ({
+        width: frame.contentWindow?.innerWidth,
+        mobileMediaQuery: frame.contentWindow?.matchMedia("(max-width: 600px)").matches,
+        sandbox: frame.getAttribute("sandbox"),
+        inert: frame.hasAttribute("inert"),
+      }));
+      assert.equal(mobileViewport.width, 390, "Mobile preview must use a real 390px iframe viewport");
+      assert.equal(mobileViewport.mobileMediaQuery, true, "Template media queries must evaluate against the selected mobile viewport");
+      assert.equal(mobileViewport.sandbox, "allow-same-origin", "Preview iframe must not be granted scripts, forms, popups or top-navigation permissions");
+      assert.equal(mobileViewport.inert, true, "Preview sample links and forms must remain non-interactive");
+      await page.getByRole("button", { name: "Auto" }).click();
     }
     const rentalPreview = await page.goto(appUrl + "/templates/rent-anything-auto", { waitUntil: "networkidle" });
     assert.equal(rentalPreview?.status(), 404, "Unpublished RentAnything must fail closed on customer preview routes");
