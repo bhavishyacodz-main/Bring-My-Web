@@ -128,6 +128,7 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
   }]));
   const activeSiteIds = new Set<string>();
   const activeExpiryBySite = new Map<string, string>();
+  const activeStartsAtBySite = new Map<string, string>();
   const latestExpiryBySite = new Map<string, string>();
   const upcomingPlansBySite = new Map<string, Array<{
     startsAt: string; expiresAt: string; durationDays: number | null; amountInr: number | null;
@@ -165,6 +166,7 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
       const previous = activeExpiryBySite.get(item.site_id);
       if (!previous || expiresAt > Date.parse(previous)) {
         activeSourceBySite.set(item.site_id, item.source);
+        activeStartsAtBySite.set(item.site_id, item.starts_at);
         activeExpiryBySite.set(item.site_id, item.expires_at);
       }
     }
@@ -210,12 +212,14 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
         // Preserve paid-plan history and scheduled purchases. The permanent
         // account override itself has no finite expiry.
         activeExpiryBySite.clear();
+        activeStartsAtBySite.clear();
         continuousExpiryBySite.clear();
       } else {
         for (const record of records) {
           const currentExpiry = activeExpiryBySite.get(record.id);
           if (!currentExpiry || overrideExpiry > Date.parse(currentExpiry)) {
             activeExpiryBySite.set(record.id, override.expiresAt as string);
+            activeStartsAtBySite.set(record.id, serverNow);
           }
           const periods = entitlementPeriodsBySite.get(record.id) ?? [];
           const coveredUntil = getContinuousEntitlementExpiry(
@@ -274,6 +278,7 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
     return {
       ...summary,
       unreadEnquiryCount: unreadCountBySite.get(record.id),
+      currentPublishingStartsAt: activeStartsAtBySite.get(record.id),
       currentPublishingExpiresAt: activeExpiry,
       currentPublishingDaysRemaining,
       publishingExpiresAt,
