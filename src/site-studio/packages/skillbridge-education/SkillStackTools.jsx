@@ -3,7 +3,7 @@ import React,{useState} from "react";
 import {Plus,Image as ImageIcon} from "lucide-react";
 import ActualLayoutCover from "../../editor/ActualLayoutCover.jsx";
 import {SKILL_PACKAGE} from "./design-presets.js";
-import {creativePresets,creativePalette,applyCreativeStyle,applyCreativePalette,resetCreativePalette,currentCreativeStyle,creativeStyleLabel,creativeCropRatio} from "../business-creative-presets.js";
+import {creativePresets,applyCreativeStyle,applyCreativePalette,resetCreativePalette,currentCreativeStyle,creativeStyleLabel,creativeCropRatio} from "../business-creative-presets.js";
 
 import {selectedPaletteLabel} from "../../editor/creative-tool-presentation.mjs";
 export default function SkillStackTools({document,setDocument,assetUrls,panel,navigate,back,uploadPhoto,busy,uploadError,Renderer,manifest,onDoneItem,onEditBrand}){
