@@ -62,7 +62,7 @@ export default async function EnquiriesPage({ searchParams }: {
   const user = await requireUser();
   const params = await searchParams;
   const query = (typeof params.q === "string" ? params.q : "").trim();
-  const invalidSearch = Array.isArray(params.q) || query.length > 100 || /[\\u0000-\\u001F\\u007F]/.test(query);
+  const invalidSearch = Array.isArray(params.q) || query.length > 100 || /[\x00-\x1F\x7F]/.test(query);
   const safeQuery = invalidSearch ? "" : escapePostgrestSearch(query);
   const sort = params.sort === "oldest" ? "oldest" : "newest";
   const status: Status = params.status === "unread" || params.status === "replied" || params.status === "archived" ? params.status : "all";
