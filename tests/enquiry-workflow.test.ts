@@ -52,6 +52,8 @@ describe("shared website enquiry workflow", () => {
     expect(renderer).toContain("submissionId.current");
     expect(renderer).toContain("window.sessionStorage.setItem(storageKey, candidate)");
     expect(renderer).toContain("window.sessionStorage.setItem(storageKey, nextSubmissionId)");
+    expect(renderer).toContain("submissionInFlight.current");
+    expect(renderer).toContain("AbortSignal.timeout(15000)");
   });
 
   it("uses compact pages, validated workflow filters and the shared owner website list", () => {
