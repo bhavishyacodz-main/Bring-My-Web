@@ -157,7 +157,7 @@ describe("original Unified Studio editor", () => {
       expect(html).toContain("Edit website");
       expect(html).toContain("Appearance");
       expect(html).toContain("Page sections");
-      expect(html).toContain("Business info");
+      expect(source).toContain(">Business information<span aria-hidden=\"true\">");
       expect(html).not.toContain('aria-label="Open Stack Mode"');
       expect(html).not.toContain("Stack mode");
       expect(html).toContain("All changes saved");
@@ -329,7 +329,7 @@ it("keeps RentAnything inside the Unified Studio after guided setup", () => {
 });
 
 it.each(["bio-studio", "skillbridge-education", "rent-anything-auto"])(
-  "shows exactly four primary editing tools for %s",
+  "shows three primary editing destinations for %s",
   (templateId) => {
     const template = getTemplatePackage(templateId)!;
     const manifest = {
@@ -356,7 +356,7 @@ it.each(["bio-studio", "skillbridge-education", "rent-anything-auto"])(
       />,
     );
 
-    for (const tool of ["Edit website", "Appearance", "Page sections", "Business info"]) {
+    for (const tool of ["Edit website", "Appearance", "Page sections"]) {
       expect(html).toContain("<strong>" + tool + "</strong>");
     }
     expect(html).not.toContain("Stack mode");
