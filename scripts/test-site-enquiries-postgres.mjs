@@ -5,6 +5,7 @@ import { PGlite } from "@electric-sql/pglite";
 const migration = readFileSync(new URL("../supabase/migrations/20261221235000_public_skillbridge_enquiries.sql", import.meta.url), "utf8");
 const entitlementMigration = readFileSync(new URL("../supabase/migrations/20261221235930_site_publish_entitlements.sql", import.meta.url), "utf8");
 const multiTemplateMigration = readFileSync(new URL("../supabase/migrations/20261222210253_gym_public_enquiries.sql", import.meta.url), "utf8");
+const workflowMigration = readFileSync(new URL("../supabase/migrations/20261225160000_site_enquiry_workflow_and_idempotent_intake.sql", import.meta.url), "utf8");
 const bioTemplate = readFileSync(new URL("../src/features/templates/packages/bio-studio/v1/Template.jsx", import.meta.url), "utf8");
 const publishedRenderer = readFileSync(new URL("../src/features/templates/published-template-renderer.tsx", import.meta.url), "utf8");
 const db = await PGlite.create({ dataDir: "memory://" });
@@ -13,16 +14,17 @@ const otherOwner = "20000000-0000-4000-8000-000000000002";
 const skillSite = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const otherSite = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const bioSite = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
-let checks = 0;
+let checks = 0;\nlet submissionCounter = 0;
 function ok(value, message) { assert.ok(value, message); checks += 1; }
 async function rejected(action, code, message) {
   await assert.rejects(action, (error) => error.code === code, message);
   checks += 1;
 }
 async function submit(siteId, email = "student@example.invalid", extras = {}) {
+  const submissionId = extras.submissionId ?? `dddddddd-dddd-4ddd-8ddd-${(++submissionCounter).toString(16).padStart(12, "0")}`;
   const result = await db.query(
-    "select public.submit_public_site_enquiry($1,$2,$3,$4,$5,$6,$7) as accepted",
-    [siteId, extras.name ?? "Student Name", email, extras.phone ?? "", extras.message ?? "Please contact me.", extras.consent ?? true, extras.website ?? ""],
+    "select public.submit_public_site_enquiry($1,$2,$3,$4,$5,$6,$7,$8) as accepted",
+    [siteId, extras.name ?? "Student Name", email, extras.phone ?? "", extras.message ?? "Please contact me.", extras.consent ?? true, extras.website ?? "", submissionId],
   );
   return result.rows[0].accepted;
 }
@@ -77,7 +79,7 @@ try {
   await db.query("INSERT INTO public.sites(id,user_id,published_version) VALUES ($1,$2,1),($3,$4,1),($5,$2,1)", [skillSite, owner, otherSite, otherOwner, bioSite]);
   await db.query("INSERT INTO public.site_publications(site_id,publication_version,template_id) VALUES ($1,1,'tpl_skillbridge_education_v1'),($2,1,'tpl_skillbridge_education_v1'),($3,1,'tpl_biostudio_v1')", [skillSite, otherSite, bioSite]);
   await db.exec(entitlementMigration);
-  await db.exec(multiTemplateMigration);
+  await db.exec(multiTemplateMigration);\n  await db.exec(workflowMigration);
   ok(bioTemplate.includes("BioEnquiryForm") && bioTemplate.includes("onSubmitEnquiry"), "BioStudio published contact section renders the shared enquiry form.");
   ok(publishedRenderer.includes("tpl_biostudio_v1") && publishedRenderer.includes("submitPublishedEnquiry(siteId, payload)"), "BioStudio submissions use the shared public enquiry endpoint.");
 
@@ -89,9 +91,18 @@ try {
   await rejected(() => submit(skillSite, "not-an-email"), "22023", "Invalid email must be rejected.");
   await rejected(() => submit(skillSite, "student@example.invalid", { name: " " }), "22023", "Blank name must be rejected.");
   await rejected(() => submit(skillSite, "consent@example.invalid", { consent: false }), "22023", "Enquiry without consent must be rejected.");
+  const retryId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  await submit(skillSite, "retry@example.invalid", { submissionId: retryId });
+  await submit(skillSite, "retry@example.invalid", { submissionId: retryId });
+  const retryRows = await db.query("SELECT count(*)::integer AS count FROM public.site_enquiries WHERE site_id=$1 AND submission_id=$2", [skillSite, retryId]);
+  ok(retryRows.rows[0].count === 1, "Repeated submission IDs create exactly one enquiry.");
+
   for (let i = 0; i < 4; i += 1) await submit(skillSite);
   ok(await submit(otherSite, "other-student@example.invalid") === true, "A second owner can receive enquiries for their own published SkillBridge site.");
   await rejected(() => submit(skillSite), "P0001", "Sixth enquiry from the same email in one hour must be rate limited.");
+  for (let i = 0; i < 5; i += 1) await submit(skillSite, `phone-${i}@example.invalid`, { phone: "+919876543210" });
+  await rejected(() => submit(skillSite, "phone-over-limit@example.invalid", { phone: "+91 98765 43210" }),
+    "P0001", "The same normalized phone number must be rate limited even when formatting differs.");
   await assert.rejects(db.query("select * from public.site_enquiries"), /permission denied/i);
   checks += 1;
   await db.exec("RESET ROLE");
@@ -119,7 +130,7 @@ try {
   await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub', $1, false)", [owner]);
   await db.exec("SET ROLE authenticated");
   const ownRows = await db.query("SELECT id, owner_id, name FROM public.site_enquiries");
-  ok(ownRows.rows.length === 7, "Owner can read only their stored enquiries, including BioStudio and one after renewal.");
+  ok(ownRows.rows.length === 13, "Owner can read only their stored enquiries, including idempotent, phone-limited and renewed submissions.");
   ok(ownRows.rows.every((row) => row.owner_id === owner), "Enquiry rows carry the actual site owner.");
   await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub', $1, false)", [otherOwner]);
   const foreignRows = await db.query("SELECT id, site_id FROM public.site_enquiries");
@@ -129,12 +140,12 @@ try {
   const grants = await db.query(`
     SELECT
       pg_catalog.has_table_privilege('anon','public.site_enquiries','SELECT') AS anon_select,
-      pg_catalog.has_function_privilege('anon','public.submit_public_site_enquiry(uuid,text,text,text,text,boolean,text)','EXECUTE') AS anon_submit
+      pg_catalog.has_function_privilege('anon','public.submit_public_site_enquiry(uuid,text,text,text,text,boolean,text,uuid)','EXECUTE') AS anon_submit
   `);
   ok(grants.rows[0].anon_select === false, "Anonymous users cannot query enquiry records directly.");
   ok(grants.rows[0].anon_submit === true, "Anonymous users can call only the bounded submission function.");
 
-  console.log("PASS " + checks + " SkillBridge enquiry storage, validation, rate-limit and owner-isolation checks");
+  console.log("PASS " + checks + " shared enquiry intake, idempotency, workflow, rate-limit and owner-isolation checks");
 } finally {
   await db.close();
 }
