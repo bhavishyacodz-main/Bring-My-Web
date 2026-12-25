@@ -148,9 +148,13 @@ function customerFriendlyLabel(value) {
     .trim();
 }
 function customerOptions(options) {
-  return Array.isArray(options) ? options.map(option => typeof option === "string"
-    ? { value: option, label: CUSTOMER_OPTION_LABELS[option] || humanize(option) }
-    : option) : options;
+  return Array.isArray(options) ? options.map(option => {
+    if (typeof option === "string") return { value: option, label: CUSTOMER_OPTION_LABELS[option] || customerFriendlyLabel(humanize(option)) };
+    if (option && typeof option === "object" && typeof option.value === "string") {
+      return { ...option, label: customerFriendlyLabel(option.label || CUSTOMER_OPTION_LABELS[option.value] || humanize(option.value)) };
+    }
+    return option;
+  }) : options;
 }
 
 const humanize = (value = "") => String(value)
