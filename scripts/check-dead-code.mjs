@@ -131,6 +131,7 @@ for (const [label, deps, used] of [
   ["development", manifest.devDependencies ?? {}, new Set([...developmentImports, ...scriptImports])],
 ]) {
   for (const name of Object.keys(deps)) {
+    if (label === "production" && ["next", "react", "react-dom"].includes(name)) continue;
     if (!used.has("pkg:" + name)) {
       const item = { dependency: name, scope: label };
       report.dependencyCandidates.push(item);
@@ -225,10 +226,10 @@ for (const file of files.filter((item) => item.endsWith(".json") && contents.has
 }
 const jsonFlag = process.argv.indexOf("--json");
 if (jsonFlag !== -1) {
-  const output = process.argv[jsonFlag + 1] && !process.argv[jsonFlag + 1].startsWith("--") ? process.argv[jsonFlag + 1] : null;
+  const output = process.argv[jsonFlag + 1] && !process.argv[jsonFlag + 1].startsWith("--") ? process.argv[jsonFlag + 1] : "dead-code-report.json";
   const serialized = JSON.stringify(report, null, 2) + "\n";
-  if (output) await (await import("node:fs/promises")).writeFile(absolute(output), serialized);
-  else process.stdout.write(serialized);
+  await (await import("node:fs/promises")).writeFile(absolute(output), serialized);
+  process.stdout.write("Machine-readable report written to " + output + "\n");
 }
 for (const error of errors) process.stderr.write("ERROR " + error + "\n");
 for (const warning of warnings) process.stdout.write("REVIEW " + warning + "\n");
