@@ -27,7 +27,7 @@ export default function ImageStudio({file=null,sourceUrl="",ratio=1,initialMode=
   pointers.current.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pointers.current.size===2&&pinch.current){
    const [a,b]=[...pointers.current.values()],dist=Math.hypot(a.x-b.x,a.y-b.y);
-   const next=photoPinchZoom(pinch.current.zoom,pinch.current.distance,dist,mode==="fit"?.5:1,mode==="fit"?1:3);
+   const next=photoPinchZoom(pinch.current.zoom,pinch.current.distance,dist,mode === "fit" ? 0.5 : 1,mode === "fit" ? 1 : 3);
    if(next!==null)setZoom(next);
    return;
   }
