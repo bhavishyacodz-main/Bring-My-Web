@@ -2,7 +2,14 @@ import {sampleReview} from "../packages/editor-content-review.js";
 import {getSmartStartSteps} from "./smart-start.js";
 import {getTemplatePackage} from "@/features/templates/template-registry";
 export function publishReview({packageId,document,savedDocument=document,assetUrls={},saveFailed=false,definitions,membershipPlans=/** @type {Array<{id:string,name:string,duration_months:number,price_inr:number}>} */ ([]),issues=[],online=true,conflict=false,busy=false}){
- const blocking=issues.map((issue,index)=>({id:"validation-"+index,label:issue.message,path:issue.path,target:document?.sections?.[Number(/^\$?\.?sections\[(\d+)\]/.exec(issue.path||"")?.[1]??-1)]?.type}));
+ const blocking=issues.map(issue=>{
+  const path=typeof issue.path==="string"?issue.path:"$";
+  const code=typeof issue.code==="string"?issue.code:"validation_error";
+  const match=/^\$?\.?sections\[(\d+)\]/.exec(path);
+  const section=match?document?.sections?.[Number(match[1])]:undefined;
+  const fieldPath=path.replace(/^\$?\.?sections\[\d+\]\.?/,"");
+  return {id:"validation:"+code+":"+path,code,label:typeof issue.message==="string"?issue.message:"This field needs attention.",path,fieldPath,sectionId:section?.id,target:section?.type};
+ });
  if(!online)blocking.push({id:"offline",label:"Reconnect to the internet before continuing."});
  if(conflict)blocking.push({id:"conflict",label:"Review the newer saved draft before continuing."});
  const suggestions=[];
