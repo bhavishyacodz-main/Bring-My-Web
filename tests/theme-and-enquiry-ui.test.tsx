@@ -138,7 +138,7 @@ describe("platform theme coverage", () => {
   it("styles field-level validation blockers for both account themes", () => {
     expect(easyEditorCss).toContain(".guided-validation");
     expect(easyEditorCss).toContain(":root[data-theme=\"dark\"] .guided-studio .guided-validation");
-    expect(easyEditorCss).toContain("Fix in editor");
+    expect(easyEditorCss).toContain(".guided-studio .guided-validation > button");
   });
 
   it("keeps the Creative Studio tool dock usable on narrow phones", () => {
