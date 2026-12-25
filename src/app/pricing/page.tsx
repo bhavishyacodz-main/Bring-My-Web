@@ -3,6 +3,7 @@ import Link from "next/link";
 import { listPublicCommercialPlans } from "@/server/billing/list-commercial-plans";
 import { listCustomerTemplates } from "@/server/templates/customer-catalogue";
 import { createClient } from "@/lib/supabase/server";
+import { listSitesForUser } from "@/server/sites/list-sites";
 import PublicPricingCards from "@/features/billing/public-pricing-cards";
 
 const templates = listCustomerTemplates().map((template) => ({
@@ -52,6 +53,13 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
   const retryHref = retryParams.size ? "/pricing?" + retryParams.toString() : "/pricing";
   const signedIn = authResult.status === "fulfilled" && !authResult.value.error && Boolean(authResult.value.data.user);
   const authUnavailable = authResult.status === "rejected" || (authResult.status === "fulfilled" && Boolean(authResult.value.error));
+  // A URL template parameter is a display preference, not proof that a site
+  // belongs to the current customer. Resolve existing-site actions from the
+  // authenticated owner's server-side site list.
+  const ownedSite = signedIn && siteId
+    ? (await listSitesForUser(authResult.value.data.user!.id).catch(() => [])).find((site) => site.id === siteId)
+    : undefined;
+  const siteTemplate = siteId ? ownedSite?.templateId ?? "" : selectedTemplate;
 
   return (
     <main className="public-pricing-page">
@@ -83,7 +91,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
       ) : plans.length === 0 ? (
         <>
           <p className="billing-notice" role="status">No publishing plans are currently available. Free website editing remains available.</p>
-          <PublicPricingCards templates={templates} plans={plans} siteId={siteId} selectedTemplate={selectedTemplate} signedIn={signedIn} initialDurationDays={initialDurationDays} initialDurationTemplate={selectedTemplate} />
+          <PublicPricingCards templates={templates} plans={plans} siteId={siteId} selectedTemplate={siteTemplate} signedIn={signedIn} initialDurationDays={initialDurationDays} initialDurationTemplate={selectedTemplate} />
         </>
       ) : (
         <>
@@ -97,7 +105,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
               <li>Saved website data remains in your account after expiry; public access pauses until publishing access is restored.</li>
             </ul>
           </section>
-          <PublicPricingCards templates={templates} plans={plans} siteId={siteId} selectedTemplate={selectedTemplate} signedIn={signedIn} initialDurationDays={initialDurationDays} />
+          <PublicPricingCards templates={templates} plans={plans} siteId={siteId} selectedTemplate={siteTemplate} signedIn={signedIn} initialDurationDays={initialDurationDays} initialDurationTemplate={selectedTemplate} />
         </>
       )}
 
