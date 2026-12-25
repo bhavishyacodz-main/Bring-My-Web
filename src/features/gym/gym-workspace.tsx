@@ -934,6 +934,23 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     {tabDataLoading?<p className="gym-muted" role="status">Loading workspace records…</p>:null}
 
     {tab==="overview"?<section className="gym-panel" id="gym-panel-overview" role="tabpanel" tabIndex={0} aria-labelledby="gym-tab-overview">
+      <section className="gym-dashboard-welcome" aria-label="Gym dashboard summary">
+        <div className="gym-dashboard-welcome-copy">
+          <p className="gym-eyebrow">YOUR DAILY WORKSPACE</p>
+          <h2>Your gym, at a glance.</h2>
+          <p>Keep memberships moving, record payments and follow up with members from one place.</p>
+          <div className="gym-dashboard-pulse">
+            <span><strong>{summary ? summary.active_members : "—"}</strong> active members</span>
+            <span><strong>{summary ? summary.expiring_soon + summary.expired : "—"}</strong> renewals to review</span>
+            <span><strong>{financialSummary ? money(financialSummary.pending_total_inr) : "—"}</strong> to collect</span>
+          </div>
+        </div>
+        <div className="gym-dashboard-actions" aria-label="Common gym tasks">
+          <button type="button" className="gym-dashboard-action gym-dashboard-action--primary" disabled={!profile||readOnly} onClick={openMemberForm}><span className="gym-dashboard-action-icon" aria-hidden="true">＋</span><span><strong>Add a member</strong><small>Register someone new</small></span></button>
+          <button type="button" className="gym-dashboard-action" disabled={readOnly} onClick={()=>{setSelectedMember("");setMemberSelector("");setPaymentDraft(current=>({...current,status:""}));setTab("payments");}}><span className="gym-dashboard-action-icon" aria-hidden="true">₹</span><span><strong>Record a payment</strong><small>Save money received or due</small></span></button>
+          <button type="button" className="gym-dashboard-action" onClick={()=>setTab("expiring")}><span className="gym-dashboard-action-icon" aria-hidden="true">↻</span><span><strong>Review renewals</strong><small>See who needs a follow-up</small></span></button>
+        </div>
+      </section>
       {summary && summary.total_members===0 ? <section className="gym-first-member" aria-labelledby="gym-first-member-title"><div><p className="gym-eyebrow">GET STARTED</p><h2 id="gym-first-member-title">Add your first gym member</h2><p>Your gym profile is ready. Add a member to start recording memberships, renewals and payments. Nothing is added until you save a member.</p></div></section> : null}
       <section className="gym-stat-section" aria-labelledby="gym-membership-stats-title">
         <div className="gym-section-heading"><div><h2 id="gym-membership-stats-title">Membership overview</h2><p>Know who can currently use your gym.</p></div></div>
@@ -953,7 +970,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
           <button type="button" className="gym-stat-card" onClick={()=>{setPaymentStatusFilter("pending");setTab("payments");}}><span>Unpaid records</span><strong>{financialSummary ? financialSummary.pending_count : "Unavailable"}</strong><small>Members with a pending payment record</small></button>
         </div>
       </section>
-      <div className="gym-quick-actions" aria-label="Quick actions"><button type="button" className="gym-button gym-button--soft" disabled={readOnly} onClick={()=>{setSelectedMember("");setMemberSelector("");setPaymentDraft(current=>({...current,status:""}));setTab("payments");}}>Record payment</button><button type="button" className="gym-button gym-button--soft" disabled={readOnly} onClick={()=>{setSelectedMember("");setMemberSelector("");setTab("expiring");}}>Review renewals</button><button type="button" className="gym-button gym-button--soft" onClick={()=>document.getElementById("gym-registration-qr")?.scrollIntoView({behavior:"smooth",block:"center"})}>Registration QR</button></div>
+      <div className="gym-quick-actions" aria-label="More gym tools"><button type="button" className="gym-button gym-button--soft" onClick={()=>document.getElementById("gym-registration-qr")?.scrollIntoView({behavior:"smooth",block:"center"})}>View registration QR</button><button type="button" className="gym-button gym-button--plain" onClick={()=>setTab("members")}>Browse all members</button></div>
       <div className="gym-overview-grid">
         <section><div className="gym-section-heading"><div><h2>Needs attention</h2><p>Memberships expiring in the next 7 days.</p></div><button className="gym-text-button" type="button" onClick={() => setTab("expiring")}>View all →</button></div>
           {expiringMembers.slice(0,5).map(({member,item,days})=><article className="gym-row-card" key={item.id}><div><strong>{member.name}</strong><span>{days===0?"Expires today":"Expires in "+days+" days"} · {dateLabel(item.expires_on)}</span></div>{reminderControls(member,item,days)}</article>)}
