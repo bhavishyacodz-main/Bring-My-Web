@@ -34,7 +34,7 @@ export async function GET(request:Request){
  const orderIds=[...new Set(page.map((refund)=>refund.billing_order_id).filter((id):id is string=>typeof id==="string"))];
  const {data:orderRows,error:orderError}=orderIds.length
   ? await supabase.from("billing_orders")
-    .select("id,site_name_snapshot,template_id,duration_days")
+    .select("id,site_name_snapshot,site_name_snapshot_source,template_id,duration_days")
     .eq("owner_id",auth.user.id)
     .in("id",orderIds)
   : {data:[],error:null};
@@ -42,6 +42,7 @@ export async function GET(request:Request){
  const refunds=page.map((refund)=>({
   ...refund,
   site_name_snapshot:orderById.get(refund.billing_order_id)?.site_name_snapshot??"Website identity unavailable",
+  site_name_snapshot_source:orderById.get(refund.billing_order_id)?.site_name_snapshot_source??"unknown",
   template_id:orderById.get(refund.billing_order_id)?.template_id??null,
   duration_days:orderById.get(refund.billing_order_id)?.duration_days??null,
   website_identity_available:!orderError&&orderById.has(refund.billing_order_id),
