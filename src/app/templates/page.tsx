@@ -60,13 +60,13 @@ export default async function TemplatesPage({
         <main className="customer-catalogue-shell">
       <header className="customer-catalogue-heading">
         <p className="eyebrow">BringMyWeb templates</p>
-        <h1>Choose a starting point for your website</h1>
+        <h1>Choose your website template</h1>
         <p>Explore the published designs, see how they look on different screens, then choose a template before creating your website.</p>
       </header>
       <form className="customer-catalogue-filters" action="/templates" method="get" role="search">
         <label>
           <span>Search templates</span>
-          <input type="search" name="q" maxLength={80} placeholder="Try coaching, gym, vehicle rental or products" defaultValue={query} />
+          <input type="search" name="q" maxLength={80} placeholder="Search by business type or feature" defaultValue={query} />
         </label>
         <label>
           <span>Category</span>
@@ -85,7 +85,7 @@ export default async function TemplatesPage({
       {plansUnavailable ? (
         <section className="customer-catalogue-empty" role="alert">
           <p>Publishing prices could not be loaded. Template previews remain available.</p>
-          <Link className="secondary-button" href={galleryReturnTo}>Retry pricing</Link>
+          <Link className="secondary-button" href={galleryReturnTo}>Retry loading plans</Link>
         </section>
       ) : !plans.length ? (
         <p className="customer-catalogue-note">No publishing plans are currently available. You can still preview the templates.</p>
@@ -101,7 +101,7 @@ export default async function TemplatesPage({
                     <p className="template-dev-meta">Temporarily unavailable</p>
                     <h2>{template.name}</h2>
                     <p>This template is listed as published, but its approved content package could not be loaded. You can refresh the gallery later; no draft has been created.</p>
-                    <Link className="secondary-button" href={galleryReturnTo}>Retry template catalogue</Link>
+                    <Link className="secondary-button" href={galleryReturnTo}>Retry loading templates</Link>
                   </div>
                 </li>
               );
@@ -138,7 +138,7 @@ export default async function TemplatesPage({
                 <div className="customer-template-card-copy">
                   <p className="template-dev-meta">{template.category === "education" ? "Education" : "Business"} website</p>
                   <h2>{template.name}</h2>
-                  <p className="customer-template-trial-state" aria-live="polite">{existingSite ? "Website already created · " + trialStateLabel : trialStateLabel}</p>
+                  <p className="customer-template-trial-state" aria-live="polite">{existingSite ? "Website already created" : "Website not created yet"} · {trialStateLabel}</p>
                   <p>{template.description}</p>
                   {(() => {
                     const templatePlans = plans.filter((plan) => plan.templateId === template.id);
@@ -154,7 +154,7 @@ export default async function TemplatesPage({
                     ...(draftTemplate ? { draftTemplate } : {}),
                   }).toString()}>Preview Website</Link>
                   {existingSite
-                    ? <Link className="primary-button" href={existingSitePath}>Open existing website</Link>
+                    ? <Link className="primary-button" href={existingSitePath}>{template.id === "tpl_gym_membership_manager_v1" ? "Open Gym Manager" : "Open website editor"}</Link>
                     : canCreateTemplate(templatePackage.manifest, templateVersions) ? <CreateSiteForm templateId={template.id} templateName={template.name} nextPath={galleryReturnTo} initialName={draftTemplate === template.id ? draftName : undefined} />
                     : <p role="status" className="customer-catalogue-note">Website creation is temporarily unavailable for this template. You can still preview it.</p>}
                   {trialRedemptions !== null && !trial && !existingSite && canCreateTemplate(templatePackage.manifest, templateVersions) ? <p className="customer-catalogue-note">24-hour free publishing trial available. It starts only when your first publication succeeds.</p> : null}
@@ -169,7 +169,7 @@ export default async function TemplatesPage({
           <p>{query || category
             ? "Try another search or choose All categories to see the available templates."
             : "There are no templates to browse at the moment. Please check back later."}</p>
-          {(query || category) ? <Link className="secondary-button" href="/templates">View all published templates</Link> : null}
+          {(query || category) ? <Link className="secondary-button" href="/templates">View all templates</Link> : null}
         </section>
       )}
       <p className="customer-catalogue-note">Only released templates appear in this catalogue. Previewing a template never creates a website or saves a draft.</p>
