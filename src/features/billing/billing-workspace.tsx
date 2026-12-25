@@ -1157,7 +1157,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     </td>
                     <td data-label={order.status === "paid" || order.status === "refunded" ? "Amount paid" : "Amount due"}>{order.status === "paid" || order.status === "refunded" ? money(order.amount_due_inr) : "Not paid · " + money(order.amount_due_inr) + " due"}</td>
                     <td data-label="Status"><span className={"billing-status billing-status--" + order.status}>{statusLabel(order.status)}</span></td>
-                    <td data-label="Payment date">{order.paid_at ? date(order.paid_at) : order.status === "pending" && order.expires_at ? "Pending · expires " + date(order.expires_at) : "Not paid"}</td>
+                    <td data-label="Payment date">{order.paid_at ? date(order.paid_at) : order.status === "pending" && order.expires_at ? "Created " + date(order.created_at) + " · expires " + date(order.expires_at) : "Created " + date(order.created_at)}</td>
                     <td data-label="Payment mode">{order.payment_mode === "test" ? "Test Mode" : order.payment_mode === "live" ? "Live Mode" : order.payment_mode === "mixed" ? "Mixed · review required" : "Mode not recorded"}</td>
                     <td data-label="Razorpay payment reference"><span>{order.razorpay_payment_id ?? "Not available"}</span>{order.razorpay_payment_id ? <button className="billing-refund-button" type="button" onClick={() => void copyReference(order.razorpay_payment_id!, "Payment reference")}>Copy payment reference</button> : null}<small>Order: {order.id}</small><button className="billing-refund-button" type="button" onClick={() => void copyReference(order.id, "Order reference")}>Copy order reference</button></td>
                     <td data-label="Refund">
@@ -1173,7 +1173,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     <td data-label="Receipt">{order.status === "paid" || order.status === "refunded" ? <Link className="billing-refund-button" href={"/api/billing/orders/" + encodeURIComponent(order.id) + "/receipt"}>Download receipt</Link> : "Available after payment"}</td>
                   </tr>)}</tbody>
                 </table>
-              </div> : <p>No transactions match this search or status filter.</p> : historyError ? null : <p>No payment records yet.</p>}
+              </div> : <p>No transactions match this search or status filter.</p> : historyError ? null : <p>No payment records yet. You can edit your website without a publishing subscription; purchase access only when you are ready to publish.</p>}
               {copyFeedback ? <p className="billing-notice" role="status">{copyFeedback}</p> : null}
               {ordersNextCursor ? <div className="billing-load-more"><button className="billing-refund-button" type="button" disabled={ordersLoadingMore} onClick={() => void loadMoreOrders()}>{ordersLoadingMore ? "Loading payment history…" : ordersMoreError ? "Retry loading more" : "Load more payment history"}</button>{ordersMoreError ? <p className="billing-notice" role="alert">{ordersMoreError}</p> : null}</div> : null}
               {refundOrderId ? <div className="billing-refund-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeRefundDialog() }}>
@@ -1214,7 +1214,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     <div><strong>{money(refund.amount_inr)}</strong><span>{date(refund.created_at)}</span></div>
                     <span className={"billing-status billing-status--" + refund.status}>{statusLabel(refund.status)}</span>
                     <p><strong>{refund.site_name_snapshot || "Website identity unavailable"}</strong>{refund.site_name_snapshot_source === "migration_backfill" ? <small>Website name recovered during migration</small> : null}{refund.template_id ? " · " + (templateNames[refund.template_id] ?? "Website") : ""}{refund.duration_days ? " · " + formatCommercialDuration(refund.template_id ?? "",refund.duration_days) : ""}</p>
-                    <p>{refund.reason}</p>
+                    <details className="billing-refund-reason"><summary>View request reason</summary><p>{refund.reason}</p></details>
                     {refund.review_note ? <small>Owner update: {refund.review_note}{refund.reviewed_at ? " · " + date(refund.reviewed_at) : ""}</small> : null}
                     {refund.completed_at ? <small>Refund completed: {date(refund.completed_at)}</small> : null}
                     {refund.refund_reference ? <small>Refund reference: <code>{refund.refund_reference}</code> <button className="billing-refund-button" type="button" onClick={() => void copyReference(refund.refund_reference!, "Refund reference")}>Copy</button></small> : null}
