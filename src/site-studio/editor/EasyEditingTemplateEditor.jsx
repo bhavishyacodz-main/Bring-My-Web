@@ -746,7 +746,8 @@ export default function EasyEditingTemplateEditor({
     finally { operationRef.current = false; setSaving(false); }
   }, [saving, uploading, flowEnabled, flowOnline, issues, isBio, document, onSave, markSaved]);
   const publish = async () => {
-    if (saving || uploading || pendingImageRetry || issues.length || operationRef.current || (flowEnabled&&(!flowOnline||conflictRef.current))) return;
+    if (pendingImageRetry) { setError("Retry or discard the prepared photo before publishing."); return; }
+    if (saving || uploading || issues.length || operationRef.current || (flowEnabled&&(!flowOnline||conflictRef.current))) return;
     operationRef.current = true;
     setSaving(true); setError(""); setNotice("");
     try { const saved = await onSave(document); if(flowEnabled&&Number.isSafeInteger(saved?.revision))revisionRef.current=saved.revision; markSaved(document); setFlowSaveFailed(false); await onPublish(saved); setFlowPublishReview(false); setNotice("Website published successfully"); }
@@ -1151,7 +1152,7 @@ export default function EasyEditingTemplateEditor({
         
         <div className="easy-editing__primary-actions">
           {flowEnabled&&!isDirty?<span className="easy-editing__save is-saved" role="status"><Check size={16} aria-hidden="true"/>All changes saved</span>:<button type="button" className="easy-editing__save" data-dirty={isDirty} data-creative-tour-target="save" onClick={save} disabled={saving || Boolean(uploading) || issues.length > 0 || (flowEnabled&&(!flowOnline||Boolean(flowConflict)))}><Save size={16} aria-hidden="true"/>{flowEnabled?(flowSaveFailed?"Retry save":"Save changes"):"Save draft"}</button>}
-          <button type="button" className="is-primary" onClick={flowEnabled?()=>{if(operationRef.current)return;publishReturnStateRef.current=panelOpen?{panelMode,selection,stackSectionType}:null;setError("");closePanel();setFlowPublishReview(true);}:publish} disabled={saving || Boolean(uploading) || (!flowEnabled&&issues.length > 0)}><Globe size={16} aria-hidden="true"/>{saving?"Saving…":uploading?"Uploading photo…":flowEnabled?"Review & publish":"Publish website"}</button>
+          <button type="button" className="is-primary" onClick={flowEnabled?()=>{if(operationRef.current)return;publishReturnStateRef.current=panelOpen?{panelMode,selection,stackSectionType}:null;setError("");closePanel();setFlowPublishReview(true);}:publish} disabled={saving || Boolean(uploading) || Boolean(pendingImageRetry) || (!flowEnabled&&issues.length > 0)}><Globe size={16} aria-hidden="true"/>{saving?"Saving…":uploading?"Uploading photo…":flowEnabled?"Review & publish":"Publish website"}</button>
         </div>
       </div>
       {issues.length>0&&<p className="easy-editing__action-hint" role="status">{issues.length} website {issues.length===1?"issue needs":"issues need"} attention. <button type="button" onClick={()=>openValidationIssue(issues[0])}>View issues</button></p>}
