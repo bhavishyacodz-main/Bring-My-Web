@@ -1,18 +1,30 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { SignOutButton } from "@/features/auth/sign-out-button";
-import { requireUser } from "@/server/auth/require-user";
-import { createClient } from "@/lib/supabase/server";
 import "./workspace-navigation.css";
 
-export async function WorkspaceNavigation({ active }: { active: "sites" | "templates" | "enquiries" | "billing" | "settings" }) {
-  const user = await requireUser();
-  const supabase = await createClient();
-  const { count } = await supabase.from("site_enquiries")
-    .select("id", { count: "exact", head: true })
-    .eq("owner_id", user.id)
-    .is("read_at", null)
-    .is("archived_at", null);
-  const unreadCount = count ?? 0;
+export function WorkspaceNavigation({ active }: { active: "sites" | "templates" | "enquiries" | "billing" | "settings" }) {
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    let activeRequest = true;
+    const controller = new AbortController();
+    fetch("/api/dashboard/enquiries/unread-count", { cache: "no-store", signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) return null;
+        return await response.json() as { unreadCount?: number };
+      })
+      .then((result) => {
+        if (activeRequest && typeof result?.unreadCount === "number" && Number.isFinite(result.unreadCount)) {
+          setUnreadCount(Math.max(0, result.unreadCount));
+        }
+      })
+      .catch(() => undefined);
+    return () => { activeRequest = false; controller.abort(); };
+  }, []);
+
   return (
     <aside className="workspace-rail" aria-label="Workspace navigation">
       <Link className="brand-lockup" href="/dashboard">
