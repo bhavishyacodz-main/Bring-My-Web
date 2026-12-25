@@ -3651,7 +3651,3 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
   color: var(--ui-muted, #64748b);
   font-size: .76rem;
 }
-
-
-/* Keep the complete public address visible and selectable on every screen size. */
-.workspace-site-public-url{display:block;min-width:0;flex:1 1 100%;max-width:100%;padding:8px 10px;border:1px solid var(--ui-border,#cbd5e1);border-radius:9px;background:var(--ui-surface-raised,#f8fafc);color:var(--ui-text,#0f172a);font:500 12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;word-break:break-word;user-select:text}

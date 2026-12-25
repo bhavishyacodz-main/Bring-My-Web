@@ -35,11 +35,9 @@ function formatDate(value: string | null) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "Date unavailable" : enquiryDateFormatter.format(date);
 }
-function countUnavailable(value: number | null, unavailable: boolean) {
-  return unavailable || !Number.isSafeInteger(value) || (value as number) < 0;
-}
 function countText(value: number | null, unavailable: boolean) {
-  return countUnavailable(value, unavailable) ? "—" : String(value);
+  return unavailable || !Number.isSafeInteger(value) || (value as number) < 0
+    ? "Unavailable" : String(value);
 }
 function escapePostgrestSearch(value: string) {
   return value.replace(/\\/g, "\\\\").replace(/([,()%_])/g, "\\$1");
@@ -202,7 +200,7 @@ export default async function EnquiriesPage({ searchParams }: {
             <h2>Website details could not be loaded</h2>
             <p>Your enquiry records have not been changed. Refresh the page to try again.</p>
           </section> : null}
-          {summaryError ? <p className="form-message form-error" role="status">Some enquiry totals or older website associations are temporarily unavailable. Your inbox remains private and owner-filtered. Use Refresh to try again.</p> : null}
+          {summaryError ? <p className="form-message form-error" role="status">Summary counts and older website associations are temporarily unavailable. The inbox remains owner-filtered; refresh to retry.</p> : null}
           {invalidCursor ? <p className="form-message form-error" role="status">That page link is invalid or expired. Showing the latest matching enquiries instead.</p> : null}
           {invalidSiteFilter ? <section className="form-message form-error" role="alert">
             <p>That website filter is unavailable. Choose one of your websites or reset filters.</p>
@@ -210,22 +208,10 @@ export default async function EnquiriesPage({ searchParams }: {
           </section> : null}
 
           <div className="bmw-enquiries-stats" aria-label="Enquiry summary">
-            <Link className="bmw-enquiries-stat" href={tabHref("all")} aria-label="Filter to active enquiries" aria-current={status === "all" ? "page" : undefined}>
-              <span>Active enquiries</span><strong>{countText(activeCount, countsUnavailable)}</strong>
-              {countUnavailable(activeCount, countsUnavailable) ? <small className="bmw-enquiries-unavailable">Not available</small> : null}
-            </Link>
-            <Link className="bmw-enquiries-stat" href={tabHref("unread")} aria-label="Filter to unread enquiries" aria-current={status === "unread" ? "page" : undefined}>
-              <span>Unread <small>(within active)</small></span><strong>{countText(unreadCount, countsUnavailable)}</strong>
-              {countUnavailable(unreadCount, countsUnavailable) ? <small className="bmw-enquiries-unavailable">Not available</small> : null}
-            </Link>
-            <Link className="bmw-enquiries-stat" href={tabHref("replied")} aria-label="Filter to replied enquiries" aria-current={status === "replied" ? "page" : undefined}>
-              <span>Replied <small>(within active)</small></span><strong>{countText(repliedCount, countsUnavailable)}</strong>
-              {countUnavailable(repliedCount, countsUnavailable) ? <small className="bmw-enquiries-unavailable">Not available</small> : null}
-            </Link>
-            <Link className="bmw-enquiries-stat" href={tabHref("archived")} aria-label="Filter to archived enquiries" aria-current={status === "archived" ? "page" : undefined}>
-              <span>Archived</span><strong>{countText(archivedCount, countsUnavailable)}</strong>
-              {countUnavailable(archivedCount, countsUnavailable) ? <small className="bmw-enquiries-unavailable">Not available</small> : null}
-            </Link>
+            <article><span>Active enquiries</span><strong>{countText(activeCount, countsUnavailable)}</strong></article>
+            <article><span>Unread <small>(within active)</small></span><strong>{countText(unreadCount, countsUnavailable)}</strong></article>
+            <article><span>Replied <small>(within active)</small></span><strong>{countText(repliedCount, countsUnavailable)}</strong></article>
+            <article><span>Archived</span><strong>{countText(archivedCount, countsUnavailable)}</strong></article>
           </div>
 
           <EnquiryFilters sites={filterableSites} query={query} site={requestedSite ?? ""} sort={sort} />
@@ -233,7 +219,7 @@ export default async function EnquiriesPage({ searchParams }: {
           <nav className="bmw-enquiries-tabs" aria-label="Filter enquiries">
             {(["all", "unread", "replied", "archived"] as Status[]).map((value) => (
               <Link key={value} href={tabHref(value)} aria-current={status === value ? "page" : undefined}>
-                {value === "all" ? "Inbox" : value === "unread" ? (countUnavailable(unreadCount, countsUnavailable) ? "Unread" : `Unread · ${unreadCount}`) : value === "replied" ? "Replied" : "Archived"}
+                {value === "all" ? "Inbox" : value === "unread" ? `Unread · ${countText(unreadCount, countsUnavailable)}` : value === "replied" ? "Replied" : "Archived"}
               </Link>
             ))}
           </nav>
@@ -246,7 +232,8 @@ export default async function EnquiriesPage({ searchParams }: {
           ) : error || sitesError ? (
             <section className="bmw-enquiries-empty" role="alert">
               <h2>Couldn&apos;t load your enquiries</h2>
-              <p>Your saved messages haven&apos;t been changed. The server could not return your enquiries. Refresh to try again.</p>
+              <p>Your saved messages haven&apos;t been changed. Check your connection and try again.</p>
+              <Link className="sites-secondary-button" href={refreshHref}>Try again</Link>
             </section>
           ) : invalidSiteFilter ? null : enquiries.length ? (
             <>
@@ -274,7 +261,7 @@ export default async function EnquiriesPage({ searchParams }: {
               </div>
               {hasPrevious || hasNext ? <nav className="bmw-enquiries-pagination" aria-label="Enquiry pages">
                 {hasPrevious && enquiries.length ? <Link className="sites-secondary-button" href={hrefWith("before", encodeCursor(enquiries[0]))}>Previous</Link> : <span />}
-                <span>Showing {enquiries.length} enquiries on this page</span>
+                <span>Showing {enquiries.length} per page maximum</span>
                 {hasNext && enquiries.length ? <Link className="sites-secondary-button" href={hrefWith("after", encodeCursor(enquiries[enquiries.length - 1]))}>Next</Link> : <span />}
               </nav> : null}
             </>

@@ -1625,3 +1625,31 @@ body:has(.guided-studio){margin:0}
 .flow-setup-completed>summary strong{font-size:12px}
 .flow-setup-completed>summary em{font-size:10px;color:var(--easy-muted);font-style:normal}
 .flow-setup-completed[open]>summary{margin-bottom:3px}
+
+
+/* Compact history controls stay visible on desktop; mobile keeps them in More options. */
+.easy-editing__history-button{
+  display:inline-flex;
+  width:40px;
+  min-width:40px;
+  min-height:40px;
+  align-items:center;
+  justify-content:center;
+  border:1px solid var(--easy-line);
+  border-radius:10px;
+  background:var(--easy-surface);
+  color:var(--easy-ink);
+  cursor:pointer;
+}
+.easy-editing__history-button:disabled{cursor:not-allowed;opacity:.45}
+.easy-editing__history-button:focus-visible{outline:2px solid var(--easy-accent);outline-offset:2px}
+.easy-editing__draft-indicator{white-space:nowrap;flex:0 0 auto}
+@media(min-width:768px){
+  .easy-editing__history-menu [data-editor-action="history"]{display:none}
+}
+@media(max-width:767px){
+  .easy-editing__history-button{display:none}
+  .easy-editing__panel[data-panel-mode="element"]:not(:has(input[type="file"])){max-height:min(56dvh,520px)}
+  .easy-editing__panel[data-panel-mode="element"]:has(input[type="file"]){max-height:min(82dvh,760px)}
+  .easy-editing__panel[data-panel-mode="element"] .easy-editing__panel-title p{display:none}
+}
