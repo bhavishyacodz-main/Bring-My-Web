@@ -863,6 +863,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
         setPaymentDraft({ paymentMethod: "cash", status: "", startsOn: "", note: "" });
         setPaymentPreview(null);
         setLoadedTabs(current => current.filter(value => value !== tab));
+        void refreshRecentPayments();
         router.refresh();
       }
     } catch (cause) {
@@ -900,6 +901,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     }
     setConfirmation(null);
     setLoadedTabs(current => current.filter(value => value !== tab));
+    void refreshRecentPayments();
     router.refresh();
   }
   async function confirmPayment(paymentId: string) {
