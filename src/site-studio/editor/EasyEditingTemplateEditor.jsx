@@ -118,6 +118,31 @@ function imageInitialPositionY(packageId, document, sectionType) {
   return packageId === "tpl_gym_membership_manager_v1" && sectionType === "hero" && section?.props?.imageStyle === "cutout" ? 1 : 0.5;
 }
 
+async function imageHasTransparentBackground(file) {
+  if (!file || !["image/png", "image/webp", "image/avif"].includes(file.type) || typeof createImageBitmap !== "function") return false;
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+    const canvas = window.document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 64;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) return false;
+    context.clearRect(0, 0, 64, 64);
+    context.drawImage(bitmap, 0, 0, 64, 64);
+    const pixels = context.getImageData(0, 0, 64, 64).data;
+    let transparent = 0;
+    for (let index = 3; index < pixels.length; index += 4) {
+      if (pixels[index] < 245) transparent += 1;
+    }
+    return transparent >= 64;
+  } catch {
+    return false;
+  } finally {
+    bitmap?.close?.();
+  }
+}
+
 function EasyField({ field, value, id, assetUrls, uploading, uploadStage = "", uploadDisabled = false, editingDisabled = false, onChange, onUpload, onUploadCollection, onAdjust, onAdjustCollection }) {
   const control = field.control || "text";
   if (control === "toggle") return <label className="easy-editing__toggle"><input id={id} type="checkbox" checked={Boolean(value)} onChange={(event) => onChange(event.target.checked)} disabled={editingDisabled}/><span>Enabled</span></label>;
@@ -456,17 +481,34 @@ export default function EasyEditingTemplateEditor({
     operationRef.current = true;
     setUploading(key); setError("");
     try {
-      setUploadStage("Preparing image…");
-      const prepared = await requestImageAdjustment(file, imageFrameRatio(manifest.packageId, document, sectionType, path), imageInitialMode(manifest.packageId, document, sectionType, path), imageInitialPositionY(manifest.packageId, document, sectionType));
+      const recommendGymPhotoStyle = gymGuidedEnabled && sectionType === "hero" && path === "props.heroImageAssetId";
+      const transparentBackground = recommendGymPhotoStyle ? await imageHasTransparentBackground(file) : false;
+      const recommendedStyle = recommendGymPhotoStyle ? (transparentBackground ? "cutout" : "standard") : null;
+      const photoDocument = recommendedStyle ? {
+        ...document,
+        sections: document.sections.map(section => section.type === "hero"
+          ? { ...section, props: { ...section.props, imageStyle: recommendedStyle } }
+          : section)
+      } : document;
+      setUploadStage("Preparing photo…");
+      const prepared = await requestImageAdjustment(
+        file,
+        imageFrameRatio(manifest.packageId, photoDocument, sectionType, path),
+        recommendedStyle ? (transparentBackground ? "fit" : "fill") : imageInitialMode(manifest.packageId, document, sectionType, path),
+        imageInitialPositionY(manifest.packageId, photoDocument, sectionType)
+      );
       if (!prepared) return;
-      setUploadStage("Optimizing image…");
+      setUploadStage("Optimizing photo…");
       const optimized = await optimizeImageFile(prepared, getImageOptimizationProfile(sectionType, path), { alreadyCropped: true });
       setUploadStage("Uploading image…");
       const result = await onUploadImage(optimized.file);
       if (!result?.assetId || !result?.publicUrl) throw new Error("The image service returned an invalid asset.");
       updateField(sectionType, path, result.assetId);
+      if (recommendedStyle) updateField(sectionType, "props.imageStyle", recommendedStyle);
       setAssetUrls((current) => ({ ...current, [result.assetId]: result.publicUrl }));
-      setNotice(optimized.unchanged ? "Image saved successfully." : "Image optimized: " + Math.round(file.size / 1024) + " KB → " + Math.round(optimized.file.size / 1024) + " KB. Image saved successfully.");
+      setNotice(recommendedStyle
+        ? (transparentBackground ? "Transparent background detected. Set to Person without background." : "Regular photo detected. Set to Regular photo.") + " Your photo is saved in this draft."
+        : optimized.unchanged ? "Photo saved successfully." : "Photo optimized: " + Math.round(file.size / 1024) + " KB → " + Math.round(optimized.file.size / 1024) + " KB. Photo saved successfully.");
     } catch (reason) { setError((reason.message || "Could not upload this image.")+" Your previous photo is unchanged. Choose the photo again to retry."); }
     finally { operationRef.current = false; setUploading(""); setUploadStage(""); input.value = ""; }
   };
