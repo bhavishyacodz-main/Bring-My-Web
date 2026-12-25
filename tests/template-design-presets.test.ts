@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { getTemplatePackage, validateDocumentForTemplate } from "../src/features/templates/template-registry";
-import { BIO_BUTTONS, SKILL_STYLES, applyBioDesign, applyBioStyle, applySkillPalette, applySkillStyle, currentSkillStyle, resolveBioDesign, skillPalette } from "../src/features/templates/design-presets";
+import { BIO_BUTTONS, SKILL_STYLES, applyBioDesign, applyBioStyle, resetBioPalette, applySkillPalette, applySkillStyle, currentSkillStyle, resolveBioDesign, skillPalette } from "../src/features/templates/design-presets";
 import type { JsonValue, SiteDocument } from "../src/features/templates/template-types";
 import { getSkillFormFields, skillFormPayload } from "../src/features/templates/packages/skillbridge-education/v1/flow-form.js";
 import { SKILL_PACKAGE } from "../src/site-studio/packages/skillbridge-education/design-presets.js";
-import { LEAD_PACKAGE, applyCreativePalette, applyCreativeStyle, creativeCropRatio, creativePalette, creativePresets, creativeStyleLabel, currentCreativeStyle } from "../src/site-studio/packages/business-creative-presets.js";
+import { LEAD_PACKAGE, applyCreativePalette, applyCreativeStyle, creativeCropRatio, creativePalette, creativePresets, creativeStyleLabel, currentCreativeStyle, resetCreativePalette } from "../src/site-studio/packages/business-creative-presets.js";
 
 
 function jsonRecords(value: JsonValue | undefined): Record<string, JsonValue>[] {
@@ -201,6 +201,22 @@ describe("registered creative appearance presets", () => {
     const invalid = structuredClone(template.defaultDocument);
     invalid.metadata.theme = { ...(invalid.metadata.theme ?? {}), preset: "unknown-stored-palette" };
     expect(() => creativePalette(SKILL_PACKAGE, invalid)).toThrow("Unsupported saved palette");
+  });
+
+  it("provides explicit default-colour reset operations for BioStudio and SkillBridge", () => {
+    const bio = getTemplatePackage("bio-studio")!;
+    const bioDocument = structuredClone(bio.defaultDocument);
+    bioDocument.metadata.theme = { ...(bioDocument.metadata.theme ?? {}), preset: "luxury", overrides: { accent: "#123456" } };
+    const bioReset = resetBioPalette(bioDocument);
+    expect((bioReset.metadata.theme as Record<string, unknown>)?.preset).toBe("rose");
+    expect((bioReset.metadata.theme as Record<string, unknown>)?.overrides).toEqual({});
+
+    const skill = getTemplatePackage("skillbridge-education")!;
+    const skillDocument = structuredClone(skill.defaultDocument);
+    skillDocument.metadata.theme = { ...(skillDocument.metadata.theme ?? {}), preset: "teal", overrides: { accent: "#123456" } };
+    const skillReset = resetCreativePalette(SKILL_PACKAGE, skillDocument);
+    expect((skillReset.metadata.theme as Record<string, unknown>)?.preset).toBe("academy");
+    expect((skillReset.metadata.theme as Record<string, unknown>)?.overrides).toEqual({});
   });
 
   it("preserves customer colour overrides when selecting a registered palette", () => {
