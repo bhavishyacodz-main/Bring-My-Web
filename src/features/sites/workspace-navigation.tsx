@@ -11,18 +11,26 @@ export function WorkspaceNavigation({ active }: { active: "sites" | "templates" 
   useEffect(() => {
     let activeRequest = true;
     const controller = new AbortController();
-    fetch("/api/dashboard/enquiries/unread-count", { cache: "no-store", signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) return null;
-        return await response.json() as { unreadCount?: number };
-      })
-      .then((result) => {
-        if (activeRequest && typeof result?.unreadCount === "number" && Number.isFinite(result.unreadCount)) {
-          setUnreadCount(Math.max(0, result.unreadCount));
-        }
-      })
-      .catch(() => undefined);
-    return () => { activeRequest = false; controller.abort(); };
+    const refreshCount = () => {
+      fetch("/api/dashboard/enquiries/unread-count", { cache: "no-store", signal: controller.signal })
+        .then(async (response) => {
+          if (!response.ok) return null;
+          return await response.json() as { unreadCount?: number };
+        })
+        .then((result) => {
+          if (activeRequest && typeof result?.unreadCount === "number" && Number.isFinite(result.unreadCount)) {
+            setUnreadCount(Math.max(0, result.unreadCount));
+          }
+        })
+        .catch(() => undefined);
+    };
+    refreshCount();
+    window.addEventListener("bmw-enquiry-workflow-change", refreshCount);
+    return () => {
+      activeRequest = false;
+      controller.abort();
+      window.removeEventListener("bmw-enquiry-workflow-change", refreshCount);
+    };
   }, []);
 
   return (
