@@ -201,6 +201,13 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const previousRefundFocus = useRef<HTMLElement | null>(null);
   const selectedSite = sites.find((site) => site.id === siteId);
   const selectedSiteComplimentary = Boolean(selectedSite?.templateId !== "tpl_gym_membership_manager_v1" && selectedSite?.accountComplimentaryPermanent);
+  const accessStart = selectedSite?.currentPublishingStartsAt ? Date.parse(selectedSite.currentPublishingStartsAt) : Number.NaN;
+  const accessEnd = selectedSite?.currentPublishingExpiresAt ? Date.parse(selectedSite.currentPublishingExpiresAt) : Number.NaN;
+  const accessNow = selectedSite?.serverNow ? Date.parse(selectedSite.serverNow) : Number.NaN;
+  const accessRemainingPercent = Number.isFinite(accessStart) && Number.isFinite(accessEnd) && Number.isFinite(accessNow) && accessEnd > accessStart
+    ? Math.round(Math.max(0, Math.min(100, ((accessEnd - accessNow) / (accessEnd - accessStart)) * 100)))
+    : null;
+  const accessProgressTone = (selectedSite?.currentPublishingDaysRemaining ?? 99) <= 3 ? "danger" : (selectedSite?.currentPublishingDaysRemaining ?? 99) <= 7 ? "warning" : "success";
   const existingPendingOrder = orders.find((order) =>
     order.site_id === siteId && order.status === "pending"
   );
@@ -919,6 +926,13 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     </div>)
                   : null}
               </div>
+              {accessRemainingPercent !== null ? <div className={"billing-access-progress billing-access-progress--" + accessProgressTone}>
+                <div className="billing-access-progress__track" role="progressbar" aria-label="Purchased access remaining" aria-valuemin={0} aria-valuemax={100} aria-valuenow={accessRemainingPercent}>
+                  <span style={{ width: accessRemainingPercent + "%" }} />
+                </div>
+                <strong>{Math.max(0,selectedSite?.currentPublishingDaysRemaining ?? 0)} days remaining</strong>
+                <small>Remaining purchased access · based on the server entitlement dates</small>
+              </div> : null}
               <p className="billing-smallprint">No automatic renewal. Future access shown here is based only on saved entitlement records. Publishing changes during active access does not require another payment.</p>
             </section> : null}
             {selectedSiteComplimentary && selectedSite ? <section className="billing-purchase-card" aria-labelledby="billing-complimentary-title">
