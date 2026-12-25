@@ -9,11 +9,13 @@ const mocks = vi.hoisted(() => ({
     { id: "tpl_gym_membership_manager_v1", name: "Gym Membership Manager", useCases: ["Gyms", "Fitness studios"], description: "A gym website and owner dashboard for memberships." },
   ]),
   createClient: vi.fn(),
+  listSites: vi.fn(),
 }));
 
 vi.mock("@/server/billing/list-commercial-plans", () => ({ listPublicCommercialPlans: mocks.listPlans }));
 vi.mock("@/server/templates/customer-catalogue", () => ({ listCustomerTemplates: mocks.listTemplates }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.createClient }));
+vi.mock("@/server/sites/list-sites", () => ({ listSitesForUser: mocks.listSites }));
 
 import PricingPage, { metadata } from "@/app/pricing/page";
 
@@ -45,6 +47,30 @@ describe("public commercial pricing page", () => {
     mocks.createClient.mockResolvedValue({
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }) },
     });
+    mocks.listSites.mockResolvedValue([]);
+  });
+
+
+  it("keeps free website creation available when the commercial catalogue is empty", async () => {
+    mocks.listPlans.mockResolvedValue([]);
+    const page = await PricingPage({ searchParams: Promise.resolve({}) });
+    const html = renderToStaticMarkup(page);
+    expect(html).toContain("No publishing plans are currently available");
+    expect(html).toContain("Create a free website");
+    expect(html).not.toContain("Review paid publishing plans");
+  });
+
+  it("uses the server-verified owner template instead of a URL template for existing-site actions", async () => {
+    const siteId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    mocks.createClient.mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" } }, error: null }) },
+    });
+    mocks.listSites.mockResolvedValue([{ id: siteId, templateId: "tpl_gym_membership_manager_v1" }]);
+    const page = await PricingPage({ searchParams: Promise.resolve({ site: siteId, template: "tpl_biostudio_v1" }) });
+    const html = renderToStaticMarkup(page);
+    expect(html).toContain('href="/dashboard/sites/' + siteId + '/edit"');
+    expect(html).toContain("Return to editor");
+    expect(mocks.listSites).toHaveBeenCalledWith("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
   });
 
   it("does not advertise paused RentAnything or automatic first-purchase discounts", () => {
