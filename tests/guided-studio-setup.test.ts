@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   applyGuidedAnswer,
   applyGuidedPalette,
@@ -20,6 +22,10 @@ import { contentShortcuts, updateFlowBrand } from "../src/site-studio/editor/flo
 import { createUniversalSimpleEditingManifest } from "../src/site-studio/editor/simple-editor-manifest-adapter.js";
 import { readFlowContext, writeFlowContext } from "../src/site-studio/editor/flow-reliability.js";
 
+function linearChannel(value: number) { const channel = value / 255; return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4; }
+function colorLuminance(hex: string) { const channels = hex.match(/[0-9a-f]{2}/gi)?.map((part) => linearChannel(Number.parseInt(part, 16)) ?? 0) ?? []; return 0.2126 * channels[0]! + 0.7152 * channels[1]! + 0.0722 * channels[2]!; }
+function contrastRatio(first: string, second: string) { const [lighter, darker] = [colorLuminance(first), colorLuminance(second)].sort((a, b) => b - a); return (lighter! + 0.05) / (darker! + 0.05); }
+
 const cases = [
   { id: "bio-studio", packageId: "tpl_biostudio_v1", contact: "+919876543210", name: "North Star Studio" },
   { id: "skillbridge-education", packageId: "tpl_skillbridge_education_v1", contact: "+919876543210", name: "North Star Academy" },
@@ -37,7 +43,7 @@ describe("Guided Studio customer setup", () => {
     expect(questions[0]!.title).toContain(id === "bio-studio" ? "business" : id === "rent-anything-auto" ? "rental business" : id === "gym-membership-manager" ? "business" : "academy");
     if (id !== "rent-anything-auto") expect(questions[2]!.key).toBe(id === "bio-studio" || id === "gym-membership-manager" ? "whatsapp" : "phone");
     else expect(questions[2]!.key).toBe("pickupPoint");
-    expect(guidedPalettes(packageId)).toHaveLength(packageId === "tpl_gym_membership_manager_v1" ? 12 : 3);
+    expect(guidedPalettes(packageId)).toHaveLength(packageId === "tpl_gym_membership_manager_v1" ? 15 : 3);
   });
 
   it.each(cases)("can finish guided setup and save every palette for $id", ({ id, packageId, name, contact }) => {
@@ -70,7 +76,7 @@ describe("Guided Studio customer setup", () => {
     ]));
   });
 
-  it("provides twelve distinct, complete Gym palettes and persists every token", () => {
+  it("provides fifteen distinct, complete Gym palettes and persists every token", () => {
     const template = getTemplatePackage("gym-membership-manager")!;
     const document = structuredClone(template.defaultDocument);
     type GymPalette = {
@@ -85,13 +91,13 @@ describe("Guided Studio customer setup", () => {
     };
     const palettes = guidedPalettes(template.manifest.id) as unknown as GymPalette[];
     expect(guidedCurrentPalette(template.manifest.id, document)).toBe("midnight");
-    expect(palettes).toHaveLength(12);
-    expect(new Set(palettes.map((palette) => palette.id)).size).toBe(12);
+    expect(palettes).toHaveLength(15);
+    expect(new Set(palettes.map((palette) => palette.id)).size).toBe(15);
     for (const palette of palettes) {
-      for (const color of [palette.background, palette.foreground, palette.accent, palette.surface, palette.muted]) {
+      for (const color of [palette.background, palette.foreground, palette.accent, palette.surface, palette.muted, palette.accentText, palette.border]) {
         expect(color).toMatch(/^#[0-9a-f]{6}$/i);
       }
-      const updated = applyGuidedPalette(template.manifest.id, document, palette.id);
+      expect(palette.category).toBe(colorLuminance(palette.background) > 0.42 ? "light" : "dark");\n      expect(contrastRatio(palette.foreground, palette.background)).toBeGreaterThanOrEqual(4.5);\n      expect(contrastRatio(palette.muted, palette.background)).toBeGreaterThanOrEqual(4.5);\n      expect(contrastRatio(palette.accent, palette.background)).toBeGreaterThanOrEqual(4.5);\n      expect(contrastRatio(palette.accentText, palette.accent)).toBeGreaterThanOrEqual(4.5);\n      expect(palette.status).toEqual({ success: "#15803d", warning: "#a16207", error: "#b91c1c" });\n      const updated = applyGuidedPalette(template.manifest.id, document, palette.id);
       expect(updated.metadata.themeTokens).toMatchObject({
         "gym.palette": palette.id,
         "gym.background": palette.background,
@@ -99,7 +105,7 @@ describe("Guided Studio customer setup", () => {
         "gym.accent": palette.accent,
         "gym.surface": palette.surface,
         "gym.muted": palette.muted,
-        "gym.accentText": palette.accentText,
+        "gym.accentText": palette.accentText,\n        "gym.border": palette.border,
       });
       expect(guidedCurrentPalette(template.manifest.id, updated)).toBe(palette.id);
     }
@@ -353,5 +359,51 @@ describe("Smart Start saved-content accuracy", () => {
       definitions: template.schema.sections, assetUrls: {}, saveFailed: false,
     });
     expect(review.suggestions.map((item) => item.id)).toContain("image");
+  });
+});
+
+
+describe("website appearance safety and Gym rendering", () => {
+  it("preserves customized BioStudio and SkillBridge colour overrides", () => {
+    for (const id of ["bio-studio", "skillbridge-education"] as const) {
+      const template = getTemplatePackage(id)!;
+      const document = structuredClone(template.defaultDocument);
+      document.metadata.theme = { ...(document.metadata.theme ?? {}), preset: "customer-custom", overrides: { accent: "#123456", surface: "#abcdef" } };
+      expect(guidedCurrentPalette(template.manifest.id, document)).toBe("customer-custom");
+      const palette = guidedPalettes(template.manifest.id)[1]!;
+      const updated = applyGuidedPalette(template.manifest.id, document, palette.id);
+      expect((updated.metadata.theme as Record<string, unknown>)?.overrides).toEqual({ accent: "#123456", surface: "#abcdef" });
+      expect(guidedCurrentPalette(template.manifest.id, updated)).toBe(palette.id);
+    }
+  });
+
+  it("rejects unsupported palettes with a clear error", () => {
+    const template = getTemplatePackage("gym-membership-manager")!;
+    expect(() => applyGuidedPalette(template.manifest.id, template.defaultDocument, "not-a-real-palette"))
+      .toThrow("This colour palette is not available");
+  });
+
+  it("reconciles the rental identity palette with legacy metadata", () => {
+    const template = getTemplatePackage("rent-anything-auto")!;
+    const document = structuredClone(template.defaultDocument);
+    const current = guidedCurrentPalette(template.manifest.id, document);
+    document.metadata.theme = { ...(document.metadata.theme ?? {}), preset: "legacy-mismatch" };
+    const updated = applyGuidedPalette(template.manifest.id, document, current);
+    expect((updated.metadata.theme as Record<string, unknown>)?.preset).toBe(current);
+    expect(updated.sections.find((section: SiteDocument["sections"][number]) => section.type === "identity")?.props.palette).toBe(current);
+  });
+
+  it("uses saved Gym website tokens for renderer buttons and accessible interaction states", () => {
+    const css = readFileSync(join(process.cwd(), "src/features/templates/packages/gym-membership-manager/v1/styles.css"), "utf8");
+    const renderer = readFileSync(join(process.cwd(), "src/features/templates/packages/gym-membership-manager/v1/Template.jsx"), "utf8");
+    expect(renderer).toContain('"--gym-border":safeThemeColor(themeTokens["gym.border"]');
+    expect(renderer).toContain('"--gym-success":"#15803d"');
+    expect(css).toContain(".gym-public-nav-cta,.gym-public-button,.gym-public-enquiry button,.gym-public-plan-grid .featured a{background:var(--gym-orange);color:var(--gym-accent-text)");
+    expect(css).toContain(".gym-public-tags button.active,.gym-public-tags button[aria-pressed=\"true\"]");
+    expect(css).toContain(".gym-public :is(a,button,input,textarea,select):focus-visible");
+    expect(css).toContain(".gym-public :is(button,a):disabled");
+    expect(css).toContain(".gym-public-enquiry [role=\"alert\"]{color:var(--gym-danger)}");
+    expect(renderer).not.toContain("document.documentElement.dataset.theme");
+    expect(css).not.toContain(":root[data-theme");
   });
 });
