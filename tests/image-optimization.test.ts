@@ -11,7 +11,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("universal image optimization profiles", () => {
   it("provides purpose-specific resolution and target size profiles", () => {
-    expect(IMAGE_OPTIMIZATION_PROFILES.logo).toEqual({ maxLongEdge: 512, targetMinBytes: 30 * 1024, targetMaxBytes: 80 * 1024 });
+    expect(IMAGE_OPTIMIZATION_PROFILES.logo).toEqual({ maxLongEdge: 512, targetMaxBytes: 80 * 1024 });
     expect(IMAGE_OPTIMIZATION_PROFILES.profile.maxLongEdge).toBe(800);
     expect(IMAGE_OPTIMIZATION_PROFILES.hero.maxLongEdge).toBe(1920);
     expect(IMAGE_OPTIMIZATION_PROFILES.gallery.maxLongEdge).toBe(1280);
