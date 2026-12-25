@@ -117,7 +117,13 @@ function customerFieldLabel(key, packageId, context = "") {
     if (packageId === "tpl_skillbridge_education_v1") return "Academy name";
     return "Business name";
   }
-  if (key === "title") {\n    if (/membership/i.test(context)) return "Plan name";\n    if (/service/i.test(context)) return "Training service name";\n    if (/navigation/i.test(context)) return "Menu item text";\n    return "Name or heading";\n  }\n  if (key === "subheadline") {
+  if (key === "title") {
+    if (/membership/i.test(context)) return "Plan name";
+    if (/service/i.test(context)) return "Training service name";
+    if (/navigation/i.test(context)) return "Menu item text";
+    return "Name or heading";
+  }
+  if (key === "subheadline") {
     if (packageId === "tpl_gym_membership_manager_v1") return "Introduce your gym";
     if (packageId === "tpl_skillbridge_education_v1") return "Introduce your academy";
     return "Introduce your business";
