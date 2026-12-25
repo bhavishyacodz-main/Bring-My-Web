@@ -49,7 +49,7 @@ describe("Guided Studio customer setup", () => {
     for (const palette of palettes) {
       expect(palette.label).not.toBe("");
       expect(palette.category === "light" || palette.category === "dark").toBe(true);
-      for (const token of ["background", "surface", "foreground", "muted", "accent", "accentText", "border", "hover"]) {
+      for (const token of ["background", "surface", "foreground", "muted", "accent", "accentText", "border", "hover", "focus"]) {
         expect(palette[token as keyof typeof palette]).toMatch(/^#[0-9a-f]{6}$/i);
       }
       expect(palette.status).toEqual({ success: "#15803d", warning: "#a16207", error: "#b91c1c" });
@@ -134,6 +134,7 @@ describe("Guided Studio customer setup", () => {
         "gym.accentText": palette.accentText,
         "gym.border": palette.border,
         "gym.accentHover": palette.hover,
+        "gym.focus": palette.focus,
       });
       expect(guidedCurrentPalette(template.manifest.id, updated)).toBe(palette.id);
     }
@@ -485,10 +486,12 @@ describe("website appearance safety and Gym rendering", () => {
     expect(renderer).toContain('"--gym-border":safeThemeColor(themeTokens["gym.border"]');
     expect(renderer).toContain('"--gym-success":"#15803d"');
     expect(renderer).toContain('"--gym-accent-hover":safeThemeColor(themeTokens["gym.accentHover"]');
+    expect(renderer).toContain('"--gym-focus":safeThemeColor(themeTokens["gym.focus"]');
     expect(renderer).toContain('safeThemeColor(themeTokens["gym.accentHover"],safeThemeColor(themeTokens["gym.accent"],"#d9f43b"))');
     expect(css).toContain(".gym-public-nav-cta,.gym-public-button,.gym-public-enquiry button,.gym-public-plan-grid .featured a{background:var(--gym-orange);color:var(--gym-accent-text)");
     expect(css).toContain(".gym-public-tags button.active,.gym-public-tags button[aria-pressed=\"true\"]");
     expect(css).toContain(".gym-public :is(a,button,input,textarea,select):focus-visible");
+    expect(css).toContain("outline:3px solid var(--gym-focus)");
     expect(css).toContain("var(--gym-accent-hover)");
     expect(css).toContain(".gym-public-plan-grid article.featured");
     expect(css).toContain(".gym-public-video-dialog{border-color:var(--gym-border);background:var(--gym-card)}");
