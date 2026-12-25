@@ -176,6 +176,8 @@ describe("platform theme coverage", () => {
 
   it("uses one theme-change event path and follows system preference when saved theme is removed", () => {
     expect(control).toContain('window.addEventListener("bmw-theme-change", syncTheme)');
+    expect(control).toContain('useState<"light" | "dark" | null>(null)');
+    expect(control).toContain("disabled={theme === null}");
     expect(control).not.toContain('window.addEventListener("storage", syncStoredTheme)');
     expect(initializer).toContain("saved ?? (systemDark ? \"dark\" : \"light\")");
     expect(initializer).toContain("window.matchMedia(\"(prefers-color-scheme: dark)\")");
