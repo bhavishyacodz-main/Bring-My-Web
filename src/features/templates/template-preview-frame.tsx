@@ -5,14 +5,13 @@ import type { ErrorInfo, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import type { SiteDocument } from "./template-types";
+import { TEMPLATE_PREVIEW_AUTO_MOBILE_BREAKPOINT, TEMPLATE_PREVIEW_DEVICE_WIDTHS, type TemplatePreviewViewport } from "./template-preview-config";
 
 const TemplatePreviewRenderer = dynamic(() => import("./template-renderers"), {
   ssr: false,
   loading: () => <div className="customer-template-preview-loading" role="status">Preparing preview…</div>,
 });
-type Viewport = "desktop" | "tablet" | "mobile";
-const MOBILE_VIEWPORT_QUERY = "(max-width: 760px)";
-const DEVICE_WIDTHS: Record<Viewport, number> = { desktop: 1200, tablet: 768, mobile: 390 };
+const MOBILE_VIEWPORT_QUERY = "(max-width: " + TEMPLATE_PREVIEW_AUTO_MOBILE_BREAKPOINT + "px)";
 const PREVIEW_SRC_DOC = "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"></head><body><div id=\"bmw-template-preview-root\"></div></body></html>";
 
 function subscribeToMobileViewport(onChange: () => void) {
@@ -50,7 +49,7 @@ export default function TemplatePreviewFrame({ templateId, document, compact = f
   templateId: string; document: SiteDocument; compact?: boolean;
 }) {
   const isMobileViewport = useSyncExternalStore(subscribeToMobileViewport, getMobileViewportSnapshot, getServerMobileViewportSnapshot);
-  const [selectedViewport, setSelectedViewport] = useState<Viewport | null>(null);
+  const [selectedViewport, setSelectedViewport] = useState<TemplatePreviewViewport | null>(null);
   const viewport = selectedViewport ?? (isMobileViewport ? "mobile" : "desktop");
   const [scale, setScale] = useState(1);
   const [documentHeight, setDocumentHeight] = useState(720);
@@ -59,7 +58,7 @@ export default function TemplatePreviewFrame({ templateId, document, compact = f
   const [frameRoot, setFrameRoot] = useState<HTMLElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
-  const width = DEVICE_WIDTHS[viewport];
+  const width = TEMPLATE_PREVIEW_DEVICE_WIDTHS[viewport];
   const [compactPreviewVisible, setCompactPreviewVisible] = useState(!compact);
 
   useEffect(() => {
