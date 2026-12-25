@@ -2,10 +2,11 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
 import { readBoundedRequestText } from "@/lib/security/read-bounded-request-text";
+import { normalizePhoneNumber } from "@/lib/phone";
 export const dynamic = "force-dynamic";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PHONE=/^\+[1-9][0-9]{7,14}$/;
-const normalizePhone=(value:string)=>{const trimmed=value.trim();const digits=trimmed.replace(/\D/g,"");return trimmed.startsWith("+91")&&digits.length===13&&digits.startsWith("910")?"+91"+digits.slice(3):trimmed;};
+const normalizePhone=(value:string)=>normalizePhoneNumber(value)??"";
 const EMAIL=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const json=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{"Cache-Control":"no-store"}});
 export async function POST(request:Request,context:{params:Promise<{siteId:string}>}) {
