@@ -27,16 +27,14 @@ SET search_path=''
 AS $function$
 DECLARE v_name text;
 BEGIN
-  IF NEW.site_name_snapshot IS NULL OR pg_catalog.btrim(NEW.site_name_snapshot)='' THEN
-    SELECT s.name INTO v_name
-    FROM public.sites s
-    WHERE s.id=NEW.site_id AND s.user_id=NEW.owner_id;
-    IF v_name IS NULL THEN
-      RAISE EXCEPTION 'Website is unavailable for this billing order' USING ERRCODE='P0002';
-    END IF;
-    NEW.site_name_snapshot:=v_name;
-    NEW.site_name_snapshot_source:='purchase';
+  SELECT s.name INTO v_name
+  FROM public.sites s
+  WHERE s.id=NEW.site_id AND s.user_id=NEW.owner_id;
+  IF v_name IS NULL THEN
+    RAISE EXCEPTION 'Website is unavailable for this billing order' USING ERRCODE='P0002';
   END IF;
+  NEW.site_name_snapshot:=v_name;
+  NEW.site_name_snapshot_source:='purchase';
   RETURN NEW;
 END;
 $function$;
@@ -85,13 +83,11 @@ SET search_path=''
 AS $function$
 DECLARE v_name text;
 BEGIN
-  IF NEW.site_name_snapshot IS NULL OR pg_catalog.btrim(NEW.site_name_snapshot)='' THEN
-    SELECT s.name INTO v_name
-    FROM public.sites s
-    WHERE s.id=NEW.site_id AND s.user_id=NEW.owner_id;
-    NEW.site_name_snapshot:=COALESCE(v_name,'Website (may have been deleted)');
-    NEW.site_name_snapshot_source:=CASE WHEN v_name IS NULL THEN 'deleted_fallback' ELSE 'trial_activation' END;
-  END IF;
+  SELECT s.name INTO v_name
+  FROM public.sites s
+  WHERE s.id=NEW.site_id AND s.user_id=NEW.owner_id;
+  NEW.site_name_snapshot:=COALESCE(v_name,NEW.site_name_snapshot,'Website (may have been deleted)');
+  NEW.site_name_snapshot_source:=CASE WHEN v_name IS NULL THEN 'deleted_fallback' ELSE 'trial_activation' END;
   RETURN NEW;
 END;
 $function$;
