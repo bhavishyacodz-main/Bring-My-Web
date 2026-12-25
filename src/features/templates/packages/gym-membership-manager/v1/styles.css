@@ -259,3 +259,29 @@
 .gym-public-hero-grid[data-layout="cinematic"][data-headline-size="bold"] h1{font-size:clamp(2.8rem,5.6vw,5rem);line-height:1;max-width:14ch;overflow-wrap:normal}
 @media(max-width:850px){.gym-public-hero-wrap{padding:14px 14px 30px}.gym-public-hero{padding:16px 20px 0;min-height:0}.gym-public-hero-grid[data-layout="cinematic"]{display:flex;flex-direction:column;align-items:stretch;min-height:0;overflow:hidden;padding:12px 0 0}.gym-public-hero-grid[data-layout="cinematic"] .gym-public-hero-copy{order:0;max-width:100%;padding:24px 0 14px}.gym-public-hero-grid[data-layout="cinematic"] .gym-public-hero-image{position:relative;inset:auto;order:1;width:100%;height:clamp(220px,62vw,340px);max-height:340px;min-height:0;margin:0 auto;border-radius:14px}.gym-public-hero-grid[data-layout="cinematic"] .gym-public-hero-image.gym-public-image--cutout{height:clamp(240px,70vw,360px);max-height:360px;width:min(100%,520px);margin:0 auto}.gym-public-hero-grid[data-layout="cinematic"] .gym-public-hero-image.gym-public-image--editor-empty{height:250px;min-height:220px}.gym-public-hero-grid[data-layout="cinematic"] .gym-public-hero-copy>p:not(.gym-public-eyebrow){max-width:620px}.gym-public-hero-grid[data-layout="cinematic"][data-headline-size="bold"] h1{font-size:clamp(2rem,8.4vw,3rem);line-height:1.04;max-width:15ch;letter-spacing:-.045em}.gym-public-nav[data-style="floating"]{width:100%;padding:10px 12px;border-radius:16px}.gym-public-nav nav{gap:10px}.gym-public-nav nav a{font-size:.7rem}}
 @media(max-width:380px){.gym-public-hero{padding-inline:14px}.gym-public-hero-grid[data-layout="cinematic"] .gym-public-hero-copy{padding-top:20px}.gym-public-hero-grid[data-layout="cinematic"][data-headline-size="bold"] h1{font-size:2rem;max-width:13ch}.gym-public-nav{gap:8px}.gym-public-nav-cta{padding:8px 10px;font-size:.72rem}}
+
+/* Palette-driven appearance: every customer-facing control follows the saved website tokens. */
+.gym-public-hero-wrap{background:radial-gradient(circle at 76% 18%,color-mix(in srgb,var(--gym-orange) 16%,transparent),transparent 52%),var(--gym-bg)}
+.gym-public-hero{border:1px solid var(--gym-border);background:radial-gradient(circle at 78% 45%,color-mix(in srgb,var(--gym-orange) 15%,transparent),transparent 58%),linear-gradient(135deg,var(--gym-card),var(--gym-bg))}
+.gym-public-nav{border-color:var(--gym-border);background:color-mix(in srgb,var(--gym-card) 82%,transparent)}
+.gym-public-brand,.gym-public-nav nav a,.gym-public-secondary{color:var(--gym-white)}
+.gym-public-brand span,.gym-public-eyebrow,.gym-public-service-grid span,.gym-public-highlights strong,.gym-public-plan-kicker{color:var(--gym-orange)}
+.gym-public-hero-copy>p:not(.gym-public-eyebrow){color:var(--gym-muted)}
+.gym-public-nav-cta,.gym-public-button,.gym-public-enquiry button,.gym-public-plan-grid .featured a{background:var(--gym-orange);color:var(--gym-accent-text);border:1px solid var(--gym-orange);box-shadow:0 8px 24px color-mix(in srgb,var(--gym-orange) 24%,transparent)}
+.gym-public-tags button{border-color:var(--gym-border);background:var(--gym-card);color:var(--gym-white)}
+.gym-public-tags button.active,.gym-public-tags button[aria-pressed="true"]{border-color:var(--gym-orange);background:var(--gym-orange);color:var(--gym-accent-text)}
+.gym-public-plan-grid article{border-color:var(--gym-border)}
+.gym-public-plan-grid article:nth-child(2){color:var(--gym-white);background:linear-gradient(145deg,color-mix(in srgb,var(--gym-orange) 16%,var(--gym-card)),var(--gym-card));border-color:color-mix(in srgb,var(--gym-orange) 58%,var(--gym-border))}
+.gym-public-plan-grid article:nth-child(2) p{color:var(--gym-muted)}
+.gym-public-plan-grid a{border:1px solid var(--gym-border);background:var(--gym-card);color:var(--gym-white)}
+.gym-public-plan-grid .featured a{background:var(--gym-orange);color:var(--gym-accent-text)}
+.gym-public-contact{border-color:var(--gym-border);background:linear-gradient(120deg,var(--gym-card),var(--gym-bg))}
+.gym-public-enquiry label{color:var(--gym-white)}
+.gym-public-enquiry input,.gym-public-enquiry textarea{border-color:var(--gym-border);background:var(--gym-bg);color:var(--gym-white)}
+.gym-public-enquiry input::placeholder,.gym-public-enquiry textarea::placeholder{color:var(--gym-muted)}
+.gym-public-footer{border-color:var(--gym-border);color:var(--gym-muted)}
+.gym-public-footer strong{color:var(--gym-white)}
+.gym-public :is(a,button,input,textarea,select):focus-visible{outline:3px solid var(--gym-orange);outline-offset:3px}
+.gym-public :is(button,a):disabled,.gym-public button:disabled{cursor:not-allowed;opacity:.65;filter:saturate(.55)}
+.gym-public-enquiry [role="alert"]{color:var(--gym-danger)}
+.gym-public-enquiry [role="status"]{color:var(--gym-success)}
