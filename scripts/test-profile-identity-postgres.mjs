@@ -11,7 +11,7 @@ const user = "10000000-0000-4000-8000-000000000001";
 const otherUser = "10000000-0000-4000-8000-000000000002";
 
 try {
-  await db.exec("CREATE ROLE anon; CREATE ROLE authenticated; CREATE TABLE public.profiles (id uuid PRIMARY KEY, display_name text, created_at timestamptz NOT NULL DEFAULT now()); GRANT SELECT, INSERT, UPDATE ON public.profiles TO authenticated;");
+  await db.exec("CREATE ROLE anon; CREATE ROLE authenticated; CREATE TABLE public.profiles (id uuid PRIMARY KEY, display_name text, created_at timestamptz NOT NULL DEFAULT now()); GRANT SELECT, INSERT ON public.profiles TO authenticated; GRANT UPDATE (id, display_name) ON public.profiles TO authenticated;");
   await db.exec(functionSql);
   await db.exec("CREATE TRIGGER profiles_created_at_server_owned BEFORE INSERT ON public.profiles FOR EACH ROW EXECUTE FUNCTION public.profiles_enforce_identity(); CREATE TRIGGER profiles_identity_immutable BEFORE UPDATE OF id, created_at ON public.profiles FOR EACH ROW EXECUTE FUNCTION public.profiles_enforce_identity(); REVOKE ALL ON FUNCTION public.profiles_enforce_identity() FROM PUBLIC, anon, authenticated; REVOKE UPDATE (created_at) ON public.profiles FROM authenticated;");
   await db.query("INSERT INTO public.profiles(id,display_name,created_at) VALUES ($1::uuid,$2,$3::timestamptz)", [user, "Owner", "2000-01-01T00:00:00Z"]);
