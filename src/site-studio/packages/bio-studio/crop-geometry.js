@@ -63,7 +63,7 @@ export function photoFramePlan(width, height, ratio, zoom = 1, x = .5, y = .5, r
   }
 
   const g = mode === "fit"
-    ? cropGeometry(width, height, ratio, 1, x, y, rotation)
+    ? cropGeometry(width, height, ratio, 1, Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : .5, Number.isFinite(y) ? Math.max(0, Math.min(1, y)) : .5, rotation)
     : cropGeometry(width, height, ratio, zoom, x, y, rotation);
 
   const max = mode === "fit"
