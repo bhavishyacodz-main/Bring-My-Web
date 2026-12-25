@@ -274,7 +274,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
         tab === "overview" || tab === "expiring"
           ? [
               { collection: "reminders", apply: result => { setReminders(result.items as Reminder[]); setReminderCount(result.count ?? result.items.length); } },
-              ...(tab === "overview" ? [{ collection: "payments", apply: result => { setPayments(result.items as Payment[]); setPaymentCount(result.count ?? result.items.length); } }] : []),
+              ...(tab === "overview" ? [{ collection: "payments", apply: (result: { items: unknown[]; count?: number }) => { setPayments(result.items as Payment[]); setPaymentCount(result.count ?? result.items.length); } }] : []),
             ]
           : tab === "members"
             ? [
