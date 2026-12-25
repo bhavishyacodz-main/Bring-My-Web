@@ -6,6 +6,7 @@ import { PGlite } from "@electric-sql/pglite";
 const root = process.cwd();
 const initialMigration = readFileSync(resolve(root, "supabase/migrations/20261223161020_my_sites_overview.sql"), "utf8");
 const orderingFixMigration = readFileSync(resolve(root, "supabase/migrations/20261223161211_my_sites_overview_ordering_fix.sql"), "utf8");
+const unreadCountsMigration = readFileSync(resolve(root, "supabase/migrations/20261225161000_my_sites_unread_counts_include_zero.sql"), "utf8");
 const db = new PGlite();
 
 try {
@@ -64,12 +65,20 @@ try {
       starts_at timestamptz NOT NULL,
       expires_at timestamptz
     );
+    CREATE TABLE public.site_enquiries (
+      id uuid PRIMARY KEY,
+      owner_id uuid NOT NULL,
+      site_id uuid NOT NULL,
+      read_at timestamptz,
+      archived_at timestamptz
+    );
 
     ALTER TABLE public.sites ENABLE ROW LEVEL SECURITY;
     ALTER TABLE public.site_publish_entitlements ENABLE ROW LEVEL SECURITY;
     ALTER TABLE public.site_deletion_requests ENABLE ROW LEVEL SECURITY;
     ALTER TABLE public.site_template_trial_redemptions ENABLE ROW LEVEL SECURITY;
     ALTER TABLE public.site_template_first_publications ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE public.site_enquiries ENABLE ROW LEVEL SECURITY;
 
     CREATE POLICY sites_owner_select ON public.sites FOR SELECT TO authenticated
       USING (user_id = (SELECT auth.uid()));
@@ -81,9 +90,11 @@ try {
       USING (owner_id = (SELECT auth.uid()));
     CREATE POLICY first_publications_owner_select ON public.site_template_first_publications FOR SELECT TO authenticated
       USING (owner_id = (SELECT auth.uid()));
+    CREATE POLICY enquiries_owner_select ON public.site_enquiries FOR SELECT TO authenticated
+      USING (owner_id = (SELECT auth.uid()));
 
     GRANT SELECT ON public.sites, public.site_publish_entitlements, public.site_deletion_requests,
-      public.site_template_trial_redemptions, public.site_template_first_publications TO authenticated;
+      public.site_template_trial_redemptions, public.site_template_first_publications, public.site_enquiries TO authenticated;
 
     CREATE FUNCTION public.get_my_site_publication_entitlement(p_site_id uuid)
     RETURNS TABLE(entitled boolean, expires_at timestamptz, entitlement_source text)
@@ -117,6 +128,7 @@ try {
 
   await db.exec(initialMigration);
   await db.exec(orderingFixMigration);
+  await db.exec(unreadCountsMigration);
 
   const ownerA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
   const ownerB = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -131,6 +143,16 @@ try {
       ($3::uuid,$2::uuid,'BMW-WEB-B','Owner A expired','owner-a-expired','tpl_skillbridge_education_v1','draft',now(),1),
       ($4::uuid,$5::uuid,'BMW-WEB-C','Owner B paid','owner-b-paid','tpl_biostudio_v1','draft',now()-interval '1 day',1)
   `, [siteA, ownerA, siteB, siteC, ownerB]);
+
+  await db.query(`
+    INSERT INTO public.site_enquiries(id,owner_id,site_id,read_at,archived_at)
+    VALUES
+      ('aaaaaaaa-0000-4000-8000-000000000001',$1::uuid,$2::uuid,NULL,NULL),
+      ('aaaaaaaa-0000-4000-8000-000000000002',$1::uuid,$2::uuid,NULL,NULL),
+      ('aaaaaaaa-0000-4000-8000-000000000003',$1::uuid,$2::uuid,now(),NULL),
+      ('aaaaaaaa-0000-4000-8000-000000000004',$1::uuid,$2::uuid,NULL,now()),
+      ('bbbbbbbb-0000-4000-8000-000000000001',$3::uuid,$4::uuid,NULL,NULL)
+  `, [ownerA, siteA, ownerB, siteC]);
 
   await db.query(`
     INSERT INTO public.site_publish_entitlements(id,site_id,owner_id,source,starts_at,expires_at,plan_duration_days,price_paid_inr)
@@ -186,6 +208,10 @@ try {
   assert.equal(ownerAOverview.trials.length, 1, "template trial status is preserved");
   assert.equal(ownerAOverview.first_publications.length, 1, "first publication source is preserved");
   assert.equal(ownerAOverview.account_entitlement.entitled, false, "the inactive probe must not inherit another site's paid access");
+  const ownerAUnread = new Map(ownerAOverview.unread_counts.map((item) => [item.site_id, item.count]));
+  assert.equal(ownerAUnread.get(siteA), 2, "only unread, unarchived enquiries are counted");
+  assert.equal(ownerAUnread.get(siteB), 0, "owned sites with no unread enquiries receive an explicit zero");
+  assert.equal(ownerAOverview.unread_counts.length, 2, "the overview includes only the authenticated owner's sites");
   assert.equal(typeof ownerAOverview.server_now, "string");
   assert.equal("draft_content" in ownerAOverview.sites[0], false, "the overview must not return draft documents");
 
@@ -193,6 +219,7 @@ try {
   const ownerBOverview = ownerBResult.rows[0].data;
   assert.deepEqual(ownerBOverview.sites.map((site) => site.id), [siteC], "RLS must isolate another owner's sites");
   assert.equal(ownerBOverview.entitlements.length, 1);
+  assert.deepEqual(ownerBOverview.unread_counts, [{ site_id: siteC, count: 1 }], "unread counts are isolated to the authenticated owner");
 
   await db.query(
     "INSERT INTO public.site_publish_account_overrides(owner_id,starts_at,expires_at) VALUES ($1::uuid,now()-interval '1 day',NULL)",
@@ -219,7 +246,7 @@ try {
   try { await db.query("SELECT public.get_my_sites_overview()"); } catch (error) { unauthenticatedError = error; }
   assert.equal(unauthenticatedError?.code, "42501", "the overview must reject a missing JWT user");
 
-  console.log("PASS My Sites overview: single RPC, owner/RLS isolation, trials, deletion, entitlement and permanent override");
+  console.log("PASS My Sites overview: batched unread counts, zero counts, owner/RLS isolation, trials, deletion, entitlement and permanent override");
 } finally {
   await db.close();
 }
