@@ -456,6 +456,8 @@ describe("website appearance safety and Gym rendering", () => {
     expect(guided).not.toContain("Save draft");
     expect(guided).toContain("Reload preview");
     expect(guided).toContain("Open full-screen preview");
+    expect(guided).toContain("TEMPLATE_PREVIEW_DEVICE_WIDTHS");
+    expect(guided).toContain("TEMPLATE_PREVIEW_AUTO_MOBILE_BREAKPOINT");
     expect(guided).toContain("setPreviewFullscreen(false)");
     expect(guided).toContain('data-theme="customer"');
     expect(guided).toContain('typeof ResizeObserver==="function"');
@@ -468,6 +470,9 @@ describe("website appearance safety and Gym rendering", () => {
     expect(editor).toContain("designPaletteBeforeOpenRef.current=document");
     expect(editor).toContain("if(previous)setDocument(previous)");
     const guidedCss = readFileSync(join(process.cwd(), "src/site-studio/editor/guided-editing-renovation.css"), "utf8");
+    const previewConfig = readFileSync(join(process.cwd(), "src/features/templates/template-preview-config.ts"), "utf8");
+    expect(previewConfig).toContain("desktop: 1200");
+    expect(previewConfig).toContain("mobile: 390");
     expect(guidedCss).toContain(".guided-preview.is-fullscreen");
   });
 
