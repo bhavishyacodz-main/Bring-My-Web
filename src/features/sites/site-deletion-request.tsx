@@ -74,7 +74,7 @@ export function SiteDeletionRequest({
       if (data.user.id !== ownerId) {
         const { error: restoreError } = await supabase.auth.setSession({ access_token: previous.access_token, refresh_token: previous.refresh_token });
         if (restoreError) {
-          await supabase.auth.signOut();
+          await supabase.auth.signOut({ scope: "local" });
           throw new Error("The account did not match and the previous session could not be restored. Please sign in again.");
         }
         throw new Error("Use the account that owns this website. Your previous session has been restored.");
