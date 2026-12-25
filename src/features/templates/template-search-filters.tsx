@@ -44,6 +44,7 @@ export function TemplateSearchFilters({
 
   useEffect(() => {
     if (typingRef.current && query !== searchRef.current.trim()) return;
+    typingRef.current = false;
     searchRef.current = query;
     setSearch(query);
     setUpdating(false);
