@@ -42,9 +42,13 @@ BEGIN
     AND payment.owner_id = v_owner
     AND (
       pg_catalog.strpos(pg_catalog.lower(member.name), v_term) > 0
+      OR pg_catalog.strpos(pg_catalog.lower(COALESCE(member.whatsapp_number, '')), v_term) > 0
+      OR pg_catalog.strpos(pg_catalog.lower(COALESCE(member.email, '')), v_term) > 0
       OR pg_catalog.strpos(pg_catalog.lower(plan.name), v_term) > 0
+      OR pg_catalog.strpos(pg_catalog.lower(COALESCE(payment.plan_name_snapshot, '')), v_term) > 0
       OR pg_catalog.strpos(pg_catalog.lower(COALESCE(payment.note, '')), v_term) > 0
       OR pg_catalog.strpos(pg_catalog.lower(payment.payment_method), v_term) > 0
+      OR pg_catalog.strpos(pg_catalog.lower(payment.status), v_term) > 0
       OR pg_catalog.strpos(payment.amount_inr::text, v_term) > 0
       OR pg_catalog.strpos(payment.id::text, v_term) > 0
     )
@@ -120,15 +124,28 @@ BEGIN
     AND (p_payment_method IS NULL OR payment.payment_method = p_payment_method)
     AND (p_member_id IS NULL OR payment.member_id = p_member_id)
     AND (p_reference IS NULL OR payment.id = p_reference)
-    AND (p_from IS NULL OR payment.created_at >= (p_from::timestamp AT TIME ZONE 'Asia/Kolkata'))
-    AND (p_to IS NULL OR payment.created_at < ((p_to + 1)::timestamp AT TIME ZONE 'Asia/Kolkata'))
+    AND (
+      (payment.status = 'paid'
+        AND (p_from IS NULL OR payment.paid_at >= (p_from::timestamp AT TIME ZONE 'Asia/Kolkata'))
+        AND (p_to IS NULL OR payment.paid_at < ((p_to + 1)::timestamp AT TIME ZONE 'Asia/Kolkata')))
+      OR (payment.status = 'cancelled'
+        AND (p_from IS NULL OR payment.cancelled_at >= (p_from::timestamp AT TIME ZONE 'Asia/Kolkata'))
+        AND (p_to IS NULL OR payment.cancelled_at < ((p_to + 1)::timestamp AT TIME ZONE 'Asia/Kolkata')))
+      OR (payment.status = 'pending'
+        AND (p_from IS NULL OR payment.created_at >= (p_from::timestamp AT TIME ZONE 'Asia/Kolkata'))
+        AND (p_to IS NULL OR payment.created_at < ((p_to + 1)::timestamp AT TIME ZONE 'Asia/Kolkata')))
+    )
     AND (p_member_name IS NULL OR pg_catalog.strpos(pg_catalog.lower(member.name),pg_catalog.lower(pg_catalog.btrim(p_member_name))) > 0)
     AND (p_plan_name IS NULL OR pg_catalog.strpos(pg_catalog.lower(plan.name),pg_catalog.lower(pg_catalog.btrim(p_plan_name))) > 0)
     AND (p_query IS NULL OR (
       pg_catalog.strpos(pg_catalog.lower(member.name),pg_catalog.lower(pg_catalog.btrim(p_query))) > 0
+      OR pg_catalog.strpos(pg_catalog.lower(COALESCE(member.whatsapp_number,'')),pg_catalog.lower(pg_catalog.btrim(p_query))) > 0
+      OR pg_catalog.strpos(pg_catalog.lower(COALESCE(member.email,'')),pg_catalog.lower(pg_catalog.btrim(p_query))) > 0
       OR pg_catalog.strpos(pg_catalog.lower(plan.name),pg_catalog.lower(pg_catalog.btrim(p_query))) > 0
+      OR pg_catalog.strpos(pg_catalog.lower(COALESCE(payment.plan_name_snapshot,'')),pg_catalog.lower(pg_catalog.btrim(p_query))) > 0
       OR pg_catalog.strpos(pg_catalog.lower(COALESCE(payment.note,'')),pg_catalog.lower(pg_catalog.btrim(p_query))) > 0
       OR pg_catalog.strpos(pg_catalog.lower(payment.payment_method),pg_catalog.lower(pg_catalog.btrim(p_query))) > 0
+      OR pg_catalog.strpos(pg_catalog.lower(payment.status),pg_catalog.lower(pg_catalog.btrim(p_query))) > 0
       OR pg_catalog.strpos(payment.amount_inr::text,pg_catalog.btrim(p_query)) > 0
       OR pg_catalog.strpos(payment.id::text,pg_catalog.lower(pg_catalog.btrim(p_query))) > 0
     ));
