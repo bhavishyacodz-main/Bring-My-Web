@@ -91,6 +91,10 @@ FOR EACH ROW EXECUTE FUNCTION public.profiles_enforce_identity();
 REVOKE ALL ON FUNCTION public.profiles_enforce_identity() FROM PUBLIC, anon, authenticated;
 REVOKE UPDATE (created_at) ON public.profiles FROM authenticated;
 
+-- Private helper tables/functions are reached only through reviewed SECURITY DEFINER RPCs.
+-- Client roles do not need direct schema visibility or name-resolution privileges.
+REVOKE USAGE ON SCHEMA private FROM anon, authenticated;
+
 -- Members and plans are deactivated/retained rather than hard-deleted. Foreign keys
 -- continue to protect historical payments and memberships.
 REVOKE DELETE ON public.gym_members, public.gym_membership_plans FROM authenticated;
