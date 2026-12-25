@@ -23,6 +23,14 @@ function pngHeader(width = 1, height = 1) {
   return bytes;
 }
 
+function emptyAssetLookup() {
+  return {
+    select: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+    maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+  };
+}
+
 describe("site-scoped media primitives", () => {
   it("detects supported formats from file signatures, not extensions", () => {
     expect(detectImageType(Uint8Array.from([0xff, 0xd8, 0xff, 0x00]))).toBe("image/jpeg");
@@ -90,6 +98,7 @@ describe("site media upload cleanup", () => {
     const storageFrom = vi.fn();
     const supabase = {
       rpc,
+      from: vi.fn(() => emptyAssetLookup()),
       storage: { from: storageFrom },
     } as unknown as SupabaseClient;
     await expect(createSiteAsset({
@@ -109,6 +118,7 @@ describe("site media upload cleanup", () => {
       rpc: vi.fn(async (name: string) => name === "prepare_site_asset_deletion"
         ? { data: [{ deletion_token: "delete-token" }], error: null }
         : { data: true, error: null }),
+      from: vi.fn(() => emptyAssetLookup()),
       storage: {
         from: vi.fn(() => ({
           upload: vi.fn(async () => { calls.push("upload"); return { error: { message: "network failure" } }; }),
@@ -134,6 +144,7 @@ describe("site media upload cleanup", () => {
       rpc: vi.fn(async (name: string) => name === "prepare_site_asset_deletion"
         ? { data: [{ deletion_token: "delete-token" }], error: null }
         : { data: true, error: null }),
+      from: vi.fn(() => emptyAssetLookup()),
       storage: {
         from: vi.fn(() => ({
           upload: vi.fn(async () => ({ error: { message: "ambiguous upload failure" } })),

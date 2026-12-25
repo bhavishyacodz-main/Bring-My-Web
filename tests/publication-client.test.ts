@@ -32,7 +32,8 @@ describe("publication response handling", () => {
       }),
     })));
     const pending = requestPublicationJson("/api/publications", {}, 25);
+    const rejection = expect(pending).rejects.toThrow(/timed out/i);
     await vi.advanceTimersByTimeAsync(25);
-    await expect(pending).rejects.toThrow(/timed out/i);
+    await rejection;
   });
 });
