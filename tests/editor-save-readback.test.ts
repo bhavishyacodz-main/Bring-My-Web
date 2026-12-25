@@ -21,6 +21,11 @@ describe("uncertain editor save recovery contract", () => {
     expect(workspace).toContain("currentRevision: latest.revision");
   });
 
+  it("sends customer alt text and the stable retry asset ID to the media endpoint", () => {
+    expect(workspace).toContain("altText.trim().slice(0, 500)");
+    expect(workspace).toContain('form.append("assetId", assetId)');
+  });
+
   it("does not silently overwrite an intervening writer after an uncertain save", () => {
     expect(workspace).toContain("status: 409, currentRevision: latest.revision");
     expect(workspace).toContain("A newer saved version exists and it does not match these edits.");
