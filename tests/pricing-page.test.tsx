@@ -69,6 +69,18 @@ describe("public commercial pricing page", () => {
     expect(html).toContain("Create a free website");
   });
 
+  it("does not offer duplicate website creation for an unverified existing-site link", async () => {
+    const siteId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    mocks.createClient.mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" } }, error: null }) },
+    });
+    mocks.listSites.mockResolvedValue([]);
+    const page = await PricingPage({ searchParams: Promise.resolve({ site: siteId, template: "tpl_biostudio_v1" }) });
+    const html = renderToStaticMarkup(page);
+    expect(html).toContain("Return to My Sites");
+    expect(html).not.toContain("Create a free website");
+  });
+
   it("uses the server-verified owner template instead of a URL template for existing-site actions", async () => {
     const siteId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
     mocks.createClient.mockResolvedValue({
