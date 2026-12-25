@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/server/auth/require-user";
@@ -22,7 +23,9 @@ type Summary = {
   active_count: number; unread_count: number; replied_count: number; archived_count: number;
   historical_site_ids: string[];
 };
+type EnquiryCursor = { createdAt: string; id: string };
 const PAGE_SIZE = 25;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const enquiryDateFormatter = new Intl.DateTimeFormat("en-IN", {
   dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata",
 });
@@ -38,20 +41,37 @@ function countText(value: number | null, unavailable: boolean) {
 function escapePostgrestSearch(value: string) {
   return value.replace(/\\/g, "\\\\").replace(/([,()%_])/g, "\\$1");
 }
+function parseCursor(value: string | string[] | undefined): EnquiryCursor | null {
+  if (typeof value !== "string" || value.length > 512) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as Record<string, unknown>;
+    if (typeof parsed.createdAt !== "string" || !Number.isFinite(Date.parse(parsed.createdAt)) ||
+        typeof parsed.id !== "string" || !UUID_PATTERN.test(parsed.id)) return null;
+    return { createdAt: parsed.createdAt, id: parsed.id };
+  } catch {
+    return null;
+  }
+}
+function encodeCursor(enquiry: Pick<Enquiry, "created_at" | "id">) {
+  return Buffer.from(JSON.stringify({ createdAt: enquiry.created_at, id: enquiry.id })).toString("base64url");
+}
 
 export default async function EnquiriesPage({ searchParams }: {
-  searchParams: Promise<{ page?: string | string[]; site?: string | string[]; q?: string | string[]; sort?: string | string[]; status?: string | string[] }>;
+  searchParams: Promise<{ after?: string | string[]; before?: string | string[]; site?: string | string[]; q?: string | string[]; sort?: string | string[]; status?: string | string[] }>;
 }) {
   const user = await requireUser();
   const params = await searchParams;
-  const requestedPage = Number(typeof params.page === "string" ? params.page : "1");
-  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0
-    ? Math.min(requestedPage, Math.floor(Number.MAX_SAFE_INTEGER / PAGE_SIZE)) : 1;
   const query = (typeof params.q === "string" ? params.q : "").trim().slice(0, 100);
   const safeQuery = escapePostgrestSearch(query);
   const sort = params.sort === "oldest" ? "oldest" : "newest";
   const status: Status = params.status === "unread" || params.status === "replied" || params.status === "archived" ? params.status : "all";
   const siteParam = typeof params.site === "string" ? params.site : "";
+  const afterCursor = parseCursor(params.after);
+  const beforeCursor = parseCursor(params.before);
+  const invalidCursor = Boolean(params.after || params.before) &&
+    ((!afterCursor && Boolean(params.after)) || (!beforeCursor && Boolean(params.before)) || Boolean(afterCursor && beforeCursor));
+  const activeCursor = invalidCursor ? null : beforeCursor ?? afterCursor;
+  const isBackward = Boolean(beforeCursor && !invalidCursor);
   const supabase = await createClient();
 
   const { data: ownedSites, error: sitesError } = await supabase
@@ -61,7 +81,6 @@ export default async function EnquiriesPage({ searchParams }: {
   const candidateSite = siteParam && sites.some((site) => site.id === siteParam) ? siteParam : null;
   const invalidOwnedSite = Boolean(siteParam && !candidateSite);
 
-  // This single owner-scoped RPC returns four counts and every historical site ID.
   const { data: summaryRows, error: summaryError } = await supabase.rpc("get_site_enquiry_summary", {
     p_site_id: candidateSite,
   });
@@ -80,55 +99,73 @@ export default async function EnquiriesPage({ searchParams }: {
   const repliedCount = summary?.replied_count ?? null;
   const archivedCount = summary?.archived_count ?? null;
 
-  const buildQuery = (withCount: boolean) => {
+  const buildQuery = () => {
     let result = supabase.from("site_enquiries")
-      .select("id, site_id, name, email, phone, message_preview, created_at, consent_at, read_at, replied_at, archived_at", withCount ? { count: "exact" } : undefined)
-      .eq("owner_id", user.id)
-      .order("created_at", { ascending: sort === "oldest" })
-      .order("id", { ascending: true });
+      .select("id, site_id, name, email, phone, message_preview, created_at, consent_at, read_at, replied_at, archived_at")
+      .eq("owner_id", user.id);
     if (requestedSite) result = result.eq("site_id", requestedSite);
     if (status === "unread") result = result.is("read_at", null).is("archived_at", null);
     else if (status === "replied") result = result.not("replied_at", "is", null).is("archived_at", null);
     else if (status === "archived") result = result.not("archived_at", "is", null);
     else result = result.is("archived_at", null);
-    if (safeQuery) result = result.or(
-      `name.ilike.%${safeQuery}%,email.ilike.%${safeQuery}%,phone.ilike.%${safeQuery}%,message.ilike.%${safeQuery}%`
-    );
+
+    const logic: string[] = [];
+    if (safeQuery) {
+      logic.push(`or(name.ilike.%${safeQuery}%,email.ilike.%${safeQuery}%,phone.ilike.%${safeQuery}%,message.ilike.%${safeQuery}%)`);
+    }
+    if (activeCursor) {
+      const dateOperator = isBackward
+        ? (sort === "newest" ? "gt" : "lt")
+        : (sort === "newest" ? "lt" : "gt");
+      const idOperator = isBackward ? "lt" : "gt";
+      logic.push(`or(created_at.${dateOperator}.${activeCursor.createdAt},and(created_at.eq.${activeCursor.createdAt},id.${idOperator}.${activeCursor.id}))`);
+    }
+    if (logic.length === 1) result = result.or(logic[0].slice(3, -1));
+    else if (logic.length > 1) result = result.or(`and(${logic.join(",")})`);
+
+    result = result
+      .order("created_at", { ascending: isBackward ? sort === "newest" : sort === "oldest" })
+      .order("id", { ascending: !isBackward });
     return result;
   };
 
-  let data: Enquiry[] | null = null;
+  let enquiries: Enquiry[] = [];
   let error: unknown = null;
-  let count: number | null = null;
+  let hasPrevious = false;
+  let hasNext = false;
   if (!invalidSiteFilter && !sitesError) {
-    const result = await buildQuery(true).range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
-    data = result.data as Enquiry[] | null;
+    const result = await buildQuery().range(0, PAGE_SIZE);
     error = result.error;
-    count = result.count;
+    const rows = (result.data ?? []) as Enquiry[];
+    if (!error) {
+      if (isBackward) {
+        hasPrevious = rows.length > PAGE_SIZE;
+        enquiries = (hasPrevious ? rows.slice(-PAGE_SIZE) : rows).reverse();
+        hasNext = enquiries.length > 0;
+      } else {
+        hasPrevious = Boolean(afterCursor);
+        hasNext = rows.length > PAGE_SIZE;
+        enquiries = rows.slice(0, PAGE_SIZE);
+      }
+    }
   }
-  const total = count ?? 0;
-  const totalPages = count === null ? 1 : Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const displayPage = Math.min(page, totalPages);
-  if (!error && !invalidSiteFilter && !sitesError && displayPage !== page) {
-    const corrected = await buildQuery(true).range((displayPage - 1) * PAGE_SIZE, displayPage * PAGE_SIZE - 1);
-    data = corrected.data as Enquiry[] | null;
-    error = corrected.error;
-    count = corrected.count;
-  }
-  const enquiries = (data ?? []) as Enquiry[];
+
   const base = new URLSearchParams();
   if (requestedSite) base.set("site", requestedSite);
   if (query) base.set("q", query);
   if (sort !== "newest") base.set("sort", sort);
   if (status !== "all") base.set("status", status);
-  const pageHref = (nextPage: number) => {
+  const hrefWith = (key?: "after" | "before", value?: string) => {
     const next = new URLSearchParams(base);
-    next.set("page", String(nextPage));
-    return "/dashboard/enquiries?" + next.toString();
+    if (key && value) next.set(key, value);
+    return "/dashboard/enquiries" + (next.size ? "?" + next.toString() : "");
   };
+  const refreshParams = new URLSearchParams(base);
+  if (!invalidCursor && typeof params.after === "string" && afterCursor) refreshParams.set("after", params.after);
+  if (!invalidCursor && typeof params.before === "string" && beforeCursor) refreshParams.set("before", params.before);
+  const refreshHref = "/dashboard/enquiries" + (refreshParams.size ? "?" + refreshParams.toString() : "");
   const tabHref = (nextStatus: Status) => {
     const next = new URLSearchParams(base);
-    next.delete("page");
     if (nextStatus === "all") next.delete("status");
     else next.set("status", nextStatus);
     return "/dashboard/enquiries" + (next.size ? "?" + next.toString() : "");
@@ -149,13 +186,14 @@ export default async function EnquiriesPage({ searchParams }: {
               <h1>Enquiries</h1>
               <p className="sites-subtitle">Messages sent by visitors to your websites. Dates and times shown in India Standard Time (IST).</p>
             </div>
-            <Link className="sites-secondary-button" href={pageHref(displayPage)}>Refresh enquiries</Link>
+            <Link className="sites-secondary-button" href={refreshHref}>Refresh enquiries</Link>
           </div>
           {sitesError ? <section className="bmw-enquiries-empty" role="alert">
             <h2>Website details could not be loaded</h2>
             <p>Your enquiry records have not been changed. Refresh the page to try again.</p>
           </section> : null}
           {summaryError ? <p className="form-message form-error" role="status">Summary counts and older website associations are temporarily unavailable. The inbox remains owner-filtered; refresh to retry.</p> : null}
+          {invalidCursor ? <p className="form-message form-error" role="status">That page link is invalid or expired. Showing the latest matching enquiries instead.</p> : null}
           {invalidSiteFilter ? <section className="form-message form-error" role="alert">
             <p>That website filter is unavailable. Choose one of your websites or reset filters.</p>
             <Link href="/dashboard/enquiries">Reset filters</Link>
@@ -182,12 +220,12 @@ export default async function EnquiriesPage({ searchParams }: {
             <section className="bmw-enquiries-empty" role="alert">
               <h2>Couldn't load your enquiries</h2>
               <p>Your saved messages haven't been changed. Check your connection and try again.</p>
-              <Link className="sites-secondary-button" href={pageHref(displayPage)}>Try again</Link>
+              <Link className="sites-secondary-button" href={refreshHref}>Try again</Link>
             </section>
           ) : invalidSiteFilter ? null : enquiries.length ? (
             <>
               <p className="sites-subtitle" aria-live="polite">
-                {count === null ? "Showing results · total unavailable" : `Showing ${(displayPage - 1) * PAGE_SIZE + 1}–${Math.min(displayPage * PAGE_SIZE, total)} of ${total}`} {status === "all" ? "active" : status} enquiries
+                Showing {enquiries.length}{hasNext ? "+" : ""} {query ? "matching" : status === "all" ? "active" : status} enquiries
               </p>
               <div className="bmw-enquiries-list">
                 {enquiries.map((item) => (
@@ -208,10 +246,10 @@ export default async function EnquiriesPage({ searchParams }: {
                   </article>
                 ))}
               </div>
-              {count !== null ? <nav className="bmw-enquiries-pagination" aria-label="Enquiry pages">
-                {displayPage > 1 ? <Link className="sites-secondary-button" href={pageHref(displayPage - 1)}>Previous</Link> : <span />}
-                <span>Page {displayPage} of {totalPages}</span>
-                {displayPage < totalPages ? <Link className="sites-secondary-button" href={pageHref(displayPage + 1)}>Next</Link> : <span />}
+              {hasPrevious || hasNext ? <nav className="bmw-enquiries-pagination" aria-label="Enquiry pages">
+                {hasPrevious && enquiries.length ? <Link className="sites-secondary-button" href={hrefWith("before", encodeCursor(enquiries[0]))}>Previous</Link> : <span />}
+                <span>Showing {enquiries.length} per page maximum</span>
+                {hasNext && enquiries.length ? <Link className="sites-secondary-button" href={hrefWith("after", encodeCursor(enquiries[enquiries.length - 1]))}>Next</Link> : <span />}
               </nav> : null}
             </>
           ) : (
