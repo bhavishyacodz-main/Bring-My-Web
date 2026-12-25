@@ -37,7 +37,7 @@ describe("customer-facing published template catalogue", () => {
 
   it("shows account-specific trial status and reopens existing websites", () => {
     const source = readFileSync("src/app/templates/page.tsx", "utf8");
-    expect(source).toContain("Preview Website");
+    expect(source).toContain("Preview");
     // The gallery now renders the shared creation form; its button label is
     // owned by CreateSiteForm rather than duplicated in this server page.
     expect(source).toContain("<CreateSiteForm");
@@ -49,7 +49,7 @@ describe("customer-facing published template catalogue", () => {
     expect(source).toContain("listTemplateTrialRedemptions");
     expect(source).toContain("listTemplateFirstPublications");
     expect(source).toContain("Website already created");
-    expect(source).toContain("Trial not activated");
+    expect(source).toContain("Trial availability temporarily unavailable");
   });
 
   it("fails closed for an unapproved package projection", () => {

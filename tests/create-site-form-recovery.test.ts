@@ -6,15 +6,15 @@ describe("website creation recovery contract", () => {
 
   it("persists the same idempotency key before sending a creation request", () => {
     expect(source).toContain("sessionStorage.setItem");
-    expect(source).toContain("requestKey, name");
+    expect(source).toContain("requestKey: key, name: normalizedName");
     expect(source).toContain("body: JSON.stringify({ templateId, name, requestKey })");
   });
 
   it("recovers uncertain attempts without rotating their request key", () => {
     expect(source).toContain("sessionStorage.getItem");
     expect(source).toContain("setRequestUncertain(true)");
-    expect(source).toContain("Retry creation check");
-    expect(source).toContain("disabled={busy || requestUncertain || !recoveryReady}");
+    expect(source).toContain("Check website creation");
+    expect(source).toContain("disabled={busy || navigating || requestUncertain || !recoveryReady}");
   });
 
   it("bounds the client wait and parses malformed responses safely", () => {
@@ -22,5 +22,7 @@ describe("website creation recovery contract", () => {
     expect(source).toContain("20_000");
     expect(source).toContain("await response.text()");
     expect(source).toContain("JSON.parse(responseText)");
+    expect(source).toContain("if (response.status === 401)");
+    expect(source).toContain("accountScope + \":\" + templateId");
   });
 });

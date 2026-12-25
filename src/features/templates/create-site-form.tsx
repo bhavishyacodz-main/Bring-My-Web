@@ -15,22 +15,43 @@ function newRequestKey() {
   return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
 }
 
-export default function CreateSiteForm({ templateId, templateName, nextPath = "/dashboard", initialName }: {
+function customerError(code: string | undefined): string {
+  switch (code) {
+    case "DRAFT_LIMIT_REACHED": return "You've reached the limit of unpublished websites. Publish or remove an existing draft before creating another.";
+    case "TEMPLATE_UNAVAILABLE": return "This template is temporarily unavailable. Try again later.";
+    case "INVALID_CREATE_REQUEST": return "Check the website name and try again.";
+    case "ORIGIN_NOT_ALLOWED": return "This request couldn't be verified. Refresh the page and try again.";
+    case "AUTH_UNAVAILABLE": return "Sign-in is temporarily unavailable. Please try again shortly.";
+    case "REQUEST_TOO_LARGE": return "The website details are too large. Shorten the name and try again.";
+    case "JSON_REQUIRED": return "The website request could not be submitted. Refresh the page and try again.";
+    default: return "We couldn't complete that step. Your original attempt is protected; check its status before trying again.";
+  }
+}
+
+export default function CreateSiteForm({
+  templateId,
+  templateName,
+  accountScope,
+  nextPath = "/dashboard",
+  initialName,
+}: {
   templateId: string;
   templateName: string;
+  accountScope: string;
   nextPath?: string;
   initialName?: string;
 }) {
   const router = useRouter();
   const nameInputId = useId();
   const nameHelpId = useId();
-  const [name, setName] = useState(initialName?.trim() || templateName);
-  const [requestKey, setRequestKey] = useState(newRequestKey);
+  const [name, setName] = useState(initialName?.trim() || "");
+  const [requestKey, setRequestKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [requestUncertain, setRequestUncertain] = useState(false);
   const [recoveryReady, setRecoveryReady] = useState(false);
-  const recoveryStorageKey = "bringmyweb:create-site:" + templateId;
+  const [navigating, setNavigating] = useState(false);
+  const recoveryStorageKey = "bringmyweb:create-site:" + accountScope + ":" + templateId;
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -39,13 +60,14 @@ export default function CreateSiteForm({ templateId, templateName, nextPath = "/
         if (saved) {
           const value: unknown = JSON.parse(saved);
           if (value && typeof value === "object" && !Array.isArray(value)) {
-            const pending = value as { requestKey?: unknown; name?: unknown };
-            if (typeof pending.requestKey === "string" && REQUEST_KEY_PATTERN.test(pending.requestKey) &&
+            const pending = value as { accountScope?: unknown; templateId?: unknown; requestKey?: unknown; name?: unknown };
+            if (pending.accountScope === accountScope && pending.templateId === templateId &&
+                typeof pending.requestKey === "string" && REQUEST_KEY_PATTERN.test(pending.requestKey) &&
                 typeof pending.name === "string" && pending.name.trim().length >= 1 && pending.name.length <= 80) {
               setRequestKey(pending.requestKey);
               setName(pending.name);
               setRequestUncertain(true);
-              setError("A previous attempt may already have created this website. Retry to check before starting another one.");
+              setError("A previous attempt may already have created this website. Check it before starting another one.");
             } else {
               sessionStorage.removeItem(recoveryStorageKey);
             }
@@ -54,116 +76,138 @@ export default function CreateSiteForm({ templateId, templateName, nextPath = "/
           }
         }
       } catch {
-        // Storage can be unavailable in private browsing. The in-memory request key
-        // still makes retries safe while this form remains open.
+        // The in-memory request key still protects retries while this form remains open.
       } finally {
         setRecoveryReady(true);
       }
     }, 0);
     return () => window.clearTimeout(timeout);
-  }, [recoveryStorageKey]);
+  }, [accountScope, recoveryStorageKey, templateId]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || !recoveryReady || !name.trim()) return;
+    if (busy || navigating || !recoveryReady) return;
+    const normalizedName = name.trim();
+    if (!normalizedName || normalizedName.length > 80) {
+      setError("Enter a website name between 1 and 80 characters.");
+      document.getElementById(nameInputId)?.focus();
+      return;
+    }
     setBusy(true);
     setError("");
-
+    const key = requestKey ?? newRequestKey();
+    setRequestKey(key);
+    let keepBusyForNavigation = false;
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 20_000);
     try {
       try {
-        sessionStorage.setItem(recoveryStorageKey, JSON.stringify({ requestKey, name }));
+        sessionStorage.setItem(recoveryStorageKey, JSON.stringify({
+          accountScope, templateId, requestKey: key, name: normalizedName,
+        }));
       } catch {
-        // The server-side idempotency key remains stable for retries in this tab.
+        // Server-side idempotency still protects a retry in this mounted form.
       }
 
       const response = await fetch("/api/sites", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ templateId, name, requestKey }),
+        body: JSON.stringify({ templateId, name: normalizedName, requestKey: key }),
         signal: controller.signal,
       });
-      const responseText = await response.text();
-      let result: { siteId?: string; error?: string };
-      try {
-        result = JSON.parse(responseText) as { siteId?: string; error?: string };
-      } catch {
-        setRequestUncertain(true);
-        setError("We couldn't confirm whether your website was created. Retry to check before starting another one.");
+
+      if (response.status === 401) {
+        const params = new URLSearchParams();
+        params.set("draftName", normalizedName);
+        params.set("draftTemplate", templateId);
+        const returnUrl = new URL(nextPath, window.location.origin);
+        params.forEach((value, name) => returnUrl.searchParams.set(name, value));
+        keepBusyForNavigation = true;
+        setNavigating(true);
+        router.replace("/login?next=" + encodeURIComponent(returnUrl.pathname + returnUrl.search));
         return;
       }
 
-      if (response.status === 401) {
+      const responseText = await response.text();
+      let result: { siteId?: string; error?: string; code?: string };
+      try {
+        result = JSON.parse(responseText) as { siteId?: string; error?: string; code?: string };
+      } catch {
         setRequestUncertain(true);
-        const returnPath = nextPath + (nextPath.includes("?") ? "&" : "?") + "draftName=" + encodeURIComponent(name) + "&draftTemplate=" + encodeURIComponent(templateId);
-        router.push("/login?next=" + encodeURIComponent(returnPath));
+        setError("We couldn't confirm whether your website was created. Check My Sites before retrying.");
         return;
       }
 
       if (!response.ok) {
-        if (response.status >= 500) {
-          setRequestUncertain(true);
-          setError(result.error ?? "The server could not confirm whether your website was created. Retry to check before starting another one.");
-        } else {
+        const definitiveNoWrite = [400, 403, 404, 409, 413, 415].includes(response.status);
+        if (definitiveNoWrite) {
           setRequestUncertain(false);
-          try { sessionStorage.removeItem(recoveryStorageKey); } catch { /* ignore unavailable storage */ }
-          setError(result.error ?? "The website draft could not be created. Review the details and try again.");
+          setRequestKey(null);
+          try { sessionStorage.removeItem(recoveryStorageKey); } catch { /* storage may be unavailable */ }
+          setError(customerError(result.code));
+        } else {
+          setRequestUncertain(true);
+          setError(customerError(result.code));
         }
         return;
       }
 
-      if (typeof result.siteId !== "string" || !REQUEST_KEY_PATTERN.test(result.siteId)) {
+      if (typeof result.siteId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(result.siteId)) {
         setRequestUncertain(true);
-        setError("We couldn't confirm your new website. Retry to check whether it was created.");
+        setError("We couldn't confirm your new website. Check My Sites before retrying.");
         return;
       }
 
       setRequestUncertain(false);
-      // Keep the key until the destination editor mounts. If navigation is
-      // interrupted, retrying this form still resolves to the same draft.
-      const destination = templateId === "tpl_gym_membership_manager_v1"
-        ? "/dashboard/sites/" + encodeURIComponent(result.siteId) + "/edit?returnTo=" + encodeURIComponent("/dashboard/sites/" + result.siteId + "/gym")
-        : "/dashboard/sites/" + encodeURIComponent(result.siteId) + "/edit?returnTo=" + encodeURIComponent(nextPath);
+      const destination = "/dashboard/sites/" + encodeURIComponent(result.siteId) +
+        "/edit?returnTo=" + encodeURIComponent(nextPath);
+      keepBusyForNavigation = true;
+      setNavigating(true);
       router.push(destination);
     } catch {
       setRequestUncertain(true);
-      setError("The connection ended before we could confirm your website. Retry to check the original attempt; it won't create a duplicate.");
+      setError("The connection ended before we could confirm your website. Check My Sites or retry the original attempt; it won't create a duplicate.");
     } finally {
       window.clearTimeout(timeoutId);
-      setBusy(false);
+      if (!keepBusyForNavigation) setBusy(false);
     }
   }
 
   return (
     <form className="create-site-form" onSubmit={submit}>
-      <label htmlFor={nameInputId}>Name your website</label>
+      <label htmlFor={nameInputId}>Website name</label>
       <input
         id={nameInputId}
         aria-describedby={nameHelpId}
+        aria-invalid={Boolean(error && !name.trim())}
         name="name"
         value={name}
         onChange={(event) => {
-          if (requestUncertain) return;
+          if (requestUncertain || busy || navigating) return;
           setName(event.target.value);
-          setRequestKey(newRequestKey());
           setError("");
-          try { sessionStorage.removeItem(recoveryStorageKey); } catch { /* ignore unavailable storage */ }
         }}
-        disabled={busy || requestUncertain || !recoveryReady}
+        disabled={busy || navigating || requestUncertain || !recoveryReady}
         maxLength={80}
         required
-        autoComplete="off"
+        autoComplete="organization"
+        placeholder="e.g. Sunrise Fitness Studio"
       />
-      <p id={nameHelpId} className="create-site-help">This is the name shown in My Sites. Add your public business name during guided website setup. You can change this website name later.</p>
-      {busy ? <p role="status">Your website name is temporarily locked while this request is being confirmed.</p> : null}
-      {!name.trim() ? <p role="status">Enter a website name to enable creation.</p> : null}
-      <button className="primary-button" type="submit" disabled={busy || !recoveryReady || !name.trim()}>
-        {busy ? "Creating draft…" : requestUncertain ? "Retry creation check" : "Use this template"}
+      <p id={nameHelpId} className="create-site-help">You can change this name later.</p>
+      {!recoveryReady ? <p role="status">Preparing your template…</p> : null}
+      {busy || navigating ? <p role="status">{navigating ? "Opening your website…" : "Creating your website…"}</p> : null}
+      {!name.trim() && recoveryReady ? <p role="status">Enter a website name to continue.</p> : null}
+      <button className="primary-button" type="submit" disabled={busy || navigating || !recoveryReady || !name.trim()}>
+        {busy || navigating ? "Creating your website…" : requestUncertain ? "Check website creation" : "Create & start editing"}
       </button>
-      {requestUncertain ? <><p role="status">This attempt is protected against duplicate websites. Retrying checks for the original draft before creating anything new.</p><button className="secondary-button" type="button" disabled={busy} onClick={() => router.push("/dashboard")}>Go to My Sites to check</button></> : null}
+      {requestUncertain ? (
+        <div className="create-site-recovery-actions">
+          <p role="status">Your website stays private until you publish. Retrying won't create another website.</p>
+          <button className="secondary-button" type="button" disabled={busy || navigating} onClick={() => router.push("/dashboard")}>Check My Sites</button>
+        </div>
+      ) : null}
       {error ? <p role="alert">{error}</p> : null}
-      <p className="customer-catalogue-note">This creates a private, unpublished draft. It does not publish a website or connect a domain.</p>
+      <p className="customer-catalogue-note">Free to customize. No payment is required to start editing.</p>
     </form>
   );
 }

@@ -3519,3 +3519,19 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
     min-height: 42px;
   }
 }
+
+
+/* Template gallery creation dialog and preview recovery controls. */
+.customer-create-dialog { width: min(100% - 28px, 560px); max-height: min(88vh, 820px); overflow: auto; border: 1px solid var(--border); border-radius: 20px; padding: clamp(20px, 4vw, 30px); background: var(--surface); color: var(--text); box-shadow: 0 24px 80px rgb(15 23 42 / 24%); }
+.customer-create-dialog::backdrop { background: rgb(15 23 42 / 58%); backdrop-filter: blur(3px); }
+.customer-create-dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.customer-create-dialog-heading h2 { margin: 0; font-size: clamp(1.45rem, 4vw, 1.9rem); }
+.customer-create-dialog-heading p:last-child, .customer-create-dialog-benefit { color: var(--muted); line-height: 1.6; }
+.customer-create-dialog-benefit { border-radius: 12px; padding: 12px 14px; background: rgb(79 70 229 / 7%); }
+.customer-template-existing-actions, .customer-template-existing-site { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.customer-catalogue-count { margin: 10px 0 18px; color: var(--muted); font-size: .9rem; }
+.customer-catalogue-search-status { min-height: 1.2em; color: var(--muted); font-size: .8rem; }
+.customer-template-preview-error { display: grid; min-height: 240px; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; }
+.customer-template-preview-skeleton { background: linear-gradient(100deg, #eef2f7 25%, #f8fafc 40%, #eef2f7 55%); background-size: 200% 100%; animation: template-preview-shimmer 1.4s ease-in-out infinite; }
+@keyframes template-preview-shimmer { to { background-position-x: -200%; } }
+@media (prefers-reduced-motion: reduce) { .customer-template-preview-skeleton { animation: none; } }
