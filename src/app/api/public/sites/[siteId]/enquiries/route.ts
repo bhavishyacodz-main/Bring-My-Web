@@ -8,7 +8,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^\+?[0-9().\-\s]{5,30}$/;
 
-type EnquiryPayload = { name: string; email: string; phone: string; message: string; consent: boolean; website: string };
+type EnquiryPayload = { name: string; email: string; phone: string; message: string; consent: boolean; website: string; submissionId: string };
 
 async function readBoundedBody(request: Request): Promise<string | null> {
   if (!request.body) return null;
@@ -66,9 +66,9 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
   }
 
   const payload = body as Record<string, unknown>;
-  const allowed = ["name", "email", "phone", "message", "consent", "website"];
+  const allowed = ["name", "email", "phone", "message", "consent", "website", "submissionId"];
   if (Object.keys(payload).some((key) => !allowed.includes(key)) ||
-      ["name", "email", "phone", "message", "website"].some((key) => typeof payload[key] !== "string") ||
+      ["name", "email", "phone", "message", "website", "submissionId"].some((key) => typeof payload[key] !== "string") ||
       typeof payload.consent !== "boolean") {
     return NextResponse.json({ error: "The enquiry details are invalid." }, { status: 400 });
   }
@@ -80,8 +80,9 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     message: String(payload.message ?? "").trim(),
     consent: payload.consent === true,
     website: String(payload.website ?? "").trim(),
+    submissionId: String(payload.submissionId ?? "").trim(),
   };
-  if (!enquiry.consent || !enquiry.name || enquiry.name.length > 100 ||
+  if (!UUID_PATTERN.test(enquiry.submissionId) || !enquiry.consent || !enquiry.name || enquiry.name.length > 100 ||
       enquiry.email.length > 254 || enquiry.phone.length > 30 || enquiry.message.length > 4000 ||
       (!enquiry.email && !enquiry.phone) ||
       (enquiry.email && !EMAIL_PATTERN.test(enquiry.email)) ||
@@ -99,6 +100,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       p_message: enquiry.message,
       p_consent: enquiry.consent,
       p_honeypot: enquiry.website,
+      p_submission_id: enquiry.submissionId,
     });
     if (error) {
       if (error.code === "P0001" && (error.message?.includes("SITE_ENQUIRY_LIMIT_EXCEEDED") || error.message?.includes("Enquiry rate limit reached"))) {
