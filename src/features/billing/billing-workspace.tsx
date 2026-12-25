@@ -1119,7 +1119,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
               </section>
               {refundsNextOffset !== null ? <button className="sites-secondary-button" type="button" disabled={refundsLoadingMore} onClick={() => void loadMoreRefunds()}>{refundsLoadingMore ? "Loading…" : "Load more refund history"}</button> : null}
               {refundMessage ? <p className="billing-notice" role="status">{refundMessage}</p> : null}
-              <p className="billing-smallprint">Refund requests must be submitted within three days of successful payment. Eligibility is checked again by the server. Requests are reviewed by the BringMyWeb owner; approval is not automatic. Approved refunds are processed separately, and access changes only after completion is recorded.</p>
+              <p className="billing-smallprint">Requests made within 72 hours follow the standard refund review window. You may submit a later exceptional request for owner discretion, but approval is not guaranteed. Every request is reviewed by the BringMyWeb owner; approval is not automatic. Approved refunds are processed separately, and access changes only after completion is recorded.</p>
             </section>
           </div>
         </section>
