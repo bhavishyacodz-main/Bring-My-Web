@@ -53,3 +53,13 @@
   .control { min-width: 0; }
   .count { margin-left: 0; }
 }
+
+
+:global(.billing-access-progress){display:grid;gap:6px;margin:16px 0 8px}
+:global(.billing-access-progress__track){height:10px;overflow:hidden;border-radius:999px;background:#e2e8f0}
+:global(.billing-access-progress__track span){display:block;height:100%;border-radius:inherit;background:#16a34a;transition:width .2s ease}
+:global(.billing-access-progress--warning .billing-access-progress__track span){background:#d97706}
+:global(.billing-access-progress--danger .billing-access-progress__track span){background:#dc2626}
+:global(.billing-access-progress strong){font-size:13px;color:var(--ui-text,#172033)}
+:global(.billing-access-progress small){font-size:11px;color:var(--ui-muted,#64748b)}
+:global(:root[data-theme="dark"] .billing-access-progress__track){background:#334155}
