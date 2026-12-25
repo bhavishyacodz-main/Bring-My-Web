@@ -84,7 +84,7 @@ describe("My Sites rename route", () => {
 
   it("rejects malformed, empty, oversized and control-character names", async () => {
     const rpc = configure({ data: null, error: null });
-    for (const body of [{ name: "" }, { name: "  " }, { name: "x".repeat(81) }, { name: "bad\\nname" }, { name: "x", extra: true }]) {
+    for (const body of [{ name: "" }, { name: "  " }, { name: "x".repeat(81) }, { name: "bad\nname" }, { name: "x", extra: true }]) {
       const response = await PATCH(makeRequest(body), context);
       expect(response.status).toBe(400);
     }
