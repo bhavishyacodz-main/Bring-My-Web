@@ -70,6 +70,10 @@ describe("Creative Studio preview context", () => {
     expect(imageStudio).toContain("Move left or right");
     expect(imageStudio).toContain("Move up or down");
     expect(imageStudio).toContain("Reset adjustments");
+    expect(editorSource).toContain("sourceUrl={imageStudioRequest.sourceUrl}");
+    expect(editorSource).toContain("const adjustExistingPhoto = async");
+    expect(editorSource).toContain("Adjust photo");
+    expect(imageStudio).toContain("img.crossOrigin=\"anonymous\"");
   });
 
   it("uses shared theme tokens for setup statuses and restores dark panel contrast", () => {
