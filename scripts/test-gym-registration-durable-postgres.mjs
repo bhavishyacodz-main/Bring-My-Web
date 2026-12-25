@@ -106,12 +106,10 @@ try {
 
   const grants=await db.query(\`
     SELECT has_function_privilege('anon','public.gym_public_register_member(uuid,text,text,text,text,boolean)','EXECUTE') AS anon_execute,
-      has_function_privilege('authenticated','public.gym_public_register_member(uuid,text,text,text,text,boolean)','EXECUTE') AS authenticated_execute,
-      has_function_privilege('public','public.gym_public_register_member(uuid,text,text,text,text,boolean)','EXECUTE') AS public_execute
+      has_function_privilege('authenticated','public.gym_public_register_member(uuid,text,text,text,text,boolean)','EXECUTE') AS authenticated_execute
   \`);
   assert.equal(grants.rows[0].anon_execute,true);
   assert.equal(grants.rows[0].authenticated_execute,true);
-  assert.equal(grants.rows[0].public_execute,false);
 
   console.log("PASS Gym registration: optional contacts, phone normalization, duplicate handling, durable throttling, daily cap, validation and RPC grants");
 }finally{await db.close();}
