@@ -31,7 +31,30 @@
 
 ### P0 — must be resolved before launch
 
-1. **Hosted migration parity:** The repository's existing Supabase audit document reports source migrations ahead of the hosted migration ledger and identifies missing live objects. This must be freshly reconciled against the intended production database, in a disposable environment first. Do not mark migrations applied to make counts match, and do not batch-replay missing migrations.
+1. **Hosted migration parity — confirmed read-only:** Supabase project `noclvtkwkgyxatfjokra` is `ACTIVE_HEALTHY` (PostgreSQL 17.12.0.010). The live migration ledger has 144 records; the current branch has 163 migration files; 19 source versions are absent from hosted history and there are no hosted-only versions. The missing files are listed below. No DDL, migration, permission, Auth setting, or data was changed. Reconcile each migration against live definitions and replay in an isolated database before any production change. Do not mark versions applied to make counts match, and do not batch-replay missing migrations.
+
+   Missing source migrations:
+   - `20261225150000_gym_communication_log_member_fk_index.sql`
+   - `20261225160000_site_enquiry_workflow_and_idempotent_intake.sql`
+   - `20261225160800_my_sites_unread_counts.sql`
+   - `20261225161000_billing_centre_history_contract.sql`
+   - `20261225161100_my_sites_unread_counts_include_zero.sql`
+   - `20261225163000_idempotent_refund_request_recovery.sql`
+   - `20261225170000_refund_exception_and_review_policy.sql`
+   - `20261225180000_gym_registration_durable_limits_and_communication_guards.sql`
+   - `20261225181000_gym_pending_payment_preview_amount_guard.sql`
+   - `20261225182000_gym_tenant_identity_and_history_protection.sql`
+   - `20261225183000_gym_public_complimentary_access_alignment.sql`
+   - `20261225184000_gym_atomic_member_consent_update.sql`
+   - `20261225185000_gym_payment_search_ids.sql`
+   - `20261225185100_my_sites_site_rename.sql`
+   - `20261225185500_gym_optional_member_contact_fields.sql`
+   - `20261225186000_gym_public_optional_registration_fields.sql`
+   - `20261225187000_gym_owner_write_access_source_parity.sql`
+   - `20261225188000_gym_payment_request_keys_owner_fk_index.sql`
+   - `20261225189000_gym_communication_history_tenant_fk.sql`
+
+   The current Supabase Security Advisor reported zero critical findings. Warning-level findings include 10 anon-executable and 46 authenticated-executable SECURITY DEFINER functions, plus disabled leaked-password protection. The public RPCs inspected have fixed empty search paths and enforce publication/entitlement/ownership or registration controls; the advisor warning is not, by itself, proof of a vulnerability. The leaked-password setting is a hosted Auth configuration and was not changed.
 2. **Razorpay runtime acceptance:** Source includes payment-attempt history, provider verification, webhook signature verification, idempotent completion RPCs, and reconciliation routes/tests. Test Mode end-to-end acceptance (capture, duplicate webhook, timeout, delayed reconciliation, refund and publication recovery) has not been run in this session. Live Mode remains disabled.
 3. **Permanent website deletion:** Current customer deletion is a reversible 30-day pause/request workflow; it does not permanently purge site data or Storage. The repository proposal for an isolated purge worker and Storage gateway is explicitly proposed, not implemented. This requires a separately reviewed worker/gateway, database state machine and migration, isolated replay, operational monitoring, and explicit deployment authorization.
 4. **RLS/RPC authorization:** Source contracts exist, but two-account tenant-isolation and privileged RPC acceptance against the intended production schema have not been run here.
