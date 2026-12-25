@@ -204,6 +204,7 @@ export default function EasyEditingTemplateEditor({
   const [showSampleImages, setShowSampleImages] = useState(false);
   const display = useMemo(() => buildSamplePreview(manifest.packageId, document, effectiveAssetUrls, showSampleImages), [manifest.packageId, document, effectiveAssetUrls, showSampleImages]);
   const [selection, setSelection] = useState(null);
+  const [previewAnchor, setPreviewAnchor] = useState(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [stackModeOpen, setStackModeOpen] = useState(false);
   const [panelMode, setPanelMode] = useState("element");
@@ -267,6 +268,50 @@ export default function EasyEditingTemplateEditor({
     : null;
   const selectedItemField = selectedField?.collection?.itemFields?.find((field) => field.id === selection?.itemFieldId);
   const activeElementField = selectedItemField || selectedField;
+  const selectedPreviewPath = selectedItemField && selectedField?.path
+    ? selectedField.path + ".@" + selection?.itemId + "." + (selectedItemField.path || selectedItemField.id)
+    : selectedField?.path;
+  useEffect(() => {
+    const root = window.document.querySelector(".easy-editing__render");
+    if (!panelOpen || panelMode !== "element" || !selection || !selectedPreviewPath || !root) {
+      setPreviewAnchor(null);
+      return;
+    }
+    const target = Array.from(root.querySelectorAll("[data-av-path]")).find(node => {
+      if (node.getAttribute("data-av-path") !== selectedPreviewPath) return false;
+      const owner = node.getAttribute("data-av-section-id")
+        || node.closest("[data-section-id]")?.getAttribute("data-section-id")
+        || node.closest("[data-section-type]")?.getAttribute("data-section-type");
+      return owner === selection.sectionId || owner === selection.sectionType;
+    });
+    if (!target) {
+      setPreviewAnchor(null);
+      return;
+    }
+    target.setAttribute("data-av-selected", "true");
+    target.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
+    let frame = 0;
+    const updateAnchor = () => {
+      const targetRect = target.getBoundingClientRect();
+      const rootRect = root.getBoundingClientRect();
+      setPreviewAnchor({
+        top: Math.max(8, targetRect.top - rootRect.top),
+        left: Math.max(8, targetRect.left - rootRect.left),
+        width: Math.max(24, targetRect.width),
+        height: Math.max(24, targetRect.height),
+        label: activeElementField?.label || "Selected website detail"
+      });
+    };
+    frame = window.requestAnimationFrame(() => window.requestAnimationFrame(updateAnchor));
+    window.addEventListener("scroll", updateAnchor, true);
+    window.addEventListener("resize", updateAnchor);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", updateAnchor, true);
+      window.removeEventListener("resize", updateAnchor);
+      target.removeAttribute("data-av-selected");
+    };
+  }, [panelOpen, panelMode, selection, selectedPreviewPath, activeElementField?.label, document]);
   useEffect(() => {
     if (!panelOpen || panelMode !== "element" || !activeElementField?.id) return;
     const frame = window.requestAnimationFrame(() => {
@@ -695,7 +740,7 @@ export default function EasyEditingTemplateEditor({
   const openGymManager = async () => { if(flowBusy||!gymManagerHref)return; const saved=isDirty?await save():true; if(saved)window.location.assign(gymManagerHref); };
   const flowItemType=manifest.packageId===SKILL_PACKAGE?"services":"products";
   const flowHasItems=flowEnabled&&!gymGuidedEnabled&&document.sections.some(section=>section.type===flowItemType);
-  const smartStartSteps=setupEnabled?getSmartStartSteps(manifest.packageId,document,manifest.sections,{membershipPlans,savedDocument,assetUrls:effectiveAssetUrls,saveFailed:flowSaveFailed}):[];
+  const smartStartSteps=setupEnabled?getSmartStartSteps(manifest.packageId,document,editingContract.sections,{membershipPlans,savedDocument,assetUrls:effectiveAssetUrls,saveFailed:flowSaveFailed}):[];
   const completed=smartStartSteps.filter(step=>step.status==="saved").length;
   const setupComplete=smartStartSteps.length>0&&smartStartSteps.every(step=>step.status==="saved");
   const next=smartStartSteps.find(step=>step.status!=="saved");
@@ -763,8 +808,8 @@ export default function EasyEditingTemplateEditor({
         <summary className="flow-smart-start-summary"><span><strong>Website setup</strong><small>{completed} of {smartStartSteps.length} complete · {Math.round((completed / smartStartSteps.length) * 100)}%</small></span><progress aria-label="Website setup progress" max={smartStartSteps.length} value={completed}/></summary>
         <div className="flow-smart-start-content">
         
-        {next?<div className="flow-smart-start-next"><div><strong>{next.status==="unsaved"||next.status==="error"?"Save your website changes":next.action}</strong><small>{next.status==="unsaved"?"This item is complete in your current draft but has not been saved yet.":next.status==="error"?"The last save failed. Your previous saved website is unchanged.":next.detail}</small></div><button type="button" className="flow-start-primary" disabled={flowBusy} onClick={()=>next.status==="unsaved"||next.status==="error"?void save():next.id==="services"&&gymGuidedEnabled?confirmGymServices():void openSmartStartStep(next.target)}>{next.status==="unsaved"||next.status==="error"?"Save now":next.id==="services"&&gymGuidedEnabled?"Confirm services":next.target==="products"&&gymGuidedEnabled?"Open Gym Manager":"Open in Studio"}</button></div>:<div className="flow-smart-start-next"><div><strong>Website setup complete</strong><small>Your essential details are saved. Review your website before publishing.</small></div><button type="button" className="flow-start-primary" disabled={flowBusy} onClick={toggleFlowPreview}>Preview website</button></div>}
-        <div className="flow-smart-start-all"><strong>All setup steps</strong><ul>{smartStartSteps.map(step=><li key={step.id}><span><strong>{step.label}</strong><small>{step.detail}</small><em className="flow-setup-status" data-status={step.status} style={{color:step.status==="saved"?"#15803d":step.status==="error"?"#b91c1c":step.status==="unsaved"?"#a16207":"#64748b"}}>{step.status==="saved"?"✓ Completed and saved":step.status==="unsaved"?"Completed in draft · Not saved":step.status==="error"?"Save failed · Previous image or content kept":"Needs attention"}</em></span><button type="button" className="flow-start-resume" aria-label={(step.savedComplete?"Edit ":"Set up ")+step.label} disabled={flowBusy} onClick={()=>step.status==="unsaved"||step.status==="error"?void save():step.id==="services"&&gymGuidedEnabled?confirmGymServices():void openSmartStartStep(step.target)}>{step.status==="unsaved"||step.status==="error"?"Save now":step.savedComplete?"Edit":step.id==="services"&&gymGuidedEnabled?"Confirm":"Set up"}</button></li>)}</ul></div>
+        {next?<div className="flow-smart-start-next"><div><strong>{next.status==="unsaved"||next.status==="error"?"Save your website changes":next.action}</strong><small>{next.status==="unsaved"?"This item is complete in your current draft but has not been saved yet.":next.status==="error"?"The last save failed. Your previous saved website is unchanged.":next.detail}</small></div><button type="button" className="flow-start-primary" disabled={flowBusy} onClick={()=>next.status==="unsaved"||next.status==="error"?void save():next.id==="services"&&gymGuidedEnabled?confirmGymServices():void openSmartStartStep(next.id)}>{next.status==="unsaved"||next.status==="error"?"Save now":next.id==="services"&&gymGuidedEnabled?"Confirm services":next.target==="products"&&gymGuidedEnabled?"Open Gym Manager":"Open in Studio"}</button></div>:<div className="flow-smart-start-next"><div><strong>Website setup complete</strong><small>Your essential details are saved. Review your website before publishing.</small></div><button type="button" className="flow-start-primary" disabled={flowBusy} onClick={toggleFlowPreview}>Preview website</button></div>}
+        <div className="flow-smart-start-all"><strong>All setup steps</strong><ul>{smartStartSteps.map(step=><li key={step.id}><span><strong>{step.label}</strong><small>{step.detail}</small><em className="flow-setup-status" data-status={step.status} style={{color:step.status==="saved"?"#15803d":step.status==="error"?"#b91c1c":step.status==="unsaved"?"#a16207":"#64748b"}}>{step.status==="saved"?"✓ Completed and saved":step.status==="unsaved"?"Completed in draft · Not saved":step.status==="error"?"Save failed · Previous image or content kept":"Needs attention"}</em></span><button type="button" className="flow-start-resume" aria-label={(step.savedComplete?"Edit ":"Set up ")+step.label} disabled={flowBusy} onClick={()=>step.status==="unsaved"||step.status==="error"?void save():step.id==="services"&&gymGuidedEnabled?confirmGymServices():void openSmartStartStep(step.id)}>{step.status==="unsaved"||step.status==="error"?"Save now":step.savedComplete?"Edit":step.id==="services"&&gymGuidedEnabled?"Confirm":"Set up"}</button></li>)}</ul></div>
         <p>Only saved details count as complete. You can reopen this checklist and edit completed items at any time.</p>
       
         </div>
@@ -773,7 +818,7 @@ export default function EasyEditingTemplateEditor({
       <div className="easy-editing__canvas-hint">{flowEnabled&&flowPreview?"WEBSITE PREVIEW":"YOUR WEBSITE PREVIEW"} <span>{flowEnabled&&flowPreview?"Read-only preview · Return to editing to make changes":"Tap content to edit · Save your draft before leaving"}</span></div>
       {supportsSampleContent(manifest.packageId) && <EditorPreviewMode sample={showSampleImages} onChange={setShowSampleImages} disabled={saving||Boolean(uploading)}/>}
       {!(flowEnabled&&flowPreview)&&<SampleReviewNotice packageId={manifest.packageId} document={document} displayDocument={display.document} onEditSection={openStackEditing} disabled={saving||Boolean(uploading)}/>}
-      {Renderer ? <div className="easy-editing__render" onClickCapture={selectFromCanvas} onSubmitCapture={(event) => { event.preventDefault(); event.stopPropagation(); }} onDoubleClickCapture={(event) => { event.preventDefault(); event.stopPropagation(); }}><Renderer document={display.document} preview editorMode assetUrls={display.assetUrls}/></div> : <p className="easy-editing__note">This template renderer is unavailable.</p>}
+      {Renderer ? <div className="easy-editing__render" onClickCapture={selectFromCanvas} onSubmitCapture={(event) => { event.preventDefault(); event.stopPropagation(); }} onDoubleClickCapture={(event) => { event.preventDefault(); event.stopPropagation(); }}><Renderer document={display.document} preview editorMode assetUrls={display.assetUrls}/>{previewAnchor && <div className="easy-editing__preview-selection" aria-hidden="true" style={{ top: previewAnchor.top + "px", left: previewAnchor.left + "px", width: previewAnchor.width + "px", height: previewAnchor.height + "px" }}><span>Editing: {previewAnchor.label}</span></div>}</div> : <p className="easy-editing__note">This template renderer is unavailable.</p>}
     </section>}
     
     {flowEnabled && !bioCustomizing && !flowPreview && <nav className={"flow-studio-dock"+(gymGuidedEnabled?" flow-studio-dock--gym":"")} aria-label="Creative Studio tools">
