@@ -100,7 +100,8 @@ export function compareWorkspaceSites(
     return priority[getWorkspaceSiteCategory(a.status, Boolean(a.deletion))]
       - priority[getWorkspaceSiteCategory(b.status, Boolean(b.deletion))]
       || Date.parse(b.updatedAt) - Date.parse(a.updatedAt)
-      || NAME_COLLATOR.compare(a.name, b.name);
+      || NAME_COLLATOR.compare(a.name, b.name)
+      || a.id.localeCompare(b.id);
   }
 
   const aTime = Date.parse(a.updatedAt);
