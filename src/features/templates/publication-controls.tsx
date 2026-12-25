@@ -163,6 +163,7 @@ export default function PublicationControls({
   const [confirmTrialActivation, setConfirmTrialActivation] = useState(false);
   const refreshSequence = useRef(0);
   const historySequence = useRef(0);
+  const expiryRefreshKey = useRef("");
 
 
   const refresh = useCallback(async (signal?: AbortSignal): Promise<Readiness | null> => {
@@ -339,16 +340,20 @@ export default function PublicationControls({
     window.addEventListener("focus", refreshOnReturn);
     window.addEventListener("online", refreshOnReturn);
     let expiryTimer: number | undefined;
-    if (readiness?.trialExpiresAt) {
+    if (readiness?.entitlementSource === "trial" && readiness.trialExpiresAt) {
       const expiry = Date.parse(readiness.trialExpiresAt);
-      if (Number.isFinite(expiry)) expiryTimer = window.setTimeout(refreshOnReturn, Math.max(0, expiry - Date.now() + 1_000));
+      const expiryKey = siteId + ":" + readiness.trialExpiresAt;
+      if (Number.isFinite(expiry) && expiry > Date.now() && expiryRefreshKey.current !== expiryKey) {
+        expiryRefreshKey.current = expiryKey;
+        expiryTimer = window.setTimeout(refreshOnReturn, expiry - Date.now() + 1_000);
+      }
     }
     return () => {
       window.removeEventListener("focus", refreshOnReturn);
       window.removeEventListener("online", refreshOnReturn);
       if (expiryTimer !== undefined) window.clearTimeout(expiryTimer);
     };
-  }, [readiness?.trialExpiresAt, refreshStatus]);
+  }, [siteId, readiness?.entitlementSource, readiness?.trialExpiresAt, refreshStatus]);
 
   const loadOlder = async () => {
     if (nextBeforeVersion === null || loadingOlder || working) return;
