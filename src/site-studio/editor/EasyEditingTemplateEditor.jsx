@@ -514,7 +514,7 @@ export default function EasyEditingTemplateEditor({
       if (recommendedStyle) updateField(sectionType, "props.imageStyle", recommendedStyle);
       setAssetUrls((current) => ({ ...current, [result.assetId]: result.publicUrl }));
       setNotice(recommendedStyle
-        ? (transparentBackground ? "Transparent background detected. Set to Person without background." : "Regular photo detected. Set to Regular photo.") + " Your photo is saved in this draft."
+        ? (transparentBackground ? "We found a transparent background and selected Person without background." : "This looks like a regular photo, so we selected Regular photo.") + " Your photo is saved in this draft."
         : optimized.unchanged ? "Photo saved successfully." : "Photo optimized: " + Math.round(file.size / 1024) + " KB → " + Math.round(optimized.file.size / 1024) + " KB. Photo saved successfully.");
     } catch (reason) { setError((reason.message || "Could not upload this image.")+" Your previous photo is unchanged. Choose the photo again to retry."); }
     finally { operationRef.current = false; setUploading(""); setUploadStage(""); input.value = ""; }
