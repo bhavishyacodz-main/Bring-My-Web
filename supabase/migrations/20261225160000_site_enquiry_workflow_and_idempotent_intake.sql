@@ -25,14 +25,14 @@ RETURNS text
 LANGUAGE sql
 IMMUTABLE
 SET search_path = ''
-AS $
+AS $$
   SELECT CASE
     WHEN pg_catalog.length(digits) = 10 THEN '91' || digits
     WHEN pg_catalog.length(digits) = 11 AND pg_catalog.left(digits, 1) = '0' THEN '91' || pg_catalog.substr(digits, 2)
     ELSE digits
   END
   FROM (SELECT pg_catalog.regexp_replace(COALESCE(p_phone, ''), '[^0-9]', '', 'g') AS digits) normalized
-$;
+$$;
 
 CREATE INDEX IF NOT EXISTS site_enquiries_site_phone_created_idx
   ON public.site_enquiries (site_id, (public.normalize_site_enquiry_phone(phone)), created_at DESC)
@@ -98,7 +98,7 @@ RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 DECLARE
   v_owner_id uuid := auth.uid();
   v_now timestamptz := pg_catalog.now();
@@ -133,7 +133,7 @@ BEGIN
   GET DIAGNOSTICS v_changed = ROW_COUNT;
   RETURN v_changed = 1;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.update_site_enquiry_workflow(uuid, text)
   FROM PUBLIC, anon, authenticated;
