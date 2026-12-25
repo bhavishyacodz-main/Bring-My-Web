@@ -205,6 +205,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const existingOrderReviewRef = useRef<HTMLElement | null>(null);
   const previousRefundFocus = useRef<HTMLElement | null>(null);
   const selectedSite = sites.find((site) => site.id === siteId);
+  const selectedRefundOrder = orders.find((order) => order.id === refundOrderId);
   const selectedSiteComplimentary = Boolean(selectedSite?.templateId !== "tpl_gym_membership_manager_v1" && selectedSite?.accountComplimentaryPermanent);
   const accessStart = selectedSite?.currentPublishingStartsAt ? Date.parse(selectedSite.currentPublishingStartsAt) : Number.NaN;
   const accessEnd = selectedSite?.currentPublishingExpiresAt ? Date.parse(selectedSite.currentPublishingExpiresAt) : Number.NaN;
@@ -1167,8 +1168,9 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 <section ref={refundDialogRef} tabIndex={-1} className="billing-refund-dialog" role="dialog" aria-modal="true" aria-labelledby="billing-refund-dialog-title" onKeyDown={(event) => { if (event.key === "Escape") closeRefundDialog() }}>
                   <p className="sites-eyebrow">PAYMENT SUPPORT</p>
                   <h3 id="billing-refund-dialog-title">Request a refund</h3>
-                  <p>{sites.find((site) => site.id === orders.find((order) => order.id === refundOrderId)?.site_id)?.name ?? "Website"} · Order {refundOrderId.slice(0, 8)} · {money(orders.find((order) => order.id === refundOrderId)?.amount_due_inr ?? 0)}</p>
-                  <form className="billing-refund-form" onSubmit={(event) => { event.preventDefault(); void submitRefund(refundOrderId); }}>
+                  <p>{selectedRefundOrder ? selectedRefundOrder.site_name_snapshot || sites.find((site) => site.id === selectedRefundOrder.site_id)?.name || "Website" : "Website details unavailable"} · Order {refundOrderId.slice(0, 8)} · {selectedRefundOrder ? money(selectedRefundOrder.amount_due_inr) : "Order details unavailable"}</p>
+                  {selectedRefundOrder ? <p>Plan amount: {money(selectedRefundOrder.base_price_inr)} · Discount: {money(selectedRefundOrder.base_price_inr - selectedRefundOrder.amount_due_inr)} · Requested amount: {money(selectedRefundOrder.amount_due_inr)}</p> : <p role="alert">The verified order amount could not be loaded. Refresh payment history before submitting.</p>}
+                  <form className="billing-refund-form" onSubmit={(event) => { event.preventDefault(); if (selectedRefundOrder) void submitRefund(refundOrderId); }}>
                     <label htmlFor="billing-refund-country">Country code</label>
                     <select id="billing-refund-country" value={refundCountryCode} onChange={(event) => setRefundCountryCode(event.target.value)}>
                       <option value="+91">India (+91)</option><option value="+1">United States / Canada (+1)</option><option value="+44">United Kingdom (+44)</option><option value="+971">United Arab Emirates (+971)</option><option value="+61">Australia (+61)</option>
