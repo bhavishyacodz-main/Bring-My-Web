@@ -56,7 +56,7 @@ beforeEach(() => {
   });
   fetchOrderMock.mockResolvedValue({ id: providerOrderId, amount: 19900, currency: "INR", status: "paid", attempts: 1 });
   fetchPaymentsMock.mockResolvedValue([{ id: paymentId, order_id: providerOrderId, amount: 19900, currency: "INR", status: "captured" }]);
-  const defaultAttemptQuery = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockResolvedValue({ data: [{ razorpay_order_id: providerOrderId, amount_inr: 199, currency: "INR" }], error: null }) };
+  const defaultAttemptQuery = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockResolvedValue({ data: [{ razorpay_order_id: providerOrderId, amount_inr: 199, currency: "INR", provider_mode: "test" }], error: null }) };
   createServiceClientMock.mockReturnValue({
     from: vi.fn().mockReturnValue(defaultAttemptQuery),
     rpc: vi.fn().mockResolvedValue({ data: [{ order_id: orderId, disposition: "fulfilled" }], error: null }),
@@ -81,7 +81,7 @@ describe("authenticated billing order verification", () => {
 
   it("fulfils only a provider-confirmed matching captured payment", async () => {
     const rpc = vi.fn().mockResolvedValue({ data: [{ order_id: orderId, disposition: "fulfilled" }], error: null });
-    const attemptQuery = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockResolvedValue({ data: [{ razorpay_order_id: providerOrderId, amount_inr: 199, currency: "INR" }], error: null }) };
+    const attemptQuery = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockResolvedValue({ data: [{ razorpay_order_id: providerOrderId, amount_inr: 199, currency: "INR", provider_mode: "test" }], error: null }) };
     createServiceClientMock.mockReturnValue({ from: vi.fn().mockReturnValue(attemptQuery), rpc });
     const response = await POST(request(), context());
     expect(response.status).toBe(200);
@@ -144,7 +144,7 @@ describe("authenticated billing order verification", () => {
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId } }, error: null }) },
       from: vi.fn().mockReturnValue(query),
     });
-    const attempts = [{ razorpay_order_id: "order_previous123456", amount_inr: 199, currency: "INR" }];
+    const attempts = [{ razorpay_order_id: "order_previous123456", amount_inr: 199, currency: "INR", provider_mode: "test" }];
     const attemptQuery = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockResolvedValue({ data: attempts, error: null }) };
     const rpc = vi.fn().mockResolvedValue({ data: [{ order_id: orderId, disposition: "fulfilled" }], error: null });
     createServiceClientMock.mockReturnValue({ from: vi.fn().mockReturnValue(attemptQuery), rpc });
@@ -163,7 +163,7 @@ describe("authenticated billing order verification", () => {
 
   it("does not report a duplicate capture as a successful entitlement", async () => {
     const rpc = vi.fn().mockResolvedValue({ data: [{ order_id: orderId, disposition: "duplicate_capture" }], error: null });
-    const attemptQuery = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockResolvedValue({ data: [{ razorpay_order_id: providerOrderId, amount_inr: 199, currency: "INR" }], error: null }) };
+    const attemptQuery = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockResolvedValue({ data: [{ razorpay_order_id: providerOrderId, amount_inr: 199, currency: "INR", provider_mode: "test" }], error: null }) };
     createServiceClientMock.mockReturnValue({ from: vi.fn().mockReturnValue(attemptQuery), rpc });
     const response = await POST(request(), context());
     expect(response.status).toBe(409);
@@ -190,8 +190,8 @@ describe("authenticated billing order verification", () => {
     const secondOrderId="order_previous123456";
     const secondPaymentId="pay_previous123456";
     const attempts=[
-      {razorpay_order_id:providerOrderId,amount_inr:199,currency:"INR"},
-      {razorpay_order_id:secondOrderId,amount_inr:199,currency:"INR"},
+      {razorpay_order_id:providerOrderId,amount_inr:199,currency:"INR",provider_mode:"test"},
+      {razorpay_order_id:secondOrderId,amount_inr:199,currency:"INR",provider_mode:"test"},
     ];
     const attemptQuery={
       select:vi.fn().mockReturnThis(),
@@ -242,7 +242,7 @@ describe("authenticated billing order verification", () => {
       .mockResolvedValueOnce({ data: [{ order_id: orderId, site_id: siteId, disposition: "fulfilled" }], error: null })
       .mockResolvedValueOnce({ data: [{ order_id: orderId, site_id: siteId, disposition: "duplicate_capture" }], error: null })
       .mockResolvedValueOnce({ data: [{ disposition: "already_published", publication_version: 1 }], error: null });
-    const attemptQuery = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockResolvedValue({ data: [{ razorpay_order_id: providerOrderId, amount_inr: 199, currency: "INR" }], error: null }) };
+    const attemptQuery = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockResolvedValue({ data: [{ razorpay_order_id: providerOrderId, amount_inr: 199, currency: "INR", provider_mode: "test" }], error: null }) };
     createServiceClientMock.mockReturnValue({ from: vi.fn().mockReturnValue(attemptQuery), rpc });
     const response = await POST(request(), context());
     expect(response.status).toBe(200);
