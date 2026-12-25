@@ -155,9 +155,6 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin, isPla
           {visibleSites.length ? <ul className={`workspace-site-cards workspace-site-cards--${view}`}>
             {visibleSites.map((site) => {
               const published = site.status === "published" || site.status === "live";
-              const daysRemaining = typeof site.publishingDaysRemaining === "number"
-                ? site.publishingDaysRemaining
-                : null;
               const expirySource = site.latestPurchasedPublishingExpiresAt ?? site.publishingExpiresAt;
               const expiryDate = expirySource && Number.isFinite(Date.parse(expirySource))
                 ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(expirySource)) + " IST"
