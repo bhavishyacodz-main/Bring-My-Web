@@ -356,8 +356,8 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       if(body.action==="update_member"){
         const {data,error}=await supabase.rpc("gym_update_member",{
           p_site_id:siteId,p_member_id:body.memberId,p_name:body.name.trim(),
-          p_whatsapp_number:normalizedPhone,p_email:body.email.trim().toLowerCase(),
-          p_location:body.location.trim(),p_whatsapp_consent:body.whatsappConsent,
+          p_whatsapp_number:normalizedPhone,p_email:email,
+          p_location:location,p_whatsapp_consent:body.whatsappConsent,
           p_whatsapp_general_consent:body.whatsappGeneralConsent,
           p_whatsapp_marketing_consent:body.whatsappMarketingConsent,
         });
@@ -375,8 +375,8 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         return json({ok:true,member});
       }
       const now = new Date().toISOString();
-      const values={name:body.name.trim(),whatsapp_number:normalizedPhone,email:body.email.trim().toLowerCase(),
-        location:body.location.trim(),whatsapp_consent:body.whatsappConsent,whatsapp_consent_at:body.whatsappConsent?now:null,
+      const values={name:body.name.trim(),whatsapp_number:normalizedPhone,email,
+        location,whatsapp_consent:body.whatsappConsent,whatsapp_consent_at:body.whatsappConsent?now:null,
         whatsapp_general_consent:body.whatsappGeneralConsent,whatsapp_general_consent_at:body.whatsappGeneralConsent?now:null,
         whatsapp_marketing_consent:body.whatsappMarketingConsent,whatsapp_marketing_consent_at:body.whatsappMarketingConsent?now:null,updated_at:now};
       const {data,error}=await supabase.from("gym_members").insert({...values,site_id:siteId,owner_id:auth.user.id,created_at:now})
