@@ -32,13 +32,13 @@ const templateArt = (templateId: string) => ({
   tpl_rentanything_auto_v1: "rentanything",
   tpl_gym_membership_manager_v1: "gym",
 } as Record<string, string>)[templateId] ?? "default";
-const templateMark = (templateId: string) => templateId === "tpl_skillbridge_education_v1" || templateId === "skillbridge" ? "S" : templateId === "tpl_rentanything_auto_v1" ? "R" : templateId === "tpl_gym_membership_manager_v1" ? "G" : "B";
+const templateMark = (templateId: string) => templateId === "tpl_skillbridge_education_v1" || templateId === "skillbridge" ? "📚" : templateId === "tpl_rentanything_auto_v1" ? "🚗" : templateId === "tpl_gym_membership_manager_v1" ? "🏋️" : templateId === "tpl_biostudio_v1" || templateId === "biostudio" ? "🎨" : "🌐";
 const dateLabel = (value: string) => {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en-IN", { month: "short", day: "numeric", year: "numeric" }).format(date);
 };
 const FILTER_LABELS: Record<WorkspaceSiteFilter, string> = {
-  all: "all statuses",
+  all: "all websites",
   published: "published",
   draft: "draft",
   expired: "expired",
@@ -74,7 +74,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, isPlatformOwner = f
 
       <section className="workspace-main">
         <header className="workspace-topbar workspace-topbar-light">
-          <span>Workspace <span aria-hidden="true">/</span> My sites</span>
+          <span>Workspace <span aria-hidden="true">/</span> My Sites</span>
           <span className="workspace-secure"><i /> PRIVATE WORKSPACE</span>
         </header>
         <div className="workspace-content workspace-content-light">
@@ -92,9 +92,9 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, isPlatformOwner = f
           </div>
 
           <div className="sites-toolbar">
-            <label className="sites-search"><span className="sr-only">Search websites by name, slug, template, public link or reference</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input value={search} maxLength={120} onChange={(event) => setSearch(event.target.value.slice(0, 120))} placeholder="Search name, slug, template or public link…" /></label>
+            <label className="sites-search"><span className="sr-only">Search websites by name, template or public link</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input value={search} maxLength={120} onChange={(event) => setSearch(event.target.value.slice(0, 120))} placeholder="Search website name, template or public link…" /></label>
             <div className="sites-toolbar-controls">
-              <label className="sites-sort"><span className="sr-only">Sort websites</span><select value={sort} onChange={(event) => setSort(event.target.value as WorkspaceSiteSort)}><option value="updated">Recently updated</option><option value="name">Name (A–Z)</option><option value="status">Needs action first</option></select></label>
+              <label className="sites-sort"><span className="sr-only">Sort websites</span><select value={sort} onChange={(event) => setSort(event.target.value as WorkspaceSiteSort)}><option value="updated">Recently updated</option><option value="name">Name (A–Z)</option><option value="status">Needs attention first</option></select></label>
               <div className="sites-view-toggle" role="group" aria-label="Website layout">
                 <button type="button" className={view === "grid" ? "active" : ""} aria-label="Grid view" aria-pressed={view === "grid"} onClick={() => setView("grid")}><LayoutGrid size={16} aria-hidden="true" /></button>
                 <button type="button" className={view === "list" ? "active" : ""} aria-label="List view" aria-pressed={view === "list"} onClick={() => setView("list")}><ListIcon size={16} aria-hidden="true" /></button>
@@ -110,7 +110,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, isPlatformOwner = f
             <button type="button" aria-pressed={filter === "unconfirmed"} className={filter === "unconfirmed" ? "active" : ""} onClick={() => setFilter("unconfirmed")}>Needs attention <span>{unconfirmedCount}</span></button>
           </div>
           <p className="sites-filter-context" aria-live="polite">
-            Showing {visibleSites.length} of {sites.length} websites. Status counts cover all websites, independent of search.
+            Showing {visibleSites.length} of {sites.length} websites. Counts include every website, even when filters are active.
           </p>
 
           {visibleSites.length ? <ul className={`workspace-site-cards workspace-site-cards--${view}`}>
@@ -143,11 +143,11 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, isPlatformOwner = f
               return <li className="workspace-site-card" key={site.id}>
                 <div className={`workspace-site-art workspace-site-art--${templateArt(site.templateId)}`} aria-hidden="true"><span className="workspace-site-art-mark">{templateMark(site.templateId)}</span><span className="workspace-site-art-lines"><i/><i/><i/></span><span className="workspace-site-art-orb"/></div>
                 <div className="workspace-site-card-copy">
-                  <div className="workspace-site-title-row"><h2>{site.name}</h2><span className={`workspace-site-status workspace-site-status--${site.deletion ? "pending" : getWorkspaceSiteStatusTone(site.status)}`}>{site.deletion ? "Deletion pending" : getWorkspaceSiteStatusLabel(site.status)}</span></div>
+                  <div className="workspace-site-title-row"><h2>{site.name}</h2><span className={`workspace-site-status workspace-site-status--${site.deletion ? "pending" : getWorkspaceSiteStatusTone(site.status)}`}>{site.deletion ? "Deletion requested" : getWorkspaceSiteStatusLabel(site.status)}</span></div>
                   <p className="workspace-site-slug">/{site.slug}</p>
                   <SitePublicId publicId={site.publicId} compact />
                   <p className="workspace-site-updated">Updated {dateLabel(site.updatedAt)}</p>
-                  <p className="workspace-site-trial-status">Trial status: {trialStatusLabel}</p>
+                  <p className="workspace-site-trial-status">Access: {trialStatusLabel}</p>
                   {site.status === "expired" && !site.deletion && !site.upcomingPublishingPlans?.length ? <p className="workspace-site-expiry-note">{site.templateId === "tpl_gym_membership_manager_v1" ? "Gym Manager access" : "Publishing access"} {expiryDate ? "expired on " + expiryDate : "has expired"}. {site.templateId === "tpl_gym_membership_manager_v1" ? "Your member, payment and renewal records remain saved. Renew access to continue managing the gym." : "Your saved website remains in your account. Editing stays free; renew publishing to make it public again."}</p> : null}
                   {published && (currentExpiryDate || expiryDate) && (site.currentPublishingDaysRemaining !== undefined || daysRemaining !== null) ? <p className="workspace-site-expiry-note">Publishing access ends {currentExpiryDate ?? expiryDate} · {site.currentPublishingDaysRemaining ?? daysRemaining} {(site.currentPublishingDaysRemaining ?? daysRemaining) === 1 ? "day" : "days"} remaining.</p> : null}
                   {site.upcomingPublishingPlans?.length ? <div className="workspace-site-expiry-note">
