@@ -102,6 +102,13 @@
 .bmw-enquiry-status--replied { background: #ecfdf3; color: #067647; }
 .bmw-enquiry-contact-actions,
 .bmw-enquiry-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
+.bmw-enquiry-contact-value {
+  min-width: 0;
+  align-self: center;
+  overflow-wrap: anywhere;
+  color: var(--ui-muted, #64748b);
+  font-size: .82rem;
+}
 .bmw-enquiry-contact-actions a,
 .bmw-enquiry-contact-actions button,
 .bmw-enquiry-actions button {
