@@ -27,6 +27,8 @@ DECLARE
   v_payment_id uuid;
   v_fingerprint text;
   v_existing_fingerprint text;
+  v_existing_amount integer;
+  v_legacy_fingerprint text;
 BEGIN
   IF p_site_id IS NULL OR p_member_id IS NULL OR p_plan_id IS NULL
      OR p_idempotency_key IS NULL OR p_expected_amount_inr IS NULL
@@ -45,14 +47,18 @@ BEGIN
       p_status, p_starts_on, COALESCE(p_note, ''), p_expected_amount_inr)::text, 'UTF8'
   )), 'hex');
 
-  SELECT payment.id, payment.request_fingerprint
-  INTO v_payment_id, v_existing_fingerprint
+  v_legacy_fingerprint := pg_catalog.md5(pg_catalog.concat_ws('|', p_site_id::text, p_member_id::text,
+    p_plan_id::text, p_payment_method, p_status, COALESCE(p_starts_on::text, ''), COALESCE(p_note, '')));
+  SELECT payment.id, payment.request_fingerprint, payment.amount_inr
+  INTO v_payment_id, v_existing_fingerprint, v_existing_amount
   FROM public.gym_payments payment
   WHERE payment.site_id = p_site_id
     AND payment.owner_id = v_owner
     AND payment.idempotency_key = p_idempotency_key;
   IF FOUND THEN
-    IF v_existing_fingerprint IS DISTINCT FROM v_fingerprint THEN
+    IF (v_existing_fingerprint IS DISTINCT FROM v_fingerprint
+        AND v_existing_fingerprint IS DISTINCT FROM v_legacy_fingerprint)
+       OR v_existing_amount IS DISTINCT FROM p_expected_amount_inr THEN
       RAISE EXCEPTION 'This payment request key was already used for different details' USING ERRCODE = '22023';
     END IF;
     RETURN v_payment_id;
