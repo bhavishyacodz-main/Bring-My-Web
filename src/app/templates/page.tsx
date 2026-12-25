@@ -68,7 +68,7 @@ export default async function TemplatesPage({
         <main className="customer-catalogue-shell">
       <header className="customer-catalogue-heading">
         <h1>Choose your template</h1>
-        <p>Customize your website for free. Preview a design, make it yours, and publish when you're ready.</p>
+        <p>Customize your website for free. Preview a design, make it yours, and publish when you&apos;re ready.</p>
       </header>
       <TemplateSearchFilters
         query={query}
@@ -82,7 +82,7 @@ export default async function TemplatesPage({
 
       {templateVersions === null ? (
         <section className="customer-catalogue-empty" role="alert">
-          <p>We couldn't check which templates are ready to use. You can still preview designs.</p>
+          <p>We couldn&apos;t check which templates are ready to use. You can still preview designs.</p>
           <Link className="secondary-button" href={galleryReturnTo}>Retry template availability</Link>
         </section>
       ) : null}
@@ -148,7 +148,7 @@ export default async function TemplatesPage({
                     ...(draftTemplate ? { draftTemplate } : {}),
                   }).toString()}>Preview</Link>
                   {sites === null ? (
-                    <div role="alert" className="customer-catalogue-note"><p>We couldn't check your existing websites. Refresh before creating another website.</p><Link className="secondary-button" href={galleryReturnTo}>Refresh website status</Link></div>
+                    <div role="alert" className="customer-catalogue-note"><p>We couldn&apos;t check your existing websites. Refresh before creating another website.</p><Link className="secondary-button" href={galleryReturnTo}>Refresh website status</Link></div>
                   ) : existingSites.length ? (
                     <div className="customer-template-existing-sites" aria-label="Existing websites using this template" style={{ display: "grid", gap: 10, marginTop: 12 }}>
                       {existingSites.map((site) => <div className="customer-template-existing-site" key={site.id} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10, border: "1px solid var(--border)", borderRadius: 12, padding: 12 }}>
@@ -178,7 +178,7 @@ export default async function TemplatesPage({
           {(query || category) ? <Link className="secondary-button" href="/templates">Clear filters</Link> : null}
         </section>
       )}
-      <p className="customer-catalogue-note">Browse available website designs. Previewing a template won't create a website or save a draft.</p>
+      <p className="customer-catalogue-note">Browse available website designs. Previewing a template won&apos;t create a website or save a draft.</p>
         </main>
       </div>
     </div>

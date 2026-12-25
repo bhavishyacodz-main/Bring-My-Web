@@ -29,13 +29,15 @@ export function EnquiryActions({ enquiryId, readAt, repliedAt, archivedAt }: {
   const [success, setSuccess] = useState("");
   const [locallyArchived, setLocallyArchived] = useState(Boolean(archivedAt));
   const [undoAvailable, setUndoAvailable] = useState(false);
+  const [archivedAtSnapshot, setArchivedAtSnapshot] = useState(archivedAt);
   const inFlight = useRef(false);
   const undoTimer = useRef<number | null>(null);
 
-  useEffect(() => {
+  if (archivedAtSnapshot !== archivedAt) {
+    setArchivedAtSnapshot(archivedAt);
     setLocallyArchived(Boolean(archivedAt));
     if (archivedAt) setUndoAvailable(false);
-  }, [archivedAt]);
+  }
 
   useEffect(() => () => {
     if (undoTimer.current !== null) window.clearTimeout(undoTimer.current);
@@ -127,7 +129,8 @@ export function EnquiryContactActions({ email, phone, consentAt }: { email: stri
   const telPhone = "+" + whatsappDigits;
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   const consentTime = consentAt ? Date.parse(consentAt) : Number.NaN;
-  const canContact = Number.isFinite(consentTime) && consentTime <= Date.now();
+  const [mountedAt] = useState(() => Date.now());
+  const canContact = Number.isFinite(consentTime) && consentTime <= mountedAt;
   const [copyFeedback, setCopyFeedback] = useState("");
   const [reply, setReply] = useState("Hi! Thank you for contacting us through our website. How can we help you today?");
   const [composerOpen, setComposerOpen] = useState(false);

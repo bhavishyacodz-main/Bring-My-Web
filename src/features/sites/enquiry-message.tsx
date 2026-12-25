@@ -33,19 +33,19 @@ export function EnquiryMessage({ enquiryId, consentLabel }: { enquiryId: string;
       const response = await fetch("/api/dashboard/enquiries/" + encodeURIComponent(enquiryId), {
         cache: "no-store", signal: controller.signal,
       });
-      let result: { message?: unknown; error?: unknown };
-      try { result = await response.json() as { message?: unknown; error?: unknown }; }
-      catch { throw new Error("The server returned an invalid response. Please retry."); }
+      let result: { message?: unknown };
+      try { result = await response.json() as { message?: unknown }; }
+      catch { throw new Error("Couldn't load this enquiry. Check your connection and try again."); }
       if (!response.ok) {
         if (response.status === 401 || response.status === 403) throw new Error("Your session may have expired. Sign in again and retry.");
         if (response.status === 404) throw new Error("This enquiry is no longer available.");
-        throw new Error(typeof result.error === "string" ? result.error : "The message service is temporarily unavailable.");
+        throw new Error("Couldn't load this enquiry. Check your connection and try again.");
       }
       if (typeof result.message !== "string") throw new Error("The message response was incomplete. Please retry.");
       if (sequence === requestSequence.current && !controller.signal.aborted) setMessage(result.message);
     } catch (cause) {
       if (sequence === requestSequence.current && !controller.signal.aborted) {
-        setError(cause instanceof Error ? cause.message : "Couldn't load this enquiry.");
+        setError(cause instanceof Error ? cause.message : "Couldn't load this enquiry. Check your connection and try again.");
       }
     } finally {
       window.clearTimeout(timeout);

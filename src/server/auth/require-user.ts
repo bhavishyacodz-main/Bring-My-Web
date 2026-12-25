@@ -14,7 +14,7 @@ export async function requireUser(nextPath = "/dashboard") {
     redirect("/auth-unavailable?next=" + encodeURIComponent(safeNextPath));
   }
   if (error || !data.user) {
-    redirect("/login?next=" + encodeURIComponent(safeNextPath));
+    redirect("/login?message=session-expired&next=" + encodeURIComponent(safeNextPath));
   }
 
   return data.user;

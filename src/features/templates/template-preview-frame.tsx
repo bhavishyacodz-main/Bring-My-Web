@@ -36,7 +36,7 @@ class PreviewErrorBoundary extends Component<{ children: ReactNode; onRetry: () 
   render() {
     if (!this.state.failed) return this.props.children;
     return <div className="customer-template-preview-error" role="alert">
-      <p>This preview couldn't be loaded.</p>
+      <p>This preview couldn&apos;t be loaded.</p>
       <button type="button" className="secondary-button" onClick={() => {
         this.setState({ failed: false });
         this.props.onRetry();

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { TurnstileCaptcha } from "./turnstile-captcha";
 import { requestPasswordResetAction, type AuthFormState } from "./actions";
 import "./auth-ui.css";
@@ -10,18 +10,17 @@ const initialState: AuthFormState = {};
 const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
 
 export function ForgotPasswordForm({ defaultEmail = "", nextPath = "/dashboard" }: { defaultEmail?: string; nextPath?: string }) {
-  const [state, formAction, pending] = useActionState(requestPasswordResetAction, initialState);
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaVersion, setCaptchaVersion] = useState(0);
-  useEffect(() => {
-    if (!pending) {
-      setCaptchaToken("");
-      setCaptchaVersion((version) => version + 1);
-    }
-  }, [pending]);
+  const [state, formAction, pending] = useActionState(async (previous: AuthFormState, formData: FormData) => {
+    const result = await requestPasswordResetAction(previous, formData);
+    setCaptchaToken("");
+    setCaptchaVersion((version) => version + 1);
+    return result;
+  }, initialState);
 
   if (state.success) {
-    return <section className="auth-panel" aria-labelledby="reset-title"><p className="eyebrow">BringMyWeb account</p><h1 id="reset-title">Check your email</h1><p className="auth-intro" role="status">{state.success}</p><p className="field-hint">Check your inbox and spam folder. For security, we don't reveal whether an account exists for an address.</p><Link className="primary-button auth-link-button" href={"/login" + (nextPath !== "/dashboard" ? "?next=" + encodeURIComponent(nextPath) : "")}>Back to sign in</Link></section>;
+    return <section className="auth-panel" aria-labelledby="reset-title"><p className="eyebrow">BringMyWeb account</p><h1 id="reset-title">Check your email</h1><p className="auth-intro" role="status">{state.success}</p><p className="field-hint">Check your inbox and spam folder. For security, we don&apos;t reveal whether an account exists for an address.</p><Link className="primary-button auth-link-button" href={"/login" + (nextPath !== "/dashboard" ? "?next=" + encodeURIComponent(nextPath) : "")}>Back to sign in</Link></section>;
   }
   return (
     <section className="auth-panel" aria-labelledby="reset-title">

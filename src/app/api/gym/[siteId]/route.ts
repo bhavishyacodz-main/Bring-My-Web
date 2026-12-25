@@ -138,7 +138,7 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
     return json({
       items: items.map(item => ({ ...item, reminder_metadata_available: reminderMetadataAvailable })),
       count, countAvailable: count !== null, offset, limit,
-      hasMore: count === null ? null : offset + items.length < count,
+      hasMore: count !== null && offset + items.length < count,
       reminderMetadataAvailable,
     });
   }
@@ -175,13 +175,17 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
     if(matchedIds.some(id=>typeof id!=="string"||!UUID.test(id)))
       return json({error:"Payment search returned invalid references. Refresh and try again."},503);
     if(matchedIds.length>limit) return json({error:"Payment search returned too many records for this page. Refresh and try again."},503);
-    query=query.in("id",matchedIds.length ? matchedIds as string[] : ["00000000-0000-0000-0000-000000000000"]);
+    if(matchedIds.length) query=query.in("id",matchedIds as string[]);
+    else query=query.eq("id","00000000-0000-0000-0000-000000000000");
   }
   if (collection==="plans") {
     const includeInactive=url.searchParams.get("includeInactive");
     if(includeInactive!==null&&includeInactive!=="true"&&includeInactive!=="false")
       return json({error:"The plan status filter is invalid."},400);
-    if(includeInactive!=="true") query=query.eq("is_active",true);
+    if(includeInactive!=="true") {
+      // The shared catalogue is active-only; owners opt in to inactive plans explicitly.
+      if (collection==="plans") query=query.eq("is_active",true);
+    }
   }
   if (collection==="memberships" && url.searchParams.has("memberId")) {
     const memberId=url.searchParams.get("memberId");
@@ -432,7 +436,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       if(Object.keys(body).some(k=>!["action","planId","active"].includes(k))||typeof body.planId!=="string"||!UUID.test(body.planId)||typeof body.active!=="boolean") return json({error:"The plan update is invalid."},400);
       const {data,error}=await supabase.from("gym_membership_plans").update({is_active:body.active}).eq("id",body.planId).eq("site_id",siteId).eq("owner_id",auth.user.id).select("id").maybeSingle();
       if(error?.code==="23505" && error.message.includes("gym_membership_plans_active_name_unique"))
-        return json({error:"Another active plan already uses this name. Disable the other plan before enabling this one."},409);
+        return json({error:"Another active plan already uses this name. Rename one of the plans or disable the other plan before enabling this one."},409);
       if(error) throw error; if(!data) return json({error:"The membership plan no longer exists."},404); return json({ok:true});
     }
     if (body.action === "add_member" || body.action === "update_member") {
@@ -448,6 +452,14 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       if(body.action==="update_member"&&(typeof body.memberId!=="string"||!UUID.test(body.memberId)))
         return json({error:"The member identifier is invalid."},400);
       if(body.action==="update_member"){
+        const {data:previous,error:previousError}=await supabase.from("gym_members")
+          .select("whatsapp_number,whatsapp_consent_at,whatsapp_general_consent_at,whatsapp_marketing_consent_at")
+          .eq("id",body.memberId).eq("site_id",siteId).eq("owner_id",auth.user.id).maybeSingle();
+        if(previousError) throw previousError;
+        if(!previous) return json({error:"The member no longer exists."},404);
+        if(previous.whatsapp_number !== normalizedPhone &&
+          (body.whatsappConsent||body.whatsappGeneralConsent||body.whatsappMarketingConsent))
+          return json({error:"The WhatsApp number changed. Save it first, then obtain consent again before enabling WhatsApp messages."},409);
         const {data,error}=await supabase.rpc("gym_update_member",{
           p_site_id:siteId,p_member_id:body.memberId,p_name:body.name.trim(),
           p_whatsapp_number:normalizedPhone,p_email:email,
@@ -458,7 +470,9 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         if(error?.code==="23505") return json({error:"That WhatsApp number is already used by another member."},409);
         if(error?.code==="22023" && String(error.message??"").includes("changed WhatsApp number"))
           return json({error:"The WhatsApp number changed. Save it first, then obtain consent again before enabling WhatsApp messages."},409);
+        if(error?.code==="22023") return json({error:"Complete all required fields. WhatsApp reminders are optional."},400);
         if(error) throw error;
+        if(!data) return json({error:"The member no longer exists."},404);
         const member=Array.isArray(data)?data[0]:data;
         if(!member||typeof member.id!=="string"||!UUID.test(member.id)||member.id!==body.memberId||
           typeof member.name!=="string"||typeof member.whatsapp_number!=="string"||
@@ -466,7 +480,11 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
           typeof member.whatsapp_consent!=="boolean"||typeof member.whatsapp_general_consent!=="boolean"||
           typeof member.whatsapp_marketing_consent!=="boolean")
           return json({error:"The updated member could not be verified. Refresh the member list."},503);
-        return json({ok:true,member});
+        return json({ok:true,member,consentTimestamps:{
+          whatsapp: previous.whatsapp_number === normalizedPhone ? previous.whatsapp_consent_at : null,
+          general: previous.whatsapp_number === normalizedPhone ? previous.whatsapp_general_consent_at : null,
+          marketing: previous.whatsapp_number === normalizedPhone ? previous.whatsapp_marketing_consent_at : null,
+        }});
       }
       const now = new Date().toISOString();
       const values={name:body.name.trim(),whatsapp_number:normalizedPhone,email,

@@ -21,7 +21,7 @@ export function UpdatePasswordForm({ nextPath = "/dashboard" }: { nextPath?: str
     <section className="auth-panel" aria-labelledby="update-password-title">
       <p className="eyebrow">BringMyWeb account</p>
       <h1 id="update-password-title">Choose a new password</h1>
-      <p className="auth-intro">Use at least 12 characters. You'll be able to continue to your account after saving.</p>
+      <p className="auth-intro">Use at least 12 characters. You&apos;ll be able to continue to your account after saving.</p>
       <form action={formAction} className="auth-form">
         <input type="hidden" name="next" value={nextPath} />
         <label htmlFor="password">New password</label>
@@ -35,7 +35,7 @@ export function UpdatePasswordForm({ nextPath = "/dashboard" }: { nextPath?: str
           <input aria-describedby="confirm-password-error" autoComplete="new-password" disabled={pending} id="confirmPassword" maxLength={128} minLength={12} name="confirmPassword" onChange={(event) => setConfirmation(event.target.value)} required type={showConfirmation ? "text" : "password"} value={confirmation} />
           <button aria-label={showConfirmation ? "Hide confirmation" : "Show confirmation"} aria-pressed={showConfirmation} className="auth-visibility-toggle" disabled={pending} onClick={() => setShowConfirmation((value) => !value)} type="button">{showConfirmation ? "Hide" : "Show"}</button>
         </div>
-        {confirmation && !passwordsMatch ? <p className="field-hint form-error" id="confirm-password-error" role="alert">Passwords don't match yet.</p> : null}
+        {confirmation && !passwordsMatch ? <p className="field-hint form-error" id="confirm-password-error" role="alert">Passwords don&apos;t match yet.</p> : null}
         {state.error ? <p className="form-message form-error" role="alert">{state.error}</p> : null}
         <button className="primary-button" disabled={pending || !canSubmit} type="submit">{pending ? "Updating password…" : "Update password"}</button>
       </form>

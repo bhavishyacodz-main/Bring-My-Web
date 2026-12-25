@@ -89,9 +89,9 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
   const [view, setView] = useState<View>("grid");
   const [preferencesReady, setPreferencesReady] = useState(false);
   const [isRefreshing, startRefresh] = useTransition();
-  const [refreshMessage, setRefreshMessage] = useState("");
-  const refreshWasPending = useRef(false);
+  const [hasRefreshed, setHasRefreshed] = useState(false);
 
+  /* eslint-disable react-hooks/set-state-in-effect -- Browser preferences are read after mount so the server-rendered defaults stay hydration-safe. */
   useEffect(() => {
     try {
       const viewKey = "bringmyweb:sites:view:" + ownerId;
@@ -110,6 +110,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
       setPreferencesReady(true);
     }
   }, [ownerId]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
     if (!preferencesReady) return;
@@ -120,15 +121,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
       // Continue normally when storage is disabled or full.
     }
   }, [filter, ownerId, preferencesReady, search, sort, view]);
-  useEffect(() => {
-    if (isRefreshing) {
-      refreshWasPending.current = true;
-      setRefreshMessage("");
-    } else if (refreshWasPending.current) {
-      refreshWasPending.current = false;
-      setRefreshMessage("Refresh finished");
-    }
-  }, [isRefreshing]);
+  const refreshMessage = isRefreshing ? "" : hasRefreshed ? "Refresh finished" : "";
 
   const counts = useMemo(() => countWorkspaceSiteCategories(sites), [sites]);
   const publishedCount = counts.published;
@@ -155,7 +148,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
           <div className="sites-page-heading">
             <div><h1>My Sites</h1><p className="sites-subtitle">{sites.length} {sites.length === 1 ? "website" : "websites"} in your account</p></div>
             <div className="sites-heading-actions">
-              <button className="sites-secondary-button" type="button" onClick={() => startRefresh(() => router.refresh())} disabled={isRefreshing} aria-label="Refresh websites">
+              <button className="sites-secondary-button" type="button" onClick={() => { setHasRefreshed(true); startRefresh(() => router.refresh()); }} disabled={isRefreshing} aria-label="Refresh websites">
                 {isRefreshing ? "Refreshing…" : "Refresh"}
               </button>
               <span className="sites-refresh-feedback" role="status" aria-live="polite">{refreshMessage}</span>
@@ -165,7 +158,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
           </div>
 
           <div className="sites-toolbar">
-            <div className="sites-search"><label><span className="sr-only">Search your websites</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input value={search} maxLength={120} onChange={(event) => setSearch(event.target.value.slice(0, 120))} placeholder="Search your websites" /></label>{search ? <button type="button" className="sites-search-clear" onClick={() => setSearch("")} aria-label="Clear search">Clear</button> : null}</div>
+            <div className="sites-search"><label><span className="sr-only">Search your websites</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input value={search} maxLength={120} onChange={(event) => setSearch(event.target.value.slice(0, 120))} placeholder="Search website name, template or public link" /></label>{search ? <button type="button" className="sites-search-clear" onClick={() => setSearch("")} aria-label="Clear search">Clear</button> : null}</div>
             <div className="sites-toolbar-controls">
               <label className="sites-sort"><span className="sr-only">Sort websites</span><select value={sort} onChange={(event) => setSort(event.target.value as WorkspaceSiteSort)}><option value="updated">Recently updated</option><option value="name">Name (A–Z)</option><option value="status">Needs attention first (pending, unknown, expired)</option></select></label>
               <div className="sites-view-toggle" role="group" aria-label="Website layout">
@@ -183,7 +176,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
             <button type="button" aria-pressed={filter === "unconfirmed"} className={filter === "unconfirmed" ? "active" : ""} onClick={() => setFilter("unconfirmed")}>Needs attention <span>{unconfirmedCount}</span></button>
           </div>
           <p className="sites-filter-context" aria-live="polite">
-            Showing {visibleSites.length} of {sites.length} websites.
+            Showing {visibleSites.length} of {sites.length} websites. Counts include every website, even while you search or filter.
           </p>
 
           {visibleSites.length ? <ul className={`workspace-site-cards workspace-site-cards--${view}`}>

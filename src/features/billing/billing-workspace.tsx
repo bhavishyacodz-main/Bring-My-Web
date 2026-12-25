@@ -169,7 +169,7 @@ function websiteAccessLabel(site: SiteSummary): string {
   if (Number.isFinite(serverNow) && site.trialExpiresAt && Date.parse(site.trialExpiresAt) > serverNow) return "Trial active";
   if (Number.isFinite(serverNow) && site.currentPublishingExpiresAt && Date.parse(site.currentPublishingExpiresAt) > serverNow) return "Live";
   if (site.status === "unknown") return "Access status unavailable";
-  if (site.status === "published" || site.status === "expired") return "Access expired";
+  if (site.status === "published" || site.status === "expired") return "Offline";
   return "Draft";
 }
 const date = (value: string | null) => {
@@ -185,7 +185,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [planLoadError, setPlanLoadError] = useState(plansError);
   const [plansLoading, setPlansLoading] = useState(false);
   const automaticPlanRetry = useRef(false);
-  const [durationDays, setDurationDays] = useState(Number.isSafeInteger(initialDurationDays) && initialDurationDays > 0 && initialDurationDays <= 3650 ? initialDurationDays : 30);
+  const [durationDaysState, setDurationDays] = useState(Number.isSafeInteger(initialDurationDays) && initialDurationDays > 0 && initialDurationDays <= 3650 ? initialDurationDays : 30);
   const [checkoutReady, setCheckoutReady] = useState(false);
   const [checkoutScriptAttempt, setCheckoutScriptAttempt] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -258,20 +258,18 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         .some((value) => value.toLowerCase().includes(query));
     });
   }, [orders, paymentSearch, paymentStatusFilter, paymentDateFrom, paymentDateTo, sites]);
-  const selectedPlan = useMemo(
-    () => availablePlans.find((plan) => plan.templateId === selectedSite?.templateId && plan.durationDays === durationDays),
-    [availablePlans, selectedSite?.templateId, durationDays],
-  );
   const publicationNeedsRetry = Boolean(verifiedPayment && verifiedSiteId && siteId === verifiedSiteId && !publishedUrl && !sites.find((site) => site.id === verifiedSiteId)?.publishedVersion);
   const availableDurations = useMemo(
     () => [...new Set(availablePlans.filter((plan) => plan.templateId === selectedSite?.templateId).map((plan) => plan.durationDays))].sort((a, b) => a - b),
     [availablePlans, selectedSite?.templateId],
   );
-  useEffect(() => {
-    if (availableDurations.length && !availableDurations.includes(durationDays)) {
-      setDurationDays(availableDurations.includes(30) ? 30 : availableDurations[0]);
-    }
-  }, [availableDurations, durationDays]);
+  const durationDays = availableDurations.length && !availableDurations.includes(durationDaysState)
+    ? (availableDurations.includes(30) ? 30 : availableDurations[0])
+    : durationDaysState;
+  const selectedPlan = useMemo(
+    () => availablePlans.find((plan) => plan.templateId === selectedSite?.templateId && plan.durationDays === durationDays),
+    [availablePlans, selectedSite?.templateId, durationDays],
+  );
 
   const loadHistory = useCallback(async (): Promise<BillingOrder[] | null> => {
     const ordersResponse = await fetch("/api/billing/history", {
@@ -1005,7 +1003,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
             <div className="sites-page-heading">
               <div><p className="sites-eyebrow">PUBLISHING & ACCESS</p><h1>Billing &amp; Plans</h1>
                 <p className="sites-subtitle">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Choose how long your gym website and management dashboard stay available." : "Purchase or renew publishing for each website independently."}</p></div>
-              <div className="billing-heading-actions">{selectedSite ? <Link className="sites-secondary-button" href={returnTo || "/dashboard"}>{returnTo === "/dashboard" ? "Back to My Sites" : returnTo.endsWith("/gym") ? "Back to Gym Manager" : "Back"}</Link> : null}<Link className="sites-secondary-button" href={"/pricing" + (siteId && selectedSite ? "?site=" + encodeURIComponent(siteId) + "&template=" + encodeURIComponent(selectedSite.templateId) + "&duration=" + durationDays : "")}>View all pricing</Link></div>
+              <div className="billing-heading-actions">{selectedSite ? <Link className="sites-secondary-button" href={returnTo || "/dashboard"}>{returnTo === "/dashboard" ? "Back to My Sites" : selectedSite.templateId === "tpl_gym_membership_manager_v1" ? "Back to Gym Manager" : "Back to website editor"}</Link> : null}<Link className="sites-secondary-button" href={"/pricing" + (siteId && selectedSite ? "?site=" + encodeURIComponent(siteId) + "&template=" + encodeURIComponent(selectedSite.templateId) + "&duration=" + durationDays : "")}>View all pricing</Link></div>
             </div>
 
             {siteSelectionNotice ? <p className="billing-notice" role="status">{siteSelectionNotice}</p> : null}
@@ -1033,7 +1031,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     </div>)
                   : null}
               </div>
-              {accessRemainingPercent !== null ? <div className={billingHistoryStyles.accessProgress} data-tone={accessProgressTone}>
+              {accessRemainingPercent !== null ? <div className={"billing-access-progress " + billingHistoryStyles.accessProgress} data-tone={accessProgressTone}>
                 <div className={billingHistoryStyles.accessProgressTrack} role="progressbar" aria-label="Purchased access remaining" aria-valuemin={0} aria-valuemax={100} aria-valuenow={accessRemainingPercent}>
                   <span style={{ width: accessRemainingPercent + "%" }} />
                 </div>
@@ -1065,7 +1063,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
             </section> : selectedSiteComplimentary ? null : !availablePlans.length ? <p className="billing-notice" role="status">No publishing plans are currently available for this website. Please check again later.</p> : (
               <section className="billing-purchase-card" aria-labelledby="billing-purchase-title">
                 <div className="billing-purchase-heading">
-                  <div><p className="sites-eyebrow">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "GYM MANAGER ACCESS" : "PUBLISHING ACCESS"}</p><h2 id="billing-purchase-title">"Choose your access period"</h2>
+                  <div><p className="sites-eyebrow">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "GYM MANAGER ACCESS" : "PUBLISHING ACCESS"}</p><h2 id="billing-purchase-title">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Gym Manager access" : "Choose your website"}</h2>
                     <p className="billing-section-copy">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "One publishing purchase keeps your gym website and management dashboard available for the selected period. No member accounts or automatic renewals." : "Create and edit for free. Choose a publishing duration only when you are ready to go live."}</p></div>
                   <span className="billing-free-editing">Free editing</span>
                 </div>
@@ -1109,7 +1107,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     {loading ? "Checking existing payment…" : "Check payment status · Do not pay again"}
                   </button>
                 </section> : null}
-                <div className="billing-duration-heading"><div><p className="sites-eyebrow">PUBLISHING DURATION</p><h3>Choose your publishing period</h3></div><span>One-time payment · No auto-renewal</span></div>
+                <div className="billing-duration-heading"><div><p className="sites-eyebrow">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "SUBSCRIPTION DURATION" : "PUBLISHING DURATION"}</p><h3>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Choose your subscription" : "Choose how long to publish"}</h3></div><span>One-time payment · No auto-renewal</span></div>
                 <div className="billing-duration-grid" role="group" aria-label={selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Access duration" : "Publishing duration"}>
                   {availableDurations.map((days) => {
                     const plan = availablePlans.find((item) => item.templateId === selectedSite?.templateId && item.durationDays === days);
@@ -1124,7 +1122,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 </div>
                 {selectedPlan && !pendingCheckout && !existingPendingOrder ? <div className="billing-order-review">
                   <div><span>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Subscription" : "Selected plan"}</span><strong>{templateNames[selectedPlan.templateId]} · {formatCommercialDuration(selectedPlan.templateId, durationDays)}</strong></div>
-                  <div><span>Price for selected period</span><strong>{money(selectedPlan.priceInr)}</strong></div>
+                  <div><span>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Subscription price" : "Publishing price"}</span><strong>{money(selectedPlan.priceInr)}</strong></div>
                   <div className="billing-plan-benefits" aria-label="Included plan limits">
                     {selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? <>
                       <div><span>Gym website and dashboard</span><strong>Included</strong></div>
@@ -1138,10 +1136,10 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     {selectedPlan.limits.courses !== null ? <div><span>Courses</span><strong>{selectedPlan.limits.courses}</strong></div> : null}
                     {selectedPlan.limits.faculty !== null ? <div><span>Faculty</span><strong>{selectedPlan.limits.faculty}</strong></div> : null}
                     {selectedPlan.limits.enquiriesPer30Days !== null ? <div><span>Customer enquiries</span><strong>{selectedPlan.limits.enquiriesPer30Days} per 30 days</strong></div> : null}
-                    {selectedPlan.limits.enquiriesMode === "whatsapp-based" ? <div><span>Customer contact</span><strong>WhatsApp-based</strong></div> : selectedPlan.limits.enquiriesMode === "in-app" ? <div><span>Customer contact</span><strong>Website enquiry form</strong></div> : null}
+                    {selectedPlan.limits.enquiriesMode === "whatsapp-based" ? <div><span>Customer contact</span><strong>WhatsApp-based</strong></div> : selectedPlan.limits.enquiriesMode === "in-app" ? <div><span>Customer contact</span><strong>Website enquiry form · fair-use limit</strong></div> : null}
                     {selectedPlan.limits.bookingRequestsPer30Days !== null ? <div><span>Booking requests</span><strong>{selectedPlan.limits.bookingRequestsPer30Days} every 30 days</strong></div> : null}
                   </div>
-                  <p>Eligible personal offers, if any, are shown in your order review before payment. The final amount is confirmed by the server.</p>
+                  <p>There is no automatic first-purchase discount. The final amount is confirmed by the server.</p>
                 </div> : !pendingCheckout && !existingPendingOrder ? <p className="billing-notice">This plan is not currently available.</p> : null}
                 {!existingPendingOrder && !pendingCheckout ? <button className="sites-primary-button billing-checkout-button" type="button"
                   disabled={!selectedPlan || loading || historyLoading || checkoutActive || paymentVerifying || publicationBusy || publicationNeedsRetry} onClick={() => void startCheckout()}>
@@ -1213,13 +1211,13 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
 
             <section className="billing-history-section" aria-labelledby="billing-history-title">
               <h2 id="billing-history-title">Payment history</h2>
-              {historyError ? <div className="billing-notice" role="alert"><p>{historyError}</p>{historyError.includes("sign-in session expired") ? <Link className="billing-refund-button" href="/login?next=%2Fdashboard%2Fbilling">Sign in again</Link> : <button className="billing-refund-button" type="button" onClick={() => { if (ordersNextCursor !== null && orders.length) void loadMoreOrders(); else { setHistoryLoading(true); void loadHistory(); } }}>Retry</button>}</div> : null}
+              {historyError ? <div className="billing-notice" role="alert"><p>{historyError}</p>{historyError.includes("sign-in session expired") ? <Link className="billing-refund-button" href="/login?next=%2Fdashboard%2Fbilling">Sign in again</Link> : <button className="billing-refund-button" type="button" onClick={() => { if (ordersNextCursor !== null && orders.length) void loadMoreOrders(); else { setHistoryLoading(true); void loadHistory(); } }}>Retry loading payment history</button>}</div> : null}
               {orders.length ? <div className={billingHistoryStyles.toolbar}>
                 <label className={billingHistoryStyles.control}>Search transactions<input type="search" value={paymentSearch} onChange={(event) => setPaymentSearch(event.target.value)} placeholder="Website, order or payment reference"/></label>
                 <label className={billingHistoryStyles.control}>Payment status<select value={paymentStatusFilter} onChange={(event) => setPaymentStatusFilter(event.target.value)}><option value="all">All statuses</option><option value="paid">Paid</option><option value="pending">Pending</option><option value="failed">Failed</option><option value="cancelled">Cancelled</option><option value="refunded">Refunded</option></select></label>
                 <label className={billingHistoryStyles.control}>From date<input type="date" value={paymentDateFrom} max={paymentDateTo || undefined} onChange={(event) => setPaymentDateFrom(event.target.value)}/></label>
                 <label className={billingHistoryStyles.control}>To date<input type="date" value={paymentDateTo} min={paymentDateFrom || undefined} onChange={(event) => setPaymentDateTo(event.target.value)}/></label>
-                <span className={billingHistoryStyles.count}>{filteredOrders.length} of {orders.length} loaded</span><button className="billing-refund-button" type="button" onClick={exportPaymentHistory}>Download loaded payment history (CSV)</button>
+                <span className={billingHistoryStyles.count}>{filteredOrders.length} of {orders.length} loaded</span><button className="billing-refund-button" type="button" onClick={exportPaymentHistory}>Export loaded CSV</button>
               </div> : null}
               {historyLoading && !orders.length ? <p>Loading payment history…</p> : orders.length ? filteredOrders.length ? <div className="billing-history-table-wrap">
                 <table className="billing-history-table">
@@ -1240,7 +1238,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                         if (!order.refund_status_available) return <span>Refund status unavailable · refresh before requesting</span>;
                         if (refund) return <span className={"billing-status billing-status--" + refund.status}>{statusLabel(refund.status)}</span>;
                         if (order.status !== "paid") return "—";
-                        if (refundOrderId !== order.id) return <><button className="billing-refund-button" type="button" ref={refundTriggerRef} onClick={() => { setRefundOrderId(order.id); setRefundReason(""); setRefundMobile(""); setRefundMessage(""); }}>{order.refund_window_eligible ? "Request refund" : "Request late refund"}</button>{!order.refund_window_eligible ? <small>{order.refund_window_reason ?? "Outside the standard 72-hour window; owner discretion required."}{order.refund_deadline_at ? " Deadline: " + date(order.refund_deadline_at) : ""}</small> : null}</>;
+                        if (refundOrderId !== order.id) return <><button className="billing-refund-button" type="button" ref={refundTriggerRef} onClick={() => { setRefundOrderId(order.id); setRefundReason(""); setRefundMobile(""); setRefundMessage(""); }}>{order.refund_window_eligible ? "Request refund" : "Request exception"}</button>{!order.refund_window_eligible ? <small>{order.refund_window_reason ?? "Outside the standard 72-hour window; owner discretion required."}{order.refund_deadline_at ? " Deadline: " + date(order.refund_deadline_at) : ""}</small> : null}</>;
                         return <span>Refund form open</span>;
                       })()}
                     </td>

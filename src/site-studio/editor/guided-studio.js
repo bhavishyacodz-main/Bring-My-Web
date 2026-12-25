@@ -57,8 +57,20 @@ const RENTAL_PALETTES=[
  normalizeWebsitePalette("Sunset","Sunset",{background:"#fff0e5",foreground:"#713b27",surface:"#ffffff",accent:"#9a4c2b",muted:"#78534b",border:"#ecd4c3",accentText:"#ffffff"},true),
  normalizeWebsitePalette("Orchid","Orchid",{background:"#f2eafa",foreground:"#52366d",surface:"#ffffff",accent:"#68468d",muted:"#6b5a7c",border:"#dfd2ec",accentText:"#ffffff"},true)
 ];
+const GYM_PALETTE_FALLBACKS=[
+ {id:"midnight",label:"Midnight Performance",recommended:true},
+ {id:"arctic",label:"Arctic Minimal",recommended:true}
+];
 export function guidedPalettes(packageId){
- if(packageId===GYM)return GYM_PALETTES;
+ if(packageId===GYM){
+  const byId=new Map(GYM_PALETTES.map(palette=>[palette.id,palette]));
+  const tokens=gym?.metadata?.themeTokens||{};
+  for(const fallback of GYM_PALETTE_FALLBACKS){
+   if(byId.has(fallback.id))continue;
+   byId.set(fallback.id,normalizeWebsitePalette(fallback.id,fallback.label,{background:tokens["gym.background"],foreground:tokens["gym.foreground"],surface:tokens["gym.surface"],muted:tokens["gym.muted"],accent:tokens["gym.accent"],accentText:tokens["gym.accentText"],border:tokens["gym.border"]},fallback.recommended));
+  }
+  return [...byId.values()];
+ }
  if(packageId===RENTAL)return RENTAL_PALETTES;
  if(packageId===BIO)return ["rose","sage","cobalt"].map(id=>{const p=BIO_PALETTES[id];return normalizeWebsitePalette(id,p.label,{background:p.canvas,foreground:p.ink,surface:p.surface,muted:p.muted,accent:p.accent,accentText:p.onAccent,border:p.border},true);});
  if(packageId===SKILL)return ["sand","sage","academy"].map(id=>{const p=SKILL_PALETTES[id];return normalizeWebsitePalette(id,p.label,{background:p.canvas,foreground:p.ink,surface:p.surface,muted:p.muted,accent:p.accent,accentText:p.onAccent,hover:p.hover,border:p.border},true);});

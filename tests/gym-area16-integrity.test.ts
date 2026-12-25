@@ -11,8 +11,8 @@ const workspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx", 
 const consentMigration = readFileSync(new URL("../supabase/migrations/20261225184000_gym_atomic_member_consent_update.sql", import.meta.url), "utf8");
 const phoneLibrary = readFileSync(new URL("../src/lib/phone.ts", import.meta.url), "utf8");
 const paymentSearchMigration = readFileSync(new URL("../supabase/migrations/20261225185000_gym_payment_search_ids.sql", import.meta.url), "utf8");
-const publicRegistrationMigration = readFileSync(new URL("../supabase/migrations/20261225186000_gym_public_optional_registration_fields.sql", import.meta.url), "utf8");
-const ownerAccessMigration = readFileSync(new URL("../supabase/migrations/20261225187000_gym_owner_write_access_source_parity.sql", import.meta.url), "utf8");
+const publicRegistrationMigration = readFileSync(new URL("../supabase/migrations/20261225190000_gym_public_optional_registration_fields.sql", import.meta.url), "utf8");
+const ownerAccessMigration = readFileSync(new URL("../supabase/migrations/20261225191000_gym_owner_write_access_source_parity.sql", import.meta.url), "utf8");
 
 describe("Gym Area 16 financial and registration integrity", () => {
 

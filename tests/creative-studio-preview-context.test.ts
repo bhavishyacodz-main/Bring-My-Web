@@ -12,27 +12,43 @@ const editorWorkspace = readFileSync(new URL("../src/features/templates/original
 const publishedRenderer = readFileSync(new URL("../src/features/templates/published-template-renderer.tsx", import.meta.url), "utf8");
 const previewRenderer = readFileSync(new URL("../src/features/templates/template-renderers.tsx", import.meta.url), "utf8");
 
+type TestSection = { type: string; props: Record<string, unknown> };
+type TestDocument = { sections: TestSection[] };
+type EditorField = {
+  path: string;
+  label?: string;
+  helpText?: string;
+  options?: Array<{ value: string; label: string }>;
+  collection?: { itemFields?: EditorField[] };
+};
+type ContractSection = { type: string; editor: EditorField[] };
+type EditingContract = {
+  sections: ContractSection[];
+  simpleEditing: { sections: Array<{ sectionType: string; label: string }> };
+};
+
 describe("Creative Studio preview context", () => {
   it("discovers the Gym main website photo from schema-generated editing fields", () => {
     const template = getTemplatePackage("gym-membership-manager");
     expect(template).toBeDefined();
-    const contract = createUniversalSimpleEditingManifest(template!.schema as any, template!.defaultDocument as any);
-    const heroFields = contract.sections.find((section: any) => section.type === "hero")?.editor || [];
-    expect(heroFields.find((field: any) => field.path === "props.headline")?.label).toBe("Main heading");
-    expect(heroFields.find((field: any) => field.path === "props.subheadline")?.label).toBe("Introduce your gym");
-    expect(heroFields.find((field: any) => field.path === "props.heroImageAssetId")?.label).toBe("Main website photo");
-    expect(heroFields.find((field: any) => field.path === "props.heroImageAssetId")?.helpText).toContain("Choose a photo of your gym");
-    expect(heroFields.find((field: any) => field.path === "props.imageStyle")?.options).toContainEqual({ value: "cutout", label: "Person without background" });
-    expect(heroFields.find((field: any) => field.path === "props.imageStyle")?.options).toContainEqual({ value: "standard", label: "Regular photo" });
-    expect(contract.simpleEditing.sections.find((section: any) => section.sectionType === "services")?.label).toBe("Training services");
-    const serviceFields = contract.sections.find((section: any) => section.type === "services")?.editor.find((field: any) => field.path === "props.items")?.collection.itemFields;
-    expect(serviceFields.find((field: any) => field.path === "title")?.label).toBe("Training service name");
-    expect(serviceFields.find((field: any) => field.path === "assetId")?.label).toBe("Photo");
+    const document = template!.defaultDocument as TestDocument;
+    const contract = createUniversalSimpleEditingManifest(template!.schema, document) as EditingContract;
+    const heroFields = contract.sections.find(section => section.type === "hero")?.editor || [];
+    expect(heroFields.find(field => field.path === "props.headline")?.label).toBe("Main heading");
+    expect(heroFields.find(field => field.path === "props.subheadline")?.label).toBe("Introduce your gym");
+    expect(heroFields.find(field => field.path === "props.heroImageAssetId")?.label).toBe("Main website photo");
+    expect(heroFields.find(field => field.path === "props.heroImageAssetId")?.helpText).toContain("Choose a photo of your gym");
+    expect(heroFields.find(field => field.path === "props.imageStyle")?.options).toContainEqual({ value: "cutout", label: "Person without background" });
+    expect(heroFields.find(field => field.path === "props.imageStyle")?.options).toContainEqual({ value: "standard", label: "Regular photo" });
+    expect(contract.simpleEditing.sections.find(section => section.sectionType === "services")?.label).toBe("Training services");
+    const serviceFields = contract.sections.find(section => section.type === "services")?.editor.find(field => field.path === "props.items")?.collection?.itemFields;
+    expect(serviceFields?.find(field => field.path === "title")?.label).toBe("Training service name");
+    expect(serviceFields?.find(field => field.path === "assetId")?.label).toBe("Photo");
     const steps = getSmartStartSteps(
       template!.manifest.id,
-      template!.defaultDocument as any,
-      contract.sections as any,
-      { savedDocument: template!.defaultDocument as any }
+      document,
+      contract.sections,
+      { savedDocument: document }
     );
     expect(steps.find(step => step.id === "image")).toMatchObject({
       label: "Main website photo",
@@ -42,7 +58,7 @@ describe("Creative Studio preview context", () => {
     });
     expect(resolveSimpleEditorPreviewSelection(
       contract,
-      template!.defaultDocument as any,
+      document,
       "sec_hero",
       "props.heroImageAssetId"
     )).toMatchObject({
@@ -51,21 +67,21 @@ describe("Creative Studio preview context", () => {
       itemId: null
     });
     const withoutHome = {
-      ...(template!.defaultDocument as any),
-      sections: (template!.defaultDocument as any).sections.filter((section: any) => section.type !== "hero")
+      ...document,
+      sections: document.sections.filter(section => section.type !== "hero")
     };
-    expect(getSmartStartSteps(template!.manifest.id, withoutHome, contract.sections as any, { savedDocument: withoutHome })
+    expect(getSmartStartSteps(template!.manifest.id, withoutHome, contract.sections, { savedDocument: withoutHome })
       .find(step => step.id === "image")).toMatchObject({
         label: "Main website photo",
         available: false
       });
     const savedWithGymName = {
-      ...(template!.defaultDocument as any),
-      sections: (template!.defaultDocument as any).sections.map((section: any) => section.type === "header"
+      ...document,
+      sections: document.sections.map(section => section.type === "header"
         ? { ...section, props: { ...section.props, brandName: "Northside Fitness" } }
         : section)
     };
-    expect(getSmartStartSteps(template!.manifest.id, template!.defaultDocument as any, contract.sections as any, { savedDocument: savedWithGymName })
+    expect(getSmartStartSteps(template!.manifest.id, document, contract.sections, { savedDocument: savedWithGymName })
       .find(step => step.id === "brand")).toMatchObject({
         status: "unsaved",
         savedComplete: true,

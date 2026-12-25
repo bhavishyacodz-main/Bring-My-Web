@@ -133,8 +133,10 @@ function ImageAssetField({ field, value, id, assetUrls, uploading, uploadStage, 
   const [imageInfo, setImageInfo] = useState("");
   const [retry, setRetry] = useState(0);
   const [altText,setAltText]=useState("");
-  useEffect(() => { setAltText(""); }, [id]);
-  useEffect(() => { setImageState(src ? "loading" : "unavailable"); setImageInfo(""); }, [src]);
+  const [altTextId,setAltTextId]=useState(id);
+  if(altTextId!==id){setAltTextId(id);setAltText("");}
+  const [imageSource,setImageSource]=useState(src);
+  if(imageSource!==src){setImageSource(src);setImageState(src ? "loading" : "unavailable");setImageInfo("");}
   const label = String(field.label || "");
   const uploadLabel = /logo/i.test(label) ? (value ? "Replace logo" : "Upload logo")
     : /trainer|coach|athlete|portrait/i.test(label) ? (value ? "Replace trainer photo" : "Upload trainer photo")
@@ -349,7 +351,11 @@ export default function EasyEditingTemplateEditor({
   }, [storedConflictDialogOpen]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  useEffect(() => { if (hiddenSectionUndo && JSON.stringify(document) !== hiddenSectionUndo.afterSerialized) setHiddenSectionUndo(null); }, [document, hiddenSectionUndo]);
+  const [hiddenSectionDocument,setHiddenSectionDocument]=useState(document);
+  if(hiddenSectionDocument!==document){
+    setHiddenSectionDocument(document);
+    if (hiddenSectionUndo && JSON.stringify(document) !== hiddenSectionUndo.afterSerialized) setHiddenSectionUndo(null);
+  }
   const issues = useMemo(() => validateForSave ? validateForSave(document) : validateSiteDocument(document, manifest), [document, manifest, validateForSave]);
   useEffect(() => { onValidationChange?.(issues.length === 0); }, [issues.length, onValidationChange]);
   const sectionDefinitions = editingContract.sections || [];
@@ -574,8 +580,9 @@ export default function EasyEditingTemplateEditor({
       const recommendGymPhotoStyle = gymGuidedEnabled && sectionType === "hero" && path === "props.heroImageAssetId";
       setUploadStage("Analyzing photo…");
       const transparency = recommendGymPhotoStyle ? await detectImageTransparency(file) : "unknown";
+      const imageHasTransparentBackground = transparency === "transparent";
       const recommendedStyle = recommendGymPhotoStyle && transparency !== "unknown"
-        ? (transparency === "transparent" ? "cutout" : "standard") : null;
+        ? (imageHasTransparentBackground ? "cutout" : "standard") : null;
       setUploadStage("Adjusting photo…");
       const prepared = await requestImageAdjustment(
         file,
@@ -594,11 +601,12 @@ export default function EasyEditingTemplateEditor({
       const result = await onUploadImage(optimized.file, uploadRequestId, altText);
       if (!result?.assetId || !result?.publicUrl) { setPendingImageRetry({ file: optimized.file, apply: applyUploaded, idempotencyKey: uploadRequestId, altText }); throw new Error("The image service returned an invalid asset."); }
       applyUploaded(result);
+      if (recommendedStyle) updateField(sectionType, "props.imageStyle", recommendedStyle);
       setPendingImageRetry(null);
       const recommendation = recommendedStyle === "cutout"
-        ? "This photo appears to have a transparent background. We recommend Person without background; your current choice was kept."
+        ? "We found a transparent background and selected Person without background."
         : recommendedStyle === "standard"
-          ? "This looks like a regular photograph. We recommend Regular photograph; your current choice was kept."
+          ? "This looks like a regular photo, so we selected Regular photo."
           : recommendGymPhotoStyle ? "We couldn’t confidently identify the background. Your current photo style was kept." : "";
       setNotice([recommendation, optimized.unchanged ? "Photo uploaded. Save your website changes to keep it." : "Photo optimized and uploaded. Save your website changes to keep it."].filter(Boolean).join(" "));
     } catch (reason) { if (retryFile && retryApply) setPendingImageRetry({ file: retryFile, apply: retryApply, idempotencyKey: uploadRequestId, altText }); setError((reason.message || "Could not upload this image.")+" Your previous photo is unchanged." + (retryFile ? " Use Retry upload to send the prepared photo again." : " Choose the photo again to retry.")); }
@@ -857,7 +865,7 @@ export default function EasyEditingTemplateEditor({
       return;
     }
     closePanel(true);
-  }, [flowBusy, isDirty, closePanel]);
+  }, [flowBusy, isDirty, closePanel, setPanelCloseDialogOpen]);
   useEffect(() => {
     if (!flowEnabled) return;
     if (panelOpen && !panelHistoryRef.current) {
@@ -870,6 +878,16 @@ export default function EasyEditingTemplateEditor({
       panelHistoryDepthRef.current = 0;
     }
   }, [flowEnabled, panelOpen, recoveryScope]);
+  const undoWithFeedback = useCallback(() => {
+    if (!canUndo || saving || uploading) return;
+    undo();
+    setNotice("Last change undone. Save your draft to keep this version.");
+  }, [canUndo, saving, uploading, undo]);
+  const redoWithFeedback = useCallback(() => {
+    if (!canRedo || saving || uploading) return;
+    redo();
+    setNotice("Change restored. Save your draft to keep this version.");
+  }, [canRedo, saving, uploading, redo]);
   useEffect(() => {
     if (!flowEnabled) return;
     const onPopState = () => {
@@ -934,7 +952,7 @@ export default function EasyEditingTemplateEditor({
       window.removeEventListener("popstate", onPopState);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [flowEnabled, panelOpen, panelCloseDialogOpen, exitDialogOpen, storedConflictDialogOpen, gymServicesReviewOpen, saving, uploading, isDirty, recoveryScope, closePanel, requestPanelClose, clearCanvasSelection, restorePanelFocus]);
+  }, [flowEnabled, panelOpen, panelCloseDialogOpen, exitDialogOpen, storedConflictDialogOpen, gymServicesReviewOpen, saving, uploading, isDirty, recoveryScope, closePanel, requestPanelClose, clearCanvasSelection, restorePanelFocus, redoWithFeedback, undoWithFeedback]);
   const elementTitle = activeElementField?.label || (activeElementField?.control === "image-asset" ? "Change photo" : activeElementField?.control === "color" ? "Change colour" : activeElementField?.control === "link" ? "Edit link" : ["text","textarea"].includes(activeElementField?.control || "text") ? "Edit text" : "Edit selected item");
   useEffect(() => {
     if (!panelOpen) return;
@@ -1025,21 +1043,11 @@ export default function EasyEditingTemplateEditor({
         }}
       />
       {flowEnabled && manifest.packageId === "tpl_biostudio_v1" && definition.type === "contact_info" && field.path === "props.whatsapp" && <small className="easy-editing__note">Product and contact WhatsApp buttons use this number automatically.</small>}
-      {gymGuidedEnabled && definition.type === "hero" && field.path === "props.heroImageAssetId" && <fieldset className="easy-editing__photo-style"><legend>How should your photo appear?</legend><p>Choose the presentation that suits your image. We can recommend a style, but we won’t change your choice automatically.</p><div role="group" aria-label="Gym hero photo style"><button type="button" className="easy-editing__secondary" aria-pressed={(document.sections.find(item => item.type === "hero")?.props?.imageStyle || "cutout") === "cutout"} disabled={saving || Boolean(uploading)} onClick={() => updateField("hero", "props.imageStyle", "cutout")}>Person without background</button><button type="button" className="easy-editing__secondary" aria-pressed={document.sections.find(item => item.type === "hero")?.props?.imageStyle === "standard"} disabled={saving || Boolean(uploading)} onClick={() => updateField("hero", "props.imageStyle", "standard")}>Regular photograph</button></div><small>Use the first option for transparent athlete images and the second for gym interiors, equipment and group photos.</small></fieldset>}
+      {gymGuidedEnabled && definition.type === "hero" && field.path === "props.heroImageAssetId" && <fieldset className="easy-editing__photo-style"><legend>How should your photo appear?</legend><p>Choose the presentation that suits your image. We select a style from your uploaded photo; you can change it here at any time.</p><div role="group" aria-label="Gym hero photo style"><button type="button" className="easy-editing__secondary" aria-pressed={(document.sections.find(item => item.type === "hero")?.props?.imageStyle || "cutout") === "cutout"} disabled={saving || Boolean(uploading)} onClick={() => updateField("hero", "props.imageStyle", "cutout")}>Person without background</button><button type="button" className="easy-editing__secondary" aria-pressed={document.sections.find(item => item.type === "hero")?.props?.imageStyle === "standard"} disabled={saving || Boolean(uploading)} onClick={() => updateField("hero", "props.imageStyle", "standard")}>Regular photograph</button></div><small>Use the first option for transparent athlete images and the second for gym interiors, equipment and group photos.</small></fieldset>}
       {definition.type==="header"&&field.path==="props.brandName"&&renderBrandSync()}
     </div>;
   };
 
-  const undoWithFeedback = () => {
-    if (!canUndo || saving || uploading) return;
-    undo();
-    setNotice("Last change undone. Save your draft to keep this version.");
-  };
-  const redoWithFeedback = () => {
-    if (!canRedo || saving || uploading) return;
-    redo();
-    setNotice("Change restored. Save your draft to keep this version.");
-  };
   const openFlowDesign = () => { if (flowBusy) return; setFlowPreview(false); if(templateDesignEnabled){designPaletteBeforeOpenRef.current=document;rememberPanelOpener();enterNestedPanel(panelMode);clearCanvasSelection();setSelection(null);setPanelMode("design");setPanelOpen(true);return;} closePanel(); bioNav.navigate("hub"); };
   const cancelDesignChanges=()=>{const previous=designPaletteBeforeOpenRef.current;if(previous)setDocument(previous);designPaletteBeforeOpenRef.current=null;closePanel(true);};
   const openFlowContent = () => { if (flowBusy) return; rememberPanelOpener(); if(!quickContent.length){setFlowPreview(false); openStackEditing();return;} enterNestedPanel(panelMode); setFlowPreview(false); clearCanvasSelection(); setSelection(null); setPanelMode("content"); setPanelOpen(true); };
@@ -1164,7 +1172,7 @@ export default function EasyEditingTemplateEditor({
         {flowEnabled&&<button type="button" aria-pressed={flowPreview} aria-label={flowPreview?"Return to editing":"Preview website · Current draft"} disabled={flowBusy} onClick={toggleFlowPreview}>{flowPreview?<EyeOff size={16} aria-hidden="true"/>:<Eye size={16} aria-hidden="true"/>}{flowPreview?"Continue editing":<>Preview website <span className="easy-editing__draft-indicator">Draft</span></>}</button>}
         
         <div className="easy-editing__primary-actions">
-          {flowEnabled&&!isDirty?<span className="easy-editing__save is-saved" role="status"><Check size={16} aria-hidden="true"/>All changes saved</span>:<button type="button" className="easy-editing__save" data-dirty={isDirty} data-creative-tour-target="save" onClick={save} disabled={saving || Boolean(uploading) || issues.length > 0 || (flowEnabled&&(!flowOnline||Boolean(flowConflict)))}><Save size={16} aria-hidden="true"/>{flowEnabled?(flowSaveFailed?"Retry save":"Save changes"):"Save draft"}</button>}
+          <button type="button" className="easy-editing__save" data-dirty={isDirty} data-creative-tour-target="save" onClick={save} disabled={saving || Boolean(uploading) || issues.length > 0 || (flowEnabled&&(!flowOnline||Boolean(flowConflict)))}><Save size={16} aria-hidden="true"/>{flowEnabled?(flowSaveFailed?"Retry save":isDirty?"Save changes":"Saved"):"Save draft"}</button>
           <button type="button" className="is-primary" onClick={flowEnabled?()=>{if(operationRef.current)return;publishReturnStateRef.current=panelOpen?{panelMode,selection,stackSectionType}:null;setError("");closePanel();setFlowPublishReview(true);}:publish} disabled={saving || Boolean(uploading) || Boolean(pendingImageRetry) || (!flowEnabled&&issues.length > 0)}><Globe size={16} aria-hidden="true"/>{saving?"Saving…":uploading?"Uploading photo…":flowEnabled?"Review & publish":"Publish website"}</button>
         </div>
       </div>

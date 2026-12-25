@@ -228,8 +228,8 @@ export default async function EnquiriesPage({ searchParams }: {
             </section>
           ) : error || sitesError ? (
             <section className="bmw-enquiries-empty" role="alert">
-              <h2>Couldn't load your enquiries</h2>
-              <p>Your saved messages haven't been changed. Check your connection and try again.</p>
+              <h2>Couldn&apos;t load your enquiries</h2>
+              <p>Your saved messages haven&apos;t been changed. Check your connection and try again.</p>
               <Link className="sites-secondary-button" href={refreshHref}>Try again</Link>
             </section>
           ) : invalidSiteFilter ? null : enquiries.length ? (

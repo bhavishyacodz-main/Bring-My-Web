@@ -73,9 +73,9 @@ try {
       id,site_id,owner_id,member_id,plan_id,amount_inr,payment_method,status,note,
       plan_name_snapshot,paid_at,cancelled_at,created_at
     ) VALUES
-      ($1::uuid,$4::uuid,$5::uuid,$7::uuid,$8::uuid,1000,'upi','paid','first paid record','Monthly Snapshot','2026-12-01 10:00:00+05:30',NULL,'2026-11-30 20:00:00+05:30'),
-      ($2::uuid,$4::uuid,$5::uuid,$7::uuid,$8::uuid,2500,'cash','pending','monthly due','Monthly Snapshot',NULL,NULL,'2026-12-01 12:00:00+05:30'),
-      ($3::uuid,$4::uuid,$5::uuid,$7::uuid,$8::uuid,500,'bank','cancelled','cancelled record','Monthly Snapshot',NULL,'2026-12-01 13:00:00+05:30','2026-11-30 21:00:00+05:30')
+      ($1::uuid,$4::uuid,$5::uuid,$6::uuid,$7::uuid,1000,'upi','paid','first paid record','Monthly Snapshot','2026-12-01 10:00:00+05:30',NULL,'2026-11-30 20:00:00+05:30'),
+      ($2::uuid,$4::uuid,$5::uuid,$6::uuid,$7::uuid,2500,'cash','pending','monthly due','Monthly Snapshot',NULL,NULL,'2026-12-01 12:00:00+05:30'),
+      ($3::uuid,$4::uuid,$5::uuid,$6::uuid,$7::uuid,500,'bank','cancelled','cancelled record','Monthly Snapshot',NULL,'2026-12-01 13:00:00+05:30','2026-11-30 21:00:00+05:30')
   `, [paidId,pendingId,cancelledId,site,owner,member,plan]);
 
   for (const [term,expected] of [

@@ -4,14 +4,13 @@ import { useEffect, useRef, useState } from "react";
 
 function formatExpiry(value: string) {
   const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "Date unavailable"
-    : new Intl.DateTimeFormat("en-IN", {
-        dateStyle: "medium",
-        timeStyle: "short",
-        timeZone: "Asia/Kolkata",
-        hourCycle: "h12",
-      }).format(date) + " IST";
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Kolkata",
+    hourCycle: "h12",
+  }).formatToParts(date).map(part => part.type === "dayPeriod" ? part.value.toUpperCase() : part.value).join("") + " IST";
 }
 
 function formatRemaining(milliseconds: number) {
@@ -53,7 +52,6 @@ export function SiteTrialCountdown({
     if (!valid) return;
     const monotonicStart = performance.now();
     const trustedServerStart = serverTimestamp;
-    setNow(trustedServerStart);
 
     const update = () => {
       const next = trustedServerStart + (performance.now() - monotonicStart);

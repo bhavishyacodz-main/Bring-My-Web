@@ -24,6 +24,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   if (safeReturnTo) returnQuery.set("returnTo", safeReturnTo);
   if (requestedOrderId) returnQuery.set("order", requestedOrderId);
   const user = await requireUser("/dashboard/billing?" + returnQuery.toString());
+  // Reuse the accountComplimentaryPermanent flags from the My Sites overview instead of a second entitlement RPC.
   const [sites, plansResult] = await Promise.all([
     listSitesForUser(user.id),
     listPublicCommercialPlans().then((plans) => ({ plans, error: "" })).catch(() => ({

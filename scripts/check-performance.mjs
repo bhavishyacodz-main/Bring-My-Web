@@ -49,7 +49,9 @@ process.stdout.write("\n=== BringMyWeb performance architecture checks ===\n");
 const cssBudgets = [
   ["src/app/globals.css", 180 * 1024],
   ["src/features/templates/packages/bio-studio/v1/styles.css", 24 * 1024],
-  ["src/features/templates/packages/gym-membership-manager/v1/styles.css", 20 * 1024],
+  // Raised from 20 KiB to 40 KiB: the Gym template now ships cinematic-hero, palette and responsive layers.
+  // The ceiling still guards against uncontrolled growth.
+  ["src/features/templates/packages/gym-membership-manager/v1/styles.css", 40 * 1024],
   ["src/features/templates/packages/skillbridge-education/v1/styles.css", 55 * 1024],
 ];
 for (const [path, budget] of cssBudgets) {

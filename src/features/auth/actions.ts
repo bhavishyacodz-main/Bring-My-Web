@@ -48,7 +48,7 @@ export async function signInAction(_previousState: AuthFormState, formData: Form
       return { error: "We couldn't sign you in. Check your details and try again." };
     }
   } catch {
-    return { error: authServiceMessage(0) };
+    return { error: "We couldn't sign you in right now. Please try again shortly." };
   }
   redirect(safeNextPath(formData.get("next")));
 }
@@ -59,11 +59,11 @@ export async function signInWithGoogleAction(_previousState: AuthFormState, form
   try {
     const supabase = await createClient();
     const redirectTo = new URL("/auth/callback?next=" + encodeURIComponent(nextPath), getAppOrigin()).toString();
-    const { data, error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo, queryParams: { prompt: "select_account" } } });
+    const { data, error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
     if (error || !data.url) {
       if (error?.status === 429) return { error: "Too many sign-in attempts. Wait a little while and try again." };
       if (error?.status === 0 || (error?.status ?? 0) >= 500) return { error: "Google sign-in is temporarily unavailable. Check your connection and try again." };
-      return { error: "We couldn't start Google sign-in. Please try again." };
+      return { error: "Google sign-in is unavailable right now. Please try again shortly." };
     }
     authorizationUrl = data.url;
   } catch {
@@ -79,12 +79,10 @@ export async function requestPasswordResetAction(_previousState: AuthFormState, 
   const captchaToken = typeof captchaValue === "string" ? captchaValue.trim() : "";
   const captchaEnabled = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim());
   if (captchaEnabled && (!captchaToken || captchaToken.length > 4096)) return { error: "Complete the security check before requesting a reset link." };
-  const nextPath = safeNextPath(formData.get("next"));
   try {
     const supabase = await createClient();
     const callback = new URL("/auth/callback", getAppOrigin());
     callback.searchParams.set("next", "/update-password");
-    callback.searchParams.set("returnTo", nextPath);
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: callback.toString(), ...(captchaToken ? { captchaToken } : {}) });
     if (error) {
       if (error.status === 429) return { error: "Too many reset requests. Wait before requesting another email." };
@@ -94,7 +92,7 @@ export async function requestPasswordResetAction(_previousState: AuthFormState, 
   } catch {
     return { error: "We couldn't reach the email service. Check your connection and try again." };
   }
-  return { success: "If an account exists for that email, a password-reset link is on its way." };
+  return { success: "If an account exists for that email, a password-reset link is on its way. Check your inbox." };
 }
 
 export async function updatePasswordAction(_previousState: AuthFormState, formData: FormData): Promise<AuthFormState> {
@@ -107,12 +105,12 @@ export async function updatePasswordAction(_previousState: AuthFormState, formDa
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError) {
       if (userError.status === 0 || (userError.status ?? 0) >= 500) return { error: "The password service is temporarily unavailable. Please try again." };
-      return { error: "Your reset session has expired. Request a new password-reset link." };
+      return { error: "This reset link is invalid or expired. Request a new one." };
     }
-    if (!user) return { error: "Your reset session has expired. Request a new password-reset link." };
+    if (!user) return { error: "This reset link is invalid or expired. Request a new one." };
     const { error } = await supabase.auth.updateUser({ password });
     if (error) {
-      if (error.code === "same_password") return { error: "Choose a password that's different from your current password." };
+      if (error.code === "same_password") return { error: "Choose a new password that's different from your current password." };
       if (error.code === "weak_password") return { error: "Choose a stronger password that meets your account's password requirements." };
       if (error.status === 0 || (error.status ?? 0) >= 500) return { error: "The password service is temporarily unavailable. Please try again." };
       return { error: "We couldn't update your password. Check the requirements and try again." };
@@ -120,8 +118,8 @@ export async function updatePasswordAction(_previousState: AuthFormState, formDa
   } catch {
     return { error: "We couldn't reach the password service. Check your connection and try again." };
   }
-  const destination = new URL(safeNextPath(formData.get("next")), getAppOrigin());
-  destination.searchParams.set("password-updated", "1");
+  const destination = new URL("/login", getAppOrigin());
+  destination.searchParams.set("message", "password-updated");
   redirect(destination.pathname + destination.search + destination.hash);
 }
 

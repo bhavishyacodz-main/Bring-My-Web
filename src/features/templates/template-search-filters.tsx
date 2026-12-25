@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 export function TemplateSearchFilters({
@@ -81,6 +81,18 @@ export function TemplateSearchFilters({
     router.replace(next ? pathname + "?" + next : pathname, { scroll: false });
   }
 
+  function submitSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const params = new URLSearchParams(current);
+    const normalized = search.trim();
+    if (normalized) params.set("q", normalized);
+    else params.delete("q");
+    const next = params.toString();
+    setUpdating(true);
+    typingRef.current = false;
+    router.replace(next ? pathname + "?" + next : pathname, { scroll: false });
+  }
+
   const clearHref = "/templates" + (draftName || draftTemplate
     ? "?" + new URLSearchParams({
       ...(draftName ? { draftName } : {}),
@@ -89,7 +101,7 @@ export function TemplateSearchFilters({
     : "");
 
   return (
-    <div className="customer-catalogue-filters" role="search">
+    <form className="customer-catalogue-filters" role="search" onSubmit={submitSearch}>
       <div className="customer-catalogue-search-field">
         <label htmlFor={searchInputId}>Search templates</label>
         <div style={{ position: "relative" }}>
@@ -163,7 +175,8 @@ export function TemplateSearchFilters({
       {draftName ? <input type="hidden" name="draftName" value={draftName} /> : null}
       {draftTemplate ? <input type="hidden" name="draftTemplate" value={draftTemplate} /> : null}
       <span className="customer-catalogue-search-status" role="status" aria-live="polite">{updating ? "Updating results…" : " "}</span>
+      <button className="secondary-button" type="submit">Search</button>
       {(query || category || search.trim()) ? <Link className="secondary-button" href={clearHref}>Clear filters</Link> : null}
-    </div>
+    </form>
   );
 }

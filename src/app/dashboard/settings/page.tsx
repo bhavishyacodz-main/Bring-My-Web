@@ -51,7 +51,7 @@ export default async function AccountSettingsPage() {
             </dl>
             {profileLoadFailed ? (
               <div className="form-message form-error" role="alert">
-                <p>Couldn't load your profile. Your saved details have not been changed.</p>
+                <p>Couldn&apos;t load your profile. Your saved details have not been changed.</p>
                 <Link href="/dashboard/settings">Try loading again</Link>
               </div>
             ) : (

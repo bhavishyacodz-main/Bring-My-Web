@@ -14,6 +14,7 @@ const site = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const otherSite = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const member = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const overlapMember = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+const leapMember = "ffffffff-ffff-4fff-8fff-ffffffffffff";
 const plan = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
 const paymentKey = "11111111-1111-4111-8111-111111111111";
 
@@ -27,13 +28,13 @@ async function asOwner(userId, sql, params = []) {
   }
 }
 
-const recordPending = (values) => asOwner(owner, `
+const recordPending = (values, memberId = member) => asOwner(owner, `
   SELECT public.gym_record_payment(
     $1::uuid,$2::uuid,$3::uuid,$4::text,'pending',$5::date,$6::text,
     $7::uuid,$8::integer,$9::date,$10::date,$11::integer
   ) AS payment_id
 `, [
-  site, member, plan, values.method ?? "upi", values.requestedStart ?? values.start,
+  site, memberId, plan, values.method ?? "upi", values.requestedStart ?? values.start,
   values.note ?? "", values.key, values.amount, values.start, values.end, values.months ?? 1,
 ]);
 
@@ -91,8 +92,9 @@ try {
   await db.query(`
     INSERT INTO public.gym_members(id,site_id,owner_id,name,whatsapp_number)
     VALUES ($1::uuid,$2::uuid,$3::uuid,'January member','+919876543210'),
-      ($4::uuid,$2::uuid,$3::uuid,'Overlap member','+919876543211')
-  `, [member,site,owner,overlapMember]);
+      ($4::uuid,$2::uuid,$3::uuid,'Overlap member','+919876543211'),
+      ($5::uuid,$2::uuid,$3::uuid,'Leap member','+919876543212')
+  `, [member,site,owner,overlapMember,leapMember]);
   await db.query(`
     INSERT INTO public.gym_membership_plans(id,site_id,owner_id,name,duration_months,price_inr,is_active)
     VALUES ($1::uuid,$2::uuid,$3::uuid,'Monthly',1,1000,true)
@@ -116,7 +118,7 @@ try {
 
   const leap = await recordPending({
     key: "33333333-3333-4333-8333-333333333333", start: "2024-01-31", end: "2024-02-28", amount: 1000,
-  });
+  }, leapMember);
   assert.match(leap.rows[0].payment_id, /^[0-9a-f-]{36}$/i,
     "January 31 in a leap year must use the correct calendar-month expiry");
 
@@ -163,6 +165,7 @@ try {
     await recordPending({ key: "44444444-4444-4444-8444-444444444444", start: "2025-05-01", end: "2025-05-31", amount: 1000 });
   } catch (error) { stalePriceError = error; }
   assert.equal(stalePriceError?.code, "40001", "a changed plan price must invalidate the old preview");
+  await db.query("UPDATE public.gym_membership_plans SET price_inr=1000 WHERE id=$1::uuid", [plan]);
 
   await db.query("UPDATE public.gym_membership_plans SET duration_months=2 WHERE id=$1::uuid", [plan]);
   let staleDurationError;

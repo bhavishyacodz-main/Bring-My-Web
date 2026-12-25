@@ -630,8 +630,9 @@ body:has(.guided-studio){margin:0}
 
 
 /* Creative Studio: dedicated Gym shortcut and keep the global theme control clear of the dock. */
-.flow-studio-dock--gym { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.flow-studio-dock--gym { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 @media (max-width: 760px) {
+  .flow-studio-dock--gym { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .flow-studio-dock--gym { gap: 4px; padding-inline: 6px; }
   .flow-studio-dock--gym > button { min-height: 56px; padding-inline: 2px; }
   .flow-studio-dock--gym > button strong { font-size: 11px; }

@@ -27,18 +27,18 @@ export async function POST(request:Request,context:{params:Promise<{siteId:strin
     typeof body.whatsappConsent!=="boolean")
     return json({error:"Enter your name and a valid WhatsApp number. Email and location are optional."},400);
   const supabase=await createClient();
-  const {data,error}=await supabase.rpc("gym_public_register_member",{p_site_id:siteId,p_name:body.name.trim(),
+  const {data:rpcData,error}=await supabase.rpc("gym_public_register_member",{p_site_id:siteId,p_name:body.name.trim(),
     p_whatsapp:normalizePhone(body.whatsapp),p_email:email,p_location:location,p_whatsapp_consent:body.whatsappConsent});
   if(error){if(error.code==="P0002")return json({error:"This gym is not accepting registrations right now."},404);
     if(error.code==="22023")return json({error:"Check the registration details and try again."},400);
     return json({error:"Your details could not be submitted. Please try again."},503);}
-  const outcome=Array.isArray(data)?data[0]:data;
+  const outcome=Array.isArray(rpcData)?rpcData[0]:rpcData;
   if(!outcome||typeof outcome!=="object"||typeof outcome.ok!=="boolean"||typeof outcome.code!=="string")
     return json({error:"Registration could not be confirmed. Please check with the gym before submitting again."},503);
   if(outcome.code==="REGISTRATION_LIMIT_REACHED")return json({error:"Too many registration attempts. Please try again tomorrow."},429);
   if(outcome.code==="DAILY_REGISTRATION_LIMIT_REACHED")return json({error:"Registration is temporarily full for today. Please contact the gym."},429);
   // Keep duplicate responses indistinguishable from successful registration.
-  if(outcome.code==="ALREADY_REGISTERED"||outcome.code==="REGISTERED")
-    return json({ok:true,message:"If these details are eligible, the gym team can follow up. If you have already registered, no further action is needed."},202);
-  return json({error:"Registration could not be confirmed. Please try again later."},503);
+  const data=outcome.code==="ALREADY_REGISTERED"||outcome.code==="REGISTERED";
+  if(data!==true) return json({error:"Registration could not be confirmed. Please try again later."},503);
+  return json({ok:true,message:"If these details are eligible, the gym team can follow up. If you have already registered, no further action is needed."},202);
 }

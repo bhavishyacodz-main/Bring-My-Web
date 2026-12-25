@@ -125,8 +125,14 @@ try {
   {
   const requestFingerprint = "a".repeat(64);
   const key = (await one(customer("select public.gym_get_payment_request_key($1,$2) as key", [gymSite, requestFingerprint]))).key;
-  const pendingArgs = [gymSite, gymCalendarMember.id, gymThreeMonthPlan.id, key];
-  const pendingSql = "select public.gym_record_payment($1,$2,$3,'cash','pending',null,'',$4) as id";
+  const pendingPreview = await one(customer(
+    "select * from public.gym_preview_payment_period($1,$2,$3,null,null)",
+    [gymSite, gymCalendarMember.id, gymThreeMonthPlan.id],
+  ));
+  const pendingArgs = [gymSite, gymCalendarMember.id, gymThreeMonthPlan.id, "cash", "pending",
+    dateOnly(pendingPreview.starts_on), "", key, pendingPreview.amount_inr,
+    dateOnly(pendingPreview.starts_on), dateOnly(pendingPreview.expires_on), pendingPreview.duration_months];
+  const pendingSql = "select public.gym_record_payment($1,$2,$3,$4,$5,$6::date,$7,$8::uuid,$9::integer,$10::date,$11::date,$12::integer) as id";
   const pending = await one(customer(pendingSql, pendingArgs));
   assert.equal((await one(customer(pendingSql, pendingArgs))).id, pending.id);
   assert.equal((await one(customer("select public.gym_get_payment_request_key($1,$2) as key", [gymSite, requestFingerprint]))).key, key);

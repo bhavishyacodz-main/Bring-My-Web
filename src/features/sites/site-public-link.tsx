@@ -14,12 +14,9 @@ export function SitePublicLink({
   publishedVersion?: number | null;
 }) {
   const [feedback, setFeedback] = useState("");
-  const [availability, setAvailability] = useState<Availability>("idle");
-  const [verifiedPath, setVerifiedPath] = useState<string | null>(null);
-  const [verifiedVersion, setVerifiedVersion] = useState<number | null | undefined>(undefined);
+  const [checkResult, setCheckResult] = useState<{ path: string; version: number | null | undefined; availability: Availability; verifiedAt: string | null } | null>(null);
   const [shouldCheck, setShouldCheck] = useState(false);
   const sectionRef = useRef<HTMLElement | null>(null);
-  const [verifiedAt, setVerifiedAt] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
   const [showManualCopy, setShowManualCopy] = useState(false);
   const publicPath = "/s/" + encodeURIComponent(publicSlug ?? siteId);
@@ -38,8 +35,8 @@ export function SitePublicLink({
     const element = sectionRef.current;
     if (!element || shouldCheck) return;
     if (typeof IntersectionObserver === "undefined") {
-      setShouldCheck(true);
-      return;
+      const timer = window.setTimeout(() => setShouldCheck(true), 0);
+      return () => window.clearTimeout(timer);
     }
     const observer = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) {
@@ -52,34 +49,25 @@ export function SitePublicLink({
   }, [shouldCheck]);
 
   useEffect(() => {
-    if (!shouldCheck) return;
+    if (!shouldCheck || !canonicalUrl) return;
     let active = true;
-    setVerifiedPath(canonicalUrl);
-    setVerifiedVersion(publishedVersion);
-    setAvailability("checking");
-    setVerifiedAt(null);
-    if (!canonicalUrl) {
-      setAvailability("unavailable");
-      return () => { active = false; };
-    }
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 8_000);
+    const finish = (availability: Availability, verifiedAt: string | null) => {
+      if (active) setCheckResult({ path: canonicalUrl, version: publishedVersion, availability, verifiedAt });
+    };
     fetch(canonicalUrl, { method: "HEAD", cache: "no-store", signal: controller.signal })
       .then(response => {
-        if (!active) return;
         const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
         if (response.status === 200 && contentType.includes("text/html")) {
-          setAvailability("live");
-          setVerifiedAt(new Date().toISOString());
+          finish("live", new Date().toISOString());
         } else if (response.status === 404 || response.status === 410) {
-          setAvailability("offline");
+          finish("offline", null);
         } else {
-          setAvailability("unavailable");
+          finish("unavailable", null);
         }
       })
-      .catch(() => {
-        if (active) setAvailability("unavailable");
-      })
+      .catch(() => finish("unavailable", null))
       .finally(() => window.clearTimeout(timeout));
     return () => {
       active = false;
@@ -88,7 +76,12 @@ export function SitePublicLink({
     };
   }, [canonicalUrl, publishedVersion, retryKey, shouldCheck]);
 
-  const currentAvailability: Availability = !canonicalUrl ? "unavailable" : verifiedPath === canonicalUrl && verifiedVersion === publishedVersion ? availability : "idle";
+  const currentAvailability: Availability = !canonicalUrl
+    ? "unavailable"
+    : checkResult && checkResult.path === canonicalUrl && checkResult.version === publishedVersion
+      ? checkResult.availability
+      : shouldCheck ? "checking" : "idle";
+  const verifiedAt = checkResult && checkResult.path === canonicalUrl && checkResult.version === publishedVersion ? checkResult.verifiedAt : null;
 
   const copy = async (successMessage = "Website link copied") => {
     if (!canonicalUrl) {
@@ -138,7 +131,7 @@ export function SitePublicLink({
   return (
     <section ref={sectionRef} className="workspace-site-public-link" aria-label="Public website link">
       <span className="workspace-site-live-note" role="status" data-site-id={siteId}>{availabilityLabel}</span>
-      {canonicalUrl && currentAvailability !== "live" ? <button className="sites-secondary-button" type="button" onClick={() => { setShouldCheck(true); setAvailability("checking"); setVerifiedAt(null); setRetryKey(value => value + 1); }} disabled={currentAvailability === "checking"}>{currentAvailability === "idle" ? "Check availability" : currentAvailability === "checking" ? "Checking…" : "Retry check"}</button> : currentAvailability === "live" ? <a className="sites-secondary-button" href={canonicalUrl ?? undefined} target="_blank" rel="noopener noreferrer">View website</a> : null}
+      {canonicalUrl && currentAvailability !== "live" ? <button className="sites-secondary-button" type="button" onClick={() => { setShouldCheck(true); setCheckResult(null); setRetryKey(value => value + 1); }} disabled={currentAvailability === "checking"}>{currentAvailability === "idle" ? "Check availability" : currentAvailability === "checking" ? "Checking…" : "Retry check"}</button> : currentAvailability === "live" ? <a className="sites-secondary-button" href={canonicalUrl ?? undefined} target="_blank" rel="noopener noreferrer">View website</a> : null}
       {currentAvailability !== "live" && canonicalUrl ? <span className="workspace-site-live-note">The website link is not confirmed live yet.</span> : null}
       {!canonicalUrl ? <span>Website address unavailable</span> : null}
       <button className="sites-secondary-button" type="button" onClick={() => void copy()} disabled={!canonicalUrl}>Copy link</button>

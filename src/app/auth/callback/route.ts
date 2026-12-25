@@ -27,7 +27,7 @@ function logCallbackFailure(requestId: string, operation: string, category: stri
 function loginRedirect(origin: string, nextPath: string, error: string) {
   const url = new URL("/login", origin);
   url.searchParams.set("error", error);
-  if (nextPath !== "/dashboard") url.searchParams.set("next", nextPath);
+  url.searchParams.set("next", nextPath);
   return NextResponse.redirect(url);
 }
 
@@ -44,7 +44,7 @@ function deletionRecoveryRedirect(
 
 function isTransientAuthFailure(error: { status?: number } | null | undefined) {
   const status = error?.status;
-  return status === undefined || status === 0 || status === 408 || status === 429 || status >= 500;
+  return status === 0 || status === 408 || status === 429 || (typeof status === "number" && status >= 500);
 }
 
 async function completeDeletionReauth(
@@ -176,7 +176,7 @@ export async function GET(request: NextRequest) {
     }
   } catch {
     logCallbackFailure(requestId, "normal_callback", "unexpected_failure", startedAt);
-    return finishNormal(loginRedirect(appOrigin, nextPath, "auth_callback_unavailable"));
+    return finishNormal(loginRedirect(appOrigin, nextPath, "auth_callback_failed"));
   }
 
   const destination = nextPath === "/update-password" ? new URL("/update-password", appOrigin) : new URL(nextPath, appOrigin);

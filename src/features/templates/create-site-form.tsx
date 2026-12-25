@@ -46,7 +46,7 @@ export default function CreateSiteForm({
   const nameHelpId = useId();
   const errorId = useId();
   const [name, setName] = useState(initialName?.trim() || "");
-  const [requestKey, setRequestKey] = useState<string | null>(null);
+  const [pendingRequestKey, setPendingRequestKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [requestUncertain, setRequestUncertain] = useState(false);
@@ -67,7 +67,7 @@ export default function CreateSiteForm({
             if (pending.accountScope === accountScope && pending.templateId === templateId &&
                 typeof pending.requestKey === "string" && REQUEST_KEY_PATTERN.test(pending.requestKey) &&
                 typeof pending.name === "string" && pending.name.trim().length >= 1 && pending.name.length <= 80) {
-              setRequestKey(pending.requestKey);
+              setPendingRequestKey(pending.requestKey);
               setName(pending.name);
               setRequestUncertain(true);
               setError("A previous attempt may already have created this website. Check it before starting another one.");
@@ -90,16 +90,19 @@ export default function CreateSiteForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || navigating || !recoveryReady) return;
-    const normalizedName = name.trim();
-    if (!normalizedName || normalizedName.length > 80) {
+    const rawName = new FormData(event.currentTarget).get("name");
+    const name = typeof rawName === "string" ? rawName.trim() : "";
+    const normalizedName = name;
+    if (!name || name.length > 80) {
       setError("Enter a website name between 1 and 80 characters.");
       document.getElementById(nameInputId)?.focus();
       return;
     }
     setBusy(true);
     setError("");
-    const key = requestKey ?? newRequestKey();
-    setRequestKey(key);
+    const requestKey = pendingRequestKey ?? newRequestKey();
+    setPendingRequestKey(requestKey);
+    const key = requestKey;
     let keepBusyForNavigation = false;
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 20_000);
@@ -115,7 +118,7 @@ export default function CreateSiteForm({
       const response = await fetch("/api/sites", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ templateId, name: normalizedName, requestKey: key }),
+        body: JSON.stringify({ templateId, name, requestKey }),
         signal: controller.signal,
       });
 
@@ -146,7 +149,7 @@ export default function CreateSiteForm({
         const definitiveNoWrite = [400, 403, 404, 409, 413, 415].includes(response.status);
         if (definitiveNoWrite) {
           setRequestUncertain(false);
-          setRequestKey(null);
+          setPendingRequestKey(null);
           try { sessionStorage.removeItem(recoveryStorageKey); } catch { /* storage may be unavailable */ }
           setError(result.code === "DRAFT_LIMIT_REACHED" && result.error ? result.error : customerError(result.code));
         } else {
@@ -208,7 +211,7 @@ export default function CreateSiteForm({
       </button>
       {requestUncertain ? (
         <div className="create-site-recovery-actions">
-          <p role="status">Retrying won't create another website.</p>
+          <p role="status">{"Retrying won't create another website."}</p>
           <button className="secondary-button" type="button" disabled={busy || navigating} onClick={() => router.push("/dashboard")}>Check My Sites</button>
         </div>
       ) : null}

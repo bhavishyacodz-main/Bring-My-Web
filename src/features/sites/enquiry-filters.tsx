@@ -12,11 +12,10 @@ export function EnquiryFilters({ sites, query, site, sort }: {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [search, setSearch] = useState(query);
-  const [updating, setUpdating] = useState(false);
+  const [pendingParams, setPendingParams] = useState<string | null>(null);
   const current = searchParams.toString();
   const currentQuery = searchParams.get("q") ?? "";
   const committedQuery = useRef(query);
-  const pendingParams = useRef<string | null>(null);
 
   useEffect(() => {
     if (query !== committedQuery.current) {
@@ -26,38 +25,31 @@ export function EnquiryFilters({ sites, query, site, sort }: {
   }, [query]);
 
   useEffect(() => {
-    if (pendingParams.current === current) pendingParams.current = null;
-  }, [current]);
-
-  useEffect(() => {
     const nextQuery = search.trim();
-    if (nextQuery === currentQuery) {
-      setUpdating(false);
-      return;
-    }
+    if (nextQuery === currentQuery) return;
     const timer = window.setTimeout(() => {
-      const params = new URLSearchParams(pendingParams.current ?? current);
+      const params = new URLSearchParams(pendingParams ?? current);
       if (nextQuery) params.set("q", nextQuery);
       else params.delete("q");
       params.delete("after");
     params.delete("before");
       const next = params.toString();
-      pendingParams.current = next;
-      setUpdating(true);
+      setPendingParams(next);
       router.replace(next ? pathname + "?" + next : pathname, { scroll: false });
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [search, current, currentQuery, pathname, router]);
+  }, [search, current, currentQuery, pathname, router, pendingParams]);
+
+  const updating = pendingParams !== null && pendingParams !== current;
 
   function navigate(params: URLSearchParams) {
     const next = params.toString();
-    pendingParams.current = next;
-    setUpdating(true);
+    setPendingParams(next);
     router.replace(next ? pathname + "?" + next : pathname, { scroll: false });
   }
 
   function update(key: "site" | "sort", value: string) {
-    const params = new URLSearchParams(pendingParams.current ?? current);
+    const params = new URLSearchParams(pendingParams ?? current);
     const nextQuery = search.trim();
     if (nextQuery) params.set("q", nextQuery);
     else params.delete("q");
