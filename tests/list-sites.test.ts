@@ -23,6 +23,7 @@ function configureClient(options: {
   trials?: unknown[];
   firstPublications?: unknown[];
   serverNow?: unknown;
+  unreadCounts?: unknown;
 } = {}) {
   const data = {
     sites: options.sites ?? [{
@@ -40,6 +41,7 @@ function configureClient(options: {
     trials: options.trials ?? [],
     first_publications: options.firstPublications ?? [],
     account_entitlement: options.accountEntitlement ?? { entitled: false, expires_at: null },
+    ...(Object.prototype.hasOwnProperty.call(options, "unreadCounts") ? { unread_counts: options.unreadCounts } : {}),
     server_now: Object.prototype.hasOwnProperty.call(options, "serverNow") ? options.serverNow : new Date().toISOString(),
   };
   const rpc = vi.fn().mockResolvedValue({ data, error: null });
@@ -55,6 +57,30 @@ describe("listSitesForUser publishing status", () => {
     await listSitesForUser(userId);
     expect(rpc).toHaveBeenCalledTimes(1);
     expect(rpc).toHaveBeenCalledWith("get_my_sites_overview");
+  });
+
+  it("maps complete batched unread counts to their own websites, including zero counts", async () => {
+    configureClient({
+      sites: [
+        { id: siteId, public_id: "BMW-WEB-BBBB", name: "First", slug: "first", template_id: "tpl_biostudio_v1", status: "draft", updated_at: "2026-12-22T00:00:00.000Z", published_version: null },
+        { id: secondSiteId, public_id: "BMW-WEB-CCCC", name: "Second", slug: "second", template_id: "tpl_skillbridge_education_v1", status: "draft", updated_at: "2026-12-21T00:00:00.000Z", published_version: null },
+      ],
+      unreadCounts: [{ site_id: siteId, count: 4 }, { site_id: secondSiteId, count: 0 }],
+    });
+    const sites = await listSitesForUser(userId);
+    expect(sites.map(site => site.unreadEnquiryCount)).toEqual([4, 0]);
+  });
+
+  it("does not expose partial or duplicate unread counts as trustworthy values", async () => {
+    configureClient({
+      sites: [
+        { id: siteId, public_id: "BMW-WEB-BBBB", name: "First", slug: "first", template_id: "tpl_biostudio_v1", status: "draft", updated_at: "2026-12-22T00:00:00.000Z", published_version: null },
+        { id: secondSiteId, public_id: "BMW-WEB-CCCC", name: "Second", slug: "second", template_id: "tpl_skillbridge_education_v1", status: "draft", updated_at: "2026-12-21T00:00:00.000Z", published_version: null },
+      ],
+      unreadCounts: [{ site_id: siteId, count: 4 }, { site_id: siteId, count: 5 }],
+    });
+    const sites = await listSitesForUser(userId);
+    expect(sites.every(site => site.unreadEnquiryCount === undefined)).toBe(true);
   });
 
   it("keeps a published site active when the owner has a permanent account-level complimentary override", async () => {
