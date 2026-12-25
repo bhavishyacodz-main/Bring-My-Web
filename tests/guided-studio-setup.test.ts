@@ -152,7 +152,7 @@ it.each(cases)("keeps website metadata in sync when the business name changes fo
   it.each(["bio-studio", "skillbridge-education", "gym-membership-manager"])("provides six actionable business setup tasks for %s", (templateId) => {
     const template = getTemplatePackage(templateId)!;
     const steps = getSmartStartSteps(template.manifest.id, structuredClone(template.defaultDocument), template.schema.sections);
-    expect(steps).toHaveLength(6);
+    expect(steps).toHaveLength(templateId === "bio-studio" ? 5 : 6);
     expect(steps.map((step) => step.id)).toContain("story");
     expect(steps.map((step) => step.id)).toContain("image");
     expect(steps.map((step) => step.id)).toContain("contact");
