@@ -39,13 +39,13 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     action, siteId: siteId.toLowerCase(), ownerId: auth.user.id, startedAt: Math.floor(Date.now() / 1000),
   }), {
     httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax",
-    path: "/auth/callback", maxAge: 300,
+    path: "/auth/deletion-reauth/callback", maxAge: 300,
   });
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: new URL("/auth/callback", origin).toString(),
+      redirectTo: new URL("/auth/deletion-reauth/callback", origin).toString(),
       queryParams: { prompt: "select_account", max_age: "0" },
     },
   });
