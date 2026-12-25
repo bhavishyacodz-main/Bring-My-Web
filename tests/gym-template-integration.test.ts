@@ -836,11 +836,15 @@ describe("complete Gym overview and expiry coverage", () => {
     expect(api).toContain("The payment record could not be confirmed");
     expect(api).toContain("The membership activation could not be confirmed");
     expect(api).toContain("The reminder activity could not be confirmed");
-    expect(joinApi).toContain('if(data!==true) return json({error:"Registration could not be confirmed.');
+    expect(joinApi).toContain('typeof outcome.ok!=="boolean"');
+    expect(joinApi).toContain('typeof outcome.code!=="string"');
+    expect(joinApi).toContain('Registration could not be confirmed.');
+    expect(joinApi).toContain('REGISTRATION_LIMIT_REACHED');
+    expect(joinApi).toContain('DAILY_REGISTRATION_LIMIT_REACHED');
     expect(joinApi).toContain("return json({ok:true,message:");
     expect(joinApi).toContain("},202)");
     expect(joinApi).toContain("If these details are eligible, the gym team can follow up.");
-    expect(joinApi).toContain('if(error){if(error.code==="23505")return json({ok:true,message:');
+    expect(joinApi).toContain('outcome.code==="ALREADY_REGISTERED"||outcome.code==="REGISTERED"');
     expect(joinForm).toContain("result.ok !== true");
   });
 
@@ -921,7 +925,7 @@ describe("Gym WhatsApp consent and communication separation", () => {
   it("requires general consent for general click-to-chat and separate promotional consent for offers", () => {
     expect(gymWorkspace).toContain("getWhatsAppActionState(member.whatsapp_general_consent===true,member.whatsapp_number)");
     expect(api).toContain("if(!member.whatsapp_general_consent)");
-    expect(api).toContain('body.messageType==="membership_offer"&&!member.whatsapp_marketing_consent');
+    expect(api).toContain('["membership_offer","custom"].includes(String(body.messageType))&&!member.whatsapp_marketing_consent');
     expect(gymWorkspace).toContain("Membership offer (promotional)");
     expect(getWhatsAppActionState(false, "+919876543210")).toEqual({ enabled: false, reason: "consent-required" });
     expect(getWhatsAppActionState(true, "not-a-phone-number")).toEqual({ enabled: false, reason: "invalid-number" });
