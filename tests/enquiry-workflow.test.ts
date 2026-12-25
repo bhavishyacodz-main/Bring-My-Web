@@ -1,0 +1,67 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
+
+describe("shared website enquiry workflow", () => {
+  const page = read("src/app/dashboard/enquiries/page.tsx");
+  const actions = read("src/features/sites/enquiry-actions.tsx");
+  const endpoint = read("src/app/api/dashboard/enquiries/[enquiryId]/route.ts");
+  const navigation = read("src/features/sites/workspace-navigation.tsx");
+  const migration = read("supabase/migrations/20261225160000_site_enquiry_workflow_and_idempotent_intake.sql");
+  const publicRoute = read("src/app/api/public/sites/[siteId]/enquiries/route.ts");
+  const renderer = read("src/features/templates/published-template-renderer.tsx");
+
+  it("adds independent read, replied and archive timestamps without changing visitor content", () => {
+    for (const field of ["read_at", "replied_at", "archived_at", "updated_at"]) {
+      expect(migration).toContain(`ADD COLUMN IF NOT EXISTS ${field}`);
+    }
+    expect(migration).toContain("guard_site_enquiry_workflow_update");
+    expect(migration).toContain("GRANT UPDATE (read_at, replied_at, archived_at)");
+    expect(migration).toContain("NEW.message IS DISTINCT FROM OLD.message");
+    expect(migration).toContain("NEW.owner_id IS DISTINCT FROM OLD.owner_id");
+  });
+
+  it("keeps workflow updates owner-scoped and validates actions on the server", () => {
+    expect(endpoint).toContain("isSameOriginRequest(request)");
+    expect(endpoint).toContain("ACTIONS.has");
+    expect(endpoint).toContain('.eq("owner_id", user.id)');
+    expect(endpoint).toContain('.eq("id", enquiryId)');
+    expect(actions).toContain('"/api/dashboard/enquiries/"');
+    expect(actions).toContain('"archive"');
+    expect(actions).toContain('"restore"');
+    expect(actions).toContain('"replied"');
+  });
+
+  it("makes public enquiry retries idempotent and rate-limits normalized phone numbers", () => {
+    expect(migration).toContain("site_enquiries_site_submission_uidx");
+    expect(migration).toContain("p_submission_id uuid");
+    expect(migration).toContain("ON CONFLICT (site_id, submission_id)");
+    expect(migration).toContain("regexp_replace(e.phone, '[^0-9]', '', 'g')");
+    expect(migration).toContain("DROP FUNCTION IF EXISTS public.submit_public_site_enquiry");
+    expect(publicRoute).toContain("p_submission_id: enquiry.submissionId");
+    expect(renderer).toContain("submissionId.current");
+    expect(renderer).toContain("submissionId.current = crypto.randomUUID()");
+  });
+
+  it("uses compact pages, validated workflow filters and the shared owner website list", () => {
+    expect(page).toContain("const PAGE_SIZE = 25");
+    expect(page).toContain('params.status === "unread"');
+    expect(page).toContain('params.status === "replied"');
+    expect(page).toContain('params.status === "archived"');
+    expect(page).toContain('.eq("owner_id", user.id)');
+    expect(page).not.toContain("tpl_skillbridge_education_v1");
+    expect(page).not.toContain("tpl_biostudio_v1");
+    expect(page).not.toContain("tpl_gym_membership_manager_v1");
+    expect(page).toContain("EnquiryContactActions");
+    expect(page).toContain("EnquiryActions");
+  });
+
+  it("shows the same unread definition in the shared navigation", () => {
+    expect(navigation).toContain('.is("read_at", null)');
+    expect(navigation).toContain('.is("archived_at", null)');
+    expect(navigation).toContain("workspace-enquiry-count");
+    expect(page).toContain('select("id", { count: "exact", head: true })');
+  });
+});
