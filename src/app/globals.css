@@ -3654,3 +3654,36 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
 .bmw-site-deletion-unavailable {
   color: var(--muted, #64748b);
 }
+
+
+.workspace-site-plan-progress {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  margin-top: 8px;
+}
+.workspace-site-plan-progress > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--ui-muted, #64748b);
+  font-size: .76rem;
+}
+.workspace-site-plan-progress strong {
+  color: var(--ui-text, #0f172a);
+}
+.workspace-site-plan-progress progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  accent-color: var(--ui-accent, #4f46e5);
+}
+.sites-refresh-feedback {
+  min-width: 0;
+  color: var(--ui-muted, #64748b);
+  font-size: .76rem;
+}
