@@ -12,6 +12,7 @@ describe("shared website enquiry workflow", () => {
   const migration = read("supabase/migrations/20261225160000_site_enquiry_workflow_and_idempotent_intake.sql");
   const publicRoute = read("src/app/api/public/sites/[siteId]/enquiries/route.ts");
   const renderer = read("src/features/templates/published-template-renderer.tsx");
+  const registry = read("src/features/templates/template-registry.ts");
 
   it("adds independent read, replied and archive timestamps without changing visitor content", () => {
     for (const field of ["read_at", "replied_at", "archived_at", "updated_at"]) {
@@ -57,6 +58,9 @@ describe("shared website enquiry workflow", () => {
     expect(page).not.toContain("tpl_gym_membership_manager_v1");
     expect(page).toContain("EnquiryContactActions");
     expect(page).toContain("EnquiryActions");
+    expect(page).toContain("templateSupportsEnquiries");
+    expect(page).toContain("historicalSiteIds");
+    expect(registry).toContain("capabilities: { enquiries: true }");
   });
 
   it("shows the same unread definition in the shared navigation", () => {
