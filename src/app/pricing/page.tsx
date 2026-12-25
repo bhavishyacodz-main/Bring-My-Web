@@ -26,7 +26,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 export default async function PricingPage({ searchParams }: { searchParams: Promise<{ site?: string | string[]; template?: string | string[]; duration?: string | string[] }> }) {
   const params = await searchParams;
   const siteParam = typeof params.site === "string" ? params.site : "";
-  const siteId = UUID_PATTERN.test(siteParam) ? siteParam : "";
+  const siteId = UUID_PATTERN.test(siteParam) ? siteParam.toLowerCase() : "";
   const requestedTemplate = typeof params.template === "string" ? params.template : "";
   const selectedTemplate = templates.some((template) => template.id === requestedTemplate) ? requestedTemplate : "";
   const requestedDuration = typeof params.duration === "string" && /^\d+$/.test(params.duration)
@@ -62,7 +62,9 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
   const ownedSite = authenticatedUser && siteId
     ? (await listSitesForUser(authenticatedUser.id).catch(() => [])).find((site) => site.id === siteId)
     : undefined;
-  const siteTemplate = siteId ? ownedSite?.templateId ?? "" : selectedTemplate;
+  const siteTemplate = siteId
+    ? ownedSite && templates.some((template) => template.id === ownedSite.templateId) ? ownedSite.templateId : ""
+    : selectedTemplate;
 
   return (
     <main className="public-pricing-page">
