@@ -11,7 +11,7 @@ import type { SiteSummary } from "@/features/sites/site-types";
 
 const sites: SiteSummary[] = [
   { id:"one", publicId:"BMW-WEB-00000000-0000-4000-8000-000000000001", name:"Olive Studio", slug:"olive-studio", templateId:"biostudio", status:"draft", updatedAt:"2026-12-15T00:00:00.000Z" },
-  { id:"two", publicId:"BMW-WEB-00000000-0000-4000-8000-000000000002", publicSlug:"published-portfolio-00000000", name:"Published Portfolio", slug:"published-portfolio", templateId:"skillbridge", status:"published", updatedAt:"2026-12-14T00:00:00.000Z", currentPublishingExpiresAt:"2027-01-09T00:00:00.000Z", currentPublishingDaysRemaining:18, publishingExpiresAt:"2027-01-09T00:00:00.000Z", continuousPublishingExpiresAt:"2027-01-09T00:00:00.000Z", publishingDaysRemaining:18, serverNow:"2026-12-22T00:00:00.000Z" },
+  { id:"two", publicId:"BMW-WEB-00000000-0000-4000-8000-000000000002", publicSlug:"published-portfolio-00000000", name:"Published Portfolio", slug:"published-portfolio", templateId:"skillbridge", status:"published", updatedAt:"2026-12-14T00:00:00.000Z", currentPublishingStartsAt:"2026-12-10T00:00:00.000Z", currentPublishingExpiresAt:"2027-01-09T00:00:00.000Z", currentPublishingDaysRemaining:18, publishingEntitlementSource:"payment", publishingExpiresAt:"2027-01-09T00:00:00.000Z", continuousPublishingExpiresAt:"2027-01-09T00:00:00.000Z", publishingDaysRemaining:18, serverNow:"2026-12-22T00:00:00.000Z" },
   { id:"three", publicId:"BMW-WEB-00000000-0000-4000-8000-000000000003", name:"North Star Rentals", slug:"north-star-rentals", templateId:"tpl_rentanything_auto_v1", status:"draft", updatedAt:"2026-12-13T00:00:00.000Z" },
   { id:"four", publicId:"BMW-WEB-00000000-0000-4000-8000-000000000004", name:"Expired Landing", slug:"expired-landing", templateId:"biostudio", status:"expired", updatedAt:"2026-12-12T00:00:00.000Z" },
   { id:"gym-expired", publicId:"BMW-WEB-00000000-0000-4000-8000-000000000005", name:"Expired Gym", slug:"expired-gym", templateId:"tpl_gym_membership_manager_v1", status:"expired", updatedAt:"2026-12-11T00:00:00.000Z", publishingExpiresAt:"2026-12-20T00:00:00.000Z" },
@@ -25,6 +25,8 @@ describe("workspace sites dashboard", () => {
     expect(html).toContain("Published Portfolio");
     expect(html).toContain("Continuous publishing access ends");
     expect(html).toContain("days remaining");
+    expect(html).toContain("Paid publishing plan");
+    expect(html).toContain("Paid plan active");
     expect(html).toContain("Check availability");
     expect(html).not.toContain("View website");
     expect(html).toContain("Website address: /s/published-portfolio-00000000");
