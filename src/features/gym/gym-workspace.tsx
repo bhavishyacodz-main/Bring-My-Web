@@ -111,10 +111,13 @@ const dateLabel = (value: string) => {
 };
 const dateTimeLabel = (value: string | null | undefined, includeTime = false) => {
   if (!value || !Number.isFinite(Date.parse(value))) return "Date unavailable";
-  return new Intl.DateTimeFormat("en-IN", {
-    dateStyle: "medium", ...(includeTime ? { timeStyle: "short" as const } : {}),
+  const formatter = new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium", ...(includeTime ? { timeStyle: "short" as const, hourCycle: "h12" as const } : {}),
     timeZone: "Asia/Kolkata",
-  }).format(new Date(value));
+  });
+  return formatter.formatToParts(new Date(value))
+    .map(part => part.type === "dayPeriod" ? part.value.toUpperCase() : part.value)
+    .join("");
 };
 
 export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialProfile, initialPlans, initialMembers, initialPayments, initialMemberships, initialReminders, initialSummary, initialExpiringMembers, initialExpiredMembers, initialExpiringAvailable, initialExpiredAvailable, initialFinancialSummary, initialMemberCount, initialPaymentCount, initialMembershipCount, initialReminderCount, subscriptionCurrentStartsAt, subscriptionCurrentExpiresAt, subscriptionExpiresAt, trialServerNow, subscriptionSource = null, upcomingSubscriptionPlans = [], readOnly, readOnlyReason = "subscription-expired", initialLoadWarning = "" }: {
