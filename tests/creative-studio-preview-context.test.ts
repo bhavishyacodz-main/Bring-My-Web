@@ -8,6 +8,9 @@ import { getSmartStartSteps } from "../src/site-studio/editor/smart-start";
 const editorSource = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
 const editorStyles = readFileSync(new URL("../src/site-studio/editor/easy-editing.css", import.meta.url), "utf8");
 const imageStudio = readFileSync(new URL("../src/site-studio/editor/ImageStudio.jsx", import.meta.url), "utf8");
+const editorWorkspace = readFileSync(new URL("../src/features/templates/original-editor-workspace.tsx", import.meta.url), "utf8");
+const publishedRenderer = readFileSync(new URL("../src/features/templates/published-template-renderer.tsx", import.meta.url), "utf8");
+const previewRenderer = readFileSync(new URL("../src/features/templates/template-renderers.tsx", import.meta.url), "utf8");
 
 describe("Creative Studio preview context", () => {
   it("discovers the Gym main website photo from schema-generated editing fields", () => {
@@ -95,6 +98,14 @@ describe("Creative Studio preview context", () => {
     expect(editorSource).toContain("{value ? \"Replace photo\" : \"Choose photo\"}");
     expect(editorStyles).toContain('.easy-editing__render [data-av-selected="true"]');
     expect(editorStyles).toContain(".easy-editing__preview-selection>span");
+  });
+
+  it("keeps the editor preview on the same customer document and template renderer as publication", () => {
+    expect(editorWorkspace).toContain("includeSampleContent={false}");
+    expect(editorWorkspace).toContain("<TemplatePreviewRenderer templateId={template.manifest.id} document={document}");
+    expect(previewRenderer).toContain("<GymMembershipTemplate document={sample.document}");
+    expect(publishedRenderer).toContain("<GymMembershipTemplate siteId={siteId} document={document}");
+    expect(publishedRenderer).toContain("preview={false}");
   });
 
   it("uses plain-language photo adjustment controls", () => {
