@@ -164,7 +164,7 @@ describe("original Unified Studio editor", () => {
       expect(html).toContain("Website preview");
       expect(html).toContain('class="flow-smart-start-summary"');
       expect(html.match(/class="flow-smart-start"/g)).toHaveLength(1);
-      expect(html).toContain("View all setup steps");
+      expect(html).toContain("<strong>All setup steps</strong>");
       expect(html).toContain(templateId === "bio-studio" ? "Your first product" : "Your first course");
       expect(html).not.toContain("Simple editing");
       expect(html).not.toContain("Advanced visual editing");
