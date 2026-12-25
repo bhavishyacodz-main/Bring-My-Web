@@ -1,23 +1,48 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 
 const results = [];
 const npm = process.platform === "win32" ? "npm.cmd" : "npm";
+const configuredTimeout = Number(process.env.BMW_CHECK_TIMEOUT_MS);
+const defaultTimeoutMs = Number.isSafeInteger(configuredTimeout) && configuredTimeout >= 1_000 && configuredTimeout <= 3_600_000 ? configuredTimeout : 10 * 60_000;
+const checkStartedAt = new Date().toISOString();
 
-async function run(name, command, args, { skipCode } = {}) {
+async function run(name, command, args, { skipCode, timeoutMs = defaultTimeoutMs } = {}) {
   process.stdout.write("\n=== " + name + " ===\n");
-  const result = await new Promise((resolve) => {
+  const startedAt = Date.now();
+  const result = await new Promise((resolveResult) => {
     const child = spawn(command, args, { stdio: "inherit", env: process.env, shell: false });
-    child.once("error", (error) => resolve({ code: 1, error }));
-    child.once("close", (code, signal) => resolve({ code: code ?? 1, signal }));
+    let settled = false;
+    let timedOut = false;
+    let killTimer;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      clearTimeout(killTimer);
+      resolveResult({ ...value, timedOut });
+    };
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill("SIGTERM");
+      killTimer = setTimeout(() => child.kill("SIGKILL"), 5_000);
+    }, timeoutMs);
+    child.once("error", (error) => finish({ code: 1, error }));
+    child.once("close", (code, signal) => finish({ code: code ?? 1, signal }));
   });
+  const durationMs = Date.now() - startedAt;
   const skipped = Number.isInteger(skipCode) && result.code === skipCode;
-  const status = skipped ? "SKIP" : result.code === 0 ? "PASS" : "FAIL";
-  results.push({ name, status, ...(skipped ? { reason: "The integration script exited with its documented unsupported-environment code." } : {}), code: result.code, ...(result.signal ? { signal: result.signal } : {}), ...(result.error ? { error: result.error } : {}) });
-  process.stdout.write(status + " " + name + (skipped ? " — unsupported environment" : "") + "\n");
+  const status = skipped ? "SKIP" : result.code === 0 && !result.timedOut ? "PASS" : "FAIL";
+  results.push({ name, status, durationMs, timeoutMs,
+    ...(result.timedOut ? { reason: "Execution deadline exceeded." } : {}),
+    ...(skipped ? { reason: "The integration script exited with its documented unsupported-environment code." } : {}),
+    code: result.code, ...(result.signal ? { signal: result.signal } : {}),
+    ...(result.error ? { error: result.error.message } : {}) });
+  process.stdout.write(status + " " + name + (result.timedOut ? " — timed out after " + timeoutMs + " ms" : skipped ? " — unsupported environment" : "") + " (" + durationMs + " ms)\n");
 }
-
 function skip(name, reason) {
-  results.push({ name, status: "SKIP", reason });
+  results.push({ name, status: "SKIP", reason, durationMs: 0 });
   process.stdout.write("SKIP " + name + " — " + reason + "\n");
 }
 
@@ -84,7 +109,8 @@ if (process.env.BMW_CHECK_ALL_CORE_ONLY === "1") {
   } else {
     let parsed;
     try { parsed = new URL(baseUrl); } catch { parsed = null; }
-    if (!parsed || !["localhost", "127.0.0.1", "::1"].includes(parsed.hostname) || parsed.protocol !== "http:") {
+    const hostname = parsed?.hostname.replace(/^\[|\]$/g, "");
+    if (!parsed || !["localhost", "127.0.0.1", "::1"].includes(hostname) || parsed.protocol !== "http:") {
       skip("Rental preview browser acceptance", "BMW_BROWSER_BASE_URL must be an http loopback URL.");
       skip("Rental operations browser acceptance", "BMW_BROWSER_BASE_URL must be an http loopback URL.");
     } else {
@@ -112,4 +138,20 @@ for (const result of results) process.stdout.write(result.status + "  " + result
 const failures = results.filter((result) => result.status === "FAIL");
 const skipped = results.filter((result) => result.status === "SKIP");
 process.stdout.write("\n" + results.filter((result) => result.status === "PASS").length + " PASS · " + failures.length + " FAIL · " + skipped.length + " SKIP\n");
+if (process.env.BMW_CHECK_STRICT === "1" && skipped.length) {
+  const strictFailure = { name: "Strict acceptance requirements", status: "FAIL", durationMs: 0, reason: "Strict mode does not permit skipped acceptance or integration checks." };
+  results.push(strictFailure);
+  failures.push(strictFailure);
+}
+const commitResult = spawnSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" });
+const reportPath = resolve(process.env.BMW_CHECK_REPORT_PATH || "artifacts/check-all-report.json");
+mkdirSync(dirname(reportPath), { recursive: true });
+writeFileSync(reportPath, JSON.stringify({
+  commit: commitResult.status === 0 ? commitResult.stdout.trim() : null,
+  startedAt: checkStartedAt, finishedAt: new Date().toISOString(),
+  platform: process.platform, node: process.version, timeoutMs: defaultTimeoutMs,
+  counts: { pass: results.filter((item) => item.status === "PASS").length, fail: failures.length, skip: skipped.length },
+  results,
+}, null, 2) + "\n", { mode: 0o600 });
+process.stdout.write("Machine-readable report: " + reportPath + "\n");
 if (failures.length) process.exitCode = 1;
