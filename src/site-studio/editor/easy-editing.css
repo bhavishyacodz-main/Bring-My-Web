@@ -1408,3 +1408,5 @@ body:has(.guided-studio){margin:0}
   .easy-editing[data-flow-edition="true"]:has(>.easy-editing__panel)>.easy-editing__canvas{width:calc(100% - 414px);min-width:0;margin-left:0;margin-right:auto}
   .easy-editing[data-flow-edition="true"]>.easy-editing__panel{right:12px;width:min(384px,calc(100vw - 24px));max-height:calc(100dvh - 154px)}
 }
+
+.easy-editing__preview-selection.is-label-below>span{top:calc(100% + 7px);bottom:auto}
