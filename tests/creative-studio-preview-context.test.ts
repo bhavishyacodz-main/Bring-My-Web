@@ -34,7 +34,8 @@ describe("Creative Studio preview context", () => {
     expect(steps.find(step => step.id === "hero-image")).toMatchObject({
       label: "Main website photo",
       action: "Add your main website photo",
-      status: "incomplete",\n      where: "In the first part of your home page"
+      status: "incomplete",
+      where: "In the first part of your home page"
     });
     expect(resolveSimpleEditorPreviewSelection(
       contract,
