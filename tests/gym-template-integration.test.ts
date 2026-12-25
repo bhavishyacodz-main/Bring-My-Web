@@ -157,6 +157,13 @@ describe("Gym template preview text editing", () => {
     expect(gymWorkspace).toContain('dateStyle: "medium", timeZone: "Asia/Kolkata"');
   });
 
+  it("prepares pending-payment reminders only when general WhatsApp consent exists", () => {
+    expect(gymWorkspace).toContain("function preparePaymentReminder(payment: Payment)");
+    expect(gymWorkspace).toContain("if (!member.whatsapp_general_consent)");
+    expect(gymWorkspace).toContain("Prepare reminder");
+    expect(gymWorkspace).toContain("No message is sent automatically.");
+  });
+
   it("offers acknowledgements only for confirmed payments and labels them correctly", () => {
     expect(gymWorkspace).toContain("function downloadPaymentAcknowledgement(payment: Payment)");
     expect(gymWorkspace).toContain('payment.status !== "paid" || !payment.paid_at');
