@@ -4,6 +4,7 @@ import { join } from "node:path";
 import {
   applyGuidedAnswer,
   applyGuidedPalette,
+  resetGuidedPalette,
   guidedAnswerValid,
   guidedCurrentPalette,
   guidedPalettes,
@@ -411,6 +412,17 @@ describe("website appearance safety and Gym rendering", () => {
       const reset = resetGuidedPalette(template.manifest.id, document);
       expect((reset.metadata.theme as Record<string, unknown>)?.preset).toBe(id === "bio-studio" ? "rose" : "academy");
       expect((reset.metadata.theme as Record<string, unknown>)?.overrides).toEqual({});
+    }
+  });
+
+  it("resets every supported template to its own default palette", () => {
+    for (const id of ["bio-studio", "skillbridge-education", "gym-membership-manager", "rent-anything-auto"] as const) {
+      const template = getTemplatePackage(id)!;
+      const document = structuredClone(template.defaultDocument);
+      const reset = resetGuidedPalette(template.manifest.id, document);
+      expect(guidedCurrentPalette(template.manifest.id, reset)).toBe(
+        id === "bio-studio" ? "rose" : id === "skillbridge-education" ? "academy" : id === "gym-membership-manager" ? "midnight" : "River"
+      );
     }
   });
 
