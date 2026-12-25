@@ -1092,3 +1092,72 @@ body:has(.guided-studio){margin:0}
     animation:none !important;
   }
 }
+
+
+/* The setup roadmap is a working checklist, not a hidden secondary menu. */
+.easy-editing[data-flow-edition="true"] .flow-smart-start-all {
+  display:grid;
+  gap:8px;
+  padding:10px 0 4px;
+  border-top:1px solid var(--easy-line);
+}
+.easy-editing[data-flow-edition="true"] .flow-smart-start-all > strong {
+  color:var(--easy-ink);
+  font-size:12px;
+}
+.easy-editing[data-flow-edition="true"] .flow-smart-start-all > ul {
+  display:grid;
+  gap:7px;
+  margin:0;
+  padding:0;
+  list-style:none;
+}
+.easy-editing[data-flow-edition="true"] .flow-smart-start-all > ul > li {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  min-width:0;
+  padding:10px 12px;
+  border:1px solid var(--easy-line);
+  border-radius:11px;
+  background:var(--easy-soft);
+  color:var(--easy-ink);
+}
+.easy-editing[data-flow-edition="true"] .flow-smart-start-all > ul > li > span {
+  display:grid;
+  gap:3px;
+  min-width:0;
+}
+.easy-editing[data-flow-edition="true"] .flow-smart-start-all > ul > li > span > strong {
+  color:var(--easy-ink);
+  font-size:12px;
+}
+.easy-editing[data-flow-edition="true"] .flow-smart-start-all > ul > li > span > small {
+  color:var(--easy-muted);
+  font-size:11px;
+  line-height:1.4;
+}
+.easy-editing[data-flow-edition="true"] .flow-smart-start-all > ul > li > span > em {
+  color:var(--easy-muted);
+  font-size:10px;
+  font-style:normal;
+  font-weight:700;
+}
+.easy-editing[data-flow-edition="true"] .flow-smart-start-all > ul > li > button {
+  flex:none;
+  min-width:76px;
+}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .flow-smart-start-all > ul > li {
+  background:#0f172a;
+  border-color:#475569;
+}
+@media(max-width:520px) {
+  .easy-editing[data-flow-edition="true"] .flow-smart-start-all > ul > li {
+    align-items:flex-start;
+    padding:9px;
+  }
+  .easy-editing[data-flow-edition="true"] .flow-smart-start-all > ul > li > button {
+    min-width:68px;
+  }
+}
