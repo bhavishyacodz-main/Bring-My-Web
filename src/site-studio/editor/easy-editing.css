@@ -1601,3 +1601,7 @@ body:has(.guided-studio){margin:0}
 
 .flow-service-review-list{display:grid;gap:8px;margin:0;padding:12px 16px 12px 32px;border:1px solid var(--easy-line);border-radius:12px;background:var(--easy-soft);color:var(--easy-ink)}
 .flow-service-review-list li{padding:2px 0;line-height:1.45;overflow-wrap:anywhere}
+
+.easy-editing__alt-text-label{display:block;margin-top:10px;color:var(--easy-ink);font-size:12px;font-weight:650}
+.easy-editing__alt-text{display:block;width:100%;min-height:44px;box-sizing:border-box;margin-top:5px;padding:9px 11px;border:1px solid var(--easy-line);border-radius:10px;background:var(--easy-surface);color:var(--easy-ink);font:inherit;font-size:13px}
+.easy-editing__alt-text:focus-visible{outline:2px solid var(--easy-accent);outline-offset:2px}
