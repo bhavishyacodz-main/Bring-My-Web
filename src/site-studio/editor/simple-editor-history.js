@@ -16,6 +16,9 @@ export function createSimpleEditorHistory(initialDocument, options = {}) {
 
   const getState = () => ({
     document,
+    // Expose a detached snapshot so readiness UI can distinguish edits in
+    // this tab from values acknowledged by the account save operation.
+    savedDocument: JSON.parse(savedSnapshot),
     isDirty: serialize(document) !== savedSnapshot,
     canUndo: past.length > 0,
     canRedo: future.length > 0,
