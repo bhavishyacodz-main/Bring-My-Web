@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { saveSiteDraft } from "@/server/sites/save-site-draft";
+import { getSiteDraftForUser } from "@/server/sites/get-site-draft";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
 import { readBoundedRequestText } from "@/lib/security/read-bounded-request-text";
 import { classifySupabaseAuthFailure } from "@/lib/supabase/auth-failure";
@@ -17,6 +18,48 @@ function privateJson(body: unknown, requestId: string, status = 200) {
       "X-Request-Id": requestId,
     },
   });
+}
+
+export async function GET(
+  _request: Request,
+  context: { params: Promise<{ siteId: string }> }
+) {
+  const requestId = crypto.randomUUID();
+  let userId: string;
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data.user) {
+      const failure = classifySupabaseAuthFailure(error);
+      return privateJson({ code: failure.code, error: failure.message }, requestId, failure.status);
+    }
+    userId = data.user.id;
+  } catch {
+    return privateJson({
+      code: "AUTH_UNAVAILABLE",
+      error: "Authentication is temporarily unavailable. Please try again shortly.",
+    }, requestId, 503);
+  }
+
+  const { siteId } = await context.params;
+  try {
+    const draft = await getSiteDraftForUser(userId, siteId);
+    if (!draft) {
+      return privateJson({ code: "SITE_DRAFT_NOT_FOUND", error: "This website draft is unavailable." }, requestId, 404);
+    }
+    return privateJson({
+      revision: draft.revision,
+      updatedAt: draft.updatedAt,
+      document: draft.document,
+    }, requestId);
+  } catch {
+    console.error("[draft-read] load failed", { requestId, siteId });
+    return privateJson({
+      code: "DRAFT_READ_UNCONFIRMED",
+      error: "The latest saved draft could not be checked. Keep this editor open and try again.",
+      supportReference: requestId,
+    }, requestId, 503);
+  }
 }
 
 export async function PUT(
