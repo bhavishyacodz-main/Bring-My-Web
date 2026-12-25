@@ -466,7 +466,15 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         whatsapp_marketing_consent:body.whatsappMarketingConsent,whatsapp_marketing_consent_at:body.whatsappMarketingConsent?now:null,updated_at:now};
       const {data,error}=await supabase.from("gym_members").insert({...values,site_id:siteId,owner_id:auth.user.id,created_at:now})
         .select("id,name,whatsapp_number,email,location,whatsapp_consent,whatsapp_general_consent,whatsapp_marketing_consent,created_at").single();
-      if(error?.code==="23505") return json({error:"This WhatsApp number is already registered with this gym."},409);
+      if(error?.code==="23505") {
+        const recovered=await supabase.from("gym_members")
+          .select("id,name,whatsapp_number,email,location,whatsapp_consent,whatsapp_general_consent,whatsapp_marketing_consent,created_at")
+          .eq("site_id",siteId).eq("owner_id",auth.user.id).eq("whatsapp_number",normalizedPhone)
+          .eq("name",values.name).eq("email",values.email).eq("location",values.location).maybeSingle();
+        if(recovered.error) throw recovered.error;
+        if(recovered.data) return json({ok:true,recovered:true,member:recovered.data});
+        return json({error:"This WhatsApp number is already registered with this gym using different member details."},409);
+      }
       if(error) throw error; return json({ok:true,member:data},201);
     }
     if(body.action==="preview_payment"){
