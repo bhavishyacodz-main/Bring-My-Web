@@ -86,6 +86,8 @@ type BillingOrder = {
   access_starts_at?: string | null;
   access_expires_at?: string | null;
 };
+type PaymentVerificationPayload = { status?: string; error?: string; paymentId?: string; publicationStatus?: string; amountInr?: number; orderId?: string; siteId?: string; manualReviewRequired?: boolean; duplicateCaptureDetected?: boolean };
+type PaymentVerificationResult = { ok: boolean; status: number; result: PaymentVerificationPayload } | null;
 type CheckoutResponse = {
   status?: "paid";
   siteId?: string;
@@ -129,6 +131,30 @@ const templateNames: Record<string, string> = {
 const money = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 }).format(value);
 const billingStatusLabels: Record<string, string> = { paid: "Paid", pending: "Awaiting payment", created: "Order prepared", failed: "Payment failed", cancelled: "Cancelled", refunded: "Refunded", approved: "Approved", rejected: "Not approved", completed: "Refund completed" };
 const statusLabel = (value: string) => billingStatusLabels[value] ?? value.split(/[_-]+/g).map((part) => part ? part[0].toUpperCase() + part.slice(1) : "").join(" ");
+
+// Keep one idempotency key for a logical checkout in this tab. A refresh or
+// network retry therefore reuses the same server order; a confirmed payment
+// clears the key so a later renewal receives a fresh purchase identity.
+function checkoutRequestKey(siteId: string, durationDays: number): string {
+  const storageKey = "bringmyweb:checkout:" + siteId + ":" + durationDays;
+  try {
+    const existing = window.sessionStorage.getItem(storageKey);
+    if (existing && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(existing)) return existing;
+    const next = crypto.randomUUID();
+    window.sessionStorage.setItem(storageKey, next);
+    return next;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
+function clearCheckoutRequestKey(siteId: string, durationDays: number): void {
+  try {
+    window.sessionStorage.removeItem("bringmyweb:checkout:" + siteId + ":" + durationDays);
+  } catch {
+    // Storage may be disabled; server-side order and receipt checks remain authoritative.
+  }
+}
+
 function formatCommercialDuration(templateId: string, durationDays: number): string {
   if (templateId === "tpl_gym_membership_manager_v1") {
     const months: Record<number, number> = { 30: 1, 90: 3, 180: 6 };
@@ -199,7 +225,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyError, setHistoryError] = useState("");
   const [focusExistingOrderReview, setFocusExistingOrderReview] = useState(false);
-  const verificationInFlight = useRef(false);
+  const verificationInFlight = useRef(new Map<string, Promise<PaymentVerificationResult>>());
   const refundDialogRef = useRef<HTMLElement | null>(null);
   const refundTriggerRef = useRef<HTMLButtonElement | null>(null);
   const existingOrderReviewRef = useRef<HTMLElement | null>(null);
@@ -560,11 +586,13 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       const response = await fetch("/api/billing/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ siteId: selectedSite.id, durationDays, requestKey: crypto.randomUUID() }),
+        body: JSON.stringify({ siteId: selectedSite.id, durationDays, requestKey: checkoutRequestKey(selectedSite.id, durationDays) }),
+        signal: AbortSignal.timeout(20_000),
       });
       const result = await response.json() as CheckoutResponse & { error?: string };
       if (response.ok && result.status === "paid" && result.siteId === selectedSite.id &&
           typeof result.orderId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(result.orderId)) {
+        clearCheckoutRequestKey(selectedSite.id, durationDays);
         setVerifiedSiteId(selectedSite.id);
         rememberVerifiedPayment({ orderId: result.orderId, paymentId: result.paymentId ?? null, amountInr: result.amountInr ?? 0, durationDays, siteId: selectedSite.id });
         await completeVerifiedPayment(selectedSite.id, result.publicationStatus);
@@ -672,13 +700,15 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       const response = await fetch("/api/billing/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ siteId: order.site_id, durationDays: order.duration_days, requestKey: crypto.randomUUID() }),
+        body: JSON.stringify({ siteId: order.site_id, durationDays: order.duration_days, requestKey: checkoutRequestKey(order.site_id, order.duration_days) }),
+        signal: AbortSignal.timeout(20_000),
       });
       const result = await response.json() as CheckoutResponse & { error?: string };
       if (response.ok && result.status === "paid" && result.siteId === order.site_id &&
           typeof result.orderId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(result.orderId)) {
+        clearCheckoutRequestKey(order.site_id, order.duration_days);
         setVerifiedSiteId(order.site_id);
-        setVerifiedPayment({ orderId: result.orderId, paymentId: result.paymentId ?? null, amountInr: order.amount_due_inr, durationDays: order.duration_days, siteId: order.site_id });
+        setVerifiedPayment({ orderId: result.orderId, paymentId: result.paymentId ?? null, amountInr: result.amountInr ?? order.amount_due_inr, durationDays: order.duration_days, siteId: order.site_id });
         await completeVerifiedPayment(order.site_id, result.publicationStatus);
         setMessage(result.manualReviewRequired
           ? "Your original payment is confirmed and your purchase is being delivered. An additional charge is being reviewed separately. Do not pay again."
@@ -770,21 +800,34 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     await completeVerifiedPayment(verifiedSiteId);
   }
 
-  async function verifyPaymentOrder(orderId: string): Promise<{ ok: boolean; status: number; result: { status?: string; error?: string; paymentId?: string; publicationStatus?: string } } | null> {
-    if (verificationInFlight.current) return null;
-    verificationInFlight.current = true;
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 15_000);
-    try {
-      const response = await fetch("/api/billing/orders/" + encodeURIComponent(orderId) + "/verify", { method: "POST", cache: "no-store", signal: controller.signal });
-      const result = await response.json().catch(() => null) as { status?: string; error?: string; paymentId?: string; publicationStatus?: string } | null;
-      return { ok: response.ok, status: response.status, result: result ?? {} };
-    } catch {
-      return null;
-    } finally {
-      window.clearTimeout(timeout);
-      verificationInFlight.current = false;
-    }
+  async function verifyPaymentOrder(orderId: string): Promise<PaymentVerificationResult> {
+    const existing = verificationInFlight.current.get(orderId);
+    if (existing) return existing;
+
+    const verification = (async (): Promise<PaymentVerificationResult> => {
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 15_000);
+      try {
+        const response = await fetch("/api/billing/orders/" + encodeURIComponent(orderId) + "/verify", {
+          method: "POST",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const result = await response.json().catch(() => null) as PaymentVerificationPayload | null;
+        if (!result || typeof result !== "object" || typeof result.status !== "string") {
+          return { ok: false, status: response.status, result: { error: "Payment status response was invalid. Do not pay again while it is checked." } };
+        }
+        return { ok: response.ok, status: response.status, result };
+      } catch {
+        return null;
+      } finally {
+        window.clearTimeout(timeout);
+        verificationInFlight.current.delete(orderId);
+      }
+    })();
+
+    verificationInFlight.current.set(orderId, verification);
+    return verification;
   }
   function confirmCheckout() {
     if (!pendingCheckout || checkoutActive || paymentVerifying || publicationBusy) return;
