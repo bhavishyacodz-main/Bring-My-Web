@@ -285,3 +285,7 @@
 .gym-public :is(button,a):disabled,.gym-public button:disabled{cursor:not-allowed;opacity:.65;filter:saturate(.55)}
 .gym-public-enquiry [role="alert"]{color:var(--gym-danger)}
 .gym-public-enquiry [role="status"]{color:var(--gym-success)}
+
+.gym-public :is(.gym-public-nav-cta,.gym-public-button,.gym-public-enquiry button,.gym-public-plan-grid .featured a):hover:not(:disabled){background:var(--gym-accent-hover);border-color:var(--gym-accent-hover);color:var(--gym-accent-text)}
+.gym-public :is(.gym-public-nav-cta,.gym-public-button,.gym-public-enquiry button,.gym-public-plan-grid .featured a):active:not(:disabled){background:var(--gym-accent-hover);border-color:var(--gym-accent-hover)}
+.gym-public-tags button:hover:not(:disabled):not(.active){border-color:var(--gym-accent-hover);background:color-mix(in srgb,var(--gym-accent-hover) 12%,var(--gym-card))}
