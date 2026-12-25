@@ -1241,7 +1241,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                         return <span>Refund form open</span>;
                       })()}
                     </td>
-                    <td data-label="Receipt">{order.status === "paid" || order.status === "refunded" ? <Link className="billing-refund-button" href={"/api/billing/orders/" + encodeURIComponent(order.id) + "/receipt"}>Download receipt</Link> : "Available after payment"}</td>
+                    <td data-label="Receipt">{order.status === "paid" || order.status === "refunded" ? <a className="billing-refund-button" href={"/api/billing/orders/" + encodeURIComponent(order.id) + "/receipt"} download>Download receipt</a> : "Available after payment"}</td>
                   </tr>)}</tbody>
                 </table>
               </div> : <p>No transactions match this search or status filter.</p> : historyError ? null : <p>No payment records yet. You can edit your website without a publishing subscription; purchase access only when you are ready to publish.</p>}
