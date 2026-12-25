@@ -435,6 +435,7 @@ describe("Gym setup service confirmation", () => {
     expect(source).toContain("Changing this text alone does not save it.");
     expect(source).toContain("onUploadImage(optimized.file, uploadRequestId, altText)");
     expect(source).toContain("pendingImageRetry.altText || \"\"");
+    expect(source).toContain("setPendingImageRetry({ file: retryFile, apply: retryApply, idempotencyKey: uploadRequestId, altText })");
     expect(source).toContain("Edit services");
     expect(source).toContain("setGymServicesReviewOpen(true)");
     expect(source).toContain("showAllValidationIssues ? issues.length : 4");
