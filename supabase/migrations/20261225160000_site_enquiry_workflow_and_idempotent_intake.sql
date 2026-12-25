@@ -14,8 +14,22 @@ CREATE UNIQUE INDEX IF NOT EXISTS site_enquiries_site_submission_uidx
 CREATE INDEX IF NOT EXISTS site_enquiries_owner_workflow_idx
   ON public.site_enquiries (owner_id, archived_at, read_at, created_at DESC);
 
+CREATE OR REPLACE FUNCTION public.normalize_site_enquiry_phone(p_phone text)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+SET search_path = ''
+AS $
+  SELECT CASE
+    WHEN pg_catalog.length(digits) = 10 THEN '91' || digits
+    WHEN pg_catalog.length(digits) = 11 AND pg_catalog.left(digits, 1) = '0' THEN '91' || pg_catalog.substr(digits, 2)
+    ELSE digits
+  END
+  FROM (SELECT pg_catalog.regexp_replace(COALESCE(p_phone, ''), '[^0-9]', '', 'g') AS digits) normalized
+$;
+
 CREATE INDEX IF NOT EXISTS site_enquiries_site_phone_created_idx
-  ON public.site_enquiries (site_id, (pg_catalog.regexp_replace(phone, '[^0-9]', '', 'g')), created_at DESC)
+  ON public.site_enquiries (site_id, (public.normalize_site_enquiry_phone(phone)), created_at DESC)
   WHERE phone <> '';
 
 CREATE OR REPLACE FUNCTION public.touch_site_enquiry_updated_at()
@@ -91,11 +105,13 @@ DECLARE
   v_template_id text;
   v_email text := pg_catalog.lower(pg_catalog.btrim(COALESCE(p_email, '')));
   v_phone text := pg_catalog.btrim(COALESCE(p_phone, ''));
+  v_phone_raw_digits text;
   v_phone_digits text;
   v_name text := pg_catalog.btrim(COALESCE(p_name, ''));
   v_message text := pg_catalog.btrim(COALESCE(p_message, ''));
 BEGIN
-  v_phone_digits := pg_catalog.regexp_replace(v_phone, '[^0-9]', '', 'g');
+  v_phone_raw_digits := pg_catalog.regexp_replace(v_phone, '[^0-9]', '', 'g');
+  v_phone_digits := public.normalize_site_enquiry_phone(v_phone);
   IF p_site_id IS NULL THEN RETURN false; END IF;
 
   SELECT s.user_id, publication.template_id
@@ -127,7 +143,7 @@ BEGIN
      OR (v_email <> '' AND v_email !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$')
      OR (v_phone <> '' AND (
        v_phone !~ '^[+]?[0-9(). -]{5,30}$'
-       OR pg_catalog.length(v_phone_digits) NOT BETWEEN 8 AND 15
+       OR pg_catalog.length(v_phone_raw_digits) NOT BETWEEN 8 AND 15
      )) THEN
     RAISE EXCEPTION 'Invalid enquiry details' USING ERRCODE = '22023';
   END IF;
@@ -153,7 +169,7 @@ BEGIN
     v_phone_digits <> '' AND (
       SELECT pg_catalog.count(*) FROM public.site_enquiries e
       WHERE e.site_id = p_site_id
-        AND pg_catalog.regexp_replace(e.phone, '[^0-9]', '', 'g') = v_phone_digits
+        AND public.normalize_site_enquiry_phone(e.phone) = v_phone_digits
         AND e.created_at > pg_catalog.now() - interval '1 hour'
     ) >= 5
   ) THEN
