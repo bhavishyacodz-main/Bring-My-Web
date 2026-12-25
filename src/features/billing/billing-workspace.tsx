@@ -46,7 +46,7 @@ type TrialHistoryItem = {
   record_type: "trial";
   activated_at: string;
   expires_at: string;
-  status: "active" | "expired";
+  status: "active" | "expired" | "unknown";
   current_entitlement_status: string;
 };
 type BillingOrder = {
@@ -158,6 +158,10 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [ordersMoreError, setOrdersMoreError] = useState("");
   const [trials, setTrials] = useState<TrialHistoryItem[]>([]);
   const [trialHistoryAvailable, setTrialHistoryAvailable] = useState(true);
+  const [trialHistoryLoading, setTrialHistoryLoading] = useState(true);
+  const [trialHistoryNextOffset, setTrialHistoryNextOffset] = useState<number | null>(null);
+  const [trialHistoryLoadingMore, setTrialHistoryLoadingMore] = useState(false);
+  const [trialHistoryMoreError, setTrialHistoryMoreError] = useState("");
   const [refunds, setRefunds] = useState<RefundRequest[]>([]);
   const [refundOrderId, setRefundOrderId] = useState("");
   const [refundReason, setRefundReason] = useState("");
@@ -197,7 +201,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       fetch("/api/billing/refunds?offset=0", { cache: "no-store", signal: AbortSignal.timeout(12_000) }).catch(() => null),
     ]);
     const [ordersResult, refundsResult] = await Promise.all([
-      ordersResponse?.json().catch(() => null) as Promise<{ orders?: BillingOrder[]; trials?: TrialHistoryItem[]; trialHistoryAvailable?: boolean; nextCursor?: string | null } | null> | undefined,
+      ordersResponse?.json().catch(() => null) as Promise<{ orders?: BillingOrder[]; nextCursor?: string | null } | null> | undefined,
       refundsResponse?.json().catch(() => null) as Promise<{ refunds?: RefundRequest[]; nextOffset?: number | null } | null> | undefined,
     ]);
     let loadedOrders: BillingOrder[] | null = null;
@@ -205,8 +209,6 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       loadedOrders = ordersResult.orders;
       setOrders(ordersResult.orders);
       setOrdersNextCursor(typeof ordersResult.nextCursor === "string" ? ordersResult.nextCursor : null);
-      setTrials(Array.isArray(ordersResult.trials) ? ordersResult.trials : []);
-      setTrialHistoryAvailable(ordersResult.trialHistoryAvailable === true);
       setHistoryError("");
     } else {
       setHistoryError("Payment history is temporarily unavailable. Previously loaded records are being kept.");
@@ -221,6 +223,35 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     setHistoryLoading(false);
     return loadedOrders;
   }, []);
+
+  const loadTrialHistory = useCallback(async () => {
+    const response = await fetch("/api/billing/trials?limit=25&offset=0", { cache: "no-store", signal: AbortSignal.timeout(12_000) }).catch(() => null);
+    const result = await response?.json().catch(() => null) as { trials?: TrialHistoryItem[]; nextOffset?: number | null } | null | undefined;
+    if (!response?.ok || !result || !Array.isArray(result.trials)) { setTrialHistoryAvailable(false); setTrialHistoryLoading(false); return false; }
+    setTrials(result.trials);
+    setTrialHistoryNextOffset(typeof result.nextOffset === "number" ? result.nextOffset : null);
+    setTrialHistoryAvailable(true);
+    setTrialHistoryLoading(false);
+    return true;
+  }, []);
+
+  const loadMoreTrials = useCallback(async () => {
+    if (trialHistoryNextOffset === null || trialHistoryLoadingMore) return;
+    setTrialHistoryLoadingMore(true);
+    try {
+      const response = await fetch("/api/billing/trials?limit=25&offset=" + trialHistoryNextOffset, { cache: "no-store", signal: AbortSignal.timeout(12_000) });
+      const result = await response.json().catch(() => null) as { trials?: TrialHistoryItem[]; nextOffset?: number | null } | null;
+      if (!response.ok || !result || !Array.isArray(result.trials)) throw new Error("More trial history could not be loaded.");
+      setTrials((current) => {
+        const merged = new Map(current.map((trial) => [trial.id, trial]));
+        result.trials?.forEach((trial) => merged.set(trial.id, trial));
+        return [...merged.values()].sort((a, b) => Date.parse(b.activated_at) - Date.parse(a.activated_at) || b.id.localeCompare(a.id));
+      });
+      setTrialHistoryNextOffset(typeof result.nextOffset === "number" ? result.nextOffset : null);
+      setTrialHistoryMoreError("");
+    } catch (cause) { setTrialHistoryMoreError(cause instanceof Error ? cause.message : "More trial history could not be loaded."); }
+    finally { setTrialHistoryLoadingMore(false); }
+  }, [trialHistoryNextOffset, trialHistoryLoadingMore]);
 
   const loadMoreOrders = useCallback(async () => {
     if (!ordersNextCursor || ordersLoadingMore) return;
@@ -244,9 +275,9 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   }, [ordersNextCursor, ordersLoadingMore]);
 
   useEffect(() => {
-    const timer = setTimeout(() => { void loadHistory(); }, 0);
+    const timer = setTimeout(() => { void loadHistory(); void loadTrialHistory(); }, 0);
     return () => clearTimeout(timer);
-  }, [loadHistory]);
+  }, [loadHistory, loadTrialHistory]);
 
   useEffect(() => {
     if (!planLoadError || automaticPlanRetry.current || !sites.length || complimentaryPublishing) return;
@@ -923,7 +954,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
 
             <section className="billing-history-section" aria-labelledby="billing-trial-history-title">
               <h2 id="billing-trial-history-title">Free trial history</h2>
-              {!trialHistoryAvailable ? <div className="billing-notice" role="alert"><p>Trial history is temporarily unavailable. Your payment history remains separate and unchanged.</p><button className="billing-refund-button" type="button" disabled={historyLoading} onClick={() => { setHistoryLoading(true); void loadHistory(); }}>Retry trial history</button></div> : trials.length ? (
+              {trialHistoryLoading ? <p>Loading trial history…</p> : !trialHistoryAvailable ? <div className="billing-notice" role="alert"><p>Trial history is temporarily unavailable. Your payment history remains separate and unchanged.</p><button className="billing-refund-button" type="button" onClick={() => { setTrialHistoryLoading(true); void loadTrialHistory(); }}>Retry trial history</button></div> : trials.length ? (
                 <div className="billing-history-table-wrap">
                   <table className="billing-history-table">
                     <thead><tr><th>Website</th><th>Template</th><th>Amount</th><th>Activated</th><th>Expiry</th><th>Trial status</th><th>Current access</th></tr></thead>
@@ -933,11 +964,12 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                       <td data-label="Amount">Free trial</td>
                       <td data-label="Activated">{date(trial.activated_at)}</td>
                       <td data-label="Expiry">{date(trial.expires_at)}</td>
-                      <td data-label="Trial status"><span className={"billing-status billing-status--" + trial.status}>{trial.status === "active" ? "Trial active" : "Trial expired"}</span></td><td data-label="Current access">{statusLabel(trial.current_entitlement_status)}</td>
+                      <td data-label="Trial status"><span className={"billing-status billing-status--" + trial.status}>{trial.status === "active" ? "Trial active" : trial.status === "expired" ? "Trial expired" : "Trial status unavailable"}</span></td><td data-label="Current access">{statusLabel(trial.current_entitlement_status)}</td>
                     </tr>)}</tbody>
                   </table>
                 </div>
               ) : <p>No free trials have been activated yet. Your trial starts only when your first website publication succeeds.</p>}
+              {trialHistoryNextOffset !== null ? <div className="billing-load-more"><button className="billing-refund-button" type="button" disabled={trialHistoryLoadingMore} onClick={() => void loadMoreTrials()}>{trialHistoryLoadingMore ? "Loading more trials…" : "Show more trials"}</button>{trialHistoryMoreError ? <p className="billing-notice" role="alert">{trialHistoryMoreError}</p> : null}</div> : null}
             </section>
 
             <section className="billing-history-section" aria-labelledby="billing-history-title">
