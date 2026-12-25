@@ -1,12 +1,16 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/server/auth/require-user";
 import { createClient } from "@/lib/supabase/server";
+import { isSameOriginRequest } from "@/lib/security/request-origin";
 
 export const dynamic = "force-dynamic";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ACTIONS = new Set(["read", "unread", "replied", "unreplied", "archive", "restore"]);
 
 export async function PATCH(request: Request, context: { params: Promise<{ enquiryId: string }> }) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ error: "This request origin is not allowed." }, { status: 403 });
+  }
   const user = await requireUser();
   const { enquiryId } = await context.params;
   if (!UUID_PATTERN.test(enquiryId)) {
