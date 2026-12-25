@@ -217,6 +217,7 @@ describe("registered creative appearance presets", () => {
     const manifest = { ...template.schema, packageId: template.manifest.id, name: template.manifest.name };
     const document = structuredClone(template.defaultDocument);
     const originalServices = structuredClone(document.sections.find((section) => section.type === "services")?.props.items);
+    expect(() => applyCreativeStyle(SKILL_PACKAGE, document, "mentor")).toThrow("A template manifest is required");
     const styled = applyCreativeStyle(SKILL_PACKAGE, document, "mentor", { manifest });
     expect(currentCreativeStyle(SKILL_PACKAGE, styled)).toBe("mentor");
     expect(styled.sections.find((section) => section.type === "services")?.props.items).toEqual(originalServices);
