@@ -3621,3 +3621,36 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
   line-height: 1.45;
 }
 :root[data-theme="dark"] .bmw-site-deletion-unavailable { color: #fcd34d; }
+
+
+/* Account recovery controls in My Sites and the editor. */
+.bmw-site-delete-password {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+.bmw-site-delete-password input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.bmw-site-delete-password button {
+  flex: 0 0 auto;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: 8px;
+  padding: 7px 10px;
+  background: var(--surface, #fff);
+  color: var(--text, #0f172a);
+}
+.bmw-deletion-recovery {
+  display: grid;
+  gap: 10px;
+}
+.bmw-deletion-recovery p,
+.bmw-site-deletion-unavailable {
+  margin: 0;
+  font-size: .82rem;
+  line-height: 1.5;
+}
+.bmw-site-deletion-unavailable {
+  color: var(--muted, #64748b);
+}
