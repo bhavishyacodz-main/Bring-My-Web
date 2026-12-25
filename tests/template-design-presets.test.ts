@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { getTemplatePackage, validateDocumentForTemplate } from "../src/features/templates/template-registry";
 import { BIO_BUTTONS, SKILL_STYLES, applyBioDesign, applyBioStyle, applySkillPalette, applySkillStyle, currentSkillStyle, resolveBioDesign, skillPalette } from "../src/features/templates/design-presets";
@@ -202,6 +204,17 @@ describe("registered creative appearance presets", () => {
     const invalid = structuredClone(template.defaultDocument);
     invalid.metadata.theme = { ...(invalid.metadata.theme ?? {}), preset: "unknown-stored-palette" };
     expect(() => creativePalette(SKILL_PACKAGE, invalid)).toThrow("Unsupported saved palette");
+  });
+
+  it("shows palette reset and unsupported-palette recovery in both template editors", () => {
+    const bio = readFileSync(join(process.cwd(), "src/site-studio/packages/bio-studio/BioStackTools.jsx"), "utf8");
+    const skill = readFileSync(join(process.cwd(), "src/site-studio/packages/skillbridge-education/SkillStackTools.jsx"), "utf8");
+    expect(bio).toContain("Reset to default colours");
+    expect(bio).toContain("Custom or unsupported palette");
+    expect(skill).toContain("Reset to default colours");
+    expect(skill).toContain("Custom or unsupported palette");
+    expect(skill).toContain("Confirm the layout change");
+    expect(skill).toContain("Your text, photos and other website content will be preserved.");
   });
 
   it("provides explicit default-colour reset operations for BioStudio and SkillBridge", () => {
