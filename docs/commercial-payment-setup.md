@@ -74,3 +74,11 @@ Do not set `RAZORPAY_MODE=live` until all of the following have been separately 
 7. Verify provider refund lookup and a real refund reconciliation before enabling customer-scale payments.
 
 Never use a live key in Test Mode or a test key in Live Mode. Never enable live payments merely by removing a key-prefix guard. No live activation, credential entry, real charge or deployment is performed by this repository change.
+
+## Scheduled recovery and owner incident monitoring
+
+The deployment schedule in `vercel.json` invokes `GET /api/internal/billing/reconcile` every 15 minutes. Configure a random `CRON_SECRET` of at least 32 characters in the deployment environment; the scheduled request must carry it as a bearer token. The route checks the configured Razorpay mode against each durable payment attempt before calling the provider, processes a bounded batch, and relies on the database's transactional paid-site publication trigger so a captured payment and its first publication either commit together or remain retryable.
+
+The private Owner Console now includes **Payment reconciliation incidents**. It reads durable `billing_payment_captures` rows with `duplicate_capture` or `refund_review_required` disposition, together with their billing order and provider-attempt context. Access requires the configured owner allowlist and an MFA step-up session. This is a read-only queue: it does not issue refunds, alter entitlements, or mark incidents resolved. Review the payment and refund state in the matching Razorpay mode before any manual correction.
+
+The incident list shows the latest 100 recorded ledger incidents. An empty list means no matching capture incident is currently recorded; it does not prove provider settlement, webhook delivery, or scheduled reconciliation health. Monitor scheduled invocation results and provider webhook delivery separately.
