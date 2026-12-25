@@ -1293,7 +1293,7 @@ export default function EasyEditingTemplateEditor({
         <p className="ss-exit-dialog-kicker">UNSAVED WEBSITE CHANGES</p>
         <h2 id="ss-panel-close-title">Save before closing this panel?</h2>
         <p id="ss-panel-close-description">Your last saved website remains safe. Save your latest edits before returning to the preview.</p>
-        {issues.length>0&&<p role="alert">{issues.length} required content {issues.length===1?"fix":"fixes"} remain. Fix them before saving.</p>}
+        {issues.length>0&&<p role="alert">{issues.length} required content {issues.length===1?"fix":"fixes"} remain. <button type="button" onClick={()=>{panelCloseTriggerRef.current=null;setPanelCloseDialogOpen(false);openValidationIssue(issues[0]);}}>Fix issues</button></p>}
         {error&&<p role="alert">{error}</p>}
         <div className="ss-exit-dialog-actions">
           <button type="button" disabled={flowBusy} onClick={()=>setPanelCloseDialogOpen(false)}>Continue editing</button>
