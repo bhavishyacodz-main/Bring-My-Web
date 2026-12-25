@@ -139,26 +139,35 @@ try {
   ok(foreignRows.rows.length === 1 && foreignRows.rows[0].site_id === otherSite, "Another customer can read only their own website enquiries.");
   await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub', $1, false)", [owner]);
   const workflowTarget = await db.query("SELECT id FROM public.site_enquiries WHERE site_id=$1 AND submission_id=$2", [skillSite, retryId]);
-  await db.query("UPDATE public.site_enquiries SET read_at=pg_catalog.now() WHERE id=$1", [workflowTarget.rows[0].id]);
+  await db.query("SELECT public.update_site_enquiry_workflow($1, $2)", [workflowTarget.rows[0].id, "read"]);
   const readState = await db.query("SELECT read_at, replied_at, archived_at FROM public.site_enquiries WHERE id=$1", [workflowTarget.rows[0].id]);
   ok(readState.rows[0].read_at !== null && readState.rows[0].replied_at === null && readState.rows[0].archived_at === null,
     "Marking read changes only the read state.");
-  await db.query("UPDATE public.site_enquiries SET replied_at=pg_catalog.now() WHERE id=$1", [workflowTarget.rows[0].id]);
-  await db.query("UPDATE public.site_enquiries SET archived_at=pg_catalog.now() WHERE id=$1", [workflowTarget.rows[0].id]);
+  await db.query("SELECT public.update_site_enquiry_workflow($1, $2)", [workflowTarget.rows[0].id, "replied"]);
+  await db.query("SELECT public.update_site_enquiry_workflow($1, $2)", [workflowTarget.rows[0].id, "archive"]);
   const independentState = await db.query("SELECT read_at, replied_at, archived_at FROM public.site_enquiries WHERE id=$1", [workflowTarget.rows[0].id]);
   ok(independentState.rows[0].read_at !== null && independentState.rows[0].replied_at !== null && independentState.rows[0].archived_at !== null,
     "Read, replied and archived states can coexist independently.");
   await assert.rejects(db.query("UPDATE public.site_enquiries SET message='changed' WHERE id=$1", [workflowTarget.rows[0].id]), /permission denied/i);
   checks += 1;
+  await assert.rejects(db.query("UPDATE public.site_enquiries SET read_at=NULL WHERE id=$1", [workflowTarget.rows[0].id]), /permission denied/i);
+  checks += 1;
+  const foreignUpdate = await db.query("SELECT public.update_site_enquiry_workflow($1, $2) AS changed", [workflowTarget.rows[0].id, "unread"]);
+  ok(foreignUpdate.rows[0].changed === false, "A different authenticated owner cannot update another owner's enquiry.");
+  await rejected(() => db.query("SELECT public.update_site_enquiry_workflow($1, $2)", [workflowTarget.rows[0].id, "message-edit"]),
+    "22023", "The database rejects unknown workflow actions.");
   await db.exec("RESET ROLE");
 
   const grants = await db.query(`
     SELECT
       pg_catalog.has_table_privilege('anon','public.site_enquiries','SELECT') AS anon_select,
-      pg_catalog.has_function_privilege('anon','public.submit_public_site_enquiry(uuid,text,text,text,text,boolean,text,uuid)','EXECUTE') AS anon_submit
+      pg_catalog.has_function_privilege('anon','public.submit_public_site_enquiry(uuid,text,text,text,text,boolean,text,uuid)','EXECUTE') AS anon_submit,
+      pg_catalog.has_function_privilege('authenticated','public.update_site_enquiry_workflow(uuid,text)','EXECUTE') AS owner_workflow,
+      pg_catalog.has_function_privilege('anon','public.update_site_enquiry_workflow(uuid,text)','EXECUTE') AS anon_workflow
   `);
   ok(grants.rows[0].anon_select === false, "Anonymous users cannot query enquiry records directly.");
   ok(grants.rows[0].anon_submit === true, "Anonymous users can call only the bounded submission function.");
+  ok(grants.rows[0].owner_workflow === true && grants.rows[0].anon_workflow === false, "Only authenticated owners can call the workflow RPC.");
 
   console.log("PASS " + checks + " shared enquiry intake, idempotency, workflow, rate-limit and owner-isolation checks");
 } finally {
