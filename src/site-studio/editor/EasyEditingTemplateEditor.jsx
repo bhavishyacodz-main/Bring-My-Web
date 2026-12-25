@@ -195,6 +195,8 @@ export default function EasyEditingTemplateEditor({
   const [sectionSearchQuery,setSectionSearchQuery]=useState("");
   const [hiddenSectionUndo,setHiddenSectionUndo]=useState(null);
   const [setupExpanded,setSetupExpanded]=useState(true);
+  const [gymServicesReviewOpen,setGymServicesReviewOpen]=useState(false);
+  const gymServicesTriggerRef=useRef(null);
   const [flowSavedLook,setFlowSavedLook]=useState(null);
   const [syncBrandFooter,setSyncBrandFooter]=useState(false);
   const [smartStartDismissed,setSmartStartDismissed]=useState(()=>{try{return Boolean(recoveryScope&&bioTabStorage()?.getItem("bmw-smart-start-v1:"+recoveryScope)==="1");}catch{return false;}});
@@ -283,6 +285,11 @@ export default function EasyEditingTemplateEditor({
   }, []);
   const [exitDialogOpen, setExitDialogOpen] = useState(false);
   const [storedConflictDialogOpen, setStoredConflictDialogOpen] = useState(false);
+  useEffect(() => {
+    if (gymServicesReviewOpen) return;
+    const trigger = gymServicesTriggerRef.current; gymServicesTriggerRef.current = null;
+    if (trigger?.isConnected) window.requestAnimationFrame(() => trigger.focus());
+  }, [gymServicesReviewOpen]);
   useEffect(() => {
     if (exitDialogOpen) return;
     const trigger = exitDialogTriggerRef.current; exitDialogTriggerRef.current = null;
@@ -1039,7 +1046,8 @@ export default function EasyEditingTemplateEditor({
     const field = definition?.editor?.find(item => match[2] === item.path || match[2].startsWith(item.path + "[") || match[2].startsWith(item.path + "."));
     return field?.label || (definition ? labelForSection(definition) : "Website details");
   };
-  const confirmGymServices=()=>{const services=document.sections.find(section=>section.type==="services")?.props?.items||[];const ids=services.filter(item=>typeof item?.id==="string"&&typeof item?.title==="string"&&item.title.trim().length>=2).map(item=>item.id);if(!ids.length){openStackEditing("services");return;}setDocument(current=>({...current,metadata:{...current.metadata,creativeStudioSetup:{...current.metadata?.creativeStudioSetup,confirmedServiceIds:ids}}}));setNotice("Service names confirmed in this draft. Save your changes to complete this step.");};
+  const confirmGymServices=()=>{const services=document.sections.find(section=>section.type==="services")?.props?.items||[];const ids=services.filter(item=>typeof item?.id==="string"&&typeof item?.title==="string"&&item.title.trim().length>=2).map(item=>item.id);if(!ids.length){openStackEditing("services");return;}gymServicesTriggerRef.current=window.document.activeElement instanceof HTMLElement?window.document.activeElement:null;setGymServicesReviewOpen(true);};
+  const applyGymServicesConfirmation=()=>{const services=document.sections.find(section=>section.type==="services")?.props?.items||[];const ids=services.filter(item=>typeof item?.id==="string"&&typeof item?.title==="string"&&item.title.trim().length>=2).map(item=>item.id);if(!ids.length){setGymServicesReviewOpen(false);openStackEditing("services");return;}setDocument(current=>({...current,metadata:{...current.metadata,creativeStudioSetup:{...current.metadata?.creativeStudioSetup,confirmedServiceIds:ids}}}));setNotice("Service names confirmed in this draft. Save your changes to complete this step.");setGymServicesReviewOpen(false);};
   const flowHasForm=manifest.packageId===SKILL_PACKAGE&&document.sections.some(section=>section.type==="enquiry_form");
   const openFlowSections = () => { if (flowBusy) return; rememberPanelOpener(); enterNestedPanel(panelMode); setFlowPreview(false); clearCanvasSelection(); setSelection(null); setPanelMode("sections"); setPanelOpen(true); };
   const openFlowSettings = () => { if (flowBusy) return; rememberPanelOpener(); enterNestedPanel(panelMode); setFlowPreview(false); clearCanvasSelection(); setSelection(null); setPanelMode("settings"); setPanelOpen(true); };
@@ -1220,6 +1228,19 @@ export default function EasyEditingTemplateEditor({
     {stackModeOpen && <StackModeErrorBoundary onClose={() => setStackModeOpen(false)}><StackModeDirectWorkspace manifest={manifest} document={document} setDocument={setDocument} assetUrls={effectiveAssetUrls} Renderer={Renderer} onUploadImage={onUploadImage} onAssetUploaded={(result) => setAssetUrls((current) => ({ ...current, [result.assetId]: result.publicUrl }))} onClose={() => setStackModeOpen(false)} /></StackModeErrorBoundary>}
     {isBio&&recoveryWarning&&!bioCustomizing&&<div className="easy-editing__validation" role="status">{recoveryWarning}</div>}
     {issues.length > 0 && <div className="easy-editing__validation" role="region" aria-label="Website details to fix"><strong>{issues.length} {issues.length===1?"issue needs":"issues need"} attention</strong>{issues.slice(0, 4).map((issue, index) => <button type="button" key={issue.path + index} onClick={() => openValidationIssue(issue)} disabled={flowBusy}><span>{validationIssueLabel(issue)}: {issue.message}</span><span aria-hidden="true">Fix ›</span></button>)}{issues.length>4&&<button type="button" className="easy-editing__validation-more" onClick={()=>openValidationIssue(issues[4])} disabled={flowBusy}>View all {issues.length} issues</button>}</div>}
+    {gymServicesReviewOpen&&<div className="ss-exit-dialog-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setGymServicesReviewOpen(false);}}>
+      <section className="ss-exit-dialog flow-service-review" role="dialog" aria-modal="true" tabIndex={-1} autoFocus aria-labelledby="gym-service-review-title" aria-describedby="gym-service-review-description" onKeyDown={event=>{if(event.key==="Escape")setGymServicesReviewOpen(false);keepDialogFocus(event);}}>
+        <p className="ss-exit-dialog-kicker">WEBSITE SETUP</p>
+        <h2 id="gym-service-review-title">Review your services</h2>
+        <p id="gym-service-review-description">Check the service names customers will see on your gym website. Confirm only the services that are listed correctly.</p>
+        <ul className="flow-service-review-list">{(document.sections.find(section=>section.type==="services")?.props?.items||[]).filter(item=>typeof item?.id==="string"&&typeof item?.title==="string"&&item.title.trim().length>=2).map(item=><li key={item.id}><strong>{item.title}</strong></li>)}</ul>
+        <div className="ss-exit-dialog-actions">
+          <button type="button" onClick={()=>setGymServicesReviewOpen(false)}>Cancel</button>
+          <button type="button" onClick={()=>{gymServicesTriggerRef.current=null;setGymServicesReviewOpen(false);openStackEditing("services");}}>Edit services</button>
+          <button type="button" className="ss-exit-dialog-primary" disabled={!(document.sections.find(section=>section.type==="services")?.props?.items||[]).some(item=>typeof item?.id==="string"&&typeof item?.title==="string"&&item.title.trim().length>=2)} onClick={applyGymServicesConfirmation}>Confirm these services</button>
+        </div>
+      </section>
+    </div>}
     {storedConflictDialogOpen ? <div className="ss-exit-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setStoredConflictDialogOpen(false); }}>
       <section className="ss-exit-dialog" role="dialog" aria-modal="true" tabIndex={-1} autoFocus aria-labelledby="ss-recovery-dialog-title" aria-describedby="ss-recovery-dialog-description" onKeyDown={(event) => { if (event.key === "Escape") setStoredConflictDialogOpen(false); keepDialogFocus(event); }}>
         <p className="ss-exit-dialog-kicker">DRAFT RECOVERY</p>
