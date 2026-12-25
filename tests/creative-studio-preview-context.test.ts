@@ -157,4 +157,16 @@ describe("Creative Studio preview context", () => {
     expect(editorStyles).not.toContain("padding-bottom:70dvh");
   });
 
+
+  it("keeps every floating editing mode on one scroll container and one responsive geometry", () => {
+    expect(editorSource).toContain("easy-editing__design-subsection");
+    expect(editorSource).not.toContain('className="easy-editing__panel-body flow-content-list"><h3>Home page appearance');
+    expect(editorStyles).toContain(".easy-editing[data-flow-edition=\"true\"] > .easy-editing__panel > .easy-editing__panel-body");
+    expect(editorStyles).toContain("overscroll-behavior: contain");
+    expect(editorStyles).toContain("max-height: min(68dvh, 640px)");
+    expect(editorStyles).toContain("@media (min-width: 768px) and (max-width: 1023px)");
+    expect(editorStyles).toContain("@media (max-width: 767px)");
+    expect(editorStyles).toContain("Keep the palette variant inside the same panel geometry");
+  });
+
 });
