@@ -1,12 +1,13 @@
+import { normalizePhoneNumber } from "@/lib/phone";
+
 export type WhatsAppActionState = {
   enabled: boolean;
   reason: "consent-required" | "invalid-number" | null;
 };
 
 export function normalizeWhatsAppNumber(phone: string): string | null {
-  const digits = phone.replace(/\D/g, "");
-  const normalized = digits.length === 10 ? "91" + digits : digits;
-  return /^[1-9][0-9]{7,14}$/.test(normalized) ? normalized : null;
+  const normalized = normalizePhoneNumber(phone);
+  return normalized ? normalized.slice(1) : null;
 }
 
 export function getWhatsAppActionState(
