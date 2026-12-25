@@ -119,7 +119,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
   } catch (cause) {
     const reason = cause instanceof Error ? cause.message : "";
     const status = reason === "site-deletion-pending" || reason === "site-storage-limit-exceeded" ||
-      reason === "free-account-storage-limit-exceeded" ? 409
+      reason === "free-account-storage-limit-exceeded" || reason === "idempotency-conflict" ? 409
       : reason === "invalid-size" ? 413
       : reason === "invalid-image" || reason === "invalid-image-dimensions" ? 415
       : reason === "metadata-create-failed" ? 500 : 502;
@@ -129,6 +129,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       : reason === "site-deletion-pending" ? "This website has a pending deletion request. Cancel it before uploading media."
       : reason === "site-storage-limit-exceeded" ? "This website has reached the storage allowance for its active publishing plan. Remove unused media or upgrade the plan."
       : reason === "free-account-storage-limit-exceeded" ? "Your free account has reached its 50 MB draft storage allowance across your websites. Remove unused media or purchase a publishing plan."
+      : reason === "idempotency-conflict" ? "This retry identifier was already used for a different image. Select the photo again to start a new upload."
       : reason === "invalid-size" ? "The optimized image must be no larger than 3 MiB."
       : reason === "invalid-image" ? "The file contents do not match a supported image format."
       : reason === "invalid-image-dimensions" ? "The image dimensions are invalid or exceed the safe processing limit."
