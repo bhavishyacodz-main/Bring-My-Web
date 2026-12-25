@@ -81,7 +81,7 @@ function getSmartStartDraftSteps(packageId, document, definitions, { membershipP
   }
   if(hero&&editable("hero","props.heroImageAssetId")){
     const heroId=clean(hero.props?.heroImageAssetId);
-    steps.push({id:"hero-image",target:"hero",label:"Hero photograph",action:"Replace the starter hero image",detail:"Choose a photo that represents your business. A starter athlete image does not count as your own photo.",complete:Boolean(/^ast_[A-Za-z0-9_-]{4,64}$/.test(heroId)&&clean(assetUrls[heroId]))});
+    steps.push({id:"hero-image",target:"hero",label:"Main website photo",action:"Add your main website photo",detail:"Choose the photo visitors will see on the first part of your website. The sample athlete image does not count as your own photo.",complete:Boolean(/^ast_[A-Za-z0-9_-]{4,64}$/.test(heroId)&&clean(assetUrls[heroId]))});
   }
   const contact=find("contact_info");
   if(isGym&&contact){
