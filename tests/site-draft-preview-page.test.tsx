@@ -12,8 +12,8 @@ vi.mock("@/server/auth/require-user", () => ({ requireUser: requireUserMock }));
 vi.mock("@/server/sites/get-site-draft", () => ({ getSiteDraftForUser: getDraftMock }));
 vi.mock("@/server/sites/site-deletion", () => ({ getSiteDeletionRequestForUser: getDeletionMock }));
 vi.mock("next/navigation", () => ({ notFound: notFoundMock }));
-vi.mock("@/features/templates/template-renderers", () => ({
-  default: ({ templateId }: { templateId: string }) => <div data-testid="template-preview">{templateId}</div>,
+vi.mock("@/features/sites/site-draft-preview-renderer", () => ({
+  SiteDraftPreviewRenderer: ({ templateId }: { templateId: string }) => <div data-testid="template-preview">{templateId}</div>,
 }));
 
 import SiteDraftPreviewPage, { metadata } from "@/app/dashboard/sites/[siteId]/preview/page";
