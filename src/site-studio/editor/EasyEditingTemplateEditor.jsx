@@ -905,7 +905,7 @@ export default function EasyEditingTemplateEditor({
       }
       const target = event.target;
       const isTyping = target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
-      if (flowEnabled && !isTyping && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
+      if (flowEnabled && !panelCloseDialogOpen && !exitDialogOpen && !storedConflictDialogOpen && !gymServicesReviewOpen && !isTyping && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
         event.preventDefault();
         if (event.shiftKey) redoWithFeedback(); else undoWithFeedback();
       }
