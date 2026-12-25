@@ -37,7 +37,7 @@ BEGIN
   IF p_member_id IS NULL
      OR p_name IS NULL OR pg_catalog.char_length(pg_catalog.btrim(p_name)) NOT BETWEEN 2 AND 100
      OR p_whatsapp_number IS NULL OR p_whatsapp_number !~ '^\+[1-9][0-9]{7,14}$'
-     OR (pg_catalog.left(p_whatsapp_number,3) = '+91' AND pg_catalog.substring(p_whatsapp_number FROM 4) !~ '^[6-9][0-9]{9}$')
+     OR (pg_catalog.left(p_whatsapp_number,3) = '+91' AND pg_catalog.substr(p_whatsapp_number, 4) !~ '^[6-9][0-9]{9}$')
      OR p_email IS NULL OR pg_catalog.char_length(pg_catalog.btrim(p_email)) > 254
      OR (pg_catalog.btrim(p_email) <> '' AND (
        pg_catalog.char_length(pg_catalog.btrim(p_email)) < 3
