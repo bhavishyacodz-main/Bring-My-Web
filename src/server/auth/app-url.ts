@@ -3,9 +3,12 @@ import "server-only";
 export function getAppOrigin(): string {
   // APP_URL is the explicit canonical origin. Render supplies
   // RENDER_EXTERNAL_URL automatically, so production OAuth callbacks remain
-  // correctly configured even when APP_URL was not added to the service.
+  // configured even when APP_URL was not added to the service. Local
+  // development defaults to Next.js's standard port unless APP_URL overrides it.
   const configuredUrl =
-    process.env.APP_URL?.trim() || process.env.RENDER_EXTERNAL_URL?.trim();
+    process.env.APP_URL?.trim() ||
+    process.env.RENDER_EXTERNAL_URL?.trim() ||
+    (process.env.NODE_ENV !== "production" ? "http://localhost:3000" : "");
 
   if (!configuredUrl) {
     throw new Error(
