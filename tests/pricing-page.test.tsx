@@ -60,6 +60,15 @@ describe("public commercial pricing page", () => {
     expect(html).not.toContain("Review paid publishing plans");
   });
 
+  it("keeps free website creation available when the commercial catalogue request fails", async () => {
+    mocks.listPlans.mockRejectedValue(new Error("catalogue unavailable"));
+    const page = await PricingPage({ searchParams: Promise.resolve({}) });
+    const html = renderToStaticMarkup(page);
+    expect(html).toContain("Pricing could not be loaded");
+    expect(html).toContain("Retry pricing");
+    expect(html).toContain("Create a free website");
+  });
+
   it("uses the server-verified owner template instead of a URL template for existing-site actions", async () => {
     const siteId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
     mocks.createClient.mockResolvedValue({
