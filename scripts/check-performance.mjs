@@ -110,9 +110,8 @@ verify("Heavy editor modes and cropper are loaded on demand", [
   ["FlowPublishReview", "./FlowPublishReview.jsx"],
   ["StackModeDirectWorkspace", "./StackModeDirectWorkspace.jsx"],
 ].every(([identifier, file]) => {
-  const escaped = file.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\].every((file) => editorImplementation.includes('dynamic(() => import(') && editorImplementation.includes(file))");
-  const declaration = new RegExp("const\\\\s+" + identifier + "\\\\s*=\\\\s*dynamic\\\\(\\\\(\\\\)\\\\s*=>\\\\s*import\\\\(\\\\s*[\"']" + escaped + "[\"']\\\\s*\\\\)");
-  return declaration.test(editorImplementation);
+  const declaration = "const " + identifier + " = dynamic(() => import(" + JSON.stringify(file) + ")";
+  return editorImplementation.includes(declaration);
 }));
 
 const imageExtensions = /\.(?:png|jpe?g|webp|avif|gif)$/i;
