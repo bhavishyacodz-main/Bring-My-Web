@@ -44,8 +44,10 @@ describe("workspace sites dashboard", () => {
     expect(html).toContain("Renew publishing");
     expect(html).toContain("Gym Manager access expired on");
     expect(html).toContain("Renew Gym Manager access");
-    expect(html).toContain('href="/dashboard/billing?site=gym-expired"');
-    expect(html).toContain('href="/dashboard/billing?site=four"');
+    const billingLinks = [...html.matchAll(/href="([^"]*\/dashboard\/billing\?[^"]*)"/g)]
+      .map((match) => new URL(match[1].replace(/&amp;/g, "&"), "https://bringmyweb.test"));
+    expect(billingLinks.some((url) => url.searchParams.get("site") === "gym-expired" && url.searchParams.get("returnTo") === "/dashboard")).toBe(true);
+    expect(billingLinks.some((url) => url.searchParams.get("site") === "four" && url.searchParams.get("returnTo") === "/dashboard")).toBe(true);
     expect(html).toContain("workspace-site-art--rentanything");
     expect(html).toContain("Published · availability not checked yet");
     expect(html).toContain("Create website");

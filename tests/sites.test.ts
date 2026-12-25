@@ -22,6 +22,7 @@ describe("site summary mapping", () => {
       templateId: record.template_id,
       status: record.status,
       updatedAt: record.updated_at,
+      publishedVersion: null,
     });
   });
 

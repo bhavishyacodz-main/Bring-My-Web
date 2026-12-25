@@ -74,12 +74,16 @@ describe("original Unified Studio editor", () => {
     const source = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
     const optimizer = readFileSync(new URL("../src/features/templates/image-optimization.ts", import.meta.url), "utf8");
 
-    // The browser accepts larger source photos for cropping. All four upload flows
-    // (single fields, collection items, adjusted existing photos and BioStudio
-    // product photos) must pass the optimized File to the server's 3 MiB limit.
+    // Larger source photos are cropped first, then optimized once through a
+    // shared abortable helper. Each upload path sends only the optimized File.
     expect(source).toContain("MAX_IMAGE_INPUT_BYTES");
-    expect(source.match(/optimizeImageFile\(/g)).toHaveLength(4);
-    expect(source.match(/onUploadImage\(optimized\.file,/g)).toHaveLength(4);
+    expect(source).toContain("const optimizePreparedImage = async (file, profile) =>");
+    expect(source).toContain("return await optimizeImageFile(file, profile, { alreadyCropped: true, signal: controller.signal });");
+    expect(source).toContain("const optimized = await optimizePreparedImage(prepared, getImageOptimizationProfile(sectionType, path));");
+    expect(source).toContain("const optimized = await optimizePreparedImage(prepared, getImageOptimizationProfile(sectionType, imagePath));");
+    expect(source).toContain('const optimized=await optimizePreparedImage(prepared,getImageOptimizationProfile("product"));');
+    expect(source).toContain("onUploadImage(optimized.file, uploadRequestId, altText)");
+    expect(source).toContain("onUploadImage(optimized.file, uploadRequestId)");
     expect(optimizer).toContain("export const MAX_IMAGE_OUTPUT_BYTES = 3 * 1024 * 1024;");
     expect(optimizer).toContain("best.blob.size > MAX_IMAGE_OUTPUT_BYTES");
     expect(optimizer).toContain("file.size <= MAX_IMAGE_OUTPUT_BYTES");
