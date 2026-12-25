@@ -73,6 +73,24 @@ describe("universal image optimization profiles", () => {
     expect(close).toHaveBeenCalledOnce();
   });
 
+  it("falls back to JPEG when WebP encoding is unavailable for a JPEG source", async () => {
+    const file = new File([new Uint8Array([0xff, 0xd8, 0xff]), new Uint8Array(2 * 1024 * 1024)], "camera-photo.jpg", { type: "image/jpeg" });
+    class FallbackCanvas {
+      width: number;
+      height: number;
+      constructor(width: number, height: number) { this.width = width; this.height = height; }
+      getContext() { return { imageSmoothingEnabled: false, imageSmoothingQuality: "low", drawImage: vi.fn() }; }
+      async convertToBlob(options: { type?: string }) {
+        return new Blob([new Uint8Array(180 * 1024)], { type: options.type === "image/jpeg" ? "image/jpeg" : "image/png" });
+      }
+    }
+    vi.stubGlobal("createImageBitmap", vi.fn(async () => ({ width: 4000, height: 3000, close: vi.fn() })));
+    vi.stubGlobal("OffscreenCanvas", FallbackCanvas);
+    const result = await optimizeImageFile(file, IMAGE_OPTIMIZATION_PROFILES.hero);
+    expect(result.file.type).toBe("image/jpeg");
+    expect(result.file.size).toBe(180 * 1024);
+  });
+
   it("rejects a mismatched file signature before attempting to decode", async () => {
     const decoder = vi.fn();
     vi.stubGlobal("createImageBitmap", decoder);
