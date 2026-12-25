@@ -7,7 +7,7 @@ import {bioTabStorage} from "../packages/bio-studio/draft-recovery.js";
 import {focusGuidedStep} from "./guided-step-focus.mjs";
 import {guidedAnswerFeedback} from "./guided-answer-feedback.mjs";
 const FRAME_HTML='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Guided website preview</title></head><body><div id="guided-site-root"></div></body></html>';
-export default function GuidedStudio({manifest,document,display,Renderer,device,onDevice,onAnswer,onPalette,onDone,onSave,onFixValidation,canSave,status,busy,error,validationIssue="",validationIssues=[],progressKey=""}){
+export default function GuidedStudio({manifest,document,display,Renderer,device,onDevice,onAnswer,onPalette,onDone,onSave,onFixValidation,canSave,status,busy,error,validationIssue="",validationIssues=/** @type {Array<{path?: string, message: string}>} */([]),progressKey=""}){
  const packageId=manifest.packageId;
  const questions=guidedQuestions(packageId,document,manifest),palettes=guidedPalettes(packageId),currentPalette=guidedCurrentPalette(packageId,document);
  const progressStorageKey=progressKey?"bmw-guided-progress-v1:"+progressKey:"";
