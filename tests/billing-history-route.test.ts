@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { createClientMock } = vi.hoisted(() => ({ createClientMock: vi.fn() }));
+const { createClientMock, createServiceClientMock } = vi.hoisted(() => ({ createClientMock: vi.fn(), createServiceClientMock: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
+vi.mock("@/lib/supabase/service", () => ({ createServiceClient: createServiceClientMock }));
 
 import { GET } from "@/app/api/billing/history/route";
 
@@ -51,7 +52,16 @@ function configure(rows: unknown[], error: unknown = null) {
 }
 const request = (path = "/api/billing/history") => new Request("https://bringmyweb.test" + path);
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  createServiceClientMock.mockReturnValue({
+    from: vi.fn().mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        in: vi.fn().mockResolvedValue({ data: [], error: null }),
+      }),
+    }),
+  });
+});
 
 describe("customer billing history API", () => {
   it("returns server-calculated refund eligibility for a recent paid order", async () => {
@@ -62,6 +72,9 @@ describe("customer billing history API", () => {
     expect(eq).toHaveBeenCalledWith("owner_id", userId);
     expect(result.orders[0].refund_window_eligible).toBe(true);
     expect(result.orders[0].refund_window_reason).toContain("within three days");
+    expect(result.orders[0].refund_deadline_at).toEqual(expect.any(String));
+    expect(result.orders[0].refund_status_available).toBe(true);
+    expect(result.orders[0].payment_mode).toBe("unknown");
     expect(response.headers.get("cache-control")).toContain("no-store");
   });
 
@@ -117,6 +130,16 @@ describe("customer billing history API", () => {
     configure([]);
     expect((await GET(request("/api/billing/history?cursor=not-a-cursor"))).status).toBe(400);
     expect((await GET(request("/api/billing/history?limit=101"))).status).toBe(400);
+  });
+
+  it("does not query trial history while paging payment transactions", async () => {
+    configure([order()]);
+    const response = await GET(request());
+    expect(response.status).toBe(200);
+    const client = await createClientMock.mock.results[0].value;
+    expect(client.from).toHaveBeenCalledWith("billing_orders");
+    expect(client.from).toHaveBeenCalledWith("billing_refund_requests");
+    expect(client.from).not.toHaveBeenCalledWith("site_template_trial_redemptions");
   });
 
   it("requires an authenticated customer", async () => {
