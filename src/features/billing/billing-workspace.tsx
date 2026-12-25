@@ -175,6 +175,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [orders, setOrders] = useState<BillingOrder[]>([]);
   const [paymentSearch, setPaymentSearch] = useState("");
   const [paymentStatusFilter, setPaymentStatusFilter] = useState("all");
+  const [paymentDateFrom, setPaymentDateFrom] = useState("");
+  const [paymentDateTo, setPaymentDateTo] = useState("");
   const [copyFeedback, setCopyFeedback] = useState("");
   const [ordersNextCursor, setOrdersNextCursor] = useState<string | null>(null);
   const [ordersLoadingMore, setOrdersLoadingMore] = useState(false);
@@ -218,12 +220,15 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     const query = paymentSearch.trim().toLowerCase();
     return orders.filter((order) => {
       if (paymentStatusFilter !== "all" && order.status !== paymentStatusFilter) return false;
+      const createdDate = Number.isFinite(Date.parse(order.created_at)) ? new Date(order.created_at).toISOString().slice(0, 10) : "";
+      if (paymentDateFrom && (!createdDate || createdDate < paymentDateFrom)) return false;
+      if (paymentDateTo && (!createdDate || createdDate > paymentDateTo)) return false;
       if (!query) return true;
       const websiteName = order.site_name_snapshot || sites.find((site) => site.id === order.site_id)?.name || "";
       return [websiteName, order.id, order.razorpay_payment_id ?? "", order.template_id, templateNames[order.template_id] ?? ""]
         .some((value) => value.toLowerCase().includes(query));
     });
-  }, [orders, paymentSearch, paymentStatusFilter, sites]);
+  }, [orders, paymentSearch, paymentStatusFilter, paymentDateFrom, paymentDateTo, sites]);
   const selectedPlan = useMemo(
     () => availablePlans.find((plan) => plan.templateId === selectedSite?.templateId && plan.durationDays === durationDays),
     [availablePlans, selectedSite?.templateId, durationDays],
@@ -1125,6 +1130,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
               {orders.length ? <div className={billingHistoryStyles.toolbar}>
                 <label className={billingHistoryStyles.control}>Search transactions<input type="search" value={paymentSearch} onChange={(event) => setPaymentSearch(event.target.value)} placeholder="Website, order or payment reference"/></label>
                 <label className={billingHistoryStyles.control}>Payment status<select value={paymentStatusFilter} onChange={(event) => setPaymentStatusFilter(event.target.value)}><option value="all">All statuses</option><option value="paid">Paid</option><option value="pending">Pending</option><option value="failed">Failed</option><option value="cancelled">Cancelled</option><option value="refunded">Refunded</option></select></label>
+                <label className={billingHistoryStyles.control}>From date<input type="date" value={paymentDateFrom} max={paymentDateTo || undefined} onChange={(event) => setPaymentDateFrom(event.target.value)}/></label>
+                <label className={billingHistoryStyles.control}>To date<input type="date" value={paymentDateTo} min={paymentDateFrom || undefined} onChange={(event) => setPaymentDateTo(event.target.value)}/></label>
                 <span className={billingHistoryStyles.count}>{filteredOrders.length} of {orders.length} loaded</span><button className="billing-refund-button" type="button" onClick={exportPaymentHistory}>Export loaded CSV</button>
               </div> : null}
               {historyLoading && !orders.length ? <p>Loading payment history…</p> : orders.length ? filteredOrders.length ? <div className="billing-history-table-wrap">
