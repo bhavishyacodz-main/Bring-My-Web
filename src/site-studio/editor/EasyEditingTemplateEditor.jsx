@@ -754,13 +754,14 @@ export default function EasyEditingTemplateEditor({
   const renderBrandSync = () => flowEnabled && <div className="flow-content-sync"><label><input type="checkbox" checked={syncBrandFooter&&footerCanSync} disabled={saving||Boolean(uploading)||!footerCanSync} onChange={event=>setSyncBrandFooter(event.target.checked)}/> Update matching footer text with my name</label><small>{footerCanSync?"Optional for this editing session. Turn off to keep the footer independent.":"Custom or unavailable footer text stays independent. Edit it separately."}</small></div>;
   const renderField = (definition, field, prefix = "stack") => {
     if (gymGuidedEnabled && definition.type === "products" && field.path === "props.items") return null;
+    const fieldValue = readEasyEditingPath(document.sections.find(item => item.type === definition.type), field.path) ?? field.defaultValue ?? (field.control === "collection" || field.control === "multi-select" ? [] : "");
     return <div className="easy-editing__field" key={prefix + "-" + definition.type + "-" + field.id}>
       <label htmlFor={"easy-" + prefix + "-" + definition.type + "-" + field.id}>{field.label || humanize(field.id)}</label>
       <EasyField
         field={gymGuidedEnabled && definition.type === "hero" && field.path === "props.serviceChipIds"
           ? { ...field, options: (document.sections.find((item) => item.type === "services")?.props?.items || []).map((item) => ({ value: item.id, label: item.title || "Service" })) }
           : field}
-        value={readEasyEditingPath(document.sections.find((item) => item.type === definition.type), field.path) ?? field.defaultValue ?? (field.control === "collection" || field.control === "multi-select" ? [] : "")}
+        value={fieldValue}
         id={"easy-" + prefix + "-" + definition.type + "-" + field.id}
         assetUrls={effectiveAssetUrls}
         uploading={uploading.startsWith(definition.type + ":" + field.path)}
@@ -770,7 +771,7 @@ export default function EasyEditingTemplateEditor({
         onChange={(value) => updateField(definition.type, field.path, value)}
         onUpload={(event) => upload(definition.type, field.path, event)}
         onUploadCollection={(event, itemId, itemFieldId) => uploadCollection(definition.type, field.path, event, itemId, itemFieldId)}
-        onAdjust={() => adjustExistingPhoto(definition.type, field.path, value, assetId => updateField(definition.type, field.path, assetId))}
+        onAdjust={() => adjustExistingPhoto(definition.type, field.path, fieldValue, assetId => updateField(definition.type, field.path, assetId))}
         onAdjustCollection={(itemId, itemFieldId, assetId) => {
           const collectionDefinition = editingContract.sections.find(item => item.type === definition.type)?.editor?.find(item => item.path === field.path);
           if (!collectionDefinition) return;
