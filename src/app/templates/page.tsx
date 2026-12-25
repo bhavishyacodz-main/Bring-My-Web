@@ -107,13 +107,14 @@ export default async function TemplatesPage({
             }
             const existingSites = sites?.filter((site) => site.templateId === template.id) ?? [];
             const templateTrials = trialRedemptions.available ? trialRedemptions.records.filter((item) => item.template_id === template.id) : [];
-            const firstPublicationExists = firstPublications.available && firstPublications.records.some((item) => item.template_id === template.id);
+            const firstPublication = firstPublications.available ? firstPublications.records.find((item) => item.template_id === template.id) : undefined;
+            const firstPublicationExists = Boolean(firstPublication);
             const siteTrialStatusAvailable = sites !== null && existingSites.every((site) => site.trialStatusAvailable === true);
             const hasActiveTrialSite = existingSites.some((site) => site.publishingEntitlementSource === "trial" && templateTrials.some((trial) => trial.site_id === site.id));
             const trialStatus = getTemplateTrialStatus({ trialHistoryAvailable: siteTrialStatusAvailable && trialRedemptions.available, firstPublicationHistoryAvailable: firstPublications.available, hasRedemption: templateTrials.length > 0, hasFirstPublication: firstPublicationExists, activeTrial: hasActiveTrialSite });
             const paidActive = existingSites.some((site) => site.publishingEntitlementSource === "payment");
             const complimentaryActive = existingSites.some((site) => site.publishingEntitlementSource?.startsWith("complimentary") === true);
-            const trialStateLabel = paidActive ? "Paid plan active" : complimentaryActive ? "Free publishing access active" : trialStatus === "active" ? "Free trial active" : trialStatus === "used" ? "Trial already used" : trialStatus === "eligible" ? "24-hour trial may be available on first publication" : "Trial availability temporarily unavailable";
+            const trialStateLabel = paidActive ? "Paid plan active" : complimentaryActive ? "Free publishing access active" : trialStatus === "active" ? "Free trial active" : trialStatus === "used" ? (templateTrials.length > 0 || firstPublication?.entitlement_source === "trial" ? "Trial already used" : "Trial unavailable after first publication") : trialStatus === "eligible" ? "24-hour trial may be available on first publication" : "Trial availability temporarily unavailable";
             return (
               <li className="customer-template-card" key={template.id}>
                 <TemplatePreviewFrame templateId={template.id} document={templatePackage.defaultDocument} compact />
@@ -121,6 +122,7 @@ export default async function TemplatesPage({
                   <p className="template-dev-meta">{template.category === "education" ? "Education" : "Business"} website</p>
                   <h2>{template.name}</h2>
                   <p className="customer-template-trial-state" aria-live="polite">{existingSites.length ? existingSites.length + (existingSites.length === 1 ? " existing website" : " existing websites") + " · " : ""}{trialStateLabel}</p>
+                  {sites !== null && trialStatus === "unavailable" ? <p className="customer-catalogue-note"><Link href={galleryReturnTo}>Refresh trial eligibility</Link></p> : null}
                   <p>{template.description}</p>
                   {(() => {
                     const templatePlans = plans.filter((plan) => plan.templateId === template.id);
