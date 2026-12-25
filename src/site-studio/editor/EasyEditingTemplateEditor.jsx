@@ -509,6 +509,8 @@ export default function EasyEditingTemplateEditor({
     if (operationRef.current) { input.value = ""; return; }
     operationRef.current = true;
     setUploading(key); setError("");
+    let retryFile = null;
+    let retryApply = null;
     try {
       const recommendGymPhotoStyle = gymGuidedEnabled && sectionType === "hero" && path === "props.heroImageAssetId";
       setUploadStage("Analyzing photo…");
@@ -528,6 +530,7 @@ export default function EasyEditingTemplateEditor({
       setUploadStage("Optimizing photo…");
       const optimized = await optimizeImageFile(prepared, getImageOptimizationProfile(sectionType, path), { alreadyCropped: true });
       const applyUploaded = result => { updateField(sectionType, path, result.assetId); setAssetUrls(current => ({ ...current, [result.assetId]: result.publicUrl })); };
+      retryFile = optimized.file; retryApply = applyUploaded;
       setUploadStage("Uploading photo…");
       const result = await onUploadImage(optimized.file);
       if (!result?.assetId || !result?.publicUrl) { setPendingImageRetry({ file: optimized.file, apply: applyUploaded }); throw new Error("The image service returned an invalid asset."); }
@@ -539,7 +542,7 @@ export default function EasyEditingTemplateEditor({
           ? "This looks like a regular photograph. We recommend Regular photograph; your current choice was kept."
           : recommendGymPhotoStyle ? "We couldn’t confidently identify the background. Your current photo style was kept." : "";
       setNotice([recommendation, optimized.unchanged ? "Photo uploaded. Save your website changes to keep it." : "Photo optimized and uploaded. Save your website changes to keep it."].filter(Boolean).join(" "));
-    } catch (reason) { setError((reason.message || "Could not upload this image.")+" Your previous photo is unchanged." + (pendingImageRetry ? " Use Retry upload to send the prepared photo again." : " Choose the photo again to retry.")); }
+    } catch (reason) { if (retryFile && retryApply) setPendingImageRetry({ file: retryFile, apply: retryApply }); setError((reason.message || "Could not upload this image.")+" Your previous photo is unchanged." + (retryFile ? " Use Retry upload to send the prepared photo again." : " Choose the photo again to retry.")); }
     finally { operationRef.current = false; setUploading(""); setUploadStage(""); input.value = ""; }
   };
 
@@ -563,6 +566,8 @@ export default function EasyEditingTemplateEditor({
     if (operationRef.current) { input.value = ""; return; }
     operationRef.current = true;
     setUploading(key); setError("");
+    let retryFile = null;
+    let retryApply = null;
     try {
       setUploadStage("Preparing image…");
       const prepared = await requestImageAdjustment(file, imageFrameRatio(manifest.packageId, document, sectionType, imagePath), imageInitialMode(manifest.packageId, document, sectionType, imagePath), imageInitialPositionY(manifest.packageId, document, sectionType), "", getImageOptimizationProfile(sectionType, imagePath).maxLongEdge);
@@ -570,13 +575,14 @@ export default function EasyEditingTemplateEditor({
       setUploadStage("Optimizing image…");
       const optimized = await optimizeImageFile(prepared, getImageOptimizationProfile(sectionType, imagePath), { alreadyCropped: true });
       const applyUploaded = result => { const currentTarget = collectionUploadTarget(sectionType, path, itemId, itemFieldId); if (!currentTarget) throw new Error("This list item changed while the photo was uploading. Reopen the item before retrying."); updateCollectionField(sectionType, path, currentTarget.field, itemId, itemFieldId, result.assetId); setAssetUrls(current => ({ ...current, [result.assetId]: result.publicUrl })); };
+      retryFile = optimized.file; retryApply = applyUploaded;
       setUploadStage("Uploading photo…");
       const result = await onUploadImage(optimized.file);
       if (!result?.assetId || !result?.publicUrl) { setPendingImageRetry({ file: optimized.file, apply: applyUploaded }); throw new Error("The image service returned an invalid asset."); }
       applyUploaded(result);
       setPendingImageRetry(null);
       setNotice(optimized.unchanged ? "Image uploaded. Save your website changes to keep it." : "Image optimized: " + Math.round(file.size / 1024) + " KB → " + Math.round(optimized.file.size / 1024) + " KB. Image uploaded. Save your website changes to keep it.");
-    } catch (reason) { setError((reason.message || "Could not upload this image.")+" Your previous photo is unchanged." + (pendingImageRetry ? " Use Retry upload to send the prepared photo again." : " Choose the photo again to retry.")); }
+    } catch (reason) { if (retryFile && retryApply) setPendingImageRetry({ file: retryFile, apply: retryApply }); setError((reason.message || "Could not upload this image.")+" Your previous photo is unchanged." + (retryFile ? " Use Retry upload to send the prepared photo again." : " Choose the photo again to retry.")); }
     finally { operationRef.current = false; setUploading(""); setUploadStage(""); input.value = ""; }
   };
 
@@ -595,6 +601,8 @@ export default function EasyEditingTemplateEditor({
     operationRef.current = true;
     setUploading(key);
     setError("");
+    let retryFile = null;
+    let retryApply = null;
     try {
       setUploadStage("Opening your current photo…");
       const prepared = await requestImageAdjustment(
@@ -609,6 +617,7 @@ export default function EasyEditingTemplateEditor({
       setUploadStage("Preparing your adjusted photo…");
       const optimized = await optimizeImageFile(prepared, getImageOptimizationProfile(sectionType, path), { alreadyCropped: true });
       const applyUploaded = result => { applyValue(result.assetId); setAssetUrls(current => ({ ...current, [result.assetId]: result.publicUrl })); };
+      retryFile = optimized.file; retryApply = applyUploaded;
       setUploadStage("Uploading adjusted photo…");
       const result = await onUploadImage(optimized.file);
       if (!result?.assetId || !result?.publicUrl) { setPendingImageRetry({ file: optimized.file, apply: applyUploaded }); throw new Error("The photo service returned an invalid result."); }
@@ -616,7 +625,8 @@ export default function EasyEditingTemplateEditor({
       setPendingImageRetry(null);
       setNotice("Adjusted photo uploaded. Save your website changes to keep it.");
     } catch (reason) {
-      setError((reason?.message || "Could not adjust this photo.") + " Your previous photo is unchanged." + (pendingImageRetry ? " Use Retry upload to send the prepared photo again." : " You can try again."));
+      if (retryFile && retryApply) setPendingImageRetry({ file: retryFile, apply: retryApply });
+      setError((reason?.message || "Could not adjust this photo.") + " Your previous photo is unchanged." + (retryFile ? " Use Retry upload to send the prepared photo again." : " You can try again."));
     } finally {
       operationRef.current = false;
       setUploading("");
@@ -631,9 +641,11 @@ export default function EasyEditingTemplateEditor({
     }
     if (typeof onUploadImage !== "function") { setError("Image upload is unavailable."); return; }
     operationRef.current=true;setUploading("bio-product");setError("");
-    try { setUploadStage("Preparing image…");const prepared=await requestImageAdjustment(file,ratio,"fill",0.5,"",getImageOptimizationProfile("product").maxLongEdge);if(!prepared)return;setUploadStage("Optimizing image…");const optimized=await optimizeImageFile(prepared,getImageOptimizationProfile("product"),{alreadyCropped:true});const applyUploaded=result=>{setAssetUrls(current=>({...current,[result.assetId]:result.publicUrl}));apply(result);};setUploadStage("Uploading photo…");
+    let retryFile = null;
+    let retryApply = null;
+    try { setUploadStage("Preparing image…");const prepared=await requestImageAdjustment(file,ratio,"fill",0.5,"",getImageOptimizationProfile("product").maxLongEdge);if(!prepared)return;setUploadStage("Optimizing image…");const optimized=await optimizeImageFile(prepared,getImageOptimizationProfile("product"),{alreadyCropped:true});const applyUploaded=result=>{setAssetUrls(current=>({...current,[result.assetId]:result.publicUrl}));apply(result);};retryFile=optimized.file;retryApply=applyUploaded;setUploadStage("Uploading photo…");
       const result=await onUploadImage(optimized.file);if(!result?.assetId||!result?.publicUrl){setPendingImageRetry({file:optimized.file,apply:applyUploaded});throw Error("Image upload failed.");}applyUploaded(result);setPendingImageRetry(null);setNotice(optimized.unchanged?"Image uploaded. Save your website changes to keep it.":"Image optimized and uploaded. Save your website changes to keep it."); }
-    catch(reason){setError((reason.message||"Could not upload photo.")+" Your previous photo is unchanged."+(pendingImageRetry?" Use Retry upload to send the prepared photo again.":" Choose the photo again to retry."));}
+    catch(reason){if(retryFile&&retryApply)setPendingImageRetry({file:retryFile,apply:retryApply});setError((reason.message||"Could not upload photo.")+" Your previous photo is unchanged."+(retryFile?" Use Retry upload to send the prepared photo again.":" Choose the photo again to retry."));}
     finally{operationRef.current=false;setUploading("");setUploadStage("");}
   };
   const retryPreparedImageUpload = async () => {
