@@ -129,6 +129,10 @@ if (process.env.BMW_CHECK_ALL_CORE_ONLY === "1") {
   skip("Browser acceptance suite", "Set BMW_RUN_BROWSER=1; rental browser checks also require BMW_BROWSER_BASE_URL.");
 }
 
+if (process.env.BMW_CHECK_ALL_CORE_ONLY !== "1" && process.env.BMW_RUN_BROWSER === "1") {
+  await run("Responsive UI browser acceptance", npm, ["run", "test:ui-responsive"]);
+}
+
 if (process.env.BMW_CHECK_ALL_CORE_ONLY === "1") {
   // check:launch reports local integration separately.
 } else if (process.env.BMW_RUN_INTEGRATION === "1") {
