@@ -57,7 +57,9 @@ describe("createSiteDraft persistence response contract", () => {
   it("confirms the exact requested identity and versioned template metadata", async () => {
     const rpc = configureClient();
 
-    await expect(createSiteDraft({ ownerId, templateId: template.manifest.id, name: "  Example studio  ", requestKey })).resolves.toEqual({
+    await expect(createSiteDraft({
+      ownerId,
+      ownerId, templateId: template.manifest.id, name: "  Example studio  ", requestKey })).resolves.toEqual({
       ok: true,
       siteId,
       name: "Example studio",
@@ -86,7 +88,6 @@ describe("createSiteDraft persistence response contract", () => {
 
     await expect(createSiteDraft({
       ownerId,
-ownerId,
       templateId: template.manifest.id,
       name: "Example studio",
       requestKey,
@@ -100,7 +101,9 @@ ownerId,
     const publishedTemplate = { ...template, manifest: { ...template.manifest, id: templateId, slug: slugName, publicationStatus: "published" } };
     getTemplatePackageMock.mockReturnValue(publishedTemplate);
     const rpc = configureClient({ template_id: templateId });
-    await expect(createSiteDraft({ ownerId, templateId, name: "Example studio", requestKey })).resolves.toMatchObject({ ok: true, siteId, name: "Example studio", slug });
+    await expect(createSiteDraft({
+      ownerId,
+      ownerId, templateId, name: "Example studio", requestKey })).resolves.toMatchObject({ ok: true, siteId, name: "Example studio", slug });
     expect(rpc).toHaveBeenCalledWith("create_site_draft_idempotent", {
       p_name: "Example studio", p_slug: slug, p_template_id: templateId,
       p_expected_template_version: publishedTemplate.manifest.version, p_expected_content_schema_version: 2, p_request_key: requestKey,
@@ -123,7 +126,7 @@ ownerId,
 
     await expect(createSiteDraft({
       ownerId,
-templateId: template.manifest.id,
+      templateId: template.manifest.id,
       name: "Another studio",
       requestKey,
     })).resolves.toEqual({
@@ -151,6 +154,7 @@ templateId: template.manifest.id,
     createClientMock.mockResolvedValue({ rpc, from: vi.fn().mockReturnValue({ select }) });
 
     await expect(createSiteDraft({
+      ownerId,
       ownerId, templateId: template.manifest.id, name: "Another studio", requestKey,
     })).rejects.toThrow("ambiguous");
     expect(limit).toHaveBeenCalledWith(2);
@@ -168,7 +172,7 @@ templateId: template.manifest.id,
 
     await expect(createSiteDraft({
       ownerId,
-templateId: template.manifest.id,
+      templateId: template.manifest.id,
       name: "Example studio",
       requestKey,
     })).resolves.toEqual({
@@ -183,7 +187,9 @@ templateId: template.manifest.id,
       code: "22023", message: "Published template version does not match the application package",
     } });
     createClientMock.mockResolvedValue({ rpc });
-    await expect(createSiteDraft({ templateId: template.manifest.id, name: "Example studio", requestKey })).resolves.toEqual({
+    await expect(createSiteDraft({
+      ownerId,
+      templateId: template.manifest.id, name: "Example studio", requestKey })).resolves.toEqual({
       ok: false, reason: "unavailable", message: "This template is temporarily unavailable while its setup is being updated. Please try again later. No website was created.",
     });
     expect(rpc).toHaveBeenCalledTimes(1);
@@ -193,7 +199,7 @@ templateId: template.manifest.id,
     const rpc = configureClient();
     await expect(createSiteDraft({
       ownerId,
-templateId: template.manifest.id,
+      templateId: template.manifest.id,
       name: "Example studio",
       requestKey: "not-a-uuid",
     })).resolves.toMatchObject({ ok: false, reason: "invalid" });
@@ -209,7 +215,7 @@ templateId: template.manifest.id,
 
     await expect(createSiteDraft({
       ownerId,
-templateId: template.manifest.id,
+      templateId: template.manifest.id,
       name: "Example studio",
       requestKey,
     })).resolves.toMatchObject({ ok: false, reason: "unavailable" });
