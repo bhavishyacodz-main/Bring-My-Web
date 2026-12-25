@@ -12,7 +12,7 @@ async function run(name, command, args, { skipCode, timeoutMs = defaultTimeoutMs
   process.stdout.write("\n=== " + name + " ===\n");
   const startedAt = Date.now();
   const result = await new Promise((resolveResult) => {
-    const child = spawn(command, args, { stdio: "inherit", env: process.env, shell: false });
+    const child = spawn(command, args, { stdio: "inherit", env: process.env, shell: false, detached: process.platform !== "win32" });
     let settled = false;
     let timedOut = false;
     let killTimer;
@@ -25,8 +25,14 @@ async function run(name, command, args, { skipCode, timeoutMs = defaultTimeoutMs
     };
     const timer = setTimeout(() => {
       timedOut = true;
-      child.kill("SIGTERM");
-      killTimer = setTimeout(() => child.kill("SIGKILL"), 5_000);
+      const terminate = (signal) => {
+        try {
+          if (process.platform !== "win32" && child.pid) process.kill(-child.pid, signal);
+          else child.kill(signal);
+        } catch { /* The process group may already have exited. */ }
+      };
+      terminate("SIGTERM");
+      killTimer = setTimeout(() => terminate("SIGKILL"), 5_000);
     }, timeoutMs);
     child.once("error", (error) => finish({ code: 1, error }));
     child.once("close", (code, signal) => finish({ code: code ?? 1, signal }));
@@ -138,8 +144,8 @@ for (const result of results) process.stdout.write(result.status + "  " + result
 const failures = results.filter((result) => result.status === "FAIL");
 const skipped = results.filter((result) => result.status === "SKIP");
 process.stdout.write("\n" + results.filter((result) => result.status === "PASS").length + " PASS · " + failures.length + " FAIL · " + skipped.length + " SKIP\n");
-if (process.env.BMW_CHECK_STRICT === "1" && skipped.length) {
-  const strictFailure = { name: "Strict acceptance requirements", status: "FAIL", durationMs: 0, reason: "Strict mode does not permit skipped acceptance or integration checks." };
+if (process.env.BMW_CHECK_STRICT === "1" && (skipped.length || process.env.BMW_CHECK_ALL_CORE_ONLY === "1" || process.env.BMW_RUN_BROWSER !== "1" || process.env.BMW_RUN_INTEGRATION !== "1")) {
+  const strictFailure = { name: "Strict acceptance requirements", status: "FAIL", durationMs: 0, reason: "Strict mode requires browser and local integration suites, forbids core-only mode, and does not permit skipped checks." };
   results.push(strictFailure);
   failures.push(strictFailure);
 }
