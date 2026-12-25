@@ -84,19 +84,27 @@ export async function GET(request: Request){
     modesByOrder.set(attempt.billing_order_id,modes);
   }
   const paymentIds=ordersPage.map((order)=>order.razorpay_payment_id).filter((id):id is string=>typeof id==="string");
-  const {data:entitlementRows,error:entitlementRowsError}=paymentIds.length
-    ? await supabase.from("site_publish_entitlements")
-      .select("payment_reference,starts_at,expires_at")
-      .eq("owner_id",auth.user.id)
-      .in("payment_reference",paymentIds)
-    : {data:[],error:null};
+  // These reads are independent and owner-scoped. Run them together so the
+  // billing history waits for one network round trip instead of two.
+  const [entitlementResult, refundResult] = await Promise.all([
+    paymentIds.length
+      ? supabase.from("site_publish_entitlements")
+        .select("payment_reference,starts_at,expires_at")
+        .eq("owner_id",auth.user.id)
+        .in("payment_reference",paymentIds)
+      : Promise.resolve({ data: [], error: null }),
+    orderIds.length
+      ? supabase.from("billing_refund_requests")
+        .select("id,billing_order_id,status,amount_inr,refund_reference,created_at,reviewed_at,completed_at")
+        .eq("owner_id",auth.user.id)
+        .in("billing_order_id",orderIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  const entitlementRows = entitlementResult.data;
+  const entitlementRowsError = entitlementResult.error;
   const entitlementByPayment=new Map((entitlementRows??[]).map((entitlement)=>[entitlement.payment_reference,entitlement]));
-  const {data:refundRows,error:refundStatusError}=orderIds.length
-    ? await supabase.from("billing_refund_requests")
-      .select("id,billing_order_id,status,amount_inr,refund_reference,created_at,reviewed_at,completed_at")
-      .eq("owner_id",auth.user.id)
-      .in("billing_order_id",orderIds)
-    : {data:[],error:null};
+  const refundRows = refundResult.data;
+  const refundStatusError = refundResult.error;
   const refundsByOrder=new Map((refundRows??[]).map((refund)=>[refund.billing_order_id,refund]));
   const now=Date.now();
   const orders=ordersPage.map((order)=>{
