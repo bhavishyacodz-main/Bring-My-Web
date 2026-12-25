@@ -109,4 +109,9 @@ describe("Gym Membership Manager database contract", () => {
     expect(deletionGuardSql).toContain("GRANT EXECUTE ON FUNCTION public.gym_owner_write_allowed(uuid) TO authenticated");
   });
 
+  it("indexes the Gym communication log member foreign key", () => {
+    expect(communicationLogIndexSql).toContain("CREATE INDEX IF NOT EXISTS gym_communication_logs_member_id_fk_idx");
+    expect(communicationLogIndexSql).toContain("ON public.gym_communication_logs (member_id)");
+  });
+
 });
