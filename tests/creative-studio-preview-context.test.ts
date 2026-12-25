@@ -53,7 +53,15 @@ describe("Creative Studio preview context", () => {
     expect(editorStyles).toContain(".easy-editing__preview-selection>span");
   });
 
-  it("uses plain-language photo adjustment controls", () => {\n    expect(imageStudio).toContain("Fill photo area");\n    expect(imageStudio).toContain("Show entire photo");\n    expect(imageStudio).toContain("Move left or right");\n    expect(imageStudio).toContain("Move up or down");\n    expect(imageStudio).toContain("Reset adjustments");\n  });\n\n  it("uses shared theme tokens for setup statuses and restores dark panel contrast", () => {
+  it("uses plain-language photo adjustment controls", () => {
+    expect(imageStudio).toContain("Fill photo area");
+    expect(imageStudio).toContain("Show entire photo");
+    expect(imageStudio).toContain("Move left or right");
+    expect(imageStudio).toContain("Move up or down");
+    expect(imageStudio).toContain("Reset adjustments");
+  });
+
+  it("uses shared theme tokens for setup statuses and restores dark panel contrast", () => {
     expect(editorStyles).toContain(':root[data-theme="dark"] .easy-editing{--easy-success:#4ADE80');
     expect(editorStyles).toContain(':root[data-theme="dark"] .easy-editing[data-flow-edition="true"]>.easy-editing__panel');
     expect(editorSource).not.toContain('color:step.status==="saved"?"#15803d"');
