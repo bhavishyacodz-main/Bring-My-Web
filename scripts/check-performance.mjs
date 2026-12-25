@@ -105,7 +105,7 @@ verify("Gym bootstrap respects caller RLS", gymMigration.includes("SECURITY INVO
 const sitesPage = read("src/server/sites/list-sites.ts");
 verify("My Sites uses one authenticated overview request", (sitesPage.match(/rpc\("get_my_sites_overview"/g) ?? []).length === 1);
 const sitesDashboard = read("src/app/dashboard/page.tsx");
-const sitesUnreadMigration = read("supabase/migrations/20261225163000_my_sites_unread_counts_include_zero.sql");
+const sitesUnreadMigration = read("supabase/migrations/20261225161100_my_sites_unread_counts_include_zero.sql");
 verify("My Sites batches unread counts with owner-scoped zero rows",
   !sitesDashboard.includes('from("site_enquiries")') &&
   sitesUnreadMigration.includes("LEFT JOIN public.site_enquiries") &&
