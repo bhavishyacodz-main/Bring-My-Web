@@ -52,6 +52,45 @@ FOR EACH ROW EXECUTE FUNCTION public.gym_reject_profile_identity_change();
 REVOKE ALL ON FUNCTION public.gym_reject_identity_change() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.gym_reject_profile_identity_change() FROM PUBLIC, anon, authenticated;
 
+-- PostgreSQL column-level grants survive a table-level REVOKE. Remove the
+-- remaining direct owner/site identity updates explicitly.
+REVOKE UPDATE (site_id, owner_id) ON public.gym_profiles FROM authenticated;
+
+-- Profile identity and creation time are server-owned. The auth profile
+-- upsert may submit the existing id, but it cannot move the row to another id.
+CREATE OR REPLACE FUNCTION public.profiles_enforce_identity()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    NEW.created_at := pg_catalog.clock_timestamp();
+    RETURN NEW;
+  END IF;
+  IF NEW.id IS DISTINCT FROM OLD.id
+     OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+    RAISE EXCEPTION 'Profile identity and creation time are immutable'
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS profiles_created_at_server_owned ON public.profiles;
+CREATE TRIGGER profiles_created_at_server_owned
+BEFORE INSERT ON public.profiles
+FOR EACH ROW EXECUTE FUNCTION public.profiles_enforce_identity();
+
+DROP TRIGGER IF EXISTS profiles_identity_immutable ON public.profiles;
+CREATE TRIGGER profiles_identity_immutable
+BEFORE UPDATE OF id, created_at ON public.profiles
+FOR EACH ROW EXECUTE FUNCTION public.profiles_enforce_identity();
+
+REVOKE ALL ON FUNCTION public.profiles_enforce_identity() FROM PUBLIC, anon, authenticated;
+REVOKE UPDATE (created_at) ON public.profiles FROM authenticated;
+
 -- Members and plans are deactivated/retained rather than hard-deleted. Foreign keys
 -- continue to protect historical payments and memberships.
 REVOKE DELETE ON public.gym_members, public.gym_membership_plans FROM authenticated;
