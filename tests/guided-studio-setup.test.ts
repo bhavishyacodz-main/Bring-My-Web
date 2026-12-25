@@ -456,6 +456,7 @@ describe("website appearance safety and Gym rendering", () => {
     expect(guided).not.toContain("Save draft");
     expect(guided).toContain("Reload preview");
     expect(guided).toContain("Open full-screen preview");
+    expect(guided).toContain("[previewFullscreen,setPreviewFullscreen]=useState(false)");
     expect(guided).toContain("TEMPLATE_PREVIEW_DEVICE_WIDTHS");
     expect(guided).toContain("TEMPLATE_PREVIEW_AUTO_MOBILE_BREAKPOINT");
     expect(guided).toContain("setPreviewFullscreen(false)");
