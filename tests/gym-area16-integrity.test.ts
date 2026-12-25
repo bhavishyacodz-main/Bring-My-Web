@@ -22,7 +22,8 @@ describe("Gym Area 16 financial and registration integrity", () => {
   });
 
   it("uses the authoritative publication policy for public registration", () => {
-    expect(migration).toContain("public.is_site_publication_entitled(site.id)");
+    expect(migration).toContain("public.site_publish_account_overrides");
+    expect(migration).toContain("account_override.expires_at IS NULL OR account_override.expires_at > pg_catalog.now()");
     expect(migration).toContain("NOT public.is_site_deletion_pending(site.id)");
   });
 
