@@ -78,11 +78,17 @@ const scriptImports = new Set();
 const dynamicImports = [];
 const sourceFiles = files.filter((file) => sourceExtensions.has(path.posix.extname(file).toLowerCase()) && contents.has(file));
 const sourceSet = new Set(sourceFiles);
+const fileSet = new Set(files);
 for (const file of sourceFiles) {
   const source = contents.get(file);
   const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, file.endsWith(".tsx") ? ts.ScriptKind.TSX : file.endsWith(".jsx") ? ts.ScriptKind.JSX : file.endsWith(".js") || file.endsWith(".mjs") || file.endsWith(".cjs") ? ts.ScriptKind.JS : ts.ScriptKind.TS);
   const edges = new Set();
   const addSpecifier = (specifier) => {
+    if (/\.(css|scss)$/.test(specifier)) {
+      const candidate = specifier.startsWith("@/") ? path.posix.join("src", specifier.slice(2)) : path.posix.normalize(path.posix.join(path.posix.dirname(file), specifier));
+      if (!fileSet.has(candidate)) errors.push("Unresolved stylesheet import: " + file + " -> " + specifier);
+      return;
+    }
     const resolved = ts.resolveModuleName(specifier, absolute(file), compilerOptions, ts.sys).resolvedModule?.resolvedFileName;
     if (!resolved) {
       if (specifier.startsWith(".") || specifier.startsWith("@/")) errors.push("Unresolved local module: " + file + " -> " + specifier);
@@ -154,6 +160,17 @@ for (const file of sourceFiles.filter((item) => item.startsWith("src/"))) {
 }
 report.dynamicImports = dynamicImports;
 for (const item of dynamicImports) warnings.push("Computed dynamic import requires manual registry review: " + item.file + ":" + item.line);
+
+// Check CSS imports and local asset URLs separately; TypeScript does not resolve stylesheets.
+for (const [file, source] of contents) {
+  if (!/\.(css|scss)$/.test(file)) continue;
+  const refs = [...source.matchAll(/@import\s+(?:url\()?\s*["']([^"']+)["']\s*\)?/g)].map((m) => m[1]);
+  for (const ref of refs) {
+    if (/^(data:|https?:|#|\/\/)/i.test(ref)) continue;
+    const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), ref.split(/[?#]/)[0]));
+    if (!fileSet.has(target)) errors.push("Missing local CSS import: " + file + " -> " + ref);
+  }
+}
 
 const normalizedGroups = new Map();
 for (const file of sourceFiles) {
