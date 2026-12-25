@@ -106,6 +106,16 @@ export async function POST(request: Request) {
         error:"The billing database is not fully ready for checkout. No new payment order was created. Please contact support before retrying.",
       },{status:503,headers:{"Cache-Control":"no-store"}});
     }
+    const {data:billingCentreSchemaReady,error:billingCentreSchemaError}=await service.rpc("billing_centre_schema_status_v1");
+    if(billingCentreSchemaError||billingCentreSchemaReady!==true){
+      console.error("[billing.checkout] Billing Centre schema contract is unavailable",{
+        stage:"billing_centre_schema_contract",
+        errorCode:typeof billingCentreSchemaError?.code==="string"?billingCentreSchemaError.code:"CONTRACT_NOT_READY",
+      });
+      return NextResponse.json({
+        error:"Billing Centre history and receipt migrations are not ready. No new payment order was created. Ask the site administrator to apply the committed Billing Centre migration before retrying.",
+      },{status:503,headers:{"Cache-Control":"no-store"}});
+    }
     checkoutStage = "billing_order_create";
     const {data,error}=await supabase.rpc("create_billing_order",{
       p_site_id:payload.siteId,
