@@ -181,6 +181,16 @@ describe("Billing Centre", () => {
     expect(source).toContain("Current access");
   });
 
+  it("requires durable Billing Centre history contracts before checkout", () => {
+    const migration = readFileSync("supabase/migrations/20261225161000_billing_centre_history_contract.sql", "utf8");
+    const checkoutRoute = readFileSync("src/app/api/billing/orders/route.ts", "utf8");
+    expect(migration).toContain("get_my_site_publication_entitlements(uuid[])");
+    expect(migration).toContain("site_name_snapshot");
+    expect(migration).toContain("provider_mode");
+    expect(migration).toContain("billing_centre_schema_status_v1");
+    expect(checkoutRoute).toContain('rpc("billing_centre_schema_status_v1")');
+  });
+
   it("provides a dedicated retry instead of requiring a page reload when plans fail", () => {
     const html = renderToStaticMarkup(<BillingWorkspace sites={sites} plans={[]} plansError="Plans unavailable" />);
     expect(html).toContain("Retry loading plans");
