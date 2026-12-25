@@ -563,7 +563,11 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
   useEffect(() => {
     if (tab !== "members" || !loadedTabs.includes("members")) return;
     const timeout = window.setTimeout(() => { void searchAllMembers(query); }, 300);
-    return () => window.clearTimeout(timeout);
+    return () => {
+      window.clearTimeout(timeout);
+      memberSearchAbortRef.current?.abort();
+      memberSearchRequestIdRef.current++;
+    };
   }, [query, tab, loadedTabs, searchAllMembers]);
 
   useEffect(() => {
@@ -573,6 +577,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       window.clearTimeout(timeout);
       paymentSearchAbortRef.current?.abort();
       paymentSearchRequestIdRef.current++;
+      setPaymentSearchLoading(false);
     };
   }, [tab, loadedTabs, searchPayments]);
 
