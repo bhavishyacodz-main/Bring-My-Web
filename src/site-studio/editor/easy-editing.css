@@ -1403,3 +1403,8 @@ body:has(.guided-studio){margin:0}
 .easy-editing[data-flow-edition="true"] .flow-setup-copy>small:nth-of-type(2){font-size:11px}
 :root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .flow-setup-visual{background:#0F172A;border-color:#475569}
 @media(max-width:520px){.easy-editing[data-flow-edition="true"] .flow-setup-visual{width:42px;height:42px}.easy-editing[data-flow-edition="true"] .flow-smart-start-all > ul > li{gap:8px}}
+
+@media(min-width:761px) and (max-width:1099px){
+  .easy-editing[data-flow-edition="true"]:has(>.easy-editing__panel)>.easy-editing__canvas{width:calc(100% - 414px);min-width:0;margin-left:0;margin-right:auto}
+  .easy-editing[data-flow-edition="true"]>.easy-editing__panel{right:12px;width:min(384px,calc(100vw - 24px));max-height:calc(100dvh - 154px)}
+}
