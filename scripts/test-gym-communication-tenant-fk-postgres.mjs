@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 
+const indexMigration = readFileSync(new URL("../supabase/migrations/20261225150000_gym_communication_log_member_fk_index.sql", import.meta.url), "utf8");
 const migration = readFileSync(new URL("../supabase/migrations/20261225189000_gym_communication_history_tenant_fk.sql", import.meta.url), "utf8");
 const db = await PGlite.create({ dataDir: "memory://" });
 const owner = "10000000-0000-4000-8000-000000000001";
@@ -17,6 +18,10 @@ try {
   await db.query("INSERT INTO public.sites(id,user_id) VALUES ($1::uuid,$2::uuid),($3::uuid,$4::uuid)", [site, owner, otherSite, otherOwner]);
   await db.query("INSERT INTO public.gym_members(id,site_id,owner_id) VALUES ($1::uuid,$2::uuid,$3::uuid)", [member, site, owner]);
   await db.query("INSERT INTO public.gym_communication_logs(id,site_id,owner_id,member_id,message_type,message_text,idempotency_key) VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5,$6,$7::uuid)", ["dddddddd-dddd-4ddd-8ddd-dddddddddddd", site, owner, member, "welcome", "Welcome", "11111111-1111-4111-8111-111111111111"]);
+  await db.exec(indexMigration);
+  const memberIndex = await db.query("SELECT indexdef FROM pg_catalog.pg_indexes WHERE schemaname='public' AND tablename='gym_communication_logs' AND indexname='gym_communication_logs_member_id_fk_idx'");
+  assert.equal(memberIndex.rows.length, 1, "communication member FK must have a leading-column index");
+  assert.match(memberIndex.rows[0].indexdef, /\(member_id\)/);
   await db.exec(migration);
 
   const constraint = await db.query("SELECT pg_get_constraintdef(oid) AS definition, condeferrable, condeferred FROM pg_catalog.pg_constraint WHERE conrelid='public.gym_communication_logs'::regclass AND conname='gym_communication_logs_member_tenant_fkey'");
