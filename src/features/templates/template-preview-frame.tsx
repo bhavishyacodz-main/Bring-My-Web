@@ -1,7 +1,7 @@
 "use client";
 
 import { Component, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { ErrorInfo, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import type { SiteDocument } from "./template-types";
