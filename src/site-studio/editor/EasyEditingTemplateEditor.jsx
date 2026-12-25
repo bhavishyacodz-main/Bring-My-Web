@@ -123,8 +123,9 @@ function imageInitialPositionY(packageId, document, sectionType) {
 function ImageAssetField({ field, value, id, assetUrls, uploading, uploadStage, uploadDisabled, editingDisabled, onChange, onUpload, onAdjust, locationLabel }) {
   const src = value ? assetUrls[value] : "";
   const [imageState, setImageState] = useState(src ? "loading" : "unavailable");
+  const [imageInfo, setImageInfo] = useState("");
   const [retry, setRetry] = useState(0);
-  useEffect(() => setImageState(src ? "loading" : "unavailable"), [src]);
+  useEffect(() => { setImageState(src ? "loading" : "unavailable"); setImageInfo(""); }, [src]);
   const label = String(field.label || "");
   const uploadLabel = /logo/i.test(label) ? (value ? "Replace logo" : "Upload logo")
     : /trainer|coach|athlete|portrait/i.test(label) ? (value ? "Replace trainer photo" : "Upload trainer photo")
@@ -136,7 +137,7 @@ function ImageAssetField({ field, value, id, assetUrls, uploading, uploadStage, 
     <details className="easy-editing__image-help"><summary>Supported photo formats and tips</summary><p>Use JPEG, PNG, WebP or AVIF. Maximum original file size: 20 MiB. Very large images are resized for the selected website area. HEIC files need to be converted to JPEG or PNG first.</p></details>
     {locationLabel && <small className="easy-editing__note">Appears on: {locationLabel}</small>}
     {uploading && <small role="status">{uploadStage || "Preparing photo…"}</small>}
-    {value && src && <><small className="easy-editing__note">Current photo</small><img key={String(retry) + ":" + src} src={src} alt={(field.label || "Selected photo") + " preview"} onLoad={() => setImageState("loaded")} onError={() => setImageState("failed")}/>{imageState === "loaded" && <small className="easy-editing__note">Your changes appear in the website preview. Save your website to keep them.</small>}{imageState === "failed" && <div role="alert"><small>The photo preview could not be loaded. Your saved image reference is unchanged.</small><button type="button" className="easy-editing__text-button" disabled={uploading || uploadDisabled} onClick={() => { setImageState("loading"); setRetry(value => value + 1); }}>Retry loading photo</button></div>}</>}
+    {value && src && <><small className="easy-editing__note">Current photo</small><img key={String(retry) + ":" + src} src={src} alt={(field.label || "Selected photo") + " preview"} onLoad={event => { const image = event.currentTarget; setImageInfo(image.naturalWidth + " × " + image.naturalHeight + " px"); setImageState("loaded"); }} onError={() => setImageState("failed")}/>{imageState === "loaded" && <small className="easy-editing__note">Resolution: {imageInfo}. {Math.max(...imageInfo.split(" × ").map(value => Number.parseInt(value, 10) || 0)) < 640 ? "This photo may look soft in large website frames." : "Your changes appear in the website preview."} Save your website to keep changes.</small>}{imageState === "failed" && <div role="alert"><small>The photo preview could not be loaded. Your saved image reference is unchanged.</small><button type="button" className="easy-editing__text-button" disabled={uploading || uploadDisabled} onClick={() => { setImageState("loading"); setRetry(value => value + 1); }}>Retry loading photo</button></div>}</>}
     {value && !src && <small className="easy-editing__note" role="status">The photo preview is not available yet. Your saved image reference is unchanged.</small>}
     {value && src && imageState === "loaded" && <button type="button" className="easy-editing__secondary" disabled={uploading || uploadDisabled || editingDisabled} onClick={onAdjust}>Adjust photo</button>}
     {value && <><button type="button" className="easy-editing__text-button" disabled={uploading || uploadDisabled || editingDisabled} onClick={() => onChange("")}>Remove photo</button><small className="easy-editing__note">This removes the photo from the website preview. Use Undo to restore it before saving.</small></>}
