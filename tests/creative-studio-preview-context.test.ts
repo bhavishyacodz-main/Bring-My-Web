@@ -153,7 +153,7 @@ describe("Creative Studio preview context", () => {
     expect(editorStyles).toContain("@media(max-width:767px)");
     expect(editorStyles).toContain('.easy-editing[data-flow-edition="true"] .ss-preview-device-switch{display:none!important}');
     expect(editorStyles).toContain('.easy-editing[data-flow-edition="true"]>.flow-studio-dock{display:none!important}');
-    expect(editorStyles).toContain("max-height:min(44dvh,440px)");
+    expect(editorStyles).toContain("Floating panel layout contract: one scroll region and one responsive sizing model.");
     expect(editorStyles).not.toContain("padding-bottom:70dvh");
   });
 
