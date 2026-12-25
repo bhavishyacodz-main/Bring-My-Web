@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 /** Bound the complete request, including response-body parsing. */
-async function requestPublicationJson<T>(input: RequestInfo | URL, init: RequestInit = {}, timeoutMs = 15_000) {
+export async function requestPublicationJson<T>(input: RequestInfo | URL, init: RequestInit = {}, timeoutMs = 15_000) {
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(input, { ...init, signal: controller.signal });
     let data: T;
@@ -15,7 +15,7 @@ async function requestPublicationJson<T>(input: RequestInfo | URL, init: Request
   } catch (cause) {
     if (cause instanceof Error && cause.name === "AbortError") throw new Error("The publishing request timed out. Check publication status before retrying.");
     throw cause;
-  } finally { window.clearTimeout(timeout); }
+  } finally { clearTimeout(timeout); }
 }
 
 
