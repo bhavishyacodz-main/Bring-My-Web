@@ -111,13 +111,13 @@ const CUSTOMER_OPTION_LABELS = {
   numbered: "Numbered list",
   featured: "Featured service"
 };
-function customerFieldLabel(key, packageId) {
+function customerFieldLabel(key, packageId, context = "") {
   if (key === "brandName") {
     if (packageId === "tpl_gym_membership_manager_v1") return "Gym name";
     if (packageId === "tpl_skillbridge_education_v1") return "Academy name";
     return "Business name";
   }
-  if (key === "subheadline") {
+  if (key === "title") {\n    if (/membership/i.test(context)) return "Plan name";\n    if (/service/i.test(context)) return "Training service name";\n    if (/navigation/i.test(context)) return "Menu item text";\n    return "Name or heading";\n  }\n  if (key === "subheadline") {
     if (packageId === "tpl_gym_membership_manager_v1") return "Introduce your gym";
     if (packageId === "tpl_skillbridge_education_v1") return "Introduce your academy";
     return "Introduce your business";
@@ -182,7 +182,7 @@ function buildCollection(field, schema, defaultSection, packageId) {
         const key = String(item.path || item.id || "").split(".").pop();
         return {
           ...item,
-          label: customerFieldLabel(key, packageId) || item.label || humanize(item.id || key),
+          label: customerFieldLabel(key, packageId, field.collection.itemLabel || field.label) || item.label || humanize(item.id || key),
           ...(Array.isArray(item.options) ? { options: customerOptions(item.options) } : {})
         };
       })
@@ -209,7 +209,7 @@ function buildCollection(field, schema, defaultSection, packageId) {
     .map(([key, propertySchema]) => ({
       id: key,
       path: key,
-      label: customerFieldLabel(key, packageId) || humanize(key),
+      label: customerFieldLabel(key, packageId, field.collection?.itemLabel || field.label) || humanize(key),
       control: controlForSchema(propertySchema, key),
       ...(Number.isInteger(propertySchema?.maxLength) ? { maxLength: propertySchema.maxLength } : {}),
       ...(Number.isFinite(propertySchema?.minimum) ? { min: propertySchema.minimum } : {}),
@@ -241,7 +241,7 @@ function createFieldDescriptor(key, schema, defaultSection, defaultProps, packag
   return {
     id: key,
     path: "props." + key,
-    label: customerFieldLabel(key, packageId) || humanize(key),
+    label: customerFieldLabel(key, packageId, field.label) || humanize(key),
     control: controlForSchema(schema, key),
     defaultValue: resolveFieldDefault(schema, defaultSection, defaultProps, "props." + key),
     ...(Number.isInteger(schema.maxLength) ? { maxLength: schema.maxLength } : {}),
