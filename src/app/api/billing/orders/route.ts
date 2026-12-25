@@ -145,7 +145,7 @@ export async function POST(request: Request) {
     // reference remains authoritative for delayed captures.
     checkoutStage = "payment_attempt_history";
     const {data:attempts,error:attemptsError}=await service.from("billing_payment_attempts")
-      .select("razorpay_order_id,amount_inr,currency")
+      .select("razorpay_order_id,amount_inr,currency,provider_mode")
       .eq("billing_order_id",order.order_id);
     if(attemptsError||!Array.isArray(attempts)){
       console.error("[billing.checkout] payment attempt history query failed",{
@@ -167,8 +167,8 @@ export async function POST(request: Request) {
     const attemptReceiptCount=attempts.length;
     for(const attempt of attempts){
       if(typeof attempt.razorpay_order_id!=="string"||!/^order_[A-Za-z0-9]{8,40}$/.test(attempt.razorpay_order_id)||
-        attempt.amount_inr!==order.amount_due_inr||attempt.currency!=="INR"){
-        return NextResponse.json({error:"A previous payment reference needs manual reconciliation. Do not pay again."},{status:409,headers:{"Cache-Control":"no-store"}});
+        attempt.amount_inr!==order.amount_due_inr||attempt.currency!=="INR"||attempt.provider_mode!==mode){
+        return NextResponse.json({error:"A previous payment reference or its recorded Test/Live mode does not match this checkout. Do not pay again; support reconciliation is required."},{status:409,headers:{"Cache-Control":"no-store"}});
       }
     }
     // Bound provider concurrency while avoiding serial order/payment round trips.
