@@ -53,7 +53,7 @@ export function applyGuidedAnswer(packageId,doc,manifest,id,value){
 export function guidedPalettes(packageId){
  if(packageId===GYM)return [
   {id:"midnight",label:"Midnight Performance",background:"#101114",foreground:"#f8fafc",accent:"#d9f43b",surface:"#24272d",muted:"#b5bac4",accentText:"#17191f"},
-  {id:"power-red",label:"Power Red",background:"#171717",foreground:"#f5f5f5",accent:"#e63946",surface:"#292929",muted:"#b8b8b8",accentText:"#171717"},
+  {id:"power-red",label:"Power Red",background:"#171717",foreground:"#f5f5f5",accent:"#e63946",surface:"#292929",muted:"#b8b8b8",accentText:"#111111"},
   {id:"ocean",label:"Ocean Strength",background:"#071d2b",foreground:"#f0fafa",accent:"#00b8a9",surface:"#123b50",muted:"#a8c4ca",accentText:"#071d2b"},
   {id:"royal",label:"Royal Energy",background:"#17132b",foreground:"#faf9ff",accent:"#a78bfa",surface:"#30245b",muted:"#c4b9e6",accentText:"#17132b"},
   {id:"clean",label:"Clean Fitness",background:"#f8fafc",foreground:"#172033",accent:"#2563eb",surface:"#ffffff",muted:"#526176",accentText:"#ffffff"},
