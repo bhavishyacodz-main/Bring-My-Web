@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 type SiteOption = { id: string; name: string; template_id?: string };
@@ -15,10 +15,8 @@ export function EnquiryFilters({ sites, query, site, sort }: {
   const [updating, setUpdating] = useState(false);
   const current = searchParams.toString();
   const currentQuery = searchParams.get("q") ?? "";
-  const lastNavigation = useRef(current);
 
   useEffect(() => {
-    // Do not overwrite newer local typing with an older server render.
     if (query === currentQuery) setSearch(query);
   }, [query, currentQuery]);
 
@@ -34,10 +32,8 @@ export function EnquiryFilters({ sites, query, site, sort }: {
       else params.delete("q");
       params.delete("page");
       const next = params.toString();
-      const destination = next ? pathname + "?" + next : pathname;
-      lastNavigation.current = next;
       setUpdating(true);
-      router.replace(destination, { scroll: false });
+      router.replace(next ? pathname + "?" + next : pathname, { scroll: false });
     }, 500);
     return () => window.clearTimeout(timer);
   }, [search, current, currentQuery, pathname, router]);
@@ -51,7 +47,6 @@ export function EnquiryFilters({ sites, query, site, sort }: {
     else params.delete(key);
     params.delete("page");
     const next = params.toString();
-    lastNavigation.current = next;
     setUpdating(true);
     router.replace(next ? pathname + "?" + next : pathname, { scroll: false });
   }
@@ -59,7 +54,6 @@ export function EnquiryFilters({ sites, query, site, sort }: {
   function clear() {
     setSearch("");
     setUpdating(true);
-    lastNavigation.current = "";
     router.replace(pathname, { scroll: false });
   }
 
