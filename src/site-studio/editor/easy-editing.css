@@ -1206,3 +1206,38 @@ body:has(.guided-studio){margin:0}
   border-color:#a5b4fc;
   box-shadow:0 0 0 2px #a5b4fc;
 }
+
+
+/* Publishing stays available but secondary while essential website setup is incomplete. */
+.easy-editing[data-flow-edition="true"] .flow-publishing-deferred {
+  width:min(1100px,calc(100% - 24px));
+  margin:8px auto;
+  padding:0 12px;
+  border:1px solid var(--easy-line);
+  border-radius:12px;
+  background:var(--easy-surface);
+  color:var(--easy-ink);
+}
+.easy-editing[data-flow-edition="true"] .flow-publishing-deferred > summary {
+  display:flex;
+  align-items:center;
+  min-height:44px;
+  cursor:pointer;
+  color:var(--easy-muted);
+  font-size:12px;
+  font-weight:700;
+}
+.easy-editing[data-flow-edition="true"] .flow-publishing-deferred[open] {
+  padding-bottom:10px;
+}
+.easy-editing[data-flow-edition="true"] .flow-publishing-deferred[open] > .bmw-publication-panel {
+  width:100%;
+  margin:0;
+}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .flow-publishing-deferred {
+  border-color:#475569;
+  background:#172033;
+}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .flow-publishing-deferred > summary {
+  color:#cbd5e1;
+}

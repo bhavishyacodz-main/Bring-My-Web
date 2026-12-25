@@ -692,7 +692,7 @@ export default function EasyEditingTemplateEditor({
       </div>
       {issues.length>0&&<p className="easy-editing__action-hint" role="status">Fix the highlighted content issues before saving or publishing.</p>}
     </header>
-    {statusPanel ? <div className="easy-editing__status-panel">{statusPanel}</div> : null}
+    {statusPanel ? <div className="easy-editing__status-panel">{setupEnabled&&next ? <details className="flow-publishing-deferred"><summary>Publishing options · finish the website checklist first</summary>{statusPanel}</details> : statusPanel}</div> : null}
     {isBio&&!flowEnabled&&!bioCustomizing&&!flowPreview&&!introOpen&&tourStep===0&&<button type="button" className="creative-help-link" onClick={()=>setIntroOpen(true)}>Need help editing?</button>}
     {introOpen&&!bioCustomizing&&!flowPreview&&<div className="creative-intro" role="region" aria-label="Getting started with editing"><strong>Make your website yours</strong><p>For your first edit, we recommend a computer or laptop. Start with Change layout or Design, then make the content your own and save. You can also edit on mobile.</p><div><button type="button" onClick={()=>finishIntro("desktop")}>Use desktop preview</button><button type="button" onClick={()=>finishIntro("mobile")}>Continue on mobile</button><button type="button" onClick={()=>finishIntro()}>Skip</button></div></div>}
     {error && !bioCustomizing && <p className="easy-editing__error" role="alert">{error}</p>}
