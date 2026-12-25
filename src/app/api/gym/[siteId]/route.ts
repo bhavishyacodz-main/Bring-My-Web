@@ -135,9 +135,9 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
     const to=url.searchParams.get("to");
     if ((from!==null&&!validDate(from))||(to!==null&&!validDate(to))||(from&&to&&from>to))
       return json({error:"The payment date range is invalid."},400);
-    if(from) query=query.gte("created_at",from+"T00:00:00.000Z");
+    if(from) query=query.gte("created_at",from+"T00:00:00+05:30");
     if(to) {
-      const dayAfter=new Date(to+"T00:00:00.000Z");
+      const dayAfter=new Date(to+"T00:00:00+05:30");
       dayAfter.setUTCDate(dayAfter.getUTCDate()+1);
       query=query.lt("created_at",dayAfter.toISOString());
     }
@@ -145,6 +145,16 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
       const reference=url.searchParams.get("reference");
       if(!reference||!UUID.test(reference)) return json({error:"The payment reference is invalid."},400);
       query=query.eq("id",reference);
+    }
+    for (const [parameter, column, label] of [
+      ["memberName","member.name","member name"],
+      ["planName","plan.name","plan name"],
+    ] as const) {
+      if (url.searchParams.has(parameter)) {
+        const term=(url.searchParams.get(parameter)??"").replace(/[\\%_(),]/g," ").trim();
+        if(term.length<1||term.length>80) return json({error:"The payment "+label+" search is invalid."},400);
+        query=query.ilike(column,"%"+term+"%");
+      }
     }
   }
   if (collection==="members") {
