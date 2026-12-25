@@ -40,7 +40,7 @@ describe("universal image optimization profiles", () => {
   });
 
   it("keeps a small already-optimized WebP unchanged without another lossy encode", async () => {
-    const file = new File([new Uint8Array(60 * 1024)], "already-optimized.webp", { type: "image/webp" });
+    const file = new File([new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]), new Uint8Array(60 * 1024)], "already-optimized.webp", { type: "image/webp" });
     const close = vi.fn();
     vi.stubGlobal("createImageBitmap", vi.fn(async () => ({ width: 800, height: 600, close })));
     const result = await optimizeImageFile(file, IMAGE_OPTIMIZATION_PROFILES.general);
@@ -51,7 +51,7 @@ describe("universal image optimization profiles", () => {
   });
 
   it("compresses a large decoded source to WebP and releases the bitmap and canvas", async () => {
-    const file = new File([new Uint8Array(2 * 1024 * 1024)], "camera-photo.jpg", { type: "image/jpeg" });
+    const file = new File([new Uint8Array([0xff, 0xd8, 0xff]), new Uint8Array(2 * 1024 * 1024)], "camera-photo.jpg", { type: "image/jpeg" });
     const close = vi.fn();
     const bitmap = { width: 4000, height: 3000, close };
     class FakeOffscreenCanvas {
@@ -71,6 +71,25 @@ describe("universal image optimization profiles", () => {
     expect(result.savedPercent).toBeGreaterThan(80);
     expect(result.unchanged).toBe(false);
     expect(close).toHaveBeenCalledOnce();
+  });
+
+  it("rejects a mismatched file signature before attempting to decode", async () => {
+    const decoder = vi.fn();
+    vi.stubGlobal("createImageBitmap", decoder);
+    const disguised = new File(["not a jpeg"], "photo.jpg", { type: "image/jpeg" });
+    await expect(optimizeImageFile(disguised)).rejects.toThrow("file contents do not match");
+    expect(decoder).not.toHaveBeenCalled();
+  });
+
+  it("honours an already-aborted processing signal before decoding", async () => {
+    const decoder = vi.fn();
+    vi.stubGlobal("createImageBitmap", decoder);
+    const controller = new AbortController();
+    controller.abort();
+    const file = new File([new Uint8Array([0xff, 0xd8, 0xff])], "photo.jpg", { type: "image/jpeg" });
+    await expect(optimizeImageFile(file, IMAGE_OPTIMIZATION_PROFILES.general, { signal: controller.signal }))
+      .rejects.toMatchObject({ name: "AbortError" });
+    expect(decoder).not.toHaveBeenCalled();
   });
 
   it("rejects unsupported MIME types and oversized original inputs before decoding", async () => {
