@@ -726,6 +726,11 @@ describe("Gym Membership Manager integration contract", () => {
     expect(gymWorkspace).toContain("canonicalPublicOrigin + \"/gym/\"");
     expect(gymWorkspace).not.toContain("window.location.origin");
     expect(page).toContain("NEXT_PUBLIC_APP_URL");
+    expect(page).toContain("process.env.APP_URL");
+    expect(gymWorkspace).toContain("formatToParts(new Date(value))");
+    expect(gymWorkspace).toContain("part.value.toUpperCase()");
+    expect(siteTrialCountdown).toContain("formatToParts(date)");
+    expect(siteTrialCountdown).toContain("part.value.toUpperCase()");
     expect(api).toContain("validCollectionItem");
     expect(gymWorkspace).toContain("controller.abort()");
     expect(gymWorkspace).toContain("latest.delete(member.id)");
