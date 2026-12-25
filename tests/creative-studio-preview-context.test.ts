@@ -99,6 +99,7 @@ describe("Creative Studio preview context", () => {
     expect(editorSource).toContain('target.removeAttribute("data-av-selected")');
     expect(editorSource).toContain("Editing: {previewAnchor.label}");
     expect(editorSource).toContain("data-panel-mode={panelMode}");
+    expect(editorSource).toContain("savedPreviewScroll");
     expect(editorSource).toContain("is-label-inside");
     expect(editorSource).toContain("ref={previewRootRef}");
     expect(editorStyles).toContain('.easy-editing__render [data-av-selected="true"]');
@@ -152,7 +153,7 @@ describe("Creative Studio preview context", () => {
     expect(editorStyles).toContain("@media(max-width:767px)");
     expect(editorStyles).toContain('.easy-editing[data-flow-edition="true"] .ss-preview-device-switch{display:none!important}');
     expect(editorStyles).toContain('.easy-editing[data-flow-edition="true"]>.flow-studio-dock{display:none!important}');
-    expect(editorStyles).toContain("max-height:min(50dvh,480px)");
+    expect(editorStyles).toContain("max-height:min(44dvh,440px)");
     expect(editorStyles).not.toContain("padding-bottom:70dvh");
   });
 

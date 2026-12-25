@@ -617,7 +617,8 @@ export default function EasyEditingTemplateEditor({
     setSaving(true); setError(""); setNotice("");
     const savedWindowScroll = typeof window !== "undefined" ? window.scrollY : 0;
     const savedCanvasScroll = previewCanvasRef.current?.scrollTop ?? 0;
-    try { const receipt=await onSave(document); if(flowEnabled&&Number.isSafeInteger(receipt?.revision))revisionRef.current=receipt.revision; markSaved(document); setFlowSaveFailed(false); setNotice("Draft saved just now"); window.requestAnimationFrame(()=>{previewCanvasRef.current?.scrollTo({top:savedCanvasScroll,behavior:"auto"});window.scrollTo({top:savedWindowScroll,behavior:"auto"});}); return true; }
+    const savedPreviewScroll = previewRootRef.current?.scrollTop ?? 0;
+    try { const receipt=await onSave(document); if(flowEnabled&&Number.isSafeInteger(receipt?.revision))revisionRef.current=receipt.revision; markSaved(document); setFlowSaveFailed(false); setNotice("Draft saved just now"); window.requestAnimationFrame(()=>{previewCanvasRef.current?.scrollTo({top:savedCanvasScroll,behavior:"auto"});previewRootRef.current?.scrollTo({top:savedPreviewScroll,behavior:"auto"});window.scrollTo({top:savedWindowScroll,behavior:"auto"});}); return true; }
     catch (reason) { if(flowEnabled){setFlowSaveFailed(true);if(isDraftRevisionConflict(reason)){conflictRef.current="current";setFlowConflict("current");setError("A newer draft exists. Your edits have not been uploaded. Review or export your recovery copy before reopening.");return false;}} setError(getEditorSaveFailureMessage(reason,isBio)); return false; }
     finally { operationRef.current = false; setSaving(false); }
   }, [saving, uploading, flowEnabled, flowOnline, issues, isBio, document, onSave, markSaved]);
