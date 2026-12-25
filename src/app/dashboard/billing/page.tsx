@@ -13,7 +13,10 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const requestedDuration = typeof duration === "string" ? Number(duration) : 30;
   const safeDuration = [7, 30, 90, 180, 365].includes(requestedDuration) ? requestedDuration : 30;
   const requestedReturnTo = typeof returnTo === "string" ? returnTo : "";
-  const safeReturnTo = requestedSiteId && requestedReturnTo === "/dashboard/sites/" + requestedSiteId + "/edit" ? requestedReturnTo : "";
+  const safeReturnTo = requestedSiteId && (
+    requestedReturnTo === "/dashboard/sites/" + requestedSiteId + "/edit" ||
+    requestedReturnTo === "/dashboard/sites/" + requestedSiteId + "/gym"
+  ) ? requestedReturnTo : "";
   const returnQuery = new URLSearchParams();
   if (requestedSiteId) returnQuery.set("site", requestedSiteId);
   returnQuery.set("duration", String(safeDuration));
