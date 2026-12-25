@@ -79,6 +79,14 @@ export async function runLocalMediaIntegration({
     assert.ifError(duplicateMetadata.error);
     assert.equal(duplicateMetadata.data.length, 1, "A retry must not create duplicate metadata rows");
 
+    const concurrentRetries = await Promise.all([
+      upload(appUrl, cookie, siteId, "First site image", png, uploadIdempotencyKey),
+      upload(appUrl, cookie, siteId, "First site image", png, uploadIdempotencyKey),
+    ]);
+    const concurrentPayloads = await Promise.all(concurrentRetries.map(response => response.json()));
+    assert.ok(concurrentRetries.every(response => response.status === 201), "Concurrent retries should both recover successfully");
+    assert.ok(concurrentPayloads.every(payload => payload.asset?.id === firstPayload.asset.id), "Concurrent retries must converge on one asset");
+
     const listingResponse = await fetch(`${appUrl}/api/sites/${siteId}/assets`, {
       headers: { cookie },
     });
