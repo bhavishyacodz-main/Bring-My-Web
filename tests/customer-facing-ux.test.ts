@@ -14,6 +14,8 @@ describe("customer-facing UX consistency", () => {
   const enquiries = read("src/app/dashboard/enquiries/page.tsx");
   const enquiryMessage = read("src/features/sites/enquiry-message.tsx");
   const editor = read("src/site-studio/editor/EasyEditingTemplateEditor.jsx");
+  const mySites = read("src/features/sites/workspace-sites.tsx");
+  const gymStyles = read("src/features/gym/gym-workspace.css");
 
   it("uses one billing label and plain-language payment recovery", () => {
     expect(billing).toContain("<h1>Billing &amp; Plans</h1>");
@@ -59,6 +61,15 @@ describe("customer-facing UX consistency", () => {
     expect(enquiries).toContain("Messages sent by visitors to your websites.");
     expect(enquiryMessage).toContain("Couldn't load this enquiry. Check your connection and try again.");
     expect(enquiryMessage).not.toContain("result.error");
+  });
+
+  it("uses customer-facing My Sites and Gym Manager labels", () => {
+    expect(mySites).toContain("Search website name, template or public link");
+    expect(mySites).toContain("Counts include every website");
+    expect(mySites).toContain("Access: {trialStatusLabel}");
+    expect(mySites).toContain("🎨");
+    expect(mySites).toContain("🏋️");
+    expect(gymStyles).toContain('content:"GYM MANAGER"');
   });
 
   it("keeps editor selection and field focus inside their respective surfaces", () => {
