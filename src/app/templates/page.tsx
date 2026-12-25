@@ -134,7 +134,8 @@ export default async function TemplatesPage({
                     const startingPlan = templatePlans.sort((a, b) => a.priceInr - b.priceInr)[0] ?? null;
                     const priceLabel = plansUnavailable ? "Publishing price couldn't be loaded" : startingPlan === null ? "No publishing plan currently available" : (template.id === "tpl_gym_membership_manager_v1" ? "Gym Manager and publishing access from ₹" : "Publishing from ₹") + startingPlan.priceInr.toLocaleString("en-IN") + " for " + formatPlanDuration(startingPlan.durationDays);
                     return <>
-                      <p className="customer-template-publishing">Free to customize · {priceLabel}</p>
+                      <p className="customer-catalogue-note">Customize your website for free.</p>
+                      <p className="customer-template-publishing">{priceLabel}</p>
                       {startingPlan ? <p className="customer-catalogue-note">One-time purchase · no automatic renewal.</p> : null}
                     </>;
                   })()}
