@@ -37,6 +37,11 @@ export function getSmartStartSteps(packageId, document, definitions, { membershi
     const validName=name.length>=2&&name.length<=80&&!placeholder.has(name)&&name!==starterName;
     steps.push({id:"brand",target:"header",label:isBio?"Business name":isGym?"Gym name":"Academy name",action:isBio?"Add your business name":isGym?"Add your gym name":"Add your academy name",detail:"Use the real name customers know your business by.",complete:validName});
   }
+  const introHero=find("hero"), starterHero=defaults("hero");
+  if(introHero&&editable("hero","props.subheadline")){
+    const current=clean(introHero.props?.subheadline),base=clean(starterHero.subheadline);
+    steps.push({id:"story",target:"hero",label:isBio?"Business introduction":isGym?"Gym introduction":"Academy introduction",action:"Personalize your introduction",detail:"Replace the starter introduction with a clear explanation of what makes your business useful.",complete:Boolean(current&&normalized(current)!==normalized(base))});
+  }
   const collectionTypes=isGym?["products","services"]:isBio?["products","services"]:["services"];
   // If the owner has chosen to hide a collection, never require restoring it.
   for(const type of collectionTypes){
@@ -49,6 +54,17 @@ export function getSmartStartSteps(packageId, document, definitions, { membershi
       ? Array.isArray(membershipPlans)&&membershipPlans.some(plan=>plan.is_active!==false)
       : items.some(item=>{const title=normalized(item?.title);return title.length>=2&&!placeholder.has(title)&&!starterTitles.has(title);});
     steps.push({id:type,target:type,label:"Your first "+word,action:items.length?"Edit your "+word+" details":"Add "+(word==="course"?"a course":word==="service"?"a service":word==="membership plan"?"a membership plan":"a product"),detail:isGym?"Show members the plans and training you offer.":isBio?"Show customers what you offer.":"Show learners what you teach.",complete:hasOwnItem});
+  }
+  if(packageId==="tpl_skillbridge_education_v1"&&find("pricing")&&editable("pricing","props.items")){
+    const pricing=find("pricing"),basePricing=defaults("pricing");
+    const items=Array.isArray(pricing.props?.items)?pricing.props.items:[];
+    const baseItems=Array.isArray(basePricing.items)?basePricing.items:[];
+    const hasCustomPricing=items.some((item,index)=>{
+      const base=baseItems[index]||{};
+      return (clean(item?.title)&&normalized(item.title)!==normalized(base.title))||
+        (clean(item?.price)&&normalized(item.price)!==normalized(base.price));
+    });
+    steps.push({id:"pricing",target:"pricing",label:"Course fees and options",action:"Review your course fees",detail:"Set accurate fees or make it clear that customers should enquire for current pricing.",complete:hasCustomPricing});
   }
   const hero=find("hero");
   if(hero&&editable("hero","props.heroImageAssetId")){
