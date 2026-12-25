@@ -57,9 +57,12 @@ export async function PATCH(request: Request, context: { params: Promise<{ siteI
   if (Object.keys(payload).length !== 1 || typeof payload.name !== "string") {
     return json({ error: "A website name is required." }, 400);
   }
+  if (/[\u0000-\u001f\u007f]/u.test(payload.name)) {
+    return json({ error: "Enter a website name without control characters." }, 400);
+  }
   const name = payload.name.trim().replace(/\s+/gu, " ");
   const length = Array.from(name).length;
-  if (length < 1 || length > 80 || /[\u0000-\u001f\u007f]/u.test(name)) {
+  if (length < 1 || length > 80) {
     return json({ error: "Enter a website name between 1 and 80 printable characters." }, 400);
   }
 
