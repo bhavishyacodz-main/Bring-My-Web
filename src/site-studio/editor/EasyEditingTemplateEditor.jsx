@@ -220,6 +220,7 @@ export default function EasyEditingTemplateEditor({
   const [uploading, setUploading] = useState("");
   const [uploadStage, setUploadStage] = useState("");
   const [pendingImageRetry, setPendingImageRetry] = useState(null);
+  const imageProcessingControllerRef = useRef(null);
   const bioNav = useBioPanelNavigation(isBio,recoveryScope,document,saving||Boolean(uploading));
   const bioCustomizing = isBio && Boolean(bioNav.panel);
   useEffect(()=>{onWorkflowModeChange?.(!(guidedOpen||flowPreview||flowPublishReview||bioCustomizing||Boolean(flowConflict)));},[onWorkflowModeChange,guidedOpen,flowPreview,flowPublishReview,bioCustomizing,flowConflict]);
@@ -532,7 +533,7 @@ export default function EasyEditingTemplateEditor({
       );
       if (!prepared) return;
       setUploadStage("Optimizing photo…");
-      const optimized = await optimizeImageFile(prepared, getImageOptimizationProfile(sectionType, path), { alreadyCropped: true });
+      const optimized = await optimizeImageFile(prepared, getImageOptimizationProfile(sectionType, path), { alreadyCropped: true, signal: imageProcessingControllerRef.current?.signal });
       const applyUploaded = result => { updateField(sectionType, path, result.assetId); setAssetUrls(current => ({ ...current, [result.assetId]: result.publicUrl })); };
       retryFile = optimized.file; retryApply = applyUploaded;
       setUploadStage("Uploading photo…");
@@ -578,7 +579,7 @@ export default function EasyEditingTemplateEditor({
       const prepared = await requestImageAdjustment(file, imageFrameRatio(manifest.packageId, document, sectionType, imagePath), imageInitialMode(manifest.packageId, document, sectionType, imagePath), imageInitialPositionY(manifest.packageId, document, sectionType), "", getImageOptimizationProfile(sectionType, imagePath).maxLongEdge);
       if (!prepared) return;
       setUploadStage("Optimizing image…");
-      const optimized = await optimizeImageFile(prepared, getImageOptimizationProfile(sectionType, imagePath), { alreadyCropped: true });
+      const optimized = await optimizeImageFile(prepared, getImageOptimizationProfile(sectionType, imagePath), { alreadyCropped: true, signal: imageProcessingControllerRef.current?.signal });
       const applyUploaded = result => { const currentTarget = collectionUploadTarget(sectionType, path, itemId, itemFieldId); if (!currentTarget) throw new Error("This list item changed while the photo was uploading. Reopen the item before retrying."); updateCollectionField(sectionType, path, currentTarget.field, itemId, itemFieldId, result.assetId); setAssetUrls(current => ({ ...current, [result.assetId]: result.publicUrl })); };
       retryFile = optimized.file; retryApply = applyUploaded;
       setUploadStage("Uploading photo…");
@@ -622,7 +623,7 @@ export default function EasyEditingTemplateEditor({
       );
       if (!prepared) return;
       setUploadStage("Preparing your adjusted photo…");
-      const optimized = await optimizeImageFile(prepared, getImageOptimizationProfile(sectionType, path), { alreadyCropped: true });
+      const optimized = await optimizeImageFile(prepared, getImageOptimizationProfile(sectionType, path), { alreadyCropped: true, signal: imageProcessingControllerRef.current?.signal });
       const applyUploaded = result => { applyValue(result.assetId); setAssetUrls(current => ({ ...current, [result.assetId]: result.publicUrl })); };
       retryFile = optimized.file; retryApply = applyUploaded;
       setUploadStage("Uploading adjusted photo…");
@@ -651,7 +652,7 @@ export default function EasyEditingTemplateEditor({
     let retryFile = null;
     let retryApply = null;
     const uploadRequestId = crypto.randomUUID();
-    try { setUploadStage("Adjusting photo…");const prepared=await requestImageAdjustment(file,ratio,"fill",0.5,"",getImageOptimizationProfile("product").maxLongEdge);if(!prepared)return;setUploadStage("Optimizing image…");const optimized=await optimizeImageFile(prepared,getImageOptimizationProfile("product"),{alreadyCropped:true});const applyUploaded=result=>{setAssetUrls(current=>({...current,[result.assetId]:result.publicUrl}));apply(result);};retryFile=optimized.file;retryApply=applyUploaded;setUploadStage("Uploading photo…");
+    try { setUploadStage("Adjusting photo…");const prepared=await requestImageAdjustment(file,ratio,"fill",0.5,"",getImageOptimizationProfile("product").maxLongEdge);if(!prepared)return;setUploadStage("Optimizing image…");const optimized=await optimizeImageFile(prepared,getImageOptimizationProfile("product"),{alreadyCropped:true,signal:imageProcessingControllerRef.current?.signal});const applyUploaded=result=>{setAssetUrls(current=>({...current,[result.assetId]:result.publicUrl}));apply(result);};retryFile=optimized.file;retryApply=applyUploaded;setUploadStage("Uploading photo…");
       const result=await onUploadImage(optimized.file, uploadRequestId);if(!result?.assetId||!result?.publicUrl){setPendingImageRetry({file:optimized.file,apply:applyUploaded,idempotencyKey:uploadRequestId});throw Error("Image upload failed.");}applyUploaded(result);setPendingImageRetry(null);setNotice(optimized.unchanged?"Image uploaded. Save your website changes to keep it.":"Image optimized and uploaded. Save your website changes to keep it."); }
     catch(reason){if(retryFile&&retryApply)setPendingImageRetry({file:retryFile,apply:retryApply,idempotencyKey:uploadRequestId});setError((reason.message||"Could not upload photo.")+" Your previous photo is unchanged."+(retryFile?" Use Retry upload to send the prepared photo again.":" Choose the photo again to retry."));}
     finally{operationRef.current=false;setUploading("");setUploadStage("");}
@@ -1053,7 +1054,7 @@ export default function EasyEditingTemplateEditor({
       <button type="button" className="easy-editing__back" onClick={exitEditor} disabled={saving || Boolean(uploading)}>← {exitLabel}</button>
       <div className="easy-editing__identity"><strong>{document.sections.find(section=>section.type==="header")?.props?.brandName||document.sections.find(section=>section.type==="identity")?.props?.businessName||templateName}</strong><small>{flowEnabled ? "Creative Studio" : "Easy Editing"}</small></div>
       {headerExtras ? <div className="easy-editing__header-extras">{headerExtras}</div> : null}
-      <div className="easy-editing__status" data-state={editorStatusState({uploading,saving,conflict:flowEnabled&&flowConflict,error,offline:flowEnabled&&!flowOnline,dirty:isDirty})} role="status" aria-live="polite">{uploading ? (uploadStage || "Preparing photo…") : saving ? "Saving website changes…"  : error&&!isDirty&&!flowConflict ? "Review the editor message" : flowEnabled&&!flowOnline&&!isDirty&&!flowConflict ? "Offline · No unsaved changes" : flowEnabled?(!isDirty&&notice?notice:flowSaveStatus({online:flowOnline,dirty:isDirty,protectedDraft:Boolean(recoveryScope)&&!recoveryWarning,busy:saving,conflict:flowConflict,failed:flowSaveFailed})):isDirty ? (isBio&&recoveryScope&&!recoveryWarning?"Draft protected on this tab · Save to account":"Unsaved changes") : notice || "All changes saved"}</div>
+      <div className="easy-editing__status" data-state={editorStatusState({uploading,saving,conflict:flowEnabled&&flowConflict,error,offline:flowEnabled&&!flowOnline,dirty:isDirty})} role="status" aria-live="polite">{uploading ? (uploadStage || "Preparing photo…") : saving ? "Saving website changes…"  : error&&!isDirty&&!flowConflict ? "Review the editor message" : flowEnabled&&!flowOnline&&!isDirty&&!flowConflict ? "Offline · No unsaved changes" : flowEnabled?(!isDirty&&notice?notice:flowSaveStatus({online:flowOnline,dirty:isDirty,protectedDraft:Boolean(recoveryScope)&&!recoveryWarning,busy:saving,conflict:flowConflict,failed:flowSaveFailed})):isDirty ? (isBio&&recoveryScope&&!recoveryWarning?"Draft protected on this tab · Save to account":"Unsaved changes") : notice || "All changes saved"}{uploadStage.toLowerCase().includes("optimizing") && <button type="button" className="easy-editing__text-button" onClick={() => imageProcessingControllerRef.current?.abort()}>Cancel processing</button>}</div>
       <div className="easy-editing__actions">
         <details className="easy-editing__history-menu"><summary aria-label="More editing actions"><span aria-hidden="true">⋯</span> More options</summary><div><button type="button" data-editor-action="history" aria-label="Undo last change" onClick={undoWithFeedback} disabled={!canUndo || saving || Boolean(uploading)}>Undo</button><button type="button" data-editor-action="history" aria-label="Redo last change" onClick={redoWithFeedback} disabled={!canRedo || saving || Boolean(uploading)}>Redo</button>{canReopenGuidedStudio({flowEnabled:setupEnabled,bioCustomizing,flowPreview,introOpen,tourStep,flowConflict})&&<button type="button" className="guided-reopen" disabled={flowBusy} onClick={()=>{if(operationRef.current)return;setFlowPreview(false);closePanel();setSmartStartVisibility(true);setGuidedOpen(true);}}>Website setup</button>}</div></details>
         {setupEnabled&&!setupComplete&&<button type="button" className="ss-editor-content-action" disabled={flowBusy} onClick={()=>{setSmartStartVisibility(true);window.requestAnimationFrame(()=>window.document.querySelector(".flow-smart-start")?.scrollIntoView({behavior:"smooth",block:"start"}));}}>Finish website setup</button>}
