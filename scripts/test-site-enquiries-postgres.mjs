@@ -152,6 +152,37 @@ try {
   const independentState = await db.query("SELECT read_at, replied_at, archived_at FROM public.site_enquiries WHERE id=$1", [workflowTarget.rows[0].id]);
   ok(independentState.rows[0].read_at !== null && independentState.rows[0].replied_at !== null && independentState.rows[0].archived_at !== null,
     "Read, replied and archived states can coexist independently.");
+
+  const aggregateSummary = await db.query("SELECT * FROM public.get_site_enquiry_summary(NULL)");
+  const aggregateReference = await db.query(`
+    SELECT
+      count(*) FILTER (WHERE archived_at IS NULL)::bigint AS active_count,
+      count(*) FILTER (WHERE read_at IS NULL AND archived_at IS NULL)::bigint AS unread_count,
+      count(*) FILTER (WHERE replied_at IS NOT NULL AND archived_at IS NULL)::bigint AS replied_count,
+      count(*) FILTER (WHERE archived_at IS NOT NULL)::bigint AS archived_count
+    FROM public.site_enquiries WHERE owner_id=$1
+  `, [owner]);
+  ok(
+    aggregateSummary.rows[0].active_count === aggregateReference.rows[0].active_count
+      && aggregateSummary.rows[0].unread_count === aggregateReference.rows[0].unread_count
+      && aggregateSummary.rows[0].replied_count === aggregateReference.rows[0].replied_count
+      && aggregateSummary.rows[0].archived_count === aggregateReference.rows[0].archived_count,
+    "Combined inbox summary matches independently computed owner-scoped status counts."
+  );
+  ok(
+    aggregateSummary.rows[0].historical_site_ids.includes(skillSite)
+      && aggregateSummary.rows[0].historical_site_ids.includes(bioSite),
+    "Combined inbox summary returns every distinct historical website ID."
+  );
+  const scopedSummary = await db.query("SELECT * FROM public.get_site_enquiry_summary($1)", [skillSite]);
+  const scopedReference = await db.query(`
+    SELECT count(*) FILTER (WHERE archived_at IS NULL)::bigint AS active_count
+    FROM public.site_enquiries WHERE owner_id=$1 AND site_id=$2
+  `, [owner, skillSite]);
+  ok(
+    scopedSummary.rows[0].active_count === scopedReference.rows[0].active_count,
+    "Website-scoped summary counts match the selected owner's website."
+  );
   await assert.rejects(db.query("UPDATE public.site_enquiries SET message='changed' WHERE id=$1", [workflowTarget.rows[0].id]), /permission denied/i);
   checks += 1;
   await assert.rejects(db.query("UPDATE public.site_enquiries SET read_at=NULL WHERE id=$1", [workflowTarget.rows[0].id]), /permission denied/i);
