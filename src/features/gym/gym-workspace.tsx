@@ -561,6 +561,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       setMemberCount((count) => count + 1);
       setSummary((current) => current ? ({ ...current, total_members: current.total_members + 1 }) : current);
       setMemberDraft({ name: "", whatsappNumber: "", email: "", location: "", whatsappConsent: false, whatsappGeneralConsent: false, whatsappMarketingConsent: false });
+      setMemberFormOpen(false);
       setPaymentMemberOptions(items => [result.member as Member, ...items.filter(item => item.id !== (result.member as Member).id)]);
       setSelectedMember((result.member as Member).id);
       setMemberSelector((result.member as Member).name + " — " + (result.member as Member).whatsapp_number);
