@@ -139,7 +139,7 @@ const date = (value: string | null) => {
   return Number.isNaN(parsed.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(parsed) + " IST";
 };
 
-export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId, initialDurationDays = 30, siteSelectionNotice = "", complimentaryPublishing = false, returnTo = "", accountLabel = "Your account" }: { sites: SiteSummary[]; plans: Plan[]; plansError?: string; initialSiteId?: string; initialDurationDays?: number; siteSelectionNotice?: string; complimentaryPublishing?: boolean; returnTo?: string; accountLabel?: string }) {
+export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId, initialDurationDays = 30, siteSelectionNotice = "", returnTo = "", accountLabel = "Your account" }: { sites: SiteSummary[]; plans: Plan[]; plansError?: string; initialSiteId?: string; initialDurationDays?: number; siteSelectionNotice?: string; complimentaryPublishing?: boolean; returnTo?: string; accountLabel?: string }) {
   const [siteId, setSiteId] = useState(initialSiteId ?? sites[0]?.id ?? "");
   const [showSitePicker, setShowSitePicker] = useState(!initialSiteId);
   const [availablePlans, setAvailablePlans] = useState(plans);
@@ -160,6 +160,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [pendingCheckout, setPendingCheckout] = useState<{ response: CheckoutResponse; amountInr: number; basePriceInr: number; siteName: string; templateId: string; siteId: string; durationDays: number } | null>(null);
   const [message, setMessage] = useState("");
   const [orders, setOrders] = useState<BillingOrder[]>([]);
+  const [paymentSearch, setPaymentSearch] = useState("");
+  const [paymentStatusFilter, setPaymentStatusFilter] = useState("all");
   const [ordersNextCursor, setOrdersNextCursor] = useState<string | null>(null);
   const [ordersLoadingMore, setOrdersLoadingMore] = useState(false);
   const [ordersMoreError, setOrdersMoreError] = useState("");
@@ -190,6 +192,16 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const existingPendingOrder = orders.find((order) =>
     order.site_id === siteId && order.status === "pending"
   );
+  const filteredOrders = useMemo(() => {
+    const query = paymentSearch.trim().toLowerCase();
+    return orders.filter((order) => {
+      if (paymentStatusFilter !== "all" && order.status !== paymentStatusFilter) return false;
+      if (!query) return true;
+      const websiteName = order.site_name_snapshot || sites.find((site) => site.id === order.site_id)?.name || "";
+      return [websiteName, order.id, order.razorpay_payment_id ?? "", order.template_id, templateNames[order.template_id] ?? ""]
+        .some((value) => value.toLowerCase().includes(query));
+    });
+  }, [orders, paymentSearch, paymentStatusFilter, sites]);
   const selectedPlan = useMemo(
     () => availablePlans.find((plan) => plan.templateId === selectedSite?.templateId && plan.durationDays === durationDays),
     [availablePlans, selectedSite?.templateId, durationDays],
@@ -1016,10 +1028,16 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
 
             <section className="billing-history-section" aria-labelledby="billing-history-title">
               <h2 id="billing-history-title">Payment history</h2>
-              {historyError ? <div className="billing-notice" role="alert"><p>{historyError}</p><button className="billing-refund-button" type="button" onClick={() => { setHistoryLoading(true); void loadHistory(); }}>Retry</button></div> : null}{historyLoading && !orders.length ? <p>Loading payment history…</p> : orders.length ? <div className="billing-history-table-wrap">
+              {historyError ? <div className="billing-notice" role="alert"><p>{historyError}</p><button className="billing-refund-button" type="button" onClick={() => { setHistoryLoading(true); void loadHistory(); }}>Retry</button></div> : null}
+              {orders.length ? <div className="billing-history-toolbar">
+                <label>Search transactions<input type="search" value={paymentSearch} onChange={(event) => setPaymentSearch(event.target.value)} placeholder="Website, order or payment reference"/></label>
+                <label>Payment status<select value={paymentStatusFilter} onChange={(event) => setPaymentStatusFilter(event.target.value)}><option value="all">All statuses</option><option value="paid">Paid</option><option value="pending">Pending</option><option value="failed">Failed</option><option value="cancelled">Cancelled</option><option value="refunded">Refunded</option></select></label>
+                <span>{filteredOrders.length} of {orders.length} loaded</span>
+              </div> : null}
+              {historyLoading && !orders.length ? <p>Loading payment history…</p> : orders.length ? filteredOrders.length ? <div className="billing-history-table-wrap">
                 <table className="billing-history-table">
                   <thead><tr><th>Website</th><th>Plan</th><th>Amount</th><th>Status</th><th>Payment date</th><th>Payment mode</th><th>Razorpay payment reference</th><th>Refund eligibility</th><th>Receipt</th></tr></thead>
-                  <tbody>{orders.map((order) => <tr key={order.id}>
+                  <tbody>{filteredOrders.map((order) => <tr key={order.id}>
                     <td data-label="Website">{order.site_name_snapshot || sites.find((site) => site.id === order.site_id)?.name || "Website"}</td>
                     <td data-label="Plan">{templateNames[order.template_id] ?? "Website"} · {formatCommercialDuration(order.template_id, order.duration_days)}</td>
                     <td data-label={order.status === "paid" || order.status === "refunded" ? "Amount paid" : "Amount due"}>{order.status === "paid" || order.status === "refunded" ? money(order.amount_due_inr) : "Not paid · " + money(order.amount_due_inr) + " due"}</td>
@@ -1040,7 +1058,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     <td data-label="Receipt">{order.status === "paid" || order.status === "refunded" ? <Link className="billing-refund-button" href={"/api/billing/orders/" + encodeURIComponent(order.id) + "/receipt"}>Download receipt</Link> : "Available after payment"}</td>
                   </tr>)}</tbody>
                 </table>
-              </div> : <p>No payment records yet.</p>}
+              </div> : <p>No transactions match this search or status filter.</p> : <p>No payment records yet.</p>}
               {ordersNextCursor ? <div className="billing-load-more"><button className="billing-refund-button" type="button" disabled={ordersLoadingMore} onClick={() => void loadMoreOrders()}>{ordersLoadingMore ? "Loading payment history…" : ordersMoreError ? "Retry loading more" : "Load more payment history"}</button>{ordersMoreError ? <p className="billing-notice" role="alert">{ordersMoreError}</p> : null}</div> : null}
               {refundOrderId ? <div className="billing-refund-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeRefundDialog() }}>
                 <section ref={refundDialogRef} tabIndex={-1} className="billing-refund-dialog" role="dialog" aria-modal="true" aria-labelledby="billing-refund-dialog-title" onKeyDown={(event) => { if (event.key === "Escape") closeRefundDialog() }}>
