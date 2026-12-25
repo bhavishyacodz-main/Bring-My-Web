@@ -390,6 +390,13 @@ describe("Creative Studio navigation and section-manager safeguards", () => {
     expect(styles).toContain(".easy-editing__section-tabs{display:flex;flex-wrap:wrap;max-height:132px;overflow-x:hidden;overflow-y:auto}");
   });
 
+  it("blocks Gym Manager navigation while a prepared photo upload is awaiting retry or discard", () => {
+    expect(source).toContain('if (pendingImageRetry) {');
+    expect(source).toContain('Retry or discard the prepared photo before opening Gym Manager.');
+    expect(source).toContain('await navigateToGymManager();return;}');
+    expect(source).toContain('if(gymGuidedEnabled&&type==="products"){if(!gymManagerHref)');
+  });
+
   it("keeps Gym navigation at four columns and disables dragging on narrow screens", () => {
     expect(styles).toContain(".flow-studio-dock--gym { grid-template-columns: repeat(4, minmax(0, 1fr)); }");
     expect(styles).toContain("grid-template-columns:repeat(3,minmax(0,1fr))");
