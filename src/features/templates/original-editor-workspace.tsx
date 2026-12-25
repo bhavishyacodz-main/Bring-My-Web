@@ -154,10 +154,12 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
       const expectedRevision = revisionRef.current;
       const verifyPersistedDraft = async () => {
         let lastReadError: unknown = null;
+        let previousVersionStillPresent = false;
         for (let attempt = 0; attempt < 2; attempt += 1) {
           if (attempt > 0) await new Promise(resolve => window.setTimeout(resolve, 500));
           const verifyController = new AbortController();
           const verifyTimeout = window.setTimeout(() => verifyController.abort(), 10_000);
+          previousVersionStillPresent = false;
           try {
             const verifyResponse = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/draft", {
               cache: "no-store",
@@ -181,14 +183,19 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
               Object.assign(conflict, { status: 409, currentRevision: latest.revision });
               throw conflict;
             }
+            previousVersionStillPresent = true;
             lastReadError = new Error("The server still shows the previous saved version.");
+          } catch (cause) {
+            if (cause && typeof cause === "object" && "status" in cause) throw cause;
+            lastReadError = cause;
           } finally {
             window.clearTimeout(verifyTimeout);
           }
         }
-        throw lastReadError instanceof Error
-          ? new Error("The save could not be confirmed. The server still shows the previous saved version. Keep this editor open and retry when your connection is stable.")
-          : new Error("The save result is uncertain. Keep this editor open and check the latest saved version before retrying.");
+        if (previousVersionStillPresent) {
+          throw new Error("The save could not be confirmed. The server still shows the previous saved version. Keep this editor open and retry when your connection is stable.");
+        }
+        throw new Error("The save result is uncertain. Keep this editor open and check the latest saved version before retrying." + (lastReadError instanceof Error ? " " + lastReadError.message : ""));
       };
       const controller = new AbortController();
       saveTimeout = window.setTimeout(() => controller.abort(), 25_000);
