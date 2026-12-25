@@ -354,6 +354,12 @@ export default function EasyEditingTemplateEditor({
     : selectedField && selectedSection
       ? (readEasyEditingPath(selectedSection, selectedField.path) ?? selectedField.defaultValue ?? (selectedField.control === "collection" ? [] : ""))
       : undefined;
+  const selectedFieldIssue = selectedField && selectedSection ? issues.find(issue => {
+    const match = /^\$\.sections\[(\d+)\]\.(props\..+)$/.exec(issue.path || "");
+    if (!match || Number(match[1]) !== document.sections.findIndex(section => section.id === selectedSection.id)) return false;
+    const issuePath = match[2];
+    return issuePath === selectedField.path || issuePath.startsWith(selectedField.path + "[") || issuePath.startsWith(selectedField.path + ".");
+  }) : null;
   const activeStackDefinition = sectionDefinitions.find((section) =>
     section.type === stackSectionType && document.sections.some((item) => item.type === section.type)
   ) || sectionDefinitions.find((section) => document.sections.some((item) => item.type === section.type));
@@ -864,6 +870,32 @@ export default function EasyEditingTemplateEditor({
     if(selection){rememberPanelOpener();enterNestedPanel(panelOpen?panelMode:"sections");clearCanvasSelection();setSelection(selection);setPanelMode("element");setPanelOpen(true);return;}
     openStackEditing(target?.[0] || type);
   };
+  const openValidationIssue = issue => {
+    const match = /^\$\.sections\[(\d+)\]\.(props\..+)$/.exec(issue?.path || "");
+    const section = match ? document.sections[Number(match[1])] : null;
+    const exact = section && match ? resolveSimpleEditorPreviewSelection(editingContract, document, section.id, match[2]) : null;
+    setFlowPreview(false);
+    if (exact) {
+      rememberPanelOpener();
+      enterNestedPanel(panelOpen ? panelMode : "sections");
+      clearCanvasSelection();
+      setSelection(exact);
+      setPanelMode("element");
+      setPanelOpen(true);
+    } else if (section) {
+      openStackEditing(section.type);
+    } else {
+      openFlowSections();
+    }
+  };
+  const validationIssueLabel = issue => {
+    const match = /^\$\.sections\[(\d+)\]\.(props\..+)$/.exec(issue?.path || "");
+    if (!match) return "Website details";
+    const section = document.sections[Number(match[1])];
+    const definition = sectionDefinitions.find(item => item.type === section?.type);
+    const field = definition?.editor?.find(item => match[2] === item.path || match[2].startsWith(item.path + "[") || match[2].startsWith(item.path + "."));
+    return field?.label || (definition ? labelForSection(definition) : "Website details");
+  };
   const confirmGymServices=()=>{const services=document.sections.find(section=>section.type==="services")?.props?.items||[];const ids=services.filter(item=>typeof item?.id==="string"&&typeof item?.title==="string"&&item.title.trim().length>=2).map(item=>item.id);if(!ids.length){openStackEditing("services");return;}setDocument(current=>({...current,metadata:{...current.metadata,creativeStudioSetup:{...current.metadata?.creativeStudioSetup,confirmedServiceIds:ids}}}));setNotice("Service names confirmed in this draft. Save your changes to complete this step.");};
   const flowHasForm=manifest.packageId===SKILL_PACKAGE&&document.sections.some(section=>section.type==="enquiry_form");
   const openFlowSections = () => { if (flowBusy) return; rememberPanelOpener(); enterNestedPanel(panelMode); setFlowPreview(false); clearCanvasSelection(); setSelection(null); setPanelMode("sections"); setPanelOpen(true); };
@@ -1034,7 +1066,7 @@ export default function EasyEditingTemplateEditor({
     {imageStudioRequest && <ImageStudio file={imageStudioRequest.file} sourceUrl={imageStudioRequest.sourceUrl} ratio={imageStudioRequest.ratio} initialMode={imageStudioRequest.initialMode} initialPositionY={imageStudioRequest.initialPositionY} onCancel={() => finishImageAdjustment(null)} onApply={finishImageAdjustment} />}
     {stackModeOpen && <StackModeErrorBoundary onClose={() => setStackModeOpen(false)}><StackModeDirectWorkspace manifest={manifest} document={document} setDocument={setDocument} assetUrls={effectiveAssetUrls} Renderer={Renderer} onUploadImage={onUploadImage} onAssetUploaded={(result) => setAssetUrls((current) => ({ ...current, [result.assetId]: result.publicUrl }))} onClose={() => setStackModeOpen(false)} /></StackModeErrorBoundary>}
     {isBio&&recoveryWarning&&!bioCustomizing&&<div className="easy-editing__validation" role="status">{recoveryWarning}</div>}
-    {issues.length > 0 && <div className="easy-editing__validation" role="status"><strong>Some content needs attention</strong>{issues.slice(0, 4).map((issue, index) => <p key={issue.path + index}>{issue.path}: {issue.message}</p>)}</div>}
+    {issues.length > 0 && <div className="easy-editing__validation" role="region" aria-label="Website details to fix"><strong>Some website details need attention</strong>{issues.slice(0, 4).map((issue, index) => <button type="button" key={issue.path + index} onClick={() => openValidationIssue(issue)} disabled={flowBusy}><span>{validationIssueLabel(issue)}: {issue.message}</span><span aria-hidden="true">Fix ›</span></button>)}</div>}
     {storedConflictDialogOpen ? <div className="ss-exit-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setStoredConflictDialogOpen(false); }}>
       <section className="ss-exit-dialog" role="dialog" aria-modal="true" tabIndex={-1} autoFocus aria-labelledby="ss-recovery-dialog-title" aria-describedby="ss-recovery-dialog-description" onKeyDown={(event) => { if (event.key === "Escape") setStoredConflictDialogOpen(false); }}>
         <p className="ss-exit-dialog-kicker">DRAFT RECOVERY</p>
