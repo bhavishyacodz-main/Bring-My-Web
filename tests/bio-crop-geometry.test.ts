@@ -37,6 +37,15 @@ describe("BioStudio crop geometry", () => {
     expect(plan.offsetY).toBeGreaterThan(0);
   });
 
+  it("keeps the hero export profile up to 1920px without upscaling a smaller source", () => {
+    const large = photoFramePlan(4000, 2000, 16 / 9, 1, 0.5, 0.5, 0, "fill", 1920);
+    expect(large.outputWidth).toBe(1920);
+    expect(large.outputHeight).toBe(1080);
+    const small = photoFramePlan(800, 400, 16 / 9, 1, 0.5, 0.5, 0, "fill", 1920);
+    expect(small.outputWidth).toBeLessThanOrEqual(800);
+    expect(small.outputHeight).toBeLessThanOrEqual(400);
+  });
+
   it("Fit mode supports proportional shrinking without cropping or stretching", () => {
     const plan = photoFramePlan(1600, 900, 16 / 9, 0.5, 0.5, 0.5, 0, "fit", 1200);
     expect(plan.outputWidth).toBe(1200);
