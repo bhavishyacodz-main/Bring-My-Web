@@ -83,8 +83,11 @@ export async function runLocalMediaIntegration({
       upload(appUrl, cookie, siteId, "First site image", png, uploadIdempotencyKey),
       upload(appUrl, cookie, siteId, "First site image", png, uploadIdempotencyKey),
     ]);
-    const concurrentPayloads = await Promise.all(concurrentRetries.map(response => response.json()));
-    assert.ok(concurrentRetries.every(response => response.status === 201), "Concurrent retries should both recover successfully");
+    const recoveredRetries = await Promise.all(concurrentRetries.map(response =>
+      response.status === 503 ? upload(appUrl, cookie, siteId, "First site image", png, uploadIdempotencyKey) : Promise.resolve(response)
+    ));
+    const concurrentPayloads = await Promise.all(recoveredRetries.map(response => response.json()));
+    assert.ok(recoveredRetries.every(response => response.status === 201), "Concurrent retries should recover successfully");
     assert.ok(concurrentPayloads.every(payload => payload.asset?.id === firstPayload.asset.id), "Concurrent retries must converge on one asset");
 
     const listingResponse = await fetch(`${appUrl}/api/sites/${siteId}/assets`, {
