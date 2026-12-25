@@ -21,6 +21,13 @@ describe("uncertain editor save recovery contract", () => {
     expect(workspace).toContain("currentRevision: latest.revision");
   });
 
+  it("labels editor exit destinations with customer-facing destinations", () => {
+    expect(workspace).toContain('returnTo.startsWith("/dashboard/sites") ? "Back to My Sites"');
+    expect(workspace).toContain('returnTo.startsWith("/templates") ? "Back to Template Gallery"');
+    expect(workspace).toContain('returnTo.endsWith("/gym") ? "Back to Gym Manager"');
+    expect(workspace).toContain('"Back to previous page"');
+  });
+
   it("sends customer alt text and the stable retry asset ID to the media endpoint", () => {
     expect(workspace).toContain("altText.trim().slice(0, 500)");
     expect(workspace).toContain('form.append("assetId", assetId)');
