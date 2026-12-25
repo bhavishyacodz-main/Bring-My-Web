@@ -147,6 +147,27 @@ describe("owner refund review and completion routes", () => {
     });
   });
 
+  it("allows a safe retry after completion when the provider reference is unchanged", async () => {
+    const query = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn()
+        .mockResolvedValueOnce({ data: { amount_inr: 199, status: "completed", billing_order_id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" }, error: null })
+        .mockResolvedValueOnce({ data: { razorpay_payment_id: "pay_123456789" }, error: null })
+        .mockResolvedValueOnce({ data: { provider_mode: "test", captured_payment_id: "pay_123456789" }, error: null }),
+    };
+    const rpc = vi.fn().mockResolvedValue({ data: true, error: null });
+    createServiceClientMock.mockReturnValue({ from: vi.fn().mockReturnValue(query), rpc });
+    const response = await completePOST(request("/complete", { refundReference: "rfnd_123456789" }), context);
+    expect(response.status).toBe(200);
+    expect(rpc).toHaveBeenCalledWith("complete_billing_refund", {
+      p_refund_request_id: refundId,
+      p_refund_reference: "rfnd_123456789",
+      p_amount_paise: 19900,
+      p_actor_id: ownerId,
+    });
+  });
+
   it("does not record a refund while the provider reports it pending", async () => {
     fetchRefundMock.mockResolvedValue({ id: "rfnd_123456789", payment_id: "pay_123456789", amount: 19900, status: "pending" });
     const response = await completePOST(request("/complete", { refundReference: "rfnd_123456789" }), context);
