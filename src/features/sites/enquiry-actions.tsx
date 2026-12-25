@@ -39,9 +39,9 @@ export function EnquiryActions({ enquiryId, readAt, repliedAt, archivedAt }: {
         <button type="button" disabled={pending || saving} onClick={() => void update("restore")}>Restore</button>
       ) : (
         <>
-          <button type="button" disabled={pending} onClick={() => void update(readAt ? "unread" : "read")}>{readAt ? "Mark unread" : "Mark as read"}</button>
-          <button type="button" disabled={pending} onClick={() => void update(repliedAt ? "unreplied" : "replied")}>{repliedAt ? "Undo replied" : "Mark as replied"}</button>
-          <button type="button" disabled={pending} onClick={() => void update("archive")}>Archive</button>
+          <button type="button" disabled={pending || saving} onClick={() => void update(readAt ? "unread" : "read")}>{readAt ? "Mark unread" : "Mark as read"}</button>
+          <button type="button" disabled={pending || saving} onClick={() => void update(repliedAt ? "unreplied" : "replied")}>{repliedAt ? "Undo replied" : "Mark as replied"}</button>
+          <button type="button" disabled={pending || saving} onClick={() => void update("archive")}>Archive</button>
         </>
       )}
       {error ? <span className="bmw-enquiry-action-error" role="status">{error}</span> : null}
