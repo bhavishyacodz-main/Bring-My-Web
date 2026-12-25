@@ -326,7 +326,8 @@ export default function EasyEditingTemplateEditor({
         left: Math.max(8, targetRect.left - rootRect.left),
         width: Math.max(24, targetRect.width),
         height: Math.max(24, targetRect.height),
-        label: activeElementField?.label || "Selected website detail",\n        labelBelow: targetRect.top - rootRect.top < 52
+        label: activeElementField?.label || "Selected website detail",
+        labelBelow: targetRect.top - rootRect.top < 52
       });
     };
     frame = window.requestAnimationFrame(() => window.requestAnimationFrame(updateAnchor));
