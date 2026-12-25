@@ -54,12 +54,21 @@ export async function GET(_request:Request,context:{params:Promise<{orderId:stri
   }
   const paidDate=new Date(order.paid_at);
   if(!Number.isFinite(paidDate.getTime()))return NextResponse.json({error:"The payment confirmation date is unavailable."},{status:503});
+  const {data:entitlement,error:entitlementError}=await supabase.from("site_publish_entitlements")
+    .select("starts_at,expires_at")
+    .eq("owner_id",auth.user.id)
+    .eq("payment_reference",order.razorpay_payment_id)
+    .maybeSingle();
+  const accessStart=!entitlementError&&entitlement&&typeof entitlement.starts_at==="string"?entitlement.starts_at:"Not recorded";
+  const accessEnd=!entitlementError&&entitlement&&typeof entitlement.expires_at==="string"?entitlement.expires_at:"Not recorded";
   const receipt=order.id;
   const rows=[
     ["Receipt reference",receipt],
     ["Website",order.site_name_snapshot||"Website"],
     ["Template",templates[order.template_id]??"BringMyWeb website"],
     ["Purchased duration",String(order.duration_days)+" days"],
+    ["Access starts",accessStart==="Not recorded"?accessStart:new Date(accessStart).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"})+" IST"],
+    ["Access expires",accessEnd==="Not recorded"?accessEnd:new Date(accessEnd).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"})+" IST"],
     ["Payment date",paidDate.toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"})+" IST"],
     ["Payment provider","Razorpay"],
     ["Provider mode",providerMode],
