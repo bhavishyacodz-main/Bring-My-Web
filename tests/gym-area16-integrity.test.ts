@@ -8,6 +8,7 @@ const joinRoute = readFileSync(new URL("../src/app/api/gym/[siteId]/join/route.t
 const tenantMigration = readFileSync(new URL("../supabase/migrations/20261225182000_gym_tenant_identity_and_history_protection.sql", import.meta.url), "utf8");
 const publicMigration = readFileSync(new URL("../supabase/migrations/20261225183000_gym_public_complimentary_access_alignment.sql", import.meta.url), "utf8");
 const workspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx", import.meta.url), "utf8");
+const consentMigration = readFileSync(new URL("../supabase/migrations/20261225184000_gym_atomic_member_consent_update.sql", import.meta.url), "utf8");
 
 describe("Gym Area 16 financial and registration integrity", () => {
   it("uses the authoritative publication policy for public registration", () => {
@@ -64,6 +65,16 @@ describe("Gym Area 16 financial and registration integrity", () => {
     expect(tenantMigration).toContain("REVOKE INSERT, UPDATE, DELETE ON public.gym_profiles FROM authenticated");
     expect(tenantMigration).toContain("DROP POLICY IF EXISTS gym_profiles_owner_update");
     expect(publicMigration).toContain("site.user_id = plan.owner_id");
+  });
+
+
+  it("serializes member edits and consent timestamp preservation in PostgreSQL", () => {
+    expect(consentMigration).toContain("FOR UPDATE");
+    expect(consentMigration).toContain("v_member.whatsapp_general_consent_at");
+    expect(consentMigration).toContain("A changed WhatsApp number requires fresh consent");
+    expect(consentMigration).toContain("REVOKE UPDATE ON public.gym_members FROM authenticated");
+    expect(ownerRoute).toContain('supabase.rpc("gym_update_member"');
+    expect(ownerRoute).not.toContain('from("gym_members").update(values)');
   });
 
   it("maps durable registration outcomes to safe HTTP responses", () => {
