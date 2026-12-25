@@ -1,35 +1,55 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SignOutButton } from "@/features/auth/sign-out-button";
 import "./workspace-navigation.css";
 
 export function WorkspaceNavigation({ active, accountLabel = "Your account" }: { active: "sites" | "templates" | "enquiries" | "billing" | "settings"; accountLabel?: string }) {
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [unreadCount, setUnreadCount] = useState<number | null>(null);
 
   useEffect(() => {
-    let activeRequest = true;
-    const controller = new AbortController();
-    const refreshCount = () => {
-      fetch("/api/dashboard/enquiries/unread-count", { cache: "no-store", signal: controller.signal })
-        .then(async (response) => {
-          if (!response.ok) return null;
-          return await response.json() as { unreadCount?: number };
-        })
-        .then((result) => {
-          if (activeRequest && typeof result?.unreadCount === "number" && Number.isFinite(result.unreadCount)) {
-            setUnreadCount(Math.max(0, result.unreadCount));
-          }
-        })
-        .catch(() => undefined);
+    let sequence = 0;
+    let mounted = true;
+    let controller: AbortController | null = null;
+    const refreshCount = async () => {
+      const requestSequence = ++sequence;
+      controller?.abort();
+      controller = new AbortController();
+      try {
+        const response = await fetch("/api/dashboard/enquiries/unread-count", {
+          cache: "no-store", signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const result = await response.json() as { unreadCount?: unknown };
+        if (mounted && requestSequence === sequence && Number.isSafeInteger(result.unreadCount) && (result.unreadCount as number) >= 0) {
+          setUnreadCount(result.unreadCount as number);
+        }
+      } catch {
+        // Keep the last known count; a transient failure must not imply zero.
+      }
     };
-    refreshCount();
+    const onVisibility = () => { if (document.visibilityState === "visible") void refreshCount(); };
+    void refreshCount();
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") void refreshCount();
+    }, 60000);
+    window.addEventListener("focus", refreshCount);
+    document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("bmw-enquiry-workflow-change", refreshCount);
+    const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("bmw-enquiry-workflow") : null;
+    const onBroadcast = () => void refreshCount();
+    channel?.addEventListener("message", onBroadcast);
     return () => {
-      activeRequest = false;
-      controller.abort();
+      mounted = false;
+      sequence++;
+      controller?.abort();
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refreshCount);
+      document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("bmw-enquiry-workflow-change", refreshCount);
+      channel?.removeEventListener("message", onBroadcast);
+      channel?.close();
     };
   }, []);
 
@@ -46,7 +66,8 @@ export function WorkspaceNavigation({ active, accountLabel = "Your account" }: {
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><path d="M3 14h18v6H3z"/></svg> Templates
         </Link>
         <Link className={active === "enquiries" ? "rail-link rail-link-active" : "rail-link"} href="/dashboard/enquiries" aria-current={active === "enquiries" ? "page" : undefined}>
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg> Enquiries {unreadCount > 0 ? <span className="workspace-enquiry-count">{unreadCount > 99 ? "99+" : unreadCount} new</span> : null}
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg> Enquiries {unreadCount !== null && unreadCount > 0 ? <span className="workspace-enquiry-count">{unreadCount > 99 ? "99+" : unreadCount} unread</span> : null}
+          {unreadCount === null ? <span className="sr-only">Unread count unavailable</span> : null}
         </Link>
         <Link className={active === "billing" ? "rail-link rail-link-active" : "rail-link"} href="/dashboard/billing" aria-current={active === "billing" ? "page" : undefined}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M5 5h14M5 9h14M8 5c6 0 6 8 0 8H5l10 7"/></svg> Billing &amp; Plans
