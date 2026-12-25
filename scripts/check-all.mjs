@@ -87,6 +87,7 @@ const core = [
   ["Gym pending payment PostgreSQL contract", process.execPath, ["scripts/test-gym-pending-payment-postgres.mjs"]],
   ["Gym payment search PostgreSQL contract", process.execPath, ["scripts/test-gym-payment-search-postgres.mjs"]],
   ["Gym payment request-key index PostgreSQL contract", process.execPath, ["scripts/test-gym-payment-request-key-index-postgres.mjs"]],
+  ["Gym durable registration PostgreSQL contract", process.execPath, ["scripts/test-gym-registration-durable-postgres.mjs"]],
   ["Gym communication log guard PostgreSQL contract", process.execPath, ["scripts/test-gym-communication-log-guard-postgres.mjs"]],
   ["Gym communication tenant FK PostgreSQL contract", process.execPath, ["scripts/test-gym-communication-tenant-fk-postgres.mjs"]],
   ["Profile identity PostgreSQL contract", process.execPath, ["scripts/test-profile-identity-postgres.mjs"]],
