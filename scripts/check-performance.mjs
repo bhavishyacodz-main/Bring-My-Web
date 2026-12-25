@@ -20,16 +20,19 @@ function verify(label, condition, detail = "") {
   }
 }
 
-function walk(directory) {
+function walk(directory, { allowMissing = false } = {}) {
   const absolute = resolve(root, directory);
+  let entries;
   try {
-    return readdirSync(absolute, { withFileTypes: true }).flatMap((entry) => {
-      const path = join(absolute, entry.name);
-      return entry.isDirectory() ? walk(relative(root, path)) : [path];
-    });
-  } catch {
-    return [];
+    entries = readdirSync(absolute, { withFileTypes: true });
+  } catch (error) {
+    if (allowMissing && error && error.code === "ENOENT") return [];
+    throw new Error("Unable to scan performance input directory " + directory + ": " + String(error));
   }
+  return entries.flatMap((entry) => {
+    const path = join(absolute, entry.name);
+    return entry.isDirectory() ? walk(relative(root, path), { allowMissing }) : [path];
+  });
 }
 
 function byteSize(path) {
@@ -100,9 +103,17 @@ const editorWorkspace = read("src/features/templates/original-editor-workspace.t
 verify("Editor starts with draft-referenced images only", editorWorkspace.includes("collectSiteAssetIds(initialDocument)") && !editorWorkspace.includes("/assets?offset="));
 const editorImplementation = read("src/site-studio/editor/EasyEditingTemplateEditor.jsx");
 verify("Heavy editor modes and cropper are loaded on demand", [
-  "BioPhotoEditor.jsx", "FlowFormEditor.jsx", "GuidedStudio.jsx", "FlowCustomerView.jsx",
-  "FlowPublishReview.jsx", "StackModeDirectWorkspace.jsx",
-].every((file) => editorImplementation.includes('dynamic(() => import(') && editorImplementation.includes(file)));
+  ["ImageStudio", "./ImageStudio.jsx"],
+  ["FlowFormEditor", "./FlowFormEditor.jsx"],
+  ["GuidedStudio", "./GuidedStudio.jsx"],
+  ["FlowCustomerView", "./FlowCustomerView.jsx"],
+  ["FlowPublishReview", "./FlowPublishReview.jsx"],
+  ["StackModeDirectWorkspace", "./StackModeDirectWorkspace.jsx"],
+].every(([identifier, file]) => {
+  const escaped = file.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\].every((file) => editorImplementation.includes('dynamic(() => import(') && editorImplementation.includes(file))");
+  const declaration = new RegExp("const\\\\s+" + identifier + "\\\\s*=\\\\s*dynamic\\\\(\\\\(\\\\)\\\\s*=>\\\\s*import\\\\(\\\\s*[\"']" + escaped + "[\"']\\\\s*\\\\)");
+  return declaration.test(editorImplementation);
+}));
 
 const imageExtensions = /\.(?:png|jpe?g|webp|avif|gif)$/i;
 const imageFiles = [...walk("public"), ...walk("src/features/templates/packages")].filter((path) => imageExtensions.test(path));
@@ -114,7 +125,7 @@ verify("Bundled source images stay below 1 MiB each", oversizedImages.length ===
 
 const distDir = process.env.NEXT_DIST_DIR || ".next";
 const chunkDirectory = resolve(root, distDir, "static", "chunks");
-const chunkFiles = walk(relative(root, chunkDirectory));
+const chunkFiles = walk(relative(root, chunkDirectory), { allowMissing: true });
 if (chunkFiles.length) {
   const jsFiles = chunkFiles.filter((path) => path.endsWith(".js")).map((path) => ({ path, size: statSync(path).size }));
   const cssFiles = chunkFiles.filter((path) => path.endsWith(".css")).map((path) => ({ path, size: statSync(path).size }));
