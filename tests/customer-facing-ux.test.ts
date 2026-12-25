@@ -25,6 +25,7 @@ describe("customer-facing UX consistency", () => {
     expect(billing).toContain("Retry loading payment history");
     expect(billing).toContain("Retry loading more");
     expect(billing).toContain("Continue to editor");
+    expect(billing).toContain('returnTo || "/dashboard"');
     expect(billing).not.toContain("Open editor · Publish for ₹0");
   });
 
@@ -53,6 +54,7 @@ describe("customer-facing UX consistency", () => {
     expect(navigation).toContain("Billing &amp; Plans");
     expect(navigation).toContain("> Templates");
     expect(navigation).toContain("> Account");
+    expect(navigation).toContain("accountLabel");
     expect((navigation.match(/<SignOutButton \/>/g) ?? [])).toHaveLength(1);
   });
 
