@@ -37,7 +37,7 @@ describe("Gym Creative Studio navigation and responsive defaults", () => {
     expect(html).toContain('class="flow-studio-dock flow-studio-dock--gym"');
     expect(html).toContain("<strong>Gym Manager</strong>");
     expect(html).toContain("<small>Membership tools</small>");
-    expect(html).toContain('<summary aria-label="More editing actions">More options</summary>');
+    expect(html).toContain('<summary aria-label="More editing actions"><span aria-hidden="true">⋯</span> More options</summary>');
     expect(html).toContain("Undo");
     expect(html).toContain("Redo");
     const source = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
@@ -160,7 +160,7 @@ describe("original Unified Studio editor", () => {
       expect(html).toContain("Business info");
       expect(html).not.toContain('aria-label="Open Stack Mode"');
       expect(html).not.toContain("Stack mode");
-      expect(html).toContain("Saved");
+      expect(html).toContain("All changes saved");
       expect(html).toContain("Review &amp; publish");
       expect(html).toContain("Website preview");
       expect(html).toContain('class="flow-smart-start-summary"');
