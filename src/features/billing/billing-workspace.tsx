@@ -149,14 +149,14 @@ const date = (value: string | null) => {
   return Number.isNaN(parsed.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(parsed) + " IST";
 };
 
-export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId, initialDurationDays = 30, siteSelectionNotice = "", returnTo = "", accountLabel = "Your account" }: { sites: SiteSummary[]; plans: Plan[]; plansError?: string; initialSiteId?: string; initialDurationDays?: number; siteSelectionNotice?: string; complimentaryPublishing?: boolean; returnTo?: string; accountLabel?: string }) {
+export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId, initialDurationDays = 30, siteSelectionNotice = "", returnTo = "", accountLabel = "Your account" }: { sites: SiteSummary[]; plans: Plan[]; plansError?: string; initialSiteId?: string; initialDurationDays?: number; siteSelectionNotice?: string; returnTo?: string; accountLabel?: string }) {
   const [siteId, setSiteId] = useState(initialSiteId ?? sites[0]?.id ?? "");
   const [showSitePicker, setShowSitePicker] = useState(!initialSiteId);
   const [availablePlans, setAvailablePlans] = useState(plans);
   const [planLoadError, setPlanLoadError] = useState(plansError);
   const [plansLoading, setPlansLoading] = useState(false);
   const automaticPlanRetry = useRef(false);
-  const [durationDays, setDurationDays] = useState([7, 30, 90, 180, 365].includes(initialDurationDays) ? initialDurationDays : 30);
+  const [durationDays, setDurationDays] = useState(Number.isSafeInteger(initialDurationDays) && initialDurationDays > 0 && initialDurationDays <= 3650 ? initialDurationDays : 30);
   const [checkoutReady, setCheckoutReady] = useState(false);
   const [checkoutScriptAttempt, setCheckoutScriptAttempt] = useState(0);
   const [loading, setLoading] = useState(false);
