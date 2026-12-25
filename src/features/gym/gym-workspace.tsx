@@ -187,8 +187,11 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
   const [newlyAddedMember, setNewlyAddedMember] = useState<Member | null>(null);
   const memberSearchRequestIdRef = useRef(0);
   const paymentMemberSearchRequestIdRef = useRef(0);
+  const paymentSearchRequestIdRef = useRef(0);
   const memberSearchAbortRef = useRef<AbortController | null>(null);
   const paymentMemberSearchAbortRef = useRef<AbortController | null>(null);
+  const paymentSearchAbortRef = useRef<AbortController | null>(null);
+  const [paymentSearchLoading, setPaymentSearchLoading] = useState(false);
   useEffect(() => {
     if (tab !== "members" || !memberFormOpen || !focusMemberFormRef.current) return;
     focusMemberFormRef.current = false;
@@ -370,22 +373,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
 
   const filteredMembers = members.filter((member) => [member.name, member.whatsapp_number, member.email]
     .some((value) => value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
-  const filteredPayments = useMemo(() => {
-    const term = paymentSearch.trim().toLocaleLowerCase();
-    return payments.filter(payment => {
-      if (paymentStatusFilter !== "all" && payment.status !== paymentStatusFilter) return false;
-      if (paymentMethodFilter !== "all" && payment.payment_method !== paymentMethodFilter) return false;
-      if (paymentMemberFilter !== "all" && payment.member_id !== paymentMemberFilter) return false;
-      const paymentDay = today(payment.paid_at ?? payment.created_at);
-      if (paymentFromDate && paymentDay < paymentFromDate) return false;
-      if (paymentToDate && paymentDay > paymentToDate) return false;
-      if (!term) return true;
-      const memberName = payment.member?.name ?? memberById.get(payment.member_id)?.name ?? "";
-      const planName = payment.plan_name_snapshot || payment.plan?.name || planById.get(payment.plan_id)?.name || "";
-      return [memberName, planName, payment.payment_method, payment.status, payment.note, payment.id, String(payment.amount_inr)]
-        .some(value => String(value).toLocaleLowerCase().includes(term));
-    });
-  }, [payments, paymentSearch, paymentStatusFilter, paymentMethodFilter, paymentMemberFilter, paymentFromDate, paymentToDate, memberById, planById]);
+  const filteredPayments = payments;
   const activePlans = plans.filter((plan) => plan.is_active);
   const filteredExpiringMembers = useMemo(() => {
     const term = expirySearch.trim().toLocaleLowerCase();
@@ -511,18 +499,77 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     }
   }
 
+  function paymentQueryString(offset: number) {
+    const params = new URLSearchParams({ collection: "payments", offset: String(offset), limit: String(GYM_COLLECTION_PAGE_SIZE) });
+    if (paymentSearch.trim()) params.set("q", paymentSearch.trim());
+    if (paymentStatusFilter !== "all") params.set("status", paymentStatusFilter);
+    if (paymentMethodFilter !== "all") params.set("paymentMethod", paymentMethodFilter);
+    if (paymentMemberFilter !== "all") params.set("memberId", paymentMemberFilter);
+    if (paymentFromDate) params.set("from", paymentFromDate);
+    if (paymentToDate) params.set("to", paymentToDate);
+    return params.toString();
+  }
+
+  async function searchPayments() {
+    paymentSearchAbortRef.current?.abort();
+    const controller = new AbortController();
+    paymentSearchAbortRef.current = controller;
+    const requestId = ++paymentSearchRequestIdRef.current;
+    setPaymentSearchLoading(true);
+    setError("");
+    try {
+      const response = await fetch("/api/gym/" + encodeURIComponent(siteId) + "?" + paymentQueryString(0), { signal: controller.signal });
+      const result = await response.json() as { items?: unknown[]; count?: number; error?: string };
+      if (!response.ok || !Array.isArray(result.items) || !Number.isSafeInteger(result.count) || Number(result.count) < 0) {
+        throw new Error(result.error ?? "Payment search could not be completed.");
+      }
+      if (requestId !== paymentSearchRequestIdRef.current) return;
+      setPayments(result.items as Payment[]);
+      setPaymentCount(Number(result.count));
+    } catch (cause) {
+      if (requestId === paymentSearchRequestIdRef.current && !controller.signal.aborted) {
+        setError(cause instanceof Error ? cause.message : "Payment search could not be completed.");
+      }
+    } finally {
+      if (requestId === paymentSearchRequestIdRef.current) setPaymentSearchLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (tab !== "members" || !loadedTabs.includes("members")) return;
+    const timeout = window.setTimeout(() => { void searchAllMembers(query); }, 300);
+    return () => window.clearTimeout(timeout);
+  }, [query, tab, loadedTabs]);
+
+  useEffect(() => {
+    if (tab !== "payments" || !loadedTabs.includes("payments")) return;
+    const timeout = window.setTimeout(() => { void searchPayments(); }, 250);
+    return () => {
+      window.clearTimeout(timeout);
+      paymentSearchAbortRef.current?.abort();
+      paymentSearchRequestIdRef.current++;
+    };
+  }, [tab, loadedTabs, paymentSearch, paymentStatusFilter, paymentMethodFilter, paymentMemberFilter, paymentFromDate, paymentToDate]);
+
   async function loadMoreRecords(collection: "members"|"payments"|"memberships"|"reminders"|"communications") {
     const searchVersion=memberSearchRequestIdRef.current;
+    const paymentSearchVersion=paymentSearchRequestIdRef.current;
     const offsets={members:members.length,payments:payments.length,memberships:memberships.length,reminders:reminders.length,communications:communications.length};
     setLoadingMore(true);setError("");
     try {
-      const searchSuffix=collection==="members"&&query.trim()?"&q="+encodeURIComponent(query.trim()):"";
-      const response=await fetch("/api/gym/"+encodeURIComponent(siteId)+"?collection="+collection+"&offset="+offsets[collection]+"&limit="+GYM_COLLECTION_PAGE_SIZE+searchSuffix);
-      const result=await response.json() as {items?:unknown[];error?:string};
+      const url=collection==="payments"
+        ? "/api/gym/"+encodeURIComponent(siteId)+"?"+paymentQueryString(offsets.payments)
+        : "/api/gym/"+encodeURIComponent(siteId)+"?collection="+collection+"&offset="+offsets[collection]+"&limit="+GYM_COLLECTION_PAGE_SIZE+(collection==="members"&&query.trim()?"&q="+encodeURIComponent(query.trim()):"");
+      const response=await fetch(url);
+      const result=await response.json() as {items?:unknown[];count?:number;error?:string};
       if(!response.ok||!Array.isArray(result.items)) throw new Error(result.error??"More records could not be loaded.");
       if(collection==="members"&&searchVersion!==memberSearchRequestIdRef.current) return;
+      if(collection==="payments"&&paymentSearchVersion!==paymentSearchRequestIdRef.current) return;
       if(collection==="members") setMembers(items=>[...items,...(result.items as Member[])]);
-      if(collection==="payments") setPayments(items=>[...items,...(result.items as Payment[])]);
+      if(collection==="payments") {
+        setPayments(items=>[...items,...(result.items as Payment[])]);
+        if(Number.isSafeInteger(result.count)&&Number(result.count)>=0) setPaymentCount(Number(result.count));
+      }
       if(collection==="memberships") setMemberships(items=>[...items,...(result.items as Membership[])]);
       if(collection==="reminders") setReminders(items=>[...items,...(result.items as Reminder[])]);
       if(collection==="communications") setCommunications(items=>[...items,...(result.items as Communication[])]);
@@ -1058,7 +1105,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
         <button className="gym-button gym-button--primary" disabled={busy||readOnly}>{busy?"Registering member…":"Add member"}</button>
       </form></details>
       {newlyAddedMember ? <section className="gym-member-next-step" aria-live="polite"><div><strong>{newlyAddedMember.name} is registered</strong><p>The member is on your list. Registration alone does not activate a membership.</p></div><div><button type="button" className="gym-button gym-button--primary" disabled={readOnly} onClick={()=>{setSelectedMember(newlyAddedMember.id);setMemberSelector(newlyAddedMember.name+" — "+newlyAddedMember.whatsapp_number);setPaymentDraft(current=>({...current,status:"paid"}));setNewlyAddedMember(null);setTab("payments");}}>Record payment received</button><button type="button" className="gym-button gym-button--soft" disabled={readOnly} onClick={()=>{setSelectedMember(newlyAddedMember.id);setMemberSelector(newlyAddedMember.name+" — "+newlyAddedMember.whatsapp_number);setPaymentDraft(current=>({...current,status:"pending"}));setNewlyAddedMember(null);setTab("payments");}}>Record payment due later</button><button type="button" className="gym-button gym-button--plain" onClick={()=>setNewlyAddedMember(null)}>Finish later</button></div></section> : null}
-      <div className="gym-search-row"><label className="gym-search">Search members<input value={query} onChange={e=>{memberSearchAbortRef.current?.abort();memberSearchRequestIdRef.current++;setLoadingMore(false);setQuery(e.target.value);}} placeholder="Name, WhatsApp or email"/></label><button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void searchAllMembers()}>Search all members</button></div>
+      <div className="gym-search-row"><label className="gym-search">Search members<input value={query} onChange={e=>{memberSearchAbortRef.current?.abort();memberSearchRequestIdRef.current++;setLoadingMore(false);setQuery(e.target.value);}} placeholder="Name, WhatsApp or email"/></label><span className="gym-muted" aria-live="polite">{loadingMore?"Searching members…":memberCount+" matching members"}</span></div>
       <div className="gym-member-list">{filteredMembers.map(member=>{
         const item=latestMembershipByMember.get(member.id); const plan=item?planById.get(item.plan_id):null;
         const active=!!item&&item.starts_on<=currentDay&&item.expires_on>=currentDay;
@@ -1134,10 +1181,10 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
           <button className="gym-button gym-button--primary" disabled={busy||readOnly||!selectedMember||!selectedPlan||!paymentDraft.status||!currentPaymentPreview}>{busy?"Recording payment…":paymentDraft.status==="paid"?"Record payment & activate membership":paymentDraft.status==="pending"?"Record unpaid amount":"Choose payment status to continue"}</button>
         </section>
       </form>
-      <h3 className="gym-group-title">Payment history</h3><div className="gym-search-row"><label className="gym-search">Search loaded payments<input type="search" value={paymentSearch} onChange={event=>setPaymentSearch(event.target.value)} placeholder="Member, plan, amount, method or note"/></label><label className="gym-payment-filter">Payment status<select value={paymentStatusFilter} onChange={event=>setPaymentStatusFilter(event.target.value as "all" | Payment["status"])}><option value="all">All statuses</option><option value="paid">Paid</option><option value="pending">Pending</option><option value="cancelled">Cancelled</option></select></label><label className="gym-payment-filter">Payment method<select value={paymentMethodFilter} onChange={event=>setPaymentMethodFilter(event.target.value as "all" | Payment["payment_method"])}><option value="all">All methods</option><option value="cash">Cash</option><option value="upi">UPI</option><option value="bank">Bank transfer</option><option value="other">Other</option></select></label><label className="gym-payment-filter">Member<select value={paymentMemberFilter} onChange={event=>setPaymentMemberFilter(event.target.value)}><option value="all">All members</option>{paymentMemberOptions.map(member=><option key={member.id} value={member.id}>{member.name}</option>)}</select></label><label className="gym-payment-filter">From date<input type="date" value={paymentFromDate} onChange={event=>{setPaymentFromDate(event.target.value);if(paymentToDate&&event.target.value>paymentToDate)setPaymentToDate("");}}/></label><label className="gym-payment-filter">To date<input type="date" min={paymentFromDate||undefined} value={paymentToDate} onChange={event=>setPaymentToDate(event.target.value)}/></label></div><p className="gym-muted">Search and filters apply to the {payments.length} payment records currently loaded ({paymentCount} total). Load more to include older records.</p><div className="gym-payment-cards">{filteredPayments.map(payment=><article className="gym-payment-card" key={payment.id}><div className="gym-payment-card-head"><strong>{payment.member?.name??memberById.get(payment.member_id)?.name??"Member"}</strong><span className={payment.status==="paid"?"gym-status gym-status--paid":payment.status==="cancelled"?"gym-status":"gym-status gym-status--pending"}>{payment.status==="paid"?"Paid":payment.status==="cancelled"?"Cancelled":"Payment pending"}</span></div><p>{payment.plan_name_snapshot||payment.plan?.name||planById.get(payment.plan_id)?.name||"Membership plan"}</p><strong className="gym-payment-card-amount">{money(payment.amount_inr)}</strong><small>{dateTimeLabel(payment.paid_at??payment.cancelled_at??payment.created_at,true)} · {paymentMethodLabel(payment.payment_method)}</small>{payment.note?<details className="gym-payment-note"><summary>View payment note</summary><small>{payment.note}</small></details>:null}<div className="gym-payment-card-actions">{payment.status==="pending"?<><button className="gym-button gym-button--primary" type="button" disabled={busy||readOnly||paymentPreviewLoading} onClick={()=>void confirmPayment(payment.id)}>Confirm payment</button>{memberById.get(payment.member_id)?.whatsapp_general_consent?<button className="gym-button gym-button--soft" type="button" onClick={()=>preparePaymentReminder(payment)}>Prepare reminder</button>:<span className="gym-muted">WhatsApp consent not given</span>}<button className="gym-button gym-button--soft" type="button" disabled={busy||readOnly} onClick={()=>void cancelPayment(payment.id)}>Cancel record</button></>:payment.status==="paid"?<button className="gym-button gym-button--soft" type="button" onClick={()=>downloadPaymentAcknowledgement(payment)}>Download acknowledgement</button>:<span className="gym-muted">Cancelled record</span>}</div></article>)}</div><div className="gym-table-wrap gym-payment-table-wrap"><table className="gym-table"><thead><tr><th>Member</th><th>Plan</th><th>Amount</th><th>Method</th><th>Status</th><th>Payment date</th><th>Reference / note</th><th>Action</th></tr></thead><tbody>
+      <h3 className="gym-group-title">Payment history</h3><div className="gym-search-row"><label className="gym-search">Search all payments<input type="search" value={paymentSearch} onChange={event=>setPaymentSearch(event.target.value)} placeholder="Member, plan, amount, method or note"/></label><label className="gym-payment-filter">Payment status<select value={paymentStatusFilter} onChange={event=>setPaymentStatusFilter(event.target.value as "all" | Payment["status"])}><option value="all">All statuses</option><option value="paid">Paid</option><option value="pending">Pending</option><option value="cancelled">Cancelled</option></select></label><label className="gym-payment-filter">Payment method<select value={paymentMethodFilter} onChange={event=>setPaymentMethodFilter(event.target.value as "all" | Payment["payment_method"])}><option value="all">All methods</option><option value="cash">Cash</option><option value="upi">UPI</option><option value="bank">Bank transfer</option><option value="other">Other</option></select></label><label className="gym-payment-filter">Member<select value={paymentMemberFilter} onChange={event=>setPaymentMemberFilter(event.target.value)}><option value="all">All members</option>{paymentMemberOptions.map(member=><option key={member.id} value={member.id}>{member.name}</option>)}</select></label><label className="gym-payment-filter">From date<input type="date" value={paymentFromDate} onChange={event=>{setPaymentFromDate(event.target.value);if(paymentToDate&&event.target.value>paymentToDate)setPaymentToDate("");}}/></label><label className="gym-payment-filter">To date<input type="date" min={paymentFromDate||undefined} value={paymentToDate} onChange={event=>setPaymentToDate(event.target.value)}/></label></div><p className="gym-muted" aria-live="polite">{paymentSearchLoading?"Searching payment history…":"Showing "+payments.length+" of "+paymentCount+" matching payment records."}</p><div className="gym-payment-cards">{filteredPayments.map(payment=><article className="gym-payment-card" key={payment.id}><div className="gym-payment-card-head"><strong>{payment.member?.name??memberById.get(payment.member_id)?.name??"Member"}</strong><span className={payment.status==="paid"?"gym-status gym-status--paid":payment.status==="cancelled"?"gym-status":"gym-status gym-status--pending"}>{payment.status==="paid"?"Paid":payment.status==="cancelled"?"Cancelled":"Payment pending"}</span></div><p>{payment.plan_name_snapshot||payment.plan?.name||planById.get(payment.plan_id)?.name||"Membership plan"}</p><strong className="gym-payment-card-amount">{money(payment.amount_inr)}</strong><small>{dateTimeLabel(payment.paid_at??payment.cancelled_at??payment.created_at,true)} · {paymentMethodLabel(payment.payment_method)}</small>{payment.note?<details className="gym-payment-note"><summary>View payment note</summary><small>{payment.note}</small></details>:null}<div className="gym-payment-card-actions">{payment.status==="pending"?<><button className="gym-button gym-button--primary" type="button" disabled={busy||readOnly||paymentPreviewLoading} onClick={()=>void confirmPayment(payment.id)}>Confirm payment</button>{memberById.get(payment.member_id)?.whatsapp_general_consent?<button className="gym-button gym-button--soft" type="button" onClick={()=>preparePaymentReminder(payment)}>Prepare reminder</button>:<span className="gym-muted">WhatsApp consent not given</span>}<button className="gym-button gym-button--soft" type="button" disabled={busy||readOnly} onClick={()=>void cancelPayment(payment.id)}>Cancel record</button></>:payment.status==="paid"?<button className="gym-button gym-button--soft" type="button" onClick={()=>downloadPaymentAcknowledgement(payment)}>Download acknowledgement</button>:<span className="gym-muted">Cancelled record</span>}</div></article>)}</div><div className="gym-table-wrap gym-payment-table-wrap"><table className="gym-table"><thead><tr><th>Member</th><th>Plan</th><th>Amount</th><th>Method</th><th>Status</th><th>Payment date</th><th>Reference / note</th><th>Action</th></tr></thead><tbody>
         {filteredPayments.map(payment=><tr key={payment.id}><td>{payment.member?.name??memberById.get(payment.member_id)?.name??"Member"}</td><td>{payment.plan_name_snapshot||payment.plan?.name||planById.get(payment.plan_id)?.name||"Plan"}</td><td>{money(payment.amount_inr)}</td><td>{paymentMethodLabel(payment.payment_method)}</td><td><span className={payment.status==="paid"?"gym-status gym-status--paid":payment.status==="cancelled"?"gym-status":"gym-status gym-status--pending"}>{payment.status==="paid"?"Manually confirmed":payment.status==="cancelled"?"Cancelled":"Pending"}</span></td><td>{dateTimeLabel(payment.paid_at??payment.cancelled_at??payment.created_at,true)}</td><td>{payment.note||payment.id.slice(0,8)}</td><td>{payment.status==="pending"?<><button className="gym-text-button" type="button" disabled={busy||readOnly} onClick={()=>void confirmPayment(payment.id)}>Confirm</button>{memberById.get(payment.member_id)?.whatsapp_general_consent?<button className="gym-text-button" type="button" onClick={()=>preparePaymentReminder(payment)}>Prepare reminder</button>:null}<button className="gym-text-button" type="button" disabled={busy||readOnly} onClick={()=>void cancelPayment(payment.id)}>Cancel</button></>:payment.status==="paid"?<button className="gym-text-button" type="button" onClick={()=>downloadPaymentAcknowledgement(payment)}>Receipt</button>:<span className="gym-muted">—</span>}</td></tr>)}
         {!tabDataLoading&&!filteredPayments.length?<tr><td colSpan={8}>{payments.length?"No loaded payments match these filters.":"No payments recorded yet."}</td></tr>:null}
-      </tbody></table></div>{payments.length<paymentCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore} onClick={()=>void loadMoreRecords("payments")}>{loadingMore?"Loading…":"Load more payments ("+payments.length+" of "+paymentCount+")"}</button>:null}
+      </tbody></table></div>{payments.length<paymentCount?<button type="button" className="gym-button gym-button--soft" disabled={loadingMore||paymentSearchLoading} onClick={()=>void loadMoreRecords("payments")}>{loadingMore?"Loading…":"Load more payments ("+payments.length+" of "+paymentCount+")"}</button>:null}
     </section>:null}
 
     {tab==="settings"?<section className="gym-panel" id="gym-panel-settings" role="tabpanel" tabIndex={0} aria-labelledby="gym-tab-settings">
