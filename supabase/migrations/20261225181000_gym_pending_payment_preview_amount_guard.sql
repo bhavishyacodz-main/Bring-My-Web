@@ -1,0 +1,96 @@
+-- Require the amount shown in the owner's preview when creating pending payments.
+-- The old 8-argument entry point is revoked by dropping it, so callers cannot bypass
+-- the expected-price contract through PostgREST.
+DROP FUNCTION IF EXISTS public.gym_record_payment(uuid,uuid,uuid,text,text,date,text,uuid);
+
+CREATE FUNCTION public.gym_record_payment(
+  p_site_id uuid,
+  p_member_id uuid,
+  p_plan_id uuid,
+  p_payment_method text,
+  p_status text,
+  p_starts_on date,
+  p_note text,
+  p_idempotency_key uuid,
+  p_expected_amount_inr integer
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_owner uuid := public.gym_assert_owner_access(p_site_id);
+  v_amount integer;
+  v_plan_name text;
+  v_months integer;
+  v_payment_id uuid;
+  v_fingerprint text;
+  v_existing_fingerprint text;
+BEGIN
+  IF p_site_id IS NULL OR p_member_id IS NULL OR p_plan_id IS NULL
+     OR p_idempotency_key IS NULL OR p_expected_amount_inr IS NULL
+     OR p_expected_amount_inr NOT BETWEEN 1 AND 10000000
+     OR p_status IS DISTINCT FROM 'pending'
+     OR p_payment_method IS NULL OR p_payment_method NOT IN ('cash', 'upi', 'bank', 'other')
+     OR pg_catalog.char_length(COALESCE(p_note, '')) > 300 THEN
+    RAISE EXCEPTION 'Invalid pending payment details' USING ERRCODE = '22023';
+  END IF;
+
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(p_site_id::text || ':' || v_owner::text || ':' || p_idempotency_key::text, 0)
+  );
+  v_fingerprint := pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(
+    pg_catalog.jsonb_build_array(p_site_id, p_member_id, p_plan_id, p_payment_method,
+      p_status, p_starts_on, COALESCE(p_note, ''), p_expected_amount_inr)::text, 'UTF8'
+  )), 'hex');
+
+  SELECT payment.id, payment.request_fingerprint
+  INTO v_payment_id, v_existing_fingerprint
+  FROM public.gym_payments payment
+  WHERE payment.site_id = p_site_id
+    AND payment.owner_id = v_owner
+    AND payment.idempotency_key = p_idempotency_key;
+  IF FOUND THEN
+    IF v_existing_fingerprint IS DISTINCT FROM v_fingerprint THEN
+      RAISE EXCEPTION 'This payment request key was already used for different details' USING ERRCODE = '22023';
+    END IF;
+    RETURN v_payment_id;
+  END IF;
+
+  PERFORM 1 FROM public.gym_members member
+  WHERE member.id = p_member_id AND member.site_id = p_site_id AND member.owner_id = v_owner
+  FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Member not found' USING ERRCODE = 'P0002'; END IF;
+
+  SELECT plan.price_inr, plan.name, plan.duration_months
+  INTO v_amount, v_plan_name, v_months
+  FROM public.gym_membership_plans plan
+  WHERE plan.id = p_plan_id AND plan.site_id = p_site_id
+    AND plan.owner_id = v_owner AND plan.is_active
+  FOR SHARE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Membership plan is unavailable' USING ERRCODE = 'P0002'; END IF;
+
+  IF v_amount <> p_expected_amount_inr THEN
+    RAISE EXCEPTION 'The plan price changed. Preview again before recording the pending payment'
+      USING ERRCODE = '40001';
+  END IF;
+
+  INSERT INTO public.gym_payments(
+    site_id, owner_id, member_id, plan_id, amount_inr, payment_method, status,
+    note, requested_starts_on, paid_at, idempotency_key, request_fingerprint,
+    plan_name_snapshot, duration_months_snapshot
+  )
+  VALUES (
+    p_site_id, v_owner, p_member_id, p_plan_id, v_amount, p_payment_method, 'pending',
+    COALESCE(p_note, ''), p_starts_on, NULL, p_idempotency_key, v_fingerprint,
+    v_plan_name, v_months
+  )
+  RETURNING id INTO v_payment_id;
+
+  RETURN v_payment_id;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.gym_record_payment(uuid,uuid,uuid,text,text,date,text,uuid,integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.gym_record_payment(uuid,uuid,uuid,text,text,date,text,uuid,integer) TO authenticated;
