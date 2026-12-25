@@ -31,7 +31,11 @@ export async function createSiteDraft(input: {
   }
   const validation = validateTemplateDocument(template.defaultDocument, template);
   if (!validation.valid) {
-    throw new Error("The registered template starter document is invalid.");
+    return {
+      ok: false,
+      reason: "unavailable",
+      message: "This template is temporarily unavailable while its starter content is being checked. No website was created.",
+    };
   }
 
   const supabase = await createClient();
