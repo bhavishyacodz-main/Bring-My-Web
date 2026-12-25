@@ -156,8 +156,8 @@ describe("Billing Centre", () => {
   it("explains the server-checked refund window and identifies Razorpay payment references", () => {
     const source = readFileSync("src/features/billing/billing-workspace.tsx", "utf8");
     expect(source).toContain("refund_window_eligible?: boolean");
-    expect(source).toContain("Requests made within 72 hours follow the standard refund review window.");
-    expect(source).toContain("You may submit a later exceptional request for owner discretion");
+    expect(source).toContain("Refund requests must be submitted within three days of successful payment.");
+    expect(source).not.toContain("You may submit a later exceptional request for owner discretion");
     expect(source).toContain("Razorpay payment reference");
     expect(source).not.toContain("Date.now() > refundDeadline");
   });
