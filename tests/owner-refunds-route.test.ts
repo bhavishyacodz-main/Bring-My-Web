@@ -73,7 +73,7 @@ describe("owner refund review and completion routes", () => {
     const order = vi.fn().mockReturnValue({ order: vi.fn().mockReturnValue({ range }) });
     const select = vi.fn().mockReturnValue({ order });
     createServiceClientMock.mockReturnValue({ from: vi.fn().mockReturnValue({ select }) });
-    const response = await listRefundsGET();
+    const response = await listRefundsGET(new Request("https://example.test/api/owner/refunds"));
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({ refunds: [{ id: refundId }] });
   });
