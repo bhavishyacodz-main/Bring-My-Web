@@ -31,13 +31,17 @@ function walk(directory, { allowMissing = false } = {}) {
   }
   return entries.flatMap((entry) => {
     const path = join(absolute, entry.name);
-    return entry.isDirectory() ? walk(relative(root, path), { allowMissing }) : [path];
+    return entry.isDirectory() ? walk(relative(root, path)) : [path];
   });
 }
 
 function byteSize(path) {
-  try { return statSync(resolve(root, path)).size; }
-  catch { return null; }
+  try {
+    return statSync(resolve(root, path)).size;
+  } catch (error) {
+    if (error && error.code === "ENOENT") return null;
+    throw new Error("Unable to inspect performance budget file " + path + ": " + String(error));
+  }
 }
 
 process.stdout.write("\n=== BringMyWeb performance architecture checks ===\n");
@@ -77,6 +81,9 @@ verify(
 const proxy = read("src/proxy.ts");
 verify("Public published-site route bypasses session refresh", proxy.includes('pathname.startsWith("/s/")') && proxy.includes("s(?:/|$)"));
 verify("Public API route bypasses session refresh", proxy.includes('pathname.startsWith("/api/public/")') && proxy.includes("api/public(?:/|$)"));
+verify("Proxy matcher excludes the same public asset classes as its runtime guard",
+  ["avif", "svg", "jpe?g", "webp", "css", "m?js", "woff2?", "ttf", "otf", "eot"].every((extension) => proxy.includes(extension)) &&
+  proxy.includes("robots.txt") && proxy.includes("sitemap.xml"));
 
 const publicPage = read("src/app/s/[siteId]/page.tsx");
 verify("Public pages retain live entitlement checks", publicPage.includes('export const dynamic = "force-dynamic"') && publicPage.includes("export const revalidate = 0"));
