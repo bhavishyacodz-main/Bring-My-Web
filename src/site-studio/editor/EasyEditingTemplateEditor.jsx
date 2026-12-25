@@ -871,7 +871,12 @@ export default function EasyEditingTemplateEditor({
       return;
     }
     if (type === "hero-image" && !section) {
-      openFlowSections();
+      rememberPanelOpener();
+      enterNestedPanel(panelOpen ? panelMode : "content");
+      clearCanvasSelection();
+      setSelection(null);
+      setPanelMode("sections");
+      setPanelOpen(true);
       setNotice("The Home page is missing. Review your website parts before adding its main photo.");
       return;
     }
@@ -895,7 +900,12 @@ export default function EasyEditingTemplateEditor({
     } else if (section) {
       openStackEditing(section.type);
     } else {
-      openFlowSections();
+      rememberPanelOpener();
+      enterNestedPanel(panelOpen ? panelMode : "content");
+      clearCanvasSelection();
+      setSelection(null);
+      setPanelMode("sections");
+      setPanelOpen(true);
     }
   };
   const validationIssueLabel = issue => {
