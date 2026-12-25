@@ -393,6 +393,18 @@ describe("website appearance safety and Gym rendering", () => {
     }
   });
 
+
+  it("resets BioStudio and SkillBridge colours explicitly, including custom overrides", () => {
+    for (const id of ["bio-studio", "skillbridge-education"] as const) {
+      const template = getTemplatePackage(id)!;
+      const document = structuredClone(template.defaultDocument);
+      document.metadata.theme = { ...(document.metadata.theme ?? {}), preset: "custom", overrides: { accent: "#123456", surface: "#abcdef" } };
+      const reset = resetGuidedPalette(template.manifest.id, document);
+      expect((reset.metadata.theme as Record<string, unknown>)?.preset).toBe(id === "bio-studio" ? "rose" : "academy");
+      expect((reset.metadata.theme as Record<string, unknown>)?.overrides).toEqual({});
+    }
+  });
+
   it("rejects unsupported palettes with a clear error", () => {
     const template = getTemplatePackage("gym-membership-manager")!;
     expect(() => applyGuidedPalette(template.manifest.id, template.defaultDocument, "not-a-real-palette"))
