@@ -998,8 +998,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                         if (!order.refund_status_available) return <span>Refund status unavailable · refresh before requesting</span>;
                         if (refund) return <span className={"billing-status billing-status--" + refund.status}>{statusLabel(refund.status)}</span>;
                         if (order.status !== "paid") return "—";
-                        if (!order.refund_window_eligible) return <span>{order.refund_window_reason ?? "Refund period ended"}</span>;
-                        if (refundOrderId !== order.id) return <button className="billing-refund-button" type="button" ref={refundTriggerRef} onClick={() => { setRefundOrderId(order.id); setRefundReason(""); setRefundMobile(""); setRefundMessage(""); }}>Request refund</button>;
+                        if (refundOrderId !== order.id) return <><button className="billing-refund-button" type="button" ref={refundTriggerRef} onClick={() => { setRefundOrderId(order.id); setRefundReason(""); setRefundMobile(""); setRefundMessage(""); }}>{order.refund_window_eligible ? "Request refund" : "Request exception"}</button>{!order.refund_window_eligible ? <small>{order.refund_window_reason ?? "Outside the standard 72-hour window; owner discretion required."}</small> : null}</>;
                         return <span>Refund form open</span>;
                       })()}
                     </td>
@@ -1022,7 +1021,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     <textarea id="billing-refund-reason" value={refundReason} minLength={10} maxLength={1000} required
                       onChange={(event) => setRefundReason(event.target.value)} placeholder="Explain your request (at least 10 characters)…" aria-describedby="billing-refund-reason-help"/>
                     <small id="billing-refund-reason-help">{refundReason.trim().length}/10 minimum characters.</small>
-                    <p>The request window and any available exception are checked by the server when you submit.</p>
+                    <p>Requests within 72 hours follow the standard review path. Later requests may be submitted for owner discretion and are not guaranteed approval.</p>
                     {refundMessage ? <p role="alert">{refundMessage}</p> : null}
                     <div className="billing-refund-dialog-actions">
                       <button className="billing-refund-cancel" type="button" disabled={refundSubmitting} onClick={() => { setRefundOrderId(""); setRefundReason(""); setRefundMobile(""); }}>Cancel</button>
