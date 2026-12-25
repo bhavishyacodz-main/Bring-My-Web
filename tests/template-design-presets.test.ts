@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { getTemplatePackage, validateDocumentForTemplate } from "../src/features/templates/template-registry";
-import { BIO_BUTTONS, SKILL_STYLES, applyBioDesign, applyBioStyle, resetBioPalette, applySkillPalette, applySkillStyle, currentSkillStyle, resolveBioDesign, skillPalette } from "../src/features/templates/design-presets";
+import { BIO_BUTTONS, SKILL_STYLES, applyBioDesign, applyBioStyle, applySkillPalette, applySkillStyle, currentSkillStyle, resolveBioDesign, skillPalette } from "../src/features/templates/design-presets";
 import type { JsonValue, SiteDocument } from "../src/features/templates/template-types";
 import { getSkillFormFields, skillFormPayload } from "../src/features/templates/packages/skillbridge-education/v1/flow-form.js";
 import { SKILL_PACKAGE } from "../src/site-studio/packages/skillbridge-education/design-presets.js";
+import { resetBioPalette } from "../src/site-studio/packages/bio-studio/design-presets.js";
 import { LEAD_PACKAGE, applyCreativePalette, applyCreativeStyle, creativeCropRatio, creativePalette, creativePresets, creativeStyleLabel, currentCreativeStyle, resetCreativePalette } from "../src/site-studio/packages/business-creative-presets.js";
 
 
