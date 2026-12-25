@@ -1335,7 +1335,7 @@ export default function EasyEditingTemplateEditor({
         <h2 id="ss-recovery-dialog-title">Use the newer saved draft?</h2>
         <p id="ss-recovery-dialog-description">Your newer saved website will replace the older edits stored in this browser tab. Those unsaved edits will be lost if you continue. Download the recovery copy first if you need it.</p>
         <div className="ss-exit-dialog-actions">
-          <button type="button" onClick={() => setStoredConflictDialogOpen(false)}>Keep recovery copy</button>
+          <button type="button" onClick={() => setStoredConflictDialogOpen(false)}>Keep my edits</button>
           <button type="button" className="ss-exit-dialog-primary" onClick={confirmStoredConflict}>Use newer saved draft</button>
         </div>
       </section>
