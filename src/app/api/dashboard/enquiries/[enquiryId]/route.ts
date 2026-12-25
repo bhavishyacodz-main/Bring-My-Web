@@ -30,7 +30,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ enqui
   const timestamp = new Date().toISOString();
   const changes = action === "read" ? { read_at: timestamp }
     : action === "unread" ? { read_at: null }
-    : action === "replied" ? { replied_at: timestamp, read_at: timestamp }
+    : action === "replied" ? { replied_at: timestamp }
     : action === "unreplied" ? { replied_at: null }
     : action === "archive" ? { archived_at: timestamp }
     : { archived_at: null };
