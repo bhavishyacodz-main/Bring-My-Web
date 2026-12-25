@@ -147,7 +147,7 @@ function EasyField({ field, value, id, assetUrls, uploading, uploadStage = "", u
   const control = field.control || "text";
   if (control === "toggle") return <label className="easy-editing__toggle"><input id={id} type="checkbox" checked={Boolean(value)} onChange={(event) => onChange(event.target.checked)} disabled={editingDisabled}/><span>Enabled</span></label>;
   if (control === "color") return <input id={id} type="color" value={/^#[0-9a-f]{6}$/i.test(value || "") ? value : "#ffffff"} onChange={(event) => onChange(event.target.value)} disabled={editingDisabled}/>;
-  if (control === "image-asset") return <div className="easy-editing__image-control"><input className="easy-editing__file-input" id={id} type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label={field.label || "Choose a photo"} onChange={onUpload} disabled={uploading || uploadDisabled || editingDisabled}/><label className="easy-editing__upload-button" htmlFor={id}>{value ? "Replace photo" : "Choose photo"}</label><small className="easy-editing__note">{field.helpText || "Choose a JPEG, PNG, WebP or AVIF photo up to 3 MiB. You can adjust how it appears before applying it."}</small>{uploading && <small role="status">{uploadStage || "Preparing photo…"}</small>}{value && assetUrls[value] && <><small className="easy-editing__note">Current photo</small><img src={assetUrls[value]} alt={(field.label || "Selected photo") + " preview"}/><small className="easy-editing__note">Your changes appear in the website preview. Save your website to keep them.</small></>}{value && !assetUrls[value] && <small className="easy-editing__note" role="status">Your saved photo is loading. It will appear here when ready.</small>}{value && assetUrls[value] && <button type="button" className="easy-editing__secondary" disabled={uploading || uploadDisabled || editingDisabled} onClick={onAdjust}>Adjust photo</button>}{value && <button type="button" className="easy-editing__text-button" disabled={uploading || uploadDisabled || editingDisabled} onClick={() => onChange("")}>Remove photo</button>}</div>;
+  if (control === "image-asset") return <div className="easy-editing__image-control"><input className="easy-editing__file-input" id={id} type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label={field.label || "Choose a photo"} onChange={onUpload} disabled={uploading || uploadDisabled || editingDisabled}/><label className="easy-editing__upload-button" htmlFor={id}>{value ? "Replace photo" : "Choose photo"}</label><small className="easy-editing__note">{field.helpText || "Upload a photo up to 20 MiB. We’ll automatically optimize it for your website."}</small>{uploading && <small role="status">{uploadStage || "Preparing photo…"}</small>}{value && assetUrls[value] && <><small className="easy-editing__note">Current photo</small><img src={assetUrls[value]} alt={(field.label || "Selected photo") + " preview"}/><small className="easy-editing__note">Your changes appear in the website preview. Save your website to keep them.</small></>}{value && !assetUrls[value] && <small className="easy-editing__note" role="status">Your saved photo is loading. It will appear here when ready.</small>}{value && assetUrls[value] && <button type="button" className="easy-editing__secondary" disabled={uploading || uploadDisabled || editingDisabled} onClick={onAdjust}>Adjust photo</button>}{value && <button type="button" className="easy-editing__text-button" disabled={uploading || uploadDisabled || editingDisabled} onClick={() => onChange("")}>Remove photo</button>}</div>;
   if (control === "select") return <select id={id} value={value ?? ""} onChange={(event) => onChange(event.target.value)} disabled={editingDisabled}><option value="">Choose an option</option>{(field.options || field.enum || []).map((option) => <option key={typeof option === "string" ? option : option.value} value={typeof option === "string" ? option : option.value}>{typeof option === "string" ? option : option.label}</option>)}</select>;
   if (control === "multi-select") return <div className="easy-editing__multi-select" role="group" aria-label={field.label || "Choose items"}>{(field.options || []).map((option) => { const optionValue=typeof option==="string"?option:option.value; const optionLabel=typeof option==="string"?option:option.label; const selected=Array.isArray(value)&&value.includes(optionValue); return <label key={optionValue}><input type="checkbox" checked={selected} disabled={editingDisabled} onChange={(event)=>onChange(event.target.checked?[...(Array.isArray(value)?value:[]),optionValue]:(Array.isArray(value)?value:[]).filter(item=>item!==optionValue))}/><span>{optionLabel}</span></label>; })}{!(field.options||[]).length?<small className="easy-editing__note">Add training services before choosing which ones to show on your home page.</small>:null}</div>;
   if (control === "collection") {
@@ -246,9 +246,9 @@ export default function EasyEditingTemplateEditor({
   const operationRef = useRef(false);
   const [imageStudioRequest, setImageStudioRequest] = useState(null);
   const imageStudioResolverRef = useRef(null);
-  const requestImageAdjustment = useCallback((file, ratio, initialMode, initialPositionY = 0.5, sourceUrl = "") => new Promise(resolve => {
+  const requestImageAdjustment = useCallback((file, ratio, initialMode, initialPositionY = 0.5, sourceUrl = "", profileMaxLongEdge = 1600) => new Promise(resolve => {
     imageStudioResolverRef.current = resolve;
-    setImageStudioRequest({ file, sourceUrl, ratio, initialMode, initialPositionY });
+    setImageStudioRequest({ file, sourceUrl, ratio, initialMode, initialPositionY, profileMaxLongEdge });
   }), []);
   const finishImageAdjustment = useCallback(file => {
     const resolve = imageStudioResolverRef.current;
@@ -484,6 +484,7 @@ export default function EasyEditingTemplateEditor({
     const input = event.currentTarget;
     const file = input.files?.[0];
     if (!file) return;
+    if (file.size < 1 || file.size > MAX_IMAGE_INPUT_BYTES) { setError("Choose a photo between 1 byte and 20 MiB. We’ll optimize it for your website."); input.value = ""; return; }
     if (typeof onUploadImage !== "function") { setError("Image upload is unavailable."); input.value = ""; return; }
     if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > MAX_IMAGE_INPUT_BYTES) {
       setError("Choose a JPG, PNG, WebP or AVIF image up to 20 MiB."); input.value = ""; return;
@@ -507,7 +508,9 @@ export default function EasyEditingTemplateEditor({
         file,
         imageFrameRatio(manifest.packageId, photoDocument, sectionType, path),
         recommendedStyle ? (transparentBackground ? "fit" : "fill") : imageInitialMode(manifest.packageId, document, sectionType, path),
-        imageInitialPositionY(manifest.packageId, photoDocument, sectionType)
+        imageInitialPositionY(manifest.packageId, photoDocument, sectionType),
+        "",
+        getImageOptimizationProfile(sectionType, path).maxLongEdge
       );
       if (!prepared) return;
       setUploadStage("Optimizing photo…");
@@ -519,8 +522,8 @@ export default function EasyEditingTemplateEditor({
       if (recommendedStyle) updateField(sectionType, "props.imageStyle", recommendedStyle);
       setAssetUrls((current) => ({ ...current, [result.assetId]: result.publicUrl }));
       setNotice(recommendedStyle
-        ? (transparentBackground ? "We found a transparent background and selected Person without background." : "This looks like a regular photo, so we selected Regular photo.") + " Your photo is saved in this draft."
-        : optimized.unchanged ? "Photo saved successfully." : "Photo optimized: " + Math.round(file.size / 1024) + " KB → " + Math.round(optimized.file.size / 1024) + " KB. Photo saved successfully.");
+        ? (transparentBackground ? "We found a transparent background and selected Person without background." : "This looks like a regular photo, so we selected Regular photo.") + " Photo uploaded — save your website changes to keep it in your draft."
+        : optimized.unchanged ? "Photo uploaded. Save your website changes to keep it." : "Photo optimized: " + Math.round(file.size / 1024) + " KB → " + Math.round(optimized.file.size / 1024) + " KB. Photo uploaded. Save your website changes to keep it.");
     } catch (reason) { setError((reason.message || "Could not upload this image.")+" Your previous photo is unchanged. Choose the photo again to retry."); }
     finally { operationRef.current = false; setUploading(""); setUploadStage(""); input.value = ""; }
   };
@@ -535,18 +538,19 @@ export default function EasyEditingTemplateEditor({
     const input = event.currentTarget;
     const file = input.files?.[0];
     if (!file) return;
+    if (file.size < 1 || file.size > MAX_IMAGE_INPUT_BYTES) { setError("Choose a photo between 1 byte and 20 MiB. We’ll optimize it for your website."); input.value = ""; return; }
     if (typeof onUploadImage !== "function") { setError("Image upload is unavailable."); input.value = ""; return; }
     if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > MAX_IMAGE_INPUT_BYTES) { setError("Choose a JPG, PNG, WebP or AVIF image up to 20 MiB."); input.value = ""; return; }
     const target=collectionUploadTarget(sectionType,path,itemId,itemFieldId);
     if(!target){setError("This image field is no longer available.");input.value="";return;}
     const {field,imagePath}=target;
-    const key = sectionType + ":" + path + ":" + itemId;
+    const key = sectionType + ":" + path + ":" + itemId + ":" + itemFieldId;
     if (operationRef.current) { input.value = ""; return; }
     operationRef.current = true;
     setUploading(key); setError("");
     try {
       setUploadStage("Preparing image…");
-      const prepared = await requestImageAdjustment(file, imageFrameRatio(manifest.packageId, document, sectionType, imagePath), imageInitialMode(manifest.packageId, document, sectionType, imagePath), imageInitialPositionY(manifest.packageId, document, sectionType));
+      const prepared = await requestImageAdjustment(file, imageFrameRatio(manifest.packageId, document, sectionType, imagePath), imageInitialMode(manifest.packageId, document, sectionType, imagePath), imageInitialPositionY(manifest.packageId, document, sectionType), "", getImageOptimizationProfile(sectionType, imagePath).maxLongEdge);
       if (!prepared) return;
       setUploadStage("Optimizing image…");
       const optimized = await optimizeImageFile(prepared, getImageOptimizationProfile(sectionType, imagePath), { alreadyCropped: true });
@@ -555,7 +559,7 @@ export default function EasyEditingTemplateEditor({
       if (!result?.assetId || !result?.publicUrl) throw new Error("The image service returned an invalid asset.");
       updateCollectionField(sectionType, path, field, itemId, itemFieldId, result.assetId);
       setAssetUrls((current) => ({ ...current, [result.assetId]: result.publicUrl }));
-      setNotice(optimized.unchanged ? "Image saved successfully." : "Image optimized: " + Math.round(file.size / 1024) + " KB → " + Math.round(optimized.file.size / 1024) + " KB. Image saved successfully.");
+      setNotice(optimized.unchanged ? "Image uploaded. Save your website changes to keep it." : "Image optimized: " + Math.round(file.size / 1024) + " KB → " + Math.round(optimized.file.size / 1024) + " KB. Image uploaded. Save your website changes to keep it.");
     } catch (reason) { setError((reason.message || "Could not upload this image.")+" Your previous photo is unchanged. Choose the photo again to retry."); }
     finally { operationRef.current = false; setUploading(""); setUploadStage(""); input.value = ""; }
   };
@@ -582,7 +586,8 @@ export default function EasyEditingTemplateEditor({
         imageFrameRatio(manifest.packageId, document, sectionType, path),
         imageInitialMode(manifest.packageId, document, sectionType, path),
         imageInitialPositionY(manifest.packageId, document, sectionType),
-        sourceUrl
+        sourceUrl,
+        getImageOptimizationProfile(sectionType, path).maxLongEdge
       );
       if (!prepared) return;
       setUploadStage("Preparing your adjusted photo…");
@@ -592,7 +597,7 @@ export default function EasyEditingTemplateEditor({
       if (!result?.assetId || !result?.publicUrl) throw new Error("The photo service returned an invalid result.");
       applyValue(result.assetId);
       setAssetUrls(current => ({ ...current, [result.assetId]: result.publicUrl }));
-      setNotice("Your photo adjustments have been saved in this draft.");
+      setNotice("Adjusted photo uploaded. Save your website changes to keep it.");
     } catch (reason) {
       setError((reason?.message || "Could not adjust this photo.") + " Your previous photo is unchanged. You can try again.");
     } finally {
@@ -604,13 +609,13 @@ export default function EasyEditingTemplateEditor({
 
   const uploadBioPhoto = async (file,ratio,apply) => {
     if (operationRef.current || saving) return;
-    if (!file || !["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > MAX_IMAGE_INPUT_BYTES) {
+    if (!file || file.size < 1 || !["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > MAX_IMAGE_INPUT_BYTES) {
       setError("Choose a JPG, PNG, WebP or AVIF image up to 20 MiB."); return;
     }
     if (typeof onUploadImage !== "function") { setError("Image upload is unavailable."); return; }
     operationRef.current=true;setUploading("bio-product");setError("");
-    try { setUploadStage("Preparing image…");const prepared=await requestImageAdjustment(file,ratio,"fill");if(!prepared)return;setUploadStage("Optimizing image…");const optimized=await optimizeImageFile(prepared,getImageOptimizationProfile("product"),{alreadyCropped:true});setUploadStage("Uploading image…");
-      const result=await onUploadImage(optimized.file);if(!result?.assetId||!result?.publicUrl)throw Error("Image upload failed.");setAssetUrls(current=>({...current,[result.assetId]:result.publicUrl}));setNotice(optimized.unchanged?"Image saved successfully.":"Image optimized: "+Math.round(file.size/1024)+" KB → "+Math.round(optimized.file.size/1024)+" KB. Image saved successfully.");apply(result); }
+    try { setUploadStage("Preparing image…");const prepared=await requestImageAdjustment(file,ratio,"fill",0.5,"",getImageOptimizationProfile("product").maxLongEdge);if(!prepared)return;setUploadStage("Optimizing image…");const optimized=await optimizeImageFile(prepared,getImageOptimizationProfile("product"),{alreadyCropped:true});setUploadStage("Uploading image…");
+      const result=await onUploadImage(optimized.file);if(!result?.assetId||!result?.publicUrl)throw Error("Image upload failed.");setAssetUrls(current=>({...current,[result.assetId]:result.publicUrl}));setNotice(optimized.unchanged?"Image uploaded. Save your website changes to keep it.":"Image optimized: "+Math.round(file.size/1024)+" KB → "+Math.round(optimized.file.size/1024)+" KB. Image uploaded. Save your website changes to keep it.");apply(result); }
     catch(reason){setError((reason.message||"Could not upload photo.")+" Your previous photo is unchanged. Choose the photo again to retry.");}
     finally{operationRef.current=false;setUploading("");setUploadStage("");}
   };
@@ -1102,7 +1107,7 @@ export default function EasyEditingTemplateEditor({
     </aside>}
     {bioCustomizing && <StackModeErrorBoundary onClose={bioNav.exit}><StackModeDirectWorkspace manifest={manifest} document={document} setDocument={setDocument} assetUrls={effectiveAssetUrls} Renderer={Renderer} onClose={bioNav.exit} previewDevice={previewDevice} onPreviewDeviceChange={setPreviewDevice} showSampleImages={showSampleImages} onShowSampleImagesChange={setShowSampleImages} bioNav={bioNav} bioTools={{savedLook:flowEnabled?flowSavedLook:null,onSaveLook:flowEnabled?setFlowSavedLook:undefined,onEditBrand:flowEnabled?updateBrand:undefined,onDoneItem:async()=>{if(await save())bioNav.back();},onEditContent:type=>{bioNav.exit();openStackEditing(type);},uploadPhoto:uploadBioPhoto,saving,busy:saving||Boolean(uploading),uploadError:error,canUndo,canRedo,undo,redo,isDirty,recoveryWarning:flowConflict?"A newer saved draft exists. Return to Creative Studio to review.":recoveryWarning,flowStatus:flowEnabled?flowSaveStatus({online:flowOnline,dirty:isDirty,protectedDraft:Boolean(recoveryScope)&&!recoveryWarning,busy:saving,conflict:flowConflict,failed:flowSaveFailed}):undefined,recoveryProtected:Boolean(recoveryScope)&&!recoveryWarning}}/></StackModeErrorBoundary>}
     {tourStep>0&&!flowPreview&&!introOpen&&!(isBio&&bioNav.crop)&&<aside className="creative-tour" role="region" aria-label="Editing tutorial"><div className="creative-tour-copy" role="status" aria-live="polite" aria-atomic="true"><small>GETTING STARTED · {tourStep} OF 4</small><strong>{["","Start with Design","Explore your website","Return to Creative Studio","Save your changes"][tourStep]}</strong><p>{["","Open Design to choose how your website parts are arranged before changing the words and photos.","Tap a part of your website to edit it, or use the design tools. Changes are yours to keep or undo.","Choose Done when ready. Your selected preview device will remain the same.","Use Save changes to store your draft. Publishing is a separate action."][tourStep]}</p></div><div className="creative-tour-actions">{tourStep===1?<button type="button" disabled={saving||Boolean(uploading)} onClick={()=>{closePanel();bioNav.navigate("hub");}}>Open Design</button>:tourStep===2?<button type="button" onClick={()=>setTourStep(3)}>Next</button>:tourStep===3?<button type="button" disabled={saving||Boolean(uploading)} onClick={()=>bioNav.exit()}>Return to editor</button>:<button type="button" onClick={finishTour}>Finish tutorial</button>}<button type="button" onClick={finishTour}>Skip tutorial</button></div></aside>}
-    {imageStudioRequest && <ImageStudio file={imageStudioRequest.file} sourceUrl={imageStudioRequest.sourceUrl} ratio={imageStudioRequest.ratio} initialMode={imageStudioRequest.initialMode} initialPositionY={imageStudioRequest.initialPositionY} onCancel={() => finishImageAdjustment(null)} onApply={finishImageAdjustment} />}
+    {imageStudioRequest && <ImageStudio file={imageStudioRequest.file} sourceUrl={imageStudioRequest.sourceUrl} ratio={imageStudioRequest.ratio} initialMode={imageStudioRequest.initialMode} initialPositionY={imageStudioRequest.initialPositionY} profileMaxLongEdge={imageStudioRequest.profileMaxLongEdge} onCancel={() => finishImageAdjustment(null)} onApply={finishImageAdjustment} />}
     {stackModeOpen && <StackModeErrorBoundary onClose={() => setStackModeOpen(false)}><StackModeDirectWorkspace manifest={manifest} document={document} setDocument={setDocument} assetUrls={effectiveAssetUrls} Renderer={Renderer} onUploadImage={onUploadImage} onAssetUploaded={(result) => setAssetUrls((current) => ({ ...current, [result.assetId]: result.publicUrl }))} onClose={() => setStackModeOpen(false)} /></StackModeErrorBoundary>}
     {isBio&&recoveryWarning&&!bioCustomizing&&<div className="easy-editing__validation" role="status">{recoveryWarning}</div>}
     {issues.length > 0 && <div className="easy-editing__validation" role="region" aria-label="Website details to fix"><strong>Some website details need attention</strong>{issues.slice(0, 4).map((issue, index) => <button type="button" key={issue.path + index} onClick={() => openValidationIssue(issue)} disabled={flowBusy}><span>{validationIssueLabel(issue)}: {issue.message}</span><span aria-hidden="true">Fix ›</span></button>)}</div>}
