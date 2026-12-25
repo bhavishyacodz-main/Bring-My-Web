@@ -260,7 +260,9 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
       return { ...payment, member: relation(payment.member), plan: relation(payment.plan) };
     })
     : (data ?? []) as unknown[];
-  if (items.some(item => !validCollectionItem(String(collection), item))) {
+  const invalidRecordCount=items.filter(item => !validCollectionItem(String(collection), item)).length;
+  if (invalidRecordCount > 0) {
+    console.error("[gym-manager] invalid collection response", {siteId,collection,invalidRecordCount,pageSize:items.length});
     return json({ error: "The requested gym records contained invalid data. Refresh and try again." }, 503);
   }
   if (collection === "communications" && items.length) {
