@@ -35,9 +35,9 @@ describe("Gym Creative Studio navigation and responsive defaults", () => {
       />,
     );
     expect(html).toContain('class="flow-studio-dock flow-studio-dock--gym"');
-    expect(html).toContain("<strong>Gym</strong>");
-    expect(html).toContain("<small>Manager</small>");
-    expect(html).toContain('<summary aria-label="More editing actions">More</summary>');
+    expect(html).toContain("<strong>Gym Manager</strong>");
+    expect(html).toContain("<small>Membership tools</small>");
+    expect(html).toContain('<summary aria-label="More editing actions">More options</summary>');
     expect(html).toContain("Undo");
     expect(html).toContain("Redo");
     const source = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
@@ -154,10 +154,10 @@ describe("original Unified Studio editor", () => {
 
       expect(html).toContain('data-flow-edition="true"');
       expect(html).toContain('aria-label="Creative Studio tools"');
-      expect(html).toContain("Content");
-      expect(html).toContain("Design");
-      expect(html).toContain("Sections");
-      expect(html).toContain("Settings");
+      expect(html).toContain("Edit website");
+      expect(html).toContain("Appearance");
+      expect(html).toContain("Page sections");
+      expect(html).toContain("Business info");
       expect(html).not.toContain('aria-label="Open Stack Mode"');
       expect(html).not.toContain("Stack mode");
       expect(html).toContain("Saved");
@@ -356,10 +356,40 @@ it.each(["bio-studio", "skillbridge-education", "rent-anything-auto"])(
       />,
     );
 
-    for (const tool of ["Content", "Design", "Sections", "Settings"]) {
+    for (const tool of ["Edit website", "Appearance", "Page sections", "Business info"]) {
       expect(html).toContain("<strong>" + tool + "</strong>");
     }
     expect(html).not.toContain("Stack mode");
     expect(html).not.toContain('aria-label="Open Stack Mode"');
   },
 );
+
+
+describe("Creative Studio navigation and section-manager safeguards", () => {
+  const source = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
+  const styles = readFileSync(new URL("../src/site-studio/editor/easy-editing.css", import.meta.url), "utf8");
+
+  it("keeps panel navigation labels contextual and clamps floating panels on viewport changes", () => {
+    expect(source).toContain('panelReturnMode === "settings" ? "Business info"');
+    expect(source).toContain('panelReturnMode === "content" ? "Edit website"');
+    expect(source).toContain('window.addEventListener("resize", clampPanel)');
+    expect(source).toContain('window.matchMedia("(max-width:760px)")');
+    expect(source).toContain('aria-modal="true"');
+    expect(source).toContain("keepDialogFocus(event)");
+  });
+
+  it("provides reversible section hiding, dependency repair, required labels and mobile search", () => {
+    expect(source).toContain("hiddenSectionUndo");
+    expect(source).toContain("Review linked sections");
+    expect(source).toContain("Required section");
+    expect(source).toContain("Find a page section");
+    expect(source).toContain("View hidden sections");
+    expect(styles).toContain(".easy-editing__section-search{display:none}");
+    expect(styles).toContain(".easy-editing__section-tabs{display:none}");
+  });
+
+  it("keeps Gym navigation at four columns and disables dragging on narrow screens", () => {
+    expect(styles).toContain(".flow-studio-dock--gym { grid-template-columns: repeat(4, minmax(0, 1fr)); }");
+    expect(styles).toContain(".easy-editing__panel-drag-handle{display:none}");
+  });
+});
