@@ -211,8 +211,11 @@ describe("registered creative appearance presets", () => {
     const skill = readFileSync(join(process.cwd(), "src/site-studio/packages/skillbridge-education/SkillStackTools.jsx"), "utf8");
     expect(bio).toContain("Reset to default colours");
     expect(bio).toContain("Custom or unsupported palette");
+    expect(bio).toContain("BIO_DEFAULT_PALETTE");
+    expect(bio).toContain("typeof storedPalette!==\"string\"||!storedPalette");
     expect(skill).toContain("Reset to default colours");
     expect(skill).toContain("Custom or unsupported palette");
+    expect(skill).toContain("typeof storedPalette!==\"string\"||!storedPalette");
     expect(skill).toContain("Confirm the layout change");
     expect(skill).toContain("Your text, photos and other website content will be preserved.");
   });
