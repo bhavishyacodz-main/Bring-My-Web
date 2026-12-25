@@ -50,9 +50,11 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
 
   const records = overview.sites;
   if (!records.length) return [];
-  const serverNow = typeof overview.server_now === "string" && Number.isFinite(Date.parse(overview.server_now))
-    ? overview.server_now
-    : new Date().toISOString();
+  const serverNowAvailable = typeof overview.server_now === "string" && Number.isFinite(Date.parse(overview.server_now));
+  if (!serverNowAvailable) {
+    console.error("[my-sites] overview did not provide a valid server timestamp; time-sensitive access details are unverified.");
+  }
+  const serverNow = serverNowAvailable ? overview.server_now as string : new Date().toISOString();
   const now = Date.parse(serverNow);
   const deletionBySite = new Map(overview.deletion_requests.map((request) => [request.site_id, {
     requestedAt: request.requested_at, graceUntil: request.grace_until,
@@ -175,7 +177,7 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
     const templateTrialActive = Boolean(templateTrial &&
       Date.parse(templateTrial.activated_at) <= now &&
       Date.parse(templateTrial.expires_at) > now);
-    if (summary.status === "published" && !entitlementBySite.get(record.id) &&
+    if (serverNowAvailable && summary.status === "published" && !entitlementBySite.get(record.id) &&
         !accountComplimentaryAccess && !templateTrialActive) {
       summary.status = "expired";
     }
@@ -206,7 +208,7 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
       trialExpiresAt: trialByTemplate.get(record.template_id)?.expires_at,
       trialUsed: trialByTemplate.has(record.template_id),
       firstPublicationSource: firstPublicationByTemplate.get(record.template_id),
-      trialStatusAvailable: true,
+      trialStatusAvailable: serverNowAvailable,
       serverNow,
       deletion: deletionBySite.get(record.id),
       accountComplimentaryPermanent,
