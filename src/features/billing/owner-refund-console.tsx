@@ -96,7 +96,7 @@ export function OwnerRefundConsole(){
      <div className="owner-refund-card-head"><div><strong>{money(refund.amount_inr)}</strong><span>Requested {date(refund.created_at)}</span></div><span className={"billing-status billing-status--"+refund.status}>{refund.status}</span></div>
      <p><b>Customer:</b> {refund.owner_id}</p>
      <p><b>Refund contact:</b> {refund.mobile_number ?? "Not supplied on legacy request"}</p>
-     <p><b>Three-day eligibility:</b> {refund.refund_window_eligible ? "Eligible when requested" : "Not recorded / outside policy window"}{refund.refund_window_reason ? " · " + refund.refund_window_reason : ""}</p>
+     <p><b>Three-day eligibility:</b> {refund.refund_window_eligible ? "Submitted within 72 hours" : "Late exception · owner discretion required"}{refund.refund_window_reason ? " · " + refund.refund_window_reason : ""}</p>
      <p><b>Order:</b> {refund.billing_order_id}</p>
      <p><b>Reason:</b> {refund.reason}</p>
      {refund.review_note?<p><b>Review note:</b> {refund.review_note}</p>:null}
