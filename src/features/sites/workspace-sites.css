@@ -219,3 +219,28 @@
     flex: 1 1 140px;
   }
 }
+
+
+.workspace-site-technical-details{
+  min-width:0;
+  margin:2px 0;
+  color:var(--ui-muted,#64748b);
+  font-size:.78rem;
+}
+.workspace-site-technical-details>summary{
+  width:max-content;
+  max-width:100%;
+  cursor:pointer;
+  text-decoration:underline;
+  text-decoration-style:dotted;
+  text-underline-offset:3px;
+}
+.workspace-site-technical-details>summary:focus-visible{
+  outline:2px solid var(--ui-primary,#4f46e5);
+  outline-offset:3px;
+}
+.workspace-site-technical-details [data-site-public-id],
+.workspace-site-technical-details .site-public-id{
+  margin-top:6px;
+  overflow-wrap:anywhere;
+}

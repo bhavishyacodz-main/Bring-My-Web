@@ -1287,11 +1287,11 @@ h1 { color: #f8faff; letter-spacing: -.055em; }
 .rail-label { margin:0 10px 12px;color:#73829a;font-size:.64rem;font-weight:800;letter-spacing:.15em; }
 .rail-link { display:flex;align-items:center;gap:12px;border:1px solid transparent;border-radius:10px;padding:12px 11px;color:#aab6c8;font-size:.86rem;text-decoration:none; }
 .rail-link > span { width:19px;color:#9ba9ff;text-align:center;font-size:1rem; }.rail-link-active { border-color:#3d4a69;background:#202d45;color:#f5f7ff; }
-.rail-bottom { display:flex;align-items:center;gap:10px;margin-top:auto;border-top:1px solid #29354a;padding:17px 3px 0; }.rail-avatar { display:grid;width:32px;height:32px;flex:0 0 auto;place-items:center;border-radius:50%;background:#343e68;color:#dce2ff;font-weight:800; }.rail-account { overflow:hidden;flex:1;color:#b9c4d5;font-size:.69rem;text-overflow:ellipsis;white-space:nowrap; }.rail-signout { border:0;background:transparent;color:#9ba9ff;font-size:1rem;cursor:pointer; }
+.rail-bottom { display:flex;align-items:center;gap:10px;margin-top:auto;border-top:1px solid #29354a;padding:17px 3px 0; }.rail-avatar { display:grid;width:32px;height:32px;flex:0 0 auto;place-items:center;border-radius:50%;background:#343e68;color:#dce2ff;font-weight:800; }.rail-account { overflow:hidden;flex:1;color:#b9c4d5;font-size:.78rem;text-overflow:ellipsis;white-space:nowrap; }.rail-signout { border:0;background:transparent;color:#9ba9ff;font-size:1rem;cursor:pointer; }
 .workspace-main { min-width:0; }.workspace-topbar { display:flex;min-height:68px;align-items:center;justify-content:space-between;border-bottom:1px solid #253146;padding:0 clamp(22px,4vw,58px);color:#a7b3c5;font-size:.78rem; }.workspace-topbar > span:first-child span { padding:0 9px;color:#53627a; }.workspace-secure { display:flex;align-items:center;gap:8px;color:#8291a7;font-size:.61rem;font-weight:800;letter-spacing:.1em; }
 .workspace-content { width:min(100%,1240px);margin:0 auto;padding:clamp(30px,5vw,62px) clamp(22px,4vw,58px); }
 @media (max-width:900px) { .marketing-hero { grid-template-columns:1fr;gap:45px;padding-top:75px; }.workspace-shell { grid-template-columns:205px minmax(0,1fr); } }
-@media (max-width:640px) { .marketing-shell { padding:0 20px; }.marketing-hero { padding:62px 0 65px; }.brand-lockup { gap:8px;font-size:.9rem; }.brand-mark { width:31px;height:31px; }.workspace-shell { display:block; }.workspace-rail { position:relative;height:auto;flex-direction:row;align-items:center;justify-content:space-between;border-right:0;border-bottom:1px solid #29364b;padding:13px 17px; }.workspace-rail .brand-lockup { padding:0; }.workspace-rail .brand-mark { width:30px;height:30px; }.rail-label,.rail-link,.rail-bottom { display:none; }.workspace-topbar { min-height:51px;padding:0 19px;font-size:.72rem; }.workspace-secure { font-size:.52rem; }.workspace-content { padding:32px 18px; } }
+@media (max-width:640px) { .marketing-shell { padding:0 20px; }.marketing-hero { padding:62px 0 65px; }.brand-lockup { gap:8px;font-size:.9rem; }.brand-mark { width:31px;height:31px; }.workspace-shell { display:block; }.workspace-rail { position:relative;height:auto;flex-direction:row;align-items:center;justify-content:space-between;border-right:0;border-bottom:1px solid #29364b;padding:13px 17px; }.workspace-rail .brand-lockup { padding:0; }.workspace-rail .brand-mark { width:30px;height:30px; }.rail-label,.rail-link,.rail-bottom { display:none; }.workspace-topbar { min-height:51px;padding:0 19px;font-size:.8rem; }.workspace-secure { font-size:.62rem; }.workspace-content { padding:32px 18px; } }
 
 /* Light, indigo workspace theme based on the supplied BioStudio dashboard reference. */
 .workspace-shell-light { --ws-bg:#f8fafc; --ws-surface:#fff; --ws-border:#e2e8f0; --ws-border-strong:#cbd5e1; --ws-text:#0f172a; --ws-muted:#64748b; --ws-primary:#4f46e5; --ws-primary-hover:#4338ca; --ws-primary-soft:#eef2ff; grid-template-columns:248px minmax(0,1fr); background:var(--ws-bg); color:var(--ws-text); }
@@ -1359,8 +1359,8 @@ h1 { color: #f8faff; letter-spacing: -.055em; }
 .workspace-site-status--draft { background:#f1f5f9; color:#475569; }
 .workspace-site-status--pending { background:#fffbeb; color:#b45309; }
 .workspace-site-status--expired { background:#fef2f2; color:#b91c1c; }
-.workspace-site-slug,.workspace-site-updated { overflow:hidden; margin:0; color:#64748b; font-size:.76rem; text-overflow:ellipsis; white-space:nowrap; }
-.workspace-site-updated { color:#64748b; font-size:.75rem; }
+.workspace-site-slug,.workspace-site-updated { overflow:hidden; margin:0; color:#64748b; font-size:.82rem; text-overflow:ellipsis; white-space:nowrap; }
+.workspace-site-updated { color:#64748b; font-size:.82rem; }
 .workspace-site-actions { display:flex; flex-wrap:wrap; gap:7px; margin-top:7px; }
 .workspace-site-cards--list { grid-template-columns:minmax(0,1fr); gap:10px; }
 .workspace-site-cards--list .workspace-site-card { display:grid; grid-template-columns:160px minmax(0,1fr); }
@@ -1403,7 +1403,7 @@ h1 { color: #f8faff; letter-spacing: -.055em; }
   .workspace-site-cards--list .workspace-site-art { min-height:120px; }
   .workspace-site-cards--list .workspace-site-card-copy { grid-template-columns:minmax(0,1fr); }
   .workspace-site-cards--list .workspace-site-actions { grid-column:auto; justify-content:flex-start; }
-  .sites-filter-row { overflow-x:auto; flex-wrap:nowrap; }
+  .sites-filter-row { overflow-x:auto; flex-wrap:nowrap; scrollbar-width:thin; scrollbar-color:var(--ws-muted,#94a3b8) transparent; -webkit-overflow-scrolling:touch; }
   .sites-filter-row button { flex:0 0 auto; }
 }
 
