@@ -96,11 +96,15 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     });
     const form = await formRequest.formData();
     const entries = [...form.keys()];
-    if (entries.some((key) => !["file", "altText"].includes(key)) || entries.filter((key) => key === "file").length !== 1) {
+    if (entries.some((key) => !["file", "altText", "assetId"].includes(key)) || entries.filter((key) => key === "file").length !== 1 || entries.filter((key) => key === "assetId").length > 1) {
       return privateJson({ error: "The upload fields are invalid." }, { status: 400 });
     }
     const file = form.get("file");
     const altText = form.get("altText") ?? "";
+    const requestedAssetId = form.get("assetId") ?? undefined;
+    if (requestedAssetId !== undefined && (typeof requestedAssetId !== "string" || !UUID_PATTERN.test(requestedAssetId))) {
+      return privateJson({ error: "The upload retry identifier is invalid." }, { status: 400 });
+    }
     if (!(file instanceof File) || typeof altText !== "string" || altText.length > 500) {
       return privateJson({ error: "A valid image and optional alt text are required." }, { status: 400 });
     }
@@ -109,7 +113,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       return privateJson({ error: "Use a JPEG, PNG, WebP or AVIF image." }, { status: 415 });
     }
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const uploaded = await createSiteAsset({ supabase, siteId, userId: auth.user.id, bytes, declaredType: file.type, altText });
+    const uploaded = await createSiteAsset({ supabase, siteId, userId: auth.user.id, bytes, declaredType: file.type, altText, assetId: requestedAssetId });
     const asset = { ...uploaded, signedUrl: "/api/sites/" + encodeURIComponent(siteId) + "/assets/" + encodeURIComponent(uploaded.id) + "/image" };
     return privateJson({ asset }, { status: 201 });
   } catch (cause) {
