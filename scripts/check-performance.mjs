@@ -104,6 +104,11 @@ const gymMigration = read("supabase/migrations/20261223160344_gym_dashboard_boot
 verify("Gym bootstrap respects caller RLS", gymMigration.includes("SECURITY INVOKER") && gymMigration.includes("auth.uid()") && gymMigration.includes("REVOKE ALL ON FUNCTION public.gym_dashboard_bootstrap(uuid) FROM PUBLIC, anon"));
 const sitesPage = read("src/server/sites/list-sites.ts");
 verify("My Sites uses one authenticated overview request", (sitesPage.match(/rpc\("get_my_sites_overview"/g) ?? []).length === 1);
+const billingHistoryRoute = read("src/app/api/billing/history/route.ts");
+verify("Billing entitlement and refund lookups run concurrently",
+  billingHistoryRoute.includes("Promise.all([") &&
+  billingHistoryRoute.includes('from("site_publish_entitlements")') &&
+  billingHistoryRoute.includes('from("billing_refund_requests")'));
 const billingPage = read("src/app/dashboard/billing/page.tsx");
 verify("Billing reuses My Sites entitlement summary", billingPage.includes("accountComplimentaryPermanent") && !billingPage.includes('rpc("get_my_site_publication_entitlement"'));
 const editorWorkspace = read("src/features/templates/original-editor-workspace.tsx");
