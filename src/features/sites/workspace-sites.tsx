@@ -187,7 +187,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
           {visibleSites.length ? <ul className={`workspace-site-cards workspace-site-cards--${view}`}>
             {visibleSites.map((site) => {
               const published = site.status === "published" || site.status === "live";
-              const expirySource = site.latestPurchasedPublishingExpiresAt ?? site.publishingExpiresAt;
+              const expirySource = site.publishingExpiresAt ?? site.latestPurchasedPublishingExpiresAt;
               const expiryDate = expirySource && Number.isFinite(Date.parse(expirySource))
                 ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(expirySource)) + " IST"
                 : null;
