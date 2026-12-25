@@ -33,7 +33,8 @@ export function SiteDeletionRecovery({
   const deadline = Date.parse(graceUntil);
   const validRequested = Number.isFinite(requested);
   const validDeadline = Number.isFinite(deadline);
-  const canCancel = validDeadline && now < deadline;
+  const validServerTime = Boolean(serverNow) && Number.isFinite(Date.parse(serverNow as string));
+  const canCancel = validServerTime && validDeadline && now < deadline;
 
   useEffect(() => {
     const parsed = serverNow ? Date.parse(serverNow) : Number.NaN;
@@ -147,7 +148,7 @@ export function SiteDeletionRecovery({
       </div>
       <button type="submit" disabled={working || !password}>{working ? "Verifying…" : "Verify and restore website"}</button>
       <small>Only the account that owns this website can restore it. The server checks the recovery deadline and recent authentication.</small>
-    </form> : canCancel ? <p className="bmw-deletion-important">A supported recovery method is not linked to this account. Contact support before the recovery deadline.</p> : <p className="bmw-deletion-important">{validDeadline ? "The recovery deadline has passed. Contact support if you need help." : "The recovery deadline could not be verified. Contact support for assistance."}</p>}
+    </form> : canCancel ? <p className="bmw-deletion-important">A supported recovery method is not linked to this account. Contact support before the recovery deadline.</p> : <p className="bmw-deletion-important">{!validServerTime ? "The current server time could not be verified. Refresh the page before attempting recovery." : validDeadline ? "The recovery deadline has passed. Contact support if you need help." : "The recovery deadline could not be verified. Contact support for assistance."}</p>}
     {error ? <p className="bmw-deletion-error" role="alert">{error}</p> : null}
   </section>;
 }
