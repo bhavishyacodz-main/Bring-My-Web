@@ -1,5 +1,5 @@
 const PHONE_ALLOWED = /^[+0-9().\s-]+$/;
-const PHONE_E164 = /^\\+[1-9][0-9]{7,14}$/;
+const PHONE_E164 = /^\+[1-9][0-9]{7,14}$/;
 
 /** Return a canonical E.164 number, or null for unsupported/invalid input. */
 export function normalizePhoneNumber(value: string): string | null {
