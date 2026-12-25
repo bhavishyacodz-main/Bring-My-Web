@@ -544,6 +544,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         p_idempotency_key:body.idempotencyKey,p_expected_amount_inr:body.expectedAmountInr,
         p_expected_starts_on:body.expectedStartsOn,p_expected_expires_on:body.expectedExpiresOn,
         p_expected_duration_months:body.expectedDurationMonths});
+      if(error?.code==="23505") return json({error:"This member already has a pending payment for this plan. Confirm or cancel the existing payment before creating another."},409);
       if(error) throw error;
       if(typeof data!=="string"||!UUID.test(data)) return json({error:"The payment record could not be confirmed. Refresh the page before retrying."},503);
       return json({ok:true,paymentId:data});
