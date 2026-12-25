@@ -413,6 +413,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       if (!response.ok || !result || !Array.isArray(result.refunds)) throw new Error(result?.error ?? "More refund history could not be loaded.");
       setRefunds((current) => { const merged = new Map(current.map((refund) => [refund.id, refund])); result.refunds?.forEach((refund) => merged.set(refund.id, refund)); return [...merged.values()].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id.localeCompare(a.id)); });
       setRefundsNextOffset(typeof result.nextOffset === "number" ? result.nextOffset : null);
+      setRefundHistoryError("");
     } catch (cause) {
       setRefundHistoryError(cause instanceof Error ? cause.message : "More refund history could not be loaded.");
     } finally { setRefundsLoadingMore(false); }
