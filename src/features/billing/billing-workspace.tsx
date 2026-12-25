@@ -79,6 +79,9 @@ type BillingOrder = {
   expires_at?: string;
   payment_mode?: "test" | "live" | "mixed" | "unknown";
   payment_mode_available?: boolean;
+  access_period_available?: boolean;
+  access_starts_at?: string | null;
+  access_expires_at?: string | null;
 };
 type CheckoutResponse = {
   status?: "paid";
@@ -1053,10 +1056,12 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <thead><tr><th>Website</th><th>Plan</th><th>Amount</th><th>Status</th><th>Payment date</th><th>Payment mode</th><th>Razorpay payment reference</th><th>Refund eligibility</th><th>Receipt</th></tr></thead>
                   <tbody>{filteredOrders.map((order) => <tr key={order.id}>
                     <td data-label="Website">{order.site_name_snapshot || sites.find((site) => site.id === order.site_id)?.name || "Website"}</td>
-                    <td data-label="Plan">{templateNames[order.template_id] ?? "Website"} · {formatCommercialDuration(order.template_id, order.duration_days)}</td>
+                    <td data-label="Plan">{templateNames[order.template_id] ?? "Website"} · {formatCommercialDuration(order.template_id, order.duration_days)}
+                      <small>{order.access_period_available && order.access_starts_at && order.access_expires_at ? "Access: " + date(order.access_starts_at) + " – " + date(order.access_expires_at) : "Purchased access dates unavailable"}</small>
+                    </td>
                     <td data-label={order.status === "paid" || order.status === "refunded" ? "Amount paid" : "Amount due"}>{order.status === "paid" || order.status === "refunded" ? money(order.amount_due_inr) : "Not paid · " + money(order.amount_due_inr) + " due"}</td>
                     <td data-label="Status"><span className={"billing-status billing-status--" + order.status}>{statusLabel(order.status)}</span></td>
-                    <td data-label="Payment date">{order.paid_at ? date(order.paid_at) : "Not paid"}</td>
+                    <td data-label="Payment date">{order.paid_at ? date(order.paid_at) : order.status === "pending" && order.expires_at ? "Pending · expires " + date(order.expires_at) : "Not paid"}</td>
                     <td data-label="Payment mode">{order.payment_mode === "test" ? "Test Mode" : order.payment_mode === "live" ? "Live Mode" : order.payment_mode === "mixed" ? "Mixed · review required" : "Mode not recorded"}</td>
                     <td data-label="Razorpay payment reference">{order.razorpay_payment_id ?? "Not available"}</td>
                     <td data-label="Refund">
