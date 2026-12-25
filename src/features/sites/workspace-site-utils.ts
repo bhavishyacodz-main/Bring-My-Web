@@ -6,7 +6,9 @@ export type WorkspaceSiteCategory = "published" | "draft" | "expired" | "pending
 
 const NAME_COLLATOR = new Intl.Collator("en-IN", { numeric: true, sensitivity: "base" });
 
-export function getWorkspaceSiteCategory(status: string): WorkspaceSiteCategory {
+/** Keep the card, filter, count and sort lifecycle interpretation identical. */
+export function getWorkspaceSiteCategory(status: string, deletionPending = false): WorkspaceSiteCategory {
+  if (deletionPending) return "pending";
   if (status === "published" || status === "live") return "published";
   if (status === "draft") return "draft";
   if (status === "expired") return "expired";
@@ -34,17 +36,33 @@ export function getWorkspaceSiteStatusTone(status: string): string {
   }
 }
 
+export function getWorkspaceSitePublicPath(site: SiteSummary): string {
+  return "/s/" + encodeURIComponent(site.publicSlug ?? site.id);
+}
+
+function normalizeSearchValue(value: string): string {
+  const trimmed = value.trim().toLowerCase();
+  if (!trimmed) return "";
+  try {
+    const parsed = new URL(trimmed.includes("://") ? trimmed : "https://" + trimmed);
+    if (parsed.pathname !== "/") return decodeURIComponent(parsed.pathname).replace(/\/$/, "");
+  } catch {
+    // Treat ordinary names, slugs and partial paths as text.
+  }
+  return trimmed;
+}
+
 export function matchesWorkspaceSiteFilter(site: SiteSummary, filter: WorkspaceSiteFilter): boolean {
   if (filter === "all") return true;
-  const category = getWorkspaceSiteCategory(site.status);
+  const category = getWorkspaceSiteCategory(site.status, Boolean(site.deletion));
   if (filter === "unconfirmed") return category === "pending" || category === "unknown";
   return category === filter;
 }
 
 export function matchesWorkspaceSiteSearch(site: SiteSummary, rawQuery: string): boolean {
-  const query = rawQuery.trim().toLowerCase();
+  const query = normalizeSearchValue(rawQuery);
   if (!query) return true;
-  const publicPath = "/s/" + site.id;
+  const publicPath = getWorkspaceSitePublicPath(site).toLowerCase();
   const templateName = ({
     biostudio: "BioStudio",
     tpl_biostudio_v1: "BioStudio",
@@ -53,14 +71,16 @@ export function matchesWorkspaceSiteSearch(site: SiteSummary, rawQuery: string):
     tpl_rentanything_auto_v1: "RentAnything",
     tpl_gym_membership_manager_v1: "Gym Membership Manager",
   } as Record<string, string>)[site.templateId] ?? "Website";
-  return [
+  const searchable = [
     site.name,
     site.slug,
     site.templateId,
     templateName,
     site.publicId,
+    site.publicSlug ?? "",
     publicPath,
-  ].some((value) => value.toLowerCase().includes(query));
+  ].map(value => value.toLowerCase());
+  return searchable.some(value => value.includes(query) || value.includes(query.replace(/^\/s\//, "")));
 }
 
 export function compareWorkspaceSites(
@@ -74,13 +94,15 @@ export function compareWorkspaceSites(
   if (sort === "status") {
     const priority: Record<WorkspaceSiteCategory, number> = {
       pending: 0,
-      expired: 1,
-      draft: 2,
-      published: 3,
-      unknown: 4,
+      unknown: 1,
+      expired: 2,
+      draft: 3,
+      published: 4,
     };
-    return priority[getWorkspaceSiteCategory(a.status)] - priority[getWorkspaceSiteCategory(b.status)]
-      || a.id.localeCompare(b.id);
+    return priority[getWorkspaceSiteCategory(a.status, Boolean(a.deletion))]
+      - priority[getWorkspaceSiteCategory(b.status, Boolean(b.deletion))]
+      || Date.parse(b.updatedAt) - Date.parse(a.updatedAt)
+      || NAME_COLLATOR.compare(a.name, b.name);
   }
 
   const aTime = Date.parse(a.updatedAt);
@@ -89,12 +111,12 @@ export function compareWorkspaceSites(
   const bValid = Number.isFinite(bTime);
   if (aValid !== bValid) return aValid ? -1 : 1;
   if (aValid && bValid && aTime !== bTime) return bTime - aTime;
-  return a.id.localeCompare(b.id);
+  return NAME_COLLATOR.compare(a.name, b.name) || a.id.localeCompare(b.id);
 }
 
 export function countWorkspaceSiteCategories(sites: SiteSummary[]) {
   return sites.reduce((counts, site) => {
-    counts[getWorkspaceSiteCategory(site.status)] += 1;
+    counts[getWorkspaceSiteCategory(site.status, Boolean(site.deletion))] += 1;
     return counts;
   }, { published: 0, draft: 0, expired: 0, pending: 0, unknown: 0 });
 }
