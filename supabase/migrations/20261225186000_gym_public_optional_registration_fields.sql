@@ -41,7 +41,8 @@ BEGIN
 
   IF p_site_id IS NULL
     OR p_name IS NULL OR pg_catalog.char_length(pg_catalog.btrim(p_name)) NOT BETWEEN 2 AND 100
-    OR v_phone IS NULL OR v_phone !~ '^[+][1-9][0-9]{7,14}
+    OR v_phone IS NULL OR v_phone !~ '^[+][1-9][0-9]{7,14}$'
+    OR (pg_catalog.left(v_phone,3) = '+91' AND pg_catalog.substring(v_phone FROM 4) !~ '^[6-9][0-9]{9}$')
     OR (v_email <> '' AND v_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+[.][A-Z]{2,}$')
     OR pg_catalog.char_length(v_location) > 160
     OR (v_location <> '' AND pg_catalog.char_length(v_location) < 2)
