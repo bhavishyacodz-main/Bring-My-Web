@@ -600,7 +600,7 @@ export default function EasyEditingTemplateEditor({
           ? "This looks like a regular photograph. We recommend Regular photograph; your current choice was kept."
           : recommendGymPhotoStyle ? "We couldn’t confidently identify the background. Your current photo style was kept." : "";
       setNotice([recommendation, optimized.unchanged ? "Photo uploaded. Save your website changes to keep it." : "Photo optimized and uploaded. Save your website changes to keep it."].filter(Boolean).join(" "));
-    } catch (reason) { if (retryFile && retryApply) setPendingImageRetry({ file: retryFile, apply: retryApply, idempotencyKey: uploadRequestId }); setError((reason.message || "Could not upload this image.")+" Your previous photo is unchanged." + (retryFile ? " Use Retry upload to send the prepared photo again." : " Choose the photo again to retry.")); }
+    } catch (reason) { if (retryFile && retryApply) setPendingImageRetry({ file: retryFile, apply: retryApply, idempotencyKey: uploadRequestId, altText }); setError((reason.message || "Could not upload this image.")+" Your previous photo is unchanged." + (retryFile ? " Use Retry upload to send the prepared photo again." : " Choose the photo again to retry.")); }
     finally { operationRef.current = false; setUploading(null); setUploadStage(""); input.value = ""; }
   };
 
@@ -640,7 +640,7 @@ export default function EasyEditingTemplateEditor({
       applyUploaded(result);
       setPendingImageRetry(null);
       setNotice(optimized.unchanged ? "Image uploaded. Save your website changes to keep it." : "Image optimized: " + Math.round(file.size / 1024) + " KB → " + Math.round(optimized.file.size / 1024) + " KB. Image uploaded. Save your website changes to keep it.");
-    } catch (reason) { if (retryFile && retryApply) setPendingImageRetry({ file: retryFile, apply: retryApply, idempotencyKey: uploadRequestId }); setError((reason.message || "Could not upload this image.")+" Your previous photo is unchanged." + (retryFile ? " Use Retry upload to send the prepared photo again." : " Choose the photo again to retry.")); }
+    } catch (reason) { if (retryFile && retryApply) setPendingImageRetry({ file: retryFile, apply: retryApply, idempotencyKey: uploadRequestId, altText }); setError((reason.message || "Could not upload this image.")+" Your previous photo is unchanged." + (retryFile ? " Use Retry upload to send the prepared photo again." : " Choose the photo again to retry.")); }
     finally { operationRef.current = false; setUploading(null); setUploadStage(""); input.value = ""; }
   };
 
@@ -685,7 +685,7 @@ export default function EasyEditingTemplateEditor({
       setPendingImageRetry(null);
       setNotice("Adjusted photo uploaded. Save your website changes to keep it.");
     } catch (reason) {
-      if (retryFile && retryApply) setPendingImageRetry({ file: retryFile, apply: retryApply, idempotencyKey: uploadRequestId });
+      if (retryFile && retryApply) setPendingImageRetry({ file: retryFile, apply: retryApply, idempotencyKey: uploadRequestId, altText });
       setError((reason?.message || "Could not adjust this photo.") + " Your previous photo is unchanged." + (retryFile ? " Use Retry upload to send the prepared photo again." : " You can try again."));
     } finally {
       operationRef.current = false;
