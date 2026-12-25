@@ -74,11 +74,14 @@ export async function POST(request:Request){
         return NextResponse.json({error:"The provider payment is not in a refundable state."},{status:409});
       }
       const {data:attempt,error:attemptError}=await service.from("billing_payment_attempts")
-        .select("billing_order_id,amount_inr,currency")
+        .select("billing_order_id,amount_inr,currency,provider_mode")
         .eq("razorpay_order_id",providerPayment.order_id).maybeSingle();
       if(attemptError)return NextResponse.json({error:"Refund reconciliation is temporarily unavailable."},{status:503});
       if(!attempt||attempt.amount_inr*100!==providerPayment.amount||attempt.currency!=="INR"){
         return NextResponse.json({error:"Refund payment is not linked to a recognised billing attempt."},{status:404});
+      }
+      if(attempt.provider_mode!==mode){
+        return NextResponse.json({error:"Refund webhook mode does not match the original payment attempt. Manual reconciliation is required."},{status:409});
       }
       const {data:order,error:orderError}=await service.from("billing_orders")
         .select("id,owner_id,amount_due_inr,status,razorpay_payment_id")
@@ -178,6 +181,12 @@ export async function POST(request:Request){
       return NextResponse.json({error:"The provider no longer reports this payment as captured. No publishing access was granted."},{status:409,headers:{"Cache-Control":"no-store"}});
     }
     const service=createServiceClient();
+    const {data:paymentAttempt,error:paymentAttemptError}=await service.from("billing_payment_attempts")
+      .select("provider_mode").eq("razorpay_order_id",captured.order_id).maybeSingle();
+    if(paymentAttemptError)return NextResponse.json({error:"Payment attempt mode could not be confirmed."},{status:503});
+    if(!paymentAttempt||paymentAttempt.provider_mode!==mode){
+      return NextResponse.json({error:"Webhook mode does not match the original payment attempt. No entitlement was granted; manual reconciliation is required."},{status:409});
+    }
     const {data,error}=await service.rpc("complete_billing_order",{
       p_razorpay_order_id:captured.order_id,
       p_razorpay_payment_id:captured.id,
