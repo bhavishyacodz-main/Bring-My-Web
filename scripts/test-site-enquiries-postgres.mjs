@@ -152,6 +152,7 @@ try {
   checks += 1;
   await assert.rejects(db.query("UPDATE public.site_enquiries SET read_at=NULL WHERE id=$1", [workflowTarget.rows[0].id]), /permission denied/i);
   checks += 1;
+  await db.query("SELECT pg_catalog.set_config('request.jwt.claim.sub', $1, false)", [otherOwner]);
   const foreignUpdate = await db.query("SELECT public.update_site_enquiry_workflow($1, $2) AS changed", [workflowTarget.rows[0].id, "unread"]);
   ok(foreignUpdate.rows[0].changed === false, "A different authenticated owner cannot update another owner's enquiry.");
   await rejected(() => db.query("SELECT public.update_site_enquiry_workflow($1, $2)", [workflowTarget.rows[0].id, "message-edit"]),
