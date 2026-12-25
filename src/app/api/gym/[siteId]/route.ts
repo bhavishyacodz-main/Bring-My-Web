@@ -157,9 +157,11 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
   const dynamicSupabase = supabase as unknown as SupabaseClient;
   let query = dynamicSupabase.from(table[collection as keyof typeof table]).select(columns[collection as keyof typeof columns],{count:"exact"})
     .eq("site_id",siteId).eq("owner_id",auth.user.id);
+  let paymentSearchTerm: string | null = null;
   if (collection==="payments" && url.searchParams.has("q")) {
     const term=(url.searchParams.get("q")??"").trim();
     if(term.length<1||term.length>80) return json({error:"The payment search must contain 1 to 80 characters."},400);
+    paymentSearchTerm=term;
     const {data:matchedRows,error:searchError}=await supabase.rpc("gym_payment_search_ids",{p_site_id:siteId,p_query:term});
     if(searchError||!Array.isArray(matchedRows))
       return json({error:"Payment search could not be verified. Refine the search and try again."},503);
@@ -224,28 +226,6 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
         if(term.length<1||term.length>80) return json({error:"The payment "+label+" search is invalid."},400);
         query=query.ilike(column,"%"+term+"%");
       }
-    }
-    if (url.searchParams.has("q")) {
-      const term=(url.searchParams.get("q")??"").replace(/[^\p{L}\p{N}@.+ -]/gu," ").trim().slice(0,80);
-      if (!term) return json({error:"Enter a valid payment search term."},400);
-      const phoneTerm=term.replace(/\D/g,"");
-      const memberFilters=["name.ilike.%"+term+"%","email.ilike.%"+term+"%"];
-      if(phoneTerm) memberFilters.push("whatsapp_number.ilike.%"+phoneTerm+"%");
-      const {data:matchedMembers,error:memberSearchError}=await supabase.from("gym_members")
-        .select("id").eq("site_id",siteId).eq("owner_id",auth.user.id)
-        .or(memberFilters.join(",")).limit(1000);
-      if(memberSearchError||!Array.isArray(matchedMembers)) return json({error:"Payment search could not be completed."},503);
-      const filters=[
-        "plan_name_snapshot.ilike.%"+term+"%",
-        "note.ilike.%"+term+"%",
-        "payment_method.ilike.%"+term+"%",
-        "status.ilike.%"+term+"%",
-      ];
-      if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(term)) filters.push("id.eq."+term);
-      if (/^\d{1,8}$/.test(term)) filters.push("amount_inr.eq."+term);
-      const memberIds=matchedMembers.map(member=>member.id).filter((id):id is string=>typeof id==="string"&&UUID.test(id));
-      if(memberIds.length) filters.push("member_id.in.("+memberIds.join(",")+")");
-      query=query.or(filters.join(","));
     }
   }
   if (collection==="members") {
@@ -318,7 +298,7 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
       p_reference:url.searchParams.get("reference"),
       p_member_name:url.searchParams.get("memberName"),
       p_plan_name:url.searchParams.get("planName"),
-      p_query:url.searchParams.get("q"),
+      p_query:paymentSearchTerm,
     });
     const summary=Array.isArray(summaryData)?summaryData[0]:summaryData;
     if(summaryError||!isRecord(summary)||
