@@ -164,6 +164,10 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
     paymentSearchTerm=term;
     const {data:matchedRows,error:searchError}=await supabase.rpc("gym_payment_search_ids",{
       p_site_id:siteId,p_query:term,p_offset:offset,p_limit:limit,
+      p_status:url.searchParams.get("status"),p_payment_method:url.searchParams.get("paymentMethod"),
+      p_from:url.searchParams.get("from"),p_to:url.searchParams.get("to"),
+      p_member_id:url.searchParams.get("memberId"),p_reference:url.searchParams.get("reference"),
+      p_member_name:url.searchParams.get("memberName"),p_plan_name:url.searchParams.get("planName"),
     });
     if(searchError||!Array.isArray(matchedRows))
       return json({error:"Payment search could not be verified. Refine the search and try again."},503);
