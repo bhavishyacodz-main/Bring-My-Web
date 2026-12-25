@@ -31,10 +31,16 @@ const siteId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const requestKey = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const orderId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 function serviceClient(rpc: (name: string, args?: unknown) => Promise<unknown> = async () => ({ data: true, error: null }), attempts: unknown[] = []) {
+  const modeUpdate = {
+    eq: vi.fn().mockReturnThis(),
+    select: vi.fn().mockReturnThis(),
+    maybeSingle: vi.fn().mockResolvedValue({ data: { id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee" }, error: null }),
+  };
   const query = {
     select: vi.fn().mockReturnThis(),
     limit: vi.fn().mockResolvedValue({ data: attempts, error: null }),
     eq: vi.fn().mockResolvedValue({ data: attempts, error: null }),
+    update: vi.fn().mockReturnValue(modeUpdate),
   };
   const routedRpc=vi.fn((name: string, args?: unknown) => {
     if(name==="billing_commercial_schema_status_v2") return Promise.resolve({data:true,error:null});
