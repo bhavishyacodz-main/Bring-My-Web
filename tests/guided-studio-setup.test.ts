@@ -403,7 +403,7 @@ describe("website appearance safety and Gym rendering", () => {
     for (const id of ["bio-studio", "skillbridge-education"] as const) {
       const template = getTemplatePackage(id)!;
       const document = structuredClone(template.defaultDocument);
-      document.metadata.theme = { ...((document.metadata.theme as Record<string, unknown> | null) ?? {}), preset: "customer-custom", overrides: { accent: "#123456", surface: "#abcdef" } };
+      document.metadata.theme = { ...((document.metadata.theme as unknown as Record<string, unknown> | null) ?? {}), preset: "customer-custom", overrides: { accent: "#123456", surface: "#abcdef" } };
       expect(guidedCurrentPalette(template.manifest.id, document)).toBe("customer-custom");
       const palette = guidedPalettes(template.manifest.id)[1]!;
       const updated = applyGuidedPalette(template.manifest.id, document, palette.id);
@@ -417,7 +417,7 @@ describe("website appearance safety and Gym rendering", () => {
     for (const id of ["bio-studio", "skillbridge-education"] as const) {
       const template = getTemplatePackage(id)!;
       const document = structuredClone(template.defaultDocument);
-      document.metadata.theme = { ...((document.metadata.theme as Record<string, unknown> | null) ?? {}), preset: "custom", overrides: { accent: "#123456", surface: "#abcdef" } };
+      document.metadata.theme = { ...((document.metadata.theme as unknown as Record<string, unknown> | null) ?? {}), preset: "custom", overrides: { accent: "#123456", surface: "#abcdef" } };
       const reset = resetGuidedPalette(template.manifest.id, document);
       expect((reset.metadata.theme as Record<string, unknown>)?.preset).toBe(id === "bio-studio" ? "rose" : "academy");
       expect((reset.metadata.theme as Record<string, unknown>)?.overrides).toEqual({});
@@ -449,7 +449,7 @@ describe("website appearance safety and Gym rendering", () => {
   it("reports an unsupported stored Gym palette instead of claiming Midnight is selected", () => {
     const template = getTemplatePackage("gym-membership-manager")!;
     const document = structuredClone(template.defaultDocument);
-    document.metadata.themeTokens = { ...((document.metadata.themeTokens as Record<string, unknown> | null) ?? {}), "gym.palette": "retired-palette" };
+    document.metadata.themeTokens = { ...((document.metadata.themeTokens as unknown as Record<string, unknown> | null) ?? {}), "gym.palette": "retired-palette" };
     expect(guidedCurrentPalette(template.manifest.id, document)).toBe("retired-palette");
   });
 
@@ -463,7 +463,7 @@ describe("website appearance safety and Gym rendering", () => {
     const template = getTemplatePackage("rent-anything-auto")!;
     const document = structuredClone(template.defaultDocument);
     const current = guidedCurrentPalette(template.manifest.id, document);
-    document.metadata.theme = { ...((document.metadata.theme as Record<string, unknown> | null) ?? {}), preset: "legacy-mismatch" };
+    document.metadata.theme = { ...((document.metadata.theme as unknown as Record<string, unknown> | null) ?? {}), preset: "legacy-mismatch" };
     const updated = applyGuidedPalette(template.manifest.id, document, current);
     expect((updated.metadata.theme as Record<string, unknown>)?.preset).toBe(current);
     expect(updated.sections.find((section: SiteDocument["sections"][number]) => section.type === "identity")?.props.palette).toBe(current);
