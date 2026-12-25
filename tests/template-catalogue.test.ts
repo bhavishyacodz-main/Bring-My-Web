@@ -53,6 +53,8 @@ describe("customer-facing published template catalogue", () => {
     expect(source).toContain("Promise.allSettled");
     expect(source).toContain("sites === null");
     expect(source).toContain("Refresh website status");
+    expect(source).toContain("Refresh trial eligibility");
+    expect(source).toContain("Trial unavailable after first publication");
     expect(source).toContain("Trial availability temporarily unavailable");
     expect(source).not.toContain("sites.find((site) => site.templateId");
     expect(source).not.toContain("Website not created yet");
