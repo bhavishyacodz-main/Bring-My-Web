@@ -152,7 +152,7 @@ const date = (value: string | null) => {
   return Number.isNaN(parsed.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(parsed) + " IST";
 };
 
-export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId, initialDurationDays = 30, siteSelectionNotice = "", returnTo = "", accountLabel = "Your account" }: { sites: SiteSummary[]; plans: Plan[]; plansError?: string; initialSiteId?: string; initialDurationDays?: number; siteSelectionNotice?: string; returnTo?: string; accountLabel?: string }) {
+export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId, initialOrderId = "", initialDurationDays = 30, siteSelectionNotice = "", returnTo = "", accountLabel = "Your account" }: { sites: SiteSummary[]; plans: Plan[]; plansError?: string; initialSiteId?: string; initialOrderId?: string; initialDurationDays?: number; siteSelectionNotice?: string; returnTo?: string; accountLabel?: string }) {
   const [siteId, setSiteId] = useState(initialSiteId ?? sites[0]?.id ?? "");
   const [showSitePicker, setShowSitePicker] = useState(!initialSiteId);
   const [availablePlans, setAvailablePlans] = useState(plans);
@@ -261,12 +261,27 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       });
       setOrdersNextCursor(typeof ordersResult.nextCursor === "string" ? ordersResult.nextCursor : null);
       setHistoryError("");
+      if (initialOrderId) {
+        const confirmedOrder = ordersResult.orders.find((order) => order.id === initialOrderId && order.status === "paid");
+        if (confirmedOrder) {
+          rememberVerifiedPayment({
+            orderId: confirmedOrder.id,
+            paymentId: confirmedOrder.razorpay_payment_id ?? null,
+            amountInr: confirmedOrder.amount_due_inr,
+            durationDays: confirmedOrder.duration_days,
+            siteId: confirmedOrder.site_id,
+          });
+          setSiteId(confirmedOrder.site_id);
+          setShowSitePicker(false);
+          setPublicationMessage("Payment is verified. Check My Sites for the latest website publication status.");
+        }
+      }
     } else {
       setHistoryError("Payment history is temporarily unavailable. Previously loaded records are being kept.");
     }
     setHistoryLoading(false);
     return loadedOrders;
-  }, []);
+  }, [initialOrderId]);
 
   const loadRefundHistory = useCallback(async () => {
     setRefundHistoryLoading(true);
@@ -477,6 +492,13 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     setCopyFeedback("Exported " + orders.length + " loaded payment records. Load more to include older transactions.");
   }
 
+  function rememberVerifiedPayment(payment: { orderId: string; paymentId: string | null; amountInr: number; durationDays: number; siteId: string }) {
+    setVerifiedPayment(payment);
+    const url = new URL(window.location.href);
+    url.searchParams.set("order", payment.orderId);
+    window.history.replaceState({}, "", url);
+  }
+
   async function copyReference(value: string, label: string) {
     try {
       if (!navigator.clipboard?.writeText) throw new Error("CLIPBOARD_UNAVAILABLE");
@@ -542,7 +564,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       if (response.ok && result.status === "paid" && result.siteId === selectedSite.id &&
           typeof result.orderId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(result.orderId)) {
         setVerifiedSiteId(selectedSite.id);
-        setVerifiedPayment({ orderId: result.orderId, paymentId: result.paymentId ?? null, amountInr: result.amountInr ?? 0, durationDays, siteId: selectedSite.id });
+        rememberVerifiedPayment({ orderId: result.orderId, paymentId: result.paymentId ?? null, amountInr: result.amountInr ?? 0, durationDays, siteId: selectedSite.id });
         await completeVerifiedPayment(selectedSite.id, result.publicationStatus);
         setMessage(result.manualReviewRequired
           ? "Your original payment is confirmed and your purchase is being delivered. An additional charge is being reviewed separately. Do not pay again."
