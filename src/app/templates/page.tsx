@@ -116,10 +116,12 @@ export default async function TemplatesPage({
             const firstPublicationExists = Boolean(firstPublication);
             const siteTrialStatusAvailable = sites !== null && existingSites.every((site) => site.trialStatusAvailable === true);
             const hasActiveTrialSite = existingSites.some((site) => site.publishingEntitlementSource === "trial" && templateTrials.some((trial) => trial.site_id === site.id));
-            const trialStatus = getTemplateTrialStatus({ trialHistoryAvailable: siteTrialStatusAvailable && trialRedemptions.available, firstPublicationHistoryAvailable: firstPublications.available, hasRedemption: templateTrials.length > 0, hasFirstPublication: firstPublicationExists, activeTrial: hasActiveTrialSite });
+            const trialServerNow = existingSites.find((site) => site.serverNow)?.serverNow ?? new Date().toISOString();
+            const expiredTrial = templateTrials.length > 0 && templateTrials.every((trial) => Date.parse(trial.expires_at) <= Date.parse(trialServerNow));
+            const trialStatus = getTemplateTrialStatus({ trialHistoryAvailable: siteTrialStatusAvailable && trialRedemptions.available, firstPublicationHistoryAvailable: firstPublications.available, hasRedemption: templateTrials.length > 0, hasFirstPublication: firstPublicationExists, activeTrial: hasActiveTrialSite, expiredTrial });
             const paidActive = existingSites.some((site) => site.publishingEntitlementSource === "payment");
             const complimentaryActive = existingSites.some((site) => site.publishingEntitlementSource?.startsWith("complimentary") === true);
-            const trialStateLabel = paidActive ? "Paid plan active" : complimentaryActive ? "Free publishing access active" : trialStatus === "active" ? "Free trial active" : trialStatus === "used" ? (templateTrials.length > 0 || firstPublication?.entitlement_source === "trial" ? "Trial already used" : "Trial unavailable after first publication") : trialStatus === "eligible" ? "24-hour trial may be available on first publication" : "Trial availability temporarily unavailable";
+            const trialStateLabel = paidActive ? "Paid plan active" : complimentaryActive ? "Free publishing access active" : trialStatus === "active" ? "Free trial active" : trialStatus === "expired" ? "24-hour trial expired" : trialStatus === "used" ? (templateTrials.length > 0 || firstPublication?.entitlement_source === "trial" ? "Trial already used" : "Trial unavailable after first publication") : trialStatus === "eligible" ? "24-hour trial may be available on first publication" : "Trial availability temporarily unavailable";
             return (
               <li className="customer-template-card" key={template.id}>
                 <TemplatePreviewFrame templateId={template.id} document={templatePackage.defaultDocument} compact />
