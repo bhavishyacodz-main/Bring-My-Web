@@ -161,6 +161,7 @@ describe("Gym template preview text editing", () => {
 
   it("filters payment history by method and Indian calendar date range", () => {
     expect(workspace).toContain("paymentMethodFilter");
+    expect(workspace).toContain("paymentMemberFilter");
     expect(workspace).toContain("paymentFromDate");
     expect(workspace).toContain("paymentToDate");
     expect(workspace).toContain('today(payment.paid_at ?? payment.created_at)');
