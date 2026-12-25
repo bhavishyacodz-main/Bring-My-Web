@@ -44,7 +44,7 @@ import EditorPreviewMode from "./EditorPreviewMode.jsx";
 import {LayoutTemplate,Save,Globe,PenLine,Layers,Eye,EyeOff,Monitor,Tablet,Smartphone,Settings,Dumbbell,Check} from "lucide-react";
 import { readEasyEditingPath } from "./easy-editing-paths.js";
 import { getImageOptimizationProfile, MAX_IMAGE_INPUT_BYTES, optimizeImageFile } from "../../features/templates/image-optimization";
-const BioPhotoEditor = dynamic(() => import("../packages/bio-studio/BioPhotoEditor.jsx"), { ssr: false });
+const ImageStudio = dynamic(() => import("./ImageStudio.jsx"), { ssr: false });
 const FlowFormEditor = dynamic(() => import("./FlowFormEditor.jsx"), { ssr: false });
 const GuidedStudio = dynamic(() => import("./GuidedStudio.jsx"), { ssr: false, loading: () => <section aria-label="Website setup" role="status">Loading guided experience…</section> });
 const FlowCustomerView = dynamic(() => import("./FlowCustomerView.jsx"), { ssr: false });
@@ -97,6 +97,16 @@ function writePath(value, path, nextValue) {
   return update(value || {}, 0);
 }
 const humanize = (value = "") => String(value).replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim().replace(/\b\w/g, (letter) => letter.toUpperCase());
+function imageFrameRatio(packageId, document, sectionType, path) {
+  const field = String(path || "");
+  if (sectionType === "header" || /logo|favicon/i.test(field)) return 1;
+  if (/athlete|cutout|trainer|portrait/i.test(field)) return 3 / 4;
+  if (packageId === "tpl_biostudio_v1") return bioFrameRatio(document, sectionType, field);
+  return creativeCropRatio(document, sectionType, field);
+}
+function imageInitialMode(sectionType, path) {
+  return sectionType === "header" || /logo|athlete|cutout/i.test(String(path || "")) ? "fit" : "fill";
+}
 
 function EasyField({ field, value, id, assetUrls, uploading, uploadStage = "", uploadDisabled = false, editingDisabled = false, onChange, onUpload, onUploadCollection }) {
   const control = field.control || "text";
@@ -196,6 +206,18 @@ export default function EasyEditingTemplateEditor({
   const selectedNodeRef = useRef(null);
   // React state updates are deferred; reserve the shared operation synchronously.
   const operationRef = useRef(false);
+  const [imageStudioRequest, setImageStudioRequest] = useState(null);
+  const imageStudioResolverRef = useRef(null);
+  const requestImageAdjustment = useCallback((file, ratio, initialMode) => new Promise(resolve => {
+    imageStudioResolverRef.current = resolve;
+    setImageStudioRequest({ file, ratio, initialMode });
+  }), []);
+  const finishImageAdjustment = useCallback(file => {
+    const resolve = imageStudioResolverRef.current;
+    imageStudioResolverRef.current = null;
+    setImageStudioRequest(null);
+    resolve?.(file || null);
+  }, []);
   const panelHistoryRef = useRef(false);
   const panelHistoryDepthRef = useRef(0);
   const panelReturnModeRef = useRef("sections");
@@ -378,10 +400,10 @@ export default function EasyEditingTemplateEditor({
     setUploading(key); setError("");
     try {
       setUploadStage("Preparing image…");
-      const prepared = isSkill ? await bioNav.requestCrop(file,creativeCropRatio(document,sectionType,path)) : isBio ? await bioNav.requestCrop(file, bioFrameRatio(document,sectionType,path)) : file;
+      const prepared = await requestImageAdjustment(file, imageFrameRatio(manifest.packageId, document, sectionType, path), imageInitialMode(sectionType, path));
       if (!prepared) return;
       setUploadStage("Optimizing image…");
-      const optimized = await optimizeImageFile(prepared, getImageOptimizationProfile(sectionType, path), { alreadyCropped: isBio });
+      const optimized = await optimizeImageFile(prepared, getImageOptimizationProfile(sectionType, path), { alreadyCropped: true });
       setUploadStage("Uploading image…");
       const result = await onUploadImage(optimized.file);
       if (!result?.assetId || !result?.publicUrl) throw new Error("The image service returned an invalid asset.");
@@ -413,10 +435,10 @@ export default function EasyEditingTemplateEditor({
     setUploading(key); setError("");
     try {
       setUploadStage("Preparing image…");
-      const prepared = isSkill ? await bioNav.requestCrop(file,creativeCropRatio(document,sectionType,imagePath)) : isBio ? await bioNav.requestCrop(file, bioFrameRatio(document,sectionType,imagePath)) : file;
+      const prepared = await requestImageAdjustment(file, imageFrameRatio(manifest.packageId, document, sectionType, imagePath), imageInitialMode(sectionType, imagePath));
       if (!prepared) return;
       setUploadStage("Optimizing image…");
-      const optimized = await optimizeImageFile(prepared, getImageOptimizationProfile(sectionType, imagePath), { alreadyCropped: isBio });
+      const optimized = await optimizeImageFile(prepared, getImageOptimizationProfile(sectionType, imagePath), { alreadyCropped: true });
       setUploadStage("Uploading image…");
       const result = await onUploadImage(optimized.file);
       if (!result?.assetId || !result?.publicUrl) throw new Error("The image service returned an invalid asset.");
@@ -824,7 +846,7 @@ export default function EasyEditingTemplateEditor({
     </aside>}
     {bioCustomizing && <StackModeErrorBoundary onClose={bioNav.exit}><StackModeDirectWorkspace manifest={manifest} document={document} setDocument={setDocument} assetUrls={effectiveAssetUrls} Renderer={Renderer} onClose={bioNav.exit} previewDevice={previewDevice} onPreviewDeviceChange={setPreviewDevice} showSampleImages={showSampleImages} onShowSampleImagesChange={setShowSampleImages} bioNav={bioNav} bioTools={{savedLook:flowEnabled?flowSavedLook:null,onSaveLook:flowEnabled?setFlowSavedLook:undefined,onEditBrand:flowEnabled?updateBrand:undefined,onDoneItem:async()=>{if(await save())bioNav.back();},onEditContent:type=>{bioNav.exit();openStackEditing(type);},uploadPhoto:uploadBioPhoto,saving,busy:saving||Boolean(uploading),uploadError:error,canUndo,canRedo,undo,redo,isDirty,recoveryWarning:flowConflict?"A newer saved draft exists. Return to Creative Studio to review.":recoveryWarning,flowStatus:flowEnabled?flowSaveStatus({online:flowOnline,dirty:isDirty,protectedDraft:Boolean(recoveryScope)&&!recoveryWarning,busy:saving,conflict:flowConflict,failed:flowSaveFailed}):undefined,recoveryProtected:Boolean(recoveryScope)&&!recoveryWarning}}/></StackModeErrorBoundary>}
     {tourStep>0&&!flowPreview&&!introOpen&&!(isBio&&bioNav.crop)&&<aside className="creative-tour" role="region" aria-label="Editing tutorial"><div className="creative-tour-copy" role="status" aria-live="polite" aria-atomic="true"><small>GETTING STARTED · {tourStep} OF 4</small><strong>{["","Start with Design","Explore your website","Return to Creative Studio","Save your changes"][tourStep]}</strong><p>{["","Open Design to explore section layouts before changing your content.","Tap a website section to explore layouts, or use the design tools. Changes are yours to keep or undo.","Choose Done when ready. Your selected preview device will remain the same.","Use Save changes to store your draft. Publishing is a separate action."][tourStep]}</p></div><div className="creative-tour-actions">{tourStep===1?<button type="button" disabled={saving||Boolean(uploading)} onClick={()=>{closePanel();bioNav.navigate("hub");}}>Open Design</button>:tourStep===2?<button type="button" onClick={()=>setTourStep(3)}>Next</button>:tourStep===3?<button type="button" disabled={saving||Boolean(uploading)} onClick={()=>bioNav.exit()}>Return to editor</button>:<button type="button" onClick={finishTour}>Finish tutorial</button>}<button type="button" onClick={finishTour}>Skip tutorial</button></div></aside>}
-    {isBio && bioNav.crop && <BioPhotoEditor file={bioNav.crop.file} ratio={bioNav.crop.ratio} onCancel={()=>bioNav.finish(null)} onApply={file=>bioNav.finish(file)}/>}
+    {imageStudioRequest && <ImageStudio file={imageStudioRequest.file} ratio={imageStudioRequest.ratio} initialMode={imageStudioRequest.initialMode} onCancel={() => finishImageAdjustment(null)} onApply={finishImageAdjustment} />}
     {stackModeOpen && <StackModeErrorBoundary onClose={() => setStackModeOpen(false)}><StackModeDirectWorkspace manifest={manifest} document={document} setDocument={setDocument} assetUrls={effectiveAssetUrls} Renderer={Renderer} onUploadImage={onUploadImage} onAssetUploaded={(result) => setAssetUrls((current) => ({ ...current, [result.assetId]: result.publicUrl }))} onClose={() => setStackModeOpen(false)} /></StackModeErrorBoundary>}
     {isBio&&recoveryWarning&&!bioCustomizing&&<div className="easy-editing__validation" role="status">{recoveryWarning}</div>}
     {issues.length > 0 && <div className="easy-editing__validation" role="status"><strong>Some content needs attention</strong>{issues.slice(0, 4).map((issue, index) => <p key={issue.path + index}>{issue.path}: {issue.message}</p>)}</div>}
