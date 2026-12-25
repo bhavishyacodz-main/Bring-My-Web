@@ -1,8 +1,12 @@
--- Search payment history across the member, plan, payment note and payment reference.
+-- Search payment history with stable server-side pagination and owner/site isolation.
 -- The owner/site predicate is explicit because this SECURITY DEFINER function bypasses RLS.
+DROP FUNCTION IF EXISTS public.gym_payment_search_ids(uuid,text);
+
 CREATE OR REPLACE FUNCTION public.gym_payment_search_ids(
   p_site_id uuid,
-  p_query text
+  p_query text,
+  p_offset integer DEFAULT 0,
+  p_limit integer DEFAULT 50
 )
 RETURNS TABLE(payment_id uuid)
 LANGUAGE plpgsql
@@ -15,7 +19,9 @@ DECLARE
   v_term text := pg_catalog.lower(pg_catalog.btrim(p_query));
 BEGIN
   IF v_owner IS NULL OR p_site_id IS NULL OR v_term IS NULL
-     OR pg_catalog.char_length(v_term) NOT BETWEEN 1 AND 80 THEN
+     OR pg_catalog.char_length(v_term) NOT BETWEEN 1 AND 80
+     OR p_offset IS NULL OR p_offset < 0
+     OR p_limit IS NULL OR p_limit NOT BETWEEN 1 AND 100 THEN
     RAISE EXCEPTION 'Invalid payment search' USING ERRCODE = '22023';
   END IF;
 
@@ -53,12 +59,12 @@ BEGIN
       OR pg_catalog.strpos(payment.id::text, v_term) > 0
     )
   ORDER BY payment.created_at DESC, payment.id DESC
-  LIMIT 1001;
+  LIMIT p_limit OFFSET p_offset;
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.gym_payment_search_ids(uuid,text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.gym_payment_search_ids(uuid,text) TO authenticated;
+REVOKE ALL ON FUNCTION public.gym_payment_search_ids(uuid,text,integer,integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.gym_payment_search_ids(uuid,text,integer,integer) TO authenticated;
 
 
 -- Financial totals are calculated over exactly the same server-side filters as
