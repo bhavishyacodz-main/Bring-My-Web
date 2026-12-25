@@ -413,3 +413,15 @@ describe("Creative Studio save recovery and customer-facing setup labels", () =>
     expect(source).toContain("Discard unsaved changes");
   });
 });
+
+
+describe("Gym setup service confirmation", () => {
+  it("shows the actual service names and requires explicit confirmation", () => {
+    const source = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
+    expect(source).toContain("Review your services");
+    expect(source).toContain("flow-service-review-list");
+    expect(source).toContain("Confirm these services");
+    expect(source).toContain("Edit services");
+    expect(source).toContain("setGymServicesReviewOpen(true)");
+  });
+});
