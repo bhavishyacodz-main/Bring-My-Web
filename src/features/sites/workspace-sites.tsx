@@ -184,7 +184,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
                 if (!Number.isFinite(start) || !Number.isFinite(end) || !Number.isFinite(now) || end <= start) return null;
                 return Math.round(Math.max(0, Math.min(100, ((end - now) / (end - start)) * 100)));
               })();
-              const showTrialCountdown = Boolean(site.trialUsed && site.trialStartedAt && site.trialExpiresAt && (site.publishingEntitlementSource === "trial" || (site.status === "expired" && site.hasPaidEntitlement === false)));
+              const showTrialCountdown = site.trialUsed === true && typeof site.trialStartedAt === "string" && typeof site.trialExpiresAt === "string" && (site.publishingEntitlementSource === "trial" || (site.status === "expired" && site.hasPaidEntitlement === false));
               const trialStatusLabel = site.publishingEntitlementSource === "payment"
                 ? "Paid plan active"
                 : site.publishingEntitlementSource === "trial"
