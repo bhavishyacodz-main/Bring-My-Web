@@ -225,7 +225,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
           hasUnsavedChanges={hasUnsavedChanges} saving={saving} documentValid={documentValid} disabled={deletionPending} /> : null}
         initialDocument={editorInitialDocument} initialAssetUrls={assetUrls} membershipPlans={membershipPlans} gymManagerHref={"/dashboard/sites/" + encodeURIComponent(siteId) + "/gym"}
         assetUrlUpdates={assetUrls} onUploadImage={onUploadImage} onSave={onSave} onPublish={onPublish} onWorkflowModeChange={setShowPublicationControls}
-        onExit={() => router.replace(returnTo)} onDirtyChange={setHasUnsavedChanges} onValidationChange={setDocumentValid} validateForSave={validateForSave}
+        onExit={() => router.replace(returnTo)} exitLabel={returnTo === "/dashboard" ? "Back to My Sites" : "Back"} onDirtyChange={setHasUnsavedChanges} onValidationChange={setDocumentValid} validateForSave={validateForSave}
         recoveryScope={recoveryScope} recoveryRevision={initialRevision}
         recoveredDocument={recoveredDocument} recoveryStatus={recoveryStatus}
       />
