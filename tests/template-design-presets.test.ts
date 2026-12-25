@@ -188,9 +188,9 @@ describe("SkillBridge admission enquiry settings", () => {
 describe("registered creative appearance presets", () => {
   it("uses explicit labels and independent surface tokens for LeadFlow palettes and styles", () => {
     const presets = creativePresets(LEAD_PACKAGE);
-    expect(presets.palettes.violet.label).toBe("Violet");
-    expect(presets.palettes.copper.label).toBe("Copper");
-    expect(presets.palettes.graphite.label).toBe("Graphite");
+    expect(presets.palettes.violet.label).toBe("Pearl Violet");
+    expect(presets.palettes.copper.label).toBe("Warm Sand");
+    expect(presets.palettes.graphite.label).toBe("Slate");
     for (const palette of Object.values(presets.palettes) as Array<{ surface: string }>) expect(palette.surface).toMatch(/^#[0-9a-f]{6}$/i);
     expect(presets.styles.academy.label).toBe("The Agency");
     expect(presets.styles.mentor.label).toBe("The Consultant");
@@ -251,7 +251,7 @@ describe("registered creative appearance presets", () => {
     const document = structuredClone(template.defaultDocument);
     const originalServices = structuredClone(document.sections.find((section: { type: string; props: Record<string, unknown> }) => section.type === "services")?.props.items);
     expect(() => applyCreativeStyle(SKILL_PACKAGE, document, "mentor")).toThrow("A template manifest is required");
-    const styled = applyCreativeStyle(SKILL_PACKAGE, document, "mentor", { manifest });
+    const styled = applyCreativeStyle(SKILL_PACKAGE, document, "mentor", { manifest, confirmReplaceCustom: true });
     expect(currentCreativeStyle(SKILL_PACKAGE, styled)).toBe("mentor");
     expect(styled.sections.find((section: { type: string; props: Record<string, unknown> }) => section.type === "services")?.props.items).toEqual(originalServices);
     expect(validateDocumentForTemplate("skillbridge-education", styled).valid).toBe(true);
