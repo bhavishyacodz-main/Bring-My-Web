@@ -7,6 +7,7 @@ import { getSmartStartSteps } from "../src/site-studio/editor/smart-start";
 
 const editorSource = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
 const editorStyles = readFileSync(new URL("../src/site-studio/editor/easy-editing.css", import.meta.url), "utf8");
+const imageStudio = readFileSync(new URL("../src/site-studio/editor/ImageStudio.jsx", import.meta.url), "utf8");
 
 describe("Creative Studio preview context", () => {
   it("discovers the Gym main website photo from schema-generated editing fields", () => {
@@ -52,7 +53,7 @@ describe("Creative Studio preview context", () => {
     expect(editorStyles).toContain(".easy-editing__preview-selection>span");
   });
 
-  it("uses shared theme tokens for setup statuses and restores dark panel contrast", () => {
+  it("uses plain-language photo adjustment controls", () => {\n    expect(imageStudio).toContain("Fill photo area");\n    expect(imageStudio).toContain("Show entire photo");\n    expect(imageStudio).toContain("Move left or right");\n    expect(imageStudio).toContain("Move up or down");\n    expect(imageStudio).toContain("Reset adjustments");\n  });\n\n  it("uses shared theme tokens for setup statuses and restores dark panel contrast", () => {
     expect(editorStyles).toContain(':root[data-theme="dark"] .easy-editing{--easy-success:#4ADE80');
     expect(editorStyles).toContain(':root[data-theme="dark"] .easy-editing[data-flow-edition="true"]>.easy-editing__panel');
     expect(editorSource).not.toContain('color:step.status==="saved"?"#15803d"');
