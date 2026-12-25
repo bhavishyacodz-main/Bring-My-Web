@@ -83,7 +83,56 @@ CREATE POLICY site_enquiries_update_own
   WITH CHECK (owner_id = (SELECT auth.uid()));
 
 REVOKE UPDATE ON public.site_enquiries FROM PUBLIC, anon, authenticated;
-GRANT UPDATE (read_at, replied_at, archived_at) ON public.site_enquiries TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.update_site_enquiry_workflow(
+  p_enquiry_id uuid,
+  p_action text
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $
+DECLARE
+  v_owner_id uuid := auth.uid();
+  v_now timestamptz := pg_catalog.now();
+  v_changed integer;
+BEGIN
+  IF v_owner_id IS NULL OR p_enquiry_id IS NULL
+     OR p_action IS NULL
+     OR p_action NOT IN ('read', 'unread', 'replied', 'unreplied', 'archive', 'restore') THEN
+    RAISE EXCEPTION 'Invalid enquiry workflow action' USING ERRCODE = '22023';
+  END IF;
+
+  UPDATE public.site_enquiries AS enquiry
+  SET
+    read_at = CASE
+      WHEN p_action = 'read' THEN v_now
+      WHEN p_action = 'unread' THEN NULL
+      ELSE enquiry.read_at
+    END,
+    replied_at = CASE
+      WHEN p_action = 'replied' THEN v_now
+      WHEN p_action = 'unreplied' THEN NULL
+      ELSE enquiry.replied_at
+    END,
+    archived_at = CASE
+      WHEN p_action = 'archive' THEN v_now
+      WHEN p_action = 'restore' THEN NULL
+      ELSE enquiry.archived_at
+    END
+  WHERE enquiry.id = p_enquiry_id
+    AND enquiry.owner_id = v_owner_id;
+
+  GET DIAGNOSTICS v_changed = ROW_COUNT;
+  RETURN v_changed = 1;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.update_site_enquiry_workflow(uuid, text)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.update_site_enquiry_workflow(uuid, text)
+  TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.submit_public_site_enquiry(
   p_site_id uuid,
