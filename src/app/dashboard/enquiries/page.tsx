@@ -6,6 +6,7 @@ import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
 import { resolveEnquirySiteFilter } from "@/features/sites/enquiry-query";
 import { EnquiryFilters } from "@/features/sites/enquiry-filters";
 import { EnquiryActions, EnquiryContactActions } from "@/features/sites/enquiry-actions";
+import { templateSupportsEnquiries } from "@/features/templates/template-registry";
 import "./enquiries.css";
 
 export const metadata: Metadata = { title: "Enquiries" };
@@ -40,8 +41,9 @@ export default async function EnquiriesPage({ searchParams }: {
   const status: Status = params.status === "unread" || params.status === "replied" || params.status === "archived" ? params.status : "all";
   const supabase = await createClient();
 
-  const [{ data: ownedSites, error: sitesError }, activeCount, unreadCount, repliedCount, archivedCount] = await Promise.all([
-    supabase.from("sites").select("id, name").eq("user_id", user.id).order("name"),
+  const [{ data: ownedSites, error: sitesError }, existingEnquirySites, activeCount, unreadCount, repliedCount, archivedCount] = await Promise.all([
+    supabase.from("sites").select("id, name, template_id").eq("user_id", user.id).order("name"),
+    supabase.from("site_enquiries").select("site_id").eq("owner_id", user.id),
     supabase.from("site_enquiries").select("id", { count: "exact", head: true }).eq("owner_id", user.id).is("archived_at", null),
     supabase.from("site_enquiries").select("id", { count: "exact", head: true }).eq("owner_id", user.id).is("read_at", null).is("archived_at", null),
     supabase.from("site_enquiries").select("id", { count: "exact", head: true }).eq("owner_id", user.id).not("replied_at", "is", null).is("archived_at", null),
@@ -49,7 +51,9 @@ export default async function EnquiriesPage({ searchParams }: {
   ]);
   const sites = ownedSites ?? [];
   const siteNames = new Map(sites.map((site) => [site.id, site.name]));
-  const { siteId: requestedSite, invalid: invalidSiteFilter } = resolveEnquirySiteFilter(params.site, sites.map((site) => site.id));
+  const historicalSiteIds = new Set((existingEnquirySites.data ?? []).map((row) => row.site_id));
+  const enquirySites = sites.filter((site) => templateSupportsEnquiries(site.template_id) || historicalSiteIds.has(site.id));
+  const { siteId: requestedSite, invalid: invalidSiteFilter } = resolveEnquirySiteFilter(params.site, enquirySites.map((site) => site.id));
 
   const buildQuery = (withCount: boolean) => {
     let result = supabase.from("site_enquiries")
@@ -127,7 +131,7 @@ export default async function EnquiriesPage({ searchParams }: {
             <article><span>Archived</span><strong>{archivedCount.count ?? 0}</strong></article>
           </div>
 
-          <EnquiryFilters sites={sites} query={query} site={requestedSite} sort={sort} />
+          <EnquiryFilters sites={enquirySites} query={query} site={requestedSite} sort={sort} />
 
           <nav className="bmw-enquiries-tabs" aria-label="Filter enquiries">
             {(["all", "unread", "replied", "archived"] as Status[]).map((value) => (
