@@ -21,7 +21,7 @@ try {
   const indexes = await db.query("SELECT indexname, indexdef FROM pg_catalog.pg_indexes WHERE schemaname='public' AND tablename='gym_payment_request_keys' ORDER BY indexname");
   const ownerIndex = indexes.rows.find((row) => row.indexname === "gym_payment_request_keys_owner_id_fk_idx");
   assert.ok(ownerIndex, "the owner foreign key must have a dedicated supporting index");
-  assert.match(ownerIndex.indexdef, /USING btree \\(owner_id\\)/i);
+  assert.match(ownerIndex.indexdef, /USING btree \(owner_id\)/i);
   await db.exec(migration);
   const afterRepeat = await db.query("SELECT count(*)::integer AS count FROM pg_catalog.pg_indexes WHERE schemaname='public' AND tablename='gym_payment_request_keys' AND indexname='gym_payment_request_keys_owner_id_fk_idx'");
   assert.equal(afterRepeat.rows[0].count, 1, "migration replay must remain idempotent");
