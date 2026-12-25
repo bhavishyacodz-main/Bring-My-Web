@@ -89,17 +89,20 @@ describe("Creative Studio preview context", () => {
     expect(editorSource).toContain('"hero-image":["hero","props.heroImageAssetId"]');
   });
 
-  it("scrolls to and labels the selected preview element, then removes the marker on cleanup", () => {
-    expect(editorSource).toContain('target.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" })');
+  it("uses one scoped selection highlight and tracks the selected element within the preview", () => {
+    expect(editorSource).toContain("const root = previewRootRef.current;");
+    expect(editorSource).toContain("new ResizeObserver(updateAnchor)");
+    expect(editorSource).toContain('root.scrollTo({ top: root.scrollTop + delta, behavior: "auto" })');
+    expect(editorSource).not.toContain('window.document.querySelector(".easy-editing__render")');
+    expect(editorSource).not.toContain("target.scrollIntoView");
     expect(editorSource).toContain('target.setAttribute("data-av-selected", "true")');
     expect(editorSource).toContain('target.removeAttribute("data-av-selected")');
     expect(editorSource).toContain("Editing: {previewAnchor.label}");
-    expect(editorSource).toContain("labelBelow: targetRect.top - rootRect.top < 52");
-    expect(editorSource).toContain("{value ? \"Replace photo\" : \"Choose photo\"}");
+    expect(editorSource).toContain("ref={previewRootRef}");
     expect(editorStyles).toContain('.easy-editing__render [data-av-selected="true"]');
     expect(editorStyles).toContain(".easy-editing__preview-selection>span");
+    expect(editorStyles).toContain("border:0!important;box-shadow:none!important");
   });
-
   it("keeps the editor preview on the same customer document and template renderer as publication", () => {
     expect(editorWorkspace).toContain("includeSampleContent={false}");
     expect(editorWorkspace).toContain("<TemplatePreviewRenderer templateId={template.manifest.id} document={document}");
@@ -131,4 +134,23 @@ describe("Creative Studio preview context", () => {
     expect(editorStyles).toContain("max-height:min(70dvh,720px)");
     expect(editorSource).not.toContain('color:step.status==="saved"?"#15803d"');
   });
+  it("keeps the Gym hero image bounded and distinguishes an editor upload placeholder from a sample image", () => {
+    const gymTemplate = readFileSync(new URL("../src/features/templates/packages/gym-membership-manager/v1/Template.jsx", import.meta.url), "utf8");
+    const gymStyles = readFileSync(new URL("../src/features/templates/packages/gym-membership-manager/v1/styles.css", import.meta.url), "utf8");
+    expect(gymTemplate).toContain('!id&&!editorMode?"/template-assets/gym-membership-manager/hero-athlete.svg":"")');
+    expect(gymTemplate).toContain("Boolean(assetUrls[hero.heroImageAssetId]||editorMode||!hero.heroImageAssetId)");
+    expect(gymStyles).toContain(".gym-public-hero{overflow:hidden;isolation:isolate;min-height:0}");
+    expect(gymStyles).toContain("height:clamp(240px,70vw,360px)");
+    expect(gymStyles).toContain("font-size:clamp(2rem,8.4vw,3rem)");
+    expect(gymStyles).toContain("z-index:10");
+  });
+
+  it("keeps mobile editor controls independent from the simulated preview device", () => {
+    expect(editorStyles).toContain("@media(max-width:767px)");
+    expect(editorStyles).toContain('.easy-editing[data-flow-edition="true"] .ss-preview-device-switch{display:none!important}');
+    expect(editorStyles).toContain('.easy-editing[data-flow-edition="true"]>.flow-studio-dock{display:none!important}');
+    expect(editorStyles).toContain("max-height:min(50dvh,480px)");
+    expect(editorStyles).not.toContain("padding-bottom:70dvh");
+  });
+
 });

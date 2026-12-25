@@ -147,7 +147,7 @@ function EasyField({ field, value, id, assetUrls, uploading, uploadStage = "", u
   const control = field.control || "text";
   if (control === "toggle") return <label className="easy-editing__toggle"><input id={id} type="checkbox" checked={Boolean(value)} onChange={(event) => onChange(event.target.checked)} disabled={editingDisabled}/><span>Enabled</span></label>;
   if (control === "color") return <input id={id} type="color" value={/^#[0-9a-f]{6}$/i.test(value || "") ? value : "#ffffff"} onChange={(event) => onChange(event.target.value)} disabled={editingDisabled}/>;
-  if (control === "image-asset") return <div className="easy-editing__image-control"><input className="easy-editing__file-input" id={id} type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label={field.label || "Choose a photo"} onChange={onUpload} disabled={uploading || uploadDisabled || editingDisabled}/><label className="easy-editing__upload-button" htmlFor={id}>{value ? "Replace photo" : "Choose photo"}</label><small className="easy-editing__note">{field.helpText || "Choose a JPEG, PNG, WebP or AVIF photo up to 3 MiB. You can adjust how it appears before applying it."}</small>{uploading && <small role="status">{uploadStage || "Preparing photo…"}</small>}{value && assetUrls[value] && <><small className="easy-editing__note">Current photo</small><img src={assetUrls[value]} alt={(field.label || "Selected photo") + " preview"}/><small className="easy-editing__note">Your changes appear in the website preview. Save your website to keep them.</small></>}{value && assetUrls[value] && <button type="button" className="easy-editing__secondary" disabled={uploading || uploadDisabled || editingDisabled} onClick={onAdjust}>Adjust photo</button>}{value && <button type="button" className="easy-editing__text-button" disabled={uploading || uploadDisabled || editingDisabled} onClick={() => onChange("")}>Remove photo</button>}</div>;
+  if (control === "image-asset") return <div className="easy-editing__image-control"><input className="easy-editing__file-input" id={id} type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label={field.label || "Choose a photo"} onChange={onUpload} disabled={uploading || uploadDisabled || editingDisabled}/><label className="easy-editing__upload-button" htmlFor={id}>{value ? "Replace photo" : "Choose photo"}</label><small className="easy-editing__note">{field.helpText || "Choose a JPEG, PNG, WebP or AVIF photo up to 3 MiB. You can adjust how it appears before applying it."}</small>{uploading && <small role="status">{uploadStage || "Preparing photo…"}</small>}{value && assetUrls[value] && <><small className="easy-editing__note">Current photo</small><img src={assetUrls[value]} alt={(field.label || "Selected photo") + " preview"}/><small className="easy-editing__note">Your changes appear in the website preview. Save your website to keep them.</small></>}{value && !assetUrls[value] && <small className="easy-editing__note" role="status">Your saved photo is loading. It will appear here when ready.</small>}{value && assetUrls[value] && <button type="button" className="easy-editing__secondary" disabled={uploading || uploadDisabled || editingDisabled} onClick={onAdjust}>Adjust photo</button>}{value && <button type="button" className="easy-editing__text-button" disabled={uploading || uploadDisabled || editingDisabled} onClick={() => onChange("")}>Remove photo</button>}</div>;
   if (control === "select") return <select id={id} value={value ?? ""} onChange={(event) => onChange(event.target.value)} disabled={editingDisabled}><option value="">Choose an option</option>{(field.options || field.enum || []).map((option) => <option key={typeof option === "string" ? option : option.value} value={typeof option === "string" ? option : option.value}>{typeof option === "string" ? option : option.label}</option>)}</select>;
   if (control === "multi-select") return <div className="easy-editing__multi-select" role="group" aria-label={field.label || "Choose items"}>{(field.options || []).map((option) => { const optionValue=typeof option==="string"?option:option.value; const optionLabel=typeof option==="string"?option:option.label; const selected=Array.isArray(value)&&value.includes(optionValue); return <label key={optionValue}><input type="checkbox" checked={selected} disabled={editingDisabled} onChange={(event)=>onChange(event.target.checked?[...(Array.isArray(value)?value:[]),optionValue]:(Array.isArray(value)?value:[]).filter(item=>item!==optionValue))}/><span>{optionLabel}</span></label>; })}{!(field.options||[]).length?<small className="easy-editing__note">Add training services before choosing which ones to show on your home page.</small>:null}</div>;
   if (control === "collection") {
@@ -230,6 +230,8 @@ export default function EasyEditingTemplateEditor({
   const display = useMemo(() => buildSamplePreview(manifest.packageId, document, effectiveAssetUrls, showSampleImages), [manifest.packageId, document, effectiveAssetUrls, showSampleImages]);
   const [selection, setSelection] = useState(null);
   const [previewAnchor, setPreviewAnchor] = useState(null);
+  const previewRootRef = useRef(null);
+  const previewCanvasRef = useRef(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [stackModeOpen, setStackModeOpen] = useState(false);
   const [panelMode, setPanelMode] = useState("element");
@@ -297,49 +299,42 @@ export default function EasyEditingTemplateEditor({
     ? selectedField.path + ".@" + selection?.itemId + "." + (selectedItemField.path || selectedItemField.id)
     : selectedField?.path;
   useEffect(() => {
-    const root = window.document.querySelector(".easy-editing__render");
-    if (!panelOpen || panelMode !== "element" || !selection || !selectedPreviewPath || !root) {
-      setPreviewAnchor(null);
-      return;
-    }
+    const root = previewRootRef.current;
+    if (!panelOpen || panelMode !== "element" || !selection || !selectedPreviewPath || !root) { setPreviewAnchor(null); return; }
     const target = Array.from(root.querySelectorAll("[data-av-path]")).find(node => {
       if (node.getAttribute("data-av-path") !== selectedPreviewPath) return false;
-      const owner = node.getAttribute("data-av-section-id")
-        || node.closest("[data-section-id]")?.getAttribute("data-section-id")
-        || node.closest("[data-av-section-type]")?.getAttribute("data-av-section-type")
-        || node.closest("[data-section-type]")?.getAttribute("data-section-type")
-        || node.closest('[id^="sec_"]')?.id;
-      return owner === selection.sectionId || owner === selection.sectionType;
+      const owner = node.getAttribute("data-av-section-id") || node.closest("[data-section-id]")?.getAttribute("data-section-id") || node.closest("[data-av-section-type]")?.getAttribute("data-av-section-type") || node.closest("[data-section-type]")?.getAttribute("data-section-type") || node.closest("[id^=sec_]")?.id;
+      if (owner !== selection.sectionId && owner !== selection.sectionType) return false;
+      const rect = node.getBoundingClientRect(), style = window.getComputedStyle(node);
+      return rect.width > 0 && rect.height > 0 && style.display !== "none" && style.visibility !== "hidden";
     });
-    if (!target) {
-      setPreviewAnchor(null);
-      return;
-    }
+    if (!target) { setPreviewAnchor(null); return; }
     target.setAttribute("data-av-selected", "true");
-    target.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
-    let frame = 0;
     const updateAnchor = () => {
-      const targetRect = target.getBoundingClientRect();
-      const rootRect = root.getBoundingClientRect();
-      setPreviewAnchor({
-        top: Math.max(8, targetRect.top - rootRect.top),
-        left: Math.max(8, targetRect.left - rootRect.left),
-        width: Math.max(24, targetRect.width),
-        height: Math.max(24, targetRect.height),
-        label: activeElementField?.label || "Selected website detail",
-        labelBelow: targetRect.top - rootRect.top < 52
-      });
+      const targetRect = target.getBoundingClientRect(), rootRect = root.getBoundingClientRect();
+      const left = Math.max(0, targetRect.left - rootRect.left), top = Math.max(0, targetRect.top - rootRect.top);
+      const right = Math.min(root.clientWidth, targetRect.right - rootRect.left), bottom = Math.min(root.clientHeight, targetRect.bottom - rootRect.top);
+      const width = Math.max(0, right - left), height = Math.max(0, bottom - top);
+      if (width < 1 || height < 1) { setPreviewAnchor(null); return; }
+      const labelWidth = Math.min(240, Math.max(120, root.clientWidth - 16));
+      const labelLeft = Math.min(Math.max(8, left), Math.max(8, root.clientWidth - labelWidth - 8));
+      const labelBelow = top < 44 && root.clientHeight - bottom > 44;
+      setPreviewAnchor({ top, left: labelLeft, width, height, label: activeElementField?.label || "Selected website detail", labelBelow });
     };
-    frame = window.requestAnimationFrame(() => window.requestAnimationFrame(updateAnchor));
-    window.addEventListener("scroll", updateAnchor, true);
+    const scrollPreviewToTarget = () => {
+      const rootRect = root.getBoundingClientRect(), targetRect = target.getBoundingClientRect();
+      const delta = targetRect.top - rootRect.top - (root.clientHeight - targetRect.height) / 2;
+      if (Math.abs(delta) > 24) root.scrollTo({ top: root.scrollTop + delta, behavior: "auto" });
+      updateAnchor();
+    };
+    const frame = window.requestAnimationFrame(() => window.requestAnimationFrame(scrollPreviewToTarget));
+    root.addEventListener("scroll", updateAnchor, { passive: true });
     window.addEventListener("resize", updateAnchor);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", updateAnchor, true);
-      window.removeEventListener("resize", updateAnchor);
-      target.removeAttribute("data-av-selected");
-    };
-  }, [panelOpen, panelMode, selection, selectedPreviewPath, activeElementField?.label]);
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(updateAnchor) : null;
+    observer?.observe(root); observer?.observe(target);
+    const image = target.querySelector("img"); if (image) observer?.observe(image);
+    return () => { window.cancelAnimationFrame(frame); root.removeEventListener("scroll", updateAnchor); window.removeEventListener("resize", updateAnchor); observer?.disconnect(); target.removeAttribute("data-av-selected"); };
+  }, [panelOpen, panelMode, selection, selectedPreviewPath, activeElementField?.label, document, display.assetUrls, previewDevice]);
   useEffect(() => {
     if (!panelOpen || panelMode !== "element" || !activeElementField?.id) return;
     const frame = window.requestAnimationFrame(() => {
@@ -620,7 +615,9 @@ export default function EasyEditingTemplateEditor({
     }
     operationRef.current = true;
     setSaving(true); setError(""); setNotice("");
-    try { const receipt=await onSave(document); if(flowEnabled&&Number.isSafeInteger(receipt?.revision))revisionRef.current=receipt.revision; markSaved(document); setFlowSaveFailed(false); setNotice("Draft saved just now"); return true; }
+    const savedWindowScroll = typeof window !== "undefined" ? window.scrollY : 0;
+    const savedCanvasScroll = previewCanvasRef.current?.scrollTop ?? 0;
+    try { const receipt=await onSave(document); if(flowEnabled&&Number.isSafeInteger(receipt?.revision))revisionRef.current=receipt.revision; markSaved(document); setFlowSaveFailed(false); setNotice("Draft saved just now"); window.requestAnimationFrame(()=>{previewCanvasRef.current?.scrollTo({top:savedCanvasScroll,behavior:"auto"});window.scrollTo({top:savedWindowScroll,behavior:"auto"});}); return true; }
     catch (reason) { if(flowEnabled){setFlowSaveFailed(true);if(isDraftRevisionConflict(reason)){conflictRef.current="current";setFlowConflict("current");setError("A newer draft exists. Your edits have not been uploaded. Review or export your recovery copy before reopening.");return false;}} setError(getEditorSaveFailureMessage(reason,isBio)); return false; }
     finally { operationRef.current = false; setSaving(false); }
   }, [saving, uploading, flowEnabled, flowOnline, issues, isBio, document, onSave, markSaved]);
@@ -946,13 +943,13 @@ export default function EasyEditingTemplateEditor({
       <div className="easy-editing__actions">
         <details className="easy-editing__history-menu"><summary aria-label="More editing actions">More</summary><div><button type="button" data-editor-action="history" aria-label="Undo last change" onClick={undoWithFeedback} disabled={!canUndo || saving || Boolean(uploading)}>Undo</button><button type="button" data-editor-action="history" aria-label="Redo last change" onClick={redoWithFeedback} disabled={!canRedo || saving || Boolean(uploading)}>Redo</button></div></details>
         {!flowEnabled&&<button type="button" className="ss-editor-content-action" disabled={saving||Boolean(uploading)} onClick={() => openStackEditing()}><PenLine size={15} aria-hidden="true"/>Edit content</button>}
-        <div className="ss-preview-device-switch" role="group" aria-label="Preview device">
+{!flowEnabled && <div className="ss-preview-device-switch" role="group" aria-label="Preview device">
           {["desktop", "tablet", "mobile"].map((device) => {
             const DeviceIcon = device === "desktop" ? Monitor : device === "tablet" ? Tablet : Smartphone;
             const label = device === "desktop" ? "Desktop preview" : device === "tablet" ? "Tablet preview" : "Mobile preview";
             return <button key={device} type="button" aria-label={label} title={label} aria-pressed={previewDevice === device} onClick={() => setPreviewDevice(device)}><DeviceIcon size={16} aria-hidden="true"/><span>{device[0].toUpperCase()+device.slice(1)}</span></button>;
           })}
-        </div>
+        </div>}
         {!flowEnabled&&<button type="button" className="ss-editor-layout-action" data-creative-tour-target="layout" onClick={() => { if(isBio){closePanel();bioNav.navigate("hub");}else setStackModeOpen(true); }} disabled={saving || Boolean(uploading)}><LayoutTemplate size={16} aria-hidden="true"/>Change page arrangement</button>}
         {flowEnabled&&<button type="button" aria-pressed={flowPreview} disabled={flowBusy} onClick={toggleFlowPreview}>{flowPreview?<EyeOff size={16} aria-hidden="true"/>:<Eye size={16} aria-hidden="true"/>}{flowPreview?"Edit website":"Preview"}</button>}
         {canReopenGuidedStudio({flowEnabled:setupEnabled,bioCustomizing,flowPreview,introOpen,tourStep,flowConflict})&&<button type="button" className="guided-reopen" disabled={flowBusy} onClick={()=>{if(operationRef.current)return;setFlowPreview(false);closePanel();setSmartStartVisibility(true);setGuidedOpen(true);}}>Website setup</button>}
@@ -980,14 +977,14 @@ export default function EasyEditingTemplateEditor({
       
         </div>
       </details>}
-    {!bioCustomizing && <section className="easy-editing__canvas" aria-label="Website preview">
+    {!bioCustomizing && <section ref={previewCanvasRef} className="easy-editing__canvas" aria-label="Website preview">
       <div className="easy-editing__canvas-hint">{flowEnabled&&flowPreview?"WEBSITE PREVIEW":"YOUR WEBSITE PREVIEW"} <span>{flowEnabled&&flowPreview?"Read-only preview · Return to editing to make changes":"Tap content to edit · Save your draft before leaving"}</span></div>
       {supportsSampleContent(manifest.packageId) && <EditorPreviewMode sample={showSampleImages} onChange={setShowSampleImages} disabled={saving||Boolean(uploading)}/>}
       {!(flowEnabled&&flowPreview)&&<SampleReviewNotice packageId={manifest.packageId} document={document} displayDocument={display.document} onEditSection={openStackEditing} disabled={saving||Boolean(uploading)}/>}
-      {Renderer ? <div className="easy-editing__render" onClickCapture={selectFromCanvas} onSubmitCapture={(event) => { event.preventDefault(); event.stopPropagation(); }} onDoubleClickCapture={(event) => { event.preventDefault(); event.stopPropagation(); }}><Renderer document={display.document} preview editorMode assetUrls={display.assetUrls}/>{previewAnchor && <div className={"easy-editing__preview-selection" + (previewAnchor.labelBelow ? " is-label-below" : "")} aria-hidden="true" style={{ top: previewAnchor.top + "px", left: previewAnchor.left + "px", width: previewAnchor.width + "px", height: previewAnchor.height + "px" }}><span>Editing: {previewAnchor.label}</span></div>}</div> : <p className="easy-editing__note">This template renderer is unavailable.</p>}
+      {Renderer ? <div ref={previewRootRef} className="easy-editing__render" onClickCapture={selectFromCanvas} onSubmitCapture={(event) => { event.preventDefault(); event.stopPropagation(); }} onDoubleClickCapture={(event) => { event.preventDefault(); event.stopPropagation(); }}><Renderer document={display.document} preview editorMode assetUrls={display.assetUrls}/>{previewAnchor && <div className={"easy-editing__preview-selection" + (previewAnchor.labelBelow ? " is-label-below" : "")} aria-hidden="true" style={{ top: previewAnchor.top + "px", left: previewAnchor.left + "px", width: previewAnchor.width + "px", height: previewAnchor.height + "px" }}><span>Editing: {previewAnchor.label}</span></div>}</div> : <p className="easy-editing__note">This template renderer is unavailable.</p>}
     </section>}
     
-    {flowEnabled && !bioCustomizing && !flowPreview && <nav className={"flow-studio-dock"+(gymGuidedEnabled?" flow-studio-dock--gym":"")} aria-label="Creative Studio tools">
+    {flowEnabled && !bioCustomizing && !flowPreview && !panelOpen && <nav className={"flow-studio-dock"+(gymGuidedEnabled?" flow-studio-dock--gym":"")} aria-label="Creative Studio tools">
       <button type="button" className="ss-editor-content-action" aria-pressed={panelOpen&&panelMode==="content"} onClick={openFlowContent} disabled={flowBusy}><PenLine size={22} aria-hidden="true"/><strong>Content</strong><small>Words &amp; photos</small></button>
       <button type="button" className="ss-editor-layout-action" data-creative-tour-target="layout" aria-pressed={bioCustomizing || (templateDesignEnabled && panelOpen && panelMode==="design")} onClick={openFlowDesign} disabled={flowBusy}><LayoutTemplate size={22} aria-hidden="true"/><strong>Design</strong><small>{rentalGuidedEnabled?"Colour palette":gymGuidedEnabled?"Gym colours":"Page arrangement & colours"}</small></button>
       <button type="button" aria-pressed={panelOpen&&panelMode==="sections"} onClick={openFlowSections} disabled={flowBusy}><Layers size={22} aria-hidden="true"/><strong>Sections</strong><small>Show or hide website parts</small></button>
@@ -995,7 +992,8 @@ export default function EasyEditingTemplateEditor({
       <button type="button" className="ss-editor-layout-action" aria-pressed={panelOpen&&panelMode==="settings"} onClick={openFlowSettings} disabled={flowBusy}><Settings size={22} aria-hidden="true"/><strong>Settings</strong><small>{rentalGuidedEnabled?"Pickup & booking":gymGuidedEnabled?"Gym & contact details":"Business & contact details"}</small></button>
     </nav>}
     {panelOpen && !bioCustomizing && <aside
-      className={"easy-editing__panel" + (panelMode === "stack" ? " is-stack-mode" : "")}
+      data-panel-mode={panelMode}
+      className={"easy-editing__panel" + (panelMode === "stack" ? " is-stack-mode" : "")
       role="dialog"
       aria-labelledby="easy-editing-panel-title"
       aria-label={panelMode === "content" ? "Edit website content" : panelMode === "sections" ? "Manage parts of your website" : panelMode === "settings" ? "Website settings" : panelMode === "design" ? "Website colour palette" : panelMode === "stack" ? "Edit website section" : "Edit selected website content"}
@@ -1091,7 +1089,7 @@ export default function EasyEditingTemplateEditor({
           {activeStackDefinition.editor.length === 0 && <p className="easy-editing__note">There are no details to change here yet. Your current design is kept.</p>}
         </div> : <p className="easy-editing__note">This part is not currently on your website.</p>}
       </>}
-      <footer className={"easy-editing__panel-footer"+(panelMode==="design"?" easy-editing__panel-footer--design":"")}>{panelMode==="design"?<><span>Preview your choice, then apply it to your saved website.</span><button type="button" className="easy-editing__cancel" disabled={flowBusy} onClick={cancelDesignChanges}>Cancel</button><button type="button" className="easy-editing__apply" disabled={saving||Boolean(uploading)||issues.length>0} onClick={async()=>{if(await save()){designPaletteBeforeOpenRef.current="";closePanel();}}}>Apply {guidedPalettes(manifest.packageId).find(palette=>palette.id===guidedCurrentPalette(manifest.packageId,document))?.label||"selected"} palette</button></>:<><span>Done saves your changes to your account and closes this panel.</span><button type="button" disabled={saving||Boolean(uploading)||issues.length>0} onClick={async()=>{if(await save())closePanel();}}>Done</button></>}</footer>
+      <footer className={"easy-editing__panel-footer"+(panelMode==="design"?" easy-editing__panel-footer--design":"")}>{panelMode==="design"?<><span>Preview your choice, then apply it to your saved website.</span><button type="button" className="easy-editing__cancel" disabled={flowBusy} onClick={cancelDesignChanges}>Cancel</button><button type="button" className="easy-editing__apply" disabled={saving||Boolean(uploading)||issues.length>0} onClick={async()=>{if(await save()){designPaletteBeforeOpenRef.current="";closePanel();}}}>Apply {guidedPalettes(manifest.packageId).find(palette=>palette.id===guidedCurrentPalette(manifest.packageId,document))?.label||"selected"} palette</button></>:<><span>Your changes are saved before this panel closes.</span><button type="button" disabled={saving||Boolean(uploading)||issues.length>0} onClick={async()=>{if(await save())closePanel();}}>Save &amp; close</button></>}</footer>
     </aside>}
     {bioCustomizing && <StackModeErrorBoundary onClose={bioNav.exit}><StackModeDirectWorkspace manifest={manifest} document={document} setDocument={setDocument} assetUrls={effectiveAssetUrls} Renderer={Renderer} onClose={bioNav.exit} previewDevice={previewDevice} onPreviewDeviceChange={setPreviewDevice} showSampleImages={showSampleImages} onShowSampleImagesChange={setShowSampleImages} bioNav={bioNav} bioTools={{savedLook:flowEnabled?flowSavedLook:null,onSaveLook:flowEnabled?setFlowSavedLook:undefined,onEditBrand:flowEnabled?updateBrand:undefined,onDoneItem:async()=>{if(await save())bioNav.back();},onEditContent:type=>{bioNav.exit();openStackEditing(type);},uploadPhoto:uploadBioPhoto,saving,busy:saving||Boolean(uploading),uploadError:error,canUndo,canRedo,undo,redo,isDirty,recoveryWarning:flowConflict?"A newer saved draft exists. Return to Creative Studio to review.":recoveryWarning,flowStatus:flowEnabled?flowSaveStatus({online:flowOnline,dirty:isDirty,protectedDraft:Boolean(recoveryScope)&&!recoveryWarning,busy:saving,conflict:flowConflict,failed:flowSaveFailed}):undefined,recoveryProtected:Boolean(recoveryScope)&&!recoveryWarning}}/></StackModeErrorBoundary>}
     {tourStep>0&&!flowPreview&&!introOpen&&!(isBio&&bioNav.crop)&&<aside className="creative-tour" role="region" aria-label="Editing tutorial"><div className="creative-tour-copy" role="status" aria-live="polite" aria-atomic="true"><small>GETTING STARTED · {tourStep} OF 4</small><strong>{["","Start with Design","Explore your website","Return to Creative Studio","Save your changes"][tourStep]}</strong><p>{["","Open Design to choose how your website parts are arranged before changing the words and photos.","Tap a part of your website to edit it, or use the design tools. Changes are yours to keep or undo.","Choose Done when ready. Your selected preview device will remain the same.","Use Save changes to store your draft. Publishing is a separate action."][tourStep]}</p></div><div className="creative-tour-actions">{tourStep===1?<button type="button" disabled={saving||Boolean(uploading)} onClick={()=>{closePanel();bioNav.navigate("hub");}}>Open Design</button>:tourStep===2?<button type="button" onClick={()=>setTourStep(3)}>Next</button>:tourStep===3?<button type="button" disabled={saving||Boolean(uploading)} onClick={()=>bioNav.exit()}>Return to editor</button>:<button type="button" onClick={finishTour}>Finish tutorial</button>}<button type="button" onClick={finishTour}>Skip tutorial</button></div></aside>}
