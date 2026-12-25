@@ -37,6 +37,16 @@ describe("BioStudio crop geometry", () => {
     expect(plan.offsetY).toBeGreaterThan(0);
   });
 
+  it("Fit mode supports proportional shrinking without cropping or stretching", () => {
+    const plan = photoFramePlan(1600, 900, 16 / 9, 0.5, 0.5, 0.5, 0, "fit", 1200);
+    expect(plan.outputWidth).toBe(1200);
+    expect(plan.outputHeight).toBe(675);
+    expect(plan.scaleX).toBe(plan.scaleY);
+    expect(plan.scaleX).toBeCloseTo(0.375);
+    expect(plan.offsetX).toBeGreaterThan(0);
+    expect(plan.offsetY).toBeGreaterThan(0);
+  });
+
   it("Fill mode validates crop-only zoom and position values", () => {
     expect(() => photoFramePlan(1000, 1000, 1, 4, .5, .5, 0, "fill", 1200)).toThrow(/geometry/i);
     expect(() => photoFramePlan(1000, 1000, 1, 1, -1, .5, 0, "fill", 1200)).toThrow(/geometry/i);
