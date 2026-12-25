@@ -32,7 +32,7 @@ function getServerMobileViewportSnapshot() { return false; }
 class PreviewErrorBoundary extends Component<{ children: ReactNode; onRetry: () => void }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch(_error: Error, _info: ErrorInfo) {}
+  componentDidCatch() {}
   render() {
     if (!this.state.failed) return this.props.children;
     return <div className="customer-template-preview-error" role="alert">
