@@ -1150,7 +1150,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     <td data-label="Receipt">{order.status === "paid" || order.status === "refunded" ? <Link className="billing-refund-button" href={"/api/billing/orders/" + encodeURIComponent(order.id) + "/receipt"}>Download receipt</Link> : "Available after payment"}</td>
                   </tr>)}</tbody>
                 </table>
-              </div> : <p>No transactions match this search or status filter.</p> : <p>No payment records yet.</p>}
+              </div> : <p>No transactions match this search or status filter.</p> : historyError ? null : <p>No payment records yet.</p>}
               {copyFeedback ? <p className="billing-notice" role="status">{copyFeedback}</p> : null}
               {ordersNextCursor ? <div className="billing-load-more"><button className="billing-refund-button" type="button" disabled={ordersLoadingMore} onClick={() => void loadMoreOrders()}>{ordersLoadingMore ? "Loading payment history…" : ordersMoreError ? "Retry loading more" : "Load more payment history"}</button>{ordersMoreError ? <p className="billing-notice" role="alert">{ordersMoreError}</p> : null}</div> : null}
               {refundOrderId ? <div className="billing-refund-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeRefundDialog() }}>
