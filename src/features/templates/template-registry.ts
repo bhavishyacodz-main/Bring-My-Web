@@ -24,6 +24,7 @@ const bioManifest: TemplatePackageManifest = {
   sourceStatus: "active",
   publicationStatus: "published",
   editorMode: "easy",
+  capabilities: { enquiries: true },
   source: {
     repository: "black-jee/bringmyweb-backup",
     branch: "work/unified-activation",
@@ -46,6 +47,7 @@ const skillManifest: TemplatePackageManifest = {
   sourceStatus: "active",
   publicationStatus: "published",
   editorMode: "easy",
+  capabilities: { enquiries: true },
   source: {
     repository: "black-jee/bringmyweb-backup",
     branch: "work/unified-activation",
@@ -68,6 +70,7 @@ const gymManifest: TemplatePackageManifest = {
   sourceStatus: "active",
   publicationStatus: "published",
   editorMode: "easy",
+  capabilities: { enquiries: true },
   source: { kind: "native", directory: "packages/gym-membership-manager/v1" }
 };
 
@@ -136,4 +139,9 @@ export function validateDocumentForTemplate(idOrSlug: string, document: unknown)
   const template = getTemplatePackage(idOrSlug);
   if (!template) return { valid: false as const, issues: [{ path: "$", message: "Template is not registered" }] };
   return validateTemplateDocument(document, template);
+}
+
+
+export function templateSupportsEnquiries(idOrSlug: string): boolean {
+  return getTemplatePackage(idOrSlug)?.manifest.capabilities?.enquiries === true;
 }
