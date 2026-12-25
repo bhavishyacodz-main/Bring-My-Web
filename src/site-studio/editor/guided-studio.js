@@ -78,6 +78,9 @@ export function applyGuidedPalette(packageId,doc,id){
  return packageId===BIO?applyBioDesign(doc,{palette:id}):applySkillPalette(doc,id);
 }
 
+export function guidedDefaultPalette(packageId){return packageId===RENTAL?"River":packageId===GYM?"midnight":packageId===BIO?"rose":packageId===SKILL?"academy":"";}
+export function resetGuidedPalette(packageId,doc){const id=guidedDefaultPalette(packageId);if(!id)throw new Error("This template does not have a registered default colour palette.");const updated=applyGuidedPalette(packageId,doc,id);if(packageId!==BIO&&packageId!==SKILL)return updated;return {...updated,metadata:{...updated.metadata,theme:{...(updated.metadata?.theme||{}),overrides:{}}}};}
+
 export function canReopenGuidedStudio({flowEnabled,bioCustomizing,flowPreview,introOpen,tourStep,flowConflict}){
  return Boolean(flowEnabled&&!bioCustomizing&&!flowPreview&&!introOpen&&!tourStep&&!flowConflict);
 }
