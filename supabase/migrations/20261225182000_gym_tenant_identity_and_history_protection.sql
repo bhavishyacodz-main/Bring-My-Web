@@ -89,7 +89,24 @@ BEFORE UPDATE OF id, created_at ON public.profiles
 FOR EACH ROW EXECUTE FUNCTION public.profiles_enforce_identity();
 
 REVOKE ALL ON FUNCTION public.profiles_enforce_identity() FROM PUBLIC, anon, authenticated;
-REVOKE UPDATE (created_at) ON public.profiles FROM authenticated;
+-- A table-level UPDATE grant overrides a column-level REVOKE. Replace it with
+-- explicit grants for every mutable profile column, excluding server-owned created_at.
+REVOKE UPDATE ON public.profiles FROM authenticated;
+DO $profile_update_grants$
+DECLARE
+  v_columns text;
+BEGIN
+  SELECT pg_catalog.string_agg(pg_catalog.format('%I', column_name), ', ' ORDER BY ordinal_position)
+    INTO v_columns
+  FROM information_schema.columns
+  WHERE table_schema = 'public'
+    AND table_name = 'profiles'
+    AND column_name <> 'created_at';
+  IF v_columns IS NOT NULL THEN
+    EXECUTE 'GRANT UPDATE (' || v_columns || ') ON public.profiles TO authenticated';
+  END IF;
+END;
+$profile_update_grants$;
 
 -- Private helper tables/functions are reached only through reviewed SECURITY DEFINER RPCs.
 -- Client roles do not need direct schema visibility or name-resolution privileges.
