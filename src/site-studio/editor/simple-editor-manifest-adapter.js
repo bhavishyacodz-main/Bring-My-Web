@@ -5,6 +5,8 @@ const CUSTOMER_FIELD_LABELS = {
   tagline: "Short gym tagline",
   logoAssetId: "Gym logo",
   logoAltText: "Logo description",
+  imageAssetId: "Photo",
+  faviconAssetId: "Browser tab icon",
   navItems: "Website menu links",
   ctaLabel: "Customer action button",
   ctaHref: "Where the button takes visitors",
@@ -220,7 +222,7 @@ function buildCollection(field, schema, defaultSection, packageId) {
       ...(Number.isInteger(propertySchema?.maxLength) ? { maxLength: propertySchema.maxLength } : {}),
       ...(Number.isFinite(propertySchema?.minimum) ? { min: propertySchema.minimum } : {}),
       ...(Number.isFinite(propertySchema?.maximum) ? { max: propertySchema.maximum } : {}),
-      ...(Array.isArray(propertySchema?.enum) ? { options: propertySchema.enum } : {})
+      ...(Array.isArray(propertySchema?.enum) ? { options: customerOptions(propertySchema.enum) } : {})
     }));
 
   if (!itemFields.length) return field;
