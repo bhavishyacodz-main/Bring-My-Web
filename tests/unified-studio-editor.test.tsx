@@ -385,7 +385,7 @@ describe("Creative Studio navigation and section-manager safeguards", () => {
     expect(source).toContain("Find a page section");
     expect(source).toContain("View hidden sections");
     expect(styles).toContain(".easy-editing__section-search{display:none}");
-    expect(styles).toContain(".easy-editing__section-tabs{display:none}");
+    expect(styles).toContain(".easy-editing__section-tabs{display:flex;flex-wrap:wrap;max-height:132px;overflow-x:hidden;overflow-y:auto}");
   });
 
   it("keeps Gym navigation at four columns and disables dragging on narrow screens", () => {
