@@ -23,8 +23,10 @@ export type SiteSummary = {
   /** End of the currently active entitlement segment. */
   currentPublishingExpiresAt?: string;
   currentPublishingDaysRemaining?: number;
-  /** Furthest expiry already purchased, including sequential future entitlements. */
+  /** Furthest expiry in the purchase history, including future scheduled plans. */
   publishingExpiresAt?: string;
+  /** End of the entitlement coverage that is continuous from the server time. */
+  continuousPublishingExpiresAt?: string;
   /** Furthest expiry in purchase history, not necessarily continuous current access. */
   latestPurchasedPublishingExpiresAt?: string;
   publishingDaysRemaining?: number;
