@@ -115,12 +115,27 @@ export function getSmartStartSteps(packageId, document, definitions, options = {
   const draftSteps = getSmartStartDraftSteps(packageId, document, definitions, { membershipPlans, assetUrls });
   const savedSteps = getSmartStartDraftSteps(packageId, savedDocument, definitions, { membershipPlans, assetUrls });
   const savedById = new Map(savedSteps.map(step => [step.id, step]));
+  const locations = {
+    header: "At the top of your website",
+    hero: "In the first part of your home page",
+    about: "In the About area",
+    services: "In the Training area",
+    products: "In the Memberships area",
+    testimonials: "In the Member reviews area",
+    contact_info: "In the Contact area",
+    footer: "At the bottom of your website",
+    identity: "At the top of your website",
+    fleet: "In your vehicle list",
+    guide: "In your booking information",
+    pricing: "In the course fees area"
+  };
   return draftSteps.map(step => {
     const savedComplete = Boolean(savedById.get(step.id)?.complete);
     const draftComplete = Boolean(step.complete);
     const changed = savedComplete !== draftComplete;
     return {
       ...step,
+      where: step.where || locations[step.target] || "On your website",
       complete: savedComplete,
       draftComplete,
       savedComplete,
