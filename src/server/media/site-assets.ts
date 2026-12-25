@@ -130,31 +130,51 @@ export async function createSiteAsset(input: {
   if (requestedAssetId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedAssetId)) throw new Error("invalid-asset-id");
   const assetId = requestedAssetId || crypto.randomUUID();
   const objectPath = mediaObjectPath(input.siteId, assetId, mimeType);
-  const existingResult = await input.supabase.from("site_assets")
+  const readExistingAsset = () => input.supabase.from("site_assets")
     .select("id, site_id, owner_id, object_path, mime_type, byte_size, alt_text")
     .eq("id", assetId).eq("site_id", input.siteId).eq("owner_id", input.userId).maybeSingle();
+  const existingResult = await readExistingAsset();
   if (existingResult.error) throw new Error("metadata-read-failed");
-  const existing = existingResult.data;
-  if (existing && (existing.object_path !== objectPath || existing.mime_type !== mimeType || existing.byte_size !== input.bytes.byteLength)) {
-    throw new Error("idempotency-conflict");
-  }
+  let existing = existingResult.data;
+  const matchesRequestedUpload = (asset: typeof existing) => !asset ||
+    (asset.object_path === objectPath && asset.mime_type === mimeType && asset.byte_size === input.bytes.byteLength);
+  if (!matchesRequestedUpload(existing)) throw new Error("idempotency-conflict");
+  const returnExistingIfStored = async (asset: NonNullable<typeof existing>) => {
+    const { data: existingUrl } = await input.supabase.storage.from(SITE_MEDIA_BUCKET).createSignedUrl(asset.object_path, 60);
+    return existingUrl?.signedUrl
+      ? { id: asset.id, objectPath: asset.object_path, mimeType: asset.mime_type, byteSize: asset.byte_size, altText: asset.alt_text, signedUrl: existingUrl.signedUrl }
+      : null;
+  };
   if (existing) {
-    const { data: existingUrl } = await input.supabase.storage.from(SITE_MEDIA_BUCKET).createSignedUrl(existing.object_path, 60);
-    if (existingUrl?.signedUrl) return { id: existing.id, objectPath: existing.object_path, mimeType: existing.mime_type, byteSize: existing.byte_size, altText: existing.alt_text, signedUrl: existingUrl.signedUrl };
+    const stored = await returnExistingIfStored(existing);
+    if (stored) return stored;
   }
   const metadata = {
     id: assetId, site_id: input.siteId, owner_id: input.userId,
     bucket_id: SITE_MEDIA_BUCKET, object_path: objectPath,
     mime_type: mimeType, byte_size: input.bytes.byteLength, alt_text: input.altText.trim(),
   };
-  const { error: insertError } = existing ? { error: null } : await input.supabase.rpc("create_site_asset_metadata", {
-    p_asset_id: assetId,
-    p_site_id: input.siteId,
-    p_object_path: objectPath,
-    p_mime_type: mimeType,
-    p_byte_size: input.bytes.byteLength,
-    p_alt_text: metadata.alt_text,
-  });
+  let insertError = null;
+  if (!existing) {
+    const inserted = await input.supabase.rpc("create_site_asset_metadata", {
+      p_asset_id: assetId,
+      p_site_id: input.siteId,
+      p_object_path: objectPath,
+      p_mime_type: mimeType,
+      p_byte_size: input.bytes.byteLength,
+      p_alt_text: metadata.alt_text,
+    });
+    insertError = inserted.error;
+    if (insertError?.code === "23505") {
+      const raced = await readExistingAsset();
+      if (raced.error) throw new Error("metadata-read-failed");
+      if (!raced.data || !matchesRequestedUpload(raced.data)) throw new Error("metadata-create-failed");
+      existing = raced.data;
+      const stored = await returnExistingIfStored(existing);
+      if (stored) return stored;
+      insertError = null;
+    }
+  }
   if (insertError?.code === "55000") throw new Error("site-deletion-pending");
   if (insertError?.code === "P0001" && insertError.message.includes("SITE_STORAGE_LIMIT_EXCEEDED")) {
     throw new Error("site-storage-limit-exceeded");
