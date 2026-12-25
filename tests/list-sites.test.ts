@@ -76,6 +76,65 @@ describe("listSitesForUser publishing status", () => {
     expect(sites[0].accountComplimentaryPermanent).toBe(false);
   });
 
+  it("applies a shorter account override only to websites that need it", async () => {
+    const paidExpiry = isoAfterDays(30);
+    const overrideExpiry = isoAfterDays(10);
+    configureClient({
+      sites: [
+        {
+          id: siteId, public_id: "BMW-WEB-BBBB", name: "Paid site", slug: "paid-site",
+          template_id: "tpl_biostudio_v1", status: "draft",
+          updated_at: "2026-12-22T00:00:00.000Z", published_version: 1,
+        },
+        {
+          id: secondSiteId, public_id: "BMW-WEB-CCCC", name: "Override site", slug: "override-site",
+          template_id: "tpl_skillbridge_education_v1", status: "draft",
+          updated_at: "2026-12-21T00:00:00.000Z", published_version: 1,
+        },
+      ],
+      siteEntitlements: [{
+        site_id: siteId, source: "payment", starts_at: isoBeforeDays(1), expires_at: paidExpiry,
+        plan_duration_days: 30, price_paid_inr: 299,
+      }],
+      accountEntitlement: { entitled: true, expires_at: overrideExpiry, entitlement_source: "complimentary_override" },
+    });
+    const sites = await listSitesForUser(userId);
+    expect(sites.map(site => site.status)).toEqual(["published", "published"]);
+    expect(sites[0].publishingEntitlementSource).toBe("payment");
+    expect(sites[0].currentPublishingExpiresAt).toBe(paidExpiry);
+    expect(sites[1].publishingEntitlementSource).toBe("complimentary_override");
+    expect(sites[1].currentPublishingExpiresAt).toBe(overrideExpiry);
+  });
+
+  it("uses a longer account override only for the sites whose paid coverage it extends", async () => {
+    const paidExpiry = isoAfterDays(30);
+    const overrideExpiry = isoAfterDays(60);
+    configureClient({
+      sites: [
+        {
+          id: siteId, public_id: "BMW-WEB-BBBB", name: "Paid site", slug: "paid-site",
+          template_id: "tpl_biostudio_v1", status: "draft",
+          updated_at: "2026-12-22T00:00:00.000Z", published_version: 1,
+        },
+        {
+          id: secondSiteId, public_id: "BMW-WEB-CCCC", name: "Override site", slug: "override-site",
+          template_id: "tpl_skillbridge_education_v1", status: "draft",
+          updated_at: "2026-12-21T00:00:00.000Z", published_version: 1,
+        },
+      ],
+      siteEntitlements: [{
+        site_id: siteId, source: "payment", starts_at: isoBeforeDays(1), expires_at: paidExpiry,
+        plan_duration_days: 30, price_paid_inr: 299,
+      }],
+      accountEntitlement: { entitled: true, expires_at: overrideExpiry, entitlement_source: "complimentary_override" },
+    });
+    const sites = await listSitesForUser(userId);
+    expect(sites[0].publishingEntitlementSource).toBe("complimentary_override");
+    expect(sites[0].currentPublishingExpiresAt).toBe(overrideExpiry);
+    expect(sites[0].latestPurchasedPublishingExpiresAt).toBe(paidExpiry);
+    expect(sites[1].publishingEntitlementSource).toBe("complimentary_override");
+  });
+
   it("marks a published site expired when neither account nor site-level access is active", async () => {
     configureClient({ accountEntitlement: { entitled: false, expires_at: null } });
     const sites = await listSitesForUser(userId);
