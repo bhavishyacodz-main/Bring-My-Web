@@ -46,7 +46,8 @@ beforeEach(() => {
     eq: vi.fn().mockReturnThis(),
     maybeSingle: vi.fn()
       .mockResolvedValueOnce({ data: { amount_inr: 199, status: "approved", billing_order_id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" }, error: null })
-      .mockResolvedValueOnce({ data: { razorpay_payment_id: "pay_123456789" }, error: null }),
+      .mockResolvedValueOnce({ data: { razorpay_payment_id: "pay_123456789" }, error: null })
+      .mockResolvedValueOnce({ data: { provider_mode: "test", captured_payment_id: "pay_123456789" }, error: null }),
   };
   createServiceClientMock.mockReturnValue({
     rpc: vi.fn().mockResolvedValue({ data: true, error: null }),
@@ -68,8 +69,8 @@ describe("owner refund review and completion routes", () => {
   });
 
   it("loads owner refund records after MFA step-up", async () => {
-    const limit = vi.fn().mockResolvedValue({ data: [{ id: refundId, mobile_number: "+911234567890" }], error: null });
-    const order = vi.fn().mockReturnValue({ limit });
+    const range = vi.fn().mockResolvedValue({ data: [{ id: refundId, mobile_number: "+911234567890" }], error: null });
+    const order = vi.fn().mockReturnValue({ order: vi.fn().mockReturnValue({ range }) });
     const select = vi.fn().mockReturnValue({ order });
     createServiceClientMock.mockReturnValue({ from: vi.fn().mockReturnValue({ select }) });
     const response = await listRefundsGET();
