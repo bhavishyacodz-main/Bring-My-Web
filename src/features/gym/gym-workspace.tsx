@@ -474,7 +474,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       setError("The poster window was blocked. Allow this page to open a print window, then try again.");
       return;
     }
-    const escapeHtml=(value:string)=>value.replace(/[&<>"']/g,character=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[character]??character));
+    const escapeHtml=(value:string)=>value.replace(/[&<>"']/g,character=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"} as Record<string,string>)[character]??character);
     const gymName=escapeHtml(profile.gym_name);
     const registrationUrl=escapeHtml(joinUrl);
     popup.document.open();
