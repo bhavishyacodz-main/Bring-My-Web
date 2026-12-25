@@ -21,7 +21,7 @@ export async function GET(_request:Request,context:{params:Promise<{orderId:stri
   const {data:auth,error:authError}=await supabase.auth.getUser();
   if(authError||!auth.user)return NextResponse.json({error:"Authentication required."},{status:401});
   const {data:order,error}=await supabase.from("billing_orders")
-    .select("id,owner_id,site_id,site_name_snapshot,template_id,duration_days,base_price_inr,discount_percent,amount_due_inr,currency,status,razorpay_payment_id,created_at,paid_at")
+    .select("id,owner_id,site_id,site_name_snapshot,site_name_snapshot_source,template_id,duration_days,base_price_inr,discount_percent,amount_due_inr,currency,status,razorpay_payment_id,created_at,paid_at")
     .eq("id",orderId).eq("owner_id",auth.user.id).maybeSingle();
   if(error)return NextResponse.json({error:"The purchase receipt is temporarily unavailable."},{status:503});
   if(!order)return NextResponse.json({error:"The purchase record was not found."},{status:404});
@@ -65,6 +65,7 @@ export async function GET(_request:Request,context:{params:Promise<{orderId:stri
   const rows=[
     ["Receipt reference",receipt],
     ["Website",order.site_name_snapshot||"Website"],
+    ["Website identity source",order.site_name_snapshot_source==="purchase"?"Captured at purchase":"Recovered from the website record during migration"],
     ["Template",templates[order.template_id]??"BringMyWeb website"],
     ["Purchased duration",String(order.duration_days)+" days"],
     ["Access starts",accessStart==="Not recorded"?accessStart:new Date(accessStart).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"})+" IST"],
