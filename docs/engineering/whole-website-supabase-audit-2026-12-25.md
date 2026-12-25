@@ -4,7 +4,7 @@
 
 - Repository: `bhavishyacodz-main/Bring-My-Web`
 - Branch: `work/unified-studio-replacement`
-- Latest branch revision inspected: `dccc543f6920b5563446f10a8dae907cd4763b72`
+- Latest branch revision inspected: `4b916b89a4403c8ec46c2e3c67d99b2e2281e79f`
 - Repository inventory: 21 App Router pages; 29 API route files; 105 test/spec files; 145 SQL migrations.
 - Supabase project: `noclvtkwkgyxatfjokra` (previously confirmed ACTIVE_HEALTHY; PostgreSQL 17.12.0.010).
 
@@ -58,7 +58,7 @@ Supabase's security issue check previously reported leaked-password protection d
 
 ## Hosting and release state
 
-The prior hosting inventory found Render auto-deploy disabled for both main and staging services, with deployed commits behind the source branch. That deployment state was not re-queried in this continuation. No deployment was triggered. Current live browser/mobile acceptance has not been established. GitHub combined status for the inspected source revision returned no status checks.
+Fresh Render inspection confirms both services target `work/unified-studio-replacement` with auto-deploy disabled. Production `Bring-My-Web` is still serving commit `a0c1214f60962cdbde1a3774307112f47e7d892a` (2026-12-20); its two newest later builds are failed on older commits `6445fab` and `72545bd`. Staging is still serving `3705294ecd0c6265a04a24d7869056206b30f3ad` (2026-12-22). No deployment was triggered. Current live browser/mobile acceptance has not been established. GitHub combined status for the latest inspected source revision returned no status checks.
 
 ## Remaining work before release
 
