@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { LayoutGrid, List as ListIcon } from "lucide-react";
 import type { SiteSummary } from "@/features/sites/site-types";
 import {
@@ -52,7 +52,37 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin, isPla
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<WorkspaceSiteSort>("updated");
   const [view, setView] = useState<View>("grid");
+  const [preferencesReady, setPreferencesReady] = useState(false);
   const [isRefreshing, startRefresh] = useTransition();
+
+  useEffect(() => {
+    try {
+      const viewKey = "bringmyweb:sites:view:" + ownerId;
+      const savedView = window.localStorage.getItem(viewKey);
+      if (savedView === "grid" || savedView === "list") setView(savedView);
+      const savedState = window.sessionStorage.getItem("bringmyweb:sites:state:" + ownerId);
+      if (savedState) {
+        const parsed = JSON.parse(savedState) as { filter?: unknown; search?: unknown; sort?: unknown };
+        if (parsed.filter === "all" || parsed.filter === "published" || parsed.filter === "draft" || parsed.filter === "expired" || parsed.filter === "unconfirmed") setFilter(parsed.filter);
+        if (typeof parsed.search === "string") setSearch(parsed.search.slice(0, 120));
+        if (parsed.sort === "updated" || parsed.sort === "name" || parsed.sort === "status") setSort(parsed.sort);
+      }
+    } catch {
+      // Preferences are optional; an unavailable browser store must not block the dashboard.
+    } finally {
+      setPreferencesReady(true);
+    }
+  }, [ownerId]);
+
+  useEffect(() => {
+    if (!preferencesReady) return;
+    try {
+      window.localStorage.setItem("bringmyweb:sites:view:" + ownerId, view);
+      window.sessionStorage.setItem("bringmyweb:sites:state:" + ownerId, JSON.stringify({ filter, search, sort }));
+    } catch {
+      // Continue normally when storage is disabled or full.
+    }
+  }, [filter, ownerId, preferencesReady, search, sort, view]);
   const counts = useMemo(() => countWorkspaceSiteCategories(sites), [sites]);
   const publishedCount = counts.published;
   const draftCount = counts.draft;
@@ -64,7 +94,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin, isPla
     .sort((a, b) => compareWorkspaceSites(a, b, sort)),
   [sites, filter, search, sort]);
 
-  const reset = () => { setFilter("all"); setSearch(""); setSort("updated"); };
+  const reset = () => { setFilter("all"); setSearch(""); };
   const normalizedSearch = search.trim();
 
   return (
@@ -93,7 +123,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin, isPla
           </div>
 
           <div className="sites-toolbar">
-            <label className="sites-search"><span className="sr-only">Search websites by name, template or public link</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input value={search} maxLength={120} onChange={(event) => setSearch(event.target.value.slice(0, 120))} placeholder="Search website name, template or public link…" /></label>
+            <div className="sites-search"><label><span className="sr-only">Search your websites</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input value={search} maxLength={120} onChange={(event) => setSearch(event.target.value.slice(0, 120))} placeholder="Search your websites" /></label>{search ? <button type="button" className="sites-search-clear" onClick={() => setSearch("")} aria-label="Clear search">Clear</button> : null}</div>
             <div className="sites-toolbar-controls">
               <label className="sites-sort"><span className="sr-only">Sort websites</span><select value={sort} onChange={(event) => setSort(event.target.value as WorkspaceSiteSort)}><option value="updated">Recently updated</option><option value="name">Name (A–Z)</option><option value="status">Needs attention first</option></select></label>
               <div className="sites-view-toggle" role="group" aria-label="Website layout">
@@ -111,7 +141,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin, isPla
             <button type="button" aria-pressed={filter === "unconfirmed"} className={filter === "unconfirmed" ? "active" : ""} onClick={() => setFilter("unconfirmed")}>Needs attention <span>{unconfirmedCount}</span></button>
           </div>
           <p className="sites-filter-context" aria-live="polite">
-            Showing {visibleSites.length} of {sites.length} websites. Counts include every website, even when filters are active.
+            Showing {visibleSites.length} of {sites.length} websites.
           </p>
 
           {visibleSites.length ? <ul className={`workspace-site-cards workspace-site-cards--${view}`}>
@@ -163,7 +193,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin, isPla
                 </div>
               </li>;
             })}
-          </ul> : <section className="sites-empty-filter"><span aria-hidden="true">⌕</span><h2>{sites.length ? "No websites match your filters" : "Your first website starts here"}</h2><p>{sites.length ? (normalizedSearch ? `No websites match “${normalizedSearch}” in the ${FILTER_LABELS[filter]} category.` : `There are no websites in the ${FILTER_LABELS[filter]} category.`) : "Choose a template, add your content, and publish when you are ready."}</p>{sites.length ? <button type="button" onClick={reset} className="sites-secondary-button">Reset filters</button> : <Link href="/templates" className="sites-primary-button">Browse templates</Link>}</section>}
+          </ul> : <section className="sites-empty-filter"><span aria-hidden="true">⌕</span><h2>{sites.length ? "No websites match your filters" : "Your first website starts here"}</h2><p>{sites.length ? (normalizedSearch ? `No websites match “${normalizedSearch}” in the ${FILTER_LABELS[filter]} category.` : `There are no websites in the ${FILTER_LABELS[filter]} category.`) : "Choose a template, add your content, and publish when you are ready."}</p>{sites.length ? <button type="button" onClick={reset} className="sites-secondary-button">Clear filters</button> : <Link href="/templates" className="sites-primary-button">Browse templates</Link>}</section>}
         </div>
       </section>
     </main>
