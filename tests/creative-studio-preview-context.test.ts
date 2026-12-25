@@ -54,12 +54,27 @@ describe("Creative Studio preview context", () => {
         label: "Main website photo",
         available: false
       });
+    const savedWithGymName = {
+      ...(template!.defaultDocument as any),
+      sections: (template!.defaultDocument as any).sections.map((section: any) => section.type === "header"
+        ? { ...section, props: { ...section.props, brandName: "Northside Fitness" } }
+        : section)
+    };
+    expect(getSmartStartSteps(template!.manifest.id, template!.defaultDocument as any, contract.sections as any, { savedDocument: savedWithGymName })
+      .find(step => step.id === "brand")).toMatchObject({
+        status: "unsaved",
+        savedComplete: true,
+        draftComplete: false
+      });
   });
 
   it("opens checklist entries by their step IDs so image tasks select their exact fields", () => {
     expect(editorSource).toContain("getSmartStartSteps(manifest.packageId,document,editingContract.sections");
     expect(editorSource).toContain("openSmartStartStep(step.id)");
     expect(editorSource).toContain("openSmartStartStep(next.id)");
+    expect(editorSource).toContain("Next up: ");
+    expect(editorSource).toContain("openValidationIssue");
+    expect(editorSource).toContain("validationIssueLabel");
     expect(editorSource).toContain("openStackEditing(target?.[0] || type)");
     expect(editorSource).toContain('"hero-image":["hero","props.heroImageAssetId"]');
   });
@@ -84,6 +99,9 @@ describe("Creative Studio preview context", () => {
     expect(editorSource).toContain("const adjustExistingPhoto = async");
     expect(editorSource).toContain("Adjust photo");
     expect(imageStudio).toContain("img.crossOrigin=\"anonymous\"");
+    expect(editorSource).toContain("imageHasTransparentBackground");
+    expect(editorSource).toContain("Transparent background detected. Set to Person without background.");
+    expect(editorSource).toContain("Regular photo detected. Set to Regular photo.");
   });
 
   it("uses shared theme tokens for setup statuses and restores dark panel contrast", () => {
