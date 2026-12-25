@@ -2,8 +2,8 @@ import bio from "../../features/templates/packages/bio-studio/v1/default-documen
 import skill from "../../features/templates/packages/skillbridge-education/v1/default-document.json" with {type:"json"};
 import rental from "../../features/templates/packages/rent-anything-auto/v1/default-document.json" with {type:"json"};
 import gym from "../../features/templates/packages/gym-membership-manager/v1/default-document.json" with {type:"json"};
-import {BIO_PALETTES,applyBioDesign,resolveBioDesign} from "../packages/bio-studio/design-presets.js";
-import {SKILL_PALETTES,applySkillPalette,skillPalette} from "../packages/skillbridge-education/design-presets.js";
+import {BIO_PALETTES,applyBioDesign} from "../packages/bio-studio/design-presets.js";
+import {SKILL_PALETTES,applySkillPalette} from "../packages/skillbridge-education/design-presets.js";
 import { normalizeWebsitePalette } from "../packages/website-appearance.js";
 import { GYM_PALETTES } from "../packages/gym-membership-manager/appearance-presets.js";
 import {whatsappLink} from "@/lib/whatsapp-link.js";
