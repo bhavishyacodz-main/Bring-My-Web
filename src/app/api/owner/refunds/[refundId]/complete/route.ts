@@ -46,7 +46,12 @@ export async function POST(request:Request,{params}:{params:Promise<{refundId:st
   const {data:order,error:orderError}=await service.from("billing_orders")
    .select("razorpay_payment_id").eq("id",refund.billing_order_id).maybeSingle();
   if(orderError||!order||typeof order.razorpay_payment_id!=="string")return NextResponse.json({error:"The original provider payment could not be located."},{status:409});
+  const {data:attempt,error:attemptError}=await service.from("billing_payment_attempts")
+   .select("provider_mode,captured_payment_id").eq("billing_order_id",refund.billing_order_id)
+   .eq("captured_payment_id",order.razorpay_payment_id).maybeSingle();
+  if(attemptError||!attempt||attempt.captured_payment_id!==order.razorpay_payment_id)return NextResponse.json({error:"The original payment attempt cannot be matched safely. Manual reconciliation is required."},{status:409});
   const mode=process.env.RAZORPAY_MODE??"test";
+  if(attempt.provider_mode!==mode)return NextResponse.json({error:"Restore the Razorpay mode used by the original payment before verifying its refund."},{status:409});
   const keyId=process.env.RAZORPAY_KEY_ID;
   const keySecret=process.env.RAZORPAY_KEY_SECRET;
   if((mode!=="test"&&mode!=="live")||!isRazorpayKeyId(keyId,mode)||typeof keySecret!=="string"||keySecret.length===0||keySecret.trim()!==keySecret)return NextResponse.json({error:"The matching Razorpay mode is not configured."},{status:503});
