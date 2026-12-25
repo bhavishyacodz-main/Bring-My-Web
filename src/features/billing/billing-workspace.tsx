@@ -249,9 +249,9 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     if (refundsResponse?.ok && refundsResult && Array.isArray(refundsResult.refunds)) {
       setRefunds(refundsResult.refunds);
       setRefundsNextOffset(typeof refundsResult.nextOffset === "number" ? refundsResult.nextOffset : null);
-      setRefundMessage((current) => current.startsWith("Refund history is temporarily unavailable.") ? "" : current);
+      setRefundHistoryError("");
     } else {
-      setRefundMessage("Refund history is temporarily unavailable. Previously loaded requests are still shown.");
+      setRefundHistoryError("Refund history is temporarily unavailable. Previously loaded requests are still shown.");
     }
     setHistoryLoading(false);
     return loadedOrders;
@@ -399,7 +399,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       setRefunds((current) => { const merged = new Map(current.map((refund) => [refund.id, refund])); result.refunds?.forEach((refund) => merged.set(refund.id, refund)); return [...merged.values()].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id.localeCompare(a.id)); });
       setRefundsNextOffset(typeof result.nextOffset === "number" ? result.nextOffset : null);
     } catch (cause) {
-      setRefundMessage(cause instanceof Error ? cause.message : "More refund history could not be loaded.");
+      setRefundHistoryError(cause instanceof Error ? cause.message : "More refund history could not be loaded.");
     } finally { setRefundsLoadingMore(false); }
   }
 
@@ -1112,7 +1112,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
               </div> : null}
               <section className="billing-refund-history" aria-labelledby="billing-refund-history-title">
                 <h3 id="billing-refund-history-title">Refund requests</h3>
-                {refundMessage.startsWith("Refund history is temporarily unavailable.") ? <p className="billing-notice" role="alert">{refundMessage}</p> : null}{refunds.length ? <div className="billing-refund-history-list">{refunds.map((refund) => (
+                {refundHistoryError ? <p className="billing-notice" role="alert">{refundHistoryError}</p> : null}{refunds.length ? <div className="billing-refund-history-list">{refunds.map((refund) => (
                   <article className="billing-refund-history-card" key={refund.id}>
                     <div><strong>{money(refund.amount_inr)}</strong><span>{date(refund.created_at)}</span></div>
                     <span className={"billing-status billing-status--" + refund.status}>{statusLabel(refund.status)}</span>
@@ -1122,11 +1122,11 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     {refund.completed_at ? <small>Refund completed: {date(refund.completed_at)}</small> : null}
                     {refund.refund_reference ? <small>Refund reference: <code>{refund.refund_reference}</code></small> : null}
                   </article>
-                ))}</div> : refundsNextOffset === null && !refundMessage.startsWith("Refund history is temporarily unavailable.") ? <p>No refund requests yet.</p> : null}
+                ))}</div> : refundsNextOffset === null && !refundHistoryError ? <p>No refund requests yet.</p> : null}
               </section>
               {refundsNextOffset !== null ? <button className="sites-secondary-button" type="button" disabled={refundsLoadingMore} onClick={() => void loadMoreRefunds()}>{refundsLoadingMore ? "Loading…" : "Load more refund history"}</button> : null}
               {refundMessage ? <p className="billing-notice" role="status">{refundMessage}</p> : null}
-              <p className="billing-smallprint">Requests made within 72 hours follow the standard refund review window. You may submit a later exceptional request for owner discretion, but approval is not guaranteed. Every request is reviewed by the BringMyWeb owner; approval is not automatic. Approved refunds are processed separately, and access changes only after completion is recorded.</p>
+              <p className="billing-smallprint">Refund requests must be submitted within three days of successful payment. Eligibility is checked again by the server. Every request is reviewed by the BringMyWeb owner; approval is not automatic. Approved refunds are processed separately, and access changes only after completion is recorded.</p>
             </section>
           </div>
         </section>
