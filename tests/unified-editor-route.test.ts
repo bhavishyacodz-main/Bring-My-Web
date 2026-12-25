@@ -37,6 +37,7 @@ describe("Unified Studio edit route", () => {
       new URL("../src/site-studio/editor/easy-editing.css", import.meta.url),
       "utf8",
     );
-    expect(editorStyles).toContain(".flow-studio-dock{position:sticky;bottom:0;z-index:21;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));");
+    expect(editorStyles).toContain(".flow-studio-dock{position:sticky;bottom:0;z-index:21;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));");
+    expect(editorStyles).toContain(".flow-studio-dock--gym { grid-template-columns: repeat(4, minmax(0, 1fr)); }");
   });
 });
