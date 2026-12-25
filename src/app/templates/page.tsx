@@ -114,7 +114,8 @@ export default async function TemplatesPage({
               firstPublicationHistoryAvailable: firstPublications.available,
               hasRedemption: Boolean(trial),
               hasFirstPublication: Boolean(firstPublication),
-              activeTrial: existingSite?.publishingEntitlementSource === "trial" && Boolean(trial),
+              activeTrial: existingSite?.publishingEntitlementSource === "trial" && Boolean(trial) && Date.parse(trial.expires_at) > Date.now(),
+              expiredTrial: Boolean(trial) && Date.parse(trial.expires_at) <= Date.now(),
             });
             const paidActive = existingSite?.publishingEntitlementSource === "payment";
             const complimentaryActive = existingSite?.publishingEntitlementSource?.startsWith("complimentary");
