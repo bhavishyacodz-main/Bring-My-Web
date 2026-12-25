@@ -108,8 +108,9 @@ export default async function TemplatesPage({
             const existingSites = sites?.filter((site) => site.templateId === template.id) ?? [];
             const templateTrials = trialRedemptions.available ? trialRedemptions.records.filter((item) => item.template_id === template.id) : [];
             const firstPublicationExists = firstPublications.available && firstPublications.records.some((item) => item.template_id === template.id);
+            const siteTrialStatusAvailable = sites !== null && existingSites.every((site) => site.trialStatusAvailable === true);
             const hasActiveTrialSite = existingSites.some((site) => site.publishingEntitlementSource === "trial" && templateTrials.some((trial) => trial.site_id === site.id));
-            const trialStatus = getTemplateTrialStatus({ trialHistoryAvailable: sites !== null && trialRedemptions.available, firstPublicationHistoryAvailable: firstPublications.available, hasRedemption: templateTrials.length > 0, hasFirstPublication: firstPublicationExists, activeTrial: hasActiveTrialSite });
+            const trialStatus = getTemplateTrialStatus({ trialHistoryAvailable: siteTrialStatusAvailable && trialRedemptions.available, firstPublicationHistoryAvailable: firstPublications.available, hasRedemption: templateTrials.length > 0, hasFirstPublication: firstPublicationExists, activeTrial: hasActiveTrialSite });
             const paidActive = existingSites.some((site) => site.publishingEntitlementSource === "payment");
             const complimentaryActive = existingSites.some((site) => site.publishingEntitlementSource?.startsWith("complimentary") === true);
             const trialStateLabel = paidActive ? "Paid plan active" : complimentaryActive ? "Free publishing access active" : trialStatus === "active" ? "Free trial active" : trialStatus === "used" ? "Trial already used" : trialStatus === "eligible" ? "24-hour trial may be available on first publication" : "Trial availability temporarily unavailable";
