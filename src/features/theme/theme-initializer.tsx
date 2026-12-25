@@ -29,7 +29,7 @@ export function ThemeInitializer() {
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const sync = () => {
-      if (window.location.pathname.startsWith("/s/")) {
+      if (window.location.pathname.startsWith("/s/") || window.location.pathname.startsWith("/gym/")) {
         delete document.documentElement.dataset.theme;
         document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#ffffff");
         window.dispatchEvent(new Event("bmw-theme-change"));
