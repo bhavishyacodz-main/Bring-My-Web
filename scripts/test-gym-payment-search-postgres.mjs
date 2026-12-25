@@ -74,7 +74,7 @@ try {
       ($1::uuid,$4::uuid,$5::uuid,$7::uuid,$8::uuid,1000,'upi','paid','first paid record','Monthly Snapshot','2026-12-01 10:00:00+05:30',NULL,'2026-11-30 20:00:00+05:30'),
       ($2::uuid,$4::uuid,$5::uuid,$7::uuid,$8::uuid,2500,'cash','pending','monthly due','Monthly Snapshot',NULL,NULL,'2026-12-01 12:00:00+05:30'),
       ($3::uuid,$4::uuid,$5::uuid,$7::uuid,$8::uuid,500,'bank','cancelled','cancelled record','Monthly Snapshot',NULL,'2026-12-01 13:00:00+05:30','2026-11-30 21:00:00+05:30')
-  `, [paidId,pendingId,cancelledId,site,owner,otherOwner,member,plan]);
+  `, [paidId,pendingId,cancelledId,site,owner,member,plan]);
 
   for (const [term,expected] of [
     ["rahul",3],["9876543210",3],["rahul@example.test",3],["Monthly Snapshot",3],
