@@ -26,7 +26,7 @@ const CUSTOMER_FIELD_LABELS = {
   proofTitle: "Training highlight heading",
   proofSubtitle: "Training highlight text",
   imageStyle: "Photo style",
-  imagePosition: "Photo left or right",
+  imagePosition: "Photo position",
   imageScale: "Photo size",
   imageAlignment: "Photo vertical position",
   headlineSize: "Heading size",
