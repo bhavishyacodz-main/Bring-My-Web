@@ -5,6 +5,9 @@ const migration = readFileSync(new URL("../supabase/migrations/20261225180000_gy
 const paymentMigration = readFileSync(new URL("../supabase/migrations/20261225181000_gym_pending_payment_preview_amount_guard.sql", import.meta.url), "utf8");
 const ownerRoute = readFileSync(new URL("../src/app/api/gym/[siteId]/route.ts", import.meta.url), "utf8");
 const joinRoute = readFileSync(new URL("../src/app/api/gym/[siteId]/join/route.ts", import.meta.url), "utf8");
+const tenantMigration = readFileSync(new URL("../supabase/migrations/20261225182000_gym_tenant_identity_and_history_protection.sql", import.meta.url), "utf8");
+const publicMigration = readFileSync(new URL("../supabase/migrations/20261225183000_gym_public_complimentary_access_alignment.sql", import.meta.url), "utf8");
+const workspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx", import.meta.url), "utf8");
 
 describe("Gym Area 16 financial and registration integrity", () => {
   it("uses the authoritative publication policy for public registration", () => {
@@ -25,12 +28,19 @@ describe("Gym Area 16 financial and registration integrity", () => {
     expect(migration).toContain("CREATE TRIGGER gym_communication_log_eligibility");
     expect(migration).toContain("v_member.whatsapp_general_consent IS NOT TRUE");
     expect(migration).toContain("v_member.whatsapp_marketing_consent IS NOT TRUE");
+    expect(migration).toContain("'membership_offer', 'custom'");
     expect(migration).toContain("payment.status = 'pending'");
   });
 
   it("requires the previewed pending-payment amount and stores immutable plan terms", () => {
     expect(paymentMigration).toContain("p_expected_amount_inr integer");
+    expect(paymentMigration).toContain("p_expected_starts_on date");
+    expect(paymentMigration).toContain("p_expected_expires_on date");
+    expect(paymentMigration).toContain("p_expected_duration_months integer");
     expect(paymentMigration).toContain("v_amount <> p_expected_amount_inr");
+    expect(paymentMigration).toContain("v_months <> p_expected_duration_months");
+    expect(paymentMigration).toContain("v_start <> p_expected_starts_on");
+    expect(paymentMigration).toContain("v_existing_fingerprint IS DISTINCT FROM v_legacy_fingerprint");
     expect(paymentMigration).toContain("plan_name_snapshot, duration_months_snapshot");
     expect(paymentMigration).toContain("pg_catalog.sha256");
     expect(paymentMigration).toContain("DROP FUNCTION IF EXISTS public.gym_record_payment(uuid,uuid,uuid,text,text,date,text,uuid)");
@@ -40,6 +50,20 @@ describe("Gym Area 16 financial and registration integrity", () => {
     expect(ownerRoute).toContain('supabase.rpc("gym_owner_write_allowed"');
     expect(ownerRoute).toContain("allowedActions");
     expect(ownerRoute).not.toContain('from("site_publish_entitlements").select("id")');
+  });
+
+
+  it("binds pending payments to the exact previewed amount, dates and duration", () => {
+    expect(ownerRoute).toContain("p_expected_starts_on:body.expectedStartsOn");
+    expect(ownerRoute).toContain("p_expected_expires_on:body.expectedExpiresOn");
+    expect(ownerRoute).toContain("p_expected_duration_months:body.expectedDurationMonths");
+    expect(workspace).toContain("expectedDurationMonths: currentPaymentPreview?.duration_months");
+  });
+
+  it("protects profile counters and tenant-scoped public plan reads", () => {
+    expect(tenantMigration).toContain("REVOKE INSERT, UPDATE, DELETE ON public.gym_profiles FROM authenticated");
+    expect(tenantMigration).toContain("DROP POLICY IF EXISTS gym_profiles_owner_update");
+    expect(publicMigration).toContain("site.user_id = plan.owner_id");
   });
 
   it("maps durable registration outcomes to safe HTTP responses", () => {
