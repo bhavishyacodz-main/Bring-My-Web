@@ -422,6 +422,9 @@ describe("Gym setup service confirmation", () => {
     expect(source).toContain("Review your services");
     expect(source).toContain("flow-service-review-list");
     expect(source).toContain("Confirm these services");
+    expect(source).toContain("Photo description (optional)");
+    expect(source).toContain("onUploadImage(optimized.file, uploadRequestId, altText)");
+    expect(source).toContain("pendingImageRetry.altText || \"\"");
     expect(source).toContain("Edit services");
     expect(source).toContain("setGymServicesReviewOpen(true)");
     expect(source).toContain("showAllValidationIssues ? issues.length : 4");
