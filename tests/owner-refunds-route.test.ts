@@ -63,7 +63,7 @@ describe("owner refund review and completion routes", () => {
         mfa: { getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({ data: { currentLevel: "aal1" }, error: null }) },
       },
     });
-    const response = await listRefundsGET();
+    const response = await listRefundsGET(new Request("https://example.test/api/owner/refunds"));
     expect(response.status).toBe(403);
     expect(createServiceClientMock).not.toHaveBeenCalled();
   });
@@ -116,6 +116,12 @@ describe("owner refund review and completion routes", () => {
       p_review_note: "Approved after reviewing the customer request.",
       p_actor_id: ownerId,
     });
+  });
+
+  it("requires a customer-facing reason before rejecting a refund", async () => {
+    const response = await reviewPOST(request("/review", { decision: "rejected", note: " " }), context);
+    expect(response.status).toBe(400);
+    expect(createServiceClientMock).not.toHaveBeenCalled();
   });
 
   it("does not report success when the database refuses a stale refund review", async () => {
