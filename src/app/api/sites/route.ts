@@ -70,11 +70,19 @@ export async function POST(request: Request) {
   }
 
   const payload = body as Record<string, unknown>;
-  if (Object.keys(payload).some((key) => !["templateId", "name", "requestKey"].includes(key)) ||
-      typeof payload.templateId !== "string" || payload.templateId.length > 64 ||
-      typeof payload.name !== "string" || typeof payload.requestKey !== "string" ||
+  const unknownFields = Object.keys(payload).some((key) => !["templateId", "name", "requestKey"].includes(key));
+  if (unknownFields) {
+    return privateJson({ code: "INVALID_CREATE_REQUEST", error: "This website creation request contains unsupported fields." }, requestId, 400);
+  }
+  if (typeof payload.templateId !== "string" || !payload.templateId.trim() || payload.templateId.length > 64) {
+    return privateJson({ code: "INVALID_CREATE_REQUEST", error: "Choose an available website template.", fields: { templateId: "Choose an available website template." } }, requestId, 400);
+  }
+  if (typeof payload.name !== "string") {
+    return privateJson({ code: "INVALID_CREATE_REQUEST", error: "Enter a website name.", fields: { name: "Enter a website name." } }, requestId, 400);
+  }
+  if (typeof payload.requestKey !== "string" ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.requestKey)) {
-    return privateJson({ code: "INVALID_CREATE_REQUEST", error: "Check the website name and template, then try again.", fields: { name: "Enter a valid website name." } }, requestId, 400);
+    return privateJson({ code: "INVALID_CREATE_REQUEST", error: "Refresh the form and try again. Your website name has not been changed." }, requestId, 400);
   }
 
   try {
@@ -89,7 +97,7 @@ export async function POST(request: Request) {
       const code = result.reason === "invalid" ? "INVALID_CREATE_REQUEST"
         : result.reason === "limit" ? "DRAFT_LIMIT_REACHED"
         : "TEMPLATE_UNAVAILABLE";
-      return privateJson({ code, error: result.message, ...(result.reason === "invalid" ? { fields: { name: result.message } } : {}), ...(result.reason === "limit" ? { recoveryPath: "/dashboard" } : {}) }, requestId, status);
+      return privateJson({ code, error: result.message, ...(result.field ? { fields: { [result.field]: result.message } } : {}), ...(result.reason === "limit" ? { recoveryPath: "/dashboard" } : {}) }, requestId, status);
     }
     return privateJson(result, requestId, result.existing === true ? 200 : 201);
   } catch {
