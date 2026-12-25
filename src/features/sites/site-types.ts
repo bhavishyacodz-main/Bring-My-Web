@@ -24,7 +24,7 @@ export type SiteSummary = {
   /** End of the currently active entitlement segment. */
   currentPublishingExpiresAt?: string;
   currentPublishingDaysRemaining?: number;
-  /** Furthest expiry in the purchase history, including future scheduled plans. */
+  /** Furthest known publishing entitlement expiry, including overrides and future plans. */
   publishingExpiresAt?: string;
   /** End of the entitlement coverage that is continuous from the server time. */
   continuousPublishingExpiresAt?: string;
