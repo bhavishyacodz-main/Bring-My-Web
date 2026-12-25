@@ -405,6 +405,13 @@ describe("website appearance safety and Gym rendering", () => {
     }
   });
 
+  it("reports an unsupported stored Gym palette instead of claiming Midnight is selected", () => {
+    const template = getTemplatePackage("gym-membership-manager")!;
+    const document = structuredClone(template.defaultDocument);
+    document.metadata.themeTokens = { ...(document.metadata.themeTokens ?? {}), "gym.palette": "retired-palette" };
+    expect(guidedCurrentPalette(template.manifest.id, document)).toBe("retired-palette");
+  });
+
   it("rejects unsupported palettes with a clear error", () => {
     const template = getTemplatePackage("gym-membership-manager")!;
     expect(() => applyGuidedPalette(template.manifest.id, template.defaultDocument, "not-a-real-palette"))
