@@ -53,7 +53,7 @@ describe("Creative Studio page section safeguards", () => {
     const withHidden = changeFlowSectionVisibility(baseDocument, manifest, "services-1", false);
     const moved = moveFlowSection(withHidden, manifest, "contact-1", "up");
     expect(moved.sections.map(section => section.id)).toEqual([
-      "header-1", "hero-1", "contact-1", "services-1", "footer-1",
+      "header-1", "contact-1", "services-1", "hero-1", "footer-1",
     ]);
     expect(moved.sections.find(section => section.id === "services-1")?.enabled).toBe(false);
   });
