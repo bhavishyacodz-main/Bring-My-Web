@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 export function TemplateSearchFilters({
@@ -20,13 +20,27 @@ export function TemplateSearchFilters({
   suggestions: string[];
 }) {
   const router = useRouter();
+  const suggestionsId = useId();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const current = searchParams.toString();
   const [search, setSearch] = useState(query);
   const [updating, setUpdating] = useState(false);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [activeSuggestion, setActiveSuggestion] = useState(0);
   const searchRef = useRef(query);
   const typingRef = useRef(false);
+  const matchingSuggestions = suggestions
+    .filter((item) => item.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))
+    .slice(0, 6);
+
+  function chooseSuggestion(value: string) {
+    typingRef.current = true;
+    searchRef.current = value;
+    setSearch(value);
+    setSuggestionsOpen(false);
+    setActiveSuggestion(0);
+  }
 
   useEffect(() => {
     if (typingRef.current && query !== searchRef.current.trim()) return;
@@ -76,22 +90,60 @@ export function TemplateSearchFilters({
     <div className="customer-catalogue-filters" role="search">
       <label>
         <span>Search templates</span>
-        <input
-          type="search"
-          name="q"
-          maxLength={80}
-          list="customer-template-search-suggestions"
-          placeholder="Search by business type or feature"
-          value={search}
-          onChange={(event) => {
-            typingRef.current = true;
-            searchRef.current = event.target.value;
-            setSearch(event.target.value);
-          }}
-        />
-        <datalist id="customer-template-search-suggestions">
-          {suggestions.map((suggestion) => <option key={suggestion} value={suggestion} />)}
-        </datalist>
+        <div style={{ position: "relative" }}>
+          <input
+            type="search"
+            name="q"
+            maxLength={80}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={suggestionsOpen && matchingSuggestions.length > 0}
+            aria-controls={suggestionsId}
+            aria-activedescendant={suggestionsOpen && matchingSuggestions.length ? suggestionsId + "-option-" + activeSuggestion : undefined}
+            placeholder="Search by business type or feature"
+            value={search}
+            onFocus={() => setSuggestionsOpen(true)}
+            onBlur={() => setSuggestionsOpen(false)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                setSuggestionsOpen(false);
+                return;
+              }
+              if (!suggestionsOpen || matchingSuggestions.length === 0) return;
+              if (event.key === "ArrowDown") {
+                event.preventDefault();
+                setActiveSuggestion((index) => (index + 1) % matchingSuggestions.length);
+              } else if (event.key === "ArrowUp") {
+                event.preventDefault();
+                setActiveSuggestion((index) => (index - 1 + matchingSuggestions.length) % matchingSuggestions.length);
+              } else if (event.key === "Enter" && matchingSuggestions[activeSuggestion]) {
+                event.preventDefault();
+                chooseSuggestion(matchingSuggestions[activeSuggestion]);
+              }
+            }}
+            onChange={(event) => {
+              typingRef.current = true;
+              searchRef.current = event.target.value;
+              setSearch(event.target.value);
+              setActiveSuggestion(0);
+              setSuggestionsOpen(true);
+            }}
+          />
+          {suggestionsOpen && matchingSuggestions.length ? (
+            <div id={suggestionsId} role="listbox" aria-label="Template search suggestions"
+              style={{ position: "absolute", zIndex: 20, inset: "calc(100% + 4px) 0 auto", display: "grid", gap: 2, padding: 6, border: "1px solid var(--border)", borderRadius: 10, background: "var(--surface)", boxShadow: "0 12px 28px rgb(15 23 42 / 18%)" }}>
+              {matchingSuggestions.map((suggestion, index) => (
+                <button id={suggestionsId + "-option-" + index} key={suggestion} type="button" role="option"
+                  aria-selected={activeSuggestion === index}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => chooseSuggestion(suggestion)}
+                  style={{ border: 0, borderRadius: 7, padding: "9px 10px", textAlign: "left", background: activeSuggestion === index ? "var(--surface-muted)" : "transparent", color: "var(--text)", cursor: "pointer" }}>
+                  {suggestion}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
       </label>
       <label>
         <span>Category</span>
