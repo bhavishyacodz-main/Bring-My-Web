@@ -1,15 +1,15 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
 
 export function SignOutButton() {
-  const router = useRouter();
+  const requestInProgress = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   async function signOut() {
-    if (busy) return;
+    if (requestInProgress.current) return;
+    requestInProgress.current = true;
     setBusy(true);
     setError("");
     try {
@@ -18,9 +18,10 @@ export function SignOutButton() {
         const result = await response.json().catch(() => ({})) as { error?: string };
         throw new Error(result.error ?? "We couldn't sign you out. Please try again.");
       }
-      router.push("/login");
+      window.location.replace("/login");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "We couldn't sign you out. Please try again.");
+      requestInProgress.current = false;
       setBusy(false);
     }
   }
