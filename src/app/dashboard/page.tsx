@@ -25,7 +25,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       .is("archived_at", null);
     return { siteId: site.id, count: result.error ? undefined : result.count ?? 0 };
   }));
-  const unreadCounts = new Map(unreadResults.map(result => [result.siteId, result.count]));
+  const unreadCounts = new Map(unreadResults.map(result => [result.siteId, result.count] as const));
   const dashboardSites = sites.map(site => ({ ...site, unreadEnquiryCount: unreadCounts.get(site.id) }));
   const deletionRecovery = typeof query["deletion-recovery"] === "string" ? query["deletion-recovery"] : "";
   return (
