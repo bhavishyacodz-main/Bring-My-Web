@@ -1,0 +1,60 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { getTemplatePackage } from "../src/features/templates/template-registry";
+import { createUniversalSimpleEditingManifest } from "../src/site-studio/editor/simple-editor-manifest-adapter";
+import { resolveSimpleEditorPreviewSelection } from "../src/site-studio/editor/simple-editor-preview-selection";
+import { getSmartStartSteps } from "../src/site-studio/editor/smart-start";
+
+const editorSource = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
+const editorStyles = readFileSync(new URL("../src/site-studio/editor/easy-editing.css", import.meta.url), "utf8");
+
+describe("Creative Studio preview context", () => {
+  it("discovers the Gym main website photo from schema-generated editing fields", () => {
+    const template = getTemplatePackage("gym-membership-manager");
+    expect(template).toBeDefined();
+    const contract = createUniversalSimpleEditingManifest(template!.schema as any, template!.defaultDocument as any);
+    const steps = getSmartStartSteps(
+      template!.manifest.id,
+      template!.defaultDocument as any,
+      contract.sections as any,
+      { savedDocument: template!.defaultDocument as any }
+    );
+    expect(steps.find(step => step.id === "hero-image")).toMatchObject({
+      label: "Main website photo",
+      action: "Add your main website photo",
+      status: "incomplete"
+    });
+    expect(resolveSimpleEditorPreviewSelection(
+      contract,
+      template!.defaultDocument as any,
+      "sec_hero",
+      "props.heroImageAssetId"
+    )).toMatchObject({
+      sectionId: "sec_hero",
+      sectionType: "hero",
+      itemId: null
+    });
+  });
+
+  it("opens checklist entries by their step IDs so image tasks select their exact fields", () => {
+    expect(editorSource).toContain("getSmartStartSteps(manifest.packageId,document,editingContract.sections");
+    expect(editorSource).toContain("openSmartStartStep(step.id)");
+    expect(editorSource).toContain("openSmartStartStep(next.id)");
+    expect(editorSource).toContain('"hero-image":["hero","props.heroImageAssetId"]');
+  });
+
+  it("scrolls to and labels the selected preview element, then removes the marker on cleanup", () => {
+    expect(editorSource).toContain('target.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" })');
+    expect(editorSource).toContain('target.setAttribute("data-av-selected", "true")');
+    expect(editorSource).toContain('target.removeAttribute("data-av-selected")');
+    expect(editorSource).toContain("Editing: {previewAnchor.label}");
+    expect(editorStyles).toContain('.easy-editing__render [data-av-selected="true"]');
+    expect(editorStyles).toContain(".easy-editing__preview-selection>span");
+  });
+
+  it("uses shared theme tokens for setup statuses and restores dark panel contrast", () => {
+    expect(editorStyles).toContain(':root[data-theme="dark"] .easy-editing{--easy-success:#4ADE80');
+    expect(editorStyles).toContain(':root[data-theme="dark"] .easy-editing[data-flow-edition="true"]>.easy-editing__panel');
+    expect(editorSource).not.toContain('color:step.status==="saved"?"#15803d"');
+  });
+});
