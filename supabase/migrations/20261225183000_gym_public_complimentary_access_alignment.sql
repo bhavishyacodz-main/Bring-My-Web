@@ -15,7 +15,19 @@ AS $function$
    AND publication.publication_version = site.published_version
   WHERE profile.site_id = p_site_id
     AND site.template_id = 'tpl_gym_membership_manager_v1'
-    AND public.is_site_publication_entitled(site.id)
+    AND (
+      EXISTS (
+        SELECT 1 FROM public.site_publish_entitlements entitlement
+        WHERE entitlement.site_id = site.id AND entitlement.owner_id = site.user_id
+          AND entitlement.starts_at <= pg_catalog.now() AND entitlement.expires_at > pg_catalog.now()
+      )
+      OR EXISTS (
+        SELECT 1 FROM public.site_publish_account_overrides account_override
+        WHERE account_override.owner_id = site.user_id
+          AND account_override.starts_at <= pg_catalog.now()
+          AND (account_override.expires_at IS NULL OR account_override.expires_at > pg_catalog.now())
+      )
+    )
     AND NOT public.is_site_deletion_pending(site.id)
   LIMIT 1;
 $function$;
