@@ -29,11 +29,13 @@ export function SiteTrialCountdown({
   expiresAt,
   serverNow,
   onExpire,
+  templateId,
 }: {
   startedAt: string;
   expiresAt: string;
   serverNow?: string;
   onExpire?: () => void;
+  templateId?: string;
 }) {
   const start = Date.parse(startedAt);
   const end = Date.parse(expiresAt);
@@ -81,7 +83,7 @@ export function SiteTrialCountdown({
   if (remaining <= 0) {
     return <section className="site-trial-countdown site-trial-countdown--expired" aria-live="polite">
       <strong>Trial expired</strong>
-      <p>Expired {formatExpiry(expiresAt)}. Your website and data are safe. Editing remains free; renew publishing to make it public again.</p>
+      <p>Expired {formatExpiry(expiresAt)}. Your website and data are safe. Editing remains free; renew publishing to make it public again.{templateId === "tpl_gym_membership_manager_v1" ? " Gym Manager subscription access is managed separately." : ""}</p>
     </section>;
   }
 
