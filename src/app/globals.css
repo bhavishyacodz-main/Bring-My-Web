@@ -3612,3 +3612,12 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
   background: var(--ui-surface-raised);
   color: var(--ui-text);
 }
+
+.bmw-site-deletion-unavailable {
+  flex: 1 1 100%;
+  margin: 0;
+  color: #92400e;
+  font-size: .76rem;
+  line-height: 1.45;
+}
+:root[data-theme="dark"] .bmw-site-deletion-unavailable { color: #fcd34d; }
