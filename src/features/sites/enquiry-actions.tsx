@@ -28,11 +28,6 @@ export function EnquiryActions({ enquiryId, readAt, repliedAt, archivedAt }: {
     }
   }
 
-  function copy(value: string) {
-    if (!value) return;
-    void navigator.clipboard?.writeText(value).then(() => setError("")).catch(() => setError("Copy is unavailable in this browser."));
-  }
-
   return (
     <div className="bmw-enquiry-actions">
       {archivedAt ? (
