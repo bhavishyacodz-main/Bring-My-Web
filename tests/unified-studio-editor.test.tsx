@@ -128,6 +128,7 @@ describe("original Unified Studio editor", () => {
     "renders the unified Studio workspace for %s when reopening an existing draft",
     (templateId) => {
       const template = getTemplatePackage(templateId)!;
+      const editorSource = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
       const manifest = {
         ...template.schema,
         packageId: template.manifest.id,
@@ -157,7 +158,7 @@ describe("original Unified Studio editor", () => {
       expect(html).toContain("Edit website");
       expect(html).toContain("Appearance");
       expect(html).toContain("Page sections");
-      expect(source).toContain(">Business information<span aria-hidden=\"true\">");
+      expect(editorSource).toContain(">Business information<span aria-hidden=\"true\">");
       expect(html).not.toContain('aria-label="Open Stack Mode"');
       expect(html).not.toContain("Stack mode");
       expect(html).toContain("All changes saved");
