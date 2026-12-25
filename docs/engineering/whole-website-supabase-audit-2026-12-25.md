@@ -4,20 +4,21 @@
 
 - Repository: `bhavishyacodz-main/Bring-My-Web`
 - Branch: `work/unified-studio-replacement`
-- Source revision inspected: `259f356a5afea115f885db71a5dc92b9784f9023`
+- Latest source revision inspected: `c391bc55331427aff8357262044571bca390e442`
 - Tree inventory: 820 entries; 21 App Router pages; 29 API route files; 105 test/spec files; 144 SQL migrations.
 - Supabase project: `noclvtkwkgyxatfjokra` (ACTIVE_HEALTHY; PostgreSQL 17.12.0.010).
 
-This is a broad repository, deployment-configuration and hosted-database metadata audit. It is not a claim that every source line or every customer journey was manually tested in a browser.
+This is a repository inventory, targeted source review, deployment-configuration review and hosted-database metadata/catalog audit. It is not proof that every source line or customer journey was manually tested in a browser.
 
-## Confirmed corrections in this audit session
+## Confirmed application corrections
 
-- Fixed Gym payment acknowledgement output to use real newline separators instead of literal backslash-n characters.
-- Restricted acknowledgement download controls to confirmed/paid payments; cancelled records no longer show a misleading receipt action.
-- Added regression assertions for paid/pending/cancelled acknowledgement states and readable line separation.
-- Corrected two stale test expectations: the setup checklist's actual visible heading and the editor validation button's CSS selector.
+- Gym payment acknowledgement output uses real newline separators.
+- Acknowledgement download controls are limited to confirmed/paid payments; cancelled records do not show a misleading receipt action.
+- Regression assertions cover paid/pending/cancelled acknowledgement states and readable line separation.
+- Two stale test expectations were corrected: the setup checklist's visible heading and the editor validation button selector.
+- Latest commit `c391bc5` closes the member-registration form after a successful registration.
 
-These source changes are committed on the target branch. The full local test suite has not yet been executed against the resulting head.
+The full local `npm run check:all` suite has not been executed against this exact HEAD in this audit. No test pass is claimed.
 
 ## Hosted migration parity
 
@@ -25,56 +26,45 @@ These source changes are committed on the target branch. The full local test sui
 - Hosted migration records: 144.
 - Source migrations missing from hosted history: 0.
 - Hosted-only migration versions: 0.
-- Exact version/name parity: no mismatch found.
+- Exact version/name parity: no mismatch found, including the latest three migrations ending at `20261225145000_customer_template_availability`.
 
-The prior audit's 14-migration drift finding is superseded by this current read-only comparison. Do not re-apply those migrations.
+Do not re-apply already recorded migrations.
 
 ## Current hosted Supabase findings
 
-### Security advisor
+### Security
 
-- 10 anonymous-callable SECURITY DEFINER RPC warnings.
-- 46 authenticated-callable SECURITY DEFINER RPC warnings.
-- Leaked-password protection is disabled.
-- 17 RLS-enabled tables have no policies.
+The current Supabase security issue check reports:
+- 10 anonymous-callable `SECURITY DEFINER` RPC warnings.
+- 46 authenticated-callable `SECURITY DEFINER` RPC warnings.
+- Leaked-password protection disabled.
 
-The 17 no-policy tables were individually checked for direct table privileges: the `anon` and `authenticated` roles have no SELECT, INSERT, UPDATE or DELETE privileges on those tables. The advisor warnings therefore require careful function-by-function and schema-by-schema review; they are not grounds for blanket policy creation or mass revocation.
+A fresh read-only catalog query found 11 RLS-enabled public tables with no policies. For every one of those 11 tables, direct SELECT/INSERT/UPDATE/DELETE privileges were false for both `anon` and `authenticated`. This is not evidence of direct table exposure, but each table and its privileged function access still needs a deliberate review.
 
-The 10 anonymous-callable RPCs include intended public-site, sitemap, Gym profile/plan/registration and public-enquiry operations. Their public predicates and fixed search paths still warrant function-level review. Authenticated-callable privileged RPCs similarly need owner/tenant predicate review. No blanket permission changes were made.
+The anonymous RPC warnings include public-site, sitemap, Gym profile/plan/registration and public-enquiry functions. Review each function's predicates, fixed `search_path`, and data returned. Review authenticated privileged RPCs for owner/tenant checks. Do not blanket-revoke or add blanket policies: public workflows intentionally need some anonymous access.
 
-### Performance advisor
+### Performance and health
 
-- Two unindexed foreign keys:
-  - `gym_communication_logs.member_id`
-  - `gym_payment_request_keys.owner_id`
-- 28 unused-index notices.
+- Current Supabase issue checks returned no performance or health findings.
+- An independent read-only PostgreSQL catalog query nevertheless found one foreign key without a valid leading-column index: `public.gym_communication_logs(member_id)`.
+- The former `gym_payment_request_keys(owner_id)` finding is no longer present in the current catalog result.
+- The index advisor and catalog result disagree for the remaining FK; verify with a query plan and migration replay before changing schema.
 
-Catalog inspection confirmed the two missing leading-column indexes. The existing composite indexes do not cover these foreign keys because the referenced columns are not leading index columns. Add the two indexes through a reviewed source migration, test it against a disposable database, then apply it only after backup/restore readiness is verified.
-
-Do not drop the 28 unused indexes solely from advisor output. Usage statistics and production query plans must be considered, particularly for billing, reconciliation, publication and tenant isolation.
-
-### Health
-
-The current health issue query returned no findings.
+No hosted DDL was applied. Add the missing index through a reviewed source migration, validate it against a disposable database, and only then consider applying it after backup/restore readiness is verified.
 
 ## Hosting and release state
 
-- Render service `Bring-My-Web` points at `work/unified-studio-replacement`, with auto-deploy disabled.
-- Its latest listed live deployment remains commit `a0c1214f60962cdbde1a3774307112f47e7d892a` from 2026-12-20.
-- Its newer listed failed builds are older commits from 2026-12-21; they do not establish that the current branch head fails to build.
-- `bringmyweb-unified-staging` auto-deploy is also disabled; its latest listed live deployment remains `3705294ecd0c6265a04a24d7869056206b30f3ad` from 2026-12-22.
-- Direct page retrieval through the available browser fetch was unavailable; no current live browser/mobile acceptance is claimed.
-- GitHub combined status for the inspected branch head returned no status checks.
+The prior hosting inventory found Render auto-deploy disabled for both the main and staging services, with deployed commits behind the source branch. No new deployment was triggered in this re-audit. Current live browser/mobile acceptance has not been established. GitHub combined status for HEAD `c391bc5` returned no status checks.
 
 ## Remaining work before release
 
-1. Add and verify the two missing FK indexes in a new reviewed migration. Use the project's local Supabase migration workflow and disposable database; do not edit hosted schema directly as a substitute.
-2. Run `npm run check:all` at the exact current branch head and retain the full logs. No pass is claimed yet.
-3. Run fresh full-migration PostgreSQL/RLS replay and the Gym payment, reminder, membership snapshot and monthly-financial contracts.
+1. Add and verify the `gym_communication_logs(member_id)` index in a reviewed source migration using a disposable PostgreSQL/Supabase environment.
+2. Run `npm run check:all` at exact HEAD `c391bc55331427aff8357262044571bca390e442` and retain the complete logs.
+3. Run full-migration PostgreSQL/RLS replay and Gym payment, reminder, membership snapshot, communication-consent and monthly-financial contracts.
 4. Complete two-account tenant-isolation and authorization tests, including direct RPC calls and public-site asset boundaries.
-5. Verify leaked-password protection availability/configuration and complete the privileged RPC review without breaking intended public endpoints.
-6. Complete local authenticated/browser journeys and physical-device mobile/desktop acceptance for create, edit, save, reopen, preview, publish, enquiries and Gym Manager.
-7. Verify Render environment groups, Auth/OAuth redirects, backup/PITR and an actual restore rehearsal.
+5. Review the 56 privileged-function warnings individually and verify leaked-password protection availability/configuration without breaking intentional public endpoints.
+6. Complete authenticated browser journeys and physical-device mobile/desktop acceptance for create, edit, save, reopen, preview, publish, enquiries and Gym Manager.
+7. Re-verify Render environment groups, Auth/OAuth redirects, backup/PITR and an actual restore rehearsal.
 8. Complete authorized Test Mode payment, webhook, duplicate-event, recovery/reconciliation and refund acceptance. Keep Live billing disabled until an authorized adult merchant has approved merchant identity, policies and support details.
 
 ## Change boundaries
