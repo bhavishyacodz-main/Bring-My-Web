@@ -134,6 +134,10 @@ REVOKE ALL ON FUNCTION public.update_site_enquiry_workflow(uuid, text)
 GRANT EXECUTE ON FUNCTION public.update_site_enquiry_workflow(uuid, text)
   TO authenticated;
 
+REVOKE ALL ON FUNCTION public.submit_public_site_enquiry(uuid, text, text, text, text, boolean, text)
+  FROM PUBLIC, anon, authenticated;
+DROP FUNCTION IF EXISTS public.submit_public_site_enquiry(uuid, text, text, text, text, boolean, text);
+
 CREATE OR REPLACE FUNCTION public.submit_public_site_enquiry(
   p_site_id uuid,
   p_name text,
@@ -234,10 +238,6 @@ BEGIN
   RETURN true;
 END;
 $$;
-
-REVOKE ALL ON FUNCTION public.submit_public_site_enquiry(uuid, text, text, text, text, boolean, text)
-  FROM PUBLIC, anon, authenticated;
-DROP FUNCTION IF EXISTS public.submit_public_site_enquiry(uuid, text, text, text, text, boolean, text);
 
 REVOKE ALL ON FUNCTION public.submit_public_site_enquiry(uuid, text, text, text, text, boolean, text, uuid)
   FROM PUBLIC, authenticated;
