@@ -70,7 +70,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, isPlatformOwner = f
     <>
     <SiteDeletionStatusSync />
     <main className="workspace-shell workspace-shell-light">
-      <WorkspaceNavigation active="sites" />
+      <WorkspaceNavigation active="sites" accountLabel={ownerEmail || "Your account"} />
 
       <section className="workspace-main">
         <header className="workspace-topbar workspace-topbar-light">
