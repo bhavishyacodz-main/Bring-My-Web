@@ -162,14 +162,16 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
     const term=(url.searchParams.get("q")??"").trim();
     if(term.length<1||term.length>80) return json({error:"The payment search must contain 1 to 80 characters."},400);
     paymentSearchTerm=term;
-    const {data:matchedRows,error:searchError}=await supabase.rpc("gym_payment_search_ids",{p_site_id:siteId,p_query:term});
+    const {data:matchedRows,error:searchError}=await supabase.rpc("gym_payment_search_ids",{
+      p_site_id:siteId,p_query:term,p_offset:offset,p_limit:limit,
+    });
     if(searchError||!Array.isArray(matchedRows))
       return json({error:"Payment search could not be verified. Refine the search and try again."},503);
     const matchedIds=matchedRows.map(row=>isRecord(row)?row.payment_id:row);
     if(matchedIds.some(id=>typeof id!=="string"||!UUID.test(id)))
       return json({error:"Payment search returned invalid references. Refresh and try again."},503);
-    if(matchedIds.length>1000) return json({error:"This payment search is too broad. Add more characters and try again."},422);
-    query=query.in("id",matchedIds.length ? matchedIds as string[] : ["00000000-0000-4000-8000-000000000000"]);
+    if(matchedIds.length>limit) return json({error:"Payment search returned too many records for this page. Refresh and try again."},503);
+    query=query.in("id",matchedIds.length ? matchedIds as string[] : ["00000000-0000-0000-0000-000000000000"]);
   }
   if (collection==="plans") {
     const includeInactive=url.searchParams.get("includeInactive");
@@ -251,7 +253,8 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
   } else {
     query=query.order(orderColumn,{ascending:false}).order("id",{ascending:false});
   }
-  const {data,error,count}=await query.range(offset,offset+limit-1);
+  const pageOffset=collection==="payments"&&paymentSearchTerm!==null?0:offset;
+  const {data,error,count}=await query.range(pageOffset,pageOffset+limit-1);
   if(error) return json({error:"The requested gym records could not be loaded."},503);
   let items: unknown[] = collection === "payments"
     ? (data ?? []).map((value) => {
