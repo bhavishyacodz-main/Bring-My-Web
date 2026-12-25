@@ -51,6 +51,8 @@ export function EnquiryContactActions({ email, phone, consentAt }: { email: stri
   const canContact = Boolean(consentAt);
   return (
     <div className="bmw-enquiry-contact-actions">
+      {phone ? <span className="bmw-enquiry-contact-value">{phone}</span> : null}
+      {email ? <span className="bmw-enquiry-contact-value">{email}</span> : null}
       {phone ? <button type="button" onClick={() => void navigator.clipboard?.writeText(phone)}>Copy number</button> : null}
       {email ? <button type="button" onClick={() => void navigator.clipboard?.writeText(email)}>Copy email</button> : null}
       {phone && validPhone && canContact ? <a href={"https://wa.me/" + whatsappDigits} target="_blank" rel="noopener noreferrer">WhatsApp</a> : null}
