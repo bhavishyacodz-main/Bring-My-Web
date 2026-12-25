@@ -63,11 +63,11 @@ function request(body = rawEvent) {
   });
 }
 
-function paymentAttemptLookup() {
+function paymentAttemptLookup(mode: string = "test") {
   return {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
-    maybeSingle: vi.fn().mockResolvedValue({ data: { provider_mode: "test" }, error: null }),
+    maybeSingle: vi.fn().mockResolvedValue({ data: { provider_mode: mode }, error: null }),
   };
 }
 
@@ -106,7 +106,7 @@ beforeEach(() => {
     status: "processed",
   });
   createServiceClientMock.mockReturnValue({
-    from: vi.fn().mockReturnValue(paymentAttemptLookup()),
+    from: vi.fn().mockImplementation(() => paymentAttemptLookup(process.env.RAZORPAY_MODE ?? "test")),
     rpc: vi.fn().mockImplementation(async (name: string) => name === "publish_paid_site_snapshot" ? { data: [{ disposition: "published", publication_version: 1 }], error: null } : { data: [{ order_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", site_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", disposition: "fulfilled" }], error: null }),
   });
 });
