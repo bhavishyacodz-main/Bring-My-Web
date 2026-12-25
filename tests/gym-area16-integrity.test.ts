@@ -9,8 +9,18 @@ const tenantMigration = readFileSync(new URL("../supabase/migrations/20261225182
 const publicMigration = readFileSync(new URL("../supabase/migrations/20261225183000_gym_public_complimentary_access_alignment.sql", import.meta.url), "utf8");
 const workspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx", import.meta.url), "utf8");
 const consentMigration = readFileSync(new URL("../supabase/migrations/20261225184000_gym_atomic_member_consent_update.sql", import.meta.url), "utf8");
+const phoneLibrary = readFileSync(new URL("../src/lib/phone.ts", import.meta.url), "utf8");
 
 describe("Gym Area 16 financial and registration integrity", () => {
+
+  it("uses one canonical phone normalizer across Gym APIs and WhatsApp links", () => {
+    expect(phoneLibrary).toContain("export function normalizePhoneNumber");
+    expect(ownerRoute).toContain('import { normalizePhoneNumber } from "@/lib/phone"');
+    expect(joinRoute).toContain('import { normalizePhoneNumber } from "@/lib/phone"');
+    expect(phoneLibrary).toContain('digits.startsWith("0")');
+    expect(phoneLibrary).toContain('digits.startsWith("910")');
+  });
+
   it("uses the authoritative publication policy for public registration", () => {
     expect(migration).toContain("public.is_site_publication_entitled(site.id)");
     expect(migration).toContain("NOT public.is_site_deletion_pending(site.id)");
@@ -50,6 +60,7 @@ describe("Gym Area 16 financial and registration integrity", () => {
   it("uses the authoritative Gym write gate and validates action names before mutations", () => {
     expect(ownerRoute).toContain('supabase.rpc("gym_owner_write_allowed"');
     expect(ownerRoute).toContain("allowedActions");
+    expect(ownerRoute).toContain('typeof body.email!=="string"');
     expect(ownerRoute).not.toContain('from("site_publish_entitlements").select("id")');
   });
 
