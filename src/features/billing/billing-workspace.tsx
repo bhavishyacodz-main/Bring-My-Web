@@ -1191,7 +1191,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                         if (!order.refund_status_available) return <span>Refund status unavailable · refresh before requesting</span>;
                         if (refund) return <span className={"billing-status billing-status--" + refund.status}>{statusLabel(refund.status)}</span>;
                         if (order.status !== "paid") return "—";
-                        if (refundOrderId !== order.id) return <><button className="billing-refund-button" type="button" ref={refundTriggerRef} onClick={() => { setRefundOrderId(order.id); setRefundReason(""); setRefundMobile(""); setRefundMessage(""); }}>{order.refund_window_eligible ? "Request refund" : "Request exception"}</button>{!order.refund_window_eligible ? <small>{order.refund_window_reason ?? "Outside the standard 72-hour window; owner discretion required."}</small> : null}</>;
+                        if (!order.refund_window_eligible) return <span>{order.refund_window_reason ?? "Refund period ended"}</span>;
+                        if (refundOrderId !== order.id) return <button className="billing-refund-button" type="button" ref={refundTriggerRef} onClick={() => { setRefundOrderId(order.id); setRefundReason(""); setRefundMobile(""); setRefundMessage(""); }}>Request refund</button>;
                         return <span>Refund form open</span>;
                       })()}
                     </td>
