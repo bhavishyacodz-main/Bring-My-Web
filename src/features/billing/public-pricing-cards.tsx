@@ -127,13 +127,12 @@ function PricingCard({
           <ul className="public-pricing-feature-list">
             {templateFeatures(template.id, selectedPlan).map((feature) => <li key={feature}>{feature}</li>)}
           </ul>
-          <Link className="sites-primary-button" href={href}>
-            {matchingSite ? "Return to editor · Check free trial" : "Create a free website"}
-          </Link>
           {matchingSite ? <p><Link href={paidPlanHref}>Review paid publishing plans</Link></p> : null}
-          <p className="public-pricing-no-renewal">No automatic renewal. You decide whether to purchase more access.</p>
         </>
       )}
+      <Link className="sites-primary-button" href={href}>
+        {matchingSite ? "Return to editor · Check free trial" : "Create a free website"}
+      </Link>
     </article>
   );
 }
