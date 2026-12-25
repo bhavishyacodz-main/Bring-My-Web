@@ -83,12 +83,26 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     submissionId: String(payload.submissionId ?? "").trim(),
   };
   const phoneDigits = enquiry.phone.replace(/\D/g, "");
-  if (!UUID_PATTERN.test(enquiry.submissionId) || !enquiry.consent || !enquiry.name || enquiry.name.length > 100 ||
-      enquiry.email.length > 254 || enquiry.phone.length > 30 || enquiry.message.length > 4000 ||
-      (!enquiry.email && !enquiry.phone) ||
-      (enquiry.email && !EMAIL_PATTERN.test(enquiry.email)) ||
-      (enquiry.phone && (!PHONE_PATTERN.test(enquiry.phone) || phoneDigits.length < 8 || phoneDigits.length > 15))) {
-    return NextResponse.json({ error: "Please check your name and contact details, then try again." }, { status: 400 });
+  if (!UUID_PATTERN.test(enquiry.submissionId)) {
+    return NextResponse.json({ error: "Please refresh the page and try submitting your enquiry again." }, { status: 400 });
+  }
+  if (!enquiry.consent) {
+    return NextResponse.json({ error: "Please confirm that the website owner may use your details to respond." }, { status: 400 });
+  }
+  if (!enquiry.name || enquiry.name.length > 100) {
+    return NextResponse.json({ error: "Please enter your name." }, { status: 400 });
+  }
+  if (enquiry.email.length > 254 || (enquiry.email && !EMAIL_PATTERN.test(enquiry.email))) {
+    return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
+  }
+  if (enquiry.phone.length > 30 || (enquiry.phone && (!PHONE_PATTERN.test(enquiry.phone) || phoneDigits.length < 8 || phoneDigits.length > 15))) {
+    return NextResponse.json({ error: "Please enter a valid phone number with 8 to 15 digits." }, { status: 400 });
+  }
+  if (!enquiry.email && !enquiry.phone) {
+    return NextResponse.json({ error: "Please provide an email address or phone number so the owner can respond." }, { status: 400 });
+  }
+  if (enquiry.message.length > 4000) {
+    return NextResponse.json({ error: "Please keep your message under 4,000 characters." }, { status: 400 });
   }
 
   try {
