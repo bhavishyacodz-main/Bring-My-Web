@@ -13,16 +13,14 @@ const safeHref = value => safeCustomerHref(value, "");
 function Link({href,children,...props}){return href?<CustomerPreviewLink href={href} {...props}>{children}</CustomerPreviewLink>:<span {...props}>{children}</span>;}
 function BioEnquiryForm({onSubmitEnquiry,preview,copy={}}) {
  const [busy,setBusy]=React.useState(false),[success,setSuccess]=React.useState(""),[error,setError]=React.useState("");
- const submissionId=React.useRef(null);
  const submit=async(event)=>{
   event.preventDefault();
   if(preview||busy||typeof onSubmitEnquiry!=="function")return;
   const form=event.currentTarget,data=new FormData(form);
-  submissionId.current ||= globalThis.crypto.randomUUID();
-  const payload={name:String(data.get("name")||"").trim(),email:String(data.get("email")||"").trim(),phone:String(data.get("phone")||"").trim(),message:String(data.get("message")||"").trim(),consent:data.get("consent")==="on",website:String(data.get("website")||""),submissionId:submissionId.current};
+  const payload={name:String(data.get("name")||"").trim(),email:String(data.get("email")||"").trim(),phone:String(data.get("phone")||"").trim(),message:String(data.get("message")||"").trim(),consent:data.get("consent")==="on",website:String(data.get("website")||"")};
   if(!payload.email&&!payload.phone){setError("Please provide an email address or phone number so the owner can respond.");return;}
   setBusy(true);setError("");setSuccess("");
-  try{await onSubmitEnquiry(payload);form.reset();submissionId.current=globalThis.crypto.randomUUID();setSuccess(copy.successMessage||"Thank you. Your enquiry has been received.");}
+  try{await onSubmitEnquiry(payload);form.reset();setSuccess(copy.successMessage||"Thank you. Your enquiry has been received.");}
   catch(reason){setError(reason instanceof Error?reason.message:"We couldn't send your enquiry just now. Please try again.");}
   finally{setBusy(false);}
  };
