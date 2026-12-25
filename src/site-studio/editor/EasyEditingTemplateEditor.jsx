@@ -433,7 +433,7 @@ export default function EasyEditingTemplateEditor({
     section.type === stackSectionType && document.sections.some((item) => item.type === section.type)
   ) || sectionDefinitions.find((section) => document.sections.some((item) => item.type === section.type));
   const activeStackSection = activeStackDefinition && document.sections.find((section) => section.type === activeStackDefinition.type);
-  const activeStackFields = activeStackDefinition?.editor?.filter(field => !(gymGuidedEnabled && activeStackDefinition.type === "products" && field.path === "props.items")) || [];
+  const activeStackFields = activeStackDefinition ? activeStackDefinition.editor.filter(field => !(gymGuidedEnabled && activeStackDefinition.type === "products" && field.path === "props.items")) : [];
 
   useEffect(() => { onDirtyChange?.(isDirty); }, [isDirty, onDirtyChange]);
   // A tab-scoped recovery copy survives reloads in this tab, not closing the tab.
