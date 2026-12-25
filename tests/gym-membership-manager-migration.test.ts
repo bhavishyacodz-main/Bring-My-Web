@@ -8,6 +8,7 @@ const deletionGuardSql = readFileSync(new URL("../supabase/migrations/2026122314
 const reminderReconciliationSql = readFileSync(new URL("../supabase/migrations/20261223151756_reconcile_gym_reminder_rpc.sql", import.meta.url), "utf8");
 const trialAndIdentitySql = readFileSync(new URL("../supabase/migrations/20261223141634_per_template_free_trials_and_site_identity.sql", import.meta.url), "utf8");
 const gymTemplateVersionSql = readFileSync(new URL("../supabase/migrations/20261225141000_gym_template_schema_1_0_2.sql", import.meta.url), "utf8");
+const communicationLogIndexSql = readFileSync(new URL("../supabase/migrations/20261225150000_gym_communication_log_member_fk_index.sql", import.meta.url), "utf8");
 
 describe("Gym Membership Manager database contract", () => {
   it("keeps the first-release data model limited to gym operations", () => {
