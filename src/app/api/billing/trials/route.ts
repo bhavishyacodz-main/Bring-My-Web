@@ -39,6 +39,7 @@ export async function GET(request:Request){
   const now=Date.parse(serverNow);
   const trials=page.map((trial)=>{
     const entitlement=entitlementBySite.get(trial.site_id);
+    const activated=Date.parse(trial.activated_at);
     const expiry=Date.parse(trial.expires_at);
     const source=typeof entitlement?.entitlement_source==="string"?entitlement.entitlement_source:null;
     const currentStatus=entitlement
@@ -56,7 +57,7 @@ export async function GET(request:Request){
       record_type:"trial" as const,
       activated_at:trial.activated_at,
       expires_at:trial.expires_at,
-      status:Number.isFinite(expiry)?expiry>now?"active" as const:"expired" as const:"unknown" as const,
+      status:Number.isFinite(activated)&&activated<=now&&Number.isFinite(expiry)&&expiry>activated?expiry>now?"active" as const:"expired" as const:"unknown" as const,
       current_entitlement_status:currentStatus,
     };
   });
