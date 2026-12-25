@@ -45,7 +45,7 @@ describe("Creative Studio page section safeguards", () => {
       props: { heading: "Services" },
     });
     const restored = changeFlowSectionVisibility(hidden, manifest, "services-1", true);
-    expect(restored.sections.find(section => section.id === "services-1")).toMatchObject({
+    expect(restored.sections.find((section: FlowSection) => section.id === "services-1")).toMatchObject({
       enabled: true,
       props: { heading: "Services" },
     });
