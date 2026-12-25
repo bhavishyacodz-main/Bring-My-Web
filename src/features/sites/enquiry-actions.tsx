@@ -10,10 +10,12 @@ export function EnquiryActions({ enquiryId, readAt, repliedAt, archivedAt }: {
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   async function update(action: Action) {
     setError("");
+    setSaving(true);
     try {
       const response = await fetch("/api/dashboard/enquiries/" + encodeURIComponent(enquiryId), {
         method: "PATCH",
@@ -26,13 +28,15 @@ export function EnquiryActions({ enquiryId, readAt, repliedAt, archivedAt }: {
       startTransition(() => router.refresh());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not update this enquiry.");
+    } finally {
+      setSaving(false);
     }
   }
 
   return (
     <div className="bmw-enquiry-actions">
       {archivedAt ? (
-        <button type="button" disabled={pending} onClick={() => void update("restore")}>Restore</button>
+        <button type="button" disabled={pending || saving} onClick={() => void update("restore")}>Restore</button>
       ) : (
         <>
           <button type="button" disabled={pending} onClick={() => void update(readAt ? "unread" : "read")}>{readAt ? "Mark unread" : "Mark as read"}</button>
