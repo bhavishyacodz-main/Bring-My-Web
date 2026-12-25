@@ -158,6 +158,11 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
   let query = dynamicSupabase.from(table[collection as keyof typeof table]).select(columns[collection as keyof typeof columns],{count:"exact"})
     .eq("site_id",siteId).eq("owner_id",auth.user.id);
   if (collection==="plans") query=query.eq("is_active",true);
+  if (collection==="memberships" && url.searchParams.has("memberId")) {
+    const memberId=url.searchParams.get("memberId");
+    if(!memberId||!UUID.test(memberId)) return json({error:"The member identifier is invalid."},400);
+    query=query.eq("member_id",memberId);
+  }
   if (collection==="payments") {
     if (url.searchParams.has("memberId")) {
       const memberId=url.searchParams.get("memberId");
