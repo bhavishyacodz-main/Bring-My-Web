@@ -55,7 +55,7 @@ export default async function TemplatesPage({
 
   return (
     <div className="workspace-shell workspace-shell-light customer-workspace-shell">
-      <WorkspaceNavigation active="templates" />
+      <WorkspaceNavigation active="templates" accountLabel={user.email ?? "Your account"} />
       <div className="workspace-main">
         <header className="workspace-topbar workspace-topbar-light"><span>Workspace <span aria-hidden="true">/</span> Template Gallery</span></header>
         <main className="customer-catalogue-shell">
