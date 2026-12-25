@@ -39,7 +39,7 @@ type RefundRequest = {
   created_at: string;
   reviewed_at?: string | null;
   completed_at?: string | null;
-  site_name_snapshot?:
+  site_name_snapshot?: string;
   site_name_snapshot_source?: "purchase" | "migration_backfill" | "unknown";
   template_id?: string | null;
   duration_days?: number | null;
