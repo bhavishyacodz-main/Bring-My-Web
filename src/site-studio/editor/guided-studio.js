@@ -86,3 +86,10 @@ export function applyGuidedPalette(packageId,doc,id){
 export function canReopenGuidedStudio({flowEnabled,bioCustomizing,flowPreview,introOpen,tourStep,flowConflict}){
  return Boolean(flowEnabled&&!bioCustomizing&&!flowPreview&&!introOpen&&!tourStep&&!flowConflict);
 }
+
+// Leaving setup stays inside Creative Studio; it must never require a successful
+// network write. The editor retains the dirty document and shows save errors.
+export async function finishGuidedSetup({dirty,invalid,save,openEditor}){
+ if(dirty&&!invalid)await save();
+ openEditor();
+}

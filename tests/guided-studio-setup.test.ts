@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   applyGuidedAnswer,
   applyGuidedPalette,
@@ -6,9 +6,11 @@ import {
   guidedCurrentPalette,
   guidedPalettes,
   guidedQuestions,
+  finishGuidedSetup,
   shouldStartGuided,
 } from "../src/site-studio/editor/guided-studio.js";
 import { validateSiteDocument } from "../src/site-studio/schema/validate-site-document.js";
+import { validateOriginalEditorDraft } from "../src/features/templates/original-editor-validation";
 import { validateTemplateDocument } from "../src/features/templates/validate-template-document";
 import { getTemplatePackage } from "../src/features/templates/template-registry";
 import type { SiteDocument } from "../src/features/templates/template-types";
@@ -53,6 +55,7 @@ describe("Guided Studio customer setup", () => {
       const updated = applyGuidedPalette(packageId, document, palette.id);
       expect(validateSiteDocument(updated, manifest)).toEqual([]);
       expect(validateTemplateDocument(updated, template).valid).toBe(true);
+      expect(validateOriginalEditorDraft(updated, manifest, template)).toEqual([]);
     }
   });
 
@@ -285,3 +288,18 @@ describe("returning editor context", () => {
   });
 });
 
+
+describe("guided setup exit", () => {
+  it.each([
+    { dirty: true, invalid: true, saved: false, calls: 0 },
+    { dirty: true, invalid: false, saved: true, calls: 1 },
+    { dirty: true, invalid: false, saved: false, calls: 1 },
+    { dirty: false, invalid: false, saved: false, calls: 0 },
+  ])("opens the editor even when the draft is invalid, offline or unsaved: %j", async ({ dirty, invalid, saved, calls }) => {
+    const save = vi.fn(async () => saved);
+    const openEditor = vi.fn();
+    await finishGuidedSetup({ dirty, invalid, save, openEditor });
+    expect(save).toHaveBeenCalledTimes(calls);
+    expect(openEditor).toHaveBeenCalledOnce();
+  });
+});

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import EasyEditingTemplateEditor from "@/site-studio/editor/EasyEditingTemplateEditor.jsx";
-import { getTemplatePackage } from "@/features/templates/template-registry";
+import { getTemplatePackage, listTemplatePackages } from "@/features/templates/template-registry";
 import type { SiteDocument } from "@/features/templates/template-types";
 import { guidedPalettes, guidedQuestions } from "@/site-studio/editor/guided-studio.js";
 import { validateSiteDocument } from "@/site-studio/schema/validate-site-document.js";
@@ -105,7 +105,7 @@ describe("original Unified Studio editor", () => {
     expect(source).toContain('Pickup & booking');
   });
 
-  it.each(["bio-studio", "skillbridge-education", "rent-anything-auto", "gym-membership-manager"])(
+  it.each(listTemplatePackages().map((template) => template.manifest.slug))(
     "passes the complete publication manifest contract for %s",
     (templateId) => {
       const template = getTemplatePackage(templateId)!;

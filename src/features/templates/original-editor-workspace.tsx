@@ -9,6 +9,7 @@ import PublicationControls, { isDraftAlreadyPublished } from "./publication-cont
 import TemplatePreviewRenderer from "./template-renderers";
 import { getTemplatePackage } from "./template-registry";
 import type { SiteDocument } from "./template-types";
+import { validateOriginalEditorDraft } from "./original-editor-validation";
 import { mapSiteAssetReferences, toEditorAssetReference } from "./original-editor-asset-refs";
 import { collectSiteAssetIds } from "@/server/media/asset-references";
 import { MAX_SITE_DRAFT_BYTES, SITE_DRAFT_WARNING_BYTES, measureSiteDraftBytes } from "@/features/sites/draft-size";
@@ -30,6 +31,10 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
   const manifest = useMemo(() => template ? ({
     ...template.schema, packageId: template.manifest.id, name: template.manifest.name,
   }) : null, [template]);
+  const validateForSave = useCallback((document: SiteDocument) =>
+    template && manifest ? validateOriginalEditorDraft(document, manifest, template) :
+      [{ path: "$manifest", message: "Template configuration is unavailable.", code: "storage_contract" }],
+  [template, manifest]);
   // Only resolve assets referenced by the current draft. The editor's upload
   // endpoint refreshes each private image URL on demand; do not page through the
   // customer's entire media table during editor startup.
@@ -49,7 +54,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
   const [recoveryStatus, setRecoveryStatus] = useState<RecoveryStatus>("none");
   const [revision, setRevision] = useState(initialRevision);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-  const [documentValid, setDocumentValid] = useState(() => Boolean(manifest && validateSiteDocument(editorInitialDocument, manifest).length === 0));
+  const [documentValid, setDocumentValid] = useState(() => validateForSave(editorInitialDocument).length === 0);
   const [saving, setSaving] = useState(false);
   const [draftSizeWarning, setDraftSizeWarning] = useState("");
   const [publicationRefreshKey, setPublicationRefreshKey] = useState(0);
@@ -220,7 +225,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
           hasUnsavedChanges={hasUnsavedChanges} saving={saving} documentValid={documentValid} disabled={deletionPending} /> : null}
         initialDocument={editorInitialDocument} initialAssetUrls={assetUrls} membershipPlans={membershipPlans} gymManagerHref={"/dashboard/sites/" + encodeURIComponent(siteId) + "/gym"}
         assetUrlUpdates={assetUrls} onUploadImage={onUploadImage} onSave={onSave} onPublish={onPublish} onWorkflowModeChange={setShowPublicationControls}
-        onExit={() => router.replace(returnTo)} onDirtyChange={setHasUnsavedChanges} onValidationChange={setDocumentValid}
+        onExit={() => router.replace(returnTo)} onDirtyChange={setHasUnsavedChanges} onValidationChange={setDocumentValid} validateForSave={validateForSave}
         recoveryScope={recoveryScope} recoveryRevision={initialRevision}
         recoveredDocument={recoveredDocument} recoveryStatus={recoveryStatus}
       />
