@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ site?: string | string[]; duration?: string | string[]; returnTo?: string | string[] }> }) {
   const { site, duration, returnTo } = await searchParams;
-  const requestedSiteId = typeof site === "string" ? site : "";
+  const requestedSiteId = typeof site === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(site) ? site : "";
   const requestedDuration = typeof duration === "string" ? Number(duration) : 30;
   const safeDuration = [7, 30, 90, 180, 365].includes(requestedDuration) ? requestedDuration : 30;
   const requestedReturnTo = typeof returnTo === "string" ? returnTo : "";
@@ -29,7 +29,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       error: "Publishing plans could not be loaded. Check your connection and retry.",
     })),
   ]);
-  const initialDurationDays = [7, 30, 90, 180, 365].includes(requestedDuration) ? requestedDuration : 30;
+  const initialDurationDays = safeDuration;
   const validSite = sites.find((item) => item.id === requestedSiteId);
   const entitlementSite = validSite ?? (!requestedSiteId ? sites[0] : undefined);
   const complimentaryPublishing = entitlementSite?.templateId !== "tpl_gym_membership_manager_v1" &&
@@ -41,7 +41,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     plansError={plansResult.error}
     initialSiteId={requestedSiteId ? validSite?.id ?? "" : sites[0]?.id}
     returnTo={safeReturnTo}
-    accountLabel={user.email ?? "Your account"}
+    accountLabel={user.email ? user.email.split("@")[0] : "Your account"}
     initialDurationDays={initialDurationDays}
     siteSelectionNotice={requestedSiteId && !validSite ? "The requested website is unavailable in this workspace. Select one of your websites below." : ""}
   />;
