@@ -81,9 +81,16 @@ export function EnquiryActions({ enquiryId, readAt, repliedAt, archivedAt }: {
 }
 
 export function EnquiryContactActions({ email, phone, consentAt }: { email: string; phone: string; consentAt: string | null }) {
-  const compactPhone = phone.trim().replace(/[\s().-]/g, "");
-  const internationalPhone = /^\+[1-9]\d{7,14}$/.test(compactPhone);
-  const whatsappDigits = internationalPhone ? compactPhone.slice(1) : "";
+  const phoneDigits = phone.replace(/\D/g, "");
+  // Match the explicit India-first normalization policy used by the intake database function.
+  const indiaDefaulted = phoneDigits.length === 10 || (phoneDigits.length === 11 && phoneDigits.startsWith("0"));
+  const whatsappDigits = phone.trim().startsWith("+")
+    ? phoneDigits
+    : phoneDigits.length === 10 ? "91" + phoneDigits
+    : phoneDigits.length === 11 && phoneDigits.startsWith("0") ? "91" + phoneDigits.slice(1)
+    : phoneDigits;
+  const validPhone = /^[1-9]\d{7,14}$/.test(whatsappDigits);
+  const telPhone = "+" + whatsappDigits;
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   const consentTime = consentAt ? Date.parse(consentAt) : Number.NaN;
   const canContact = Number.isFinite(consentTime) && consentTime <= Date.now();
@@ -107,7 +114,7 @@ export function EnquiryContactActions({ email, phone, consentAt }: { email: stri
       {email ? <span className="bmw-enquiry-contact-value">{email}</span> : null}
       {phone ? <button type="button" onClick={() => void copy("Phone", phone)}>Copy phone</button> : null}
       {email ? <button type="button" onClick={() => void copy("Email", email)}>Copy email</button> : null}
-      {canContact && internationalPhone ? <>
+      {canContact && validPhone ? <>
         <button type="button" className="bmw-enquiry-primary-contact" onClick={() => setComposerOpen((value) => !value)}>Reply on WhatsApp</button>
         {composerOpen ? <div className="bmw-enquiry-reply-composer">
           <label>Editable reply
@@ -116,10 +123,11 @@ export function EnquiryContactActions({ email, phone, consentAt }: { email: stri
           <a href={"https://wa.me/" + whatsappDigits + "?text=" + encodeURIComponent(reply)} target="_blank" rel="noopener noreferrer">Continue to WhatsApp</a>
         </div> : null}
       </> : null}
-      {canContact && internationalPhone ? <a href={"tel:" + compactPhone}>Call</a> : null}
+      {canContact && validPhone ? <a href={"tel:" + telPhone}>Call</a> : null}
       {canContact && validEmail ? <a href={"mailto:" + email}>Email</a> : null}
       {!canContact ? <span className="bmw-enquiry-consent">Contact unavailable: valid recorded consent is required.</span> : null}
-      {phone && canContact && !internationalPhone ? <span className="bmw-enquiry-consent">An international country code is required for WhatsApp and calling.</span> : null}
+      {phone && canContact && !validPhone ? <span className="bmw-enquiry-consent">Enter a valid international phone number.</span> : null}
+      {phone && canContact && indiaDefaulted ? <span className="bmw-enquiry-consent">Ten-digit numbers are treated as Indian (+91).</span> : null}
       {copyFeedback ? <span role="status" className="bmw-enquiry-copy-feedback">{copyFeedback}</span> : null}
     </div>
   );
