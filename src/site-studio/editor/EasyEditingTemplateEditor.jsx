@@ -156,7 +156,13 @@ function ImageAssetField({ field, value, id, assetUrls, uploading, uploadStage, 
   </div>;
 }
 
-function EasyField({ field, value, id, assetUrls, uploading, uploadStage = "", uploadDisabled = false, editingDisabled = false, onChange, onUpload, onUploadCollection, onAdjust, onAdjustCollection, locationLabel = "" }) {
+function isUploadingField(identity, sectionType, path, itemId = null, itemFieldId = null) {
+  if (!identity || identity.sectionType !== sectionType || identity.path !== path) return false;
+  if (itemId === null || itemId === undefined) return !identity.itemId;
+  return identity.itemId === itemId && identity.itemFieldId === itemFieldId;
+}
+
+function EasyField({ field, value, id, assetUrls, uploading, uploadingIdentity = null, uploadStage = "", uploadDisabled = false, editingDisabled = false, onChange, onUpload, onUploadCollection, onAdjust, onAdjustCollection, locationLabel = "" }) {
   const control = field.control || "text";
   if (control === "toggle") return <label className="easy-editing__toggle"><input id={id} type="checkbox" checked={Boolean(value)} onChange={(event) => onChange(event.target.checked)} disabled={editingDisabled}/><span>Enabled</span></label>;
   if (control === "color") return <input id={id} type="color" value={/^#[0-9a-f]{6}$/i.test(value || "") ? value : "#ffffff"} onChange={(event) => onChange(event.target.value)} disabled={editingDisabled}/>;
@@ -169,7 +175,7 @@ function EasyField({ field, value, id, assetUrls, uploading, uploadStage = "", u
     return <div className="easy-editing__collection">
       {value.map((item, index) => <fieldset key={item?.[definition.idKey || "id"] || index}>
         <legend>{item?.[definition.titleField] || (definition.itemLabel || "Item") + " " + (index + 1)}</legend>
-        {definition.itemFields.map((itemField) => <div className="easy-editing__field" key={itemField.id}><label htmlFor={id + "-" + item[definition.idKey || "id"] + "-" + itemField.id}>{itemField.label || humanize(itemField.id)}</label><EasyField field={itemField} value={readEasyEditingPath(item, itemField.path || itemField.id) ?? itemField.defaultValue ?? ""} id={id + "-" + item[definition.idKey || "id"] + "-" + itemField.id} assetUrls={assetUrls} uploading={uploading} uploadStage={uploadStage} uploadDisabled={uploadDisabled} editingDisabled={editingDisabled} locationLabel={locationLabel} onChange={(nextValue) => onChange(updateSimpleEditorCollectionItem(value, definition, item[definition.idKey || "id"], itemField.id, nextValue))} onUpload={(event,altText) => onUploadCollection?.(event, item[definition.idKey || "id"], itemField.id, altText)} onAdjust={(altText) => onAdjustCollection?.(item[definition.idKey || "id"], itemField.id, readEasyEditingPath(item, itemField.path || itemField.id), altText)}/></div>)}
+        {definition.itemFields.map((itemField) => <div className="easy-editing__field" key={itemField.id}><label htmlFor={id + "-" + item[definition.idKey || "id"] + "-" + itemField.id}>{itemField.label || humanize(itemField.id)}</label><EasyField field={itemField} value={readEasyEditingPath(item, itemField.path || itemField.id) ?? itemField.defaultValue ?? ""} id={id + "-" + item[definition.idKey || "id"] + "-" + itemField.id} assetUrls={assetUrls} uploading={isUploadingField(uploadingIdentity, uploadingIdentity?.sectionType, uploadingIdentity?.path, item[definition.idKey || "id"], itemField.id)} uploadingIdentity={uploadingIdentity} uploadStage={uploadStage} uploadDisabled={uploadDisabled} editingDisabled={editingDisabled} locationLabel={locationLabel} onChange={(nextValue) => onChange(updateSimpleEditorCollectionItem(value, definition, item[definition.idKey || "id"], itemField.id, nextValue))} onUpload={(event,altText) => onUploadCollection?.(event, item[definition.idKey || "id"], itemField.id, altText)} onAdjust={(altText) => onAdjustCollection?.(item[definition.idKey || "id"], itemField.id, readEasyEditingPath(item, itemField.path || itemField.id), altText)}/></div>)}
         <div className="easy-editing__collection-item-actions">
           <button type="button" className="easy-editing__text-button" aria-label={"Move " + (definition.itemLabel || "item") + " " + (index + 1) + " up"} onClick={() => onChange(moveSimpleEditorCollectionItem(value, definition, item[definition.idKey || "id"], -1))} disabled={editingDisabled || index === 0}>Move up</button>
           <button type="button" className="easy-editing__text-button" aria-label={"Move " + (definition.itemLabel || "item") + " " + (index + 1) + " down"} onClick={() => onChange(moveSimpleEditorCollectionItem(value, definition, item[definition.idKey || "id"], 1))} disabled={editingDisabled || index === value.length - 1}>Move down</button>
@@ -232,7 +238,7 @@ export default function EasyEditingTemplateEditor({
     return typeof window!=="undefined"&&window.matchMedia?.("(max-width: 760px)").matches?"mobile":"auto";
   });
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState("");
+  const [uploading, setUploading] = useState(null);
   const [uploadStage, setUploadStage] = useState("");
   const [pendingImageRetry, setPendingImageRetry] = useState(null);
   const imageProcessingControllerRef = useRef(null);
@@ -557,10 +563,9 @@ export default function EasyEditingTemplateEditor({
     if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > MAX_IMAGE_INPUT_BYTES) {
       setError("Choose a JPG, PNG, WebP or AVIF image up to " + IMAGE_INPUT_LIMIT_MIB + " MiB."); input.value = ""; return;
     }
-    const key = sectionType + ":" + path;
     if (operationRef.current) { input.value = ""; return; }
     operationRef.current = true;
-    setUploading(key); setError("");
+    setUploading({ sectionType, path }); setError("");
     let retryFile = null;
     let retryApply = null;
     const uploadRequestId = crypto.randomUUID();
@@ -596,7 +601,7 @@ export default function EasyEditingTemplateEditor({
           : recommendGymPhotoStyle ? "We couldn’t confidently identify the background. Your current photo style was kept." : "";
       setNotice([recommendation, optimized.unchanged ? "Photo uploaded. Save your website changes to keep it." : "Photo optimized and uploaded. Save your website changes to keep it."].filter(Boolean).join(" "));
     } catch (reason) { if (retryFile && retryApply) setPendingImageRetry({ file: retryFile, apply: retryApply, idempotencyKey: uploadRequestId }); setError((reason.message || "Could not upload this image.")+" Your previous photo is unchanged." + (retryFile ? " Use Retry upload to send the prepared photo again." : " Choose the photo again to retry.")); }
-    finally { operationRef.current = false; setUploading(""); setUploadStage(""); input.value = ""; }
+    finally { operationRef.current = false; setUploading(null); setUploadStage(""); input.value = ""; }
   };
 
   const collectionUploadTarget = (sectionType,path,itemId,itemFieldId) => {
@@ -615,10 +620,9 @@ export default function EasyEditingTemplateEditor({
     const target=collectionUploadTarget(sectionType,path,itemId,itemFieldId);
     if(!target){setError("This image field is no longer available.");input.value="";return;}
     const {field,imagePath}=target;
-    const key = sectionType + ":" + path + ":" + itemId + ":" + itemFieldId;
     if (operationRef.current) { input.value = ""; return; }
     operationRef.current = true;
-    setUploading(key); setError("");
+    setUploading({ sectionType, path, itemId, itemFieldId }); setError("");
     let retryFile = null;
     let retryApply = null;
     const uploadRequestId = crypto.randomUUID();
@@ -637,7 +641,7 @@ export default function EasyEditingTemplateEditor({
       setPendingImageRetry(null);
       setNotice(optimized.unchanged ? "Image uploaded. Save your website changes to keep it." : "Image optimized: " + Math.round(file.size / 1024) + " KB → " + Math.round(optimized.file.size / 1024) + " KB. Image uploaded. Save your website changes to keep it.");
     } catch (reason) { if (retryFile && retryApply) setPendingImageRetry({ file: retryFile, apply: retryApply, idempotencyKey: uploadRequestId }); setError((reason.message || "Could not upload this image.")+" Your previous photo is unchanged." + (retryFile ? " Use Retry upload to send the prepared photo again." : " Choose the photo again to retry.")); }
-    finally { operationRef.current = false; setUploading(""); setUploadStage(""); input.value = ""; }
+    finally { operationRef.current = false; setUploading(null); setUploadStage(""); input.value = ""; }
   };
 
   const adjustExistingPhoto = async (sectionType, path, assetId, applyValue, itemContext = null, altText = "") => {
@@ -652,9 +656,8 @@ export default function EasyEditingTemplateEditor({
       setError("Photo upload is unavailable. Your saved photo is unchanged.");
       return;
     }
-    const key = sectionType + ":" + path + (itemContext?.itemId ? ":" + itemContext.itemId : "");
     operationRef.current = true;
-    setUploading(key);
+    setUploading({ sectionType, path: itemContext?.fieldPath || path, itemId: itemContext?.itemId, itemFieldId: itemContext?.itemFieldId });
     setError("");
     let retryFile = null;
     let retryApply = null;
@@ -686,7 +689,7 @@ export default function EasyEditingTemplateEditor({
       setError((reason?.message || "Could not adjust this photo.") + " Your previous photo is unchanged." + (retryFile ? " Use Retry upload to send the prepared photo again." : " You can try again."));
     } finally {
       operationRef.current = false;
-      setUploading("");
+      setUploading(null);
       setUploadStage("");
     }
   };
@@ -697,19 +700,19 @@ export default function EasyEditingTemplateEditor({
       setError("Choose a JPG, PNG, WebP or AVIF image up to " + IMAGE_INPUT_LIMIT_MIB + " MiB."); return;
     }
     if (typeof onUploadImage !== "function") { setError("Image upload is unavailable."); return; }
-    operationRef.current=true;setUploading("bio-product");setError("");
+    operationRef.current=true;setUploading({ kind: "bio-product" });setError("");
     let retryFile = null;
     let retryApply = null;
     const uploadRequestId = crypto.randomUUID();
     try { setUploadStage("Adjusting photo…");const prepared=await requestImageAdjustment(file,ratio,"fill",0.5,"",getImageOptimizationProfile("product").maxLongEdge);if(!prepared)return;setUploadStage("Optimizing image…");const optimized=await optimizePreparedImage(prepared,getImageOptimizationProfile("product"));const applyUploaded=result=>{setAssetUrls(current=>({...current,[result.assetId]:result.publicUrl}));rememberOriginalImageSource(result.assetId,file);apply(result);};retryFile=optimized.file;retryApply=applyUploaded;setUploadStage("Uploading photo…");
       const result=await onUploadImage(optimized.file, uploadRequestId);if(!result?.assetId||!result?.publicUrl){setPendingImageRetry({file:optimized.file,apply:applyUploaded,idempotencyKey:uploadRequestId});throw Error("Image upload failed.");}applyUploaded(result);setPendingImageRetry(null);setNotice(optimized.unchanged?"Image uploaded. Save your website changes to keep it.":"Image optimized and uploaded. Save your website changes to keep it."); }
     catch(reason){if(retryFile&&retryApply)setPendingImageRetry({file:retryFile,apply:retryApply,idempotencyKey:uploadRequestId});setError((reason.message||"Could not upload photo.")+" Your previous photo is unchanged."+(retryFile?" Use Retry upload to send the prepared photo again.":" Choose the photo again to retry."));}
-    finally{operationRef.current=false;setUploading("");setUploadStage("");}
+    finally{operationRef.current=false;setUploading(null);setUploadStage("");}
   };
   const retryPreparedImageUpload = async () => {
     if (!pendingImageRetry || typeof onUploadImage !== "function" || saving || operationRef.current) return;
     operationRef.current = true;
-    setUploading("image-retry");
+    setUploading({ kind: "image-retry" });
     setUploadStage("Uploading prepared photo…");
     setError("");
     try {
@@ -722,7 +725,7 @@ export default function EasyEditingTemplateEditor({
       setError((reason?.message || "The prepared photo could not be uploaded.") + " Your previous photo is unchanged. You can retry again.");
     } finally {
       operationRef.current = false;
-      setUploading("");
+      setUploading(null);
       setUploadStage("");
     }
   };
@@ -1005,7 +1008,8 @@ export default function EasyEditingTemplateEditor({
         id={"easy-" + prefix + "-" + definition.type + "-" + field.id}
         locationLabel={definition.type === "hero" ? "Home page" : humanize(definition.type)}
         assetUrls={effectiveAssetUrls}
-        uploading={uploading.startsWith(definition.type + ":" + field.path)}
+        uploading={isUploadingField(uploading, definition.type, field.path)}
+        uploadingIdentity={uploading?.sectionType === definition.type && uploading?.path === field.path ? uploading : null}
         uploadStage={uploadStage}
          uploadDisabled={Boolean(uploading) || Boolean(pendingImageRetry)}
         editingDisabled={saving}
@@ -1016,7 +1020,7 @@ export default function EasyEditingTemplateEditor({
         onAdjustCollection={(itemId, itemFieldId, assetId, altText) => {
           const target = collectionUploadTarget(definition.type, field.path, itemId, itemFieldId);
           if (!target) return;
-          adjustExistingPhoto(definition.type, target.imagePath, assetId, nextAssetId => updateCollectionField(definition.type, field.path, target.field, itemId, itemFieldId, nextAssetId), { itemId }, altText);
+          adjustExistingPhoto(definition.type, target.imagePath, assetId, nextAssetId => updateCollectionField(definition.type, field.path, target.field, itemId, itemFieldId, nextAssetId), { itemId, fieldPath: field.path, itemFieldId }, altText);
         }}
       />
       {flowEnabled && manifest.packageId === "tpl_biostudio_v1" && definition.type === "contact_info" && field.path === "props.whatsapp" && <small className="easy-editing__note">Product and contact WhatsApp buttons use this number automatically.</small>}
@@ -1241,7 +1245,8 @@ export default function EasyEditingTemplateEditor({
             value={selectedValue}
             id={"easy-element-" + activeElementField?.id}
             assetUrls={effectiveAssetUrls}
-            uploading={uploading.startsWith(selection.sectionType + ":" + selectedField.path)}
+            uploading={isUploadingField(uploading, selection.sectionType, selectedField.path, selectedItemField ? selection.itemId : null, selectedItemField?.id)}
+            uploadingIdentity={uploading?.sectionType === selection.sectionType && uploading?.path === selectedField.path ? uploading : null}
             uploadDisabled={Boolean(uploading) || Boolean(pendingImageRetry)}
             editingDisabled={saving}
             onChange={(value) => {
@@ -1262,7 +1267,7 @@ export default function EasyEditingTemplateEditor({
             onAdjustCollection={(itemId, itemFieldId, assetId, altText) => {
               const target = collectionUploadTarget(selection.sectionType, selectedField.path, itemId, itemFieldId);
               if (!target) return;
-              adjustExistingPhoto(selection.sectionType, target.imagePath, assetId, nextAssetId => updateCollectionField(selection.sectionType, selectedField.path, target.field, itemId, itemFieldId, nextAssetId), { itemId }, altText);
+              adjustExistingPhoto(selection.sectionType, target.imagePath, assetId, nextAssetId => updateCollectionField(selection.sectionType, selectedField.path, target.field, itemId, itemFieldId, nextAssetId), { itemId, fieldPath: selectedField.path, itemFieldId }, altText);
             }}
           />
           {selectedFieldIssues.map((issue,index)=><small className="easy-editing__field-error" role="alert" key={issue.path+index}>{issue.message}</small>)}
