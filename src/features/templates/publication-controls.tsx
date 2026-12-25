@@ -465,11 +465,11 @@ export default function PublicationControls({
     try {
       // Recheck entitlement and publication version at confirmation time. The
       // server still enforces both; this avoids submitting a stale UI decision.
-      const readinessResponse = await fetch(
+      const { response: readinessResponse, data: latestReadiness } = await requestPublicationJson<Readiness & { error?: string }>(
         "/api/sites/" + encodeURIComponent(siteId) + "/publication-readiness",
         { cache: "no-store" },
+        15_000,
       );
-      const latestReadiness = await readinessResponse.json() as Readiness & { error?: string };
       if (!readinessResponse.ok) {
         setReadiness(null);
         setCurrentVersion(null);
@@ -519,7 +519,39 @@ export default function PublicationControls({
         }
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The rollback could not be created.");
+      // A restore is an append-only publication. If its response is lost,
+      // verify the latest immutable history row before offering another retry.
+      let confirmed = false;
+      try {
+        const { response: statusResponse, data: latestStatus } = await requestPublicationJson<Readiness & { error?: string }>(
+          "/api/sites/" + encodeURIComponent(siteId) + "/publication-readiness",
+          { cache: "no-store" },
+          10_000,
+        );
+        const { response: historyResponse, data: latestHistory } = await requestPublicationJson<{
+          publications?: Publication[];
+          error?: string;
+        }>(
+          "/api/sites/" + encodeURIComponent(siteId) + "/publications?limit=1",
+          { cache: "no-store" },
+          10_000,
+        );
+        const latest = latestHistory.publications?.[0];
+        if (statusResponse.ok && historyResponse.ok && latest &&
+            latestStatus.currentPublicationVersion === latest.publication_version &&
+            latest.publication_version > currentVersion &&
+            latest.action === "rollback" &&
+            latest.based_on_publication_version === targetVersion) {
+          setReadiness(latestStatus);
+          setCurrentVersion(latest.publication_version);
+          setLatestPublication(latest);
+          setMessage("Restored version " + targetVersion + " as new version " + latest.publication_version + ". Publication history confirmed the restore after the response was interrupted.");
+          confirmed = true;
+        }
+      } catch {
+        // Keep the original failure if authoritative confirmation is unavailable.
+      }
+      if (!confirmed) setError(cause instanceof Error ? cause.message : "The rollback could not be created. Check publication history before retrying.");
     } finally {
       setWorking(false);
       setRollbackTarget(null);
