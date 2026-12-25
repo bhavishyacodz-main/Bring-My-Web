@@ -1,7 +1,7 @@
 const FORBIDDEN = new Set(["__proto__", "prototype", "constructor"]);
 
 const CUSTOMER_FIELD_LABELS = {
-  brandName: "Gym name",
+  brandName: "Business name",
   tagline: "Short gym tagline",
   logoAssetId: "Gym logo",
   logoAltText: "Logo description",
@@ -112,7 +112,16 @@ const CUSTOMER_OPTION_LABELS = {
   featured: "Featured service"
 };
 function customerFieldLabel(key, packageId) {
-  if (key === "subheadline") return packageId === "tpl_gym_membership_manager_v1" ? "Introduce your gym" : "Introduce your business";
+  if (key === "brandName") {
+    if (packageId === "tpl_gym_membership_manager_v1") return "Gym name";
+    if (packageId === "tpl_skillbridge_education_v1") return "Academy name";
+    return "Business name";
+  }
+  if (key === "subheadline") {
+    if (packageId === "tpl_gym_membership_manager_v1") return "Introduce your gym";
+    if (packageId === "tpl_skillbridge_education_v1") return "Introduce your academy";
+    return "Introduce your business";
+  }
   return CUSTOMER_FIELD_LABELS[key] || null;
 }
 function customerOptions(options) {
