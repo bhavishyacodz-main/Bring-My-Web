@@ -26,7 +26,8 @@ export function SitePublicLink({
   const canonicalUrl = useMemo(() => {
     try {
       const origin = new URL(publicOrigin);
-      if ((origin.protocol !== "https:" && !(origin.protocol === "http:" && origin.hostname === "localhost")) || origin.pathname !== "/" || origin.search || origin.hash) return null;
+      const localHost = ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname);
+      if ((origin.protocol !== "https:" && !(origin.protocol === "http:" && localHost)) || origin.pathname !== "/" || origin.search || origin.hash) return null;
       return new URL(publicPath, origin.origin).toString();
     } catch {
       return null;
