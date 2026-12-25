@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { LayoutGrid, List as ListIcon } from "lucide-react";
 import type { AccountRecoveryMethod, SiteSummary } from "@/features/sites/site-types";
 import {
@@ -81,6 +81,8 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
   const [view, setView] = useState<View>("grid");
   const [preferencesReady, setPreferencesReady] = useState(false);
   const [isRefreshing, startRefresh] = useTransition();
+  const [refreshMessage, setRefreshMessage] = useState("");
+  const refreshWasPending = useRef(false);
 
   useEffect(() => {
     try {
@@ -110,6 +112,16 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
       // Continue normally when storage is disabled or full.
     }
   }, [filter, ownerId, preferencesReady, search, sort, view]);
+  useEffect(() => {
+    if (isRefreshing) {
+      refreshWasPending.current = true;
+      setRefreshMessage("");
+    } else if (refreshWasPending.current) {
+      refreshWasPending.current = false;
+      setRefreshMessage("Refresh finished");
+    }
+  }, [isRefreshing]);
+
   const counts = useMemo(() => countWorkspaceSiteCategories(sites), [sites]);
   const publishedCount = counts.published;
   const draftCount = counts.draft;
@@ -135,9 +147,10 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
           <div className="sites-page-heading">
             <div><h1>My Sites</h1><p className="sites-subtitle">{sites.length} {sites.length === 1 ? "website" : "websites"} in your account</p></div>
             <div className="sites-heading-actions">
-              <button className="sites-secondary-button" type="button" onClick={() => startRefresh(() => router.refresh())} disabled={isRefreshing} aria-live="polite">
+              <button className="sites-secondary-button" type="button" onClick={() => startRefresh(() => router.refresh())} disabled={isRefreshing} aria-label="Refresh websites">
                 {isRefreshing ? "Refreshing…" : "Refresh"}
               </button>
+              <span className="sites-refresh-feedback" role="status" aria-live="polite">{refreshMessage}</span>
               <Link className="sites-primary-button" href="/templates"><span aria-hidden="true">＋</span> Create website</Link>
               {isPlatformOwner ? <Link className="sites-secondary-button" href="/dashboard/owner">Owner Console</Link> : null}
             </div>
