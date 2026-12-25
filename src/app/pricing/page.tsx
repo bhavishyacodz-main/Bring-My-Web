@@ -91,6 +91,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
           <p>We could not retrieve the current catalogue, so we are not displaying estimated or outdated prices. Please retry.</p>
           <Link href={retryHref} className="sites-secondary-button">Retry pricing</Link>
         </section>
+        <PublicPricingCards templates={templates} plans={[]} siteId={siteId} selectedTemplate={siteTemplate} signedIn={signedIn} initialDurationDays={initialDurationDays} initialDurationTemplate={selectedTemplate} />
       ) : plans.length === 0 ? (
         <>
           <p className="billing-notice" role="status">No publishing plans are currently available. Free website editing remains available.</p>
