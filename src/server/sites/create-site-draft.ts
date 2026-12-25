@@ -54,14 +54,17 @@ export async function createSiteDraft(input: {
         .eq("template_id", template.manifest.id)
         .order("updated_at", { ascending: false })
         .order("id", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (!existingError && existing && typeof existing.id === "string" &&
-          existing.template_id === template.manifest.id &&
-          typeof existing.name === "string" && typeof existing.slug === "string") {
-        return { ok: true, siteId: existing.id, name: existing.name, slug: existing.slug, existing: true };
+        .limit(2);
+      // Older accounts may contain duplicates from before the canonical
+      // owner/template constraint was introduced. Never silently choose one.
+      if (!existingError && Array.isArray(existing) && existing.length === 1) {
+        const site = existing[0];
+        if (typeof site.id === "string" && site.template_id === template.manifest.id &&
+            typeof site.name === "string" && typeof site.slug === "string") {
+          return { ok: true, siteId: site.id, name: site.name, slug: site.slug, existing: true };
+        }
       }
-      throw new Error("The existing website for this template could not be confirmed.");
+      throw new Error("The existing website identity is ambiguous or could not be confirmed. Contact support before creating another.");
     }
     if (error.code === "23505") {
       return { ok: false, reason: "unavailable", message: "A website with this generated address already exists. Please try again." };
