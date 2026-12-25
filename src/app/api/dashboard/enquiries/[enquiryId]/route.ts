@@ -11,7 +11,7 @@ export async function GET(_request: Request, context: { params: Promise<{ enquir
   const user = await requireUser();
   const { enquiryId } = await context.params;
   if (!UUID_PATTERN.test(enquiryId)) {
-    return NextResponse.json({ error: "This enquiry is unavailable." }, { status: 404 });
+    return NextResponse.json({ error: "This enquiry is unavailable." }, { status: 404, headers: { "Cache-Control": "no-store" } });
   }
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -22,19 +22,21 @@ export async function GET(_request: Request, context: { params: Promise<{ enquir
     .maybeSingle();
   if (error) {
     return NextResponse.json({ error: "The enquiry message could not be loaded." }, {
-      status: 503,
-      headers: { "Cache-Control": "no-store" },
+      status: 503, headers: { "Cache-Control": "no-store" },
     });
   }
   if (!data) {
-    return NextResponse.json({ error: "This enquiry is unavailable." }, { status: 404 });
+    return NextResponse.json({ error: "This enquiry is unavailable." }, { status: 404, headers: { "Cache-Control": "no-store" } });
   }
-  return NextResponse.json({ message: data.message ?? "" }, { headers: { "Cache-Control": "no-store" } });
+  if (typeof data.message !== "string") {
+    return NextResponse.json({ error: "The enquiry message is incomplete." }, { status: 502, headers: { "Cache-Control": "no-store" } });
+  }
+  return NextResponse.json({ message: data.message }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function PATCH(request: Request, context: { params: Promise<{ enquiryId: string }> }) {
   if (!isSameOriginRequest(request)) {
-    return NextResponse.json({ error: "This request origin is not allowed." }, { status: 403 });
+    return NextResponse.json({ error: "This request origin is not allowed." }, { status: 403, headers: { "Cache-Control": "no-store" } });
   }
   const user = await requireUser();
   const { enquiryId } = await context.params;
@@ -59,10 +61,23 @@ export async function PATCH(request: Request, context: { params: Promise<{ enqui
   });
 
   if (error) {
-    return NextResponse.json({ error: "We could not update this enquiry. Please try again." }, { status: 503 });
+    return NextResponse.json({ error: "We could not update this enquiry. Please try again." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
   if (data !== true) {
-    return NextResponse.json({ error: "This enquiry is unavailable." }, { status: 404 });
+    return NextResponse.json({ error: "This enquiry is unavailable." }, { status: 404, headers: { "Cache-Control": "no-store" } });
   }
-  return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+
+  // Re-read the owner-scoped record after the RPC so the client receives authoritative state.
+  const { data: workflow, error: workflowError } = await supabase
+    .from("site_enquiries")
+    .select("read_at, replied_at, archived_at")
+    .eq("id", enquiryId)
+    .eq("owner_id", user.id)
+    .maybeSingle();
+  if (workflowError || !workflow) {
+    return NextResponse.json({ error: "The update may have succeeded, but its status could not be confirmed. Refresh the inbox." }, {
+      status: 503, headers: { "Cache-Control": "no-store" },
+    });
+  }
+  return NextResponse.json({ ok: true, workflow }, { headers: { "Cache-Control": "no-store" } });
 }
