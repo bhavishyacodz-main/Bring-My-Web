@@ -63,7 +63,7 @@ describe("Gym Creative Studio navigation and responsive defaults", () => {
     expect(themeControl).toContain('const isCreativeStudio = /^\\/dashboard\\/sites\\/[^/]+\\/edit(?:\\/|$)/.test(pathname);');
     expect(themeControl).toContain("if (isPublicSite || isCreativeStudio) return null;");
     const publicId = readFileSync(new URL("../src/features/sites/site-public-id.tsx", import.meta.url), "utf8");
-    expect(publicId).toContain('<summary aria-label="Website ID, copy and share options">⋯</summary>');
+    expect(publicId).toContain('<summary aria-label="Website details">Website details</summary>');
     expect(workspace).toContain("statusPanel={showPublicationControls ? <PublicationControls");
     expect(workspace.indexOf("<EasyEditingTemplateEditor")).toBeLessThan(workspace.indexOf("statusPanel={showPublicationControls"));
   });
