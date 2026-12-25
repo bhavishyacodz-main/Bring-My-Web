@@ -6,6 +6,7 @@ import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
 import { resolveEnquirySiteFilter } from "@/features/sites/enquiry-query";
 import { EnquiryFilters } from "@/features/sites/enquiry-filters";
 import { EnquiryActions, EnquiryContactActions } from "@/features/sites/enquiry-actions";
+import { EnquiryMessage } from "@/features/sites/enquiry-message";
 import { templateSupportsEnquiries } from "@/features/templates/template-registry";
 import "./enquiries.css";
 
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 type Enquiry = {
   id: string; site_id: string; name: string; email: string; phone: string;
-  message: string; created_at: string; consent_at: string;
+  created_at: string; consent_at: string;
   read_at: string | null; replied_at: string | null; archived_at: string | null;
 };
 type Status = "all" | "unread" | "replied" | "archived";
@@ -57,7 +58,7 @@ export default async function EnquiriesPage({ searchParams }: {
 
   const buildQuery = (withCount: boolean) => {
     let result = supabase.from("site_enquiries")
-      .select("id, site_id, name, email, phone, message, created_at, consent_at, read_at, replied_at, archived_at", withCount ? { count: "exact" } : undefined)
+      .select("id, site_id, name, email, phone, created_at, consent_at, read_at, replied_at, archived_at", withCount ? { count: "exact" } : undefined)
       .eq("owner_id", user.id)
       .order("created_at", { ascending: sort === "oldest" })
       .order("id", { ascending: true });
@@ -163,11 +164,7 @@ export default async function EnquiriesPage({ searchParams }: {
                       </div>
                     </header>
                     <EnquiryContactActions email={item.email} phone={item.phone} consentAt={item.consent_at} />
-                    <details className="bmw-enquiry-details">
-                      <summary>View enquiry</summary>
-                      <p className="bmw-enquiry-message">{item.message || "No message provided."}</p>
-                      <small className="bmw-enquiry-consent">Contact consent recorded · {formatDate(item.consent_at)}</small>
-                    </details>
+                    <EnquiryMessage enquiryId={item.id} consentLabel={"Contact consent recorded · " + formatDate(item.consent_at)} />
                     <EnquiryActions enquiryId={item.id} readAt={item.read_at} repliedAt={item.replied_at} archivedAt={item.archived_at} />
                   </article>
                 ))}
