@@ -65,7 +65,8 @@ export function SitePublicLink({
     fetch(canonicalUrl, { method: "HEAD", cache: "no-store", signal: controller.signal })
       .then((response) => {
         if (!active) return;
-        if (response.ok) {
+        const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
+        if (response.status === 200 && contentType.includes("text/html")) {
           setAvailability("live");
           setVerifiedAt(new Date().toISOString());
         } else if (response.status === 404 || response.status === 410) {
