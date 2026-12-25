@@ -23,19 +23,25 @@ import { SitePublicLink } from "./site-public-link";
 import { SiteDeletionStatusSync } from "./site-deletion-status-sync";
 import { SiteTrialCountdown } from "./site-trial-countdown";
 import { WorkspaceNavigation } from "./workspace-navigation";
-import { templateSupportsEnquiries } from "@/features/templates/template-registry";
+import { getTemplatePackage, templateSupportsEnquiries } from "@/features/templates/template-registry";
 
 type View = "grid" | "list";
 
-const templateArt = (templateId: string) => ({
-  biostudio: "biostudio",
-  tpl_biostudio_v1: "biostudio",
-  skillbridge: "skillbridge",
-  tpl_skillbridge_education_v1: "skillbridge",
-  tpl_rentanything_auto_v1: "rentanything",
-  tpl_gym_membership_manager_v1: "gym",
-} as Record<string, string>)[templateId] ?? "default";
-const templateMark = (templateId: string) => templateId === "tpl_skillbridge_education_v1" || templateId === "skillbridge" ? "📚" : templateId === "tpl_rentanything_auto_v1" ? "🚗" : templateId === "tpl_gym_membership_manager_v1" ? "🏋️" : templateId === "tpl_biostudio_v1" || templateId === "biostudio" ? "🎨" : "🌐";
+const templateArt = (templateId: string) => {
+  const manifest = getTemplatePackage(templateId)?.manifest;
+  if (!manifest) return "default";
+  if (manifest.tags.includes("gym")) return "gym";
+  if (manifest.tags.includes("cars")) return "rentanything";
+  return manifest.category === "education" ? "skillbridge" : "biostudio";
+};
+const templateMark = (templateId: string) => {
+  const manifest = getTemplatePackage(templateId)?.manifest;
+  if (!manifest) return "🌐";
+  if (manifest.tags.includes("gym")) return "🏋️";
+  if (manifest.tags.includes("cars")) return "🚗";
+  if (manifest.category === "education") return "📚";
+  return manifest.category === "business" ? "🎨" : "🌐";
+};
 const dateLabel = (value: string) => {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(date) + " IST";
