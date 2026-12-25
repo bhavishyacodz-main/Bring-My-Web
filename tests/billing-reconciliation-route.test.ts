@@ -25,6 +25,7 @@ const attempt = {
   amount_inr: 199,
   currency: "INR",
   provider_status: "created",
+  provider_mode: "test",
 };
 
 function request(secret = "cron-secret-that-is-long-enough-for-tests") {
