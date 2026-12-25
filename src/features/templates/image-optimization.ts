@@ -22,28 +22,30 @@ export const IMAGE_OPTIMIZATION_PROFILES: Record<string, ImageOptimizationProfil
 
 const ACCEPTED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
 
+const FIELD_IMAGE_PROFILES: Readonly<Record<string, keyof typeof IMAGE_OPTIMIZATION_PROFILES>> = {
+  logoAssetId: "logo", faviconAssetId: "logo", brandMarkAssetId: "logo",
+  avatarAssetId: "profile", avatarOneAssetId: "profile", avatarTwoAssetId: "profile", avatarThreeAssetId: "profile",
+  trainerAssetId: "profile", athleteAssetId: "profile", portraitAssetId: "profile",
+  thumbnailAssetId: "thumbnail", backgroundAssetId: "background", backdropAssetId: "background",
+  heroImageAssetId: "hero", bannerAssetId: "hero",
+};
+
+const PURPOSE_IMAGE_PROFILES: Readonly<Record<string, keyof typeof IMAGE_OPTIMIZATION_PROFILES>> = {
+  header: "logo", logo: "logo", brand: "logo",
+  hero: "hero", banner: "hero",
+  gallery: "gallery", carousel: "gallery", vehicle: "gallery", fleet: "gallery",
+  products: "product", product: "product", courses: "product", course: "product",
+  services: "service", service: "service",
+  background: "background", backdrop: "background",
+  profile: "profile", avatar: "profile", thumbnail: "thumbnail",
+};
+
 export function getImageOptimizationProfile(purpose?: string, path?: string): ImageOptimizationProfile {
   const fieldId = String(path || "").split(".").filter(Boolean).slice(-1)[0] || "";
-  const fieldProfiles: Record<string, string> = {
-    logoAssetId: "logo", faviconAssetId: "logo", brandMarkAssetId: "logo",
-    avatarAssetId: "profile", avatarOneAssetId: "profile", avatarTwoAssetId: "profile", avatarThreeAssetId: "profile",
-    trainerAssetId: "profile", athleteAssetId: "profile", portraitAssetId: "profile",
-    thumbnailAssetId: "thumbnail", backgroundAssetId: "background", backdropAssetId: "background",
-    heroImageAssetId: "hero", bannerAssetId: "hero",
-  };
-  const fieldProfile = fieldProfiles[fieldId];
+  const fieldProfile = FIELD_IMAGE_PROFILES[fieldId];
   if (fieldProfile) return IMAGE_OPTIMIZATION_PROFILES[fieldProfile];
 
-  const purposeProfiles: Record<string, string> = {
-    header: "logo", logo: "logo", brand: "logo",
-    hero: "hero", banner: "hero",
-    gallery: "gallery", carousel: "gallery", vehicle: "gallery", fleet: "gallery",
-    products: "product", product: "product", courses: "product", course: "product",
-    services: "service", service: "service",
-    background: "background", backdrop: "background",
-    profile: "profile", avatar: "profile", thumbnail: "thumbnail",
-  };
-  const purposeProfile = purposeProfiles[String(purpose || "").toLowerCase()];
+  const purposeProfile = PURPOSE_IMAGE_PROFILES[String(purpose || "").toLowerCase()];
   if (purposeProfile) return IMAGE_OPTIMIZATION_PROFILES[purposeProfile];
 
   const hint = String(path || "").toLowerCase();
