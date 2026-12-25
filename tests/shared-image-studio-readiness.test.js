@@ -38,6 +38,15 @@ describe("Gym setup completion", () => {
     expect(step(available, "hero-image").status).toBe("saved");
   });
 
+  it("shows a failed save instead of a false completion", () => {
+    const savedDocument = copy();
+    const draft = copy();
+    draft.sections.find(section => section.type === "header").props.brandName = "Iron Forge Fitness";
+    const steps = getSmartStartSteps(packageId, draft, definitions, { savedDocument, saveFailed: true });
+    expect(step(steps, "brand").status).toBe("error");
+    expect(step(steps, "brand").savedComplete).toBe(false);
+  });
+
   it("marks draft-only completion as unsaved and saved completion as complete", () => {
     const savedDocument = copy();
     const draft = copy();
