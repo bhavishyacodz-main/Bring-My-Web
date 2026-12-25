@@ -102,7 +102,7 @@ try {
   for (let i = 0; i < 4; i += 1) await submit(skillSite);
   ok(await submit(otherSite, "other-student@example.invalid") === true, "A second owner can receive enquiries for their own published SkillBridge site.");
   await rejected(() => submit(skillSite), "P0001", "Sixth enquiry from the same email in one hour must be rate limited.");
-  for (let i = 0; i < 5; i += 1) await submit(skillSite, `phone-${i}@example.invalid`, { phone: "+919876543210" });
+  for (let i = 0; i < 5; i += 1) await submit(skillSite, `phone-${i}@example.invalid`, { phone: "9876543210" });
   await rejected(() => submit(skillSite, "phone-over-limit@example.invalid", { phone: "+91 98765 43210" }),
     "P0001", "The same normalized phone number must be rate limited even when formatting differs.");
   await assert.rejects(db.query("select * from public.site_enquiries"), /permission denied/i);
