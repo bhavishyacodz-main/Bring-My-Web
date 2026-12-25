@@ -193,6 +193,7 @@ export default function EasyEditingTemplateEditor({
   const [flowSectionFilter,setFlowSectionFilter]=useState("visible");
   const [expandedFlowSection,setExpandedFlowSection]=useState("");
   const [sectionSearchQuery,setSectionSearchQuery]=useState("");
+  const [showAllValidationIssues,setShowAllValidationIssues]=useState(false);
   const [hiddenSectionUndo,setHiddenSectionUndo]=useState(null);
   const [setupExpanded,setSetupExpanded]=useState(true);
   const [gymServicesReviewOpen,setGymServicesReviewOpen]=useState(false);
@@ -1221,13 +1222,13 @@ export default function EasyEditingTemplateEditor({
       </div>}
       {panelMode === "element" && (!selectedField || !selectedSection) && <div className="easy-editing__panel-body"><p className="easy-editing__note">Choose text, a photo or another supported item in the website preview to edit it.</p><button type="button" className="easy-editing__secondary" onClick={openFlowContent} disabled={flowBusy}>Choose content</button><button type="button" className="easy-editing__text-button" onClick={()=>closePanel(true)} disabled={flowBusy}>Close panel</button></div>}
       {panelMode === "stack" && <>
-        <label className="easy-editing__section-search"><span>Find a page section</span><input type="search" value={sectionSearchQuery} onChange={event=>setSectionSearchQuery(event.target.value)} placeholder="Search sections"/></label>
+        <label className="easy-editing__section-search"><span>Find a page section</span><input type="search" value={sectionSearchQuery} onChange={event=>setSectionSearchQuery(event.target.value)} placeholder="Search sections" disabled={flowBusy}/> </label>
         <nav className="easy-editing__section-tabs" aria-label="Page sections">
           {sectionDefinitions.filter(definition=>labelForSection(definition).toLowerCase().includes(sectionSearchQuery.trim().toLowerCase())).map((definition) => {
             const section = document.sections.find((item) => item.type === definition.type);
             if (!section) return null;
             const active = activeStackDefinition?.type === definition.type;
-            return <button type="button" key={definition.type} className={active ? "is-active" : ""} aria-current={active ? "true" : undefined} onClick={() => selectStackSection(definition.type)}>
+            return <button type="button" key={definition.type} className={active ? "is-active" : ""} aria-current={active ? "true" : undefined} disabled={flowBusy} onClick={() => selectStackSection(definition.type)}>
               <span>{labelForSection(definition)}</span>
               {section.enabled === false && <small>Hidden</small>}
             </button>;
@@ -1239,7 +1240,7 @@ export default function EasyEditingTemplateEditor({
           </div>
           {flowHasForm&&activeStackDefinition.type==="enquiry_form"?<FlowFormEditor key={activeStackSection.id} document={document} manifest={manifest} setDocument={setDocument} busy={flowBusy}/>:activeStackDefinition.editor.filter(field=>!(gymGuidedEnabled&&activeStackDefinition.type==="products"&&field.path==="props.items")).map((field) => renderField(activeStackDefinition, field))}
           {activeStackDefinition.editor.length === 0 && <p className="easy-editing__note">There are no details to change here yet. Your current design is kept.</p>}
-        </div> : <p className="easy-editing__note">This part is not currently on your website.</p>}
+        </div> : <div className="easy-editing__panel-body"><p className="easy-editing__note">This part is not currently on your website.</p><button type="button" className="easy-editing__secondary" onClick={returnFromStack} disabled={flowBusy}>Return to page sections</button></div>}
       </>}
       <footer className={"easy-editing__panel-footer"+(panelMode==="design"?" easy-editing__panel-footer--design":"")}>{panelMode==="design"?<><span>{issues.length>0?"Fix the highlighted website details before saving colours.":"Preview your choice, then save it to your website."}</span><button type="button" className="easy-editing__cancel" disabled={flowBusy} onClick={cancelDesignChanges}>Cancel</button><button type="button" className="easy-editing__apply" disabled={saving||Boolean(uploading)||issues.length>0} onClick={async()=>{if(await save()){designPaletteBeforeOpenRef.current="";closePanel();}}}>Save colours</button></>:<><span>{issues.length>0?"Fix the highlighted website details before saving.":"Your changes are saved before this panel closes."}</span><button type="button" disabled={saving||Boolean(uploading)||issues.length>0} onClick={async()=>{if(await save())closePanel();}}>Save &amp; close</button></>}</footer>
     </aside>}
@@ -1248,7 +1249,7 @@ export default function EasyEditingTemplateEditor({
     {imageStudioRequest && <ImageStudio file={imageStudioRequest.file} sourceUrl={imageStudioRequest.sourceUrl} ratio={imageStudioRequest.ratio} initialMode={imageStudioRequest.initialMode} initialPositionY={imageStudioRequest.initialPositionY} profileMaxLongEdge={imageStudioRequest.profileMaxLongEdge} onCancel={() => finishImageAdjustment(null)} onApply={finishImageAdjustment} />}
     {stackModeOpen && <StackModeErrorBoundary onClose={() => setStackModeOpen(false)}><StackModeDirectWorkspace manifest={manifest} document={document} setDocument={setDocument} assetUrls={effectiveAssetUrls} Renderer={Renderer} onUploadImage={onUploadImage} onAssetUploaded={(result) => setAssetUrls((current) => ({ ...current, [result.assetId]: result.publicUrl }))} onClose={() => setStackModeOpen(false)} /></StackModeErrorBoundary>}
     {isBio&&recoveryWarning&&!bioCustomizing&&<div className="easy-editing__validation" role="status">{recoveryWarning}</div>}
-    {issues.length > 0 && <div className="easy-editing__validation" role="region" aria-label="Website details to fix"><strong>{issues.length} {issues.length===1?"issue needs":"issues need"} attention</strong>{issues.slice(0, 4).map((issue, index) => <button type="button" key={issue.path + index} onClick={() => openValidationIssue(issue)} disabled={flowBusy}><span>{validationIssueLabel(issue)}: {issue.message}</span><span aria-hidden="true">Fix ›</span></button>)}{issues.length>4&&<button type="button" className="easy-editing__validation-more" onClick={()=>openValidationIssue(issues[4])} disabled={flowBusy}>View all {issues.length} issues</button>}</div>}
+    {issues.length > 0 && <div className="easy-editing__validation" role="region" aria-label="Website details to fix"><strong>{issues.length} {issues.length===1?"issue needs":"issues need"} attention</strong>{issues.slice(0, showAllValidationIssues ? issues.length : 4).map((issue, index) => <button type="button" key={issue.path + index} onClick={() => openValidationIssue(issue)} disabled={flowBusy}><span>{validationIssueLabel(issue)}: {issue.message}</span><span aria-hidden="true">Fix ›</span></button>)}{issues.length>4&&<button type="button" className="easy-editing__validation-more" onClick={()=>setShowAllValidationIssues(value=>!value)} disabled={flowBusy}>{showAllValidationIssues?"Show fewer issues":"View all "+issues.length+" issues"}</button>}</div>}
     {gymServicesReviewOpen&&<div className="ss-exit-dialog-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setGymServicesReviewOpen(false);}}>
       <section className="ss-exit-dialog flow-service-review" role="dialog" aria-modal="true" tabIndex={-1} autoFocus aria-labelledby="gym-service-review-title" aria-describedby="gym-service-review-description" onKeyDown={event=>{if(event.key==="Escape")setGymServicesReviewOpen(false);keepDialogFocus(event);}}>
         <p className="ss-exit-dialog-kicker">WEBSITE SETUP</p>
