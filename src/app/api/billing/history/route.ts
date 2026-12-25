@@ -78,13 +78,6 @@ export async function GET(request: Request){
       return { rows: [], error: new Error("Payment mode history is unavailable.") };
     }
   })();
-  const modesByOrder=new Map<string,Set<string>>();
-  for(const attempt of attemptRows){
-    if(typeof attempt.billing_order_id!=="string")continue;
-    const modes=modesByOrder.get(attempt.billing_order_id)??new Set<string>();
-    modes.add(attempt.provider_mode==="test"||attempt.provider_mode==="live"?attempt.provider_mode:"unknown");
-    modesByOrder.set(attempt.billing_order_id,modes);
-  }
   const paymentIds=ordersPage.map((order)=>order.razorpay_payment_id).filter((id):id is string=>typeof id==="string");
   // These reads are independent and owner-scoped. Run them together so the
   // billing history waits for one network round trip instead of two.
@@ -105,6 +98,13 @@ export async function GET(request: Request){
   ]);
   const attemptRows = attemptResult.rows;
   const attemptRowsError = attemptResult.error;
+  const modesByOrder=new Map<string,Set<string>>();
+  for(const attempt of attemptRows){
+    if(typeof attempt.billing_order_id!=="string")continue;
+    const modes=modesByOrder.get(attempt.billing_order_id)??new Set<string>();
+    modes.add(attempt.provider_mode==="test"||attempt.provider_mode==="live"?attempt.provider_mode:"unknown");
+    modesByOrder.set(attempt.billing_order_id,modes);
+  }
   const entitlementRows = entitlementResult.data;
   const entitlementRowsError = entitlementResult.error;
   const entitlementByPayment=new Map((entitlementRows??[]).map((entitlement)=>[entitlement.payment_reference,entitlement]));
