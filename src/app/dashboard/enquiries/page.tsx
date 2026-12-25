@@ -258,13 +258,15 @@ export default async function EnquiriesPage({ searchParams }: {
           ) : (
             <section className="bmw-enquiries-empty">
               <h2>{query || requestedSite ? "No matching enquiries" : status === "archived" ? "Nothing archived" : status === "unread" ? "You are all caught up" : status === "replied" ? "No replied enquiries yet" : "No enquiries yet"}</h2>
-              <p>{query || requestedSite
+              <p>{activeCursor
+                ? "The inbox may have changed since you opened this page. Return to the latest results."
+                : query || requestedSite
                 ? "Try another search or reset your filters."
                 : status === "archived" ? "Enquiries you archive will appear here. You can restore them at any time."
                 : status === "unread" ? "New enquiries will appear here when someone contacts you through a website."
                 : status === "replied" ? "Mark an enquiry as replied after you have contacted the visitor."
                 : "When a visitor sends a message through a supported website, it will appear here."}</p>
-              <Link className="sites-secondary-button" href={query || requestedSite ? "/dashboard/enquiries" : "/dashboard"}>{query || requestedSite ? "Reset filters" : "View my websites"}</Link>
+              <Link className="sites-secondary-button" href={query || requestedSite || activeCursor ? "/dashboard/enquiries" : "/dashboard"}>{query || requestedSite || activeCursor ? "Return to inbox" : "View my websites"}</Link>
             </section>
           )}
         </div>
