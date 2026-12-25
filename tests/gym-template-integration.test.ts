@@ -767,7 +767,8 @@ describe("complete Gym overview and expiry coverage", () => {
     expect(gymPage).toContain("paid_month_total_inr");
     expect(gymPage).toContain("pending_total_inr");
     expect(gymWorkspace).toContain("Collected this month");
-    expect(gymWorkspace).toContain("Pending payments");
+    expect(gymWorkspace).toContain("Outstanding payments");
+    expect(gymWorkspace).toContain("Unpaid records");
   });
   it("calculates lifetime payment totals in the database rather than from the latest 50 rows", () => {
     expect(completeOverviewMigration).toContain("gym_dashboard_financial_summary_readonly");
