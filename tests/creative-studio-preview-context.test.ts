@@ -59,6 +59,7 @@ describe("Creative Studio preview context", () => {
     expect(editorSource).toContain('target.setAttribute("data-av-selected", "true")');
     expect(editorSource).toContain('target.removeAttribute("data-av-selected")');
     expect(editorSource).toContain("Editing: {previewAnchor.label}");
+    expect(editorSource).toContain("{value ? \"Replace photo\" : \"Choose photo\"}");
     expect(editorStyles).toContain('.easy-editing__render [data-av-selected="true"]');
     expect(editorStyles).toContain(".easy-editing__preview-selection>span");
   });
