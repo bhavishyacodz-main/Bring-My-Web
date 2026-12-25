@@ -171,8 +171,9 @@ try {
   );
   ok(
     aggregateSummary.rows[0].historical_site_ids.includes(skillSite)
-      && aggregateSummary.rows[0].historical_site_ids.includes(bioSite),
-    "Combined inbox summary returns every distinct historical website ID."
+      && aggregateSummary.rows[0].historical_site_ids.includes(bioSite)
+      && !aggregateSummary.rows[0].historical_site_ids.includes(otherSite),
+    "Combined inbox summary returns every distinct historical website ID without leaking another owner's site."
   );
   const scopedSummary = await db.query("SELECT * FROM public.get_site_enquiry_summary($1)", [skillSite]);
   const scopedReference = await db.query(`
@@ -199,11 +200,14 @@ try {
       pg_catalog.has_table_privilege('anon','public.site_enquiries','SELECT') AS anon_select,
       pg_catalog.has_function_privilege('anon','public.submit_public_site_enquiry(uuid,text,text,text,text,boolean,text,uuid)','EXECUTE') AS anon_submit,
       pg_catalog.has_function_privilege('authenticated','public.update_site_enquiry_workflow(uuid,text)','EXECUTE') AS owner_workflow,
-      pg_catalog.has_function_privilege('anon','public.update_site_enquiry_workflow(uuid,text)','EXECUTE') AS anon_workflow
+      pg_catalog.has_function_privilege('anon','public.update_site_enquiry_workflow(uuid,text)','EXECUTE') AS anon_workflow,
+      pg_catalog.has_function_privilege('authenticated','public.get_site_enquiry_summary(uuid)','EXECUTE') AS owner_summary,
+      pg_catalog.has_function_privilege('anon','public.get_site_enquiry_summary(uuid)','EXECUTE') AS anon_summary
   `);
   ok(grants.rows[0].anon_select === false, "Anonymous users cannot query enquiry records directly.");
   ok(grants.rows[0].anon_submit === true, "Anonymous users can call only the bounded submission function.");
   ok(grants.rows[0].owner_workflow === true && grants.rows[0].anon_workflow === false, "Only authenticated owners can call the workflow RPC.");
+  ok(grants.rows[0].owner_summary === true && grants.rows[0].anon_summary === false, "Only authenticated owners can call the summary RPC.");
 
   console.log("PASS " + checks + " shared enquiry intake, idempotency, workflow, rate-limit and owner-isolation checks");
 } finally {
