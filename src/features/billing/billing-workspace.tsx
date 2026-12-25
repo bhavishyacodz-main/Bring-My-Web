@@ -237,14 +237,11 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   }, [availableDurations, durationDays]);
 
   const loadHistory = useCallback(async (): Promise<BillingOrder[] | null> => {
-    const [ordersResponse, refundsResponse] = await Promise.all([
-      fetch("/api/billing/history", { cache: "no-store", signal: AbortSignal.timeout(12_000) }).catch(() => null),
-      fetch("/api/billing/refunds?offset=0", { cache: "no-store", signal: AbortSignal.timeout(12_000) }).catch(() => null),
-    ]);
-    const [ordersResult, refundsResult] = await Promise.all([
-      ordersResponse?.json().catch(() => null) as Promise<{ orders?: BillingOrder[]; nextCursor?: string | null } | null> | undefined,
-      refundsResponse?.json().catch(() => null) as Promise<{ refunds?: RefundRequest[]; nextOffset?: number | null } | null> | undefined,
-    ]);
+    const ordersResponse = await fetch("/api/billing/history", {
+      cache: "no-store",
+      signal: AbortSignal.timeout(12_000),
+    }).catch(() => null);
+    const ordersResult = await ordersResponse?.json().catch(() => null) as { orders?: BillingOrder[]; nextCursor?: string | null } | null | undefined;
     let loadedOrders: BillingOrder[] | null = null;
     if (ordersResponse?.ok && ordersResult && Array.isArray(ordersResult.orders)) {
       loadedOrders = ordersResult.orders;
@@ -254,15 +251,25 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     } else {
       setHistoryError("Payment history is temporarily unavailable. Previously loaded records are being kept.");
     }
-    if (refundsResponse?.ok && refundsResult && Array.isArray(refundsResult.refunds)) {
-      setRefunds(refundsResult.refunds);
-      setRefundsNextOffset(typeof refundsResult.nextOffset === "number" ? refundsResult.nextOffset : null);
+    setHistoryLoading(false);
+    return loadedOrders;
+  }, []);
+
+  const loadRefundHistory = useCallback(async () => {
+    setRefundHistoryLoading(true);
+    const response = await fetch("/api/billing/refunds?offset=0", {
+      cache: "no-store",
+      signal: AbortSignal.timeout(12_000),
+    }).catch(() => null);
+    const result = await response?.json().catch(() => null) as { refunds?: RefundRequest[]; nextOffset?: number | null } | null | undefined;
+    if (response?.ok && result && Array.isArray(result.refunds)) {
+      setRefunds(result.refunds);
+      setRefundsNextOffset(typeof result.nextOffset === "number" ? result.nextOffset : null);
       setRefundHistoryError("");
     } else {
       setRefundHistoryError("Refund history is temporarily unavailable. Previously loaded requests are still shown.");
     }
-    setHistoryLoading(false);
-    return loadedOrders;
+    setRefundHistoryLoading(false);
   }, []);
 
   const loadTrialHistory = useCallback(async () => {
@@ -316,9 +323,9 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   }, [ordersNextCursor, ordersLoadingMore]);
 
   useEffect(() => {
-    const timer = setTimeout(() => { void loadHistory(); void loadTrialHistory(); }, 0);
+    const timer = setTimeout(() => { void loadHistory(); void loadTrialHistory(); void loadRefundHistory(); }, 0);
     return () => clearTimeout(timer);
-  }, [loadHistory, loadTrialHistory]);
+  }, [loadHistory, loadTrialHistory, loadRefundHistory]);
 
   useEffect(() => {
     if (!planLoadError || automaticPlanRetry.current || !sites.length || selectedSiteComplimentary) return;
@@ -490,6 +497,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       setRefundReason("");
       setRefundMobile("");
       await loadHistory();
+      await loadRefundHistory();
     } catch {
       setRefundMessage("Refund requests are temporarily unavailable.");
     } finally {
@@ -1175,7 +1183,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
               </div> : null}
               <section className="billing-refund-history" aria-labelledby="billing-refund-history-title">
                 <h3 id="billing-refund-history-title">Refund requests</h3>
-                {refundHistoryError ? <p className="billing-notice" role="alert">{refundHistoryError}</p> : null}{refunds.length ? <div className="billing-refund-history-list">{refunds.map((refund) => (
+                {refundHistoryLoading && !refunds.length ? <p>Loading refund history…</p> : null}{refundHistoryError ? <div className="billing-notice" role="alert"><p>{refundHistoryError}</p><button className="billing-refund-button" type="button" onClick={() => void loadRefundHistory()}>Retry refund history</button></div> : null}{refunds.length ? <div className="billing-refund-history-list">{refunds.map((refund) => (
                   <article className="billing-refund-history-card" key={refund.id}>
                     <div><strong>{money(refund.amount_inr)}</strong><span>{date(refund.created_at)}</span></div>
                     <span className={"billing-status billing-status--" + refund.status}>{statusLabel(refund.status)}</span>
@@ -1185,7 +1193,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     {refund.completed_at ? <small>Refund completed: {date(refund.completed_at)}</small> : null}
                     {refund.refund_reference ? <small>Refund reference: <code>{refund.refund_reference}</code> <button className="billing-refund-button" type="button" onClick={() => void copyReference(refund.refund_reference!, "Refund reference")}>Copy</button></small> : null}
                   </article>
-                ))}</div> : refundsNextOffset === null && !refundHistoryError ? <p>No refund requests yet.</p> : null}
+                ))}</div> : refundsNextOffset === null && !refundHistoryError && !refundHistoryLoading ? <p>No refund requests yet.</p> : null}
               </section>
               {refundsNextOffset !== null ? <button className="sites-secondary-button" type="button" disabled={refundsLoadingMore} onClick={() => void loadMoreRefunds()}>{refundsLoadingMore ? "Loading…" : "Load more refund history"}</button> : null}
               {refundMessage ? <p className="billing-notice" role="status">{refundMessage}</p> : null}
