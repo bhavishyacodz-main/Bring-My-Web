@@ -88,6 +88,10 @@ describe("Guided Studio customer setup", () => {
       surface: string;
       muted: string;
       accentText: string;
+      border: string;
+      category: "light" | "dark";
+      recommended: boolean;
+      status: { success: string; warning: string; error: string };
     };
     const palettes = guidedPalettes(template.manifest.id) as unknown as GymPalette[];
     expect(guidedCurrentPalette(template.manifest.id, document)).toBe("midnight");
@@ -97,7 +101,13 @@ describe("Guided Studio customer setup", () => {
       for (const color of [palette.background, palette.foreground, palette.accent, palette.surface, palette.muted, palette.accentText, palette.border]) {
         expect(color).toMatch(/^#[0-9a-f]{6}$/i);
       }
-      expect(palette.category).toBe(colorLuminance(palette.background) > 0.42 ? "light" : "dark");\n      expect(contrastRatio(palette.foreground, palette.background)).toBeGreaterThanOrEqual(4.5);\n      expect(contrastRatio(palette.muted, palette.background)).toBeGreaterThanOrEqual(4.5);\n      expect(contrastRatio(palette.accent, palette.background)).toBeGreaterThanOrEqual(4.5);\n      expect(contrastRatio(palette.accentText, palette.accent)).toBeGreaterThanOrEqual(4.5);\n      expect(palette.status).toEqual({ success: "#15803d", warning: "#a16207", error: "#b91c1c" });\n      const updated = applyGuidedPalette(template.manifest.id, document, palette.id);
+      expect(palette.category).toBe(colorLuminance(palette.background) > 0.42 ? "light" : "dark");
+      expect(contrastRatio(palette.foreground, palette.background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(palette.muted, palette.background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(palette.accent, palette.background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(palette.accentText, palette.accent)).toBeGreaterThanOrEqual(4.5);
+      expect(palette.status).toEqual({ success: "#15803d", warning: "#a16207", error: "#b91c1c" });
+      const updated = applyGuidedPalette(template.manifest.id, document, palette.id);
       expect(updated.metadata.themeTokens).toMatchObject({
         "gym.palette": palette.id,
         "gym.background": palette.background,
@@ -105,7 +115,8 @@ describe("Guided Studio customer setup", () => {
         "gym.accent": palette.accent,
         "gym.surface": palette.surface,
         "gym.muted": palette.muted,
-        "gym.accentText": palette.accentText,\n        "gym.border": palette.border,
+        "gym.accentText": palette.accentText,
+        "gym.border": palette.border,
       });
       expect(guidedCurrentPalette(template.manifest.id, updated)).toBe(palette.id);
     }
