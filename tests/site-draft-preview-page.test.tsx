@@ -1,15 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
-const { requireUserMock, getDraftMock, getDeletionMock } = vi.hoisted(() => ({
+const { requireUserMock, getDraftMock, getDeletionMock, notFoundMock } = vi.hoisted(() => ({
   requireUserMock: vi.fn(),
   getDraftMock: vi.fn(),
   getDeletionMock: vi.fn(),
+  notFoundMock: vi.fn(() => { throw new Error("NOT_FOUND"); }),
 }));
 
 vi.mock("@/server/auth/require-user", () => ({ requireUser: requireUserMock }));
 vi.mock("@/server/sites/get-site-draft", () => ({ getSiteDraftForUser: getDraftMock }));
 vi.mock("@/server/sites/site-deletion", () => ({ getSiteDeletionRequestForUser: getDeletionMock }));
+vi.mock("next/navigation", () => ({ notFound: notFoundMock }));
 vi.mock("@/features/templates/template-renderers", () => ({
   default: ({ templateId }: { templateId: string }) => <div data-testid="template-preview">{templateId}</div>,
 }));
@@ -52,8 +54,7 @@ describe("owner-only draft preview page", () => {
       id: siteId, name: "Private draft", templateId: "tpl_biostudio_v1", document,
     });
     getDeletionMock.mockResolvedValue({ requestedAt: "2026-12-25T00:00:00.000Z", graceUntil: "2027-01-24T00:00:00.000Z" });
-    const { notFound } = await import("next/navigation");
     await expect(SiteDraftPreviewPage({ params: Promise.resolve({ siteId }) })).rejects.toThrow("NOT_FOUND");
-    expect(notFound).toBeDefined();
+    expect(notFoundMock).toHaveBeenCalledOnce();
   });
 });
