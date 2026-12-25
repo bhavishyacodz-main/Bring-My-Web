@@ -65,7 +65,7 @@ export function guidedPalettes(packageId){
  return [];
 }
 export function guidedCurrentPalette(packageId,doc){
- const stored=packageId===RENTAL?unique(doc,"identity")?.props?.palette:doc?.metadata?.theme?.preset;
+ const stored=packageId===RENTAL?unique(doc,"identity")?.props?.palette:packageId===GYM?doc?.metadata?.themeTokens?.["gym.palette"]:doc?.metadata?.theme?.preset;
  if(typeof stored==="string"&&stored)return stored;
  return packageId===RENTAL?"River":packageId===GYM?"midnight":packageId===BIO?"rose":packageId===SKILL?"academy":"";
 }
