@@ -140,10 +140,12 @@ export async function createSiteAsset(input: {
     (asset.object_path === objectPath && asset.mime_type === mimeType && asset.byte_size === input.bytes.byteLength);
   if (!matchesRequestedUpload(existing)) throw new Error("idempotency-conflict");
   const returnExistingIfStored = async (asset: NonNullable<typeof existing>) => {
-    const { data: existingUrl } = await input.supabase.storage.from(SITE_MEDIA_BUCKET).createSignedUrl(asset.object_path, 60);
-    return existingUrl?.signedUrl
-      ? { id: asset.id, objectPath: asset.object_path, mimeType: asset.mime_type, byteSize: asset.byte_size, altText: asset.alt_text, signedUrl: existingUrl.signedUrl }
-      : null;
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const { data: existingUrl } = await input.supabase.storage.from(SITE_MEDIA_BUCKET).createSignedUrl(asset.object_path, 60);
+      if (existingUrl?.signedUrl) return { id: asset.id, objectPath: asset.object_path, mimeType: asset.mime_type, byteSize: asset.byte_size, altText: asset.alt_text, signedUrl: existingUrl.signedUrl };
+      if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 100 * (attempt + 1)));
+    }
+    return null;
   };
   if (existing) {
     const stored = await returnExistingIfStored(existing);
@@ -187,6 +189,13 @@ export async function createSiteAsset(input: {
   const { error: uploadError } = await input.supabase.storage.from(SITE_MEDIA_BUCKET)
     .upload(objectPath, input.bytes, { contentType: mimeType, upsert: false });
   if (uploadError) {
+    if (existing) {
+      const recovered = await returnExistingIfStored(existing);
+      if (recovered) return recovered;
+      // Another request may still be writing the same idempotent object. Never
+      // reserve deletion for an asset another request may be uploading.
+      throw new Error("upload-in-progress");
+    }
     const { data: recoveredUrl } = await input.supabase.storage.from(SITE_MEDIA_BUCKET).createSignedUrl(objectPath, 60);
     if (recoveredUrl?.signedUrl) return { id: assetId, objectPath, mimeType, byteSize: input.bytes.byteLength, altText: metadata.alt_text, signedUrl: recoveredUrl.signedUrl };
     // A transport failure is ambiguous. Reserve deletion first so Storage RLS
