@@ -40,8 +40,9 @@ export default async function EnquiriesPage({ searchParams }: {
   const status: Status = params.status === "unread" || params.status === "replied" || params.status === "archived" ? params.status : "all";
   const supabase = await createClient();
 
-  const [{ data: ownedSites, error: sitesError }, unreadCount, repliedCount, archivedCount] = await Promise.all([
+  const [{ data: ownedSites, error: sitesError }, activeCount, unreadCount, repliedCount, archivedCount] = await Promise.all([
     supabase.from("sites").select("id, name").eq("user_id", user.id).order("name"),
+    supabase.from("site_enquiries").select("id", { count: "exact", head: true }).eq("owner_id", user.id).is("archived_at", null),
     supabase.from("site_enquiries").select("id", { count: "exact", head: true }).eq("owner_id", user.id).is("read_at", null).is("archived_at", null),
     supabase.from("site_enquiries").select("id", { count: "exact", head: true }).eq("owner_id", user.id).not("replied_at", "is", null).is("archived_at", null),
     supabase.from("site_enquiries").select("id", { count: "exact", head: true }).eq("owner_id", user.id).not("archived_at", "is", null),
@@ -120,7 +121,7 @@ export default async function EnquiriesPage({ searchParams }: {
           {invalidSiteFilter ? <p className="form-message form-error" role="alert">That website filter is unavailable. Choose one of your websites.</p> : null}
 
           <div className="bmw-enquiries-stats" aria-label="Enquiry summary">
-            <article><span>Total active enquiries</span><strong>{(unreadCount.count ?? 0) + (repliedCount.count ?? 0) + Math.max(0, total - (unreadCount.count ?? 0) - (repliedCount.count ?? 0))}</strong></article>
+            <article><span>Total active enquiries</span><strong>{activeCount.count ?? 0}</strong></article>
             <article><span>Unread</span><strong>{unreadCount.count ?? 0}</strong></article>
             <article><span>Replied</span><strong>{repliedCount.count ?? 0}</strong></article>
             <article><span>Archived</span><strong>{archivedCount.count ?? 0}</strong></article>
