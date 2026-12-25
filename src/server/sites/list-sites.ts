@@ -63,6 +63,7 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
     startsAt: string; expiresAt: string; durationDays: number | null; amountInr: number | null;
   }>>();
   const activeSourceBySite = new Map<string, string>();
+  const paidEntitlementSiteIds = new Set<string>();
 
   for (const item of overview.entitlements) {
     const startsAt = Date.parse(item.starts_at);
@@ -182,6 +183,7 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
       publishingDaysRemaining,
       upcomingPublishingPlans,
       publishingEntitlementSource: activeSourceBySite.get(record.id),
+      hasPaidEntitlement: paidEntitlementSiteIds.has(record.id),
       trialStartedAt: trialByTemplate.get(record.template_id)?.activated_at,
       trialExpiresAt: trialByTemplate.get(record.template_id)?.expires_at,
       trialUsed: trialByTemplate.has(record.template_id),
