@@ -42,7 +42,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     sites={sites}
     plans={plansResult.plans}
     plansError={plansResult.error}
-    initialSiteId={requestedSiteId ? validSite?.id ?? "" : sites[0]?.id}
+    initialSiteId={requestedSiteId ? validSite?.id ?? "" : sites.length === 1 ? sites[0]?.id : ""}
     returnTo={safeReturnTo}
     accountLabel={user.email ? user.email.split("@")[0] : "Your account"}
     initialDurationDays={initialDurationDays}
