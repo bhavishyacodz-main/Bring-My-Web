@@ -48,7 +48,7 @@ describe("Gym Creative Studio navigation and responsive defaults", () => {
     expect(source).toContain('window.location.assign(gymManagerHref)');
     expect(source).toContain('Gym & contact details');
     expect(source).toContain('!smartStartDismissed');
-    expect(source).toContain('Math.round((completed / smartStartSteps.length) * 100)');
+    expect(source).toContain('{completed} of {smartStartSteps.length} tasks completed');
     expect(source).toContain('<ThemeToggleButton className="easy-editing__secondary" />');
     const guidedSource = readFileSync(new URL("../src/site-studio/editor/GuidedStudio.jsx", import.meta.url), "utf8");
     expect(guidedSource).toContain("background:transparent}#guided-site-root{min-height:100vh;background:transparent}");
@@ -391,5 +391,25 @@ describe("Creative Studio navigation and section-manager safeguards", () => {
   it("keeps Gym navigation at four columns and disables dragging on narrow screens", () => {
     expect(styles).toContain(".flow-studio-dock--gym { grid-template-columns: repeat(4, minmax(0, 1fr)); }");
     expect(styles).toContain(".easy-editing__panel-drag-handle{display:none}");
+  });
+});
+
+
+describe("Creative Studio save recovery and customer-facing setup labels", () => {
+  it("keeps setup progress compact and the user's expand/collapse preference independent of completion", () => {
+    const source = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
+    expect(source).toContain("const [setupExpanded,setSetupExpanded]=useState(true)");
+    expect(source).toContain("onToggle={event=>setSetupExpanded(event.currentTarget.open)}");
+    expect(source).toContain("{completed} of {smartStartSteps.length} tasks completed");
+    expect(source).not.toContain("{Math.round((completed / smartStartSteps.length) * 100)}%");
+    expect(source).toContain("Resume editing:");
+  });
+
+  it("uses draft-specific preview wording and exposes all selected-field validation errors", () => {
+    const source = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
+    expect(source).toContain("Preview website <span className=\"easy-editing__draft-indicator\">Draft</span>");
+    expect(source).toContain("selectedFieldIssues.map");
+    expect(source).toContain("Save colours");
+    expect(source).toContain("Discard unsaved changes");
   });
 });
