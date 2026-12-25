@@ -7,12 +7,13 @@ import { BillingWorkspace } from "@/features/billing/billing-workspace";
 export const metadata: Metadata = { title: "Billing & Plans" };
 export const dynamic = "force-dynamic";
 
-export default async function BillingPage({ searchParams }: { searchParams: Promise<{ site?: string | string[]; duration?: string | string[]; returnTo?: string | string[] }> }) {
-  const { site, duration, returnTo } = await searchParams;
+export default async function BillingPage({ searchParams }: { searchParams: Promise<{ site?: string | string[]; duration?: string | string[]; returnTo?: string | string[]; order?: string | string[] }> }) {
+  const { site, duration, returnTo, order } = await searchParams;
   const requestedSiteId = typeof site === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(site) ? site : "";
   const requestedDuration = typeof duration === "string" ? Number(duration) : 30;
   const safeRequestedDuration = Number.isSafeInteger(requestedDuration) && requestedDuration > 0 && requestedDuration <= 3650 ? requestedDuration : 30;
   const requestedReturnTo = typeof returnTo === "string" ? returnTo : "";
+  const requestedOrderId = typeof order === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(order) ? order : "";
   const safeReturnTo = requestedSiteId && (
     requestedReturnTo === "/dashboard/sites/" + requestedSiteId + "/edit" ||
     requestedReturnTo === "/dashboard/sites/" + requestedSiteId + "/gym"
@@ -21,6 +22,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   if (requestedSiteId) returnQuery.set("site", requestedSiteId);
   returnQuery.set("duration", String(safeRequestedDuration));
   if (safeReturnTo) returnQuery.set("returnTo", safeReturnTo);
+  if (requestedOrderId) returnQuery.set("order", requestedOrderId);
   const user = await requireUser("/dashboard/billing?" + returnQuery.toString());
   const [sites, plansResult] = await Promise.all([
     listSitesForUser(user.id),
@@ -43,6 +45,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     plans={plansResult.plans}
     plansError={plansResult.error}
     initialSiteId={requestedSiteId ? validSite?.id ?? "" : sites.length === 1 ? sites[0]?.id : ""}
+    initialOrderId={requestedOrderId}
     returnTo={safeReturnTo}
     accountLabel="Your account"
     initialDurationDays={initialDurationDays}
