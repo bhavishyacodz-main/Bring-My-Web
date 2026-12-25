@@ -65,7 +65,6 @@ export default async function TemplatesPage({
     <div className="workspace-shell workspace-shell-light customer-workspace-shell">
       <WorkspaceNavigation active="templates" accountLabel={user.email ?? "Your account"} />
       <div className="workspace-main">
-        <header className="workspace-topbar workspace-topbar-light"><span>Template Gallery</span></header>
         <main className="customer-catalogue-shell">
       <header className="customer-catalogue-heading">
         <h1>Choose your template</h1>
@@ -81,6 +80,12 @@ export default async function TemplatesPage({
       />
       <p className="customer-catalogue-count" aria-live="polite">{templates.length} {templates.length === 1 ? "template" : "templates"} available</p>
 
+      {templateVersions === null ? (
+        <section className="customer-catalogue-empty" role="alert">
+          <p>We couldn't check which templates are ready to use. You can still preview designs.</p>
+          <Link className="secondary-button" href={galleryReturnTo}>Retry template availability</Link>
+        </section>
+      ) : null}
       {plansUnavailable ? (
         <section className="customer-catalogue-empty" role="alert">
           <p>Publishing prices could not be loaded. Template previews remain available.</p>
@@ -99,7 +104,7 @@ export default async function TemplatesPage({
                   <div className="customer-template-card-copy" role="status">
                     <p className="template-dev-meta">Temporarily unavailable</p>
                     <h2>{template.name}</h2>
-                    <p>This template is listed as published, but its approved content package could not be loaded. You can refresh the gallery later; no draft has been created.</p>
+                    <p>This template is temporarily unavailable. You can try again later; no website has been created.</p>
                     <Link className="secondary-button" href={galleryReturnTo}>Try again</Link>
                   </div>
                 </li>
@@ -119,7 +124,7 @@ export default async function TemplatesPage({
               <li className="customer-template-card" key={template.id}>
                 <TemplatePreviewFrame templateId={template.id} document={templatePackage.defaultDocument} compact />
                 <div className="customer-template-card-copy">
-                  <p className="template-dev-meta">{template.category === "education" ? "Education" : "Business"} website</p>
+                  <p className="template-dev-meta">{template.useCases[0] ?? (template.category === "education" ? "Education website" : "Business website")}</p>
                   <h2>{template.name}</h2>
                   <p className="customer-template-trial-state" aria-live="polite">{existingSites.length ? existingSites.length + (existingSites.length === 1 ? " existing website" : " existing websites") + " · " : ""}{trialStateLabel}</p>
                   {sites !== null && trialStatus === "unavailable" ? <p className="customer-catalogue-note"><Link href={galleryReturnTo}>Refresh trial eligibility</Link></p> : null}
@@ -152,7 +157,7 @@ export default async function TemplatesPage({
                     </div>
                   ) : canCreateTemplate(templatePackage.manifest, templateVersions) ? (
                     <CreateSiteDialog templateId={template.id} templateName={template.name} accountScope={user.id} nextPath={galleryReturnTo} initialName={draftTemplate === template.id ? draftName : undefined} />
-                  ) : <div role="status" className="customer-catalogue-note"><p>{templateVersions === null ? "Template availability couldn't be checked. Try again before creating a website." : "This template is temporarily unavailable for website creation. You can still preview it or choose another template."}</p><Link className="secondary-button" href={galleryReturnTo}>Try again</Link></div>}
+                  ) : <div role="status" className="customer-catalogue-note"><p>This template is temporarily unavailable for website creation. You can still preview it or choose another template.</p></div>}
                 </div>
               </li>
             );
@@ -167,7 +172,7 @@ export default async function TemplatesPage({
           {(query || category) ? <Link className="secondary-button" href="/templates">Clear filters</Link> : null}
         </section>
       )}
-      <p className="customer-catalogue-note">Only released templates appear in this catalogue. Previewing a template never creates a website or saves a draft.</p>
+      <p className="customer-catalogue-note">Browse available website designs. Previewing a template won't create a website or save a draft.</p>
         </main>
       </div>
     </div>
