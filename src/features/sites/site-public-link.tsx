@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-type Availability = "checking" | "live" | "offline" | "unavailable";
+type Availability = "idle" | "checking" | "live" | "offline" | "unavailable";
 
 export function SitePublicLink({
   siteId,
@@ -16,7 +16,9 @@ export function SitePublicLink({
   publicOrigin: string;
 }) {
   const [feedback, setFeedback] = useState("");
-  const [availability, setAvailability] = useState<Availability>("checking");
+  const [availability, setAvailability] = useState<Availability>("idle");
+  const [shouldCheck, setShouldCheck] = useState(false);
+  const sectionRef = useRef<HTMLElement | null>(null);
   const [verifiedAt, setVerifiedAt] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
   const [showManualCopy, setShowManualCopy] = useState(false);
@@ -24,7 +26,7 @@ export function SitePublicLink({
   const canonicalUrl = useMemo(() => {
     try {
       const origin = new URL(publicOrigin);
-      if (origin.protocol !== "https:" && !(origin.protocol === "http:" && origin.hostname === "localhost")) return null;
+      if ((origin.protocol !== "https:" && !(origin.protocol === "http:" && origin.hostname === "localhost")) || origin.pathname !== "/" || origin.search || origin.hash) return null;
       return new URL(publicPath, origin.origin).toString();
     } catch {
       return null;
@@ -32,12 +34,34 @@ export function SitePublicLink({
   }, [publicOrigin, publicPath]);
 
   useEffect(() => {
+    const element = sectionRef.current;
+    if (!element || shouldCheck) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setShouldCheck(true);
+      return;
+    }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        setShouldCheck(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: "120px" });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [shouldCheck]);
+
+  useEffect(() => {
+    if (!shouldCheck) return;
+    if (!canonicalUrl) {
+      setAvailability("unavailable");
+      return;
+    }
     const controller = new AbortController();
     let active = true;
     setAvailability("checking");
     setVerifiedAt(null);
     const timeout = window.setTimeout(() => controller.abort(), 8_000);
-    fetch(publicPath, { method: "HEAD", cache: "no-store", signal: controller.signal })
+    fetch(canonicalUrl, { method: "HEAD", cache: "no-store", signal: controller.signal })
       .then((response) => {
         if (!active) return;
         if (response.ok) {
@@ -58,7 +82,7 @@ export function SitePublicLink({
       window.clearTimeout(timeout);
       controller.abort();
     };
-  }, [publicPath, retryKey]);
+  }, [canonicalUrl, retryKey, shouldCheck]);
 
   const copy = async (successMessage = "Website link copied") => {
     if (!canonicalUrl) {
@@ -95,7 +119,7 @@ export function SitePublicLink({
     await copy("Sharing is unavailable. Website link copied instead.");
   };
 
-  const availabilityLabel = availability === "checking"
+  const availabilityLabel = availability === "idle"\n    ? "Published · availability not checked yet"\n    : availability === "checking"
     ? "Checking website availability…"
     : availability === "live"
       ? "Website is live" + (verifiedAt ? " · checked " + new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(verifiedAt)) + " IST" : "")
@@ -104,9 +128,9 @@ export function SitePublicLink({
         : "Website availability could not be verified";
 
   return (
-    <section className="workspace-site-public-link" aria-label="Public website link">
+    <section ref={sectionRef} className="workspace-site-public-link" aria-label="Public website link">
       <span className="workspace-site-live-note" role="status" data-site-id={siteId}>{availabilityLabel}</span>
-      {availability !== "live" ? <button className="sites-secondary-button" type="button" onClick={() => setRetryKey(value => value + 1)} disabled={availability === "checking"}>{availability === "checking" ? "Checking…" : "Retry check"}</button> : null}
+      {availability !== "live" ? <button className="sites-secondary-button" type="button" onClick={() => { setShouldCheck(true); setRetryKey(value => value + 1); }} disabled={availability === "checking"}>{availability === "idle" ? "Check availability" : availability === "checking" ? "Checking…" : "Retry check"}</button> : null}
       {canonicalUrl ? <a className="sites-secondary-button" href={canonicalUrl} target="_blank" rel="noopener noreferrer">View website</a> : <span>Website address unavailable</span>}
       <button className="sites-secondary-button" type="button" onClick={() => void copy()}>Copy link</button>
       <button className="sites-secondary-button" type="button" onClick={() => void share()}>Share</button>
