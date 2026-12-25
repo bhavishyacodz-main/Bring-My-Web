@@ -36,7 +36,7 @@ export async function GET(request: Request) {
     const historicalCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const [activeResult, historicalResult] = await Promise.all([
       service.from("billing_payment_attempts")
-        .select("id,billing_order_id,razorpay_order_id,amount_inr,currency,provider_status,created_at")
+        .select("id,billing_order_id,razorpay_order_id,amount_inr,currency,provider_status,provider_mode,created_at")
         .in("provider_status", ["unknown", "created", "attempted"])
         .or(`last_reconciled_at.is.null,last_reconciled_at.lt.${activeCutoff}`)
         .order("last_reconciled_at", { ascending: true, nullsFirst: true })
@@ -76,7 +76,7 @@ export async function GET(request: Request) {
       try {
       if (typeof attempt.razorpay_order_id !== "string" ||
           !/^order_[A-Za-z0-9]{8,40}$/.test(attempt.razorpay_order_id) ||
-          !Number.isSafeInteger(attempt.amount_inr) || attempt.currency !== "INR") {
+          !Number.isSafeInteger(attempt.amount_inr) || attempt.currency !== "INR" || attempt.provider_mode !== configuredMode) {
         summary.manualReviewRequired += 1;
         await markAttemptChecked(attempt.id);
         continue;
