@@ -340,7 +340,13 @@ export default function EasyEditingTemplateEditor({
     const frame = window.requestAnimationFrame(() => {
       const field = window.document.getElementById("easy-element-" + activeElementField.id);
       if (!(field instanceof HTMLElement)) return;
-      field.scrollIntoView({ block: "center", behavior: "auto" });
+      const panelBody = field.closest(".easy-editing__panel-body");
+      if (panelBody instanceof HTMLElement) {
+        const fieldRect = field.getBoundingClientRect();
+        const bodyRect = panelBody.getBoundingClientRect();
+        const delta = fieldRect.top - bodyRect.top - (bodyRect.height - fieldRect.height) / 2;
+        if (Math.abs(delta) > 8) panelBody.scrollBy({ top: delta, behavior: "auto" });
+      }
       field.focus({ preventScroll: true });
     });
     return () => window.cancelAnimationFrame(frame);
@@ -435,7 +441,11 @@ export default function EasyEditingTemplateEditor({
     event.preventDefault();
     event.stopPropagation();
     if (flowEnabled && flowPreview) return;
-    const target = event.target.closest?.("[data-av-path]");
+    const eventTarget = event.target instanceof Element ? event.target : event.target?.parentElement;
+    const previewRoot = previewRootRef.current;
+    if (!eventTarget || !previewRoot || !previewRoot.contains(eventTarget)) return;
+    const target = eventTarget.closest?.("[data-av-path]");
+    if (target && !previewRoot.contains(target)) return;
     if (!target) {
       const readOnlyTarget = event.target.closest?.("[data-av-readonly]");
       if (readOnlyTarget?.getAttribute?.("data-av-readonly") === "gym-membership-plans") {
@@ -953,8 +963,8 @@ export default function EasyEditingTemplateEditor({
         {flowEnabled&&<button type="button" aria-pressed={flowPreview} disabled={flowBusy} onClick={toggleFlowPreview}>{flowPreview?<EyeOff size={16} aria-hidden="true"/>:<Eye size={16} aria-hidden="true"/>}{flowPreview?"Edit website":"Preview"}</button>}
         
         <div className="easy-editing__primary-actions">
-          <button type="button" className="easy-editing__save" data-dirty={isDirty} data-creative-tour-target="save" onClick={save} disabled={saving || Boolean(uploading) || issues.length > 0 || (flowEnabled&&(!flowOnline||Boolean(flowConflict)))}><Save size={16} aria-hidden="true"/>{flowEnabled?"Save now":"Save draft"}</button>
-          <button type="button" className="is-primary" onClick={flowEnabled?()=>{if(operationRef.current)return;publishReturnStateRef.current=panelOpen?{panelMode,selection,stackSectionType}:null;setError("");closePanel();setFlowPublishReview(true);}:publish} disabled={saving || Boolean(uploading) || (!flowEnabled&&issues.length > 0)}><Globe size={16} aria-hidden="true"/>{flowEnabled?"Review website":"Publish website"}</button>
+          <button type="button" className="easy-editing__save" data-dirty={isDirty} data-creative-tour-target="save" onClick={save} disabled={saving || Boolean(uploading) || issues.length > 0 || (flowEnabled&&(!flowOnline||Boolean(flowConflict)))}><Save size={16} aria-hidden="true"/>{flowEnabled?(flowSaveFailed?"Retry save":isDirty?"Save changes":"Saved"):"Save draft"}</button>
+          <button type="button" className="is-primary" onClick={flowEnabled?()=>{if(operationRef.current)return;publishReturnStateRef.current=panelOpen?{panelMode,selection,stackSectionType}:null;setError("");closePanel();setFlowPublishReview(true);}:publish} disabled={saving || Boolean(uploading) || (!flowEnabled&&issues.length > 0)}><Globe size={16} aria-hidden="true"/>{flowEnabled?"Review & publish":"Publish website"}</button>
         </div>
       </div>
       {issues.length>0&&<p className="easy-editing__action-hint" role="status">Fix the highlighted content issues before saving or publishing.</p>}
