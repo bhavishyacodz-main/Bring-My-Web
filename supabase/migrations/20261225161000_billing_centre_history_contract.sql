@@ -44,6 +44,25 @@ CREATE TRIGGER billing_orders_capture_site_name
 BEFORE INSERT ON public.billing_orders
 FOR EACH ROW EXECUTE FUNCTION public.capture_billing_order_site_name();
 
+CREATE OR REPLACE FUNCTION public.prevent_billing_order_site_identity_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path=''
+AS $function$
+BEGIN
+  IF NEW.site_name_snapshot IS DISTINCT FROM OLD.site_name_snapshot
+    OR NEW.site_name_snapshot_source IS DISTINCT FROM OLD.site_name_snapshot_source THEN
+    RAISE EXCEPTION 'Billing purchase website identity is immutable' USING ERRCODE='42501';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.prevent_billing_order_site_identity_mutation() FROM PUBLIC,anon,authenticated,service_role;
+DROP TRIGGER IF EXISTS billing_orders_site_identity_immutable ON public.billing_orders;
+CREATE TRIGGER billing_orders_site_identity_immutable
+BEFORE UPDATE OF site_name_snapshot,site_name_snapshot_source ON public.billing_orders
+FOR EACH ROW EXECUTE FUNCTION public.prevent_billing_order_site_identity_mutation();
+
 ALTER TABLE public.billing_payment_attempts
   ADD COLUMN IF NOT EXISTS provider_mode text NOT NULL DEFAULT 'unknown';
 ALTER TABLE public.billing_payment_attempts
