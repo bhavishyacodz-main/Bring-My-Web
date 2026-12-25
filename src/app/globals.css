@@ -3535,3 +3535,80 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
 .customer-template-preview-skeleton { background: linear-gradient(100deg, #eef2f7 25%, #f8fafc 40%, #eef2f7 55%); background-size: 200% 100%; animation: template-preview-shimmer 1.4s ease-in-out infinite; }
 @keyframes template-preview-shimmer { to { background-position-x: -200%; } }
 @media (prefers-reduced-motion: reduce) { .customer-template-preview-skeleton { animation: none; } }
+
+
+/* My Sites destructive actions require an explicit, readable confirmation. */
+.bmw-site-deletion-request {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.bmw-site-deletion-request > p {
+  flex-basis: 100%;
+  margin: 0;
+  color: #166534;
+  font-size: .76rem;
+  line-height: 1.45;
+}
+.bmw-site-delete-confirmation {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 80;
+  display: grid;
+  width: min(360px, calc(100vw - 32px));
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  background: #fff;
+  color: #0f172a;
+  box-shadow: 0 16px 40px rgb(15 23 42 / 20%);
+}
+.bmw-site-delete-confirmation h3,
+.bmw-site-delete-confirmation p {
+  margin: 0;
+}
+.bmw-site-delete-confirmation h3 {
+  font-size: 1rem;
+}
+.bmw-site-delete-confirmation p,
+.bmw-site-delete-confirmation label {
+  color: #475569;
+  font-size: .82rem;
+  line-height: 1.5;
+}
+.bmw-site-delete-confirmation input {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+}
+.bmw-site-delete-confirmation > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bmw-site-delete-confirmation [role="alert"] {
+  color: #b42318;
+}
+:root[data-theme="dark"] .bmw-site-delete-confirmation {
+  border-color: var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+}
+:root[data-theme="dark"] .bmw-site-delete-confirmation p,
+:root[data-theme="dark"] .bmw-site-delete-confirmation label {
+  color: var(--ui-muted);
+}
+:root[data-theme="dark"] .bmw-site-delete-confirmation input {
+  border-color: var(--ui-border);
+  background: var(--ui-surface-raised);
+  color: var(--ui-text);
+}
