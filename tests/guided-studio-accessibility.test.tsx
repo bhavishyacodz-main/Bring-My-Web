@@ -24,7 +24,6 @@ describe("Guided Studio accessible setup controls", () => {
         onAnswer={() => undefined}
         onPalette={() => undefined}
         onDone={() => undefined}
-        onSave={() => undefined}
         onFixValidation={() => undefined}
         validationIssues={[{ path: "sections[0].props.brandName", message: "Enter your gym name." }]}
         canSave={false}
