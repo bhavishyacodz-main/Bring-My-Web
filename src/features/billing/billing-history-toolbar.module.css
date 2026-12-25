@@ -55,14 +55,55 @@
 }
 
 
-:global(.billing-access-progress){display:grid;gap:6px;margin:16px 0 8px}
-:global(.billing-access-progress__track){height:10px;overflow:hidden;border-radius:999px;background:#e2e8f0}
-:global(.billing-access-progress__track span){display:block;height:100%;border-radius:inherit;background:#16a34a;transition:width .2s ease}
-:global(.billing-access-progress--warning .billing-access-progress__track span){background:#d97706}
-:global(.billing-access-progress--danger .billing-access-progress__track span){background:#dc2626}
-:global(.billing-access-progress strong){font-size:13px;color:var(--ui-text,#172033)}
-:global(.billing-access-progress small){font-size:11px;color:var(--ui-muted,#64748b)}
-:global(:root[data-theme="dark"] .billing-access-progress__track){background:#334155}
+.accessProgress { display: grid; gap: 6px; margin: 16px 0 8px; }
+.accessProgressTrack { height: 10px; overflow: hidden; border-radius: 999px; background: #e2e8f0; }
+.accessProgressTrack span { display: block; height: 100%; border-radius: inherit; background: #16a34a; transition: width .2s ease; }
+.accessProgress[data-tone="warning"] .accessProgressTrack span { background: #d97706; }
+.accessProgress[data-tone="danger"] .accessProgressTrack span { background: #dc2626; }
+.accessProgress strong { font-size: 13px; color: var(--ui-text, #172033); }
+.accessProgress small { font-size: 11px; color: var(--ui-muted, #64748b); }
+:global(:root[data-theme="dark"]) .accessProgressTrack { background: #334155; }
+
+@media (max-width: 640px) {
+  .historyTableWrap { overflow: visible; }
+  .historyTable { display: block; width: 100%; min-width: 0; }
+  .historyTable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+  .historyTable tbody { display: grid; gap: 12px; }
+  .historyTable tr {
+    display: block;
+    overflow: hidden;
+    border: 1px solid var(--ui-border, #e2e8f0);
+    border-radius: 12px;
+    background: var(--ui-surface, #fff);
+  }
+  .historyTable td {
+    display: block;
+    padding: 10px 12px;
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid var(--ui-border, #e2e8f0);
+    color: var(--ui-text, #334155);
+  }
+  .historyTable td:last-child { border-bottom: 0; }
+  .historyTable td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    color: var(--ui-muted, #64748b);
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: .02em;
+  }
+  .historyTable td small { display: block; margin-top: 4px; }
+  .historyTable td button { margin: 6px 6px 0 0; }
+}
 
 
 @media (max-width: 640px) {
