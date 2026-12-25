@@ -1,6 +1,10 @@
  .bmw-enquiries-page { color: var(--ui-text, #0f172a); }
 .bmw-enquiries-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:22px 0; }
-.bmw-enquiries-stats article { display:grid; gap:7px; min-width:0; padding:17px; border:1px solid var(--ui-border,#e2e8f0); border-radius:14px; background:var(--ui-surface,#fff); }
+.bmw-enquiries-stats article,.bmw-enquiries-stats a { display:grid; gap:7px; min-width:0; padding:17px; border:1px solid var(--ui-border,#e2e8f0); border-radius:14px; background:var(--ui-surface,#fff); }
+.bmw-enquiries-stats a { color:inherit; text-decoration:none; }
+.bmw-enquiries-stats a:hover { border-color:var(--ui-accent,#818cf8); }
+.bmw-enquiries-stats a:focus-visible { outline:2px solid var(--ui-accent,#6366f1); outline-offset:3px; }
+.bmw-enquiries-stats .bmw-enquiries-unavailable { color:var(--ui-muted,#64748b); font-size:.76rem; }
 .bmw-enquiries-stats span { color:var(--ui-muted,#64748b); font-size:.82rem; }
 .bmw-enquiries-stats strong { color:var(--ui-text,#0f172a); font-size:clamp(1.35rem,3vw,2rem); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .bmw-enquiries-toolbar { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto; align-items:end; gap:12px; margin:20px 0; }
