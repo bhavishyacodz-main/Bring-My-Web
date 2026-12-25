@@ -141,6 +141,13 @@ try {
 
   const noActivation = await db.query("SELECT count(*)::integer AS count FROM public.gym_memberships");
   assert.equal(noActivation.rows[0].count, 0, "recording a pending payment must not activate a membership");
+
+  let duplicatePendingError;
+  try {
+    await recordPending({ key: "abababab-abab-4bab-8bab-abababababab", start: "2025-04-01", end: "2025-04-30", amount: 1000 });
+  } catch (error) { duplicatePendingError = error; }
+  assert.equal(duplicatePendingError?.code, "23505",
+    "a second pending payment for the same member and plan requires the first to be confirmed or cancelled");
   const savedTerms = await db.query(`
     SELECT amount_inr,status,plan_name_snapshot,duration_months_snapshot
     FROM public.gym_payments WHERE id=$1::uuid
