@@ -30,6 +30,10 @@ BEGIN
   v_digits := pg_catalog.regexp_replace(p_whatsapp, '\D', '', 'g');
   IF pg_catalog.length(v_digits) = 10 THEN
     v_phone := '+91' || v_digits;
+  ELSIF pg_catalog.length(v_digits) = 11 AND pg_catalog.left(v_digits, 1) = '0' THEN
+    v_phone := '+91' || pg_catalog.right(v_digits, 10);
+  ELSIF pg_catalog.length(v_digits) = 13 AND pg_catalog.left(v_digits, 3) = '910' THEN
+    v_phone := '+91' || pg_catalog.right(v_digits, 10);
   ELSIF pg_catalog.length(v_digits) = 12 AND pg_catalog.left(v_digits, 2) = '91' THEN
     v_phone := '+' || v_digits;
   ELSIF p_whatsapp LIKE '+%' AND pg_catalog.length(v_digits) BETWEEN 8 AND 15 THEN
