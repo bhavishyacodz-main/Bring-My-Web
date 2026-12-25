@@ -223,6 +223,20 @@ export default function EasyEditingTemplateEditor({
   const [uploadStage, setUploadStage] = useState("");
   const [pendingImageRetry, setPendingImageRetry] = useState(null);
   const imageProcessingControllerRef = useRef(null);
+  const originalImageFilesRef = useRef(new Map());
+  const rememberOriginalImageSource = (assetId, file) => {
+    if (!assetId || !file) return;
+    const sources = originalImageFilesRef.current;
+    sources.delete(assetId);
+    sources.set(assetId, file);
+    let totalBytes = [...sources.values()].reduce((sum, item) => sum + item.size, 0);
+    while (sources.size > 2 || totalBytes > 40 * 1024 * 1024) {
+      const oldestKey = sources.keys().next().value;
+      if (!oldestKey) break;
+      totalBytes -= sources.get(oldestKey)?.size || 0;
+      sources.delete(oldestKey);
+    }
+  };
   const optimizePreparedImage = async (file, profile) => {
     const controller = new AbortController();
     imageProcessingControllerRef.current = controller;
@@ -547,7 +561,7 @@ export default function EasyEditingTemplateEditor({
       if (!prepared) return;
       setUploadStage("Optimizing photo…");
       const optimized = await optimizePreparedImage(prepared, getImageOptimizationProfile(sectionType, path));
-      const applyUploaded = result => { updateField(sectionType, path, result.assetId); setAssetUrls(current => ({ ...current, [result.assetId]: result.publicUrl })); };
+      const applyUploaded = result => { updateField(sectionType, path, result.assetId); setAssetUrls(current => ({ ...current, [result.assetId]: result.publicUrl })); rememberOriginalImageSource(result.assetId, file); };
       retryFile = optimized.file; retryApply = applyUploaded;
       setUploadStage("Uploading photo…");
       const result = await onUploadImage(optimized.file, uploadRequestId);
@@ -593,7 +607,7 @@ export default function EasyEditingTemplateEditor({
       if (!prepared) return;
       setUploadStage("Optimizing image…");
       const optimized = await optimizePreparedImage(prepared, getImageOptimizationProfile(sectionType, imagePath));
-      const applyUploaded = result => { const currentTarget = collectionUploadTarget(sectionType, path, itemId, itemFieldId); if (!currentTarget) throw new Error("This list item changed while the photo was uploading. Reopen the item before retrying."); updateCollectionField(sectionType, path, currentTarget.field, itemId, itemFieldId, result.assetId); setAssetUrls(current => ({ ...current, [result.assetId]: result.publicUrl })); };
+      const applyUploaded = result => { const currentTarget = collectionUploadTarget(sectionType, path, itemId, itemFieldId); if (!currentTarget) throw new Error("This list item changed while the photo was uploading. Reopen the item before retrying."); updateCollectionField(sectionType, path, currentTarget.field, itemId, itemFieldId, result.assetId); setAssetUrls(current => ({ ...current, [result.assetId]: result.publicUrl })); rememberOriginalImageSource(result.assetId, file); };
       retryFile = optimized.file; retryApply = applyUploaded;
       setUploadStage("Uploading photo…");
       const result = await onUploadImage(optimized.file, uploadRequestId);
@@ -607,8 +621,9 @@ export default function EasyEditingTemplateEditor({
 
   const adjustExistingPhoto = async (sectionType, path, assetId, applyValue, itemContext = null) => {
     if (saving || operationRef.current) return;
+    const originalSourceFile = originalImageFilesRef.current.get(assetId) || null;
     const sourceUrl = effectiveAssetUrls[assetId];
-    if (!sourceUrl) {
+    if (!sourceUrl && !originalSourceFile) {
       setError("This photo is not available to adjust right now. Your saved photo is unchanged.");
       return;
     }
@@ -627,17 +642,17 @@ export default function EasyEditingTemplateEditor({
       setUploadStage("Opening your current photo…");
       setUploadStage("Adjusting photo…");
       const prepared = await requestImageAdjustment(
-        null,
+        originalSourceFile,
         imageFrameRatio(manifest.packageId, document, sectionType, path),
         imageInitialMode(manifest.packageId, document, sectionType, path),
         imageInitialPositionY(manifest.packageId, document, sectionType),
-        sourceUrl,
+        originalSourceFile ? "" : sourceUrl,
         getImageOptimizationProfile(sectionType, path).maxLongEdge
       );
       if (!prepared) return;
       setUploadStage("Preparing your adjusted photo…");
       const optimized = await optimizePreparedImage(prepared, getImageOptimizationProfile(sectionType, path));
-      const applyUploaded = result => { applyValue(result.assetId); setAssetUrls(current => ({ ...current, [result.assetId]: result.publicUrl })); };
+      const applyUploaded = result => { applyValue(result.assetId); setAssetUrls(current => ({ ...current, [result.assetId]: result.publicUrl })); if (originalSourceFile) rememberOriginalImageSource(result.assetId, originalSourceFile); };
       retryFile = optimized.file; retryApply = applyUploaded;
       setUploadStage("Uploading adjusted photo…");
       const result = await onUploadImage(optimized.file, uploadRequestId);
@@ -665,7 +680,7 @@ export default function EasyEditingTemplateEditor({
     let retryFile = null;
     let retryApply = null;
     const uploadRequestId = crypto.randomUUID();
-    try { setUploadStage("Adjusting photo…");const prepared=await requestImageAdjustment(file,ratio,"fill",0.5,"",getImageOptimizationProfile("product").maxLongEdge);if(!prepared)return;setUploadStage("Optimizing image…");const optimized=await optimizePreparedImage(prepared,getImageOptimizationProfile("product"));const applyUploaded=result=>{setAssetUrls(current=>({...current,[result.assetId]:result.publicUrl}));apply(result);};retryFile=optimized.file;retryApply=applyUploaded;setUploadStage("Uploading photo…");
+    try { setUploadStage("Adjusting photo…");const prepared=await requestImageAdjustment(file,ratio,"fill",0.5,"",getImageOptimizationProfile("product").maxLongEdge);if(!prepared)return;setUploadStage("Optimizing image…");const optimized=await optimizePreparedImage(prepared,getImageOptimizationProfile("product"));const applyUploaded=result=>{setAssetUrls(current=>({...current,[result.assetId]:result.publicUrl}));rememberOriginalImageSource(result.assetId,file);apply(result);};retryFile=optimized.file;retryApply=applyUploaded;setUploadStage("Uploading photo…");
       const result=await onUploadImage(optimized.file, uploadRequestId);if(!result?.assetId||!result?.publicUrl){setPendingImageRetry({file:optimized.file,apply:applyUploaded,idempotencyKey:uploadRequestId});throw Error("Image upload failed.");}applyUploaded(result);setPendingImageRetry(null);setNotice(optimized.unchanged?"Image uploaded. Save your website changes to keep it.":"Image optimized and uploaded. Save your website changes to keep it."); }
     catch(reason){if(retryFile&&retryApply)setPendingImageRetry({file:retryFile,apply:retryApply,idempotencyKey:uploadRequestId});setError((reason.message||"Could not upload photo.")+" Your previous photo is unchanged."+(retryFile?" Use Retry upload to send the prepared photo again.":" Choose the photo again to retry."));}
     finally{operationRef.current=false;setUploading("");setUploadStage("");}
