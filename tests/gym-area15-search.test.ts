@@ -7,6 +7,7 @@ const publicJoinRoute = readFileSync(new URL("../src/app/api/gym/[siteId]/join/r
 const publicJoinForm = readFileSync(new URL("../src/features/gym/gym-join-form.tsx", import.meta.url), "utf8");
 const publicRegistrationMigration = readFileSync(new URL("../supabase/migrations/20261225186000_gym_public_optional_registration_fields.sql", import.meta.url), "utf8");
 const pendingPaymentMigration = readFileSync(new URL("../supabase/migrations/20261225181000_gym_pending_payment_preview_amount_guard.sql", import.meta.url), "utf8");
+const paymentSearchMigration = readFileSync(new URL("../supabase/migrations/20261225185000_gym_payment_search_ids.sql", import.meta.url), "utf8");
 const memberUpdateMigration = readFileSync(new URL("../supabase/migrations/20261225185500_gym_optional_member_contact_fields.sql", import.meta.url), "utf8");
 const packageJson = readFileSync(new URL("../package.json", import.meta.url), "utf8");
 
@@ -93,5 +94,19 @@ describe("Gym Manager server-side search and registration contracts", () => {
     expect(memberUpdateMigration).toContain("v_email <> ''");
     expect(packageJson).toContain("test-gym-member-update-postgres.mjs");
     expect(packageJson).toContain("test-gym-pending-payment-postgres.mjs");
+  });
+
+  it("uses one authoritative search and event-date contract for payment lists and totals", () => {
+    expect(api).toContain('supabase.rpc("gym_payment_search_ids"');
+    expect(api).toContain("p_query:paymentSearchTerm");
+    expect(paymentSearchMigration).toContain("member.whatsapp_number");
+    expect(paymentSearchMigration).toContain("member.email");
+    expect(paymentSearchMigration).toContain("payment.payment_method");
+    expect(paymentSearchMigration).toContain("payment.status");
+    expect(paymentSearchMigration).toContain("payment.amount_inr::text");
+    expect(paymentSearchMigration).toContain("payment.paid_at");
+    expect(paymentSearchMigration).toContain("payment.cancelled_at");
+    expect(paymentSearchMigration).toContain("payment.created_at");
+    expect(packageJson).toContain("test-gym-payment-search-postgres.mjs");
   });
 });
