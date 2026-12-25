@@ -82,7 +82,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     website: String(payload.website ?? "").trim(),
     submissionId: String(payload.submissionId ?? "").trim(),
   };
-  const phoneDigits = enquiry.phone.replace(/\\D/g, "");
+  const phoneDigits = enquiry.phone.replace(/\D/g, "");
   if (!UUID_PATTERN.test(enquiry.submissionId) || !enquiry.consent || !enquiry.name || enquiry.name.length > 100 ||
       enquiry.email.length > 254 || enquiry.phone.length > 30 || enquiry.message.length > 4000 ||
       (!enquiry.email && !enquiry.phone) ||
