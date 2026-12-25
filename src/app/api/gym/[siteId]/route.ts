@@ -342,10 +342,13 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     }
     if (body.action === "add_member" || body.action === "update_member") {
       const allowed=["action","memberId","name","whatsappNumber","email","location","whatsappConsent","whatsappGeneralConsent","whatsappMarketingConsent"];
+      const email=typeof body.email==="string"?body.email.trim().toLowerCase():"";
+      const location=typeof body.location==="string"?body.location.trim():"";
       if(Object.keys(body).some(k=>!allowed.includes(k)) || !validText(body.name,2,100) ||
-        !validText(body.whatsappNumber,9,16)||!PHONE.test(normalizePhone(body.whatsappNumber))||typeof body.email!=="string"||!validText(body.email.trim(),3,254)||
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim())||!validText(body.location,2,160)||typeof body.whatsappConsent!=="boolean"||typeof body.whatsappGeneralConsent!=="boolean"||typeof body.whatsappMarketingConsent!=="boolean"||(body.whatsappMarketingConsent&&!body.whatsappGeneralConsent))
-        return json({error:"Complete all four member fields. WhatsApp reminders are optional."},400);
+        !validText(body.whatsappNumber,9,16)||!PHONE.test(normalizePhone(body.whatsappNumber))||
+        !(email===""||(validText(email,3,254)&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))||
+        !(location===""||validText(location,2,160))||typeof body.whatsappConsent!=="boolean"||typeof body.whatsappGeneralConsent!=="boolean"||typeof body.whatsappMarketingConsent!=="boolean"||(body.whatsappMarketingConsent&&!body.whatsappGeneralConsent))
+        return json({error:"Enter a name and valid WhatsApp number. Email and location are optional; WhatsApp permissions are separate."},400);
       const normalizedPhone=normalizePhone(body.whatsappNumber);
       if(body.action==="update_member"&&(typeof body.memberId!=="string"||!UUID.test(body.memberId)))
         return json({error:"The member identifier is invalid."},400);
@@ -368,8 +371,8 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
           if(body.whatsappMarketingConsent && previous.whatsapp_marketing_consent) marketingConsentAt=previous.whatsapp_marketing_consent_at;
         }
       }
-      const values={name:body.name.trim(),whatsapp_number:normalizedPhone,email:body.email.trim().toLowerCase(),
-        location:body.location.trim(),whatsapp_consent:body.whatsappConsent,whatsapp_consent_at:consentAt,
+      const values={name:body.name.trim(),whatsapp_number:normalizedPhone,email,
+        location,whatsapp_consent:body.whatsappConsent,whatsapp_consent_at:consentAt,
         whatsapp_general_consent:body.whatsappGeneralConsent,whatsapp_general_consent_at:generalConsentAt,
         whatsapp_marketing_consent:body.whatsappMarketingConsent,whatsapp_marketing_consent_at:marketingConsentAt,updated_at:now};
       if(body.action==="add_member"){
