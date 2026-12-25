@@ -257,7 +257,7 @@ export default async function EnquiriesPage({ searchParams }: {
             </>
           ) : (
             <section className="bmw-enquiries-empty">
-              <h2>{query || requestedSite ? "No matching enquiries" : status === "archived" ? "Nothing archived" : status === "unread" ? "You are all caught up" : status === "replied" ? "No replied enquiries yet" : "No enquiries yet"}</h2>
+              <h2>{activeCursor ? "No enquiries at this position" : query || requestedSite ? "No matching enquiries" : status === "archived" ? "Nothing archived" : status === "unread" ? "You are all caught up" : status === "replied" ? "No replied enquiries yet" : "No enquiries yet"}</h2>
               <p>{activeCursor
                 ? "The inbox may have changed since you opened this page. Return to the latest results."
                 : query || requestedSite
