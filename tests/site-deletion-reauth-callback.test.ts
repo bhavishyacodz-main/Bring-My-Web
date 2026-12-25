@@ -9,14 +9,15 @@ const { createClientMock, getAppOriginMock } = vi.hoisted(() => ({
 vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
 vi.mock("@/server/auth/app-url", () => ({ getAppOrigin: getAppOriginMock }));
 
-import { GET } from "@/app/auth/deletion-reauth/callback/route";
+import { GET } from "@/app/auth/callback/route";
 
 const siteId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const ownerId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
 function callbackRequest(attempt: Record<string, unknown>) {
-  const request = new NextRequest("https://app.example.test/auth/callback?code=oauth-code");
-  request.cookies.set("bmw_site_deletion_reauth", JSON.stringify(attempt));
+  const nonce = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  const request = new NextRequest("https://app.example.test/auth/callback?code=oauth-code&site-deletion-reauth=" + nonce);
+  request.cookies.set("bmw_site_deletion_reauth", JSON.stringify({ ...attempt, nonce }));
   return request;
 }
 
