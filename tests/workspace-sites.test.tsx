@@ -51,6 +51,7 @@ describe("workspace sites dashboard", () => {
     expect(html).toContain("Create website");
     expect(html).toContain("More actions for Olive Studio");
     expect(html).toContain("Rename website");
+    expect(html).toContain("Preview draft");
     expect(html).toContain("Delete website");
     expect(html).toContain("Refresh");
     expect(html).toContain('role="group" aria-label="Filter websites"');
