@@ -14,7 +14,7 @@ function formatDeadline(value: string) {
       }).format(date) + " IST";
 }
 
-export function SiteDeletionRequest({ siteId, siteName }: { siteId: string; siteName: string }) {
+export function SiteDeletionRequest({ siteId, siteName, recoveryAvailable }: { siteId: string; siteName: string; recoveryAvailable: boolean }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [confirmation, setConfirmation] = useState("");
@@ -62,6 +62,10 @@ export function SiteDeletionRequest({ siteId, siteName }: { siteId: string; site
       setWorking(false);
     }
   };
+
+  if (!recoveryAvailable) {
+    return <p className="bmw-site-deletion-unavailable" role="note">Deletion is disabled for this sign-in method until secure account recovery is available.</p>;
+  }
 
   return (
     <div className="bmw-site-deletion-request">
