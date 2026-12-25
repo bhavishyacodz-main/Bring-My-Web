@@ -72,6 +72,14 @@ export async function GET(request: Request){
     modes.add(attempt.provider_mode==="test"||attempt.provider_mode==="live"?attempt.provider_mode:"unknown");
     modesByOrder.set(attempt.billing_order_id,modes);
   }
+  const paymentIds=ordersPage.map((order)=>order.razorpay_payment_id).filter((id):id is string=>typeof id==="string");
+  const {data:entitlementRows,error:entitlementRowsError}=paymentIds.length
+    ? await supabase.from("site_publish_entitlements")
+      .select("payment_reference,starts_at,expires_at")
+      .eq("owner_id",auth.user.id)
+      .in("payment_reference",paymentIds)
+    : {data:[],error:null};
+  const entitlementByPayment=new Map((entitlementRows??[]).map((entitlement)=>[entitlement.payment_reference,entitlement]));
   const {data:refundRows,error:refundStatusError}=orderIds.length
     ? await supabase.from("billing_refund_requests")
       .select("id,billing_order_id,status,amount_inr,refund_reference,created_at,reviewed_at,completed_at")
@@ -86,6 +94,9 @@ export async function GET(request: Request){
     const refundWindowEligible=order.status==="paid"&&Number.isFinite(paidAt)&&now<=refundDeadline;
     return {
       ...order,
+      access_period_available:!entitlementRowsError,
+      access_starts_at:entitlementRows?entitlementByPayment.get(order.razorpay_payment_id??"")?.starts_at??null:null,
+      access_expires_at:entitlementRows?entitlementByPayment.get(order.razorpay_payment_id??"")?.expires_at??null:null,
       payment_mode_available:!attemptRowsError,
       payment_mode:attemptRowsError?"unknown":(() => {
         const modes=modesByOrder.get(order.id);
