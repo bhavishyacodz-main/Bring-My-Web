@@ -134,3 +134,81 @@
 :root[data-theme="light"] .gym-shell .gym-communication-actions label{color:#334155}
 :root[data-theme="light"] .gym-shell .gym-communication-actions select,:root[data-theme="light"] .gym-shell .gym-communication-actions textarea{border-color:#cbd5e1;background:#fff;color:#0f172a}
 @media(max-width:680px){.gym-shell .gym-communication-actions .gym-button{width:100%;justify-content:center}.gym-shell .gym-member-card .gym-member-actions>*{flex:1 1 auto}}
+
+
+/* Guided Gym Manager operations: payment clarity, grouped dashboard and mobile history. */
+.gym-shell .gym-stat-section{margin:0 0 22px}
+.gym-shell .gym-stat-section .gym-section-heading{margin:0 0 12px}
+.gym-shell .gym-stat-grid{align-items:stretch}
+.gym-shell .gym-stat-grid .gym-stat-card{display:flex;min-height:116px;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:10px;text-align:left}
+.gym-shell .gym-stat-grid .gym-stat-card>span{display:block;line-height:1.35;font-size:.86rem;font-weight:650}
+.gym-shell .gym-stat-grid .gym-stat-card>strong{display:block;line-height:1.1;font-variant-numeric:tabular-nums}
+.gym-shell .gym-stat-grid .gym-stat-card>small{display:block;line-height:1.35;color:var(--ffl-muted,#a4a7b3)}
+.gym-shell .gym-stat-grid--financial .gym-stat-card:nth-child(2)>strong,
+.gym-shell .gym-stat-grid--financial .gym-stat-card:nth-child(4)>strong{color:#ff9b78}
+.gym-shell .gym-quick-actions{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 22px}
+.gym-shell .gym-member-next-step{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0 0 18px;padding:16px;border:1px solid #ff784866;border-radius:14px;background:#ff784810}
+.gym-shell .gym-member-next-step>div:first-child{min-width:0}
+.gym-shell .gym-member-next-step strong{display:block;color:inherit}
+.gym-shell .gym-member-next-step p{margin:5px 0 0;color:var(--ffl-muted,#a4a7b3);font-size:.88rem;line-height:1.5}
+.gym-shell .gym-member-next-step>div:last-child{display:flex;gap:8px;flex-wrap:wrap}
+.gym-shell .gym-payment-form{display:grid;gap:18px}
+.gym-shell .gym-payment-step{display:grid;gap:12px;padding:16px;border:1px solid #ffffff18;border-radius:14px;background:#171920}
+.gym-shell .gym-payment-step h4{margin:0;color:inherit;font-size:1rem}
+.gym-shell .gym-payment-step label{display:grid;gap:7px;min-width:0;color:#d7d9df;font-size:.86rem;font-weight:650}
+.gym-shell .gym-payment-step label small{color:var(--ffl-muted,#a4a7b3);font-size:.78rem;font-weight:450;line-height:1.45}
+.gym-shell .gym-payment-step input:not([type=radio]),.gym-shell .gym-payment-step select{width:100%;min-width:0;min-height:44px;border:1px solid #ffffff24;border-radius:10px;padding:10px 12px;background:#111319;color:#fff;font:inherit}
+.gym-shell .gym-payment-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.gym-shell .gym-payment-choice label{display:flex;align-items:flex-start;gap:10px;padding:13px;border:1px solid #ffffff22;border-radius:12px;background:#20232c;cursor:pointer}
+.gym-shell .gym-payment-choice label.selected{border-color:#ff7848;background:#ff784817;box-shadow:inset 0 0 0 1px #ff784833}
+.gym-shell .gym-payment-choice input{flex:0 0 auto;width:18px;height:18px;margin:2px 0 0;accent-color:#ff7848}
+.gym-shell .gym-payment-choice span{display:grid;gap:5px}
+.gym-shell .gym-payment-choice strong{color:inherit;line-height:1.35}
+.gym-shell .gym-payment-choice small{color:var(--ffl-muted,#a4a7b3);font-size:.78rem;font-weight:450;line-height:1.45}
+.gym-shell .gym-inline-confirmation{margin:0;padding:10px 12px;border:1px solid #269b684d;border-radius:10px;background:#15803d18;color:#86efac;font-size:.84rem;line-height:1.45}
+.gym-shell .gym-period-preview{padding:14px;border:1px solid #ff784866;border-radius:12px;background:#ff784810}
+.gym-shell .gym-period-preview>strong{display:block;margin-bottom:10px}
+.gym-shell .gym-period-preview dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.gym-shell .gym-period-preview dl>div{min-width:0;padding:9px;border:1px solid #ffffff16;border-radius:9px}
+.gym-shell .gym-period-preview dt{color:var(--ffl-muted,#a4a7b3);font-size:.74rem}
+.gym-shell .gym-period-preview dd{margin:4px 0 0;color:inherit;font-size:.88rem;font-weight:750;overflow-wrap:anywhere}
+.gym-shell .gym-period-preview p{margin:10px 0 0;color:var(--ffl-muted,#a4a7b3);font-size:.8rem;line-height:1.5}
+.gym-shell .gym-payment-member-label{max-width:100%}
+.gym-shell .gym-payment-filter{display:grid;gap:6px;min-width:160px;color:inherit;font-size:.84rem;font-weight:650}
+.gym-shell .gym-payment-filter select{min-height:42px;border:1px solid #ffffff24;border-radius:10px;padding:9px 12px;background:#14161c;color:inherit;font:inherit}
+.gym-shell .gym-payment-cards{display:none}
+.gym-shell .gym-payment-card{display:grid;gap:7px;min-width:0;padding:15px;border:1px solid #ffffff18;border-radius:14px;background:#20222b}
+.gym-shell .gym-payment-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.gym-shell .gym-payment-card-head>strong{overflow-wrap:anywhere}
+.gym-shell .gym-payment-card p{margin:0;color:var(--ffl-muted,#a4a7b3);font-size:.86rem}
+.gym-shell .gym-payment-card-amount{font-size:1.45rem;font-variant-numeric:tabular-nums}
+.gym-shell .gym-payment-card small{color:var(--ffl-muted,#a4a7b3);overflow-wrap:anywhere}
+.gym-shell .gym-payment-card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+:root[data-theme="light"] .gym-shell .gym-payment-step{border-color:#e2e8f0;background:#f8fafc}
+:root[data-theme="light"] .gym-shell .gym-payment-step label{color:#334155}
+:root[data-theme="light"] .gym-shell .gym-payment-step input:not([type=radio]),:root[data-theme="light"] .gym-shell .gym-payment-step select,:root[data-theme="light"] .gym-shell .gym-payment-filter select{border-color:#cbd5e1;background:#fff;color:#0f172a}
+:root[data-theme="light"] .gym-shell .gym-payment-choice label{border-color:#dbe3ef;background:#fff}
+:root[data-theme="light"] .gym-shell .gym-payment-choice label.selected{border-color:#ea580c;background:#fff7ed}
+:root[data-theme="light"] .gym-shell .gym-payment-choice small,:root[data-theme="light"] .gym-shell .gym-period-preview p{color:#64748b}
+:root[data-theme="light"] .gym-shell .gym-inline-confirmation{background:#f0fdf4;color:#166534}
+:root[data-theme="light"] .gym-shell .gym-period-preview{border-color:#fed7aa;background:#fff7ed}
+:root[data-theme="light"] .gym-shell .gym-period-preview dl>div{border-color:#fed7aa}
+:root[data-theme="light"] .gym-shell .gym-payment-card{border-color:#e2e8f0;background:#fff}
+:root[data-theme="light"] .gym-shell .gym-payment-card p,:root[data-theme="light"] .gym-shell .gym-payment-card small{color:#64748b}
+:root[data-theme="light"] .gym-shell .gym-member-next-step{border-color:#fed7aa;background:#fff7ed}
+@media(max-width:680px){
+ .gym-shell .gym-payment-choice{grid-template-columns:minmax(0,1fr)}
+ .gym-shell .gym-period-preview dl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .gym-shell .gym-payment-cards{display:grid;gap:10px}
+ .gym-shell .gym-payment-table-wrap{display:none}
+ .gym-shell .gym-member-next-step>div:last-child{width:100%;display:grid;grid-template-columns:minmax(0,1fr)}
+ .gym-shell .gym-member-next-step .gym-button{width:100%;justify-content:center}
+ .gym-shell .gym-quick-actions>*{flex:1 1 calc(50% - 10px);justify-content:center}
+ .gym-shell .gym-stat-grid .gym-stat-card{min-height:104px;padding:15px}
+ .gym-shell .gym-payment-filter{width:100%}
+ .gym-shell .gym-payment-filter select{width:100%}
+}
+@media(max-width:420px){
+ .gym-shell .gym-period-preview dl{grid-template-columns:minmax(0,1fr)}
+ .gym-shell .gym-quick-actions>*{flex-basis:100%}
+}
