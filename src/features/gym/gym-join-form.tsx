@@ -79,8 +79,8 @@ export function GymJoinForm({siteId,gymName,location,brandLogoUrl="",accentColor
         <label>Full name<input required minLength={2} maxLength={100} autoComplete="name" value={fields.name} onChange={e=>setFields({...fields,name:e.target.value})}/></label>
         <label>WhatsApp country code<select value={countryCode} onChange={e=>setCountryCode(e.target.value)}>{countryCodes.map(([label,value])=><option key={value} value={value}>{label}</option>)}</select></label>
         <label>WhatsApp number<input required type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="9876543210" value={fields.whatsapp} onChange={e=>setFields({...fields,whatsapp:e.target.value.replace(/\D/g,"")})}/></label>
-        <label>Email<input required type="email" autoComplete="email" value={fields.email} onChange={e=>setFields({...fields,email:e.target.value})}/></label>
-        <label>Location<input required maxLength={160} autoComplete="address-level2" value={fields.location} onChange={e=>setFields({...fields,location:e.target.value})}/></label>
+        <label>Email (optional)<input type="email" autoComplete="email" value={fields.email} onChange={e=>setFields({...fields,email:e.target.value})}/></label>
+        <label>Location (optional)<input maxLength={160} autoComplete="address-level2" value={fields.location} onChange={e=>setFields({...fields,location:e.target.value})}/></label>
         <label className="gym-consent"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> I agree that {gymName} may contact me on WhatsApp about my membership and renewals (optional).</label>
         <p className="gym-join-privacy">Privacy: Your details are shared with this gym so its team can respond. WhatsApp reminders require your separate consent.</p>
         <button className="gym-button gym-button--primary" type="submit" disabled={busy}>{busy?"Submitting…":"Submit details"}</button>
