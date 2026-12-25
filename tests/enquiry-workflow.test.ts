@@ -39,7 +39,7 @@ describe("shared website enquiry workflow", () => {
     expect(migration).toContain("site_enquiries_site_submission_uidx");
     expect(migration).toContain("p_submission_id uuid");
     expect(migration).toContain("ON CONFLICT (site_id, submission_id)");
-    expect(migration).toContain("regexp_replace(e.phone, '[^0-9]', '', 'g')");
+    expect(migration).toContain("normalize_site_enquiry_phone(e.phone) = v_phone_digits");
     expect(migration).toContain("DROP FUNCTION IF EXISTS public.submit_public_site_enquiry");
     expect(publicRoute).toContain("p_submission_id: enquiry.submissionId");
     expect(renderer).toContain("submissionId.current");
