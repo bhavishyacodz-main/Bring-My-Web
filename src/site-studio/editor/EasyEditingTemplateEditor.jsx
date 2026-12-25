@@ -868,18 +868,18 @@ export default function EasyEditingTemplateEditor({
       brand:["header","props.brandName"],
       story:["hero","props.subheadline"],
       logo:["header","props.logoAssetId"],
-      "hero-image":["hero","props.heroImageAssetId"],
+      "image":["hero","props.heroImageAssetId"],
       "contact-details":["contact_info","props.phone"],
       whatsapp:["contact_info","props.whatsapp"]
     };
     const target=targets[type];
     const section=target&&document.sections.find(item=>item.type===target[0]);
-    if (type === "hero-image" && section?.enabled === false) {
+    if (type === "image" && section?.enabled === false) {
       openStackEditing("hero");
       setNotice("Your Home page is hidden. Turn it back on before adding the main website photo.");
       return;
     }
-    if (type === "hero-image" && !section) {
+    if (type === "image" && !section) {
       rememberPanelOpener();
       enterNestedPanel(panelOpen ? panelMode : "content");
       clearCanvasSelection();
