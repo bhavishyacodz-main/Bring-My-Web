@@ -28,16 +28,30 @@ export function OwnerRefundConsole(){
  const [references,setReferences]=useState<Record<string,string>>({});
  const [message,setMessage]=useState("");
  const [error,setError]=useState("");
+ const [nextOffset,setNextOffset]=useState<number|null>(null);
+ const [loadingMore,setLoadingMore]=useState(false);
 
  const load=useCallback(async()=>{
   try{
-   const response=await fetch("/api/owner/refunds",{cache:"no-store"});
-   const result=await response.json() as {refunds?:Refund[];error?:string};
+   const response=await fetch("/api/owner/refunds?offset=0",{cache:"no-store"});
+   const result=await response.json() as {refunds?:Refund[];nextOffset?:number|null;error?:string};
    if(!response.ok||!Array.isArray(result.refunds))throw new Error(result.error??"Refund queue could not be loaded.");
-   setRefunds(result.refunds);setError("");
+   setRefunds(result.refunds);setNextOffset(typeof result.nextOffset==="number"?result.nextOffset:null);setError("");
   }catch(cause){setError(cause instanceof Error?cause.message:"Refund queue could not be loaded.");}
   finally{setLoading(false);}
  },[]);
+ async function loadMore(){
+  if(nextOffset===null||loadingMore)return;
+  setLoadingMore(true);setError("");
+  try{
+   const response=await fetch("/api/owner/refunds?offset="+nextOffset,{cache:"no-store"});
+   const result=await response.json() as {refunds?:Refund[];nextOffset?:number|null;error?:string};
+   if(!response.ok||!Array.isArray(result.refunds))throw new Error(result.error??"More refund requests could not be loaded.");
+   setRefunds((current)=>[...current,...result.refunds]);
+   setNextOffset(typeof result.nextOffset==="number"?result.nextOffset:null);
+  }catch(cause){setError(cause instanceof Error?cause.message:"More refund requests could not be loaded.");}
+  finally{setLoadingMore(false);}
+ }
  useEffect(() => {
     const timer = setTimeout(() => { void load(); }, 0);
     return () => clearTimeout(timer);
@@ -101,5 +115,6 @@ export function OwnerRefundConsole(){
      {refund.status==="completed"&&refund.refund_reference?<p><b>Refund reference:</b> {refund.refund_reference}</p>:null}
     </article>)}
    </div>:<p>No refund requests have been submitted.</p>}
+   {nextOffset!==null?<button className="sites-secondary-button" type="button" disabled={loadingMore} onClick={()=>void loadMore()}>{loadingMore?"Loading more…":"Load more refund requests"}</button>:null}
   </section>;
 }
