@@ -82,9 +82,9 @@ function getSmartStartDraftSteps(packageId, document, definitions, { membershipP
   const heroPhotoEditable=editable("hero","props.heroImageAssetId");
   if(hero&&heroPhotoEditable){
     const heroId=clean(hero.props?.heroImageAssetId);
-    steps.push({id:"hero-image",target:"hero",label:"Main website photo",action:"Add your main website photo",detail:"Choose the photo visitors will see on the first part of your website. The sample athlete image does not count as your own photo.",complete:Boolean(/^ast_[A-Za-z0-9_-]{4,64}$/.test(heroId)&&clean(assetUrls[heroId]))});
+    steps.push({id:"image",target:"hero",label:"Main website photo",action:"Add your main website photo",detail:"Choose the photo visitors will see on the first part of your website. The sample athlete image does not count as your own photo.",complete:Boolean(/^ast_[A-Za-z0-9_-]{4,64}$/.test(heroId)&&clean(assetUrls[heroId]))});
   } else if(isGym){
-    steps.push({id:"hero-image",target:"hero",label:"Main website photo",action:"Review your main website photo",detail:hero?"The photo control is not available here. Open Home page editing to review it; your current photo has not changed.":"The Home page is currently missing or hidden. Restore it before adding your main website photo.",complete:false,available:false});
+    steps.push({id:"image",target:"hero",label:"Main website photo",action:"Review your main website photo",detail:hero?"The photo control is not available here. Open Home page editing to review it; your current photo has not changed.":"The Home page is currently missing or hidden. Restore it before adding your main website photo.",complete:false,available:false});
   }
   const contact=find("contact_info");
   if(isGym&&contact){
