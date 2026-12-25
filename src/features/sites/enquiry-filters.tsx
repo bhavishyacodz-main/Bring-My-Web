@@ -39,7 +39,8 @@ export function EnquiryFilters({ sites, query, site, sort }: {
       const params = new URLSearchParams(pendingParams.current ?? current);
       if (nextQuery) params.set("q", nextQuery);
       else params.delete("q");
-      params.delete("page");
+      params.delete("after");
+      params.delete("before");
       const next = params.toString();
       pendingParams.current = next;
       setUpdating(true);
@@ -62,7 +63,8 @@ export function EnquiryFilters({ sites, query, site, sort }: {
     else params.delete("q");
     if (value) params.set(key, value);
     else params.delete(key);
-    params.delete("page");
+    params.delete("after");
+      params.delete("before");
     navigate(params);
   }
 
