@@ -463,7 +463,7 @@ export default function EasyEditingTemplateEditor({
     }
     if (typeof onUploadImage !== "function") { setError("Image upload is unavailable."); return; }
     operationRef.current=true;setUploading("bio-product");setError("");
-    try { setUploadStage("Preparing image…");const prepared=await bioNav.requestCrop(file,ratio);if(!prepared)return;setUploadStage("Optimizing image…");const optimized=await optimizeImageFile(prepared,getImageOptimizationProfile("product"),{alreadyCropped:true});setUploadStage("Uploading image…");
+    try { setUploadStage("Preparing image…");const prepared=await requestImageAdjustment(file,ratio,"fill");if(!prepared)return;setUploadStage("Optimizing image…");const optimized=await optimizeImageFile(prepared,getImageOptimizationProfile("product"),{alreadyCropped:true});setUploadStage("Uploading image…");
       const result=await onUploadImage(optimized.file);if(!result?.assetId||!result?.publicUrl)throw Error("Image upload failed.");setAssetUrls(current=>({...current,[result.assetId]:result.publicUrl}));setNotice(optimized.unchanged?"Image saved successfully.":"Image optimized: "+Math.round(file.size/1024)+" KB → "+Math.round(optimized.file.size/1024)+" KB. Image saved successfully.");apply(result); }
     catch(reason){setError((reason.message||"Could not upload photo.")+" Your previous photo is unchanged. Choose the photo again to retry.");}
     finally{operationRef.current=false;setUploading("");setUploadStage("");}
