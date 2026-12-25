@@ -118,11 +118,11 @@ function imageInitialPositionY(packageId, document, sectionType) {
   return packageId === "tpl_gym_membership_manager_v1" && sectionType === "hero" && section?.props?.imageStyle === "cutout" ? 1 : 0.5;
 }
 
-function EasyField({ field, value, id, assetUrls, uploading, uploadStage = "", uploadDisabled = false, editingDisabled = false, onChange, onUpload, onUploadCollection }) {
+function EasyField({ field, value, id, assetUrls, uploading, uploadStage = "", uploadDisabled = false, editingDisabled = false, onChange, onUpload, onUploadCollection, onAdjust, onAdjustCollection }) {
   const control = field.control || "text";
   if (control === "toggle") return <label className="easy-editing__toggle"><input id={id} type="checkbox" checked={Boolean(value)} onChange={(event) => onChange(event.target.checked)} disabled={editingDisabled}/><span>Enabled</span></label>;
   if (control === "color") return <input id={id} type="color" value={/^#[0-9a-f]{6}$/i.test(value || "") ? value : "#ffffff"} onChange={(event) => onChange(event.target.value)} disabled={editingDisabled}/>;
-  if (control === "image-asset") return <div className="easy-editing__image-control"><input className="easy-editing__file-input" id={id} type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label={field.label || "Choose a photo"} onChange={onUpload} disabled={uploading || uploadDisabled || editingDisabled}/><label className="easy-editing__upload-button" htmlFor={id}>{value ? "Replace photo" : "Choose photo"}</label><small className="easy-editing__note">{field.helpText || "Choose a JPEG, PNG, WebP or AVIF photo up to 3 MiB. You can adjust how it appears before applying it."}</small>{uploading && <small role="status">{uploadStage || "Preparing photo…"}</small>}{value && assetUrls[value] && <img src={assetUrls[value]} alt={(field.label || "Selected photo") + " preview"}/>}{value && <button type="button" className="easy-editing__text-button" disabled={uploading || uploadDisabled || editingDisabled} onClick={() => onChange("")}>Remove photo</button>}</div>;
+  if (control === "image-asset") return <div className="easy-editing__image-control"><input className="easy-editing__file-input" id={id} type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label={field.label || "Choose a photo"} onChange={onUpload} disabled={uploading || uploadDisabled || editingDisabled}/><label className="easy-editing__upload-button" htmlFor={id}>{value ? "Replace photo" : "Choose photo"}</label><small className="easy-editing__note">{field.helpText || "Choose a JPEG, PNG, WebP or AVIF photo up to 3 MiB. You can adjust how it appears before applying it."}</small>{uploading && <small role="status">{uploadStage || "Preparing photo…"}</small>}{value && assetUrls[value] && <img src={assetUrls[value]} alt={(field.label || "Selected photo") + " preview"}/>}{value && assetUrls[value] && <button type="button" className="easy-editing__secondary" disabled={uploading || uploadDisabled || editingDisabled} onClick={onAdjust}>Adjust photo</button>}{value && <button type="button" className="easy-editing__text-button" disabled={uploading || uploadDisabled || editingDisabled} onClick={() => onChange("")}>Remove photo</button>}</div>;
   if (control === "select") return <select id={id} value={value ?? ""} onChange={(event) => onChange(event.target.value)} disabled={editingDisabled}><option value="">Choose an option</option>{(field.options || field.enum || []).map((option) => <option key={typeof option === "string" ? option : option.value} value={typeof option === "string" ? option : option.value}>{typeof option === "string" ? option : option.label}</option>)}</select>;
   if (control === "multi-select") return <div className="easy-editing__multi-select" role="group" aria-label={field.label || "Choose items"}>{(field.options || []).map((option) => { const optionValue=typeof option==="string"?option:option.value; const optionLabel=typeof option==="string"?option:option.label; const selected=Array.isArray(value)&&value.includes(optionValue); return <label key={optionValue}><input type="checkbox" checked={selected} disabled={editingDisabled} onChange={(event)=>onChange(event.target.checked?[...(Array.isArray(value)?value:[]),optionValue]:(Array.isArray(value)?value:[]).filter(item=>item!==optionValue))}/><span>{optionLabel}</span></label>; })}{!(field.options||[]).length?<small className="easy-editing__note">Add services in the Services section before selecting hero chips.</small>:null}</div>;
   if (control === "collection") {
@@ -131,7 +131,7 @@ function EasyField({ field, value, id, assetUrls, uploading, uploadStage = "", u
     return <div className="easy-editing__collection">
       {value.map((item, index) => <fieldset key={item?.[definition.idKey || "id"] || index}>
         <legend>{item?.[definition.titleField] || (definition.itemLabel || "Item") + " " + (index + 1)}</legend>
-        {definition.itemFields.map((itemField) => <div className="easy-editing__field" key={itemField.id}><label htmlFor={id + "-" + item[definition.idKey || "id"] + "-" + itemField.id}>{itemField.label || humanize(itemField.id)}</label><EasyField field={itemField} value={readEasyEditingPath(item, itemField.path || itemField.id) ?? itemField.defaultValue ?? ""} id={id + "-" + item[definition.idKey || "id"] + "-" + itemField.id} assetUrls={assetUrls} uploading={uploading} uploadStage={uploadStage} uploadDisabled={uploadDisabled} editingDisabled={editingDisabled} onChange={(nextValue) => onChange(updateSimpleEditorCollectionItem(value, definition, item[definition.idKey || "id"], itemField.id, nextValue))} onUpload={(event) => onUploadCollection?.(event, item[definition.idKey || "id"], itemField.id)}/></div>)}
+        {definition.itemFields.map((itemField) => <div className="easy-editing__field" key={itemField.id}><label htmlFor={id + "-" + item[definition.idKey || "id"] + "-" + itemField.id}>{itemField.label || humanize(itemField.id)}</label><EasyField field={itemField} value={readEasyEditingPath(item, itemField.path || itemField.id) ?? itemField.defaultValue ?? ""} id={id + "-" + item[definition.idKey || "id"] + "-" + itemField.id} assetUrls={assetUrls} uploading={uploading} uploadStage={uploadStage} uploadDisabled={uploadDisabled} editingDisabled={editingDisabled} onChange={(nextValue) => onChange(updateSimpleEditorCollectionItem(value, definition, item[definition.idKey || "id"], itemField.id, nextValue))} onUpload={(event) => onUploadCollection?.(event, item[definition.idKey || "id"], itemField.id)} onAdjust={() => onAdjustCollection?.(item[definition.idKey || "id"], itemField.id, readEasyEditingPath(item, itemField.path || itemField.id))}/></div>)}
         <div className="easy-editing__collection-item-actions">
           <button type="button" className="easy-editing__text-button" aria-label={"Move " + (definition.itemLabel || "item") + " " + (index + 1) + " up"} onClick={() => onChange(moveSimpleEditorCollectionItem(value, definition, item[definition.idKey || "id"], -1))} disabled={editingDisabled || index === 0}>Move up</button>
           <button type="button" className="easy-editing__text-button" aria-label={"Move " + (definition.itemLabel || "item") + " " + (index + 1) + " down"} onClick={() => onChange(moveSimpleEditorCollectionItem(value, definition, item[definition.idKey || "id"], 1))} disabled={editingDisabled || index === value.length - 1}>Move down</button>
@@ -219,9 +219,9 @@ export default function EasyEditingTemplateEditor({
   const operationRef = useRef(false);
   const [imageStudioRequest, setImageStudioRequest] = useState(null);
   const imageStudioResolverRef = useRef(null);
-  const requestImageAdjustment = useCallback((file, ratio, initialMode, initialPositionY = 0.5) => new Promise(resolve => {
+  const requestImageAdjustment = useCallback((file, ratio, initialMode, initialPositionY = 0.5, sourceUrl = "") => new Promise(resolve => {
     imageStudioResolverRef.current = resolve;
-    setImageStudioRequest({ file, ratio, initialMode, initialPositionY });
+    setImageStudioRequest({ file, sourceUrl, ratio, initialMode, initialPositionY });
   }), []);
   const finishImageAdjustment = useCallback(file => {
     const resolve = imageStudioResolverRef.current;
@@ -506,6 +506,48 @@ export default function EasyEditingTemplateEditor({
     finally { operationRef.current = false; setUploading(""); setUploadStage(""); input.value = ""; }
   };
 
+  const adjustExistingPhoto = async (sectionType, path, assetId, applyValue, itemContext = null) => {
+    if (saving || operationRef.current) return;
+    const sourceUrl = effectiveAssetUrls[assetId];
+    if (!sourceUrl) {
+      setError("This photo is not available to adjust right now. Your saved photo is unchanged.");
+      return;
+    }
+    if (typeof onUploadImage !== "function") {
+      setError("Photo upload is unavailable. Your saved photo is unchanged.");
+      return;
+    }
+    const key = sectionType + ":" + path + (itemContext?.itemId ? ":" + itemContext.itemId : "");
+    operationRef.current = true;
+    setUploading(key);
+    setError("");
+    try {
+      setUploadStage("Opening your current photo…");
+      const prepared = await requestImageAdjustment(
+        null,
+        imageFrameRatio(manifest.packageId, document, sectionType, path),
+        imageInitialMode(manifest.packageId, document, sectionType, path),
+        imageInitialPositionY(manifest.packageId, document, sectionType),
+        sourceUrl
+      );
+      if (!prepared) return;
+      setUploadStage("Preparing your adjusted photo…");
+      const optimized = await optimizeImageFile(prepared, getImageOptimizationProfile(sectionType, path), { alreadyCropped: true });
+      setUploadStage("Saving your adjusted photo…");
+      const result = await onUploadImage(optimized.file);
+      if (!result?.assetId || !result?.publicUrl) throw new Error("The photo service returned an invalid result.");
+      applyValue(result.assetId);
+      setAssetUrls(current => ({ ...current, [result.assetId]: result.publicUrl }));
+      setNotice("Your photo adjustments have been saved in this draft.");
+    } catch (reason) {
+      setError((reason?.message || "Could not adjust this photo.") + " Your previous photo is unchanged. You can try again.");
+    } finally {
+      operationRef.current = false;
+      setUploading("");
+      setUploadStage("");
+    }
+  };
+
   const uploadBioPhoto = async (file,ratio,apply) => {
     if (operationRef.current || saving) return;
     if (!file || !["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > MAX_IMAGE_INPUT_BYTES) {
@@ -728,6 +770,12 @@ export default function EasyEditingTemplateEditor({
         onChange={(value) => updateField(definition.type, field.path, value)}
         onUpload={(event) => upload(definition.type, field.path, event)}
         onUploadCollection={(event, itemId, itemFieldId) => uploadCollection(definition.type, field.path, event, itemId, itemFieldId)}
+        onAdjust={() => adjustExistingPhoto(definition.type, field.path, value, assetId => updateField(definition.type, field.path, assetId))}
+        onAdjustCollection={(itemId, itemFieldId, assetId) => {
+          const collectionDefinition = editingContract.sections.find(item => item.type === definition.type)?.editor?.find(item => item.path === field.path);
+          if (!collectionDefinition) return;
+          adjustExistingPhoto(definition.type, field.path, assetId, nextAssetId => updateCollectionField(definition.type, field.path, collectionDefinition, itemId, itemFieldId, nextAssetId), { itemId });
+        }}
       />
       {definition.type==="header"&&field.path==="props.brandName"&&renderBrandSync()}
     </div>;
@@ -889,6 +937,15 @@ export default function EasyEditingTemplateEditor({
               ? uploadCollection(selection.sectionType, selectedField.path, event, selection.itemId, selectedItemField.id)
               : upload(selection.sectionType, selectedField.path, event)}
             onUploadCollection={(event, itemId, itemFieldId) => uploadCollection(selection.sectionType, selectedField.path, event, itemId, itemFieldId)}
+            onAdjust={() => {
+              const applyValue = assetId => selectedItemField && selectedItem
+                ? updateCollectionField(selection.sectionType, selectedField.path, selectedField, selection.itemId, selectedItemField.id, assetId)
+                : updateField(selection.sectionType, selectedField.path, assetId);
+              adjustExistingPhoto(selection.sectionType, selectedField.path, selectedValue, applyValue, selectedItemField ? { itemId: selection.itemId } : null);
+            }}
+            onAdjustCollection={(itemId, itemFieldId, assetId) => {
+              adjustExistingPhoto(selection.sectionType, selectedField.path, assetId, nextAssetId => updateCollectionField(selection.sectionType, selectedField.path, selectedField, itemId, itemFieldId, nextAssetId), { itemId });
+            }}
           />
           {!selectedItemField&&selection.sectionType==="header"&&selectedField.path==="props.brandName"&&renderBrandSync()}
           {!selectedItemField&&flowEnabled&&manifest.packageId==="tpl_biostudio_v1"&&selection.sectionType==="contact_info"&&selectedField.path==="props.whatsapp"&&<small className="easy-editing__note">Product and contact WhatsApp buttons use this number automatically.</small>}
@@ -921,7 +978,7 @@ export default function EasyEditingTemplateEditor({
     </aside>}
     {bioCustomizing && <StackModeErrorBoundary onClose={bioNav.exit}><StackModeDirectWorkspace manifest={manifest} document={document} setDocument={setDocument} assetUrls={effectiveAssetUrls} Renderer={Renderer} onClose={bioNav.exit} previewDevice={previewDevice} onPreviewDeviceChange={setPreviewDevice} showSampleImages={showSampleImages} onShowSampleImagesChange={setShowSampleImages} bioNav={bioNav} bioTools={{savedLook:flowEnabled?flowSavedLook:null,onSaveLook:flowEnabled?setFlowSavedLook:undefined,onEditBrand:flowEnabled?updateBrand:undefined,onDoneItem:async()=>{if(await save())bioNav.back();},onEditContent:type=>{bioNav.exit();openStackEditing(type);},uploadPhoto:uploadBioPhoto,saving,busy:saving||Boolean(uploading),uploadError:error,canUndo,canRedo,undo,redo,isDirty,recoveryWarning:flowConflict?"A newer saved draft exists. Return to Creative Studio to review.":recoveryWarning,flowStatus:flowEnabled?flowSaveStatus({online:flowOnline,dirty:isDirty,protectedDraft:Boolean(recoveryScope)&&!recoveryWarning,busy:saving,conflict:flowConflict,failed:flowSaveFailed}):undefined,recoveryProtected:Boolean(recoveryScope)&&!recoveryWarning}}/></StackModeErrorBoundary>}
     {tourStep>0&&!flowPreview&&!introOpen&&!(isBio&&bioNav.crop)&&<aside className="creative-tour" role="region" aria-label="Editing tutorial"><div className="creative-tour-copy" role="status" aria-live="polite" aria-atomic="true"><small>GETTING STARTED · {tourStep} OF 4</small><strong>{["","Start with Design","Explore your website","Return to Creative Studio","Save your changes"][tourStep]}</strong><p>{["","Open Design to explore section layouts before changing your content.","Tap a website section to explore layouts, or use the design tools. Changes are yours to keep or undo.","Choose Done when ready. Your selected preview device will remain the same.","Use Save changes to store your draft. Publishing is a separate action."][tourStep]}</p></div><div className="creative-tour-actions">{tourStep===1?<button type="button" disabled={saving||Boolean(uploading)} onClick={()=>{closePanel();bioNav.navigate("hub");}}>Open Design</button>:tourStep===2?<button type="button" onClick={()=>setTourStep(3)}>Next</button>:tourStep===3?<button type="button" disabled={saving||Boolean(uploading)} onClick={()=>bioNav.exit()}>Return to editor</button>:<button type="button" onClick={finishTour}>Finish tutorial</button>}<button type="button" onClick={finishTour}>Skip tutorial</button></div></aside>}
-    {imageStudioRequest && <ImageStudio file={imageStudioRequest.file} ratio={imageStudioRequest.ratio} initialMode={imageStudioRequest.initialMode} initialPositionY={imageStudioRequest.initialPositionY} onCancel={() => finishImageAdjustment(null)} onApply={finishImageAdjustment} />}
+    {imageStudioRequest && <ImageStudio file={imageStudioRequest.file} sourceUrl={imageStudioRequest.sourceUrl} ratio={imageStudioRequest.ratio} initialMode={imageStudioRequest.initialMode} initialPositionY={imageStudioRequest.initialPositionY} onCancel={() => finishImageAdjustment(null)} onApply={finishImageAdjustment} />}
     {stackModeOpen && <StackModeErrorBoundary onClose={() => setStackModeOpen(false)}><StackModeDirectWorkspace manifest={manifest} document={document} setDocument={setDocument} assetUrls={effectiveAssetUrls} Renderer={Renderer} onUploadImage={onUploadImage} onAssetUploaded={(result) => setAssetUrls((current) => ({ ...current, [result.assetId]: result.publicUrl }))} onClose={() => setStackModeOpen(false)} /></StackModeErrorBoundary>}
     {isBio&&recoveryWarning&&!bioCustomizing&&<div className="easy-editing__validation" role="status">{recoveryWarning}</div>}
     {issues.length > 0 && <div className="easy-editing__validation" role="status"><strong>Some content needs attention</strong>{issues.slice(0, 4).map((issue, index) => <p key={issue.path + index}>{issue.path}: {issue.message}</p>)}</div>}
