@@ -301,6 +301,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
             accessStartsAt: confirmedOrder.access_starts_at ?? null,
             accessExpiresAt: confirmedOrder.access_expires_at ?? null,
           });
+          setVerifiedSiteId(confirmedOrder.site_id);
           setSiteId(confirmedOrder.site_id);
           setShowSitePicker(false);
           setPublicationMessage("Payment is verified. Check My Sites for the latest website publication status.");
