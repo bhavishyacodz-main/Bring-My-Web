@@ -57,6 +57,7 @@ describe("Gym Area 16 financial and registration integrity", () => {
     expect(paymentMigration).toContain("v_amount <> p_expected_amount_inr");
     expect(paymentMigration).toContain("v_months <> p_expected_duration_months");
     expect(paymentMigration).toContain("v_start <> p_expected_starts_on");
+    expect(paymentMigration).toContain("A pending payment already exists for this member and plan");
     expect(paymentMigration).toContain("v_existing_fingerprint IS DISTINCT FROM v_legacy_fingerprint");
     expect(paymentMigration).toContain("plan_name_snapshot, duration_months_snapshot");
     expect(paymentMigration).toContain("pg_catalog.sha256");
