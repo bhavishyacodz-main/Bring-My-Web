@@ -5,6 +5,7 @@ import { SitePublicId } from "@/features/sites/site-public-id";
 import "@/site-studio/editor/editor-styles";
 import { getSiteDraftForUser } from "@/server/sites/get-site-draft";
 import { requireUser } from "@/server/auth/require-user";
+import { getAccountRecoveryMethod } from "@/server/auth/recovery-method";
 import { getSiteDeletionRequestForUser } from "@/server/sites/site-deletion";
 import { SiteDeletionRecovery } from "@/features/sites/site-deletion-recovery";
 import { SiteDeletionStatusSync } from "@/features/sites/site-deletion-status-sync";
@@ -28,13 +29,14 @@ export default async function EditWebsitePage({
   const draft = await getSiteDraftForUser(user.id, siteId);
   if (!draft) notFound();
   const deletion = await getSiteDeletionRequestForUser(user.id, siteId);
+  const recoveryMethod = getAccountRecoveryMethod(user);
 
   return (
     <>
     <SiteDeletionStatusSync />
     <main className="studio-unified-editor-shell">
       
-      {deletion ? <SiteDeletionRecovery siteId={draft.id} ownerId={user.id} ownerEmail={user.email ?? ""} requestedAt={deletion.requestedAt} graceUntil={deletion.graceUntil} /> : null}
+      {deletion ? <SiteDeletionRecovery siteId={draft.id} ownerId={user.id} ownerEmail={user.email ?? ""} requestedAt={deletion.requestedAt} graceUntil={deletion.graceUntil} recoveryMethod={recoveryMethod} serverNow={new Date().toISOString()} /> : null}
       <OriginalEditorWorkspace
         deletionPending={Boolean(deletion)}
         templateId={draft.templateId}
