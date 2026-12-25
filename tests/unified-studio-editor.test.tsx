@@ -417,6 +417,7 @@ describe("Creative Studio save recovery and customer-facing setup labels", () =>
     expect(source).toContain("selectedFieldIssues.map");
     expect(source).toContain("Save colours");
     expect(source).toContain("Discard unsaved changes");
+    expect(source).toContain("Keep my edits");
   });
 });
 
