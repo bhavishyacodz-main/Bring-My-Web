@@ -10,5 +10,5 @@ export function editorStatusState({ uploading, saving, conflict, error, offline,
 
 export function layoutSelectionLabel(designs, activeId) {
   const index = designs.findIndex(item => item.id === activeId);
-  return index < 0 ? "Choose a layout" : `Layout ${index + 1} of ${designs.length}`;
+  return index < 0 ? (activeId ? "Custom layout" : "Choose a layout") : `Layout ${index + 1} of ${designs.length}`;
 }
