@@ -101,7 +101,8 @@ function writePath(value, path, nextValue) {
 const humanize = (value = "") => String(value).replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim().replace(/\b\w/g, (letter) => letter.toUpperCase());
 function imageFrameRatio(packageId, document, sectionType, path) {
   const fieldPath = String(path || "");
-  const fieldId = fieldPath.split(".").filter(Boolean).at(-1) || "";
+  const fieldParts = fieldPath.split(".").filter(Boolean);
+  const fieldId = fieldParts[fieldParts.length - 1] || "";
   const matchingSections = Array.isArray(document?.sections) ? document.sections.filter(item => item?.type === sectionType) : [];
   const section = matchingSections.length === 1 ? matchingSections[0] : null;
   if (sectionType === "header" || fieldId === "logoAssetId" || fieldId === "faviconAssetId") return 1;
@@ -115,7 +116,8 @@ function imageFrameRatio(packageId, document, sectionType, path) {
 }
 function imageInitialMode(packageId, document, sectionType, path) {
   const section = document?.sections?.find(item => item?.type === sectionType);
-  const fieldId = String(path || "").split(".").filter(Boolean).at(-1) || "";
+  const fieldParts = String(path || "").split(".").filter(Boolean);
+  const fieldId = fieldParts[fieldParts.length - 1] || "";
   return sectionType === "header" || ["logoAssetId", "faviconAssetId", "trainerAssetId", "athleteAssetId", "portraitAssetId"].includes(fieldId) ||
     (packageId === "tpl_gym_membership_manager_v1" && sectionType === "hero" && section?.props?.imageStyle === "cutout") ? "fit" : "fill";
 }
