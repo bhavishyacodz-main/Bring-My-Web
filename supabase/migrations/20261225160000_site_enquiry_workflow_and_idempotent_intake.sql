@@ -249,3 +249,47 @@ REVOKE ALL ON FUNCTION public.submit_public_site_enquiry(uuid, text, text, text,
   FROM PUBLIC, authenticated;
 GRANT EXECUTE ON FUNCTION public.submit_public_site_enquiry(uuid, text, text, text, text, boolean, text, uuid)
   TO anon, authenticated;
+
+
+-- One owner-scoped aggregate replaces four independent exact-count requests and
+-- returns complete distinct historical website IDs in the same database round trip.
+CREATE OR REPLACE FUNCTION public.get_site_enquiry_summary(p_site_id uuid DEFAULT NULL)
+RETURNS TABLE (
+  active_count bigint,
+  unread_count bigint,
+  replied_count bigint,
+  archived_count bigint,
+  historical_site_ids uuid[]
+)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $function$
+  WITH owner_enquiries AS MATERIALIZED (
+    SELECT enquiry.site_id, enquiry.read_at, enquiry.replied_at, enquiry.archived_at
+    FROM public.site_enquiries AS enquiry
+    WHERE enquiry.owner_id = auth.uid()
+  ),
+  scoped_enquiries AS (
+    SELECT owner_enquiries.*
+    FROM owner_enquiries
+    WHERE p_site_id IS NULL OR owner_enquiries.site_id = p_site_id
+  )
+  SELECT
+    pg_catalog.count(*) FILTER (WHERE archived_at IS NULL),
+    pg_catalog.count(*) FILTER (WHERE read_at IS NULL AND archived_at IS NULL),
+    pg_catalog.count(*) FILTER (WHERE replied_at IS NOT NULL AND archived_at IS NULL),
+    pg_catalog.count(*) FILTER (WHERE archived_at IS NOT NULL),
+    COALESCE(
+      (SELECT pg_catalog.array_agg(DISTINCT owner_enquiries.site_id) FROM owner_enquiries),
+      ARRAY[]::uuid[]
+    )
+  FROM scoped_enquiries;
+$function$;
+
+REVOKE ALL ON FUNCTION public.get_site_enquiry_summary(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_site_enquiry_summary(uuid) TO authenticated;
+
+COMMENT ON FUNCTION public.get_site_enquiry_summary(uuid) IS
+  'Owner-scoped aggregate counts and complete historical website IDs for the enquiry inbox.';
