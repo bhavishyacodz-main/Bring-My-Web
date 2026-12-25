@@ -87,7 +87,7 @@ function getSmartStartDraftSteps(packageId, document, definitions, { membershipP
     const phone=clean(contact.props?.phone),phoneDigits=phone.replace(/[\s()+.-]/g,"");
     const validPhone=/^[+\d\s().-]+$/.test(phone)&&/^[1-9]\d{7,14}$/.test(phoneDigits);
     const email=clean(contact.props?.email);
-    const validEmail=/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email);
+    const validEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
     const whatsapp=clean(contact.props?.whatsapp);
     const validWhatsApp=Boolean(whatsappLink(whatsapp));
     const field=isBio?"whatsapp":"phone";
