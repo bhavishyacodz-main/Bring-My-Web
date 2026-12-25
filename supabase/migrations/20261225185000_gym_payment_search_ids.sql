@@ -2,11 +2,21 @@
 -- The owner/site predicate is explicit because this SECURITY DEFINER function bypasses RLS.
 DROP FUNCTION IF EXISTS public.gym_payment_search_ids(uuid,text);
 
-CREATE OR REPLACE FUNCTION public.gym_payment_search_ids(
+DROP FUNCTION IF EXISTS public.gym_payment_search_ids(uuid,text,integer,integer);
+
+CREATE FUNCTION public.gym_payment_search_ids(
   p_site_id uuid,
   p_query text,
   p_offset integer DEFAULT 0,
-  p_limit integer DEFAULT 50
+  p_limit integer DEFAULT 50,
+  p_status text DEFAULT NULL,
+  p_payment_method text DEFAULT NULL,
+  p_from date DEFAULT NULL,
+  p_to date DEFAULT NULL,
+  p_member_id uuid DEFAULT NULL,
+  p_reference uuid DEFAULT NULL,
+  p_member_name text DEFAULT NULL,
+  p_plan_name text DEFAULT NULL
 )
 RETURNS TABLE(payment_id uuid)
 LANGUAGE plpgsql
@@ -21,7 +31,12 @@ BEGIN
   IF v_owner IS NULL OR p_site_id IS NULL OR v_term IS NULL
      OR pg_catalog.char_length(v_term) NOT BETWEEN 1 AND 80
      OR p_offset IS NULL OR p_offset < 0
-     OR p_limit IS NULL OR p_limit NOT BETWEEN 1 AND 100 THEN
+     OR p_limit IS NULL OR p_limit NOT BETWEEN 1 AND 100
+     OR (p_status IS NOT NULL AND p_status NOT IN ('paid','pending','cancelled'))
+     OR (p_payment_method IS NOT NULL AND p_payment_method NOT IN ('cash','upi','bank','other'))
+     OR (p_from IS NOT NULL AND p_to IS NOT NULL AND p_from > p_to)
+     OR (p_member_name IS NOT NULL AND pg_catalog.char_length(pg_catalog.btrim(p_member_name)) NOT BETWEEN 1 AND 80)
+     OR (p_plan_name IS NOT NULL AND pg_catalog.char_length(pg_catalog.btrim(p_plan_name)) NOT BETWEEN 1 AND 80) THEN
     RAISE EXCEPTION 'Invalid payment search' USING ERRCODE = '22023';
   END IF;
 
@@ -46,6 +61,23 @@ BEGIN
    AND plan.owner_id = payment.owner_id
   WHERE payment.site_id = p_site_id
     AND payment.owner_id = v_owner
+    AND (p_status IS NULL OR payment.status = p_status)
+    AND (p_payment_method IS NULL OR payment.payment_method = p_payment_method)
+    AND (p_member_id IS NULL OR payment.member_id = p_member_id)
+    AND (p_reference IS NULL OR payment.id = p_reference)
+    AND (
+      (payment.status = 'paid'
+        AND (p_from IS NULL OR payment.paid_at >= (p_from::timestamp AT TIME ZONE 'Asia/Kolkata'))
+        AND (p_to IS NULL OR payment.paid_at < ((p_to + 1)::timestamp AT TIME ZONE 'Asia/Kolkata')))
+      OR (payment.status = 'cancelled'
+        AND (p_from IS NULL OR payment.cancelled_at >= (p_from::timestamp AT TIME ZONE 'Asia/Kolkata'))
+        AND (p_to IS NULL OR payment.cancelled_at < ((p_to + 1)::timestamp AT TIME ZONE 'Asia/Kolkata')))
+      OR (payment.status = 'pending'
+        AND (p_from IS NULL OR payment.created_at >= (p_from::timestamp AT TIME ZONE 'Asia/Kolkata'))
+        AND (p_to IS NULL OR payment.created_at < ((p_to + 1)::timestamp AT TIME ZONE 'Asia/Kolkata')))
+    )
+    AND (p_member_name IS NULL OR pg_catalog.strpos(pg_catalog.lower(member.name),pg_catalog.lower(pg_catalog.btrim(p_member_name))) > 0)
+    AND (p_plan_name IS NULL OR pg_catalog.strpos(pg_catalog.lower(plan.name),pg_catalog.lower(pg_catalog.btrim(p_plan_name))) > 0)
     AND (
       pg_catalog.strpos(pg_catalog.lower(member.name), v_term) > 0
       OR pg_catalog.strpos(pg_catalog.lower(COALESCE(member.whatsapp_number, '')), v_term) > 0
@@ -62,6 +94,9 @@ BEGIN
   LIMIT p_limit OFFSET p_offset;
 END;
 $function$;
+
+REVOKE ALL ON FUNCTION public.gym_payment_search_ids(uuid,text,integer,integer,text,text,date,date,uuid,uuid,text,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.gym_payment_search_ids(uuid,text,integer,integer,text,text,date,date,uuid,uuid,text,text) TO authenticated;
 
 REVOKE ALL ON FUNCTION public.gym_payment_search_ids(uuid,text,integer,integer) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.gym_payment_search_ids(uuid,text,integer,integer) TO authenticated;
