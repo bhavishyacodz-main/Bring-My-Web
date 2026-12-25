@@ -108,8 +108,8 @@ describe("Creative Studio preview context", () => {
     expect(editorSource).toContain("Adjust photo");
     expect(imageStudio).toContain("img.crossOrigin=\"anonymous\"");
     expect(editorSource).toContain("imageHasTransparentBackground");
-    expect(editorSource).toContain("Transparent background detected. Set to Person without background.");
-    expect(editorSource).toContain("Regular photo detected. Set to Regular photo.");
+    expect(editorSource).toContain("We found a transparent background and selected Person without background.");
+    expect(editorSource).toContain("This looks like a regular photo, so we selected Regular photo.");
   });
 
   it("uses shared theme tokens for setup statuses and restores dark panel contrast", () => {
