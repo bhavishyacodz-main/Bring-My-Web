@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/server/auth/require-user";
 import { isOwnerUserId } from "@/server/auth/require-owner";
+import { getAccountRecoveryMethod } from "@/server/auth/recovery-method";
 import { listSitesForUser } from "@/server/sites/list-sites";
 import { WorkspaceSites } from "@/features/sites/workspace-sites";
 import { createClient } from "@/lib/supabase/server";
@@ -8,32 +9,29 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "My Sites" };
 export const dynamic = "force-dynamic";
 
-export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ "password-updated"?: string }> }) {
-  const { "password-updated": passwordUpdated } = await searchParams;
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ "password-updated"?: string | string[]; "deletion-recovery"?: string | string[] }> }) {
+  const query = await searchParams;
+  const passwordUpdated = query["password-updated"];
   const user = await requireUser();
   const sites = await listSitesForUser(user.id);
-  const canRequestDeletion = user.app_metadata?.provider === "email" || Boolean(user.identities?.some(identity => identity.provider === "email"));
+  const recoveryMethod = getAccountRecoveryMethod(user);
   const supabase = await createClient();
-  const { data: unreadRows, error: unreadError } = await supabase
+  const { error: unreadError } = await supabase
     .from("site_enquiries")
-    .select("site_id")
+    .select("id", { count: "exact", head: true })
     .eq("owner_id", user.id)
     .is("read_at", null)
     .is("archived_at", null);
-  const unreadCounts = new Map<string, number>();
-  if (!unreadError && Array.isArray(unreadRows)) {
-    for (const row of unreadRows) {
-      if (typeof row.site_id === "string") unreadCounts.set(row.site_id, (unreadCounts.get(row.site_id) ?? 0) + 1);
-    }
-  }
-  const dashboardSites = sites.map(site => ({
-    ...site,
-    unreadEnquiryCount: unreadError ? undefined : unreadCounts.get(site.id) ?? 0,
-  }));
+  const dashboardSites = sites.map(site => ({ ...site, unreadEnquiryCount: undefined }));
+  const deletionRecovery = typeof query["deletion-recovery"] === "string" ? query["deletion-recovery"] : "";
   return (
     <>
       {passwordUpdated === "1" ? <p className="form-message form-success" role="status">Your password has been updated successfully.</p> : null}
-      <WorkspaceSites sites={dashboardSites} ownerId={user.id} ownerEmail={user.email ?? ""} publicOrigin={process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || ""} canRequestDeletion={canRequestDeletion} isPlatformOwner={isOwnerUserId(user.id)} />
+      {deletionRecovery === "requested" ? <p className="form-message form-success" role="status">Deletion request submitted. Your website is temporarily offline, and its data remains stored.</p> : null}
+      {deletionRecovery === "restored" ? <p className="form-message form-success" role="status">Website restored. You can edit your website again.</p> : null}
+      {deletionRecovery === "failed" ? <p className="form-message form-error" role="alert">Google verification succeeded, but the website recovery action could not be confirmed. Refresh My Sites and try again.</p> : null}
+      {unreadError ? <span className="sr-only" role="status">Unread enquiry counts are temporarily unavailable.</span> : null}
+      <WorkspaceSites sites={dashboardSites} ownerId={user.id} ownerEmail={user.email ?? ""} publicOrigin={process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || ""} recoveryMethod={recoveryMethod} isPlatformOwner={isOwnerUserId(user.id)} />
     </>
   );
 }
