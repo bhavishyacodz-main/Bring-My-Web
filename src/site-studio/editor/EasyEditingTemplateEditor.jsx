@@ -1032,6 +1032,7 @@ export default function EasyEditingTemplateEditor({
               adjustExistingPhoto(selection.sectionType, selectedField.path, assetId, nextAssetId => updateCollectionField(selection.sectionType, selectedField.path, selectedField, itemId, itemFieldId, nextAssetId), { itemId });
             }}
           />
+          {selectedFieldIssue && <small className="easy-editing__field-error" role="alert">{selectedFieldIssue.message}</small>}
           {!selectedItemField&&selection.sectionType==="header"&&selectedField.path==="props.brandName"&&renderBrandSync()}
           {!selectedItemField&&flowEnabled&&manifest.packageId==="tpl_biostudio_v1"&&selection.sectionType==="contact_info"&&selectedField.path==="props.whatsapp"&&<small className="easy-editing__note">Product and contact WhatsApp buttons use this number automatically.</small>}
         </div>
