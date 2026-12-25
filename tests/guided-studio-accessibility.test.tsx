@@ -23,10 +23,10 @@ describe("Guided Studio accessible setup controls", () => {
         onDevice={() => undefined}
         onAnswer={() => undefined}
         onPalette={() => undefined}
+        onResetPalette={() => undefined}
         onDone={() => undefined}
         onFixValidation={() => undefined}
         validationIssues={[{ path: "sections[0].props.brandName", message: "Enter your gym name." }]}
-        canSave={false}
         status="Draft needs attention"
         busy={false}
         error=""
@@ -56,9 +56,9 @@ describe("Guided Studio accessible setup controls", () => {
         onDevice={() => undefined}
         onAnswer={() => undefined}
         onPalette={() => undefined}
+        onResetPalette={() => undefined}
         onDone={() => undefined}
         onFixValidation={() => undefined}
-        canSave
         status="Draft ready"
         busy={false}
         error=""
@@ -72,6 +72,6 @@ describe("Guided Studio accessible setup controls", () => {
     expect(html).toContain('for="guided-answer"');
     expect(html).toContain('aria-label="Website setup progress"');
     expect(html).toContain("Skip setup");
-    expect(html).toContain("Save draft");
+    expect(html).toContain("Save your draft before leaving the editor.");
   });
 });
