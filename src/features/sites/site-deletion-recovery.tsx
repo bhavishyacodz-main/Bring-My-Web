@@ -96,7 +96,7 @@ export function SiteDeletionRecovery({
       const supabase = createClient();
       const { data: previousData, error: sessionError } = await supabase.auth.getSession();
       const previous = previousData.session;
-      if (sessionError || previous?.user.id !== ownerId || !previous.access_token || !previous.refresh_token) {
+      if (sessionError || !previous || previous.user.id !== ownerId || !previous.access_token || !previous.refresh_token) {
         throw new Error("Your signed-in account no longer matches this website. Refresh the page and sign in again.");
       }
       const { data, error: authError } = await supabase.auth.signInWithPassword({ email: ownerEmail, password });
