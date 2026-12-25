@@ -56,6 +56,7 @@ const core = [
   ["Gym pending payment PostgreSQL contract", process.execPath, ["scripts/test-gym-pending-payment-postgres.mjs"]],
   ["Gym payment search PostgreSQL contract", process.execPath, ["scripts/test-gym-payment-search-postgres.mjs"]],
   ["Gym payment request-key index PostgreSQL contract", process.execPath, ["scripts/test-gym-payment-request-key-index-postgres.mjs"]],
+  ["Gym communication log guard PostgreSQL contract", process.execPath, ["scripts/test-gym-communication-log-guard-postgres.mjs"]],
   ["My Sites overview PostgreSQL contract", process.execPath, ["scripts/test-my-sites-overview-postgres.mjs"]],
   ["Google-only signup policy PostgreSQL contract", process.execPath, ["scripts/test-google-only-signup-postgres.mjs"]],
   ["Paused-template public read/write PostgreSQL contract", process.execPath, ["scripts/test-paused-template-public-reads-postgres.mjs"]],
