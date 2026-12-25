@@ -157,6 +157,16 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
   const dynamicSupabase = supabase as unknown as SupabaseClient;
   let query = dynamicSupabase.from(table[collection as keyof typeof table]).select(columns[collection as keyof typeof columns],{count:"exact"})
     .eq("site_id",siteId).eq("owner_id",auth.user.id);
+  if (collection==="payments" && url.searchParams.has("q")) {
+    const term=(url.searchParams.get("q")??"").trim();
+    if(term.length<1||term.length>80) return json({error:"The payment search must contain 1 to 80 characters."},400);
+    const {data:matchedIds,error:searchError}=await supabase.rpc("gym_payment_search_ids",{p_site_id:siteId,p_query:term});
+    if(searchError||!Array.isArray(matchedIds)||matchedIds.some(id=>typeof id!=="string"||!UUID.test(id)))
+      return json({error:"Payment search could not be verified. Refine the search and try again."},503);
+    if(matchedIds.length>1000) return json({error:"This payment search is too broad. Add more characters and try again."},422);
+    if(matchedIds.length===0) return json({items:[],count:0,countAvailable:true,offset,limit,hasMore:false});
+    query=query.in("id",matchedIds as string[]);
+  }
   if (collection==="plans") query=query.eq("is_active",true);
   if (collection==="memberships" && url.searchParams.has("memberId")) {
     const memberId=url.searchParams.get("memberId");
