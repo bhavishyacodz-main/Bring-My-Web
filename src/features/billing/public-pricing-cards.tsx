@@ -71,6 +71,7 @@ function PricingCard({
   selectedTemplate,
   signedIn,
   initialDurationDays,
+  initialDurationTemplate,
 }: {
   template: TemplateCard;
   plans: PublicCommercialPlan[];
@@ -78,9 +79,10 @@ function PricingCard({
   selectedTemplate: string;
   signedIn: boolean;
   initialDurationDays: number;
+  initialDurationTemplate: string;
 }) {
   const defaultPlan = plans.find((plan) => plan.durationDays === 30) ?? plans[0];
-  const [durationDays, setDurationDays] = useState(() => plans.some((plan) => plan.durationDays === initialDurationDays) ? initialDurationDays : defaultPlan?.durationDays ?? 0);
+  const [durationDays, setDurationDays] = useState(() => initialDurationTemplate === template.id && plans.some((plan) => plan.durationDays === initialDurationDays) ? initialDurationDays : defaultPlan?.durationDays ?? 0);
   const selectedPlan = plans.find((plan) => plan.durationDays === durationDays) ?? defaultPlan;
   const matchingSite = Boolean(siteId && selectedTemplate === template.id);
   const editorPath = "/dashboard/sites/" + encodeURIComponent(siteId) + "/edit";
@@ -143,6 +145,7 @@ export default function PublicPricingCards({
   selectedTemplate,
   signedIn,
   initialDurationDays = 30,
+  initialDurationTemplate = "",
 }: {
   templates: TemplateCard[];
   plans: PublicCommercialPlan[];
@@ -150,6 +153,7 @@ export default function PublicPricingCards({
   selectedTemplate: string;
   signedIn: boolean;
   initialDurationDays?: number;
+  initialDurationTemplate?: string;
 }) {
   return (
     <section className="public-pricing-grid" aria-label="Publishing plans">
@@ -162,6 +166,7 @@ export default function PublicPricingCards({
           selectedTemplate={selectedTemplate}
           signedIn={signedIn}
           initialDurationDays={initialDurationDays}
+          initialDurationTemplate={initialDurationTemplate}
         />
       ))}
     </section>
