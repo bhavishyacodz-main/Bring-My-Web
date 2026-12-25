@@ -239,6 +239,7 @@ export default function EasyEditingTemplateEditor({
   });
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(null);
+  const flowBusy = saving || Boolean(uploading);
   const [uploadStage, setUploadStage] = useState("");
   const [pendingImageRetry, setPendingImageRetry] = useState(null);
   const imageProcessingControllerRef = useRef(null);
@@ -1039,7 +1040,6 @@ export default function EasyEditingTemplateEditor({
     redo();
     setNotice("Change restored. Save your draft to keep this version.");
   };
-  const flowBusy = saving || Boolean(uploading);
   const openFlowDesign = () => { if (flowBusy) return; setFlowPreview(false); if(templateDesignEnabled){designPaletteBeforeOpenRef.current=document;rememberPanelOpener();enterNestedPanel(panelMode);clearCanvasSelection();setSelection(null);setPanelMode("design");setPanelOpen(true);return;} closePanel(); bioNav.navigate("hub"); };
   const cancelDesignChanges=()=>{const previous=designPaletteBeforeOpenRef.current;if(previous)setDocument(previous);designPaletteBeforeOpenRef.current=null;closePanel(true);};
   const openFlowContent = () => { if (flowBusy) return; rememberPanelOpener(); if(!quickContent.length){setFlowPreview(false); openStackEditing();return;} enterNestedPanel(panelMode); setFlowPreview(false); clearCanvasSelection(); setSelection(null); setPanelMode("content"); setPanelOpen(true); };
