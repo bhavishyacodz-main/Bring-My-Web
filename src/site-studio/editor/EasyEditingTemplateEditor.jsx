@@ -100,9 +100,12 @@ const humanize = (value = "") => String(value).replace(/([a-z0-9])([A-Z])/g, "$1
 function imageFrameRatio(packageId, document, sectionType, path) {
   const field = String(path || "");
   if (sectionType === "header" || /logo|favicon/i.test(field)) return 1;
+  if (/banner/i.test(field)) return 16 / 9;
   const section = document?.sections?.find(item => item?.type === sectionType);
   if (/athlete|cutout|trainer|portrait/i.test(field) || (packageId === "tpl_gym_membership_manager_v1" && sectionType === "hero" && section?.props?.imageStyle === "cutout")) return 3 / 4;
   if (packageId === "tpl_biostudio_v1") return bioFrameRatio(document, sectionType, field);
+  if (sectionType === "products" || /product|item/i.test(field)) return 1;
+  if (sectionType === "services") return 4 / 3;
   return creativeCropRatio(document, sectionType, field);
 }
 function imageInitialMode(packageId, document, sectionType, path) {
