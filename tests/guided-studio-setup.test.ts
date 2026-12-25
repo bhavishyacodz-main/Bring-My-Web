@@ -466,6 +466,7 @@ describe("website appearance safety and Gym rendering", () => {
     expect(guided).toContain('data-theme="customer"');
     expect(guided).toContain('typeof ResizeObserver==="function"');
     expect(guided).toContain("Preview styles did not finish loading");
+    expect(guided).toContain("previewAttachSequence=useRef(0)");
     expect(guided).toContain("previewManualScroll.current");
     expect(editor).toContain("onResetPalette");
     expect(editor).toContain("guidedDefaultPalette(manifest.packageId)");
