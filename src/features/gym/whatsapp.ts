@@ -4,7 +4,7 @@ export type WhatsAppActionState = {
 };
 
 export function normalizeWhatsAppNumber(phone: string): string | null {
-  const digits = phone.replace(/\\D/g, "");
+  const digits = phone.replace(/\D/g, "");
   const normalized = digits.length === 10 ? "91" + digits : digits;
   return /^[1-9][0-9]{7,14}$/.test(normalized) ? normalized : null;
 }
