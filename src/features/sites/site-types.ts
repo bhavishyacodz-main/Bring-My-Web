@@ -21,7 +21,8 @@ export type SiteSummary = {
   status: string;
   updatedAt: string;
   publishedVersion?: number | null;
-  /** End of the currently active entitlement segment. */
+  /** Start and end of the currently active entitlement segment. */
+  currentPublishingStartsAt?: string;
   currentPublishingExpiresAt?: string;
   currentPublishingDaysRemaining?: number;
   /** Furthest known publishing entitlement expiry, including overrides and future plans. */
