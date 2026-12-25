@@ -2,8 +2,8 @@ const FORBIDDEN = new Set(["__proto__", "prototype", "constructor"]);
 
 const CUSTOMER_FIELD_LABELS = {
   brandName: "Business name",
-  tagline: "Short gym tagline",
-  logoAssetId: "Gym logo",
+  tagline: "Short business tagline",
+  logoAssetId: "Business logo",
   logoAltText: "Logo description",
   imageAssetId: "Photo",
   faviconAssetId: "Browser tab icon",
@@ -35,12 +35,12 @@ const CUSTOMER_FIELD_LABELS = {
   secondaryCtaMode: "Second button action",
   videoUrl: "Video link",
   showEyebrow: "Show the short heading",
-  showSocialProof: "Show member feedback",
+  showSocialProof: "Show customer feedback",
   reviewRating: "Review rating",
   reviewCount: "Number of reviews",
-  avatarOneAssetId: "First member photo",
-  avatarTwoAssetId: "Second member photo",
-  avatarThreeAssetId: "Third member photo",
+  avatarOneAssetId: "First customer photo",
+  avatarTwoAssetId: "Second customer photo",
+  avatarThreeAssetId: "Third customer photo",
   showServiceChips: "Show training services",
   mobileImagePosition: "Photo position on phones",
   serviceChipIds: "Training services to highlight",
@@ -50,9 +50,9 @@ const CUSTOMER_FIELD_LABELS = {
   assetId: "Photo",
   altText: "Photo description",
   priceOrMeta: "Price or extra details",
-  price: "Membership price",
+  price: "Price",
   priceNote: "Price period",
-  addressLine: "Gym address",
+  addressLine: "Business address",
   phone: "Phone number",
   email: "Email address",
   whatsapp: "WhatsApp number",
@@ -114,6 +114,9 @@ const CUSTOMER_OPTION_LABELS = {
   featured: "Featured service"
 };
 function customerFieldLabel(key, packageId, context = "") {
+  if (key === "tagline") return packageId === "tpl_gym_membership_manager_v1" ? "Short gym tagline" : "Short business tagline";
+  if (key === "logoAssetId") return packageId === "tpl_gym_membership_manager_v1" ? "Gym logo" : "Business logo";
+  if (key === "addressLine") return packageId === "tpl_gym_membership_manager_v1" ? "Gym address" : "Business address";
   if (key === "brandName") {
     if (packageId === "tpl_gym_membership_manager_v1") return "Gym name";
     if (packageId === "tpl_skillbridge_education_v1") return "Academy name";
