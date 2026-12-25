@@ -17,6 +17,20 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
 const validDateTime = (value: unknown) =>
   typeof value === "string" && Number.isFinite(Date.parse(value));
+const validExpiryItem = (value: unknown): boolean => {
+  if (!isRecord(value) || typeof value.member_id !== "string" || !UUID.test(value.member_id)
+    || !validText(value.member_name,1,100) || typeof value.whatsapp_number !== "string" || !PHONE.test(value.whatsapp_number)
+    || typeof value.email !== "string" || value.email.length > 254
+    || typeof value.location !== "string" || value.location.length > 160
+    || typeof value.whatsapp_consent !== "boolean" || !validDateTime(value.member_created_at)
+    || typeof value.membership_id !== "string" || !UUID.test(value.membership_id)
+    || typeof value.plan_id !== "string" || !UUID.test(value.plan_id)
+    || !(value.payment_id === null || (typeof value.payment_id === "string" && UUID.test(value.payment_id)))
+    || !validDate(value.starts_on) || !validDate(value.expires_on) || value.expires_on < value.starts_on
+    || !validDateTime(value.membership_created_at) || !Number.isSafeInteger(value.days_remaining)
+    || !(Number.isSafeInteger(value.total_count) || (typeof value.total_count === "string" && /^\\d+$/.test(value.total_count)))) return false;
+  return true;
+};
 const validCollectionItem = (collection: string, value: unknown): boolean => {
   if (!isRecord(value) || typeof value.id !== "string" || !UUID.test(value.id)) return false;
   if (collection === "members") return validText(value.name,2,100)
@@ -89,7 +103,10 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
       return json({ error: "Membership expiry records could not be loaded." }, 503);
     }
     const items = data as Array<Record<string, unknown>>;
-    const membershipIds = items.map(item => item.membership_id).filter((id): id is string => typeof id === "string" && UUID.test(id));
+    if (items.some(item => !validExpiryItem(item))) {
+      return json({ error: "Membership expiry records contained invalid data. Refresh and try again." }, 503);
+    }
+    const membershipIds = items.map(item => item.membership_id as string);
     let reminderMetadataAvailable = true;
     if (membershipIds.length) {
       const { data: reminderMetadata, error: reminderMetadataError } = await supabase.rpc("gym_latest_reminder_metadata_readonly", {
@@ -99,8 +116,14 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
       if (reminderMetadataError || !Array.isArray(reminderMetadata)) {
         reminderMetadataAvailable = false;
       } else {
-        const latestByMembership = new Map(reminderMetadata.map(row => [row.membership_id, row.recorded_at]));
-        for (const item of items) item.latest_reminder_at = latestByMembership.get(item.membership_id) ?? null;
+        const validMetadata = reminderMetadata.every(row => isRecord(row) && typeof row.membership_id === "string" &&
+          UUID.test(row.membership_id) && validDateTime(row.recorded_at));
+        if (!validMetadata) {
+          reminderMetadataAvailable = false;
+        } else {
+          const latestByMembership = new Map(reminderMetadata.map(row => [row.membership_id, row.recorded_at]));
+          for (const item of items) item.latest_reminder_at = latestByMembership.get(item.membership_id) ?? null;
+        }
       }
     }
     let count: number | null = items.length > 0 && typeof items[0].total_count === "number"
