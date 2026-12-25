@@ -410,8 +410,41 @@ export default function PublicationControls({
         }
       }
     } catch (cause) {
-      setPublishFailedRevision(draftRevision);
-      setError(cause instanceof Error ? cause.message : "The publication could not be created.");
+      // A request can fail after the server has committed the immutable
+      // snapshot. Confirm the exact draft revision from authoritative history
+      // before presenting a failure or allowing the customer to retry.
+      let confirmed = false;
+      try {
+        const { response: statusResponse, data: latestStatus } = await requestPublicationJson<Readiness & { error?: string }>(
+          "/api/sites/" + encodeURIComponent(siteId) + "/publication-readiness",
+          { cache: "no-store" },
+          10_000,
+        );
+        const { response: historyResponse, data: latestHistory } = await requestPublicationJson<{
+          publications?: Publication[];
+          error?: string;
+        }>(
+          "/api/sites/" + encodeURIComponent(siteId) + "/publications?limit=1",
+          { cache: "no-store" },
+          10_000,
+        );
+        const latest = latestHistory.publications?.[0];
+        if (statusResponse.ok && historyResponse.ok && Array.isArray(latestHistory.publications) &&
+            isDraftAlreadyPublished(latestStatus.currentPublicationVersion, latest, draftRevision)) {
+          setReadiness(latestStatus);
+          setCurrentVersion(latestStatus.currentPublicationVersion);
+          setLatestPublication(latest);
+          setPublishFailedRevision(null);
+          setMessage("Your website is live. Publication history confirmed the saved version after the response was interrupted.");
+          confirmed = true;
+        }
+      } catch {
+        // Preserve the original error when the confirmation check is itself unavailable.
+      }
+      if (!confirmed) {
+        setPublishFailedRevision(draftRevision);
+        setError(cause instanceof Error ? cause.message : "The publication could not be created. Check publication history before retrying.");
+      }
     } finally {
       setWorking(false);
     }
