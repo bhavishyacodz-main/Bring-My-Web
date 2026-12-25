@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
   const nextPath = getSafeNextPath(params.get("next"), appOrigin);
   const returnTo = getSafeNextPath(params.get("returnTo"), appOrigin);
   const reauthCookie = request.cookies.get(DELETION_REAUTH_COOKIE)?.value;
-  const hasReauthAttempt = typeof reauthCookie === "string";
+  const hasReauthAttempt = params.get("flow") === "site-deletion" && typeof reauthCookie === "string";
   const providerError = params.get("error");
   if (providerError) {
     const response = providerError === "access_denied"
