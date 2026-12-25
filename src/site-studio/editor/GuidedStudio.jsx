@@ -2,7 +2,7 @@ import React,{useState,useEffect,useRef} from "react";
 import {createPortal} from "react-dom";
 import {ArrowRight,Check,Monitor,Smartphone,Tablet} from "lucide-react";
 import {CustomerPreviewContext} from "./CustomerPreviewLink.jsx";
-import {guidedQuestions,guidedAnswerValid,guidedPalettes,guidedCurrentPalette,guidedDefaultPalette} from "./guided-studio.js";
+import {guidedQuestions,guidedAnswerValid,guidedPalettes,guidedCurrentPalette} from "./guided-studio.js";
 import {bioTabStorage} from "../packages/bio-studio/draft-recovery.js";
 import {focusGuidedStep} from "./guided-step-focus.mjs";
 import {TEMPLATE_PREVIEW_AUTO_MOBILE_BREAKPOINT,TEMPLATE_PREVIEW_DEVICE_WIDTHS,TEMPLATE_PREVIEW_DEVICE_HEIGHTS} from "../../features/templates/template-preview-config";
@@ -10,7 +10,7 @@ import {guidedAnswerFeedback} from "./guided-answer-feedback.mjs";
 const FRAME_HTML='<!doctype html><html lang="en" data-theme="customer" style="color-scheme:light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Guided website preview</title></head><body><div id="guided-site-root"></div></body></html>';
 export default function GuidedStudio({manifest,document,display,Renderer,device,onDevice,onAnswer,onPalette,onResetPalette,onDone,onFixValidation,status,busy,error,validationIssue="",validationIssues=/** @type {Array<{path?: string, message: string}>} */([]),progressKey=""}){
  const packageId=manifest.packageId;
- const questions=guidedQuestions(packageId,document,manifest),palettes=guidedPalettes(packageId),currentPalette=guidedCurrentPalette(packageId,document),currentPaletteSupported=palettes.some(p=>p.id===currentPalette),defaultPalette=guidedDefaultPalette(packageId);
+ const questions=guidedQuestions(packageId,document,manifest),palettes=guidedPalettes(packageId),currentPalette=guidedCurrentPalette(packageId,document),currentPaletteSupported=palettes.some(p=>p.id===currentPalette);
  const progressStorageKey=progressKey?"bmw-guided-progress-v1:"+progressKey:"";
  const [step,setStep]=useState(()=>{const firstIncomplete=questions.findIndex(q=>!guidedAnswerValid(packageId,q,q.value===q.starter?"":q.value));return firstIncomplete>=0?firstIncomplete:questions.length;}),[touched,setTouched]=useState({}),[mount,setMount]=useState(null),[frameError,setFrameError]=useState(false),[availableSize,setAvailableSize]=useState({width:0,height:0}),[paletteFilter,setPaletteFilter]=useState("all"),[previewReloadKey,setPreviewReloadKey]=useState(0),[previewFullscreen,setPreviewFullscreen]=useState(false),[progressReady,setProgressReady]=useState(false);
  useEffect(()=>{if(progressStorageKey){try{const stored=bioTabStorage()?.getItem(progressStorageKey);const parsed=stored===null?null:Number(stored);if(Number.isInteger(parsed)&&parsed>=0&&parsed<=questions.length+1)setStep(parsed);}catch{}}setProgressReady(true);},[progressStorageKey,questions.length]);
