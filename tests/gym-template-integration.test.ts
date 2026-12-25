@@ -120,7 +120,10 @@ describe("Gym template preview text editing", () => {
     expect(workspace).toContain('className="gym-stat-card" onClick={()=>setTab("expiring")}');
     expect(workspace).toContain('className="gym-stat-card" onClick={()=>setTab("payments")}');
     expect(workspace).toContain("Collected this month");
-    expect(workspace).toContain("Pending payments");
+    expect(workspace).toContain("Outstanding payments");
+    expect(workspace).toContain("Unpaid records");
+    expect(workspace).toContain("Membership overview");
+    expect(workspace).toContain("Financial overview");
   });
   it("filters loaded payment history by query and status", () => {
     expect(workspace).toContain("const filteredPayments = useMemo(() =>");
@@ -129,6 +132,32 @@ describe("Gym template preview text editing", () => {
     expect(workspace).toContain("dateTimeLabel(payment.paid_at??payment.cancelled_at??payment.created_at,true)");
   });
 
+  it("requires an explicit payment choice and a server preview before saving", () => {
+    expect(workspace).toContain('status: ""');
+    expect(workspace).toContain('value="paid" checked={paymentDraft.status==="paid"}');
+    expect(workspace).toContain('value="pending" checked={paymentDraft.status==="pending"}');
+    expect(workspace).toContain("Preview membership dates");
+    expect(workspace).toContain("paymentDraft.status !== \"paid\" && paymentDraft.status !== \"pending\"");
+    expect(workspace).toContain("A pending payment does not activate a membership.");
+  });
+
+  it("offers clear next actions after member registration and responsive payment history", () => {
+    expect(workspace).toContain("newlyAddedMember");
+    expect(workspace).toContain("Record payment received");
+    expect(workspace).toContain("Record payment due later");
+    expect(workspace).toContain("Finish later");
+    expect(workspace).toContain("gym-payment-cards");
+    expect(gymWorkspaceStyles).toContain(".gym-payment-cards{display:none}");
+    expect(gymWorkspaceStyles).toContain(".gym-payment-table-wrap{display:none}");
+  });
+
+  it("filters payment history by method and Indian calendar date range", () => {
+    expect(workspace).toContain("paymentMethodFilter");
+    expect(workspace).toContain("paymentFromDate");
+    expect(workspace).toContain("paymentToDate");
+    expect(workspace).toContain('today(payment.paid_at ?? payment.created_at)');
+    expect(workspace).toContain("Search and filters apply to the");
+  });
   it("reuses the same manual reminder idempotency key after an uncertain request", () => {
     expect(workspace).toContain("reminderRequestKeysRef.current.get(membership.id) ?? crypto.randomUUID()");
     expect(workspace).toContain("reminderRequestKeysRef.current.set(membership.id, requestKey)");
