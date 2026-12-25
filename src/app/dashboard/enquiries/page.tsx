@@ -93,7 +93,7 @@ export default async function EnquiriesPage({ searchParams }: {
   const requestedSite = candidateSite && (summaryError || enquirySites.some((site) => site.id === candidateSite))
     ? candidateSite : null;
   const invalidSiteFilter = invalidOwnedSite || Boolean(siteParam && candidateSite && !summaryError && !requestedSite);
-  const countsUnavailable = Boolean(summaryError || !summary);
+  const countsUnavailable = Boolean(summaryError || !summary || invalidSiteFilter);
   const activeCount = summary?.active_count ?? null;
   const unreadCount = summary?.unread_count ?? null;
   const repliedCount = summary?.replied_count ?? null;
