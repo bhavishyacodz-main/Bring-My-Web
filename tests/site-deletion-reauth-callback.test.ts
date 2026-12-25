@@ -9,7 +9,7 @@ const { createClientMock, getAppOriginMock } = vi.hoisted(() => ({
 vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
 vi.mock("@/server/auth/app-url", () => ({ getAppOrigin: getAppOriginMock }));
 
-import { GET } from "@/app/auth/callback/route";
+import { GET } from "@/app/auth/deletion-reauth/callback/route";
 
 const siteId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const ownerId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
