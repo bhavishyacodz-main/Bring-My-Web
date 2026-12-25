@@ -123,7 +123,7 @@ describe("site media upload cleanup", () => {
         from: vi.fn(() => ({
           upload: vi.fn(async () => { calls.push("upload"); return { error: { message: "network failure" } }; }),
           remove: vi.fn(async () => { calls.push("remove"); return { error: null }; }),
-          createSignedUrl: vi.fn(),
+          createSignedUrl: vi.fn().mockResolvedValue({ data: null, error: { message: "Object not found" } }),
         })),
       },
     } as unknown as SupabaseClient;
@@ -149,7 +149,7 @@ describe("site media upload cleanup", () => {
         from: vi.fn(() => ({
           upload: vi.fn(async () => ({ error: { message: "ambiguous upload failure" } })),
           remove: vi.fn(async () => { calls.push("remove"); return { error: { message: "cleanup unavailable" } }; }),
-          createSignedUrl: vi.fn(),
+          createSignedUrl: vi.fn().mockResolvedValue({ data: null, error: { message: "Object not found" } }),
         })),
       },
     } as unknown as SupabaseClient;
