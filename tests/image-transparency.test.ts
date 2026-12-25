@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { classifyImageTransparency } from "@/features/templates/image-transparency.js";
 
-function pixels(width, height, alphaAt) {
+function pixels(width: number, height: number, alphaAt: (x: number, y: number, width: number, height: number) => number) {
   const rgba = new Uint8ClampedArray(width * height * 4);
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
