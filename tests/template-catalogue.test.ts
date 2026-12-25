@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { listPublishedTemplates, listTemplatePackages } from "@/features/templates/template-registry";
 import { filterCustomerTemplates, toCustomerTemplateSummary } from "@/features/templates/customer-catalogue";
+import { getTemplateGallerySiteLifecycle, getTemplateGallerySiteLifecycleLabel } from "@/features/templates/template-gallery-state";
 
 describe("customer-facing published template catalogue", () => {
   it("publishes the three approved launch templates", () => {
@@ -48,8 +49,13 @@ describe("customer-facing published template catalogue", () => {
     expect(source).toContain("Open existing website");
     expect(source).toContain("listTemplateTrialRedemptions");
     expect(source).toContain("listTemplateFirstPublications");
-    expect(source).toContain("Website already created");
+    expect(source).toContain("existingSites = sites?.filter");
+    expect(source).toContain("Promise.allSettled");
+    expect(source).toContain("sites === null");
+    expect(source).toContain("Refresh website status");
     expect(source).toContain("Trial availability temporarily unavailable");
+    expect(source).not.toContain("sites.find((site) => site.templateId");
+    expect(source).not.toContain("Website not created yet");
   });
 
   it("fails closed for an unapproved package projection", () => {
@@ -57,5 +63,23 @@ describe("customer-facing published template catalogue", () => {
     const unpublished = { ...original, manifest: { ...original.manifest, publicationStatus: "unpublished" as const } };
     expect(toCustomerTemplateSummary(unpublished)).toBeNull();
     expect(filterCustomerTemplates([unpublished])).toEqual([]);
+  });
+});
+
+describe("template gallery website lifecycle", () => {
+  it("prioritizes pending deletion", () => {
+    const site = { status: "published", deletion: { requestedAt: "2026-12-25T00:00:00Z", graceUntil: "2027-01-01T00:00:00Z" } };
+    expect(getTemplateGallerySiteLifecycle(site)).toBe("deletion-pending");
+    expect(getTemplateGallerySiteLifecycleLabel(site)).toBe("Deletion requested");
+  });
+  it.each([
+    ["published", "published", "Published website"],
+    ["draft", "draft", "Private draft"],
+    ["expired", "expired", "Publishing expired"],
+    ["unknown", "unknown", "Website status unavailable"],
+  ])("labels %s website state", (status, lifecycle, label) => {
+    const site = { status, deletion: undefined };
+    expect(getTemplateGallerySiteLifecycle(site)).toBe(lifecycle);
+    expect(getTemplateGallerySiteLifecycleLabel(site)).toBe(label);
   });
 });
