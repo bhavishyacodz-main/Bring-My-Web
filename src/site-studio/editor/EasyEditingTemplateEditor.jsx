@@ -144,7 +144,7 @@ function ImageAssetField({ field, value, id, assetUrls, uploading, uploadStage, 
     <label className="easy-editing__upload-button" htmlFor={id}>{uploadLabel}</label>
     <label className="easy-editing__alt-text-label" htmlFor={id+"-alt-text"}>Photo description (optional)</label>
     <input className="easy-editing__alt-text" id={id+"-alt-text"} type="text" value={altText} maxLength={500} placeholder="Describe what this photo shows" onChange={event=>setAltText(event.target.value)} disabled={uploading||uploadDisabled||editingDisabled}/>
-    <small className="easy-editing__note">A short description helps people using screen readers understand the photo.</small>
+    <small className="easy-editing__note">This description is saved with the image when you upload or adjust it. Changing this text alone does not save it.</small>
     <small className="easy-editing__note">{"Upload a photo up to " + IMAGE_INPUT_LIMIT_MIB + " MiB. We’ll automatically optimize it for your website."}</small>
     <details className="easy-editing__image-help"><summary>Supported photo formats and tips</summary><p>Use JPEG, PNG, WebP or AVIF. Maximum original file size: {IMAGE_INPUT_LIMIT_MIB} MiB. Very large images are resized for the selected website area. HEIC files need to be converted to JPEG or PNG first.</p></details>
     {locationLabel && <small className="easy-editing__note">Appears on: {locationLabel}</small>}
