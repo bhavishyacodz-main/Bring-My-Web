@@ -830,6 +830,16 @@ export default function EasyEditingTemplateEditor({
     </div>;
   };
 
+  const undoWithFeedback = () => {
+    if (!canUndo || saving || uploading) return;
+    undo();
+    setNotice("Last change undone. Save your draft to keep this version.");
+  };
+  const redoWithFeedback = () => {
+    if (!canRedo || saving || uploading) return;
+    redo();
+    setNotice("Change restored. Save your draft to keep this version.");
+  };
   const flowBusy = saving || Boolean(uploading);
   const openFlowDesign = () => { if (flowBusy) return; setFlowPreview(false); if(templateDesignEnabled){designPaletteBeforeOpenRef.current=guidedCurrentPalette(manifest.packageId,document);rememberPanelOpener();enterNestedPanel(panelMode);clearCanvasSelection();setSelection(null);setPanelMode("design");setPanelOpen(true);return;} closePanel(); bioNav.navigate("hub"); };
   const cancelDesignChanges=()=>{const previous=designPaletteBeforeOpenRef.current;if(previous)setDocument(current=>applyGuidedPalette(manifest.packageId,current,previous));designPaletteBeforeOpenRef.current="";closePanel(true);};
@@ -933,7 +943,7 @@ export default function EasyEditingTemplateEditor({
       {headerExtras ? <div className="easy-editing__header-extras">{headerExtras}</div> : null}
       <div className="easy-editing__status" data-state={editorStatusState({uploading,saving,conflict:flowEnabled&&flowConflict,error,offline:flowEnabled&&!flowOnline,dirty:isDirty})} role="status" aria-live="polite">{uploading ? "Uploading image…" : saving ? "Saving…" : error&&!isDirty&&!flowConflict ? "Review the editor message" : flowEnabled&&!flowOnline&&!isDirty&&!flowConflict ? "Offline · No unsaved changes" : flowEnabled?(!isDirty&&notice?notice:flowSaveStatus({online:flowOnline,dirty:isDirty,protectedDraft:Boolean(recoveryScope)&&!recoveryWarning,busy:saving,conflict:flowConflict,failed:flowSaveFailed})):isDirty ? (isBio&&recoveryScope&&!recoveryWarning?"Draft protected on this tab · Save to account":"Unsaved changes") : notice || "All changes saved"}</div>
       <div className="easy-editing__actions">
-        <details className="easy-editing__history-menu"><summary aria-label="More editing actions">More</summary><div><button type="button" data-editor-action="history" aria-label="Undo last change" onClick={undo} disabled={!canUndo || saving || Boolean(uploading)}>Undo</button><button type="button" data-editor-action="history" aria-label="Redo last change" onClick={redo} disabled={!canRedo || saving || Boolean(uploading)}>Redo</button></div></details>
+        <details className="easy-editing__history-menu"><summary aria-label="More editing actions">More</summary><div><button type="button" data-editor-action="history" aria-label="Undo last change" onClick={undoWithFeedback} disabled={!canUndo || saving || Boolean(uploading)}>Undo</button><button type="button" data-editor-action="history" aria-label="Redo last change" onClick={redoWithFeedback} disabled={!canRedo || saving || Boolean(uploading)}>Redo</button></div></details>
         {!flowEnabled&&<button type="button" className="ss-editor-content-action" disabled={saving||Boolean(uploading)} onClick={() => openStackEditing()}><PenLine size={15} aria-hidden="true"/>Edit content</button>}
         <div className="ss-preview-device-switch" role="group" aria-label="Preview device">
           {["desktop", "tablet", "mobile"].map((device) => {
