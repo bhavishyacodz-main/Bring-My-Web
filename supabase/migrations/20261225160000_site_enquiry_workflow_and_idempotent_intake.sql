@@ -5,7 +5,13 @@ ALTER TABLE public.site_enquiries
   ADD COLUMN IF NOT EXISTS replied_at timestamptz,
   ADD COLUMN IF NOT EXISTS archived_at timestamptz,
   ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
-  ADD COLUMN IF NOT EXISTS submission_id uuid;
+  ADD COLUMN IF NOT EXISTS submission_id uuid,
+  ADD COLUMN IF NOT EXISTS message_preview text GENERATED ALWAYS AS (
+    CASE WHEN pg_catalog.char_length(message) > 240
+      THEN pg_catalog.left(message, 237) || '…'
+      ELSE message
+    END
+  ) STORED;
 
 CREATE UNIQUE INDEX IF NOT EXISTS site_enquiries_site_submission_uidx
   ON public.site_enquiries (site_id, submission_id)
