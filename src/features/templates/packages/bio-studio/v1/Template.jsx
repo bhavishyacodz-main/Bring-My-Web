@@ -18,7 +18,8 @@ function BioEnquiryForm({onSubmitEnquiry,preview,copy={}}) {
   event.preventDefault();
   if(preview||busy||typeof onSubmitEnquiry!=="function")return;
   const form=event.currentTarget,data=new FormData(form);
-  const payload={name:String(data.get("name")||"").trim(),email:String(data.get("email")||"").trim(),phone:String(data.get("phone")||"").trim(),message:String(data.get("message")||"").trim(),consent:data.get("consent")==="on",website:String(data.get("website")||"")};
+  submissionId.current ||= globalThis.crypto.randomUUID();
+  const payload={name:String(data.get("name")||"").trim(),email:String(data.get("email")||"").trim(),phone:String(data.get("phone")||"").trim(),message:String(data.get("message")||"").trim(),consent:data.get("consent")==="on",website:String(data.get("website")||""),submissionId:submissionId.current};
   if(!payload.email&&!payload.phone){setError("Please provide an email address or phone number so the owner can respond.");return;}
   setBusy(true);setError("");setSuccess("");
   try{await onSubmitEnquiry(payload);form.reset();submissionId.current=globalThis.crypto.randomUUID();setSuccess(copy.successMessage||"Thank you. Your enquiry has been received.");}
