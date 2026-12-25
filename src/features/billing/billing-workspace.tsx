@@ -39,6 +39,8 @@ type RefundRequest = {
   created_at: string;
   reviewed_at?: string | null;
   completed_at?: string | null;
+  refund_window_eligible?: boolean;
+  refund_window_reason?: string | null;
   site_name_snapshot?: string;
   site_name_snapshot_source?: "purchase" | "migration_backfill" | "unknown";
   template_id?: string | null;
@@ -1287,6 +1289,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <article className="billing-refund-history-card" key={refund.id}>
                     <div><strong>{money(refund.amount_inr)}</strong><span>{date(refund.created_at)}</span></div>
                     <span className={"billing-status billing-status--" + refund.status}>{statusLabel(refund.status)}</span>
+                    {refund.refund_window_eligible === false ? <small>Late request · owner exception review required</small> : null}
                     <p><strong>{refund.site_name_snapshot || "Website identity unavailable"}</strong>{refund.site_name_snapshot_source === "migration_backfill" ? <small>Website name recovered during migration</small> : null}{refund.template_id ? " · " + (templateNames[refund.template_id] ?? "Website") : ""}{refund.duration_days ? " · " + formatCommercialDuration(refund.template_id ?? "",refund.duration_days) : ""}</p>
                     <details className="billing-refund-reason"><summary>View request reason</summary><p>{refund.reason}</p></details>
                     {refund.review_note ? <small>Owner update: {refund.review_note}{refund.reviewed_at ? " · " + date(refund.reviewed_at) : ""}</small> : null}
