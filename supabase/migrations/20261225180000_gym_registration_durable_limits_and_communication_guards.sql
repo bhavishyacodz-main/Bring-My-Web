@@ -145,6 +145,9 @@ AS $function$
 DECLARE
   v_member public.gym_members%ROWTYPE;
 BEGIN
+  -- Never trust a client-supplied timestamp for an immutable communication audit record.
+  NEW.recorded_at := pg_catalog.clock_timestamp();
+
   SELECT member.* INTO v_member
   FROM public.gym_members member
   WHERE member.id = NEW.member_id
