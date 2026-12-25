@@ -1005,7 +1005,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
           </header>
           <div className="workspace-content workspace-content-light billing-content">
             <div className="sites-page-heading">
-              <div><p className="sites-eyebrow">"PUBLISHING & ACCESS"}</p><h1>Billing &amp; Plans</h1>
+              <div><p className="sites-eyebrow">PUBLISHING & ACCESS</p><h1>Billing &amp; Plans</h1>
                 <p className="sites-subtitle">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Choose how long your gym website and management dashboard stay available." : "Purchase or renew publishing for each website independently."}</p></div>
               <div className="billing-heading-actions">{selectedSite ? <Link className="sites-secondary-button" href={returnTo || "/dashboard"}>{returnTo === "/dashboard" ? "Back to My Sites" : returnTo.endsWith("/gym") ? "Back to Gym Manager" : "Back"}</Link> : null}<Link className="sites-secondary-button" href={"/pricing" + (siteId && selectedSite ? "?site=" + encodeURIComponent(siteId) + "&template=" + encodeURIComponent(selectedSite.templateId) + "&duration=" + durationDays : "")}>View all pricing</Link></div>
             </div>
