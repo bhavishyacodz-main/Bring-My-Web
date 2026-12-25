@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 
 export const dynamic="force-dynamic";
 
@@ -49,6 +50,19 @@ export async function GET(request: Request){
     ? Buffer.from(JSON.stringify({createdAt:lastOrder.created_at,id:lastOrder.id})).toString("base64url")
     : null;
   const orderIds=ordersPage.map((order)=>order.id);
+  const service=createServiceClient();
+  const {data:attemptRows,error:attemptRowsError}=orderIds.length
+    ? await service.from("billing_payment_attempts")
+      .select("billing_order_id,provider_mode")
+      .in("billing_order_id",orderIds)
+    : {data:[],error:null};
+  const modesByOrder=new Map<string,Set<string>>();
+  for(const attempt of attemptRows??[]){
+    if(typeof attempt.billing_order_id!=="string")continue;
+    const modes=modesByOrder.get(attempt.billing_order_id)??new Set<string>();
+    modes.add(attempt.provider_mode==="test"||attempt.provider_mode==="live"?attempt.provider_mode:"unknown");
+    modesByOrder.set(attempt.billing_order_id,modes);
+  }
   const {data:refundRows,error:refundStatusError}=orderIds.length
     ? await supabase.from("billing_refund_requests")
       .select("id,billing_order_id,status,amount_inr,refund_reference,created_at,reviewed_at,completed_at")
@@ -63,6 +77,12 @@ export async function GET(request: Request){
     const refundWindowEligible=order.status==="paid"&&Number.isFinite(paidAt)&&now<=refundDeadline;
     return {
       ...order,
+      payment_mode_available:!attemptRowsError,
+      payment_mode:attemptRowsError?"unknown":(() => {
+        const modes=modesByOrder.get(order.id);
+        if(!modes||!modes.size||modes.has("unknown"))return "unknown";
+        return modes.size>1?"mixed":modes.has("live")?"live":"test";
+      })(),
       refund_deadline_at:Number.isFinite(refundDeadline)?new Date(refundDeadline).toISOString():null,
       refund_window_eligible:refundWindowEligible,
       refund_window_reason:order.status!=="paid"
