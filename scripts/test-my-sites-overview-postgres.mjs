@@ -6,7 +6,7 @@ import { PGlite } from "@electric-sql/pglite";
 const root = process.cwd();
 const initialMigration = readFileSync(resolve(root, "supabase/migrations/20261223161020_my_sites_overview.sql"), "utf8");
 const orderingFixMigration = readFileSync(resolve(root, "supabase/migrations/20261223161211_my_sites_overview_ordering_fix.sql"), "utf8");
-const unreadCountsMigration = readFileSync(resolve(root, "supabase/migrations/20261225163000_my_sites_unread_counts_include_zero.sql"), "utf8");
+const unreadCountsMigration = readFileSync(resolve(root, "supabase/migrations/20261225161100_my_sites_unread_counts_include_zero.sql"), "utf8");
 const db = new PGlite();
 
 try {
