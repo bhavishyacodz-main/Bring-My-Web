@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import TemplatePreviewFrame from "@/features/templates/template-preview-frame";
-import CreateSiteForm from "@/features/templates/create-site-form";
+import CreateSiteDialog from "@/features/templates/create-site-dialog";
 import { canCreateTemplate, listAvailableTemplateVersions } from "@/server/templates/customer-template-availability";
 import { getCustomerTemplate } from "@/server/templates/customer-catalogue";
 import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
@@ -66,12 +66,14 @@ export default async function CustomerTemplatePreviewPage({
     : "";
   const templateVersions = await listAvailableTemplateVersions();
   let signedIn = false;
+  let accountScope = "";
   let existingSites: Awaited<ReturnType<typeof listSitesForUser>> = [];
   try {
     const supabase = await createClient();
     const { data: auth } = await supabase.auth.getUser();
     if (auth.user) {
       signedIn = true;
+      accountScope = auth.user.id;
       existingSites = (await listSitesForUser(auth.user.id))
         .filter((site) => site.templateId === template.manifest.id);
     }
@@ -109,20 +111,19 @@ export default async function CustomerTemplatePreviewPage({
           <div className="customer-template-existing-sites" aria-label="Existing websites using this template">
             <h3>Open an existing website</h3>
             {existingSites.map((site) => (
-              <p key={site.id}>
-                <Link className="sites-primary-button" href={site.templateId === "tpl_gym_membership_manager_v1"
-                  ? "/dashboard/sites/" + encodeURIComponent(site.id) + "/gym"
-                  : "/dashboard/sites/" + encodeURIComponent(site.id) + "/edit"}>
-                  Open {site.name}
-                </Link>
-              </p>
+              <div className="customer-template-existing-site" key={site.id}>
+                <strong>{site.name}</strong>
+                <Link className="sites-primary-button" href={"/dashboard/sites/" + encodeURIComponent(site.id) + "/edit"}>Edit website</Link>
+                {site.templateId === "tpl_gym_membership_manager_v1" ? <Link className="sites-secondary-button" href={"/dashboard/sites/" + encodeURIComponent(site.id) + "/gym"}>Gym Manager</Link> : null}
+                {site.deletion ? <span role="status">Deletion requested — use My Sites to review recovery options.</span> : null}
+              </div>
             ))}
             <p>You already have a website for this template. Open it instead of creating a duplicate.</p>
           </div>
         ) : !signedIn ? (
           <Link className="primary-button" href={"/login?next=" + encodeURIComponent("/templates/" + template.manifest.slug + "?" + new URLSearchParams({ returnTo, ...(typeof query.draftName === "string" ? { draftName: query.draftName.slice(0,80) } : {}), ...(typeof query.draftTemplate === "string" ? { draftTemplate: query.draftTemplate.slice(0,64) } : {}) }).toString())}>Sign in to use this template</Link>
         ) : canCreateTemplate(template.manifest, templateVersions) ? (
-          <CreateSiteForm templateId={template.manifest.id} templateName={template.manifest.name} nextPath={returnTo} initialName={query.draftTemplate === template.manifest.id && typeof query.draftName === "string" ? query.draftName.slice(0, 80) : undefined} />
+          <CreateSiteDialog templateId={template.manifest.id} templateName={template.manifest.name} accountScope={accountScope} nextPath={returnTo} initialName={query.draftTemplate === template.manifest.id && typeof query.draftName === "string" ? query.draftName.slice(0, 80) : undefined} />
         ) : <p role="status" className="customer-catalogue-note">Website creation is temporarily unavailable for this template. You can still preview it.</p>}
       </section>
       <p className="customer-catalogue-note">This is a read-only preview. Choosing this template creates a private, editable website draft in your workspace.</p>

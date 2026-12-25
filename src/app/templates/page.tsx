@@ -4,6 +4,11 @@ import CreateSiteForm from "@/features/templates/create-site-form";
 import { TemplateSearchFilters } from "@/features/templates/template-search-filters";
 import { canCreateTemplate, listAvailableTemplateVersions } from "@/server/templates/customer-template-availability";
 import { listCustomerTemplates } from "@/server/templates/customer-catalogue";
+import { listPublishedTemplates } from "@/features/templates/template-registry";
+import { listCustomerTemplateCategories } from "@/features/templates/customer-catalogue";
+import { formatPlanDuration } from "@/features/billing/format-plan-duration";
+import { getTemplateTrialStatus } from "@/features/templates/template-trial-status";
+import CreateSiteDialog from "@/features/templates/create-site-dialog";
 import { getTemplatePackage } from "@/features/templates/template-registry";
 import TemplatePreviewFrame from "@/features/templates/template-preview-frame";
 import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
@@ -23,28 +28,19 @@ export default async function TemplatesPage({
 }: {
   searchParams: Promise<{ q?: string; category?: string; draftName?: string; draftTemplate?: string }>;
 }) {
-  const user = await requireUser("/templates");
-  const [sites, trialRedemptions, firstPublications, templateVersions] = await Promise.all([
-    listSitesForUser(user.id),
-    listTemplateTrialRedemptions(user.id),
-    listTemplateFirstPublications(user.id),
-    listAvailableTemplateVersions(),
-  ]);
   const params = await searchParams;
-  const category = params.category === "business" || params.category === "education" ? params.category : undefined;
-  const query = typeof params.q === "string" ? params.q.slice(0, 80) : "";
-  const draftName = typeof params.draftName === "string" ? params.draftName.slice(0, 80) : undefined;
-  const draftTemplate = typeof params.draftTemplate === "string" ? params.draftTemplate : "";
-  const templates = listCustomerTemplates({ query, category });
-  // Public starting prices come only from the active database-backed catalogue.
-  // Distinguish a failed request from a valid but empty catalogue.
-  let plans: Awaited<ReturnType<typeof listPublicCommercialPlans>> = [];
-  let plansUnavailable = false;
-  try {
-    plans = await listPublicCommercialPlans();
-  } catch {
-    plansUnavailable = true;
-  }
+  const publishedPackages = listPublishedTemplates();
+  const categories = listCustomerTemplateCategories(publishedPackages);
+  const requestedCategory = typeof params.category === "string" ? params.category : "";
+  const category = categories.includes(requestedCategory as "business" | "education")
+    ? requestedCategory as "business" | "education"
+    : undefined;
+  const query = typeof params.q === "string" ? params.q.trim().slice(0, 80) : "";
+  const draftName = typeof params.draftName === "string" ? params.draftName.trim().slice(0, 80) || undefined : undefined;
+  const requestedDraftTemplate = typeof params.draftTemplate === "string" ? params.draftTemplate : "";
+  const draftTemplate = publishedPackages.some((item) => item.manifest.id === requestedDraftTemplate)
+    ? requestedDraftTemplate
+    : "";
   const galleryState = new URLSearchParams();
   if (query) galleryState.set("q", query);
   if (category) galleryState.set("category", category);
@@ -52,30 +48,45 @@ export default async function TemplatesPage({
   if (draftTemplate) galleryState.set("draftTemplate", draftTemplate);
   const galleryQuery = galleryState.toString();
   const galleryReturnTo = "/templates" + (galleryQuery ? "?" + galleryQuery : "");
+  const user = await requireUser(galleryReturnTo);
+  const [sites, trialRedemptions, firstPublications, templateVersions, planResult] = await Promise.all([
+    listSitesForUser(user.id),
+    listTemplateTrialRedemptions(user.id),
+    listTemplateFirstPublications(user.id),
+    listAvailableTemplateVersions(),
+    listPublicCommercialPlans().then((value) => ({ plans: value, unavailable: false }))
+      .catch(() => ({ plans: [], unavailable: true })),
+  ]);
+  const templates = listCustomerTemplates({ query, category });
+  // Public starting prices come only from the active database-backed catalogue.
+  // Distinguish a failed request from a valid but empty catalogue.
+  const plans = planResult.plans;
+  const plansUnavailable = planResult.unavailable;
 
   return (
     <div className="workspace-shell workspace-shell-light customer-workspace-shell">
       <WorkspaceNavigation active="templates" accountLabel={user.email ?? "Your account"} />
       <div className="workspace-main">
-        <header className="workspace-topbar workspace-topbar-light"><span>Workspace <span aria-hidden="true">/</span> Template Gallery</span></header>
+        <header className="workspace-topbar workspace-topbar-light"><span>Template Gallery</span></header>
         <main className="customer-catalogue-shell">
       <header className="customer-catalogue-heading">
-        <p className="eyebrow">BringMyWeb templates</p>
-        <h1>Choose your website template</h1>
-        <p>Explore the published designs, see how they look on different screens, then choose a template before creating your website.</p>
+        <h1>Choose your template</h1>
+        <p>Customize your website for free. Preview a design, make it yours, and publish when you're ready.</p>
       </header>
       <TemplateSearchFilters
         query={query}
         category={category}
         draftName={draftName}
         draftTemplate={draftTemplate}
-        suggestions={[...new Set(templates.flatMap((template) => [template.name, ...template.useCases]))].slice(0, 16)}
+        categories={categories}
+        suggestions={[...new Set(publishedPackages.flatMap((item) => [item.manifest.name, ...item.manifest.useCases]))].slice(0, 16)}
       />
+      <p className="customer-catalogue-count" aria-live="polite">{templates.length} {templates.length === 1 ? "template" : "templates"} available</p>
 
       {plansUnavailable ? (
         <section className="customer-catalogue-empty" role="alert">
           <p>Publishing prices could not be loaded. Template previews remain available.</p>
-          <Link className="secondary-button" href={galleryReturnTo}>Retry loading plans</Link>
+          <Link className="secondary-button" href={galleryReturnTo}>Retry</Link>
         </section>
       ) : !plans.length ? (
         <p className="customer-catalogue-note">No publishing plans are currently available. You can still preview the templates.</p>
@@ -91,7 +102,7 @@ export default async function TemplatesPage({
                     <p className="template-dev-meta">Temporarily unavailable</p>
                     <h2>{template.name}</h2>
                     <p>This template is listed as published, but its approved content package could not be loaded. You can refresh the gallery later; no draft has been created.</p>
-                    <Link className="secondary-button" href={galleryReturnTo}>Retry loading templates</Link>
+                    <Link className="secondary-button" href={galleryReturnTo}>Try again</Link>
                   </div>
                 </li>
               );
@@ -99,28 +110,23 @@ export default async function TemplatesPage({
             const existingSite = sites.find((site) => site.templateId === template.id);
             const trial = trialRedemptions?.find((item) => item.template_id === template.id);
             const firstPublication = firstPublications?.find((item) => item.template_id === template.id);
-            const trialActive = existingSite?.publishingEntitlementSource === "trial" && Boolean(trial);
+            const trialStatus = getTemplateTrialStatus({
+              trialHistoryAvailable: trialRedemptions !== null,
+              firstPublicationHistoryAvailable: firstPublications !== null,
+              hasRedemption: Boolean(trial),
+              hasFirstPublication: Boolean(firstPublication),
+              activeTrial: existingSite?.publishingEntitlementSource === "trial" && Boolean(trial),
+            });
             const paidActive = existingSite?.publishingEntitlementSource === "payment";
             const complimentaryActive = existingSite?.publishingEntitlementSource?.startsWith("complimentary");
-            const trialStateLabel = paidActive
-              ? "Paid plan active"
-              : complimentaryActive
-                ? "Free publishing access active"
-                : trialRedemptions === null || firstPublications === null
-                  ? "Trial availability temporarily unavailable"
-                  : trialActive
-                  ? "Free trial active"
-                  : trial
-                    ? "Free trial used"
-                    : firstPublication
-                      ? "Trial not activated"
-                      : existingSite?.status === "expired"
-                        ? "Website already created · Trial not activated"
-                        : "Free trial available";
+            const trialStateLabel = paidActive ? "Paid plan active"
+              : complimentaryActive ? "Free publishing access active"
+              : trialStatus === "active" ? "Free trial active"
+              : trialStatus === "used" ? "Trial already used"
+              : trialStatus === "eligible" ? "24-hour trial available on first publication"
+              : "Trial availability temporarily unavailable";
             const existingSitePath = existingSite
-              ? existingSite.templateId === "tpl_gym_membership_manager_v1"
-                ? "/dashboard/sites/" + encodeURIComponent(existingSite.id) + "/gym"
-                : "/dashboard/sites/" + encodeURIComponent(existingSite.id) + "/edit"
+              ? "/dashboard/sites/" + encodeURIComponent(existingSite.id) + "/edit"
               : "";
             return (
               <li className="customer-template-card" key={template.id}>
@@ -142,12 +148,15 @@ export default async function TemplatesPage({
                     returnTo: galleryReturnTo,
                     ...(draftName ? { draftName } : {}),
                     ...(draftTemplate ? { draftTemplate } : {}),
-                  }).toString()}>Preview Website</Link>
+                  }).toString()}>Preview</Link>
                   {existingSite
-                    ? <Link className="primary-button" href={existingSitePath}>{template.id === "tpl_gym_membership_manager_v1" ? "Open Gym Manager" : "Open website editor"}</Link>
-                    : canCreateTemplate(templatePackage.manifest, templateVersions) ? <CreateSiteForm templateId={template.id} templateName={template.name} nextPath={galleryReturnTo} initialName={draftTemplate === template.id ? draftName : undefined} />
-                    : <div role="status" className="customer-catalogue-note"><p>This template can't be used right now. You can still preview it or choose another template.</p><Link className="secondary-button" href={galleryReturnTo}>Reload templates</Link></div>}
-                  {trialRedemptions !== null && !trial && !existingSite && canCreateTemplate(templatePackage.manifest, templateVersions) ? <p className="customer-catalogue-note">24-hour free publishing trial available. It starts only when your first publication succeeds.</p> : null}
+                    ? <div className="customer-template-existing-actions">
+                        <Link className="primary-button" href={existingSitePath}>Edit website</Link>
+                        {template.id === "tpl_gym_membership_manager_v1" ? <Link className="secondary-button" href={"/dashboard/sites/" + encodeURIComponent(existingSite.id) + "/gym"}>Gym Manager</Link> : null}
+                      </div>
+                    : canCreateTemplate(templatePackage.manifest, templateVersions) ? <CreateSiteDialog templateId={template.id} templateName={template.name} accountScope={user.id} nextPath={galleryReturnTo} initialName={draftTemplate === template.id ? draftName : undefined} />
+                    : <div role="status" className="customer-catalogue-note"><p>This template can't be used right now. You can still preview it or choose another template.</p><Link className="secondary-button" href={galleryReturnTo}>Try again</Link></div>}
+                  {trialStatus === "eligible" ? <p className="customer-catalogue-note">A 24-hour free publishing trial may be activated when your first publication succeeds. No payment is needed to customize.</p> : null}
                 </div>
               </li>
             );
@@ -159,7 +168,7 @@ export default async function TemplatesPage({
           <p>{query || category
             ? "Try another search or choose All categories to see the available templates."
             : "There are no templates to browse at the moment. Please check back later."}</p>
-          {(query || category) ? <Link className="secondary-button" href="/templates">View all templates</Link> : null}
+          {(query || category) ? <Link className="secondary-button" href="/templates">Clear filters</Link> : null}
         </section>
       )}
       <p className="customer-catalogue-note">Only released templates appear in this catalogue. Previewing a template never creates a website or saves a draft.</p>

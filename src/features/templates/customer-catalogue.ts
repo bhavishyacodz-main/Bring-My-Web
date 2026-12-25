@@ -16,6 +16,12 @@ export function toCustomerTemplateSummary(template: TemplatePackage): CustomerTe
   return { id, slug, version, name, description, category, tags: [...tags], useCases: [...useCases], editorMode };
 }
 
+export function listCustomerTemplateCategories(templates: readonly TemplatePackage[]): Array<"business" | "education"> {
+  return [...new Set(templates
+    .filter((template) => template.manifest.publicationStatus === "published")
+    .map((template) => template.manifest.category))];
+}
+
 export function filterCustomerTemplates(
   templates: readonly TemplatePackage[],
   filters: TemplateCatalogueFilters = {},
