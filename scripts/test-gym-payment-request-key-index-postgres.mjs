@@ -11,10 +11,13 @@ try {
     CREATE SCHEMA auth;
     CREATE TABLE auth.users (id uuid PRIMARY KEY);
     CREATE TABLE public.gym_payment_request_keys (
-      id uuid PRIMARY KEY,
+      site_id uuid NOT NULL,
       owner_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-      request_key uuid NOT NULL,
-      UNIQUE (owner_id, request_key)
+      fingerprint text NOT NULL,
+      idempotency_key uuid NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      PRIMARY KEY (site_id, owner_id, fingerprint),
+      UNIQUE (site_id, owner_id, idempotency_key)
     );
   `);
   await db.exec(migration);
