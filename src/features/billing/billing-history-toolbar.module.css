@@ -63,3 +63,45 @@
 :global(.billing-access-progress strong){font-size:13px;color:var(--ui-text,#172033)}
 :global(.billing-access-progress small){font-size:11px;color:var(--ui-muted,#64748b)}
 :global(:root[data-theme="dark"] .billing-access-progress__track){background:#334155}
+
+
+@media (max-width: 640px) {
+  :global(.billing-history-table-wrap) { overflow: visible; }
+  :global(.billing-history-table) { display: block; width: 100%; min-width: 0; }
+  :global(.billing-history-table thead) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+  :global(.billing-history-table tbody) { display: grid; gap: 12px; }
+  :global(.billing-history-table tr) {
+    display: block;
+    overflow: hidden;
+    border: 1px solid var(--ui-border, #e2e8f0);
+    border-radius: 12px;
+    background: var(--ui-surface, #fff);
+  }
+  :global(.billing-history-table td) {
+    display: block;
+    padding: 10px 12px;
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid var(--ui-border, #e2e8f0);
+    color: var(--ui-text, #334155);
+  }
+  :global(.billing-history-table td:last-child) { border-bottom: 0; }
+  :global(.billing-history-table td::before) {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    color: var(--ui-muted, #64748b);
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: .02em;
+  }
+  :global(.billing-history-table td small) { display: block; margin-top: 4px; }
+  :global(.billing-history-table td button) { margin: 6px 6px 0 0; }
+}
