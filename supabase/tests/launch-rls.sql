@@ -12,6 +12,11 @@ BEGIN
   IF public.billing_commercial_schema_status() IS DISTINCT FROM true THEN
     RAISE EXCEPTION 'Commercial runtime contract is not ready';
   END IF;
+  IF has_column_privilege('anon','public.site_template_registry','template_version','SELECT')
+     OR has_column_privilege('authenticated','public.site_template_registry','default_document','SELECT')
+     OR has_table_privilege('authenticated','public.site_template_registry','UPDATE') THEN
+    RAISE EXCEPTION 'Catalogue metadata grant is broader than intended';
+  END IF;
   IF has_function_privilege('anon','public.create_site_draft_idempotent(text,text,text,text,integer,uuid)','execute')
      OR has_function_privilege('authenticated','public.create_site_draft(text,text,text,text,integer)','execute') THEN
     RAISE EXCEPTION 'Unexpected direct site creation privilege';
@@ -28,6 +33,12 @@ VALUES ('10000000-0000-4000-8000-000000000011','authenticated','authenticated','
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000011',true);
 SELECT set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000011","role":"authenticated"}',true);
+DO $$ BEGIN
+  IF (SELECT count(template_id) FROM public.site_template_registry WHERE publication_status='published') <> 3
+    OR EXISTS (SELECT template_id FROM public.site_template_registry WHERE publication_status='unpublished') THEN
+    RAISE EXCEPTION 'Published catalogue metadata visibility incorrect';
+  END IF;
+END $$;
 SELECT id FROM public.create_site_draft_idempotent('Launch A','launch-a','tpl_gym_membership_manager_v1','1.0.2',2,'10000000-0000-4000-8000-000000000021');
 DO $$
 BEGIN

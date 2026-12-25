@@ -148,6 +148,17 @@ describe("createSiteDraft persistence response contract", () => {
     });
   });
 
+  it("reports a stale deployed template version without asking customers to refresh repeatedly", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: null, error: {
+      code: "22023", message: "Published template version does not match the application package",
+    } });
+    createClientMock.mockResolvedValue({ rpc });
+    await expect(createSiteDraft({ templateId: template.manifest.id, name: "Example studio", requestKey })).resolves.toEqual({
+      ok: false, reason: "unavailable", message: "This template is temporarily unavailable while its setup is being updated. Please try again later. No website was created.",
+    });
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
   it("rejects an invalid idempotency key before persistence", async () => {
     const rpc = configureClient();
     await expect(createSiteDraft({

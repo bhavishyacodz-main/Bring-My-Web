@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import TemplatePreviewFrame from "@/features/templates/template-preview-frame";
 import CreateSiteForm from "@/features/templates/create-site-form";
+import { canCreateTemplate, listAvailableTemplateVersions } from "@/server/templates/customer-template-availability";
 import { getCustomerTemplate } from "@/server/templates/customer-catalogue";
 import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
 import { listPublicCommercialPlans } from "@/server/billing/list-commercial-plans";
@@ -63,11 +64,14 @@ export default async function CustomerTemplatePreviewPage({
       ? ({ 30: "1 month", 90: "3 months", 180: "6 months" } as Record<number, string>)[startingPlan.durationDays] ?? startingPlan.durationDays + " days"
       : startingPlan.durationDays === 365 ? "1 year" : startingPlan.durationDays + " days"
     : "";
+  const templateVersions = await listAvailableTemplateVersions();
+  let signedIn = false;
   let existingSites: Awaited<ReturnType<typeof listSitesForUser>> = [];
   try {
     const supabase = await createClient();
     const { data: auth } = await supabase.auth.getUser();
     if (auth.user) {
+      signedIn = true;
       existingSites = (await listSitesForUser(auth.user.id))
         .filter((site) => site.templateId === template.manifest.id);
     }
@@ -115,9 +119,11 @@ export default async function CustomerTemplatePreviewPage({
             ))}
             <p>You already have a website for this template. Open it instead of creating a duplicate.</p>
           </div>
-        ) : (
+        ) : !signedIn ? (
+          <Link className="primary-button" href={"/login?next=" + encodeURIComponent("/templates/" + template.manifest.slug + "?" + new URLSearchParams({ returnTo, ...(typeof query.draftName === "string" ? { draftName: query.draftName.slice(0,80) } : {}), ...(typeof query.draftTemplate === "string" ? { draftTemplate: query.draftTemplate.slice(0,64) } : {}) }).toString())}>Sign in to use this template</Link>
+        ) : canCreateTemplate(template.manifest, templateVersions) ? (
           <CreateSiteForm templateId={template.manifest.id} templateName={template.manifest.name} nextPath={returnTo} initialName={query.draftTemplate === template.manifest.id && typeof query.draftName === "string" ? query.draftName.slice(0, 80) : undefined} />
-        )}
+        ) : <p role="status" className="customer-catalogue-note">Website creation is temporarily unavailable for this template. You can still preview it.</p>}
       </section>
       <p className="customer-catalogue-note">This is a read-only preview. Choosing this template creates a private, editable website draft in your workspace.</p>
         </main>

@@ -7,6 +7,10 @@ process.env.NEXT_TEST_WASM = '1';
 process.env.NEXT_PRIVATE_TERMINAL_COLUMNS = '';
 
 const require = createRequire(import.meta.url);
+// Resolve the locked WASM dependency to an absolute path. Next 16.5.3's
+// loader otherwise treats package names as filesystem URLs and may attempt
+// runtime downloads even if the package is present.
+process.env.NEXT_TEST_WASM_DIR = dirname(require.resolve('@next/swc-wasm-nodejs/wasm.js'));
 const nextRoot = resolve(dirname(require.resolve('next')), '../..');
 const swc = require(join(nextRoot, 'dist/build/swc'));
 const bindings = await swc.loadBindings(true);

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import CreateSiteForm from "@/features/templates/create-site-form";
+import { canCreateTemplate, listAvailableTemplateVersions } from "@/server/templates/customer-template-availability";
 import { listCustomerTemplates } from "@/server/templates/customer-catalogue";
 import { getTemplatePackage } from "@/features/templates/template-registry";
 import TemplatePreviewFrame from "@/features/templates/template-preview-frame";
@@ -22,10 +23,11 @@ export default async function TemplatesPage({
   searchParams: Promise<{ q?: string; category?: string; draftName?: string; draftTemplate?: string }>;
 }) {
   const user = await requireUser("/templates");
-  const [sites, trialRedemptions, firstPublications] = await Promise.all([
+  const [sites, trialRedemptions, firstPublications, templateVersions] = await Promise.all([
     listSitesForUser(user.id),
     listTemplateTrialRedemptions(user.id),
     listTemplateFirstPublications(user.id),
+    listAvailableTemplateVersions(),
   ]);
   const params = await searchParams;
   const category = params.category === "business" || params.category === "education" ? params.category : undefined;
@@ -153,8 +155,9 @@ export default async function TemplatesPage({
                   }).toString()}>Preview Website</Link>
                   {existingSite
                     ? <Link className="primary-button" href={existingSitePath}>Open existing website</Link>
-                    : <CreateSiteForm templateId={template.id} templateName={template.name} nextPath={galleryReturnTo} initialName={draftTemplate === template.id ? draftName : undefined} />}
-                  {trialRedemptions !== null && !trial && !existingSite ? <p className="customer-catalogue-note">24-hour free publishing trial available. It starts only when your first publication succeeds.</p> : null}
+                    : canCreateTemplate(templatePackage.manifest, templateVersions) ? <CreateSiteForm templateId={template.id} templateName={template.name} nextPath={galleryReturnTo} initialName={draftTemplate === template.id ? draftName : undefined} />
+                    : <p role="status" className="customer-catalogue-note">Website creation is temporarily unavailable for this template. You can still preview it.</p>}
+                  {trialRedemptions !== null && !trial && !existingSite && canCreateTemplate(templatePackage.manifest, templateVersions) ? <p className="customer-catalogue-note">24-hour free publishing trial available. It starts only when your first publication succeeds.</p> : null}
                 </div>
               </li>
             );

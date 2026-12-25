@@ -12,24 +12,6 @@ function findDefinition(manifest, sectionType) {
     : null;
 }
 
-function findStarterSection(defaultDocument, sectionType) {
-  return Array.isArray(defaultDocument?.sections)
-    ? defaultDocument.sections.find((section) => section?.type === sectionType) || null
-    : null;
-}
-
-export function getSiteSectionManagementState(sections, sectionType, manifest, defaultDocument) {
-  const current = Array.isArray(sections) ? sections : [];
-  const definition = findDefinition(manifest, sectionType);
-  const starter = findStarterSection(defaultDocument, sectionType);
-  const existing = current.find((section) => section?.type === sectionType) || null;
-  const singleton = definition?.singleton !== false;
-  const canAdd = Boolean(definition && starter && (!singleton || !existing));
-  const canRemove = Boolean(existing && definition && definition.required !== true);
-  const canChangeVisibility = Boolean(existing && definition && definition.required !== true);
-  return { exists: Boolean(existing), canAdd, canRemove, canChangeVisibility, required: definition?.required === true };
-}
-
 export function removeSiteSection(sections, sectionId, manifest) {
   if (!Array.isArray(sections)) return sections;
   const target = sections.find((section) => section?.id === sectionId);

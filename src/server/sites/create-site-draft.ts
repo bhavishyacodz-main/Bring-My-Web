@@ -69,7 +69,7 @@ export async function createSiteDraft(input: {
       return { ok: false, reason: "limit", message: "Free accounts can keep up to six unpublished websites. Publish or delete an existing draft before creating another." };
     }
     if (error.code === "22023") {
-      return { ok: false, reason: "unavailable", message: "This template version is no longer available. Refresh the template catalogue and try again." };
+      return { ok: false, reason: "unavailable", message: "This template is temporarily unavailable while its setup is being updated. Please try again later. No website was created." };
     }
     // The database raises 42501 when a code-published template has not yet
     // been approved in the authoritative customer-creation registry. This is
