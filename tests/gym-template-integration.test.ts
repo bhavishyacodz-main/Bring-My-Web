@@ -151,6 +151,14 @@ describe("Gym template preview text editing", () => {
     expect(gymWorkspaceStyles).toContain(".gym-payment-table-wrap{display:none}");
   });
 
+  it("offers acknowledgements only for confirmed payments and labels them correctly", () => {
+    expect(gymWorkspace).toContain("function downloadPaymentAcknowledgement(payment: Payment)");
+    expect(gymWorkspace).toContain('payment.status !== "paid" || !payment.paid_at');
+    expect(gymWorkspace).toContain("PAYMENT ACKNOWLEDGEMENT");
+    expect(gymWorkspace).toContain("It is not a GST tax invoice.");
+    expect(gymWorkspace).toContain("Download acknowledgement");
+  });
+
   it("filters payment history by method and Indian calendar date range", () => {
     expect(workspace).toContain("paymentMethodFilter");
     expect(workspace).toContain("paymentFromDate");
