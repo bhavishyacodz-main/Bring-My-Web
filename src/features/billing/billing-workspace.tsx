@@ -462,9 +462,9 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         await resumeExistingCheckout(order, true);
         return;
       }
-      setMessage("We're checking your payment. Please don't pay again. Check this order's status again shortly.");
+      setMessage("We're checking your payment. Please don't pay again. Wait a few minutes, then check this same order again.");
     } catch {
-      setMessage("We're checking your payment. Please don't pay again. Check this order's status again shortly.");
+      setMessage("We're checking your payment. Please don't pay again. Wait a few minutes, then check this same order again.");
     } finally {
       setLoading(false);
     }
@@ -792,7 +792,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
               <p>{planLoadError}</p>
               <button className="sites-secondary-button" type="button" disabled={plansLoading} onClick={() => void retryPlans()}>{plansLoading ? "Retrying…" : "Retry loading plans"}</button>
             </section> : !sites.length ? <section className="sites-empty-filter">
-              <h2>Create a website first</h2><p>Choose one of the launch templates, then return here to purchase its publishing plan.</p>
+              <h2>Create a website first</h2><p>Choose a website template, then return here to choose its publishing plan.</p>
               <Link className="sites-primary-button" href="/templates">Browse templates</Link>
             </section> : complimentaryPublishing ? null : !availablePlans.length ? <p className="billing-notice" role="status">No publishing plans are currently available for this website. Please check again later.</p> : (
               <section className="billing-purchase-card" aria-labelledby="billing-purchase-title">
