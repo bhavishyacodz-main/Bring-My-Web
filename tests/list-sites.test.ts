@@ -22,6 +22,7 @@ function configureClient(options: {
   deletionRequests?: unknown[];
   trials?: unknown[];
   firstPublications?: unknown[];
+  serverNow?: unknown;
 } = {}) {
   const data = {
     sites: options.sites ?? [{
@@ -39,7 +40,7 @@ function configureClient(options: {
     trials: options.trials ?? [],
     first_publications: options.firstPublications ?? [],
     account_entitlement: options.accountEntitlement ?? { entitled: false, expires_at: null },
-    server_now: new Date().toISOString(),
+    server_now: Object.prototype.hasOwnProperty.call(options, "serverNow") ? options.serverNow : new Date().toISOString(),
   };
   const rpc = vi.fn().mockResolvedValue({ data, error: null });
   createClientMock.mockResolvedValue({ rpc });
@@ -216,6 +217,38 @@ describe("listSitesForUser publishing status", () => {
     });
     const sites = await listSitesForUser(userId);
     expect(sites.map((site) => site.status)).toEqual(["published", "expired"]);
+  });
+
+  it("marks the overview time as unavailable instead of trusting an invalid timestamp", async () => {
+    configureClient({ serverNow: "not-a-timestamp" });
+    const [summary] = await listSitesForUser(userId);
+    expect(summary.status).toBe("unknown");
+    expect(summary.trialStatusAvailable).toBe(false);
+    expect(summary.currentPublishingDaysRemaining).toBeUndefined();
+  });
+
+  it("rejects deletion records with invalid recovery deadlines", async () => {
+    configureClient({
+      deletionRequests: [{ site_id: siteId, requested_at: isoBeforeDays(1), grace_until: "not-a-date" }],
+    });
+    await expect(listSitesForUser(userId)).rejects.toThrow("Your website overview is incomplete");
+  });
+
+  it("rejects entitlement records belonging to a different website", async () => {
+    configureClient({
+      siteEntitlements: [{
+        site_id: secondSiteId, source: "payment", starts_at: isoBeforeDays(1), expires_at: isoAfterDays(10),
+        plan_duration_days: 30, price_paid_inr: 299,
+      }],
+    });
+    await expect(listSitesForUser(userId)).rejects.toThrow("inconsistent website records");
+  });
+
+  it("rejects trial records with invalid windows", async () => {
+    configureClient({
+      trials: [{ template_id: "tpl_biostudio_v1", activated_at: isoAfterDays(2), expires_at: isoAfterDays(1) }],
+    });
+    await expect(listSitesForUser(userId)).rejects.toThrow("Your website overview is incomplete");
   });
 
   it("preserves pending deletion metadata", async () => {
