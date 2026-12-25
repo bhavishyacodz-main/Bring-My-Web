@@ -14,7 +14,7 @@ describe("platform theme control", () => {
 
   it("renders on platform routes", () => {
     const html = renderToStaticMarkup(<ThemeControl />);
-    expect(html).toContain("Dark mode");
+    expect(html).toContain("Editor appearance: Light");
     expect(html).toContain("aria-pressed");
   });
 

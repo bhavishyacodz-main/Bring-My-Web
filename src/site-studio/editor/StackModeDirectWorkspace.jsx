@@ -140,7 +140,8 @@ const designsForSection = (section, manifest) => {
 const applyManifestDesign = (section, designId, manifest) => {
   const definition = manifest?.sections?.find((item) => item.type === section?.type);
   const variants = definition?.propsSchema?.properties?.layoutVariant?.enum;
-  if (Array.isArray(variants) && variants.includes(designId)) {
+  if (Array.isArray(variants)) {
+    if (!variants.includes(designId)) return section;
     return { ...section, props: { ...(section.props || {}), layoutVariant: designId } };
   }
   return applyDesign(section, designId);

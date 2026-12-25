@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getTemplatePackage, validateDocumentForTemplate } from "../src/features/templates/template-registry";
 import { BIO_BUTTONS, SKILL_STYLES, applyBioDesign, applyBioStyle, applySkillPalette, applySkillStyle, currentSkillStyle, resolveBioDesign, skillPalette } from "../src/features/templates/design-presets";
 import type { JsonValue, SiteDocument } from "../src/features/templates/template-types";
-import { getSkillFormFields, skillFormPayload } from "../src/features/templates/packages/skillbridge-education/v1/flow-form.js";
+import { getSkillFormFields, skillFormPayload } from "../src/features/templates/packages/skillbridge-education/v1/flow-form.js";\nimport { SKILL_PACKAGE } from "../src/site-studio/packages/skillbridge-education/design-presets.js";\nimport { applyCreativePalette, applyCreativeStyle, creativeCropRatio, creativePalette, creativePresets, creativeStyleLabel, currentCreativeStyle } from "../src/site-studio/packages/business-creative-presets.js";
 
 
 function jsonRecords(value: JsonValue | undefined): Record<string, JsonValue>[] {
@@ -176,5 +176,58 @@ describe("SkillBridge admission enquiry settings", () => {
     expect(() => skillFormPayload({ name: "", email: "student@example.com", message: "Question" })).toThrow("Please enter your name.");
     expect(() => skillFormPayload({ name: "Student", email: "not-an-email", message: "Question" })).toThrow("Please enter a valid email address.");
     expect(() => skillFormPayload({ name: "Student", email: "student@example.com", phone: "abc", message: "Question" }, { showPhone: true })).toThrow("Please enter a valid phone number.");
+  });
+});
+\n
+describe("registered creative appearance presets", () => {
+  it("rejects unsupported packages and stored palettes instead of borrowing another template", () => {
+    expect(() => creativePresets("tpl_unknown_template")).toThrow("Creative presets are not registered");
+    const template = getTemplatePackage("skillbridge-education")!;
+    const invalid = structuredClone(template.defaultDocument);
+    invalid.metadata.theme = { ...(invalid.metadata.theme ?? {}), preset: "unknown-stored-palette" };
+    expect(() => creativePalette(SKILL_PACKAGE, invalid)).toThrow("Unsupported saved palette");
+  });
+
+  it("preserves customer colour overrides when selecting a registered palette", () => {
+    const template = getTemplatePackage("skillbridge-education")!;
+    const document = structuredClone(template.defaultDocument);
+    document.metadata.theme = { ...(document.metadata.theme ?? {}), overrides: { accent: "#123456" } };
+    const updated = applyCreativePalette(SKILL_PACKAGE, document, "teal");
+    expect((updated.metadata.theme as Record<string, unknown>)?.overrides).toEqual({ accent: "#123456" });
+    expect(creativePalette(SKILL_PACKAGE, updated)).toBe("teal");
+  });
+
+  it("validates preset layouts against the template manifest and preserves customer content", () => {
+    const template = getTemplatePackage("skillbridge-education")!;
+    const manifest = { ...template.schema, packageId: template.manifest.id, name: template.manifest.name };
+    const document = structuredClone(template.defaultDocument);
+    const originalServices = structuredClone(document.sections.find((section) => section.type === "services")?.props.items);
+    const styled = applyCreativeStyle(SKILL_PACKAGE, document, "mentor", { manifest });
+    expect(currentCreativeStyle(SKILL_PACKAGE, styled)).toBe("mentor");
+    expect(styled.sections.find((section) => section.type === "services")?.props.items).toEqual(originalServices);
+    expect(validateDocumentForTemplate("skillbridge-education", styled).valid).toBe(true);
+    expect(creativeStyleLabel(SKILL_PACKAGE, styled)).toBe("The Mentor");
+    expect(creativeCropRatio(styled, "hero")).toBe(4 / 3);
+  });
+
+  it("requires confirmation before replacing customized layouts and labels unmatched designs Custom layout", () => {
+    const template = getTemplatePackage("skillbridge-education")!;
+    const manifest = { ...template.schema, packageId: template.manifest.id, name: template.manifest.name };
+    const document = structuredClone(template.defaultDocument);
+    const customized = { ...document, sections: document.sections.map((section) => section.type === "hero"
+      ? { ...section, props: { ...section.props, layoutVariant: "customer-custom-layout" } } : section) };
+    expect(currentCreativeStyle(SKILL_PACKAGE, customized)).toBe("");
+    expect(creativeStyleLabel(SKILL_PACKAGE, customized)).toBe("Custom layout");
+    expect(() => applyCreativeStyle(SKILL_PACKAGE, customized, "mentor", { manifest })).toThrow("Confirm the layout change");
+    const confirmed = applyCreativeStyle(SKILL_PACKAGE, customized, "mentor", { manifest, confirmReplaceCustom: true });
+    expect(currentCreativeStyle(SKILL_PACKAGE, confirmed)).toBe("mentor");
+  });
+
+  it("uses a wide crop frame for a full-width hero layout", () => {
+    const template = getTemplatePackage("skillbridge-education")!;
+    const document = structuredClone(template.defaultDocument);
+    const wide = { ...document, sections: document.sections.map((section) => section.type === "hero"
+      ? { ...section, props: { ...section.props, layoutVariant: "visual-showcase" } } : section) };
+    expect(creativeCropRatio(wide, "hero", "props.heroImageAssetId")).toBe(16 / 9);
   });
 });
