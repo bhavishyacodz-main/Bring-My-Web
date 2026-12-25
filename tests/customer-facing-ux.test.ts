@@ -1,0 +1,70 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const read = (path: string) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+
+describe("customer-facing UX consistency", () => {
+  const billing = read("src/features/billing/billing-workspace.tsx");
+  const templates = read("src/app/templates/page.tsx");
+  const templateSearch = read("src/features/templates/template-search-filters.tsx");
+  const auth = read("src/features/auth/auth-form.tsx");
+  const login = read("src/app/login/page.tsx");
+  const settings = read("src/app/dashboard/settings/page.tsx");
+  const navigation = read("src/features/sites/workspace-navigation.tsx");
+  const enquiries = read("src/app/dashboard/enquiries/page.tsx");
+  const enquiryMessage = read("src/features/sites/enquiry-message.tsx");
+  const editor = read("src/site-studio/editor/EasyEditingTemplateEditor.jsx");
+
+  it("uses one billing label and plain-language payment recovery", () => {
+    expect(billing).toContain("<h1>Billing &amp; Plans</h1>");
+    expect(billing).not.toContain("Billing Centre");
+    expect(billing).not.toContain("This payment is still being reconciled");
+    expect(billing).toContain("We're checking your payment. Please don't pay again.");
+    expect(billing).toContain("Retry loading payment history");
+    expect(billing).toContain("Retry loading more");
+    expect(billing).toContain("Continue to editor");
+    expect(billing).not.toContain("Open editor · Publish for ₹0");
+  });
+
+  it("searches the available templates as customers type and keeps the submit action", () => {
+    expect(templates).toContain("<TemplateSearchFilters");
+    expect(templates).toContain("template.useCases");
+    expect(templateSearch).toContain("window.setTimeout");
+    expect(templateSearch).toContain("350");
+    expect(templateSearch).toContain('type="submit"');
+    expect(templateSearch).toContain('name="draftName"');
+    expect(templateSearch).toContain('name="draftTemplate"');
+  });
+
+  it("prevents overlapping sign-in methods and explains account creation", () => {
+    expect(auth).toContain("const authenticationPending = pending || googlePending;");
+    expect(auth).toContain("Sign in to your account");
+    expect(auth).toContain("Continue with Google to create your account");
+    expect(auth).toContain("BringMyWeb password");
+    expect(login).toContain("Sign in again to continue");
+  });
+
+  it("uses readable account information and one responsive sign-out control", () => {
+    expect(settings).toContain("account-email-details");
+    expect(settings).not.toContain('id="account-email" type="email" value=');
+    expect(settings).toContain("account-status-verified");
+    expect(navigation).toContain("Billing &amp; Plans");
+    expect(navigation).toContain("> Templates");
+    expect(navigation).toContain("> Account");
+    expect((navigation.match(/<SignOutButton \/>/g) ?? [])).toHaveLength(1);
+  });
+
+  it("keeps enquiry errors friendly and preserves the compact inbox", () => {
+    expect(enquiries).toContain("const PAGE_SIZE = 25");
+    expect(enquiries).toContain("Messages sent by visitors to your websites.");
+    expect(enquiryMessage).toContain("Couldn't load this enquiry. Check your connection and try again.");
+    expect(enquiryMessage).not.toContain("result.error");
+  });
+
+  it("keeps editor selection and field focus inside their respective surfaces", () => {
+    expect(editor).toContain("previewRoot.contains(eventTarget)");
+    expect(editor).toContain('field.closest(".easy-editing__panel-body")');
+    expect(editor).toContain('panelBody.scrollBy({ top: delta, behavior: "auto" })');
+    expect(editor).toContain('flowEnabled?"Review & publish":"Publish website"');
+  });
+});
