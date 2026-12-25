@@ -44,6 +44,7 @@ export type SiteSummary = {
   firstPublicationSource?: string;
   serverNow?: string;
   deletion?: { requestedAt: string; graceUntil: string };
+  unreadEnquiryCount?: number;
 };
 
 export function toSiteSummary(record: SiteRecord): SiteSummary {
