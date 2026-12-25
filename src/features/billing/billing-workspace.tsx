@@ -173,10 +173,21 @@ function websiteAccessLabel(site: SiteSummary): string {
   if (site.status === "published" || site.status === "expired") return "Offline";
   return "Draft";
 }
+const billingDateFormatter = new Intl.DateTimeFormat("en-IN", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Kolkata",
+});
 const date = (value: string | null) => {
   if (!value) return "—";
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(parsed) + " IST";
+  if (Number.isNaN(parsed.getTime())) return "Date unavailable";
+  // ICU versions can differ only in day-period casing (for example, "am"
+  // on the server and "AM" in the browser). Normalize that token so SSR
+  // and hydration produce byte-for-byte identical date text.
+  return billingDateFormatter.formatToParts(parsed)
+    .map((part) => part.type === "dayPeriod" ? part.value.toUpperCase() : part.value)
+    .join("") + " IST";
 };
 
 export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId, initialOrderId = "", initialDurationDays = 30, siteSelectionNotice = "", returnTo = "", accountLabel = "Your account" }: { sites: SiteSummary[]; plans: Plan[]; plansError?: string; initialSiteId?: string; initialOrderId?: string; initialDurationDays?: number; siteSelectionNotice?: string; returnTo?: string; accountLabel?: string }) {
@@ -247,8 +258,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     order.site_id === siteId && order.status === "pending"
   );
   const filteredOrders = useMemo(() => {
-    const query = paymentSearch.trim().toLowerCase();
-    return orders.filter((order) => {
+    const query = paymentSearch.trim().toLowerCase();    return orders.filter((order) => {
       if (paymentStatusFilter !== "all" && order.status !== paymentStatusFilter) return false;
       const createdDate = Number.isFinite(Date.parse(order.created_at)) ? new Date(order.created_at).toISOString().slice(0, 10) : "";
       if (paymentDateFrom && (!createdDate || createdDate < paymentDateFrom)) return false;
@@ -497,8 +507,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       order.status,
       order.amount_due_inr,
       order.currency,
-      order.created_at,
-      order.paid_at ?? "",
+      order.created_at,      order.paid_at ?? "",
       order.payment_mode ?? "unknown",
       order.id,
       order.razorpay_payment_id ?? "",
@@ -747,8 +756,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       });
       setMessage("Existing order recovered. Review its confirmed amount below before continuing to secure payment. Recovering it will not open payment automatically.");
     } catch {
-      setMessage("The existing checkout could not be recovered. No payment was started; refresh payment history and try again.");
-    } finally {
+      setMessage("The existing checkout could not be recovered. No payment was started; refresh payment history and try again.");    } finally {
       setLoading(false);
     }
   }
@@ -997,8 +1005,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         <WorkspaceNavigation active="billing" accountLabel={accountLabel} />
         <section className="workspace-main">
           <header className="workspace-topbar workspace-topbar-light">
-            <span>Workspace <span aria-hidden="true">/</span> Billing &amp; Plans</span>
-            <span className="workspace-secure"><i /> PRIVATE WORKSPACE</span>
+            <span>Workspace <span aria-hidden="true">/</span> Billing &amp; Plans</span>            <span className="workspace-secure"><i /> PRIVATE WORKSPACE</span>
           </header>
           <div className="workspace-content workspace-content-light billing-content">
             <div className="sites-page-heading">
@@ -1247,8 +1254,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <small>Full order reference: <code>{refundOrderId}</code> <button className="billing-refund-button" type="button" onClick={() => void copyReference(refundOrderId, "Order reference")}>Copy</button></small>
                   <p>{selectedRefundOrder ? selectedRefundOrder.site_name_snapshot || sites.find((site) => site.id === selectedRefundOrder.site_id)?.name || "Website" : "Website details unavailable"} · Order {refundOrderId.slice(0, 8)} · {selectedRefundOrder ? money(selectedRefundOrder.amount_due_inr) : "Order details unavailable"}</p>
                   {selectedRefundOrder ? <p>Plan amount: {money(selectedRefundOrder.base_price_inr)} · Discount: {money(selectedRefundOrder.base_price_inr - selectedRefundOrder.amount_due_inr)} · Requested amount: {money(selectedRefundOrder.amount_due_inr)}</p> : <p role="alert">The verified order amount could not be loaded. Refresh payment history before submitting.</p>}
-                  <form className="billing-refund-form" onSubmit={(event) => { event.preventDefault(); if (selectedRefundOrder) void submitRefund(refundOrderId); }}>
-                    <label htmlFor="billing-refund-country">Country code</label>
+                  <form className="billing-refund-form" onSubmit={(event) => { event.preventDefault(); if (selectedRefundOrder) void submitRefund(refundOrderId); }}>                    <label htmlFor="billing-refund-country">Country code</label>
                     <select id="billing-refund-country" value={refundCountryCode} onChange={(event) => setRefundCountryCode(event.target.value)}>
                       <option value="+91">India (+91)</option><option value="+1">United States / Canada (+1)</option><option value="+44">United Kingdom (+44)</option><option value="+971">United Arab Emirates (+971)</option><option value="+61">Australia (+61)</option>
                     </select>
