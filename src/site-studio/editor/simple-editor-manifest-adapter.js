@@ -94,7 +94,7 @@ function buildCollection(field, schema, defaultSection) {
     .map(([key, propertySchema]) => ({
       id: key,
       path: key,
-      label: humanize(key),
+      label: customerFieldLabel(key, packageId) || humanize(key),
       control: controlForSchema(propertySchema, key),
       ...(Number.isInteger(propertySchema?.maxLength) ? { maxLength: propertySchema.maxLength } : {}),
       ...(Number.isFinite(propertySchema?.minimum) ? { min: propertySchema.minimum } : {}),
@@ -130,7 +130,7 @@ function createFieldDescriptor(key, schema, defaultSection, defaultProps, packag
     control: controlForSchema(schema, key),
     defaultValue: resolveFieldDefault(schema, defaultSection, defaultProps, "props." + key),
     ...(Number.isInteger(schema.maxLength) ? { maxLength: schema.maxLength } : {}),
-    ...(Array.isArray(schema.enum) ? { options: schema.enum } : {})
+    ...(Array.isArray(schema.enum) ? { options: customerOptions(schema.enum) } : {})
   };
 }
 
