@@ -79,7 +79,7 @@ const CUSTOMER_FIELD_LABELS = {
   hours: "Opening times"
 };
 const CUSTOMER_OPTION_LABELS = {
-  standard: "Regular photo",
+  standard: "Standard",
   cutout: "Person without background",
   contain: "Show entire photo",
   cover: "Fill photo area",
@@ -147,11 +147,16 @@ function customerFriendlyLabel(value) {
     .replace(/\s+/g, " ")
     .trim();
 }
-function customerOptions(options) {
+function customerOptions(options, fieldKey = "") {
   return Array.isArray(options) ? options.map(option => {
-    if (typeof option === "string") return { value: option, label: CUSTOMER_OPTION_LABELS[option] || customerFriendlyLabel(humanize(option)) };
+    if (typeof option === "string") {
+      const contextualLabel = option === "standard" && fieldKey === "imageStyle" ? "Regular photo"
+        : option === "standard" && fieldKey === "navigationStyle" ? "Standard menu"
+        : CUSTOMER_OPTION_LABELS[option];
+      return { value: option, label: contextualLabel || customerFriendlyLabel(humanize(option)) };
+    }
     if (option && typeof option === "object" && typeof option.value === "string") {
-      return { ...option, label: customerFriendlyLabel(option.label || CUSTOMER_OPTION_LABELS[option.value] || humanize(option.value)) };
+      return { ...option, label: customerFriendlyLabel(option.label || (option.value === "standard" && fieldKey === "imageStyle" ? "Regular photo" : option.value === "standard" && fieldKey === "navigationStyle" ? "Standard menu" : CUSTOMER_OPTION_LABELS[option.value] || humanize(option.value))) };
     }
     return option;
   }) : options;
