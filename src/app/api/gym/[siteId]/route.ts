@@ -171,7 +171,12 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
     if(matchedIds.length>1000) return json({error:"This payment search is too broad. Add more characters and try again."},422);
     query=query.in("id",matchedIds.length ? matchedIds as string[] : ["00000000-0000-4000-8000-000000000000"]);
   }
-  if (collection==="plans") query=query.eq("is_active",true);
+  if (collection==="plans") {
+    const includeInactive=url.searchParams.get("includeInactive");
+    if(includeInactive!==null&&includeInactive!=="true"&&includeInactive!=="false")
+      return json({error:"The plan status filter is invalid."},400);
+    if(includeInactive!=="true") query=query.eq("is_active",true);
+  }
   if (collection==="memberships" && url.searchParams.has("memberId")) {
     const memberId=url.searchParams.get("memberId");
     if(!memberId||!UUID.test(memberId)) return json({error:"The member identifier is invalid."},400);
@@ -229,7 +234,9 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
     }
   }
   if (collection==="members") {
-    const term=(url.searchParams.get("q")??"").replace(/[^\p{L}\p{N}@.+ -]/gu," ").trim().slice(0,80);
+    const rawTerm=url.searchParams.get("q")??"";
+    if(rawTerm.length>80) return json({error:"Member search must be 80 characters or fewer."},400);
+    const term=rawTerm.replace(/[^\p{L}\p{N}@._+ -]/gu," ").trim();
     const phoneTerm = term.replace(/\D/g,"");
     if(term) {
       const filters = ["name.ilike.%"+term+"%","email.ilike.%"+term+"%"];
