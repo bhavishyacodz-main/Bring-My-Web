@@ -21,7 +21,11 @@ DECLARE
   v_location text := pg_catalog.btrim(COALESCE(p_location, ''));
   v_today date := (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date;
 BEGIN
-  IF p_whatsapp IS NULL OR p_whatsapp !~ '^[+0-9() .-]+
+  -- Reject unexpected phone characters rather than silently converting arbitrary input.
+  IF p_whatsapp IS NULL OR p_whatsapp !~ '^[+0-9() .-]+$' THEN
+    RAISE EXCEPTION 'Invalid WhatsApp number' USING ERRCODE = '22023';
+  END IF;
+  v_digits := pg_catalog.regexp_replace(p_whatsapp, '\D', '', 'g');
   IF pg_catalog.length(v_digits) = 10 THEN
     v_phone := '+91' || v_digits;
   ELSIF pg_catalog.length(v_digits) = 11 AND pg_catalog.left(v_digits, 1) = '0' THEN
@@ -36,13 +40,10 @@ BEGIN
     v_phone := NULL;
   END IF;
 
-  IF p_site_id IS NULL
-    OR p_name IS NULL OR pg_catalog.char_length(pg_catalog.btrim(p_name)) NOT BETWEEN 2 AND 100
-    OR v_phone IS NULL OR v_phone !~ '^[+][1-9][0-9]{7,14}$'
+  IF p_site_id IS NULL OR p_name IS NULL OR pg_catalog.char_length(pg_catalog.btrim(p_name)) NOT BETWEEN 2 AND 100
+    OR v_phone IS NULL OR v_phone !~ '^\+[1-9][0-9]{7,14}$'
     OR (pg_catalog.left(v_phone,3) = '+91' AND pg_catalog.substr(v_phone, 4) !~ '^[6-9][0-9]{9}$')
-    OR (v_email <> '' AND v_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+[.][A-Z]{2,}$')
-    OR pg_catalog.char_length(v_location) > 160
-    OR (v_location <> '' AND pg_catalog.char_length(v_location) < 2)
+    OR (v_email <> '' AND v_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+[.][A-Z]{2,}
     OR p_whatsapp_consent IS NULL THEN
     RAISE EXCEPTION 'Invalid registration details' USING ERRCODE = '22023';
   END IF;
@@ -91,6 +92,7 @@ BEGIN
     updated_at = pg_catalog.now()
   RETURNING attempt_count INTO v_attempts;
 
+  -- Return, do not raise: the counter increment must commit for rejected attempts too.
   IF v_attempts > 5 THEN
     RETURN pg_catalog.jsonb_build_object('ok', false, 'code', 'REGISTRATION_LIMIT_REACHED');
   END IF;
@@ -126,29 +128,7 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.gym_public_register_member(uuid,text,text,text,text,boolean) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.gym_public_register_member(uuid,text,text,text,text,boolean) TO anon, authenticated;
- THEN
-    RAISE EXCEPTION 'Invalid WhatsApp number' USING ERRCODE = '22023';
-  END IF;
-  v_digits := pg_catalog.regexp_replace(p_whatsapp, '\D', '', 'g');
-  IF pg_catalog.length(v_digits) = 10 THEN
-    v_phone := '+91' || v_digits;
-  ELSIF pg_catalog.length(v_digits) = 11 AND pg_catalog.left(v_digits, 1) = '0' THEN
-    v_phone := '+91' || pg_catalog.right(v_digits, 10);
-  ELSIF pg_catalog.length(v_digits) = 13 AND pg_catalog.left(v_digits, 3) = '910' THEN
-    v_phone := '+91' || pg_catalog.right(v_digits, 10);
-  ELSIF pg_catalog.length(v_digits) = 12 AND pg_catalog.left(v_digits, 2) = '91' THEN
-    v_phone := '+' || v_digits;
-  ELSIF p_whatsapp LIKE '+%' AND pg_catalog.length(v_digits) BETWEEN 8 AND 15 THEN
-    v_phone := '+' || v_digits;
-  ELSE
-    v_phone := NULL;
-  END IF;
-
-  IF p_site_id IS NULL
-    OR p_name IS NULL OR pg_catalog.char_length(pg_catalog.btrim(p_name)) NOT BETWEEN 2 AND 100
-    OR v_phone IS NULL OR v_phone !~ '^[+][1-9][0-9]{7,14}$'
-    OR (pg_catalog.left(v_phone,3) = '+91' AND pg_catalog.substr(v_phone, 4) !~ '^[6-9][0-9]{9}$')
-    OR (v_email <> '' AND v_email !~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+[.][A-Z]{2,}$')
+)
     OR pg_catalog.char_length(v_location) > 160
     OR (v_location <> '' AND pg_catalog.char_length(v_location) < 2)
     OR p_whatsapp_consent IS NULL THEN
@@ -199,6 +179,7 @@ GRANT EXECUTE ON FUNCTION public.gym_public_register_member(uuid,text,text,text,
     updated_at = pg_catalog.now()
   RETURNING attempt_count INTO v_attempts;
 
+  -- Return, do not raise: the counter increment must commit for rejected attempts too.
   IF v_attempts > 5 THEN
     RETURN pg_catalog.jsonb_build_object('ok', false, 'code', 'REGISTRATION_LIMIT_REACHED');
   END IF;
@@ -211,7 +192,8 @@ GRANT EXECUTE ON FUNCTION public.gym_public_register_member(uuid,text,text,text,
     whatsapp_consent, whatsapp_consent_at
   )
   VALUES (
-    p_site_id, v_profile.owner_id, pg_catalog.btrim(p_name), v_phone, v_email, v_location,
+    p_site_id, v_profile.owner_id, pg_catalog.btrim(p_name), v_phone,
+    pg_catalog.lower(pg_catalog.btrim(p_email)), pg_catalog.btrim(p_location),
     p_whatsapp_consent, CASE WHEN p_whatsapp_consent THEN pg_catalog.now() ELSE NULL END
   )
   ON CONFLICT (site_id, whatsapp_number) DO NOTHING;
@@ -231,6 +213,10 @@ GRANT EXECUTE ON FUNCTION public.gym_public_register_member(uuid,text,text,text,
   RETURN pg_catalog.jsonb_build_object('ok', true, 'code', 'REGISTERED');
 END;
 $function$;
+
+REVOKE ALL ON FUNCTION public.gym_public_register_member(uuid,text,text,text,text,boolean) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.gym_public_register_member(uuid,text,text,text,text,boolean) TO anon, authenticated;
+
 
 REVOKE ALL ON FUNCTION public.gym_public_register_member(uuid,text,text,text,text,boolean) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.gym_public_register_member(uuid,text,text,text,text,boolean) TO anon, authenticated;
