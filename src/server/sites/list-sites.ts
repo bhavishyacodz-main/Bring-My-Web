@@ -55,7 +55,7 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
     console.error("[my-sites] overview did not provide a valid server timestamp; time-sensitive access details are unverified.");
   }
   const serverNow = serverNowAvailable ? overview.server_now as string : new Date().toISOString();
-  const now = Date.parse(serverNow);
+  const now = serverNowAvailable ? Date.parse(serverNow) : Number.NaN;
   const deletionBySite = new Map(overview.deletion_requests.map((request) => [request.site_id, {
     requestedAt: request.requested_at, graceUntil: request.grace_until,
   }]));
