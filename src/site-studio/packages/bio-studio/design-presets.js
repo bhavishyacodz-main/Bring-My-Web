@@ -200,7 +200,7 @@ export function applyBioDesign(document,changes){
  const next={...resolveBioDesign(document),...changes};
  if(!own(BIO_PALETTES,next.palette)||!BIO_HEADERS.includes(next.header)||!BIO_PRODUCTS.includes(next.products)||!BIO_FONTS.includes(next.font)||!BIO_BUTTONS.includes(next.button)||!BIO_CONTACTS.includes(next.contact)||!BIO_FOOTERS.includes(next.footer))throw new Error("Unknown BioStudio design choice");
  const {palette,...bioDesign}=next;
- return {...document,metadata:{...document.metadata,bioDesign,theme:{...document.metadata?.theme,preset:palette,overrides:{}}}};
+ return {...document,metadata:{...document.metadata,bioDesign,theme:{...document.metadata?.theme,preset:palette,overrides:{...(document.metadata?.theme?.overrides||{})}}}};
 }
 export function applyBioStyle(document,id){
  if(!own(BIO_STYLES,id))throw new Error("Unknown BioStudio style");
