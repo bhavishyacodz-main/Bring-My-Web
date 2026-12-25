@@ -26,6 +26,13 @@ describe("application redirect origin configuration", () => {
     expect(getAppOrigin()).toBe("https://bring-my-web.onrender.com");
   });
 
+  it("uses localhost for development when no explicit origin is configured", () => {
+    vi.stubEnv("APP_URL", "");
+    vi.stubEnv("RENDER_EXTERNAL_URL", "");
+    vi.stubEnv("NODE_ENV", "development");
+    expect(getAppOrigin()).toBe("http://localhost:3000");
+  });
+
   it("prefers APP_URL over the hosting platform fallback", () => {
     vi.stubEnv("APP_URL", "https://www.bringmyweb.com");
     vi.stubEnv("RENDER_EXTERNAL_URL", "https://bring-my-web.onrender.com");
@@ -47,6 +54,14 @@ describe("application redirect origin configuration", () => {
   it("rejects an unsafe hosting fallback instead of using it for OAuth", () => {
     vi.stubEnv("APP_URL", "");
     vi.stubEnv("RENDER_EXTERNAL_URL", "http://bring-my-web.onrender.com");
+    vi.stubEnv("NODE_ENV", "production");
+    expect(() => getAppOrigin()).toThrow();
+  });
+
+  it("requires an explicit or hosting-provided origin in production", () => {
+    vi.stubEnv("APP_URL", "");
+    vi.stubEnv("RENDER_EXTERNAL_URL", "");
+    vi.stubEnv("NODE_ENV", "production");
     expect(() => getAppOrigin()).toThrow();
   });
 });
