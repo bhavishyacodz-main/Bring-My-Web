@@ -200,6 +200,7 @@ function Enquiry({section,preview,onSubmitEnquiry,customerTest,onCustomerTest}) 
  const fields=getSkillFormFields(p),name=fields.find(f=>f.key==="name"),email=fields.find(f=>f.key==="email"),phone=fields.find(f=>f.key==="phone"),message=fields.find(f=>f.key==="message");
  const [busy,setBusy]=useState(false),[success,setSuccess]=useState(""),[error,setError]=useState("");
  const submitLock=useRef(false);
+ const submissionId=useRef(null);
  const submit=async(event)=>{
   event.preventDefault();
   if(preview||typeof onSubmitEnquiry!=="function"||submitLock.current) return;
@@ -207,8 +208,9 @@ function Enquiry({section,preview,onSubmitEnquiry,customerTest,onCustomerTest}) 
   let payload;
   try{payload=skillFormPayload({name:data.get("name"),email:data.get("email"),phone:data.get("phone"),message:data.get("message")},p);}
   catch(reason){setError(reason.message||"Please check your enquiry details.");return;}
+  submissionId.current ||= globalThis.crypto.randomUUID();
   submitLock.current=true;setBusy(true);setError("");setSuccess("");
-  try{await onSubmitEnquiry({...payload,consent:data.get("consent")==="on",website:String(data.get("website")||"")});form.reset();setSuccess(p.successMessage||"Thank you. Your enquiry has been received.");}
+  try{await onSubmitEnquiry({...payload,consent:data.get("consent")==="on",website:String(data.get("website")||""),submissionId:submissionId.current});form.reset();submissionId.current=globalThis.crypto.randomUUID();setSuccess(p.successMessage||"Thank you. Your enquiry has been received.");}
   catch(reason){setError(reason instanceof Error?reason.message:"We couldn't send your enquiry just now. Please try again.");}
   finally{submitLock.current=false;setBusy(false);}
  };
