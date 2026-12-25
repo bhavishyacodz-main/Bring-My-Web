@@ -7,6 +7,7 @@ import { collectSiteAssetIds } from "@/server/media/asset-references";
 import { requireUser } from "@/server/auth/require-user";
 import { getSiteDraftForUser } from "@/server/sites/get-site-draft";
 import { getSiteDeletionRequestForUser } from "@/server/sites/site-deletion";
+import "@/features/sites/workspace-sites.css";
 
 export const dynamic = "force-dynamic";
 
