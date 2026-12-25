@@ -33,10 +33,18 @@ export function isBringMyWebAppPath(pathname: string): boolean {
     "/templates",
     "/studio",
     "/creative-studio",
-    "/sites",
+    "/editor",
     "/billing",
     "/enquiries",
   ];
 
-  return appRoots.some((root) => pathname === root || pathname.startsWith(`${root}/`));
+  if (appRoots.some((root) => pathname === root || pathname.startsWith(`${root}/`))) {
+    return true;
+  }
+
+  // Keep public customer-site URLs out of this experience. Only the explicit
+  // site-management/editor paths are eligible for the browser recommendation.
+  return pathname === "/sites"
+    || pathname === "/sites/new"
+    || /^\/sites\/[^/]+\/(edit|editor|studio)(\/|$)/.test(pathname);
 }
