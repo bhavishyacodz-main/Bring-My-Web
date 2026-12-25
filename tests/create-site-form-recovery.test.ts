@@ -22,6 +22,8 @@ describe("website creation recovery contract", () => {
     expect(source).toContain("20_000");
     expect(source).toContain("await response.text()");
     expect(source).toContain("JSON.parse(responseText)");
+    expect(source).toContain("sessionStorage.removeItem(recoveryStorageKey)");
+    expect(source).toContain("setRequestUncertain(false);");
     expect(source).toContain("if (response.status === 401)");
     expect(source).toContain("accountScope + \":\" + templateId");
   });
