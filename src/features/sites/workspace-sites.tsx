@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { LayoutGrid, List as ListIcon } from "lucide-react";
 import type { AccountRecoveryMethod, SiteSummary } from "@/features/sites/site-types";
 import { formatRemainingTime } from "./access-duration";
