@@ -43,7 +43,7 @@ export function ThemeToggleButton({ className = "bmw-global-theme-toggle" }: { c
 
 export function ThemeControl() {
   const pathname = usePathname();
-  const isPublicSite = pathname.startsWith("/s/");
+  const isPublicSite = pathname.startsWith("/s/") || pathname.startsWith("/gym/");
   if (isPublicSite) return null;
   return <ThemeToggleButton />;
 }
