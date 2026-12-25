@@ -178,56 +178,44 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
   }
 
   const entitlementBySite = new Map(records.map((record) => [record.id, activeSiteIds.has(record.id)]));
-  let accountComplimentaryAccess = false;
+  const accountComplimentaryAccessBySite = new Set<string>();
   let accountComplimentaryPermanent = false;
   let accountOverrideExpiry: string | undefined;
-  const inactiveProbe = records.find((record) => !activeSiteIds.has(record.id));
-  const earliestActiveProbe = records
-    .filter((record) => activeSiteIds.has(record.id))
-    .sort((left, right) =>
-      Date.parse(activeExpiryBySite.get(left.id) ?? "") - Date.parse(activeExpiryBySite.get(right.id) ?? "")
-    )[0];
-  const overrideProbe = inactiveProbe ?? earliestActiveProbe;
-  if (overrideProbe) {
-    const override = readAccountPublishingOverride(overview.account_entitlement);
-    if (override.entitled && override.source === "complimentary_override" && override.expiresAt && Number.isFinite(Date.parse(override.expiresAt))) {
-      accountOverrideExpiry = override.expiresAt;
-    }
-    const probeHasSiteAccess = activeSiteIds.has(overrideProbe.id);
-    const probeSiteExpiry = activeExpiryBySite.get(overrideProbe.id);
-    const overrideExpiry = override.expiresAt ? Date.parse(override.expiresAt) : Number.NaN;
-    const validFiniteOverride = override.expiresAt !== null && Number.isFinite(overrideExpiry) && overrideExpiry > now;
-    const validPermanentOverride = override.expiresAt === null;
-    const accountOverrideApplies = override.entitled && override.source === "complimentary_override" &&
-      (validPermanentOverride || validFiniteOverride) && (
-        !probeHasSiteAccess ||
-        validPermanentOverride ||
-        (probeSiteExpiry !== undefined && overrideExpiry > Date.parse(probeSiteExpiry))
-      );
-    accountComplimentaryAccess = accountOverrideApplies;
-    accountComplimentaryPermanent = accountOverrideApplies && validPermanentOverride;
-    if (accountOverrideApplies) {
-      for (const record of records) activeSourceBySite.set(record.id, "complimentary_override");
-      if (validPermanentOverride) {
-        // Preserve paid-plan history and scheduled purchases. The permanent
-        // account override itself has no finite expiry.
-        activeExpiryBySite.clear();
-        activeStartsAtBySite.clear();
-        continuousExpiryBySite.clear();
-      } else {
-        for (const record of records) {
-          const currentExpiry = activeExpiryBySite.get(record.id);
-          if (!currentExpiry || overrideExpiry > Date.parse(currentExpiry)) {
-            activeExpiryBySite.set(record.id, override.expiresAt as string);
-            activeStartsAtBySite.set(record.id, serverNow);
-          }
-          const periods = entitlementPeriodsBySite.get(record.id) ?? [];
-          const coveredUntil = getContinuousEntitlementExpiry(
-            [...periods, { startsAt: serverNow, expiresAt: override.expiresAt as string }],
-            now,
-          );
-          if (coveredUntil !== null) continuousExpiryBySite.set(record.id, new Date(coveredUntil).toISOString());
+  const override = readAccountPublishingOverride(overview.account_entitlement);
+  const overrideExpiry = override.expiresAt ? Date.parse(override.expiresAt) : Number.NaN;
+  const validFiniteOverride = override.expiresAt !== null && Number.isFinite(overrideExpiry) && overrideExpiry > now;
+  const validPermanentOverride = override.expiresAt === null;
+  const accountOverrideApplies = override.entitled && override.source === "complimentary_override" &&
+    (validPermanentOverride || validFiniteOverride);
+
+  if (accountOverrideApplies) {
+    if (validFiniteOverride && override.expiresAt) accountOverrideExpiry = override.expiresAt;
+    if (validPermanentOverride) {
+      accountComplimentaryPermanent = true;
+      for (const record of records) {
+        accountComplimentaryAccessBySite.add(record.id);
+        activeSourceBySite.set(record.id, "complimentary_override");
+      }
+      // Preserve paid-plan history and scheduled purchases. The permanent
+      // account override itself has no finite expiry.
+      activeExpiryBySite.clear();
+      activeStartsAtBySite.clear();
+      continuousExpiryBySite.clear();
+    } else {
+      for (const record of records) {
+        const currentExpiry = activeExpiryBySite.get(record.id);
+        if (!currentExpiry || overrideExpiry > Date.parse(currentExpiry)) {
+          accountComplimentaryAccessBySite.add(record.id);
+          activeSourceBySite.set(record.id, "complimentary_override");
+          activeExpiryBySite.set(record.id, override.expiresAt as string);
+          activeStartsAtBySite.set(record.id, serverNow);
         }
+        const periods = entitlementPeriodsBySite.get(record.id) ?? [];
+        const coveredUntil = getContinuousEntitlementExpiry(
+          [...periods, { startsAt: serverNow, expiresAt: override.expiresAt as string }],
+          now,
+        );
+        if (coveredUntil !== null) continuousExpiryBySite.set(record.id, new Date(coveredUntil).toISOString());
       }
     }
   }
@@ -254,7 +242,7 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
       Date.parse(templateTrial.activated_at) <= now &&
       Date.parse(templateTrial.expires_at) > now);
     if (serverNowAvailable && summary.status === "published" && !entitlementBySite.get(record.id) &&
-        !accountComplimentaryAccess && !templateTrialActive) {
+        !accountComplimentaryAccessBySite.has(record.id) && !templateTrialActive) {
       summary.status = "expired";
     }
     const activeExpiry = activeExpiryBySite.get(record.id);
