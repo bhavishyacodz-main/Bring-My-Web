@@ -49,14 +49,14 @@ export default function PublishedTemplateRenderer({
     case "tpl_biostudio_v1":
       return <BioStudioTemplate document={document} assetUrls={assetUrls} preview={false} previewContextDocument={document} onSubmitEnquiry={submitEnquiry} />;
     case "tpl_gym_membership_manager_v1":
-      return siteId ? <GymMembershipTemplate siteId={siteId} document={document} assetUrls={assetUrls} membershipPlans={membershipPlans} membershipPlansStatus={membershipPlansStatus} preview={false} onSubmitEnquiry={(payload: Record<string, unknown>) => submitPublishedEnquiry(siteId, payload)} /> : null;
+      return siteId ? <GymMembershipTemplate siteId={siteId} document={document} assetUrls={assetUrls} membershipPlans={membershipPlans} membershipPlansStatus={membershipPlansStatus} preview={false} onSubmitEnquiry={submitEnquiry} /> : null;
     case "tpl_skillbridge_education_v1":
       return (
         <SkillBridgeEducationTemplate
           document={document}
           assetUrls={assetUrls}
           preview={false}
-          onSubmitEnquiry={(payload: Record<string, unknown>) => submitPublishedEnquiry(siteId, payload)}
+          onSubmitEnquiry={submitEnquiry}
           onSubmitUnifiedForm={submitEnquiry}
           onCustomerTest={() => undefined}
         />
