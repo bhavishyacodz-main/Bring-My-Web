@@ -28,6 +28,16 @@ function clearReauthCookie(response: NextResponse) {
   return response;
 }
 
+function logCallbackFailure(requestId: string, operation: string, category: string, startedAt: number) {
+  // Deliberately omit provider payloads, OAuth codes, tokens, cookies and user identifiers.
+  console.error("[auth.callback]", {
+    requestId,
+    operation,
+    category,
+    durationMs: Math.max(0, Date.now() - startedAt),
+  });
+}
+
 function loginRedirect(origin: string, nextPath: string, error: string) {
   const url = new URL("/login", origin);
   url.searchParams.set("error", error);
@@ -111,6 +121,8 @@ async function completeDeletionReauth(
 }
 
 export async function GET(request: NextRequest) {
+  const requestId = crypto.randomUUID();
+  const startedAt = Date.now();
   const params = request.nextUrl.searchParams;
   const appOrigin = getAppOrigin();
   const nextPath = getSafeNextPath(params.get("next"), appOrigin);
@@ -128,18 +140,22 @@ export async function GET(request: NextRequest) {
     const providerError = params.get("error");
     const code = params.get("code");
     if (providerError || !code) {
+      logCallbackFailure(requestId, "deletion_provider_callback", providerError === "access_denied" ? "provider_cancelled" : "missing_code", startedAt);
       return clearReauthCookie(deletionRecoveryRedirect(appOrigin, "failed", providerError === "access_denied" ? "provider_cancelled" : "verification_expired"));
     }
     try {
       const supabase = await createClient();
       const { error } = await supabase.auth.exchangeCodeForSession(code);
       if (error) {
-        const reason = isTransientAuthFailure(error) ? "verification_unavailable" : "verification_expired";
+        const transient = isTransientAuthFailure(error);
+        logCallbackFailure(requestId, "deletion_exchange_code", transient ? "temporary_failure" : "rejected", startedAt);
+        const reason = transient ? "verification_unavailable" : "verification_expired";
         return clearReauthCookie(deletionRecoveryRedirect(appOrigin, "failed", reason));
       }
       const response = await completeDeletionReauth(supabase, attempt as DeletionReauthAttempt, appOrigin);
       return clearReauthCookie(response);
     } catch {
+      logCallbackFailure(requestId, "deletion_callback", "unexpected_failure", startedAt);
       return clearReauthCookie(deletionRecoveryRedirect(appOrigin, "failed", "verification_unavailable"));
     }
   }
@@ -147,24 +163,33 @@ export async function GET(request: NextRequest) {
   const finishNormal = (response: NextResponse) => cookieValue ? clearReauthCookie(response) : response;
   const providerError = params.get("error");
   if (providerError) {
+    logCallbackFailure(requestId, "provider_callback", providerError === "access_denied" ? "provider_cancelled" : "provider_error", startedAt);
     return finishNormal(providerError === "access_denied"
       ? loginRedirect(appOrigin, nextPath, "auth_callback_cancelled")
       : loginRedirect(appOrigin, nextPath, "auth_callback_unavailable"));
   }
 
   const code = params.get("code");
-  if (!code) return finishNormal(loginRedirect(appOrigin, nextPath, "auth_callback_failed"));
+  if (!code) {
+    logCallbackFailure(requestId, "exchange_code", "missing_code", startedAt);
+    return finishNormal(loginRedirect(appOrigin, nextPath, "auth_callback_failed"));
+  }
 
   try {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
-      const temporary = error.status === 0 || error.status === 429 || (error.status ?? 0) >= 500;
+      const temporary = isTransientAuthFailure(error);
+      logCallbackFailure(requestId, "exchange_code", temporary ? "temporary_failure" : "rejected", startedAt);
       return finishNormal(loginRedirect(appOrigin, nextPath, temporary ? "auth_callback_unavailable" : "auth_callback_failed"));
     }
     const { data: { user }, error: sessionError } = await supabase.auth.getUser();
-    if (sessionError || !user) return finishNormal(loginRedirect(appOrigin, nextPath, "auth_callback_failed"));
+    if (sessionError || !user) {
+      logCallbackFailure(requestId, "get_user", sessionError ? "session_lookup_failed" : "missing_user", startedAt);
+      return finishNormal(loginRedirect(appOrigin, nextPath, "auth_callback_failed"));
+    }
   } catch {
+    logCallbackFailure(requestId, "normal_callback", "unexpected_failure", startedAt);
     return finishNormal(loginRedirect(appOrigin, nextPath, "auth_callback_unavailable"));
   }
 
