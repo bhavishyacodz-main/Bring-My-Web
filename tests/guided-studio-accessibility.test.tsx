@@ -59,6 +59,7 @@ describe("Guided Studio accessible setup controls", () => {
         onPalette={() => undefined}
         onDone={() => undefined}
         onSave={() => undefined}
+        onFixValidation={() => undefined}
         canSave
         status="Draft ready"
         busy={false}
