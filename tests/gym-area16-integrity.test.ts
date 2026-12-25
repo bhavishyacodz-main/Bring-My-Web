@@ -82,6 +82,19 @@ describe("Gym Area 16 financial and registration integrity", () => {
 
 
 
+
+  it("recovers identical member-create retries without creating a second member", () => {
+    expect(ownerRoute).toContain("const recovered=await supabase.from(\"gym_members\")");
+    expect(ownerRoute).toContain("if(recovered.data) return json({ok:true,recovered:true");
+    expect(ownerRoute).toContain("different member details");
+  });
+
+  it("preserves underscores in member email searches and exposes inactive plans explicitly", () => {
+    expect(ownerRoute).toContain("@._+ -");
+    expect(ownerRoute).toContain('url.searchParams.get("includeInactive")');
+    expect(ownerRoute).toContain('includeInactive!=="true"');
+  });
+
   it("searches payment history by member, plan, note and reference within the owner site", () => {
     expect(paymentSearchMigration).toContain("public.gym_payment_search_ids");
     expect(paymentSearchMigration).toContain("payment.owner_id = v_owner");
