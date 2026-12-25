@@ -916,7 +916,7 @@ export default function EasyEditingTemplateEditor({
       window.removeEventListener("popstate", onPopState);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [flowEnabled, panelOpen, panelCloseDialogOpen, saving, uploading, isDirty, recoveryScope, closePanel, requestPanelClose, clearCanvasSelection, restorePanelFocus]);
+  }, [flowEnabled, panelOpen, panelCloseDialogOpen, exitDialogOpen, storedConflictDialogOpen, gymServicesReviewOpen, saving, uploading, isDirty, recoveryScope, closePanel, requestPanelClose, clearCanvasSelection, restorePanelFocus]);
   const elementTitle = activeElementField?.label || (activeElementField?.control === "image-asset" ? "Change photo" : activeElementField?.control === "color" ? "Change colour" : activeElementField?.control === "link" ? "Edit link" : ["text","textarea"].includes(activeElementField?.control || "text") ? "Edit text" : "Edit selected item");
   useEffect(() => {
     if (!panelOpen) return;
