@@ -324,7 +324,7 @@ it("keeps RentAnything inside the Unified Studio after guided setup", () => {
   expect(html).toContain("Website setup");
   expect(html).toContain("Rental business name");
   expect(html).toContain("Pickup location");
-  expect(html).toContain("Saved");
+  expect(html).toContain("All changes saved");
   expect(html).toContain("Review &amp; publish");
 });
 
