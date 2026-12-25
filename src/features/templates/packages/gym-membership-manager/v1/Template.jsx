@@ -14,13 +14,15 @@ const actionHref=(value,siteId,label)=>/join|register|sign\s*up/i.test(String(la
 function GymImage({id,alt,urls,className="",path="",preload=false,editorMode=false,fit="cover",position="50% 50%",scale=1}){const src=urls?.[id]||(className.includes("gym-public-hero-image")&&!id&&!editorMode?"/template-assets/gym-membership-manager/hero-athlete.svg":"");const [failedSource,setFailedSource]=React.useState("");const failed=Boolean(src&&failedSource===src);const available=Boolean(src&&!failed);const unavailable=Boolean((id&&!src)||failed);const emptyClass=editorMode?(unavailable?" gym-public-image--editor-error":" gym-public-image--editor-empty"):" gym-public-image--empty";return <div className={"gym-public-image "+className+(fit==="contain"?" gym-public-image--cutout":"")+(available?"":emptyClass)} data-av-path={path}>{available?<Image src={src} alt={alt||""} fill unoptimized sizes="(max-width: 760px) 100vw, 50vw" preload={preload} onError={()=>setFailedSource(src)} style={{objectFit:fit,objectPosition:position,transform:scale!==1?"scale("+scale+")":undefined}}/>:editorMode?<div className="gym-public-image-placeholder" role="status"><strong>{unavailable?"This photo could not be loaded":"Add your gym photo"}</strong><span>{unavailable?"Upload the photo again or choose another image.":"Select this image area to upload a photo."}</span><small>{fit==="contain"?"Transparent portrait PNG/WebP recommended · 1200 × 1600":"Landscape photograph recommended · 1600 × 900"}</small></div>:null}</div>;}
 function Enquiry({onSubmitEnquiry,plan,preview,copy={}}){
  const [busy,setBusy]=React.useState(false),[done,setDone]=React.useState(false),[error,setError]=React.useState("");
+ const submissionId=React.useRef(null);
  async function submit(e){
   e.preventDefault();if(busy)return;
   if(!onSubmitEnquiry){setError("This is a preview. Enquiries can be submitted from the published website.");return;}
   const f=e.currentTarget,d=new FormData(f),email=String(d.get("email")||"").trim(),phone=String(d.get("phone")||"").trim();
   if(!email&&!phone){setError("Please provide an email address or phone number so the gym can respond.");return;}
+  submissionId.current ||= globalThis.crypto.randomUUID();
   setBusy(true);setError("");
-  try{await onSubmitEnquiry({name:String(d.get("name")||"").trim(),email,phone,message:(plan?"Membership enquiry: "+plan+". ":"")+String(d.get("message")||"").trim(),consent:d.get("consent")==="on",website:String(d.get("website")||"")});f.reset();setDone(true);}
+  try{await onSubmitEnquiry({name:String(d.get("name")||"").trim(),email,phone,message:(plan?"Membership enquiry: "+plan+". ":"")+String(d.get("message")||"").trim(),consent:d.get("consent")==="on",website:String(d.get("website")||""),submissionId:submissionId.current});f.reset();submissionId.current=globalThis.crypto.randomUUID();setDone(true);}
   catch(x){setError(x instanceof Error?x.message:"Your enquiry could not be sent. Please try again.");}
   finally{setBusy(false);}
  }
