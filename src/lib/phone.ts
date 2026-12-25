@@ -14,5 +14,7 @@ export function normalizePhoneNumber(value: string): string | null {
   else if (input.startsWith("+") && digits.length >= 8 && digits.length <= 15) canonicalDigits = digits;
   else return null;
   const normalized = "+" + canonicalDigits;
-  return PHONE_E164.test(normalized) ? normalized : null;
+  if (!PHONE_E164.test(normalized)) return null;
+  if (canonicalDigits.startsWith("91") && !/^[6-9][0-9]{9}$/.test(canonicalDigits.slice(2))) return null;
+  return normalized;
 }
