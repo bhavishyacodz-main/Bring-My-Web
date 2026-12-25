@@ -44,6 +44,8 @@ BEGIN
       pg_catalog.strpos(pg_catalog.lower(member.name), v_term) > 0
       OR pg_catalog.strpos(pg_catalog.lower(plan.name), v_term) > 0
       OR pg_catalog.strpos(pg_catalog.lower(COALESCE(payment.note, '')), v_term) > 0
+      OR pg_catalog.strpos(pg_catalog.lower(payment.payment_method), v_term) > 0
+      OR pg_catalog.strpos(payment.amount_inr::text, v_term) > 0
       OR pg_catalog.strpos(payment.id::text, v_term) > 0
     )
   ORDER BY payment.created_at DESC, payment.id DESC
@@ -126,6 +128,8 @@ BEGIN
       pg_catalog.strpos(pg_catalog.lower(member.name),pg_catalog.lower(pg_catalog.btrim(p_query))) > 0
       OR pg_catalog.strpos(pg_catalog.lower(plan.name),pg_catalog.lower(pg_catalog.btrim(p_query))) > 0
       OR pg_catalog.strpos(pg_catalog.lower(COALESCE(payment.note,'')),pg_catalog.lower(pg_catalog.btrim(p_query))) > 0
+      OR pg_catalog.strpos(pg_catalog.lower(payment.payment_method),pg_catalog.lower(pg_catalog.btrim(p_query))) > 0
+      OR pg_catalog.strpos(payment.amount_inr::text,pg_catalog.btrim(p_query)) > 0
       OR pg_catalog.strpos(payment.id::text,pg_catalog.lower(pg_catalog.btrim(p_query))) > 0
     ));
 END;
