@@ -45,6 +45,7 @@ import {LayoutTemplate,Save,Globe,PenLine,Layers,Eye,EyeOff,Monitor,Tablet,Smart
 import { readEasyEditingPath } from "./easy-editing-paths.js";
 import { getImageOptimizationProfile, MAX_IMAGE_INPUT_BYTES, optimizeImageFile } from "../../features/templates/image-optimization";
 import { detectImageTransparency } from "../../features/templates/image-transparency.js";
+const IMAGE_INPUT_LIMIT_MIB = Math.round((MAX_IMAGE_INPUT_BYTES / (1024 * 1024)) * 100) / 100;
 const ImageStudio = dynamic(() => import("./ImageStudio.jsx"), { ssr: false });
 const FlowFormEditor = dynamic(() => import("./FlowFormEditor.jsx"), { ssr: false });
 const GuidedStudio = dynamic(() => import("./GuidedStudio.jsx"), { ssr: false, loading: () => <section aria-label="Website setup" role="status">Loading guided experience…</section> });
@@ -133,8 +134,8 @@ function ImageAssetField({ field, value, id, assetUrls, uploading, uploadStage, 
   return <div className="easy-editing__image-control">
     <input className="easy-editing__file-input" id={id} type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-label={uploadLabel} onChange={onUpload} disabled={uploading || uploadDisabled || editingDisabled}/>
     <label className="easy-editing__upload-button" htmlFor={id}>{uploadLabel}</label>
-    <small className="easy-editing__note">{field.helpText || "Upload a photo up to 20 MiB. We’ll automatically optimize it for your website."}</small>
-    <details className="easy-editing__image-help"><summary>Supported photo formats and tips</summary><p>Use JPEG, PNG, WebP or AVIF. Maximum original file size: 20 MiB. Very large images are resized for the selected website area. HEIC files need to be converted to JPEG or PNG first.</p></details>
+    <small className="easy-editing__note">{"Upload a photo up to " + IMAGE_INPUT_LIMIT_MIB + " MiB. We’ll automatically optimize it for your website."}</small>
+    <details className="easy-editing__image-help"><summary>Supported photo formats and tips</summary><p>Use JPEG, PNG, WebP or AVIF. Maximum original file size: {IMAGE_INPUT_LIMIT_MIB} MiB. Very large images are resized for the selected website area. HEIC files need to be converted to JPEG or PNG first.</p></details>
     {locationLabel && <small className="easy-editing__note">Appears on: {locationLabel}</small>}
     {uploading && <small role="status">{uploadStage || "Preparing photo…"}</small>}
     {value && src && <><small className="easy-editing__note">Current photo</small><img key={String(retry) + ":" + src} src={src} alt={(field.label || "Selected photo") + " preview"} onLoad={event => { const image = event.currentTarget; setImageInfo(image.naturalWidth + " × " + image.naturalHeight + " px"); setImageState("loaded"); }} onError={() => setImageState("failed")}/>{imageState === "loaded" && <small className="easy-editing__note">Resolution: {imageInfo}. {Math.max(...imageInfo.split(" × ").map(value => Number.parseInt(value, 10) || 0)) < 640 ? "This photo may look soft in large website frames." : "Your changes appear in the website preview."} Save your website to keep changes.</small>}{imageState === "failed" && <div role="alert"><small>The photo preview could not be loaded. Your saved image reference is unchanged.</small><button type="button" className="easy-editing__text-button" disabled={uploading || uploadDisabled} onClick={() => { setImageState("loading"); setRetry(value => value + 1); }}>Retry loading photo</button></div>}</>}
@@ -539,10 +540,10 @@ export default function EasyEditingTemplateEditor({
     const input = event.currentTarget;
     const file = input.files?.[0];
     if (!file) return;
-    if (file.size < 1 || file.size > MAX_IMAGE_INPUT_BYTES) { setError("Choose a photo between 1 byte and 20 MiB. We’ll optimize it for your website."); input.value = ""; return; }
+    if (file.size < 1 || file.size > MAX_IMAGE_INPUT_BYTES) { setError("Choose a photo between 1 byte and " + IMAGE_INPUT_LIMIT_MIB + " MiB. We’ll optimize it for your website."); input.value = ""; return; }
     if (typeof onUploadImage !== "function") { setError("Image upload is unavailable."); input.value = ""; return; }
     if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > MAX_IMAGE_INPUT_BYTES) {
-      setError("Choose a JPG, PNG, WebP or AVIF image up to 20 MiB."); input.value = ""; return;
+      setError("Choose a JPG, PNG, WebP or AVIF image up to " + IMAGE_INPUT_LIMIT_MIB + " MiB."); input.value = ""; return;
     }
     const key = sectionType + ":" + path;
     if (operationRef.current) { input.value = ""; return; }
@@ -596,9 +597,9 @@ export default function EasyEditingTemplateEditor({
     const input = event.currentTarget;
     const file = input.files?.[0];
     if (!file) return;
-    if (file.size < 1 || file.size > MAX_IMAGE_INPUT_BYTES) { setError("Choose a photo between 1 byte and 20 MiB. We’ll optimize it for your website."); input.value = ""; return; }
+    if (file.size < 1 || file.size > MAX_IMAGE_INPUT_BYTES) { setError("Choose a photo between 1 byte and " + IMAGE_INPUT_LIMIT_MIB + " MiB. We’ll optimize it for your website."); input.value = ""; return; }
     if (typeof onUploadImage !== "function") { setError("Image upload is unavailable."); input.value = ""; return; }
-    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > MAX_IMAGE_INPUT_BYTES) { setError("Choose a JPG, PNG, WebP or AVIF image up to 20 MiB."); input.value = ""; return; }
+    if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > MAX_IMAGE_INPUT_BYTES) { setError("Choose a JPG, PNG, WebP or AVIF image up to " + IMAGE_INPUT_LIMIT_MIB + " MiB."); input.value = ""; return; }
     const target=collectionUploadTarget(sectionType,path,itemId,itemFieldId);
     if(!target){setError("This image field is no longer available.");input.value="";return;}
     const {field,imagePath}=target;
@@ -681,7 +682,7 @@ export default function EasyEditingTemplateEditor({
   const uploadBioPhoto = async (file,ratio,apply) => {
     if (operationRef.current || saving) return;
     if (!file || file.size < 1 || !["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > MAX_IMAGE_INPUT_BYTES) {
-      setError("Choose a JPG, PNG, WebP or AVIF image up to 20 MiB."); return;
+      setError("Choose a JPG, PNG, WebP or AVIF image up to " + IMAGE_INPUT_LIMIT_MIB + " MiB."); return;
     }
     if (typeof onUploadImage !== "function") { setError("Image upload is unavailable."); return; }
     operationRef.current=true;setUploading("bio-product");setError("");
