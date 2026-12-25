@@ -254,7 +254,11 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     let loadedOrders: BillingOrder[] | null = null;
     if (ordersResponse?.ok && ordersResult && Array.isArray(ordersResult.orders)) {
       loadedOrders = ordersResult.orders;
-      setOrders(ordersResult.orders);
+      setOrders((current) => {
+        const merged = new Map(current.map((order) => [order.id, order]));
+        ordersResult.orders?.forEach((order) => merged.set(order.id, order));
+        return [...merged.values()].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id.localeCompare(a.id));
+      });
       setOrdersNextCursor(typeof ordersResult.nextCursor === "string" ? ordersResult.nextCursor : null);
       setHistoryError("");
     } else {
@@ -272,7 +276,11 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     }).catch(() => null);
     const result = await response?.json().catch(() => null) as { refunds?: RefundRequest[]; nextOffset?: number | null } | null | undefined;
     if (response?.ok && result && Array.isArray(result.refunds)) {
-      setRefunds(result.refunds);
+      setRefunds((current) => {
+        const merged = new Map(current.map((refund) => [refund.id, refund]));
+        result.refunds?.forEach((refund) => merged.set(refund.id, refund));
+        return [...merged.values()].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id.localeCompare(a.id));
+      });
       setRefundsNextOffset(typeof result.nextOffset === "number" ? result.nextOffset : null);
       setRefundHistoryError("");
     } else {
@@ -285,7 +293,11 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     const response = await fetch("/api/billing/trials?limit=25&offset=0", { cache: "no-store", signal: AbortSignal.timeout(12_000) }).catch(() => null);
     const result = await response?.json().catch(() => null) as { trials?: TrialHistoryItem[]; nextOffset?: number | null } | null | undefined;
     if (!response?.ok || !result || !Array.isArray(result.trials)) { setTrialHistoryAvailable(false); setTrialHistoryLoading(false); return false; }
-    setTrials(result.trials);
+    setTrials((current) => {
+      const merged = new Map(current.map((trial) => [trial.id, trial]));
+      result.trials?.forEach((trial) => merged.set(trial.id, trial));
+      return [...merged.values()].sort((a, b) => Date.parse(b.activated_at) - Date.parse(a.activated_at) || b.id.localeCompare(a.id));
+    });
     setTrialHistoryNextOffset(typeof result.nextOffset === "number" ? result.nextOffset : null);
     setTrialHistoryAvailable(true);
     setTrialHistoryLoading(false);
