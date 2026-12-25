@@ -151,27 +151,72 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
       setDraftSizeWarning(draftBytes >= SITE_DRAFT_WARNING_BYTES
         ? "Your draft is approaching the 1 MB save limit. Consider reducing large content or removing unused media."
         : "");
+      const expectedRevision = revisionRef.current;
+      const verifyPersistedDraft = async () => {
+        let lastReadError: unknown = null;
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          if (attempt > 0) await new Promise(resolve => window.setTimeout(resolve, 500));
+          const verifyController = new AbortController();
+          const verifyTimeout = window.setTimeout(() => verifyController.abort(), 10_000);
+          try {
+            const verifyResponse = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/draft", {
+              cache: "no-store",
+              signal: verifyController.signal,
+            });
+            const latest = await verifyResponse.json().catch(() => ({})) as {
+              revision?: number; updatedAt?: string; document?: SiteDocument; error?: string;
+            };
+            if (!verifyResponse.ok || !Number.isSafeInteger(latest.revision) || !latest.document) {
+              throw new Error(latest.error ?? "The latest saved website version could not be read.");
+            }
+            const latestEditorDocument = mapSiteAssetReferences(latest.document, "editor");
+            if (JSON.stringify(latestEditorDocument) === serialized) {
+              revisionRef.current = latest.revision!;
+              lastSavedEditorDocument.current = serialized;
+              setRevision(latest.revision!);
+              return { revision: latest.revision!, updatedAt: latest.updatedAt };
+            }
+            if (latest.revision! > expectedRevision) {
+              const conflict = new Error("A newer saved version exists and it does not match these edits. Review the latest version before saving again.");
+              Object.assign(conflict, { status: 409, currentRevision: latest.revision });
+              throw conflict;
+            }
+            lastReadError = new Error("The server still shows the previous saved version.");
+          } finally {
+            window.clearTimeout(verifyTimeout);
+          }
+        }
+        throw lastReadError instanceof Error
+          ? new Error("The save could not be confirmed. The server still shows the previous saved version. Keep this editor open and retry when your connection is stable.")
+          : new Error("The save result is uncertain. Keep this editor open and check the latest saved version before retrying.");
+      };
       const controller = new AbortController();
       saveTimeout = window.setTimeout(() => controller.abort(), 25_000);
       let response: Response;
       try {
         response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/draft", {
           method: "PUT", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ expectedRevision: revisionRef.current, document: storageDocument }),
+          body: JSON.stringify({ expectedRevision, document: storageDocument }),
           signal: controller.signal,
         });
       } catch (cause) {
-        if (cause instanceof Error && cause.name === "AbortError") {
-          throw new Error("Save timed out. The server may have received your changes. Keep this editor open and check the latest saved version before retrying.");
+        try {
+          return await verifyPersistedDraft();
+        } catch (verificationError) {
+          if (verificationError && typeof verificationError === "object" && "status" in verificationError) throw verificationError;
+          const reason = cause instanceof Error && cause.name === "AbortError" ? "The save request timed out." : "The connection was interrupted during save.";
+          throw new Error(reason + " " + (verificationError instanceof Error ? verificationError.message : "The saved version could not be confirmed."));
         }
-        throw cause;
       }
       const result = await response.json().catch(() => ({})) as SaveResponse;
       if (response.status === 409) {
         const conflict = new Error(result.message ?? "This draft changed elsewhere. Reload the latest version before saving.");
         Object.assign(conflict, { status: 409, currentRevision: result.currentRevision }); throw conflict;
       }
-      if (!response.ok || typeof result.revision !== "number") throw new Error(result.message ?? result.error ?? "The draft could not be saved. Please try again.");
+      if (!response.ok || typeof result.revision !== "number") {
+        if (response.status >= 500 || response.ok) return await verifyPersistedDraft();
+        throw new Error(result.message ?? result.error ?? "The draft could not be saved. Please try again.");
+      }
       revisionRef.current = result.revision; lastSavedEditorDocument.current = serialized; setRevision(result.revision);
       return result;
     } finally {
