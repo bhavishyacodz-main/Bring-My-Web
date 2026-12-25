@@ -123,7 +123,7 @@ const date = (value: string | null) => {
   return Number.isNaN(parsed.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(parsed);
 };
 
-export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId, initialDurationDays = 30, siteSelectionNotice = "", complimentaryPublishing = false, returnTo = "" }: { sites: SiteSummary[]; plans: Plan[]; plansError?: string; initialSiteId?: string; initialDurationDays?: number; siteSelectionNotice?: string; complimentaryPublishing?: boolean; returnTo?: string }) {
+export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId, initialDurationDays = 30, siteSelectionNotice = "", complimentaryPublishing = false, returnTo = "", accountLabel = "Your account" }: { sites: SiteSummary[]; plans: Plan[]; plansError?: string; initialSiteId?: string; initialDurationDays?: number; siteSelectionNotice?: string; complimentaryPublishing?: boolean; returnTo?: string; accountLabel?: string }) {
   const [siteId, setSiteId] = useState(initialSiteId ?? sites[0]?.id ?? "");
   const [showSitePicker, setShowSitePicker] = useState(!initialSiteId);
   const [availablePlans, setAvailablePlans] = useState(plans);
@@ -760,7 +760,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       <Script id={"razorpay-checkout-" + checkoutScriptAttempt} src="https://checkout.razorpay.com/v1/checkout.js" strategy="lazyOnload"
         onReady={() => setCheckoutReady(true)} onError={() => { setCheckoutReady(false); setMessage("Secure checkout could not load. Use the retry button to try loading it again."); }} />
       <main className="workspace-shell workspace-shell-light">
-        <WorkspaceNavigation active="billing" />
+        <WorkspaceNavigation active="billing" accountLabel={accountLabel} />
         <section className="workspace-main">
           <header className="workspace-topbar workspace-topbar-light">
             <span>Workspace <span aria-hidden="true">/</span> Billing &amp; Plans</span>
