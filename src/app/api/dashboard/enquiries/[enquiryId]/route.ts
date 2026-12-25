@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/server/auth/require-user";
 import { createClient } from "@/lib/supabase/server";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
 
@@ -7,13 +6,38 @@ export const dynamic = "force-dynamic";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ACTIONS = new Set(["read", "unread", "replied", "unreplied", "archive", "restore"]);
 
+async function getApiContext() {
+  let supabase;
+  try {
+    supabase = await createClient();
+  } catch {
+    return { response: NextResponse.json({ error: "The enquiry service is temporarily unavailable." }, {
+      status: 503, headers: { "Cache-Control": "no-store" },
+    }) };
+  }
+  const { data, error } = await supabase.auth.getUser();
+  if (error) {
+    const transient = error.status === 0 || error.status === 429 || (error.status ?? 0) >= 500;
+    return { response: NextResponse.json({
+      error: transient ? "Your session could not be verified right now." : "Please sign in to manage enquiries.",
+    }, { status: transient ? 503 : 401, headers: { "Cache-Control": "no-store" } }) };
+  }
+  if (!data.user) {
+    return { response: NextResponse.json({ error: "Please sign in to manage enquiries." }, {
+      status: 401, headers: { "Cache-Control": "no-store" },
+    }) };
+  }
+  return { user: data.user, supabase };
+}
+
 export async function GET(_request: Request, context: { params: Promise<{ enquiryId: string }> }) {
-  const user = await requireUser();
+  const auth = await getApiContext();
+  if ("response" in auth) return auth.response;
+  const { user, supabase } = auth;
   const { enquiryId } = await context.params;
   if (!UUID_PATTERN.test(enquiryId)) {
     return NextResponse.json({ error: "This enquiry is unavailable." }, { status: 404, headers: { "Cache-Control": "no-store" } });
   }
-  const supabase = await createClient();
   const { data, error } = await supabase
     .from("site_enquiries")
     .select("message")
@@ -38,28 +62,28 @@ export async function PATCH(request: Request, context: { params: Promise<{ enqui
   if (!isSameOriginRequest(request)) {
     return NextResponse.json({ error: "This request origin is not allowed." }, { status: 403, headers: { "Cache-Control": "no-store" } });
   }
-  const user = await requireUser();
+  const auth = await getApiContext();
+  if ("response" in auth) return auth.response;
+  const { user, supabase } = auth;
   const { enquiryId } = await context.params;
   if (!UUID_PATTERN.test(enquiryId)) {
-    return NextResponse.json({ error: "This enquiry is unavailable." }, { status: 404 });
+    return NextResponse.json({ error: "This enquiry is unavailable." }, { status: 404, headers: { "Cache-Control": "no-store" } });
   }
   let body: unknown;
   try { body = await request.json(); } catch {
-    return NextResponse.json({ error: "Choose a valid enquiry action." }, { status: 400 });
+    return NextResponse.json({ error: "Choose a valid enquiry action." }, { status: 400, headers: { "Cache-Control": "no-store" } });
   }
   if (!body || typeof body !== "object" || Array.isArray(body) ||
       typeof (body as Record<string, unknown>).action !== "string" ||
       !ACTIONS.has((body as Record<string, string>).action)) {
-    return NextResponse.json({ error: "Choose a valid enquiry action." }, { status: 400 });
+    return NextResponse.json({ error: "Choose a valid enquiry action." }, { status: 400, headers: { "Cache-Control": "no-store" } });
   }
 
   const action = (body as { action: string }).action;
-  const supabase = await createClient();
   const { data, error } = await supabase.rpc("update_site_enquiry_workflow", {
     p_enquiry_id: enquiryId,
     p_action: action,
   });
-
   if (error) {
     return NextResponse.json({ error: "We could not update this enquiry. Please try again." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
@@ -67,7 +91,6 @@ export async function PATCH(request: Request, context: { params: Promise<{ enqui
     return NextResponse.json({ error: "This enquiry is unavailable." }, { status: 404, headers: { "Cache-Control": "no-store" } });
   }
 
-  // Re-read the owner-scoped record after the RPC so the client receives authoritative state.
   const { data: workflow, error: workflowError } = await supabase
     .from("site_enquiries")
     .select("read_at, replied_at, archived_at")
