@@ -191,7 +191,7 @@ describe("registered creative appearance presets", () => {
     expect(presets.palettes.violet.label).toBe("Violet");
     expect(presets.palettes.copper.label).toBe("Copper");
     expect(presets.palettes.graphite.label).toBe("Graphite");
-    for (const palette of Object.values(presets.palettes)) expect(palette.surface).toMatch(/^#[0-9a-f]{6}$/i);
+    for (const palette of Object.values(presets.palettes) as Array<{ surface: string }>) expect(palette.surface).toMatch(/^#[0-9a-f]{6}$/i);
     expect(presets.styles.academy.label).toBe("The Agency");
     expect(presets.styles.mentor.label).toBe("The Consultant");
     expect(presets.styles.campus.label).toBe("The Studio");
@@ -202,7 +202,7 @@ describe("registered creative appearance presets", () => {
     expect(() => creativePresets("tpl_unknown_template")).toThrow("Creative presets are not registered");
     const template = getTemplatePackage("skillbridge-education")!;
     const invalid = structuredClone(template.defaultDocument);
-    invalid.metadata.theme = { ...(invalid.metadata.theme ?? {}), preset: "unknown-stored-palette" };
+    invalid.metadata.theme = { ...((invalid.metadata.theme as Record<string, unknown> | null) ?? {}), preset: "unknown-stored-palette" };
     expect(() => creativePalette(SKILL_PACKAGE, invalid)).toThrow("Unsupported saved palette");
   });
 
@@ -223,14 +223,14 @@ describe("registered creative appearance presets", () => {
   it("provides explicit default-colour reset operations for BioStudio and SkillBridge", () => {
     const bio = getTemplatePackage("bio-studio")!;
     const bioDocument = structuredClone(bio.defaultDocument);
-    bioDocument.metadata.theme = { ...(bioDocument.metadata.theme ?? {}), preset: "luxury", overrides: { accent: "#123456" } };
+    bioDocument.metadata.theme = { ...((bioDocument.metadata.theme as Record<string, unknown> | null) ?? {}), preset: "luxury", overrides: { accent: "#123456" } };
     const bioReset = resetBioPalette(bioDocument);
     expect((bioReset.metadata.theme as Record<string, unknown>)?.preset).toBe("rose");
     expect((bioReset.metadata.theme as Record<string, unknown>)?.overrides).toEqual({});
 
     const skill = getTemplatePackage("skillbridge-education")!;
     const skillDocument = structuredClone(skill.defaultDocument);
-    skillDocument.metadata.theme = { ...(skillDocument.metadata.theme ?? {}), preset: "teal", overrides: { accent: "#123456" } };
+    skillDocument.metadata.theme = { ...((skillDocument.metadata.theme as Record<string, unknown> | null) ?? {}), preset: "teal", overrides: { accent: "#123456" } };
     const skillReset = resetCreativePalette(SKILL_PACKAGE, skillDocument);
     expect((skillReset.metadata.theme as Record<string, unknown>)?.preset).toBe("academy");
     expect((skillReset.metadata.theme as Record<string, unknown>)?.overrides).toEqual({});
@@ -239,7 +239,7 @@ describe("registered creative appearance presets", () => {
   it("preserves customer colour overrides when selecting a registered palette", () => {
     const template = getTemplatePackage("skillbridge-education")!;
     const document = structuredClone(template.defaultDocument);
-    document.metadata.theme = { ...(document.metadata.theme ?? {}), overrides: { accent: "#123456" } };
+    document.metadata.theme = { ...((document.metadata.theme as Record<string, unknown> | null) ?? {}), overrides: { accent: "#123456" } };
     const updated = applyCreativePalette(SKILL_PACKAGE, document, "teal");
     expect((updated.metadata.theme as Record<string, unknown>)?.overrides).toEqual({ accent: "#123456" });
     expect(creativePalette(SKILL_PACKAGE, updated)).toBe("teal");
@@ -249,7 +249,7 @@ describe("registered creative appearance presets", () => {
     const template = getTemplatePackage("skillbridge-education")!;
     const manifest = { ...template.schema, packageId: template.manifest.id, name: template.manifest.name };
     const document = structuredClone(template.defaultDocument);
-    const originalServices = structuredClone(document.sections.find((section) => section.type === "services")?.props.items);
+    const originalServices = structuredClone(document.sections.find((section: { type: string; props: Record<string, unknown> }) => section.type === "services")?.props.items);
     expect(() => applyCreativeStyle(SKILL_PACKAGE, document, "mentor")).toThrow("A template manifest is required");
     const styled = applyCreativeStyle(SKILL_PACKAGE, document, "mentor", { manifest });
     expect(currentCreativeStyle(SKILL_PACKAGE, styled)).toBe("mentor");
