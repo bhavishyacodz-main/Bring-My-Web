@@ -62,11 +62,12 @@ export default async function EnquiriesPage({ searchParams }: {
   const user = await requireUser();
   const params = await searchParams;
   const query = (typeof params.q === "string" ? params.q : "").trim();
-  const queryTooLong = query.length > 100;
-  const safeQuery = queryTooLong ? "" : escapePostgrestSearch(query);
+  const invalidSearch = Array.isArray(params.q) || query.length > 100 || /[\\u0000-\\u001F\\u007F]/.test(query);
+  const safeQuery = invalidSearch ? "" : escapePostgrestSearch(query);
   const sort = params.sort === "oldest" ? "oldest" : "newest";
   const status: Status = params.status === "unread" || params.status === "replied" || params.status === "archived" ? params.status : "all";
   const siteParam = typeof params.site === "string" ? params.site : "";
+  const repeatedSiteFilter = Array.isArray(params.site);
   const afterCursor = parseCursor(params.after);
   const beforeCursor = parseCursor(params.before);
   const invalidCursor = Boolean(params.after || params.before) &&
@@ -80,7 +81,7 @@ export default async function EnquiriesPage({ searchParams }: {
   const sites = ownedSites ?? [];
   const siteNames = new Map(sites.map((site) => [site.id, site.name]));
   const candidateSite = siteParam && sites.some((site) => site.id === siteParam) ? siteParam : null;
-  const invalidOwnedSite = Boolean(siteParam && !candidateSite);
+  const invalidOwnedSite = repeatedSiteFilter || Boolean(siteParam && !candidateSite);
 
   const { data: summaryRows, error: summaryError } = await supabase.rpc("get_site_enquiry_summary", {
     p_site_id: candidateSite,
@@ -134,7 +135,7 @@ export default async function EnquiriesPage({ searchParams }: {
   let error: unknown = null;
   let hasPrevious = false;
   let hasNext = false;
-  if (!invalidSiteFilter && !sitesError && !queryTooLong) {
+  if (!invalidSiteFilter && !sitesError && !invalidSearch) {
     const result = await buildQuery().range(0, PAGE_SIZE);
     error = result.error;
     const rows = (result.data ?? []) as Enquiry[];
@@ -220,10 +221,10 @@ export default async function EnquiriesPage({ searchParams }: {
             ))}
           </nav>
 
-          {queryTooLong ? (
+          {invalidSearch ? (
             <section className="bmw-enquiries-empty" role="alert">
-              <h2>Search is too long</h2>
-              <p>Use 100 characters or fewer. Your search text has been preserved so you can edit it.</p>
+              <h2>Search needs attention</h2>
+              <p>Use one search value with 100 characters or fewer and no control characters. Your search text has been preserved where possible.</p>
             </section>
           ) : error || sitesError ? (
             <section className="bmw-enquiries-empty" role="alert">
