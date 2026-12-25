@@ -191,6 +191,15 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
               const expiryDate = expirySource && Number.isFinite(Date.parse(expirySource))
                 ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(expirySource)) + " IST"
                 : null;
+              const paidPlanRemainingPercent = (() => {
+                if (site.publishingEntitlementSource !== "payment" || !site.currentPublishingStartsAt ||
+                    !site.currentPublishingExpiresAt || !site.serverNow) return null;
+                const start = Date.parse(site.currentPublishingStartsAt);
+                const end = Date.parse(site.currentPublishingExpiresAt);
+                const now = Date.parse(site.serverNow);
+                if (!Number.isFinite(start) || !Number.isFinite(end) || !Number.isFinite(now) || end <= start) return null;
+                return Math.round(Math.max(0, Math.min(100, ((end - now) / (end - start)) * 100)));
+              })();
               const trialStatusLabel = site.publishingEntitlementSource === "payment"
                 ? "Paid plan active"
                 : site.publishingEntitlementSource === "trial"
@@ -218,6 +227,10 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
                   <SitePublicId publicId={site.publicId} compact />
                   <p className="workspace-site-updated" title={dateLabel(site.updatedAt)}>Updated {relativeDateLabel(site.updatedAt, site.serverNow)}</p>
                   <p className="workspace-site-trial-status">Access: {trialStatusLabel}</p>
+                  {paidPlanRemainingPercent !== null ? <div className="workspace-site-plan-progress">
+                    <div><strong>Paid publishing plan</strong><span>{paidPlanRemainingPercent}% remaining</span></div>
+                    <progress max={100} value={paidPlanRemainingPercent} aria-label="Paid publishing plan time remaining" />
+                  </div> : null}
                   {site.status === "expired" && !site.deletion && !site.upcomingPublishingPlans?.length ? <p className="workspace-site-expiry-note">{site.templateId === "tpl_gym_membership_manager_v1" ? "Gym Manager access" : "Publishing access"} {expiryDate ? "expired on " + expiryDate : "has expired"}. {site.templateId === "tpl_gym_membership_manager_v1" ? "Your member, payment and renewal records remain saved. Renew access to continue managing the gym." : "Your saved website remains in your account. Editing stays free; renew publishing to make it public again."}</p> : null}
                   {published && site.continuousPublishingExpiresAt ? <p className="workspace-site-expiry-note">Continuous publishing access ends {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(site.continuousPublishingExpiresAt))} IST · {remainingLabel(site.continuousPublishingExpiresAt, site.serverNow)}.</p> : null}
                   {site.upcomingPublishingPlans?.length ? <div className="workspace-site-expiry-note">
