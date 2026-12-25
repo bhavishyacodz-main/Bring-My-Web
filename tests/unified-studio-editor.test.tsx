@@ -74,11 +74,12 @@ describe("original Unified Studio editor", () => {
     const source = readFileSync(new URL("../src/site-studio/editor/EasyEditingTemplateEditor.jsx", import.meta.url), "utf8");
     const optimizer = readFileSync(new URL("../src/features/templates/image-optimization.ts", import.meta.url), "utf8");
 
-    // The browser accepts larger source photos for cropping, but every path must
-    // pass the optimized File to the server, whose persisted-object limit is 3 MiB.
+    // The browser accepts larger source photos for cropping. All four upload flows
+    // (single fields, collection items, adjusted existing photos and BioStudio
+    // product photos) must pass the optimized File to the server's 3 MiB limit.
     expect(source).toContain("MAX_IMAGE_INPUT_BYTES");
-    expect(source.match(/optimizeImageFile\(/g)).toHaveLength(3);
-    expect(source.match(/onUploadImage\(optimized\.file\)/g)).toHaveLength(3);
+    expect(source.match(/optimizeImageFile\(/g)).toHaveLength(4);
+    expect(source.match(/onUploadImage\(optimized\.file\)/g)).toHaveLength(4);
     expect(optimizer).toContain("export const MAX_IMAGE_OUTPUT_BYTES = 3 * 1024 * 1024;");
     expect(optimizer).toContain("best.blob.size > MAX_IMAGE_OUTPUT_BYTES");
     expect(optimizer).toContain("file.size <= MAX_IMAGE_OUTPUT_BYTES");
