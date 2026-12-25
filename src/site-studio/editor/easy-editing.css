@@ -1374,3 +1374,14 @@ body:has(.guided-studio){margin:0}
 .easy-editing__upload-button{display:flex;align-items:center;justify-content:center;min-height:46px;padding:9px 14px;border:1px solid var(--easy-line);border-radius:12px;background:var(--easy-soft);color:var(--easy-ink);font:700 13px var(--bmw-body);cursor:pointer}
 .easy-editing__file-input:focus-visible+.easy-editing__upload-button{outline:3px solid #818CF8;outline-offset:3px}
 :root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .easy-editing__upload-button{background:#1E293B;color:#F1F5F9;border-color:#475569}
+
+.easy-editing__validation{display:grid;gap:7px;max-height:min(42dvh,360px);overflow:auto;overscroll-behavior:contain}
+.easy-editing__validation>strong{display:block}
+.easy-editing__validation>button{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:8px 10px;border:1px solid #FDA4AF;border-radius:10px;background:#fff;color:#881337;text-align:left;font:600 12px/1.45 var(--bmw-body);cursor:pointer}
+.easy-editing__validation>button span:first-child{min-width:0;overflow-wrap:anywhere}
+.easy-editing__validation>button span:last-child{flex:none;white-space:nowrap;text-decoration:underline}
+.easy-editing__validation>button:focus-visible{outline:3px solid #4338CA;outline-offset:2px}
+.easy-editing__field-error{display:block;margin-top:7px;color:#B91C1C;font-size:12px;line-height:1.45}
+:root[data-theme="dark"] .easy-editing__validation{background:#3B1723;color:#FECACA;border-color:#9F1239}
+:root[data-theme="dark"] .easy-editing__validation>button{background:#4C1D2D;color:#FECACA;border-color:#BE647D}
+:root[data-theme="dark"] .easy-editing__field-error{color:#FCA5A5}
