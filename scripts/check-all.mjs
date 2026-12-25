@@ -1,7 +1,11 @@
-import { spawn, spawnSync } from "node:child_process";\nimport { mkdirSync, writeFileSync } from "node:fs";\nimport { dirname, resolve } from "node:path";
+import { spawn, spawnSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 
-const results = [];
-const npm = process.platform === "win32" ? "npm.cmd" : "npm";\nconst configuredTimeout = Number(process.env.BMW_CHECK_TIMEOUT_MS);\nconst defaultTimeoutMs = Number.isSafeInteger(configuredTimeout) && configuredTimeout >= 1_000 && configuredTimeout <= 3_600_000 ? configuredTimeout : 10 * 60_000;
+const results = [];\nconst checkStartedAt = new Date().toISOString();
+const npm = process.platform === "win32" ? "npm.cmd" : "npm";
+const configuredTimeout = Number(process.env.BMW_CHECK_TIMEOUT_MS);
+const defaultTimeoutMs = Number.isSafeInteger(configuredTimeout) && configuredTimeout >= 1_000 && configuredTimeout <= 3_600_000 ? configuredTimeout : 10 * 60_000;
 
 async function run(name, command, args, { skipCode, timeoutMs = defaultTimeoutMs } = {}) {
   process.stdout.write("\\n=== " + name + " ===\\n");
