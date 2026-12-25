@@ -12,6 +12,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const { "password-updated": passwordUpdated } = await searchParams;
   const user = await requireUser();
   const sites = await listSitesForUser(user.id);
+  const canRequestDeletion = user.app_metadata?.provider === "email" || Boolean(user.identities?.some(identity => identity.provider === "email"));
   const supabase = await createClient();
   const { data: unreadRows, error: unreadError } = await supabase
     .from("site_enquiries")
@@ -32,7 +33,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   return (
     <>
       {passwordUpdated === "1" ? <p className="form-message form-success" role="status">Your password has been updated successfully.</p> : null}
-      <WorkspaceSites sites={dashboardSites} ownerId={user.id} ownerEmail={user.email ?? ""} publicOrigin={process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || ""} isPlatformOwner={isOwnerUserId(user.id)} />
+      <WorkspaceSites sites={dashboardSites} ownerId={user.id} ownerEmail={user.email ?? ""} publicOrigin={process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || ""} canRequestDeletion={canRequestDeletion} isPlatformOwner={isOwnerUserId(user.id)} />
     </>
   );
 }
