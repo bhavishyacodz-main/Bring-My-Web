@@ -16,6 +16,7 @@ export function WorkspaceNavigation({ active, accountLabel = "Your account" }: {
       const requestSequence = ++sequence;
       controller?.abort();
       controller = new AbortController();
+      const timeout = window.setTimeout(() => controller?.abort(), 8000);
       try {
         const response = await fetch("/api/dashboard/enquiries/unread-count", {
           cache: "no-store", signal: controller.signal,
@@ -27,6 +28,8 @@ export function WorkspaceNavigation({ active, accountLabel = "Your account" }: {
         }
       } catch {
         // Keep the last known count; a transient failure must not imply zero.
+      } finally {
+        window.clearTimeout(timeout);
       }
     };
     const onVisibility = () => { if (document.visibilityState === "visible") void refreshCount(); };
