@@ -837,6 +837,16 @@ export default function EasyEditingTemplateEditor({
   const completed=smartStartSteps.filter(step=>step.status==="saved").length;
   const setupComplete=smartStartSteps.length>0&&smartStartSteps.every(step=>step.status==="saved");
   const next=smartStartSteps.find(step=>step.status!=="saved");
+  const previousCompletedRef = useRef(completed);
+  useEffect(() => {
+    const previous = previousCompletedRef.current;
+    if (completed > previous && !isDirty && !saving) {
+      setNotice(next
+        ? "Saved. Next up: " + next.label + ". You can continue from the setup guide."
+        : "Your essential website details are saved. Preview your website next.");
+    }
+    previousCompletedRef.current = completed;
+  }, [completed, isDirty, saving, next?.label]);
   const openSmartStartStep=async type=>{
     if(gymGuidedEnabled&&type==="products"&&gymManagerHref){const saved=await save();if(saved)window.location.assign(gymManagerHref);return;}
     const targets={
