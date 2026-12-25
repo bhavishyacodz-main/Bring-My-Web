@@ -135,6 +135,12 @@ describe("platform theme coverage", () => {
     expect(easyEditorCss).toContain("box-shadow:0 0 0 2px #6366f1");
   });
 
+  it("styles field-level validation blockers for both account themes", () => {
+    expect(easyEditorCss).toContain(".guided-validation");
+    expect(easyEditorCss).toContain(":root[data-theme=\"dark\"] .guided-studio .guided-validation");
+    expect(easyEditorCss).toContain("Fix in editor");
+  });
+
   it("keeps customer template palettes independent from the account appearance", () => {
     const customerStyles = [
       "src/features/templates/packages/bio-studio/v1/styles.css",
