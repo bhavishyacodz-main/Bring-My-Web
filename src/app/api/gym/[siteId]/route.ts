@@ -28,7 +28,7 @@ const validExpiryItem = (value: unknown): boolean => {
     || !(value.payment_id === null || (typeof value.payment_id === "string" && UUID.test(value.payment_id)))
     || !validDate(value.starts_on) || !validDate(value.expires_on) || value.expires_on < value.starts_on
     || !validDateTime(value.membership_created_at) || !Number.isSafeInteger(value.days_remaining)
-    || !(Number.isSafeInteger(value.total_count) || (typeof value.total_count === "string" && /^\\d+$/.test(value.total_count)))) return false;
+    || !(Number.isSafeInteger(value.total_count) || (typeof value.total_count === "string" && /^\d+$/.test(value.total_count)))) return false;
   return true;
 };
 const validCollectionItem = (collection: string, value: unknown): boolean => {
