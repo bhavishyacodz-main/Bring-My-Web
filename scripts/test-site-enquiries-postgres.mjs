@@ -100,8 +100,6 @@ try {
   const retryId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
   await submit(skillSite, "retry@example.invalid", { submissionId: retryId });
   await submit(skillSite, "retry@example.invalid", { submissionId: retryId });
-  const retryRows = await db.query("SELECT count(*)::integer AS count FROM public.site_enquiries WHERE site_id=$1 AND submission_id=$2", [skillSite, retryId]);
-  ok(retryRows.rows[0].count === 1, "Repeated submission IDs create exactly one enquiry.");
 
   for (let i = 0; i < 4; i += 1) await submit(skillSite);
   ok(await submit(otherSite, "other-student@example.invalid") === true, "A second owner can receive enquiries for their own published SkillBridge site.");
@@ -112,6 +110,8 @@ try {
   await assert.rejects(db.query("select * from public.site_enquiries"), /permission denied/i);
   checks += 1;
   await db.exec("RESET ROLE");
+  const retryRows = await db.query("SELECT count(*)::integer AS count FROM public.site_enquiries WHERE site_id=$1 AND submission_id=$2", [skillSite, retryId]);
+  ok(retryRows.rows[0].count === 1, "Repeated submission IDs create exactly one enquiry.");
 
   await db.query("UPDATE public.site_publish_entitlements SET starts_at=pg_catalog.now()-interval '1 day 1 second', expires_at=pg_catalog.now()-interval '1 second' WHERE site_id=$1", [skillSite]);
   await db.exec("SET ROLE anon");
