@@ -5,6 +5,7 @@ import { resolveSimpleEditorPreviewSelection } from "../src/site-studio/editor/s
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import GymMembershipTemplate from "../src/features/templates/packages/gym-membership-manager/v1/Template.jsx";
+import { getWhatsAppActionState, buildWhatsAppHref } from "../src/features/gym/whatsapp";
 
 const template = readFileSync(new URL("../src/features/templates/packages/gym-membership-manager/v1/Template.jsx", import.meta.url), "utf8");
 const gymDefaultDocument = readFileSync(new URL("../src/features/templates/packages/gym-membership-manager/v1/default-document.json", import.meta.url), "utf8");
@@ -68,7 +69,7 @@ describe("Gym template preview text editing", () => {
   });
   it("provides an original transparent Gym starter hero when no photo is uploaded", () => {
     expect(template).toContain("/template-assets/gym-membership-manager/hero-athlete.svg");
-    expect(template).toContain('data-has-image={Boolean(assetUrls[hero.heroImageAssetId]||!hero.heroImageAssetId)}');
+    expect(template).toContain('data-has-image={Boolean(assetUrls[hero.heroImageAssetId]||editorMode||!hero.heroImageAssetId)}');
     expect(template).toContain('fit={hero.imageStyle==="cutout"||!hero.heroImageAssetId?"contain":"cover"}');
   });
 
@@ -414,7 +415,7 @@ describe("Gym Membership Manager integration contract", () => {
     expect(template).toContain("const failed=Boolean(src&&failedSource===src)");
     expect(template).toContain("This photo could not be loaded");
     expect(template).toContain("Boolean((id&&!src)||failed)");
-    expect(template).toContain('data-has-hero-image={Boolean(assetUrls[hero.heroImageAssetId]||!hero.heroImageAssetId)}');
+    expect(template).toContain('data-has-hero-image={Boolean(assetUrls[hero.heroImageAssetId]||editorMode||!hero.heroImageAssetId)}');
     expect(template).toContain('data-has-image={Boolean(assetUrls[about.imageAssetId])}');
     expect(gymTemplateStyles).toContain(".gym-public-image--empty { display: none; }");
     expect(gymTemplateStyles).toContain(".gym-public-hero-grid:has(.gym-public-image--empty)");
@@ -918,11 +919,14 @@ describe("Gym WhatsApp consent and communication separation", () => {
   });
 
   it("requires general consent for general click-to-chat and separate promotional consent for offers", () => {
-    expect(gymWorkspace).toContain('return /^[1-9][0-9]{7,14}$/.test(normalized) ? "https://wa.me/"');
-    expect(gymWorkspace).toContain("member.whatsapp_general_consent ? (whatsappHref(member, \"\")");
+    expect(gymWorkspace).toContain("getWhatsAppActionState(member.whatsapp_general_consent===true,member.whatsapp_number)");
     expect(api).toContain("if(!member.whatsapp_general_consent)");
     expect(api).toContain('body.messageType==="membership_offer"&&!member.whatsapp_marketing_consent');
     expect(gymWorkspace).toContain("Membership offer (promotional)");
+    expect(getWhatsAppActionState(false, "+919876543210")).toEqual({ enabled: false, reason: "consent-required" });
+    expect(getWhatsAppActionState(true, "not-a-phone-number")).toEqual({ enabled: false, reason: "invalid-number" });
+    expect(getWhatsAppActionState(true, "+919876543210")).toEqual({ enabled: true, reason: null });
+    expect(buildWhatsAppHref("+919876543210", "Hello")).toContain("https://wa.me/919876543210?text=");
   });
 
   it("limits renewal templates to seven days and keeps their history in the renewal reminder log", () => {
