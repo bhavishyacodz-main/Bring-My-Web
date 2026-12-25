@@ -253,7 +253,7 @@ describe("registered creative appearance presets", () => {
     expect(() => applyCreativeStyle(SKILL_PACKAGE, document, "mentor")).toThrow("A template manifest is required");
     const styled = applyCreativeStyle(SKILL_PACKAGE, document, "mentor", { manifest });
     expect(currentCreativeStyle(SKILL_PACKAGE, styled)).toBe("mentor");
-    expect(styled.sections.find((section) => section.type === "services")?.props.items).toEqual(originalServices);
+    expect(styled.sections.find((section: { type: string; props: Record<string, unknown> }) => section.type === "services")?.props.items).toEqual(originalServices);
     expect(validateDocumentForTemplate("skillbridge-education", styled).valid).toBe(true);
     expect(creativeStyleLabel(SKILL_PACKAGE, styled)).toBe("The Mentor");
     expect(creativeCropRatio(styled, "hero")).toBe(4 / 3);
