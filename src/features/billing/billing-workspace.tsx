@@ -1099,7 +1099,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     <textarea id="billing-refund-reason" value={refundReason} minLength={10} maxLength={1000} required
                       onChange={(event) => setRefundReason(event.target.value)} placeholder="Explain your request (at least 10 characters)…" aria-describedby="billing-refund-reason-help"/>
                     <small id="billing-refund-reason-help">{refundReason.trim().length < 10 ? (10 - refundReason.trim().length) + " more characters needed · " : ""}{refundReason.length}/1000 characters.</small>
-                    <p>Submit within 72 hours of successful payment. The owner reviews each request; approval is not automatic. If approved, the refund is processed separately and access changes only after completion is recorded.</p>
+                    <p>Requests submitted within 72 hours follow the standard refund window. Later requests may be submitted as exceptions for owner discretion, but approval is not guaranteed. If approved, the refund is processed separately and access changes only after completion is recorded.</p>
                     {refundMessage ? <p role="alert">{refundMessage}</p> : null}
                     <div className="billing-refund-dialog-actions">
                       <button className="billing-refund-cancel" type="button" disabled={refundSubmitting} onClick={closeRefundDialog}>Cancel</button>
