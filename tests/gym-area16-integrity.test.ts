@@ -12,6 +12,7 @@ const consentMigration = readFileSync(new URL("../supabase/migrations/2026122518
 const phoneLibrary = readFileSync(new URL("../src/lib/phone.ts", import.meta.url), "utf8");
 const paymentSearchMigration = readFileSync(new URL("../supabase/migrations/20261225185000_gym_payment_search_ids.sql", import.meta.url), "utf8");
 const publicRegistrationMigration = readFileSync(new URL("../supabase/migrations/20261225186000_gym_public_optional_registration_fields.sql", import.meta.url), "utf8");
+const ownerAccessMigration = readFileSync(new URL("../supabase/migrations/20261225187000_gym_owner_write_access_source_parity.sql", import.meta.url), "utf8");
 
 describe("Gym Area 16 financial and registration integrity", () => {
 
@@ -86,6 +87,15 @@ describe("Gym Area 16 financial and registration integrity", () => {
 
 
 
+
+
+  it("defines the authoritative paid-or-complimentary Gym owner write gate in migrations", () => {
+    expect(ownerAccessMigration).toContain("public.gym_owner_write_allowed");
+    expect(ownerAccessMigration).toContain("public.site_publish_entitlements");
+    expect(ownerAccessMigration).toContain("public.site_publish_account_overrides");
+    expect(ownerAccessMigration).toContain("public.is_site_deletion_pending");
+    expect(ownerAccessMigration).toContain("GRANT EXECUTE ON FUNCTION public.gym_owner_write_allowed(uuid) TO authenticated");
+  });
 
   it("keeps public registration optional-contact and complimentary-access rules", () => {
     expect(publicRegistrationMigration).toContain("v_email <> ''");
