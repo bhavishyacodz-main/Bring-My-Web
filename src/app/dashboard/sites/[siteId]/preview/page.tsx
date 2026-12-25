@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import TemplatePreviewRenderer from "@/features/templates/template-renderers";
+import { SiteDraftPreviewRenderer } from "@/features/sites/site-draft-preview-renderer";
 import { toEditorAssetReference } from "@/features/templates/original-editor-asset-refs";
 import { collectSiteAssetIds } from "@/server/media/asset-references";
 import { requireUser } from "@/server/auth/require-user";
@@ -47,12 +47,11 @@ export default async function SiteDraftPreviewPage({ params }: { params: Promise
         </div>
       </header>
       <section className="workspace-draft-preview-canvas" aria-label="Website draft preview">
-        <TemplatePreviewRenderer
+        <SiteDraftPreviewRenderer
+          siteId={draft.id}
           templateId={draft.templateId}
           document={draft.document}
           assetUrls={assetUrls}
-          includeSampleContent={false}
-          preview
         />
       </section>
     </main>
