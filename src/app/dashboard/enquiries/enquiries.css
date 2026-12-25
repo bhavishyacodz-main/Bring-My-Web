@@ -129,7 +129,13 @@
 }
 .bmw-enquiry-contact-actions a:first-of-type { border-color: var(--ui-primary, #4f46e5); background: var(--ui-primary, #4f46e5); color: white; }
 .bmw-enquiry-card button:disabled { cursor: wait; opacity: .55; }
-.bmw-enquiry-details { margin-top: 12px; }
+.bmw-enquiry-preview {
+  margin: 12px 0 0;
+  color: var(--ui-text, #0f172a);
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.bmw-enquiry-details { margin-top: 9px; }
 .bmw-enquiry-details summary { width: fit-content; color: var(--ui-primary, #4f46e5); font-size: .86rem; font-weight: 700; cursor: pointer; }
 .bmw-enquiry-message { margin: 10px 0; overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.6; }
 .bmw-enquiry-consent { display: block; margin-top: 8px; color: var(--ui-muted, #64748b); font-size: .76rem; }
