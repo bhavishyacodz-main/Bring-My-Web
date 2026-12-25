@@ -60,7 +60,7 @@ describe("Gym Area 16 financial and registration integrity", () => {
   it("uses the authoritative Gym write gate and validates action names before mutations", () => {
     expect(ownerRoute).toContain('supabase.rpc("gym_owner_write_allowed"');
     expect(ownerRoute).toContain("allowedActions");
-    expect(ownerRoute).toContain('typeof body.email!=="string"');
+    expect(ownerRoute).toContain('const email=typeof body.email==="string"');
     expect(ownerRoute).not.toContain('from("site_publish_entitlements").select("id")');
   });
 
