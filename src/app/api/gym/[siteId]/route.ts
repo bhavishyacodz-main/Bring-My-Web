@@ -156,6 +156,28 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
         query=query.ilike(column,"%"+term+"%");
       }
     }
+    if (url.searchParams.has("q")) {
+      const term=(url.searchParams.get("q")??"").replace(/[^\\p{L}\\p{N}@.+ -]/gu," ").trim().slice(0,80);
+      if (!term) return json({error:"Enter a valid payment search term."},400);
+      const phoneTerm=term.replace(/\\D/g,"");
+      const memberFilters=["name.ilike.%"+term+"%","email.ilike.%"+term+"%"];
+      if(phoneTerm) memberFilters.push("whatsapp_number.ilike.%"+phoneTerm+"%");
+      const {data:matchedMembers,error:memberSearchError}=await supabase.from("gym_members")
+        .select("id").eq("site_id",siteId).eq("owner_id",auth.user.id)
+        .or(memberFilters.join(",")).limit(1000);
+      if(memberSearchError||!Array.isArray(matchedMembers)) return json({error:"Payment search could not be completed."},503);
+      const filters=[
+        "plan_name_snapshot.ilike.%"+term+"%",
+        "note.ilike.%"+term+"%",
+        "payment_method.ilike.%"+term+"%",
+        "status.ilike.%"+term+"%",
+      ];
+      if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(term)) filters.push("id.eq."+term);
+      if (/^\\d{1,8}$/.test(term)) filters.push("amount_inr.eq."+term);
+      const memberIds=matchedMembers.map(member=>member.id).filter((id):id is string=>typeof id==="string"&&UUID.test(id));
+      if(memberIds.length) filters.push("member_id.in.("+memberIds.join(",")+")");
+      query=query.or(filters.join(","));
+    }
   }
   if (collection==="members") {
     const term=(url.searchParams.get("q")??"").replace(/[^\p{L}\p{N}@.+ -]/gu," ").trim().slice(0,80);
