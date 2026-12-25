@@ -2,23 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getAppOrigin } from "@/server/auth/app-url";
 import { getSafeNextPath } from "@/server/auth/safe-next-path";
+import { readDeletionReauthToken, type DeletionReauthAttempt } from "@/server/auth/deletion-reauth-token";
 
 const DELETION_REAUTH_COOKIE = "bmw_site_deletion_reauth";
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9]{3}-[89ab][0-9]{3}-[0-9a-f]{12}$/i;
-type DeletionReauthAttempt = { action: "request" | "cancel"; siteId: string; ownerId: string; startedAt: number; nonce: string };
-
-function readDeletionReauthAttempt(value: string | undefined): DeletionReauthAttempt | null {
-  if (!value || value.length > 1024) return null;
-  try {
-    const parsed = JSON.parse(value) as Record<string, unknown>;
-    if ((parsed.action !== "request" && parsed.action !== "cancel") ||
-        typeof parsed.siteId !== "string" || !UUID_PATTERN.test(parsed.siteId) ||
-        typeof parsed.ownerId !== "string" || !UUID_PATTERN.test(parsed.ownerId) ||
-        typeof parsed.startedAt !== "number" || !Number.isSafeInteger(parsed.startedAt) ||
-        typeof parsed.nonce !== "string" || !UUID_PATTERN.test(parsed.nonce)) return null;
-    return parsed as DeletionReauthAttempt;
-  } catch { return null; }
-}
+const DELETION_REAUTH_COOKIE = "bmw_site_deletion_reauth";
 
 function clearReauthCookie(response: NextResponse) {
   response.cookies.set(DELETION_REAUTH_COOKIE, "", {
@@ -128,7 +115,7 @@ export async function GET(request: NextRequest) {
   const nextPath = getSafeNextPath(params.get("next"), appOrigin);
   const returnTo = getSafeNextPath(params.get("returnTo"), appOrigin);
   const cookieValue = request.cookies.get(DELETION_REAUTH_COOKIE)?.value;
-  const attempt = readDeletionReauthAttempt(cookieValue);
+  const attempt = readDeletionReauthToken(cookieValue);
   const callbackNonce = params.get("site-deletion-reauth");
   const isDeletionReauth = Boolean(attempt && callbackNonce && callbackNonce === attempt.nonce);
 
