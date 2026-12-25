@@ -19,17 +19,18 @@ describe("publication response handling", () => {
       .rejects.toThrow(/invalid response/i);
   });
 
-  it("aborts requests that exceed the full response deadline", async () => {
+  it("keeps the deadline active while parsing a response body", async () => {
     vi.useFakeTimers();
-    vi.stubGlobal("fetch", vi.fn().mockImplementation((_input, init) =>
-      new Promise((_resolve, reject) => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((_input, init) => Promise.resolve({
+      status: 201,
+      json: () => new Promise((_resolve, reject) => {
         init.signal.addEventListener("abort", () => {
-          const error = new Error("aborted");
+          const error = new Error("body aborted");
           error.name = "AbortError";
           reject(error);
         });
       }),
-    ));
+    })));
     const pending = requestPublicationJson("/api/publications", {}, 25);
     await vi.advanceTimersByTimeAsync(25);
     await expect(pending).rejects.toThrow(/timed out/i);
