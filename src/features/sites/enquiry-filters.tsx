@@ -30,6 +30,8 @@ export function EnquiryFilters({ sites, query, site, sort }: {
 
   function update(key: "site" | "sort", value: string) {
     const params = new URLSearchParams(current);
+    if (search.trim()) params.set("q", search.trim());
+    else params.delete("q");
     if (value) params.set(key, value);
     else params.delete(key);
     params.delete("page");
