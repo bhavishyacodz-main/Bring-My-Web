@@ -1132,7 +1132,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     <p>{refund.reason}</p>
                     {refund.review_note ? <small>Owner update: {refund.review_note}{refund.reviewed_at ? " · " + date(refund.reviewed_at) : ""}</small> : null}
                     {refund.completed_at ? <small>Refund completed: {date(refund.completed_at)}</small> : null}
-                    {refund.refund_reference ? <small>Refund reference: <code>{refund.refund_reference}</code></small> : null}
+                    {refund.refund_reference ? <small>Refund reference: <code>{refund.refund_reference}</code> <button className="billing-refund-button" type="button" onClick={() => void copyReference(refund.refund_reference!, "Refund reference")}>Copy</button></small> : null}
                   </article>
                 ))}</div> : refundsNextOffset === null && !refundHistoryError ? <p>No refund requests yet.</p> : null}
               </section>
