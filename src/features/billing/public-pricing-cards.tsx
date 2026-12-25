@@ -70,15 +70,17 @@ function PricingCard({
   siteId,
   selectedTemplate,
   signedIn,
+  initialDurationDays,
 }: {
   template: TemplateCard;
   plans: PublicCommercialPlan[];
   siteId: string;
   selectedTemplate: string;
   signedIn: boolean;
+  initialDurationDays: number;
 }) {
   const defaultPlan = plans.find((plan) => plan.durationDays === 30) ?? plans[0];
-  const [durationDays, setDurationDays] = useState(defaultPlan?.durationDays ?? 0);
+  const [durationDays, setDurationDays] = useState(() => plans.some((plan) => plan.durationDays === initialDurationDays) ? initialDurationDays : defaultPlan?.durationDays ?? 0);
   const selectedPlan = plans.find((plan) => plan.durationDays === durationDays) ?? defaultPlan;
   const matchingSite = Boolean(siteId && selectedTemplate === template.id);
   const editorPath = "/dashboard/sites/" + encodeURIComponent(siteId) + "/edit";
@@ -140,12 +142,14 @@ export default function PublicPricingCards({
   siteId,
   selectedTemplate,
   signedIn,
+  initialDurationDays = 30,
 }: {
   templates: TemplateCard[];
   plans: PublicCommercialPlan[];
   siteId: string;
   selectedTemplate: string;
   signedIn: boolean;
+  initialDurationDays?: number;
 }) {
   return (
     <section className="public-pricing-grid" aria-label="Publishing plans">
@@ -157,6 +161,7 @@ export default function PublicPricingCards({
           siteId={siteId}
           selectedTemplate={selectedTemplate}
           signedIn={signedIn}
+          initialDurationDays={initialDurationDays}
         />
       ))}
     </section>
