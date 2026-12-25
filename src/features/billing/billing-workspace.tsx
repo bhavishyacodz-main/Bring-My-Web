@@ -1110,7 +1110,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   </button>
                 </section> : null}
                 <div className="billing-duration-heading"><div><p className="sites-eyebrow">PUBLISHING DURATION</p><h3>Choose your publishing period</h3></div><span>One-time payment · No auto-renewal</span></div>
-                <div className="billing-duration-grid" role="group" aria-label="Publishing duration">
+                <div className="billing-duration-grid" role="group" aria-label={selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Access duration" : "Publishing duration"}>
                   {availableDurations.map((days) => {
                     const plan = availablePlans.find((item) => item.templateId === selectedSite?.templateId && item.durationDays === days);
                     return <button key={days} type="button"
@@ -1167,7 +1167,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <button className="sites-primary-button billing-checkout-button" type="button" disabled={checkoutActive || paymentVerifying || publicationBusy} onClick={confirmCheckout}>
                     {checkoutActive ? "Secure checkout is open…" : paymentVerifying ? "Payment verification in progress…" : "Continue to secure payment · " + money(pendingCheckout.amountInr)}
                   </button>
-                  <button className="billing-refund-cancel" type="button" disabled={checkoutActive || paymentVerifying} onClick={() => { setPendingCheckout(null); setMessage("Order review closed. If a payment was submitted, its status must be confirmed before another checkout."); }}>Cancel order review</button>
+                  <button className="billing-refund-cancel" type="button" disabled={checkoutActive || paymentVerifying} onClick={() => { setPendingCheckout(null); setMessage("Order review closed. If you already paid, check your payment status before trying again."); }}>Cancel order review</button>
                 </section> : null}
                 {message ? <p className="billing-notice" role="status">{message}</p> : null}
                 {verifiedSiteId && verifiedPayment ? <section className="billing-confirmation billing-payment-success" role="region" aria-labelledby="billing-payment-success-title">
@@ -1192,7 +1192,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
             <section className="billing-history-section" aria-labelledby="billing-trial-history-title">
               <h2 id="billing-trial-history-title">Free trial history</h2>
               {trialHistoryLoading && !trials.length ? <p>Loading trial history…</p> : null}
-              {!trialHistoryAvailable ? <div className="billing-notice" role="alert"><p>Trial history is temporarily unavailable. {trials.length ? "Previously loaded trial records are still shown." : "No empty-history conclusion can be made yet."}</p><button className="billing-refund-button" type="button" onClick={() => { setTrialHistoryLoading(true); void loadTrialHistory(); }}>Retry trial history</button></div> : null}
+              {!trialHistoryAvailable ? <div className="billing-notice" role="alert"><p>Trial history is temporarily unavailable. {trials.length ? "Previously loaded trial records are still shown." : "Please try again to see your trial history."}</p><button className="billing-refund-button" type="button" onClick={() => { setTrialHistoryLoading(true); void loadTrialHistory(); }}>Retry trial history</button></div> : null}
               {trials.length ? (
                 <div className={billingHistoryStyles.historyTableWrap}>
                   <table className={billingHistoryStyles.historyTable}>
@@ -1219,7 +1219,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 <label className={billingHistoryStyles.control}>Payment status<select value={paymentStatusFilter} onChange={(event) => setPaymentStatusFilter(event.target.value)}><option value="all">All statuses</option><option value="paid">Paid</option><option value="pending">Pending</option><option value="failed">Failed</option><option value="cancelled">Cancelled</option><option value="refunded">Refunded</option></select></label>
                 <label className={billingHistoryStyles.control}>From date<input type="date" value={paymentDateFrom} max={paymentDateTo || undefined} onChange={(event) => setPaymentDateFrom(event.target.value)}/></label>
                 <label className={billingHistoryStyles.control}>To date<input type="date" value={paymentDateTo} min={paymentDateFrom || undefined} onChange={(event) => setPaymentDateTo(event.target.value)}/></label>
-                <span className={billingHistoryStyles.count}>{filteredOrders.length} of {orders.length} loaded</span><button className="billing-refund-button" type="button" onClick={exportPaymentHistory}>Export loaded CSV</button>
+                <span className={billingHistoryStyles.count}>{filteredOrders.length} of {orders.length} loaded</span><button className="billing-refund-button" type="button" onClick={exportPaymentHistory}>Download loaded payment history (CSV)</button>
               </div> : null}
               {historyLoading && !orders.length ? <p>Loading payment history…</p> : orders.length ? filteredOrders.length ? <div className="billing-history-table-wrap">
                 <table className="billing-history-table">
@@ -1240,7 +1240,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                         if (!order.refund_status_available) return <span>Refund status unavailable · refresh before requesting</span>;
                         if (refund) return <span className={"billing-status billing-status--" + refund.status}>{statusLabel(refund.status)}</span>;
                         if (order.status !== "paid") return "—";
-                        if (refundOrderId !== order.id) return <><button className="billing-refund-button" type="button" ref={refundTriggerRef} onClick={() => { setRefundOrderId(order.id); setRefundReason(""); setRefundMobile(""); setRefundMessage(""); }}>{order.refund_window_eligible ? "Request refund" : "Request exception"}</button>{!order.refund_window_eligible ? <small>{order.refund_window_reason ?? "Outside the standard 72-hour window; owner discretion required."}{order.refund_deadline_at ? " Deadline: " + date(order.refund_deadline_at) : ""}</small> : null}</>;
+                        if (refundOrderId !== order.id) return <><button className="billing-refund-button" type="button" ref={refundTriggerRef} onClick={() => { setRefundOrderId(order.id); setRefundReason(""); setRefundMobile(""); setRefundMessage(""); }}>{order.refund_window_eligible ? "Request refund" : "Request late refund"}</button>{!order.refund_window_eligible ? <small>{order.refund_window_reason ?? "Outside the standard 72-hour window; owner discretion required."}{order.refund_deadline_at ? " Deadline: " + date(order.refund_deadline_at) : ""}</small> : null}</>;
                         return <span>Refund form open</span>;
                       })()}
                     </td>
