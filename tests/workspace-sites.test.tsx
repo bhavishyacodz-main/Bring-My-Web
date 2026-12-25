@@ -49,6 +49,9 @@ describe("workspace sites dashboard", () => {
     expect(html).toContain("workspace-site-art--rentanything");
     expect(html).toContain("Published · availability not checked yet");
     expect(html).toContain("Create website");
+    expect(html).toContain("More actions for Olive Studio");
+    expect(html).toContain("Rename website");
+    expect(html).toContain("Delete website");
     expect(html).toContain("Refresh");
     expect(html).toContain('role="group" aria-label="Filter websites"');
     expect(html).not.toContain('role="tablist"');
