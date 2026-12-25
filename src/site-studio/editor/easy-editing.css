@@ -1133,21 +1133,21 @@ body:has(.guided-studio){margin:0}
   background:var(--easy-soft);
   color:var(--easy-ink);
 }
-.easy-editing[data-flow-edition="true"] .flow-smart-start-all > ul > li > span {
+.easy-editing[data-flow-edition="true"] .flow-smart-start-all > ul > li > .flow-setup-copy {
   display:grid;
   gap:3px;
   min-width:0;
 }
-.easy-editing[data-flow-edition="true"] .flow-smart-start-all > ul > li > span > strong {
+.easy-editing[data-flow-edition="true"] .flow-smart-start-all > ul > li > .flow-setup-copy > strong {
   color:var(--easy-ink);
   font-size:12px;
 }
-.easy-editing[data-flow-edition="true"] .flow-smart-start-all > ul > li > span > small {
+.easy-editing[data-flow-edition="true"] .flow-smart-start-all > ul > li > .flow-setup-copy > small {
   color:var(--easy-muted);
   font-size:11px;
   line-height:1.4;
 }
-.easy-editing[data-flow-edition="true"] .flow-smart-start-all > ul > li > span > em {
+.easy-editing[data-flow-edition="true"] .flow-smart-start-all > ul > li > .flow-setup-copy > em {
   color:var(--easy-muted);
   font-size:10px;
   font-style:normal;
@@ -1385,3 +1385,21 @@ body:has(.guided-studio){margin:0}
 :root[data-theme="dark"] .easy-editing__validation{background:#3B1723;color:#FECACA;border-color:#9F1239}
 :root[data-theme="dark"] .easy-editing__validation>button{background:#4C1D2D;color:#FECACA;border-color:#BE647D}
 :root[data-theme="dark"] .easy-editing__field-error{color:#FCA5A5}
+
+.easy-editing[data-flow-edition="true"] .flow-smart-start-all > ul > li{align-items:center}
+.easy-editing[data-flow-edition="true"] .flow-setup-visual{box-sizing:border-box;display:grid;grid-template-columns:9px minmax(0,1fr);grid-template-rows:7px 5px 5px;align-content:center;gap:4px;flex:none;width:48px;height:44px;padding:6px;border:1px solid var(--easy-line);border-radius:9px;background:var(--easy-surface);overflow:hidden}
+.easy-editing[data-flow-edition="true"] .flow-setup-visual>i{grid-column:1;grid-row:1/3;width:8px;height:8px;border-radius:3px;background:var(--easy-accent)}
+.easy-editing[data-flow-edition="true"] .flow-setup-visual>b{grid-column:2;grid-row:1;width:100%;height:5px;border-radius:3px;background:var(--easy-muted)}
+.easy-editing[data-flow-edition="true"] .flow-setup-visual>em{grid-column:2;grid-row:2;width:65%;height:5px;border-radius:3px;background:var(--easy-line)}
+.easy-editing[data-flow-edition="true"] .flow-setup-visual[data-kind="hero-image"]{grid-template-columns:1fr;grid-template-rows:17px 5px 5px}
+.easy-editing[data-flow-edition="true"] .flow-setup-visual[data-kind="hero-image"]>i{grid-column:1;grid-row:1;width:100%;height:17px;border-radius:4px;background:linear-gradient(135deg,#64748B,#CBD5E1 48%,#475569)}
+.easy-editing[data-flow-edition="true"] .flow-setup-visual[data-kind="hero-image"]>b{grid-column:1;grid-row:2;width:75%}
+.easy-editing[data-flow-edition="true"] .flow-setup-visual[data-kind="hero-image"]>em{grid-column:1;grid-row:3;width:38%;background:var(--easy-accent)}
+.easy-editing[data-flow-edition="true"] .flow-setup-visual[data-kind="services"],.easy-editing[data-flow-edition="true"] .flow-setup-visual[data-kind="products"]{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:24px;gap:3px}
+.easy-editing[data-flow-edition="true"] .flow-setup-visual[data-kind="services"]>*,.easy-editing[data-flow-edition="true"] .flow-setup-visual[data-kind="products"]>*{grid-row:1;width:100%;height:24px;border:1px solid var(--easy-line);border-radius:4px;background:var(--easy-soft)}
+.easy-editing[data-flow-edition="true"] .flow-setup-visual[data-kind="contact-details"]>i,.easy-editing[data-flow-edition="true"] .flow-setup-visual[data-kind="whatsapp"]>i{border-radius:50%;background:#16A34A}
+.easy-editing[data-flow-edition="true"] .flow-setup-copy{display:grid;gap:3px;flex:1;min-width:0}
+.easy-editing[data-flow-edition="true"] .flow-setup-copy>small:first-of-type{font-size:10px}
+.easy-editing[data-flow-edition="true"] .flow-setup-copy>small:nth-of-type(2){font-size:11px}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .flow-setup-visual{background:#0F172A;border-color:#475569}
+@media(max-width:520px){.easy-editing[data-flow-edition="true"] .flow-setup-visual{width:42px;height:42px}.easy-editing[data-flow-edition="true"] .flow-smart-start-all > ul > li{gap:8px}}
