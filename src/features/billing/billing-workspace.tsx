@@ -286,7 +286,11 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     const dialog = refundDialogRef.current;
     if (!dialog) return;
     previousRefundFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const getFocusable = () => Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')).filter((element) => element.getAttribute("aria-hidden") !== "true");
+    const getFocusable = () => Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')).filter((element) => {
+      if (element.getAttribute("aria-hidden") === "true" || element.closest('[aria-hidden="true"], [inert]')) return false;
+      const style = window.getComputedStyle(element);
+      return style.display !== "none" && style.visibility !== "hidden" && element.getClientRects().length > 0;
+    });
     const first = getFocusable()[0];
     (first ?? dialog).focus();
     const trapFocus = (event: KeyboardEvent) => {
