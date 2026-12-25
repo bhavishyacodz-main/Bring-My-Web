@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type Refund = {
   id: string;
@@ -20,7 +20,7 @@ type Refund = {
   duration_days?: number | null;
 };
 
-const money=(amount:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(amount);
+const money=(amount:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",minimumFractionDigits:2,maximumFractionDigits:2}).format(amount);
 const date=(value:string)=>new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(value));
 
 export function OwnerRefundConsole(){
@@ -32,7 +32,7 @@ export function OwnerRefundConsole(){
  const [message,setMessage]=useState("");
  const [error,setError]=useState("");
  const [nextOffset,setNextOffset]=useState<number|null>(null);
- const [loadingMore,setLoadingMore]=useState(false);
+ const [loadingMore,setLoadingMore]=useState(false);\n const operationLock=useRef(false);\n const loadSequence=useRef(0);\n const loadController=useRef<AbortController|null>(null);\n const pageController=useRef<AbortController|null>(null);
 
  const load=useCallback(async()=>{
   try{
@@ -93,10 +93,10 @@ export function OwnerRefundConsole(){
  }
 
  return <section className="owner-console-section">
-   <div className="owner-console-section-heading"><div><h2>Refund requests</h2><p>Approved refunds must be processed in the payment provider before completion is recorded here.</p></div><button className="sites-secondary-button" type="button" onClick={()=>void load()} disabled={loading}>Refresh</button></div>
+   <div className="owner-console-section-heading"><div><h2>Refund requests</h2><p>Approved refunds must be processed in the payment provider before completion is recorded here.</p></div><button className="sites-secondary-button" type="button" onClick={()=>void load()} disabled={loading||loadingMore||Boolean(busyId)}>Refresh</button></div>
    {message?<p className="billing-notice" role="status">{message}</p>:null}
    {error?<p className="billing-notice" role="alert">{error}</p>:null}
-   {loading?<p>Loading refund requests…</p>:refunds.length? <div className="owner-refund-list">
+   {loading?<p>Loading refund requests…</p>:error?<p>Refund queue unavailable. Retry to check the current requests.</p>:refunds.length? <div className="owner-refund-list">
     {refunds.map((refund)=><article className="owner-refund-card" key={refund.id}>
      <div className="owner-refund-card-head"><div><strong>{money(refund.amount_inr)}</strong><span>Requested {date(refund.created_at)}</span></div><span className={"billing-status billing-status--"+refund.status}>{refund.status}</span></div>
      <p><b>Website:</b> {refund.site_name_snapshot ?? "Website identity unavailable"}{refund.template_id ? " · " + refund.template_id : ""}{refund.duration_days ? " · " + refund.duration_days + " days" : ""}</p>
@@ -121,6 +121,6 @@ export function OwnerRefundConsole(){
      {refund.status==="completed"&&refund.refund_reference?<p><b>Refund reference:</b> {refund.refund_reference}</p>:null}
     </article>)}
    </div>:<p>No refund requests have been submitted.</p>}
-   {nextOffset!==null?<button className="sites-secondary-button" type="button" disabled={loadingMore} onClick={()=>void loadMore()}>{loadingMore?"Loading more…":"Load more refund requests"}</button>:null}
+   {nextOffset!==null?<button className="sites-secondary-button" type="button" disabled={loading||loadingMore||Boolean(busyId)} onClick={()=>void loadMore()}>{loadingMore?"Loading more…":"Load more refund requests"}</button>:null}
   </section>;
 }
