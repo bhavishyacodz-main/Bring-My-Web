@@ -1,11 +1,11 @@
-const PHONE_ALLOWED = /^[+0-9().\\s-]+$/;
+const PHONE_ALLOWED = /^[+0-9().\s-]+$/;
 const PHONE_E164 = /^\\+[1-9][0-9]{7,14}$/;
 
 /** Return a canonical E.164 number, or null for unsupported/invalid input. */
 export function normalizePhoneNumber(value: string): string | null {
   const input = value.trim();
   if (!input || !PHONE_ALLOWED.test(input)) return null;
-  const digits = input.replace(/\\D/g, "");
+  const digits = input.replace(/\D/g, "");
   let canonicalDigits: string;
   if (digits.length === 10) canonicalDigits = "91" + digits;
   else if (digits.length === 11 && digits.startsWith("0")) canonicalDigits = "91" + digits.slice(1);
