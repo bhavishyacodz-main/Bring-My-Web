@@ -30,8 +30,11 @@ describe("customer navigation context", () => {
     const login = source("src/app/login/page.tsx");
     const signup = source("src/app/signup/page.tsx");
     expect(pricing).toContain("createClient().then");
-    expect(pricing).toContain('"/dashboard/billing?site="');
-    expect(pricing).toContain('"/signup?next="');
+    const pricingCards = source("src/features/billing/public-pricing-cards.tsx");
+    expect(pricingCards).toContain('"/dashboard/billing?site="');
+    expect(pricingCards).toContain('"&duration=" + selectedPlan?.durationDays');
+    expect(pricingCards).toContain('"/login?next=" + encodeURIComponent(planPath)');
+    expect(pricing).toContain("listSitesForUser(authenticatedUser.id)");
     expect(billing).toContain('requireUser("/dashboard/billing?" + returnQuery.toString())');
     expect(billing).toContain("initialDurationDays={initialDurationDays}");
     expect(login).toContain("Back to template selection");
