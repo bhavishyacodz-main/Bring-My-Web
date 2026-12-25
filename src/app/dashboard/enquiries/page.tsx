@@ -115,7 +115,7 @@ export default async function EnquiriesPage({ searchParams }: {
             <div>
               <p className="sites-eyebrow">CUSTOMER MESSAGES</p>
               <h1>Enquiries</h1>
-              <p className="sites-subtitle">Messages from people who contacted your websites.</p>
+              <p className="sites-subtitle">Messages sent by visitors to your websites.</p>
             </div>
             <Link className="sites-secondary-button" href={pageHref(displayPage)}>Refresh</Link>
           </div>
@@ -144,8 +144,8 @@ export default async function EnquiriesPage({ searchParams }: {
 
           {error ? (
             <section className="bmw-enquiries-empty" role="alert">
-              <h2>Could not load your enquiries</h2>
-              <p>Your messages are still saved. Check your connection and refresh this page.</p>
+              <h2>Couldn't load your enquiries</h2>
+              <p>Your saved messages haven't been changed. Check your connection and try again.</p>
               <Link className="sites-secondary-button" href={pageHref(displayPage)}>Try again</Link>
             </section>
           ) : enquiries.length ? (
