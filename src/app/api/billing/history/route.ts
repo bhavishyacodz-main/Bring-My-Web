@@ -8,20 +8,21 @@ export async function GET(request: Request){
   const {data:auth,error:authError}=await supabase.auth.getUser();
   if(authError||!auth.user)return NextResponse.json({error:"Authentication required."},{status:401});
   const url = new URL(request.url);
-  const requestedLimit = Number(url.searchParams.get("limit") ?? 50);
+  const requestedLimit = Number(url.searchParams.get("limit") ?? 25);
   const cursorValue = url.searchParams.get("cursor");
   if (!Number.isSafeInteger(requestedLimit) || requestedLimit < 1 || requestedLimit > 100) {
     return NextResponse.json({error:"The payment-history page size is invalid."},{status:400});
   }
   let cursor: { createdAt: string; id: string } | null = null;
   if (cursorValue) {
+    if (cursorValue.length > 512) return NextResponse.json({error:"The payment-history cursor is invalid."},{status:400});
     try {
       const parsed = JSON.parse(Buffer.from(cursorValue, "base64url").toString("utf8")) as Record<string, unknown>;
       if (typeof parsed.createdAt !== "string" || !Number.isFinite(Date.parse(parsed.createdAt)) ||
           typeof parsed.id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(parsed.id)) {
         throw new Error("INVALID_CURSOR");
       }
-      cursor = { createdAt: new Date(parsed.createdAt).toISOString(), id: parsed.id };
+      cursor = { createdAt: parsed.createdAt, id: parsed.id };
     } catch {
       return NextResponse.json({error:"The payment-history cursor is invalid."},{status:400});
     }
@@ -48,7 +49,7 @@ export async function GET(request: Request){
     ? Buffer.from(JSON.stringify({createdAt:lastOrder.created_at,id:lastOrder.id})).toString("base64url")
     : null;
   const now = Date.now();
-  const orders = (data ?? []).map((order) => {
+  const orders = ordersPage.map((order) => {
     const paidAt = typeof order.paid_at === "string" ? Date.parse(order.paid_at) : Number.NaN;
     const refundDeadline = paidAt + 3 * 24 * 60 * 60 * 1000;
     const refundWindowEligible = order.status === "paid" && Number.isFinite(paidAt) && now <= refundDeadline;
@@ -112,5 +113,5 @@ export async function GET(request: Request){
             ? "Complimentary access active"
             : "No active publishing entitlement",
   })) : [];
-  return NextResponse.json({orders:ordersPage.map((order) => orders.find((item) => item.id === order.id) ?? order),trials,trialHistoryAvailable,nextCursor},{headers:{"Cache-Control":"private,no-store"}});
+  return NextResponse.json({orders,trials,trialHistoryAvailable,nextCursor},{headers:{"Cache-Control":"private,no-store"}});
 }
