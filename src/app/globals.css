@@ -3217,17 +3217,19 @@ body:has(.published-site-shell) .bmw-global-theme-toggle { display: none; }
   background: transparent;
 }
 .site-public-id--compact > summary {
-  display: grid;
-  width: 40px;
-  min-height: 40px;
-  place-items: center;
+  display: inline-flex;
+  width: auto;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
   border: 1px solid var(--ui-border, #cbd5e1);
   border-radius: 10px;
   background: var(--ui-surface, #fff);
   color: var(--ui-text, #0f172a);
-  font-size: 24px;
-  font-weight: 800;
-  line-height: 1;
+  font-size: .76rem;
+  font-weight: 700;
+  line-height: 1.2;
   cursor: pointer;
   list-style: none;
 }

@@ -209,7 +209,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
                 <div className="workspace-site-card-copy">
                   <div className="workspace-site-title-row"><h2>{site.name}</h2><span className={`workspace-site-status workspace-site-status--${site.deletion || published ? "pending" : getWorkspaceSiteStatusTone(site.status)}`}>{site.deletion ? "Deletion requested" : published ? "Publication saved" : getWorkspaceSiteStatusLabel(site.status)}</span></div>
                   <p className="workspace-site-slug">Website address: /s/{site.publicSlug ?? site.slug}</p>
-                  <details className="workspace-site-technical-details"><summary>Website details</summary><SitePublicId publicId={site.publicId} compact /></details>
+                  <SitePublicId publicId={site.publicId} compact />
                   <p className="workspace-site-updated" title={dateLabel(site.updatedAt)}>Updated {relativeDateLabel(site.updatedAt, site.serverNow)}</p>
                   {showTrialCountdown ? null : <p className="workspace-site-trial-status">Access: {trialStatusLabel}</p>}
                   {paidPlanRemainingPercent !== null ? <div className="workspace-site-plan-progress">

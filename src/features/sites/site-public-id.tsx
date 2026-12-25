@@ -41,7 +41,7 @@ export function SitePublicId({ publicId, compact = false }: { publicId: string; 
 
   return compact ? (
     <details className="site-public-id site-public-id--compact">
-      <summary aria-label="Website ID, copy and share options">⋯</summary>
+      <summary aria-label="Website details">Website details</summary>
       <div className="site-public-id__details">{details}</div>
     </details>
   ) : (
