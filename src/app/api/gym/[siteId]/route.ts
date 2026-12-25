@@ -227,7 +227,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
   const { siteId } = await context.params;
   if (!UUID.test(siteId)) return json({ error: "The gym identifier is invalid." }, 400);
   if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get("content-type") ?? "")) return json({ error: "A JSON request is required." }, 415);
-  const bounded = await readBoundedRequestText(request, 4096);
+  const bounded = await readBoundedRequestText(request, 8192);
   if (!bounded.ok) return json({ error: "A valid request under 4 KB is required." }, bounded.status);
   let parsed: unknown; try { parsed = JSON.parse(bounded.text); } catch { return json({ error: "A valid JSON request is required." }, 400); }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return json({ error: "The request is invalid." }, 400);
@@ -280,11 +280,15 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
         !(body.email === undefined || (typeof body.email === "string" && (body.email.trim() === "" || (validText(body.email.trim(),3,254) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim()))))) || !validText(body.location,2,160))
         return json({ error: "Enter a gym name, valid WhatsApp number and location. Email is optional." },400);
       const {data,error}=await supabase.rpc("gym_setup_workspace",{
-        p_site_id:siteId,p_gym_name:body.gymName.trim(),p_whatsapp_number:body.whatsappNumber,
+        p_site_id:siteId,p_gym_name:body.gymName.trim(),p_whatsapp_number:normalizePhone(body.whatsappNumber),
         p_email:typeof body.email==="string"?body.email.trim().toLowerCase():"",p_location:body.location.trim()
       });
       if(error) throw error;
-      const profile=data as {site_id:string;gym_name:string;whatsapp_number:string;email:string;location:string};
+      const profile=data as unknown;
+      if(!isRecord(profile)||profile.site_id!==siteId||typeof profile.gym_name!=="string"||
+        typeof profile.whatsapp_number!=="string"||!PHONE.test(profile.whatsapp_number)||
+        typeof profile.email!=="string"||typeof profile.location!=="string")
+        return json({error:"The saved gym profile could not be verified. Refresh before continuing."},503);
       return json({ok:true,profile});
     }
     if (body.action === "save_plan") {
@@ -299,17 +303,17 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       if(error) throw error; return json({ok:true,plan:data});
     }
     if (body.action === "toggle_plan") {
-      if(typeof body.planId!=="string"||!UUID.test(body.planId)||typeof body.active!=="boolean") return json({error:"The plan update is invalid."},400);
+      if(Object.keys(body).some(k=>!["action","planId","active"].includes(k))||typeof body.planId!=="string"||!UUID.test(body.planId)||typeof body.active!=="boolean") return json({error:"The plan update is invalid."},400);
       const {data,error}=await supabase.from("gym_membership_plans").update({is_active:body.active}).eq("id",body.planId).eq("site_id",siteId).eq("owner_id",auth.user.id).select("id").maybeSingle();
       if(error?.code==="23505" && error.message.includes("gym_membership_plans_active_name_unique"))
-        return json({error:"Another active plan already uses this name. Rename one of the plans or disable the other plan before enabling this one."},409);
+        return json({error:"Another active plan already uses this name. Disable the other plan before enabling this one."},409);
       if(error) throw error; if(!data) return json({error:"The membership plan no longer exists."},404); return json({ok:true});
     }
     if (body.action === "add_member" || body.action === "update_member") {
       const allowed=["action","memberId","name","whatsappNumber","email","location","whatsappConsent","whatsappGeneralConsent","whatsappMarketingConsent"];
       if(Object.keys(body).some(k=>!allowed.includes(k)) || !validText(body.name,2,100) ||
-        !validText(body.whatsappNumber,9,16)||!PHONE.test(normalizePhone(body.whatsappNumber))||!validText(body.email,3,254)||
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)||!validText(body.location,2,160)||typeof body.whatsappConsent!=="boolean"||typeof body.whatsappGeneralConsent!=="boolean"||typeof body.whatsappMarketingConsent!=="boolean"||(body.whatsappMarketingConsent&&!body.whatsappGeneralConsent))
+        !validText(body.whatsappNumber,9,16)||!PHONE.test(normalizePhone(body.whatsappNumber))||!validText(body.email.trim(),3,254)||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim())||!validText(body.location,2,160)||typeof body.whatsappConsent!=="boolean"||typeof body.whatsappGeneralConsent!=="boolean"||typeof body.whatsappMarketingConsent!=="boolean"||(body.whatsappMarketingConsent&&!body.whatsappGeneralConsent))
         return json({error:"Complete all four member fields. WhatsApp reminders are optional."},400);
       const normalizedPhone=normalizePhone(body.whatsappNumber);
       if(body.action==="update_member"&&(typeof body.memberId!=="string"||!UUID.test(body.memberId)))
