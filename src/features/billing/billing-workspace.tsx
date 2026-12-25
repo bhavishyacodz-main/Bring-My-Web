@@ -1025,7 +1025,9 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
 
             <section className="billing-history-section" aria-labelledby="billing-trial-history-title">
               <h2 id="billing-trial-history-title">Free trial history</h2>
-              {trialHistoryLoading ? <p>Loading trial history…</p> : !trialHistoryAvailable ? <div className="billing-notice" role="alert"><p>Trial history is temporarily unavailable. Your payment history remains separate and unchanged.</p><button className="billing-refund-button" type="button" onClick={() => { setTrialHistoryLoading(true); void loadTrialHistory(); }}>Retry trial history</button></div> : trials.length ? (
+              {trialHistoryLoading && !trials.length ? <p>Loading trial history…</p> : null}
+              {!trialHistoryAvailable ? <div className="billing-notice" role="alert"><p>Trial history is temporarily unavailable. {trials.length ? "Previously loaded trial records are still shown." : "No empty-history conclusion can be made yet."}</p><button className="billing-refund-button" type="button" onClick={() => { setTrialHistoryLoading(true); void loadTrialHistory(); }}>Retry trial history</button></div> : null}
+              {trials.length ? (
                 <div className="billing-history-table-wrap">
                   <table className="billing-history-table">
                     <thead><tr><th>Website</th><th>Template</th><th>Amount</th><th>Activated</th><th>Expiry</th><th>Trial status</th><th>Current access</th></tr></thead>
@@ -1039,7 +1041,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     </tr>)}</tbody>
                   </table>
                 </div>
-              ) : <p>No free trials have been activated yet. Your trial starts only when your first website publication succeeds.</p>}
+              ) : trialHistoryAvailable && !trialHistoryLoading ? <p>No free trials have been activated yet. Your trial starts only when your first website publication succeeds.</p> : null}
               {trialHistoryNextOffset !== null ? <div className="billing-load-more"><button className="billing-refund-button" type="button" disabled={trialHistoryLoadingMore} onClick={() => void loadMoreTrials()}>{trialHistoryLoadingMore ? "Loading more trials…" : "Show more trials"}</button>{trialHistoryMoreError ? <p className="billing-notice" role="alert">{trialHistoryMoreError}</p> : null}</div> : null}
             </section>
 
