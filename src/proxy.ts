@@ -1,12 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
 
+const PUBLIC_STATIC_FILE = /\.(?:avif|svg|png|jpe?g|gif|webp|css|m?js|woff2?|ttf|otf|eot)$/i;
+
 export function shouldUseSessionProxy(pathname: string): boolean {
   return !(
     pathname === "/s" ||
     pathname.startsWith("/s/") ||
     pathname === "/api/public" ||
-    pathname.startsWith("/api/public/")
+    pathname.startsWith("/api/public/") ||
+    pathname === "/robots.txt" ||
+    pathname === "/sitemap.xml" ||
+    PUBLIC_STATIC_FILE.test(pathname)
   );
 }
 
