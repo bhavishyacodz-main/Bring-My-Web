@@ -6,7 +6,7 @@ import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
 import { ProfileSettingsForm } from "@/features/auth/profile-settings-form";
 import { ResendConfirmationForm } from "@/features/auth/resend-confirmation-form";
 
-export const metadata: Metadata = { title: "Account settings" };
+export const metadata: Metadata = { title: "Account" };
 export const dynamic = "force-dynamic";
 
 export default async function AccountSettingsPage() {
@@ -25,32 +25,34 @@ export default async function AccountSettingsPage() {
       <WorkspaceNavigation active="settings" />
       <section className="workspace-main">
         <header className="workspace-topbar workspace-topbar-light">
-          <span>Workspace <span aria-hidden="true">/</span> Account settings</span>
-          <span className="workspace-secure"><i /> PRIVATE ACCOUNT</span>
+          <span>Account</span>
         </header>
         <div className="workspace-content workspace-content-light">
           <div className="sites-page-heading">
             <div>
               <p className="sites-eyebrow">YOUR ACCOUNT</p>
-              <h1>Account settings</h1>
+              <h1>Account</h1>
               <p className="sites-subtitle">Manage your profile and sign-in details.</p>
             </div>
-            <Link className="sites-secondary-button" href="/dashboard">Back to My Sites</Link>
+            <Link className="sites-secondary-button" href="/dashboard">My Sites</Link>
           </div>
           <section className="auth-panel" aria-labelledby="profile-heading">
             <h2 id="profile-heading">Profile</h2>
             <p className="dashboard-note">Your email address is used for sign-in and account notices.</p>
-            <div className="auth-form">
-              <label htmlFor="account-email">Email address</label>
-              <input id="account-email" type="email" value={user.email ?? ""} readOnly />
-              <p className="field-hint" role="status">
-                Email status: {user.email_confirmed_at ? "Verified" : "Not yet verified"}
-              </p>
-            </div>
+            <dl className="account-email-details">
+              <dt>Email address</dt>
+              <dd>{user.email ?? "Email unavailable"}</dd>
+              <dt>Email status</dt>
+              <dd>
+                <span className={user.email_confirmed_at ? "account-status account-status-verified" : "account-status account-status-pending"}>
+                  {user.email_confirmed_at ? "Verified" : "Not yet verified"}
+                </span>
+              </dd>
+            </dl>
             {profileLoadFailed ? (
               <div className="form-message form-error" role="alert">
-                <p>Your profile details could not be loaded. Your saved profile has not been changed.</p>
-                <Link href="/dashboard/settings">Retry loading profile</Link>
+                <p>Couldn't load your profile. Your saved details have not been changed.</p>
+                <Link href="/dashboard/settings">Try loading again</Link>
               </div>
             ) : (
               <ProfileSettingsForm displayName={profile?.display_name ?? ""} />
@@ -58,17 +60,16 @@ export default async function AccountSettingsPage() {
             {!user.email_confirmed_at ? (
               <section className="auth-panel" aria-labelledby="resend-confirmation-heading">
                 <h2 id="resend-confirmation-heading">Confirm your email</h2>
-                <p className="dashboard-note">Request a new confirmation link without leaving account settings.</p>
+                <p className="dashboard-note">Request a new confirmation link without leaving Account.</p>
                 <ResendConfirmationForm nextPath="/dashboard/settings" defaultEmail={user.email ?? ""} />
               </section>
             ) : null}
           </section>
           <section className="auth-panel" aria-labelledby="security-heading">
             <h2 id="security-heading">Sign-in security</h2>
-            <p className="dashboard-note">Set or change a BringMyWeb password using a secure email recovery link. This does not change your Google account password.</p>
+            <p className="dashboard-note">A secure email link lets you set or change your BringMyWeb password. This does not change your Google account password.</p>
             <Link className="sites-secondary-button" href="/forgot-password">Set or change password</Link>
           </section>
-          <p className="dashboard-note">Account deletion requests are not available yet. We will provide this only after the financial-record retention and customer-data deletion policy is published, so you can understand what is deleted and what must be retained.</p>
         </div>
       </section>
     </main>
