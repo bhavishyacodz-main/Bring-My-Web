@@ -10,6 +10,7 @@ describe("shared website enquiry workflow", () => {
   const endpoint = read("src/app/api/dashboard/enquiries/[enquiryId]/route.ts");
   const messageComponent = read("src/features/sites/enquiry-message.tsx");
   const navigation = read("src/features/sites/workspace-navigation.tsx");
+  const unreadCountRoute = read("src/app/api/dashboard/enquiries/unread-count/route.ts");
   const migration = read("supabase/migrations/20261225160000_site_enquiry_workflow_and_idempotent_intake.sql");
   const publicRoute = read("src/app/api/public/sites/[siteId]/enquiries/route.ts");
   const renderer = read("src/features/templates/published-template-renderer.tsx");
@@ -72,8 +73,8 @@ describe("shared website enquiry workflow", () => {
   });
 
   it("shows the same unread definition in the shared navigation", () => {
-    expect(navigation).toContain('.is("read_at", null)');
-    expect(navigation).toContain('.is("archived_at", null)');
+    expect(unreadCountRoute).toContain('.is("read_at", null)');
+    expect(unreadCountRoute).toContain('.is("archived_at", null)');
     expect(navigation).toContain("workspace-enquiry-count");
     expect(page).toContain('select("id", { count: "exact", head: true })');
   });
