@@ -34,7 +34,8 @@ export async function POST(request:Request,{params}:{params:Promise<{refundId:st
  const payload=body as Record<string,unknown>;
  if(Object.keys(payload).some((key)=>!["decision","note"].includes(key))||
   (payload.decision!=="approved"&&payload.decision!=="rejected")||
-  (payload.note!==undefined&&(typeof payload.note!=="string"||payload.note.length>1000))){
+  (payload.note!==undefined&&(typeof payload.note!=="string"||payload.note.length>1000))||
+  (payload.decision==="rejected"&&(typeof payload.note!=="string"||payload.note.trim().length<10))){
   return NextResponse.json({error:"Choose approve or reject and provide a valid note."},{status:400});
  }
  try{
