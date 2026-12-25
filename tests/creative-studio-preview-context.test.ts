@@ -76,7 +76,10 @@ describe("Creative Studio preview context", () => {
     expect(editorSource).toContain("openSmartStartStep(next.id)");
     expect(editorSource).toContain("Next up: ");
     expect(editorSource).toContain("openValidationIssue");
-    expect(editorSource).toContain("validationIssueLabel");\n    expect(editorSource).toContain("flow-setup-visual");\n    expect(editorSource).toContain("Appears: {step.where}");\n    expect(editorSource).toContain("Appears: {next.where}");
+    expect(editorSource).toContain("validationIssueLabel");
+    expect(editorSource).toContain("flow-setup-visual");
+    expect(editorSource).toContain("Appears: {step.where}");
+    expect(editorSource).toContain("Appears: {next.where}");
     expect(editorSource).toContain("openStackEditing(target?.[0] || type)");
     expect(editorSource).toContain('"hero-image":["hero","props.heroImageAssetId"]');
   });
