@@ -138,7 +138,7 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
     return json({
       items: items.map(item => ({ ...item, reminder_metadata_available: reminderMetadataAvailable })),
       count, countAvailable: count !== null, offset, limit,
-      hasMore: count !== null && offset + items.length < count,
+      hasMore: count === null ? null : offset + items.length < count,
       reminderMetadataAvailable,
     });
   }
@@ -312,7 +312,7 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
       financialTotals:{paidInr:Number(summary.paid_total_inr),pendingInr:Number(summary.pending_total_inr),
         cancelledInr:Number(summary.cancelled_total_inr),count:totalCount}});
   }
-  return json({items,count:count??items.length,countAvailable:count!==null,offset,limit,hasMore:count!==null&&offset+items.length<count});
+  return json({items,count:count??null,countAvailable:count!==null,offset,limit,hasMore:count===null?null:offset+items.length<count});
 }
 
 export async function POST(request: Request, context: { params: Promise<{ siteId: string }> }) {
