@@ -129,7 +129,7 @@ async function decodeImage(file: File, signal?: AbortSignal, timeoutMs = 15_000)
     };
   } catch (error) {
     URL.revokeObjectURL(objectUrl);
-    if (signal?.aborted || (error instanceof Error && error.name === "AbortError")) throw error;
+    if (signal?.aborted || (error instanceof Error && (error.name === "AbortError" || /took too long/.test(error.message)))) throw error;
     throw new Error("The selected file is not a readable image.", { cause: error });
   }
 }
