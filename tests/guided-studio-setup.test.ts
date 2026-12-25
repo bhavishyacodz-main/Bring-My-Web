@@ -105,6 +105,9 @@ describe("Guided Studio customer setup", () => {
       expect(contrastRatio(palette.foreground, palette.background)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(palette.muted, palette.background)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(palette.accent, palette.background)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(palette.accent, palette.surface)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(palette.foreground, palette.surface)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(palette.muted, palette.surface)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(palette.accentText, palette.accent)).toBeGreaterThanOrEqual(4.5);
       expect(palette.status).toEqual({ success: "#15803d", warning: "#a16207", error: "#b91c1c" });
       const updated = applyGuidedPalette(template.manifest.id, document, palette.id);
