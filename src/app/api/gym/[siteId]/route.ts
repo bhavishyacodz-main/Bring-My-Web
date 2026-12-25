@@ -12,10 +12,10 @@ const normalizePhone = (value: string) => normalizePhoneNumber(value) ?? "";
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 const validText = (v: unknown, min: number, max: number): v is string => typeof v === "string" && v.trim().length >= min && v.length <= max;
-const validDate = (v: unknown) => { if (typeof v !== "string" || !DATE.test(v)) return false; const date = new Date(v + "T00:00:00Z"); return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === v; };
+const validDate = (v: unknown): v is string => { if (typeof v !== "string" || !DATE.test(v)) return false; const date = new Date(v + "T00:00:00Z"); return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === v; };
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
-const validDateTime = (value: unknown) =>
+const validDateTime = (value: unknown): value is string =>
   typeof value === "string" && Number.isFinite(Date.parse(value));
 const validExpiryItem = (value: unknown): boolean => {
   if (!isRecord(value) || typeof value.member_id !== "string" || !UUID.test(value.member_id)
@@ -293,10 +293,10 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
       typeof summary.membership_id === "string" && UUID.test(summary.membership_id) &&
       typeof summary.plan_id === "string" && UUID.test(summary.plan_id) &&
       validDate(summary.starts_on) && validDate(summary.expires_on) && summary.expires_on >= summary.starts_on &&
-      validDateTime(summary.created_at) && Number.isSafeInteger(summary.membership_count) && summary.membership_count >= 1 &&
+      validDateTime(summary.created_at) && Number.isSafeInteger(summary.membership_count) && Number(summary.membership_count) >= 1 &&
       (summary.plan_name_snapshot === null || typeof summary.plan_name_snapshot === "string") &&
       (summary.duration_months_snapshot === null || (Number.isSafeInteger(summary.duration_months_snapshot) &&
-        summary.duration_months_snapshot >= 1 && summary.duration_months_snapshot <= 36)));
+        Number(summary.duration_months_snapshot) >= 1 && Number(summary.duration_months_snapshot) <= 36)));
     if (summaryError || !validSummaries) {
       items = memberRows.map(member => ({ ...member, membership_summary: null, membership_summary_available: false }));
     } else {
