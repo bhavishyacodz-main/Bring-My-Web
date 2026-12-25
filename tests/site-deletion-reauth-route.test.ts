@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { readDeletionReauthToken } from "@/server/auth/deletion-reauth-token";
+
+vi.mock("server-only", () => ({}));
 
 const { createClientMock, sameOriginMock, cookiesMock, getAppOriginMock } = vi.hoisted(() => ({
   createClientMock: vi.fn(),
@@ -27,6 +30,7 @@ function makeRequest(body: unknown = { action: "request" }) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  process.env.SITE_DELETION_REAUTH_SECRET = "test-only-deletion-reauth-secret-which-is-long-enough";
   sameOriginMock.mockReturnValue(true);
   getAppOriginMock.mockReturnValue("https://app.example.test");
   cookiesMock.mockResolvedValue({ set: vi.fn() });
@@ -57,9 +61,12 @@ describe("Google website-deletion reauthentication route", () => {
         queryParams: { prompt: "select_account", max_age: "0" },
       },
     });
-    expect(cookieSet).toHaveBeenCalledWith("bmw_site_deletion_reauth", expect.stringContaining('"ownerId":"' + ownerId + '"'), expect.objectContaining({
+    expect(cookieSet).toHaveBeenCalledWith("bmw_site_deletion_reauth", expect.any(String), expect.objectContaining({
       httpOnly: true, sameSite: "lax", path: "/auth/callback", maxAge: 300,
     }));
+    expect(readDeletionReauthToken(cookieSet.mock.calls[0][1])).toMatchObject({
+      action: "request", siteId, ownerId,
+    });
   });
 
   it("rejects an account without a linked Google identity", async () => {
