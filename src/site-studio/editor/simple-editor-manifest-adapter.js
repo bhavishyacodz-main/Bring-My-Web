@@ -132,6 +132,21 @@ function customerFieldLabel(key, packageId, context = "") {
   }
   return CUSTOMER_FIELD_LABELS[key] || null;
 }
+function customerFriendlyLabel(value) {
+  return String(value || "")
+    .replace(/\\bhero\\b/gi, "Home page")
+    .replace(/\\bCTA\\b/gi, "Customer action button")
+    .replace(/\\basset(?:\\s*id)?\\b/gi, "photo")
+    .replace(/\\bobject position\\b/gi, "photo position")
+    .replace(/\\bcollection\\b/gi, "list of items")
+    .replace(/\\bsection visibility\\b/gi, "show or hide this part")
+    .replace(/\\bsection\\b/gi, "website part")
+    .replace(/\\blayout\\b/gi, "arrangement")
+    .replace(/\\bpublication\\b/gi, "making your website live")
+    .replace(/\\bhref\\b|\\burl\\b/gi, "link")
+    .replace(/\\s+/g, " ")
+    .trim();
+}
 function customerOptions(options) {
   return Array.isArray(options) ? options.map(option => typeof option === "string"
     ? { value: option, label: CUSTOMER_OPTION_LABELS[option] || humanize(option) }
@@ -190,7 +205,7 @@ function buildCollection(field, schema, defaultSection, packageId) {
         const key = String(item.path || item.id || "").split(".").pop();
         return {
           ...item,
-          label: customerFieldLabel(key, packageId, field.collection.itemLabel || field.label) || item.label || humanize(item.id || key),
+          label: customerFieldLabel(key, packageId, field.collection.itemLabel || field.label) || customerFriendlyLabel(item.label || humanize(item.id || key)),
           ...(Array.isArray(item.options) ? { options: customerOptions(item.options) } : {})
         };
       })
@@ -217,7 +232,7 @@ function buildCollection(field, schema, defaultSection, packageId) {
     .map(([key, propertySchema]) => ({
       id: key,
       path: key,
-      label: customerFieldLabel(key, packageId, field.collection?.itemLabel || field.label) || humanize(key),
+      label: customerFieldLabel(key, packageId, field.collection?.itemLabel || field.label) || customerFriendlyLabel(humanize(key)),
       control: controlForSchema(propertySchema, key),
       ...(Number.isInteger(propertySchema?.maxLength) ? { maxLength: propertySchema.maxLength } : {}),
       ...(Number.isFinite(propertySchema?.minimum) ? { min: propertySchema.minimum } : {}),
@@ -232,7 +247,7 @@ function buildCollection(field, schema, defaultSection, packageId) {
     control: "collection",
     collection: {
       idKey,
-      itemLabel: humanize(field.label || field.id || "item").replace(/s$/i, "") || "Item",
+      itemLabel: customerFriendlyLabel(humanize(field.label || field.id || "item")).replace(/s$/i, "") || "Item",
       titleField,
       minItems: Number.isInteger(schema.minItems) ? schema.minItems : 0,
       maxItems: Number.isInteger(schema.maxItems) && schema.maxItems > 0 ? schema.maxItems : 12,
@@ -249,7 +264,7 @@ function createFieldDescriptor(key, schema, defaultSection, defaultProps, packag
   return {
     id: key,
     path: "props." + key,
-    label: customerFieldLabel(key, packageId, field.label) || humanize(key),
+    label: customerFieldLabel(key, packageId, field.label) || customerFriendlyLabel(humanize(key)),
     control: controlForSchema(schema, key),
     defaultValue: resolveFieldDefault(schema, defaultSection, defaultProps, "props." + key),
     ...(Number.isInteger(schema.maxLength) ? { maxLength: schema.maxLength } : {}),
@@ -289,7 +304,7 @@ export function createUniversalSimpleEditingManifest(manifest, defaultDocument) 
       const schema = propertyPath.reduce((current, part) => current?.properties?.[part], section.propsSchema);
       const normalized = {
         ...field,
-        label: customerFieldLabel(key, manifest.id || manifest.packageId) || field.label || humanize(field.id || key),
+        label: customerFieldLabel(key, manifest.id || manifest.packageId) || customerFriendlyLabel(field.label || humanize(field.id || key)),
         ...(key === "heroImageAssetId" ? { helpText: "Choose a photo of your gym, training space or team. You can adjust how it appears before applying it." } : {}),
         control: controlForSchema(schema, key, field.control),
         ...(schema ? { defaultValue: resolveFieldDefault(schema, defaultSection, section.defaultProps, field.path) } : {}),
@@ -321,7 +336,7 @@ export function createUniversalSimpleEditingManifest(manifest, defaultDocument) 
       },
       sections: sections.filter((section) => !section.stackModeOnly).map((section) => ({
         sectionType: section.type,
-        label: labels.get(section.type) || humanize(section.type)
+        label: customerFriendlyLabel(labels.get(section.type) || humanize(section.type))
       }))
     },
     sections: sections.filter((section) => !section.stackModeOnly)
