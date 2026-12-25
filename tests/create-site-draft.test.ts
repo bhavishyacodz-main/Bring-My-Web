@@ -16,6 +16,7 @@ vi.mock("@/server/sites/site-slug", () => ({ makeSiteSlug: makeSiteSlugMock }));
 import { createSiteDraft } from "@/server/sites/create-site-draft";
 
 const siteId = "10000000-0000-4000-8000-000000000001";
+const ownerId = "30000000-0000-4000-8000-000000000003";
 const requestKey = "20000000-0000-4000-8000-000000000002";
 const slug = "example-studio-12345678123442348234123456789abc";
 const template = {
@@ -56,7 +57,7 @@ describe("createSiteDraft persistence response contract", () => {
   it("confirms the exact requested identity and versioned template metadata", async () => {
     const rpc = configureClient();
 
-    await expect(createSiteDraft({ templateId: template.manifest.id, name: "  Example studio  ", requestKey })).resolves.toEqual({
+    await expect(createSiteDraft({ ownerId, templateId: template.manifest.id, name: "  Example studio  ", requestKey })).resolves.toEqual({
       ok: true,
       siteId,
       name: "Example studio",
@@ -84,6 +85,7 @@ describe("createSiteDraft persistence response contract", () => {
     configureClient(overrides);
 
     await expect(createSiteDraft({
+      ownerId,
       templateId: template.manifest.id,
       name: "Example studio",
       requestKey,
@@ -114,8 +116,9 @@ describe("createSiteDraft persistence response contract", () => {
     const limit = vi.fn().mockReturnValue({ maybeSingle });
     const order2 = vi.fn().mockReturnValue({ limit });
     const order1 = vi.fn().mockReturnValue({ order: order2 });
-    const eq = vi.fn().mockReturnValue({ order: order1 });
-    const select = vi.fn().mockReturnValue({ eq });
+    const eqTemplate = vi.fn().mockReturnValue({ order: order1 });
+    const eqOwner = vi.fn().mockReturnValue({ eq: eqTemplate });
+    const select = vi.fn().mockReturnValue({ eq: eqOwner });
     createClientMock.mockResolvedValue({ rpc, from: vi.fn().mockReturnValue({ select }) });
 
     await expect(createSiteDraft({
@@ -125,6 +128,8 @@ describe("createSiteDraft persistence response contract", () => {
     })).resolves.toEqual({
       ok: true, siteId, name: "Existing studio", slug: "existing-studio", existing: true,
     });
+    expect(eqOwner).toHaveBeenCalledWith("owner_id", ownerId);
+    expect(eqTemplate).toHaveBeenCalledWith("template_id", template.manifest.id);
   });
 
   it("reports a code-published template missing from the database registry as unavailable, not as an uncertain write", async () => {
