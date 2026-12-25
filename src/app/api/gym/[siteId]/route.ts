@@ -347,7 +347,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       const location=typeof body.location==="string"?body.location.trim():"";
       if(Object.keys(body).some(k=>!allowed.includes(k)) || !validText(body.name,2,100) ||
         !validText(body.whatsappNumber,9,16)||!PHONE.test(normalizePhone(body.whatsappNumber))||
-        !(email===""||(validText(email,3,254)&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))||
+        !(email===""||(validText(email,3,254)&&/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)))||
         !(location===""||validText(location,2,160))||typeof body.whatsappConsent!=="boolean"||typeof body.whatsappGeneralConsent!=="boolean"||typeof body.whatsappMarketingConsent!=="boolean"||(body.whatsappMarketingConsent&&!body.whatsappGeneralConsent))
         return json({error:"Enter a name and valid WhatsApp number. Email and location are optional; WhatsApp permissions are separate."},400);
       const normalizedPhone=normalizePhone(body.whatsappNumber);
