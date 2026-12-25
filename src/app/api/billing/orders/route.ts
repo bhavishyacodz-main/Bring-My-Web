@@ -528,6 +528,20 @@ export async function POST(request: Request) {
     if(typeof expiresAt!=="string"||!Number.isFinite(Date.parse(expiresAt))){
       return NextResponse.json({error:"The checkout expiry could not be confirmed. Do not pay again until the order is reviewed."},{status:503,headers:{"Cache-Control":"no-store"}});
     }
+    checkoutStage = "provider_mode_snapshot";
+    const {data:modeAttempt,error:modeAttemptError}=await service.from("billing_payment_attempts")
+      .update({provider_mode:mode})
+      .eq("billing_order_id",order.order_id)
+      .eq("razorpay_order_id",razorpayOrderId)
+      .select("id")
+      .maybeSingle();
+    if(modeAttemptError||!modeAttempt){
+      console.error("[billing.checkout] provider mode snapshot could not be stored",{
+        stage:checkoutStage,
+        errorCode:modeAttemptError?.code??"ATTEMPT_NOT_FOUND",
+      });
+      return NextResponse.json({error:"The payment mode could not be recorded safely. Checkout is paused; do not pay again until Billing Centre is refreshed."},{status:503,headers:{"Cache-Control":"no-store"}});
+    }
     checkoutStage = "checkout_response";
     return NextResponse.json({
       orderId:order.order_id,
