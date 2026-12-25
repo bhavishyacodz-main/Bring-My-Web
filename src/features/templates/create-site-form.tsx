@@ -44,6 +44,7 @@ export default function CreateSiteForm({
   const router = useRouter();
   const nameInputId = useId();
   const nameHelpId = useId();
+  const errorId = useId();
   const [name, setName] = useState(initialName?.trim() || "");
   const [requestKey, setRequestKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -182,7 +183,7 @@ export default function CreateSiteForm({
       <label htmlFor={nameInputId}>Website name</label>
       <input
         id={nameInputId}
-        aria-describedby={nameHelpId}
+        aria-describedby={error ? nameHelpId + " " + errorId : nameHelpId}
         aria-invalid={Boolean(error && !name.trim())}
         name="name"
         value={name}
@@ -198,6 +199,7 @@ export default function CreateSiteForm({
         placeholder="e.g. Sunrise Fitness Studio"
       />
       <p id={nameHelpId} className="create-site-help">You can change this name later.</p>
+      {error ? <p id={errorId} role="alert">{error}</p> : null}
       {!recoveryReady ? <p role="status">Preparing your template…</p> : null}
       {busy || navigating ? <p role="status">{navigating ? "Opening your website…" : "Creating your website…"}</p> : null}
       {!name.trim() && recoveryReady ? <p role="status">Enter a website name to continue.</p> : null}
@@ -210,7 +212,6 @@ export default function CreateSiteForm({
           <button className="secondary-button" type="button" disabled={busy || navigating} onClick={() => router.push("/dashboard")}>Check My Sites</button>
         </div>
       ) : null}
-      {error ? <p role="alert">{error}</p> : null}
       {supportReference ? <div className="create-site-support-reference"><p>If you contact support, share this reference: <strong>{supportReference}</strong></p><button className="secondary-button" type="button" onClick={async () => { try { await navigator.clipboard.writeText(supportReference); setCopiedReference(true); } catch { setCopiedReference(false); } }}>{copiedReference ? "Copied" : "Copy support reference"}</button></div> : null}
       <p className="customer-catalogue-note">Free to customize. No payment is required to start editing.</p>
     </form>
