@@ -154,7 +154,7 @@ export function createUniversalSimpleEditingManifest(manifest, defaultDocument) 
       const schema = propertyPath.reduce((current, part) => current?.properties?.[part], section.propsSchema);
       const normalized = {
         ...field,
-        label: customerFieldLabel(key, manifest.id) || field.label || humanize(field.id || key),
+        label: customerFieldLabel(key, manifest.id || manifest.packageId) || field.label || humanize(field.id || key),
         control: controlForSchema(schema, key, field.control),
         ...(schema ? { defaultValue: resolveFieldDefault(schema, defaultSection, section.defaultProps, field.path) } : {}),
         ...(Number.isInteger(schema?.maxLength) ? { maxLength: schema.maxLength } : {}),
