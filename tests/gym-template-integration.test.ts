@@ -147,6 +147,8 @@ describe("Gym template preview text editing", () => {
     expect(workspace).toContain('value="paid" checked={paymentDraft.status==="paid"}');
     expect(workspace).toContain('value="pending" checked={paymentDraft.status==="pending"}');
     expect(workspace).toContain("Preview membership dates");
+    expect(workspace).toContain('paymentDraft.status==="pending"?"Expected payment method":"Payment method"');
+    expect(workspace).toContain("This is only the expected method. No payment is marked as received until you confirm it.");
     expect(workspace).toContain("paymentDraft.status !== \"paid\" && paymentDraft.status !== \"pending\"");
     expect(workspace).toContain("A pending payment does not activate a membership.");
   });
