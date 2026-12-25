@@ -61,21 +61,23 @@ export async function GET(request: Request){
     ? Buffer.from(JSON.stringify({createdAt:lastOrder.created_at,id:lastOrder.id})).toString("base64url")
     : null;
   const orderIds=ordersPage.map((order)=>order.id);
-  let attemptRows:Array<{billing_order_id:string;provider_mode:string}>=[];
-  let attemptRowsError:unknown=null;
-  if(orderIds.length){
-    try{
-      const service=createServiceClient();
-      const result=await service.from("billing_payment_attempts")
+  const attemptRowsPromise = (async (): Promise<{
+    rows: Array<{ billing_order_id: string; provider_mode: string }>;
+    error: unknown;
+  }> => {
+    if (!orderIds.length) return { rows: [], error: null };
+    try {
+      const service = createServiceClient();
+      const result = await service.from("billing_payment_attempts")
         .select("billing_order_id,provider_mode")
-        .in("billing_order_id",orderIds);
-      if(result.error)attemptRowsError=result.error;
-      else if(Array.isArray(result.data))attemptRows=result.data;
-      else attemptRowsError=new Error("Payment mode history returned an invalid response.");
-    }catch{
-      attemptRowsError=new Error("Payment mode history is unavailable.");
+        .in("billing_order_id", orderIds);
+      if (result.error) return { rows: [], error: result.error };
+      if (Array.isArray(result.data)) return { rows: result.data, error: null };
+      return { rows: [], error: new Error("Payment mode history returned an invalid response.") };
+    } catch {
+      return { rows: [], error: new Error("Payment mode history is unavailable.") };
     }
-  }
+  })();
   const modesByOrder=new Map<string,Set<string>>();
   for(const attempt of attemptRows){
     if(typeof attempt.billing_order_id!=="string")continue;
@@ -86,7 +88,8 @@ export async function GET(request: Request){
   const paymentIds=ordersPage.map((order)=>order.razorpay_payment_id).filter((id):id is string=>typeof id==="string");
   // These reads are independent and owner-scoped. Run them together so the
   // billing history waits for one network round trip instead of two.
-  const [entitlementResult, refundResult] = await Promise.all([
+  const [attemptResult, entitlementResult, refundResult] = await Promise.all([
+    attemptRowsPromise,
     paymentIds.length
       ? supabase.from("site_publish_entitlements")
         .select("payment_reference,starts_at,expires_at")
@@ -100,6 +103,8 @@ export async function GET(request: Request){
         .in("billing_order_id",orderIds)
       : Promise.resolve({ data: [], error: null }),
   ]);
+  const attemptRows = attemptResult.rows;
+  const attemptRowsError = attemptResult.error;
   const entitlementRows = entitlementResult.data;
   const entitlementRowsError = entitlementResult.error;
   const entitlementByPayment=new Map((entitlementRows??[]).map((entitlement)=>[entitlement.payment_reference,entitlement]));
