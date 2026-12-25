@@ -50,14 +50,23 @@ export async function GET(request: Request){
     ? Buffer.from(JSON.stringify({createdAt:lastOrder.created_at,id:lastOrder.id})).toString("base64url")
     : null;
   const orderIds=ordersPage.map((order)=>order.id);
-  const service=createServiceClient();
-  const {data:attemptRows,error:attemptRowsError}=orderIds.length
-    ? await service.from("billing_payment_attempts")
-      .select("billing_order_id,provider_mode")
-      .in("billing_order_id",orderIds)
-    : {data:[],error:null};
+  let attemptRows:Array<{billing_order_id:string;provider_mode:string}>=[];
+  let attemptRowsError:unknown=null;
+  if(orderIds.length){
+    try{
+      const service=createServiceClient();
+      const result=await service.from("billing_payment_attempts")
+        .select("billing_order_id,provider_mode")
+        .in("billing_order_id",orderIds);
+      if(result.error)attemptRowsError=result.error;
+      else if(Array.isArray(result.data))attemptRows=result.data;
+      else attemptRowsError=new Error("Payment mode history returned an invalid response.");
+    }catch{
+      attemptRowsError=new Error("Payment mode history is unavailable.");
+    }
+  }
   const modesByOrder=new Map<string,Set<string>>();
-  for(const attempt of attemptRows??[]){
+  for(const attempt of attemptRows){
     if(typeof attempt.billing_order_id!=="string")continue;
     const modes=modesByOrder.get(attempt.billing_order_id)??new Set<string>();
     modes.add(attempt.provider_mode==="test"||attempt.provider_mode==="live"?attempt.provider_mode:"unknown");
