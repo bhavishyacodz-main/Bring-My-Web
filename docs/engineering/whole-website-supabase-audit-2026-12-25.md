@@ -4,7 +4,7 @@
 
 - Repository: `bhavishyacodz-main/Bring-My-Web`
 - Branch: `work/unified-studio-replacement`
-- Latest branch revision inspected: `4b916b89a4403c8ec46c2e3c67d99b2e2281e79f`
+- Application and migration source revision inspected: `dccc543f6920b5563446f10a8dae907cd4763b72` (subsequent commits in this batch only update audit documentation).
 - Repository inventory: 21 App Router pages; 29 API route files; 105 test/spec files; 145 SQL migrations.
 - Supabase project: `noclvtkwkgyxatfjokra` (previously confirmed ACTIVE_HEALTHY; PostgreSQL 17.12.0.010).
 
