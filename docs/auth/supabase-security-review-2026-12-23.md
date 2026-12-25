@@ -22,7 +22,7 @@ These are intentionally public-facing endpoints. Revoking `anon` execution would
 
 ### Authenticated RPC warnings
 
-The database currently reports 43 authenticated-executable `SECURITY DEFINER` functions (the public batch asset RPC is also granted to authenticated callers). All 43 have an empty, fixed `search_path`. Static inspection found owner/authentication checks in the non-public RPC families: direct `auth.uid()` checks or the `gym_assert_owner_access` helper, which itself rejects missing sessions and verifies active Gym owner access. The ten public endpoints above are also executable by authenticated callers because they inherit the public use case.
+At the 2026-12-25 read-only catalog recheck, the database reported 46 authenticated-executable `SECURITY DEFINER` functions (the ten public endpoints are also granted to authenticated callers). All 43 have an empty, fixed `search_path`. Static inspection found owner/authentication checks in the non-public RPC families: direct `auth.uid()` checks or the `gym_assert_owner_access` helper, which itself rejects missing sessions and verifies active Gym owner access. The ten public endpoints above are also executable by authenticated callers because they inherit the public use case.
 
 Do not revoke authenticated execution wholesale: the editor, billing, media, site lifecycle, and Gym dashboard/payment flows rely on these RPCs. Recheck each function whenever a new RPC is added or its body is replaced.
 
@@ -43,7 +43,7 @@ Free-plan fallback:
 
 ## Verification limits and next checks
 
-A follow-up check on 2026-12-23 confirms the hosted project is still on the Free plan and healthy, and its migration history contains 123 records. The two forward migrations for six-draft enforcement and optional Gym email are present in both hosted history and this branch. The latest security advisor still reports 17 RLS-enabled tables with no policies (with no direct `anon` or `authenticated` table grants), 10 intentionally public `SECURITY DEFINER` RPCs, 43 authenticated-callable `SECURITY DEFINER` RPCs, and leaked-password protection disabled. The no-policy tables are not directly exposed through table grants; the RPC warnings require continued function-by-function review rather than blanket revocation.
+A follow-up check on 2026-12-23 confirms the hosted project is still on the Free plan and healthy, and its migration history contains 123 records. The two forward migrations for six-draft enforcement and optional Gym email are present in both hosted history and this branch. The latest security advisor still reports 11 RLS-enabled tables with no policies (with no direct `anon` or `authenticated` table grants), 10 intentionally public `SECURITY DEFINER` RPCs, 46 authenticated-callable `SECURITY DEFINER` RPCs, and leaked-password protection disabled. The no-policy tables are not directly exposed through table grants; the RPC warnings require continued function-by-function review rather than blanket revocation.
 
 Supabase's current password-security documentation states that native leaked-password protection is available on Pro and above. It cannot be enabled while this project remains on Free. Do not treat this as a dashboard toggle still waiting to be clicked, and do not replace it with a browser-only password check.
 
@@ -73,3 +73,12 @@ The PGlite regression script `scripts/test-paused-template-public-reads-postgres
 ## Free-plan security limitation
 
 The remaining `auth_leaked_password_protection` warning cannot be enabled on this project while it stays on Supabase Free: Supabase documents leaked-password protection as Pro-and-above. No plan upgrade or Auth-setting change was made. See https://supabase.com/docs/guides/auth/password-security.
+
+
+## Follow-up: 2026-12-25 read-only catalog recheck
+
+The current Supabase Advisor check still reports 10 anonymous-callable and 46 authenticated-callable `SECURITY DEFINER` functions, plus the Free-plan leaked-password-protection warning. A direct catalog query independently confirmed all 46 exposed functions have a fixed empty `search_path`. A conservative static marker scan found one public wrapper without an inline authorization marker: `get_public_site_snapshot_by_identifier(text)`; its function body resolves an identifier and delegates the returned data to `get_public_site_snapshot(uuid)`, which applies publication entitlement, deletion-state, template-availability and snapshot-checksum checks.
+
+The current RLS catalog query found 11 RLS-enabled public tables with no policies. For all 11, direct SELECT/INSERT/UPDATE/DELETE privileges are false for both `anon` and `authenticated`. This is a reduction from the earlier 17-table advisor finding; no blanket policies or grants were added.
+
+The static review does not prove runtime authorization. Two-account JWT tests for the authenticated RPCs and direct anonymous tests for public endpoints remain required. Keep the intentional public wrappers callable, and do not bulk-revoke privileges based on the advisor warning alone.
