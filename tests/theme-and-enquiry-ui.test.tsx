@@ -141,6 +141,14 @@ describe("platform theme coverage", () => {
     expect(easyEditorCss).toContain("Fix in editor");
   });
 
+  it("keeps the Creative Studio tool dock usable on narrow phones", () => {
+    expect(easyEditorCss).toContain("@media (max-width: 520px)");
+    expect(easyEditorCss).toContain("overflow-x:auto;");
+    expect(easyEditorCss).toContain("scroll-snap-type:x proximity;");
+    expect(easyEditorCss).toContain("flex:0 0 72px;");
+    expect(easyEditorCss).toContain("min-height:62px;");
+  });
+
   it("keeps customer template palettes independent from the account appearance", () => {
     const customerStyles = [
       "src/features/templates/packages/bio-studio/v1/styles.css",
