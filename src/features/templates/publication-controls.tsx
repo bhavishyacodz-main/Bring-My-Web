@@ -178,7 +178,8 @@ export default function PublicationControls({
     });
     const historyResult = await historyResponse.json() as {
       publications?: Publication[];
-      nextBeforeVersion?: number | null;      error?: string;
+      nextBeforeVersion?: number | null;
+      error?: string;
     };
     if (!isCurrent()) return false;
     if (!historyResponse.ok || !Array.isArray(historyResult.publications)) {
@@ -365,7 +366,8 @@ export default function PublicationControls({
         }),
       });
       const result = await response.json() as {
-        ok?: boolean;        publicUrl?: string;
+        ok?: boolean;
+        publicUrl?: string;
         publication?: { publication_version?: number; source_draft_revision?: number };
         message?: string;
         error?: string;
@@ -573,7 +575,8 @@ export default function PublicationControls({
           <div className="ss-exit-dialog-actions">
             <button type="button" disabled={working} onClick={() => setRollbackTarget(null)}>Cancel</button>
             <button type="button" className="ss-exit-dialog-primary" disabled={working} onClick={() => void confirmRollback()}>{working ? "Restoring…" : "Restore version"}</button>
-          </div>        </section>
+          </div>
+        </section>
       </div> : null}
       {readiness?.publicationEnabled ? (
         <details className="bmw-publication-history" onToggle={(event) => setHistoryOpen(event.currentTarget.open)}>

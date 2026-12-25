@@ -306,7 +306,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       if (event.key !== "Tab") return;
       const focusable = getFocusable();
       if (focusable.length === 0) { event.preventDefault(); dialog.focus(); return; }
-      const firstElement = focusable[0];      const lastElement = focusable[focusable.length - 1];
+      const firstElement = focusable[0];
+      const lastElement = focusable[focusable.length - 1];
       if (event.shiftKey && document.activeElement === firstElement) { event.preventDefault(); lastElement.focus(); }
       else if (!event.shiftKey && document.activeElement === lastElement) { event.preventDefault(); firstElement.focus(); }
     };
