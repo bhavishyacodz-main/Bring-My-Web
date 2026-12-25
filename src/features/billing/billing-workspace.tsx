@@ -377,6 +377,14 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     } finally { setRefundsLoadingMore(false); }
   }
 
+  function closeRefundDialog() {
+    if (refundSubmitting) return;
+    if ((refundReason.trim() || refundMobile.trim()) && !window.confirm("Discard the refund request details you entered?")) return;
+    setRefundOrderId("");
+    setRefundReason("");
+    setRefundMobile("");
+  }
+
   async function submitRefund(orderId: string) {
     if (refundReason.trim().length < 10 || refundMobile.replace(/[^0-9]/g, "").length < 8 || refundMobile.replace(/[^0-9]/g, "").length > 15 || refundSubmitting) return;
     setRefundSubmitting(true);
@@ -998,7 +1006,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                         if (!order.refund_status_available) return <span>Refund status unavailable · refresh before requesting</span>;
                         if (refund) return <span className={"billing-status billing-status--" + refund.status}>{statusLabel(refund.status)}</span>;
                         if (order.status !== "paid") return "—";
-                        if (refundOrderId !== order.id) return <><button className="billing-refund-button" type="button" ref={refundTriggerRef} onClick={() => { setRefundOrderId(order.id); setRefundReason(""); setRefundMobile(""); setRefundMessage(""); }}>{order.refund_window_eligible ? "Request refund" : "Request exception"}</button>{!order.refund_window_eligible ? <small>{order.refund_window_reason ?? "Outside the standard 72-hour window; owner discretion required."}</small> : null}</>;
+                        if (refundOrderId !== order.id) return <button className="billing-refund-button" type="button" ref={refundTriggerRef} onClick={() => { setRefundOrderId(order.id); setRefundReason(""); setRefundMobile(""); setRefundMessage(""); }}>Request refund</button>;
                         return <span>Refund form open</span>;
                       })()}
                     </td>
@@ -1007,8 +1015,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 </table>
               </div> : <p>No payment records yet.</p>}
               {ordersNextCursor ? <div className="billing-load-more"><button className="billing-refund-button" type="button" disabled={ordersLoadingMore} onClick={() => void loadMoreOrders()}>{ordersLoadingMore ? "Loading payment history…" : ordersMoreError ? "Retry loading more" : "Load more payment history"}</button>{ordersMoreError ? <p className="billing-notice" role="alert">{ordersMoreError}</p> : null}</div> : null}
-              {refundOrderId ? <div className="billing-refund-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !refundSubmitting) { setRefundOrderId(""); setRefundReason(""); setRefundMobile(""); } }}>
-                <section ref={refundDialogRef} tabIndex={-1} className="billing-refund-dialog" role="dialog" aria-modal="true" aria-labelledby="billing-refund-dialog-title" onKeyDown={(event) => { if (event.key === "Escape" && !refundSubmitting) { setRefundOrderId(""); setRefundReason(""); setRefundMobile(""); } }}>
+              {refundOrderId ? <div className="billing-refund-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeRefundDialog() }}>
+                <section ref={refundDialogRef} tabIndex={-1} className="billing-refund-dialog" role="dialog" aria-modal="true" aria-labelledby="billing-refund-dialog-title" onKeyDown={(event) => { if (event.key === "Escape") closeRefundDialog() }}>
                   <p className="sites-eyebrow">PAYMENT SUPPORT</p>
                   <h3 id="billing-refund-dialog-title">Request a refund</h3>
                   <p>{sites.find((site) => site.id === orders.find((order) => order.id === refundOrderId)?.site_id)?.name ?? "Website"} · Order {refundOrderId.slice(0, 8)} · {money(orders.find((order) => order.id === refundOrderId)?.amount_due_inr ?? 0)}</p>
@@ -1020,11 +1028,11 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     <label htmlFor="billing-refund-reason">Why are you requesting a refund?</label>
                     <textarea id="billing-refund-reason" value={refundReason} minLength={10} maxLength={1000} required
                       onChange={(event) => setRefundReason(event.target.value)} placeholder="Explain your request (at least 10 characters)…" aria-describedby="billing-refund-reason-help"/>
-                    <small id="billing-refund-reason-help">{refundReason.trim().length}/10 minimum characters.</small>
-                    <p>Requests within 72 hours follow the standard review path. Later requests may be submitted for owner discretion and are not guaranteed approval.</p>
+                    <small id="billing-refund-reason-help">{refundReason.trim().length < 10 ? (10 - refundReason.trim().length) + " more characters needed · " : ""}{refundReason.length}/1000 characters.</small>
+                    <p>Submit within 72 hours of successful payment. The owner reviews each request; approval is not automatic. If approved, the refund is processed separately and access changes only after completion is recorded.</p>
                     {refundMessage ? <p role="alert">{refundMessage}</p> : null}
                     <div className="billing-refund-dialog-actions">
-                      <button className="billing-refund-cancel" type="button" disabled={refundSubmitting} onClick={() => { setRefundOrderId(""); setRefundReason(""); setRefundMobile(""); }}>Cancel</button>
+                      <button className="billing-refund-cancel" type="button" disabled={refundSubmitting} onClick={closeRefundDialog}>Cancel</button>
                       <button className="billing-refund-button" type="submit" disabled={refundSubmitting || refundReason.trim().length < 10 || refundMobile.replace(/[^0-9]/g, "").length < 8 || refundMobile.replace(/[^0-9]/g, "").length > 15}>
                         {refundSubmitting ? "Submitting…" : "Submit refund request"}
                       </button>
@@ -1046,7 +1054,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
               </section>
               {refundsNextOffset !== null ? <button className="sites-secondary-button" type="button" disabled={refundsLoadingMore} onClick={() => void loadMoreRefunds()}>{refundsLoadingMore ? "Loading…" : "Load more refund history"}</button> : null}
               {refundMessage ? <p className="billing-notice" role="status">{refundMessage}</p> : null}
-              <p className="billing-smallprint">Refund requests can be submitted within three days of successful payment. Eligibility is checked again by the server when you submit. Requests are reviewed by the BringMyWeb owner; approval is not automatic. Approved refunds are processed manually, and publishing access ends only after the refund is recorded as completed.</p>
+              <p className="billing-smallprint">Refund requests must be submitted within three days of successful payment. Eligibility is checked again by the server. Requests are reviewed by the BringMyWeb owner; approval is not automatic. Approved refunds are processed separately, and access changes only after completion is recorded.</p>
             </section>
           </div>
         </section>
