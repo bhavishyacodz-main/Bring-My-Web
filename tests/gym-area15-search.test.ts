@@ -7,7 +7,7 @@ const publicJoinRoute = readFileSync(new URL("../src/app/api/gym/[siteId]/join/r
 const publicJoinForm = readFileSync(new URL("../src/features/gym/gym-join-form.tsx", import.meta.url), "utf8");
 const publicRegistrationMigration = readFileSync(new URL("../supabase/migrations/20261225186000_gym_public_optional_registration_fields.sql", import.meta.url), "utf8");
 const pendingPaymentMigration = readFileSync(new URL("../supabase/migrations/20261225181000_gym_pending_payment_preview_amount_guard.sql", import.meta.url), "utf8");
-const memberUpdateMigration = readFileSync(new URL("../supabase/migrations/20261225185000_gym_optional_member_contact_fields.sql", import.meta.url), "utf8");
+const memberUpdateMigration = readFileSync(new URL("../supabase/migrations/20261225185500_gym_optional_member_contact_fields.sql", import.meta.url), "utf8");
 const packageJson = readFileSync(new URL("../package.json", import.meta.url), "utf8");
 
 describe("Gym Manager server-side search and registration contracts", () => {
