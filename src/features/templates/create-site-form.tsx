@@ -22,8 +22,8 @@ function customerError(code: string | undefined): string {
     case "INVALID_CREATE_REQUEST": return "Check the website name and try again.";
     case "ORIGIN_NOT_ALLOWED": return "This request couldn't be verified. Refresh the page and try again.";
     case "AUTH_UNAVAILABLE": return "Sign-in is temporarily unavailable. Please try again shortly.";
-    case "REQUEST_TOO_LARGE": return "The website details are too large. Shorten the name and try again.";
-    case "JSON_REQUIRED": return "The website request could not be submitted. Refresh the page and try again.";
+    case "REQUEST_TOO_LARGE": return "Shorten the website name and try again.";
+    case "JSON_REQUIRED": return "Refresh this page and try again.";
     default: return "We couldn't complete that step. Your original attempt is protected; check its status before trying again.";
   }
 }
@@ -51,6 +51,8 @@ export default function CreateSiteForm({
   const [requestUncertain, setRequestUncertain] = useState(false);
   const [recoveryReady, setRecoveryReady] = useState(false);
   const [navigating, setNavigating] = useState(false);
+  const [supportReference, setSupportReference] = useState("");
+  const [copiedReference, setCopiedReference] = useState(false);
   const recoveryStorageKey = "bringmyweb:create-site:" + accountScope + ":" + templateId;
 
   useEffect(() => {
@@ -129,9 +131,10 @@ export default function CreateSiteForm({
       }
 
       const responseText = await response.text();
-      let result: { siteId?: string; error?: string; code?: string };
+      let result: { siteId?: string; error?: string; code?: string; supportReference?: string; existing?: boolean };
       try {
-        result = JSON.parse(responseText) as { siteId?: string; error?: string; code?: string };
+        result = JSON.parse(responseText) as { siteId?: string; error?: string; code?: string; supportReference?: string; existing?: boolean };
+        if (typeof result.supportReference === "string") setSupportReference(result.supportReference);
       } catch {
         setRequestUncertain(true);
         setError("We couldn't confirm whether your website was created. Check My Sites before retrying.");
@@ -144,7 +147,7 @@ export default function CreateSiteForm({
           setRequestUncertain(false);
           setRequestKey(null);
           try { sessionStorage.removeItem(recoveryStorageKey); } catch { /* storage may be unavailable */ }
-          setError(customerError(result.code));
+          setError(result.code === "DRAFT_LIMIT_REACHED" && result.error ? result.error : customerError(result.code));
         } else {
           setRequestUncertain(true);
           setError(customerError(result.code));
@@ -159,6 +162,7 @@ export default function CreateSiteForm({
       }
 
       setRequestUncertain(false);
+      try { sessionStorage.removeItem(recoveryStorageKey); } catch { /* storage may be unavailable */ }
       const destination = "/dashboard/sites/" + encodeURIComponent(result.siteId) +
         "/edit?returnTo=" + encodeURIComponent(nextPath);
       keepBusyForNavigation = true;
@@ -207,6 +211,7 @@ export default function CreateSiteForm({
         </div>
       ) : null}
       {error ? <p role="alert">{error}</p> : null}
+      {supportReference ? <div className="create-site-support-reference"><p>If you contact support, share this reference: <strong>{supportReference}</strong></p><button className="secondary-button" type="button" onClick={async () => { try { await navigator.clipboard.writeText(supportReference); setCopiedReference(true); } catch { setCopiedReference(false); } }}>{copiedReference ? "Copied" : "Copy support reference"}</button></div> : null}
       <p className="customer-catalogue-note">Free to customize. No payment is required to start editing.</p>
     </form>
   );
