@@ -42,7 +42,8 @@ describe("shared website enquiry workflow", () => {
     expect(migration).toContain("DROP FUNCTION IF EXISTS public.submit_public_site_enquiry");
     expect(publicRoute).toContain("p_submission_id: enquiry.submissionId");
     expect(renderer).toContain("submissionId.current");
-    expect(renderer).toContain("submissionId.current = crypto.randomUUID()");
+    expect(renderer).toContain("window.sessionStorage.setItem(storageKey, candidate)");
+    expect(renderer).toContain("window.sessionStorage.setItem(storageKey, nextSubmissionId)");
   });
 
   it("uses compact pages, validated workflow filters and the shared owner website list", () => {
