@@ -494,7 +494,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     setCopyFeedback("Exported " + orders.length + " loaded payment records. Load more to include older transactions.");
   }
 
-  function rememberVerifiedPayment(payment: { orderId: string; paymentId: string | null; amountInr: number; durationDays: number; siteId: string }) {
+  function rememberVerifiedPayment(payment: { orderId: string; paymentId: string | null; amountInr: number; durationDays: number; siteId: string; accessStartsAt?: string | null; accessExpiresAt?: string | null }) {
     setVerifiedPayment(payment);
     const url = new URL(window.location.href);
     url.searchParams.set("order", payment.orderId);
