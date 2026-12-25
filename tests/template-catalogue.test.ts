@@ -42,11 +42,11 @@ describe("customer-facing published template catalogue", () => {
     // The gallery now renders the shared creation form; its button label is
     // owned by CreateSiteForm rather than duplicated in this server page.
     expect(source).toContain("<CreateSiteDialog");
-    expect(source).toContain("24-hour trial available on first publication");
+    expect(source).toContain("24-hour trial may be available on first publication");
     expect(source).toContain("Free trial active");
     expect(source).toContain("Trial already used");
     expect(source).toContain("Paid plan active");
-    expect(source).toContain("Open existing website");
+    expect(source).toContain("Existing websites using this template");
     expect(source).toContain("listTemplateTrialRedemptions");
     expect(source).toContain("listTemplateFirstPublications");
     expect(source).toContain("existingSites = sites?.filter");
