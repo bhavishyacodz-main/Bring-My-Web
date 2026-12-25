@@ -104,6 +104,15 @@ const gymMigration = read("supabase/migrations/20261223160344_gym_dashboard_boot
 verify("Gym bootstrap respects caller RLS", gymMigration.includes("SECURITY INVOKER") && gymMigration.includes("auth.uid()") && gymMigration.includes("REVOKE ALL ON FUNCTION public.gym_dashboard_bootstrap(uuid) FROM PUBLIC, anon"));
 const sitesPage = read("src/server/sites/list-sites.ts");
 verify("My Sites uses one authenticated overview request", (sitesPage.match(/rpc\("get_my_sites_overview"/g) ?? []).length === 1);
+const sitesDashboard = read("src/app/dashboard/page.tsx");
+const sitesUnreadMigration = read("supabase/migrations/20261225163000_my_sites_unread_counts_include_zero.sql");
+verify("My Sites batches unread counts with owner-scoped zero rows",
+  !sitesDashboard.includes('from("site_enquiries")') &&
+  sitesUnreadMigration.includes("LEFT JOIN public.site_enquiries") &&
+  sitesUnreadMigration.includes("e.owner_id = v_owner") &&
+  sitesUnreadMigration.includes("e.read_at IS NULL") &&
+  sitesUnreadMigration.includes("e.archived_at IS NULL") &&
+  sitesUnreadMigration.includes("s.user_id = v_owner"));
 const billingHistoryRoute = read("src/app/api/billing/history/route.ts");
 verify("Billing entitlement and refund lookups run concurrently",
   billingHistoryRoute.includes("Promise.all([") &&
