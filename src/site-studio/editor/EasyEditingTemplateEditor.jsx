@@ -178,7 +178,7 @@ function EasyField({ field, value, id, assetUrls, uploading, uploadStage = "", u
 
 export default function EasyEditingTemplateEditor({
   manifest, Renderer, templateName = "Website", initialDocument, initialAssetUrls = {}, assetUrlUpdates = {}, membershipPlans = /** @type {Array<{id:string,name:string,duration_months:number,price_inr:number}>} */ ([]), gymManagerHref = "",
-  onUploadImage, onSave, onPublish, onExit, onDirtyChange, headerExtras=/** @type {import("react").ReactNode} */ (null), statusPanel=/** @type {import("react").ReactNode} */ (null), onWorkflowModeChange=/** @type {((visible: boolean) => void) | undefined} */ (undefined), validateForSave=/** @type {((document: import("../../features/templates/template-types").SiteDocument) => Array<{path:string,message:string,code:string}>) | undefined} */ (undefined), onValidationChange=/** @type {((valid: boolean) => void) | undefined} */ (undefined), recoveryScope="", recoveryRevision, recoveredDocument=/** @type {import("../../features/templates/template-types").SiteDocument | undefined} */ (undefined), recoveryStatus="none"
+  onUploadImage, onSave, onPublish, onExit, exitLabel = "Back", onDirtyChange, headerExtras=/** @type {import("react").ReactNode} */ (null), statusPanel=/** @type {import("react").ReactNode} */ (null), onWorkflowModeChange=/** @type {((visible: boolean) => void) | undefined} */ (undefined), validateForSave=/** @type {((document: import("../../features/templates/template-types").SiteDocument) => Array<{path:string,message:string,code:string}>) | undefined} */ (undefined), onValidationChange=/** @type {((valid: boolean) => void) | undefined} */ (undefined), recoveryScope="", recoveryRevision, recoveredDocument=/** @type {import("../../features/templates/template-types").SiteDocument | undefined} */ (undefined), recoveryStatus="none"
 }) {
   const isBio=CREATIVE_PACKAGES.includes(manifest.packageId);
   const isSkill=isBio&&manifest.packageId!=="tpl_biostudio_v1";
@@ -945,7 +945,7 @@ export default function EasyEditingTemplateEditor({
   if(flowEnabled&&flowPreview&&Renderer)return <FlowCustomerView document={document} assetUrls={effectiveAssetUrls} Renderer={Renderer} packageId={manifest.packageId} initialDevice={previewDevice} onDeviceChange={setPreviewDevice} onClose={toggleFlowPreview}/>;
   return <main className="easy-editing" data-flow-edition={flowEnabled ? "true" : undefined} data-flow-preview={flowEnabled && flowPreview ? "true" : undefined} data-easy-editing-root data-creative-device={previewDevice} data-creative-tour={tourStep||undefined}>
     <header className="easy-editing__bar">
-      <button type="button" className="easy-editing__back" onClick={exitEditor} disabled={saving || Boolean(uploading)}>← Exit editor</button>
+      <button type="button" className="easy-editing__back" onClick={exitEditor} disabled={saving || Boolean(uploading)}>← {exitLabel}</button>
       <div className="easy-editing__identity"><span>BRING MY WEB</span><strong>{flowEnabled ? "Creative Studio" : "Easy Editing"}</strong><small>{templateName}</small></div>
       {headerExtras ? <div className="easy-editing__header-extras">{headerExtras}</div> : null}
       <div className="easy-editing__status" data-state={editorStatusState({uploading,saving,conflict:flowEnabled&&flowConflict,error,offline:flowEnabled&&!flowOnline,dirty:isDirty})} role="status" aria-live="polite">{uploading ? "Uploading image…" : saving ? "Saving…" : error&&!isDirty&&!flowConflict ? "Review the editor message" : flowEnabled&&!flowOnline&&!isDirty&&!flowConflict ? "Offline · No unsaved changes" : flowEnabled?(!isDirty&&notice?notice:flowSaveStatus({online:flowOnline,dirty:isDirty,protectedDraft:Boolean(recoveryScope)&&!recoveryWarning,busy:saving,conflict:flowConflict,failed:flowSaveFailed})):isDirty ? (isBio&&recoveryScope&&!recoveryWarning?"Draft protected on this tab · Save to account":"Unsaved changes") : notice || "All changes saved"}</div>
@@ -959,7 +959,7 @@ export default function EasyEditingTemplateEditor({
             return <button key={device} type="button" aria-label={label} title={label} aria-pressed={previewDevice === device} onClick={() => setPreviewDevice(device)}><DeviceIcon size={16} aria-hidden="true"/><span>{device[0].toUpperCase()+device.slice(1)}</span></button>;
           })}
         </div>}
-        {!flowEnabled&&<button type="button" className="ss-editor-layout-action" data-creative-tour-target="layout" onClick={() => { if(isBio){closePanel();bioNav.navigate("hub");}else setStackModeOpen(true); }} disabled={saving || Boolean(uploading)}><LayoutTemplate size={16} aria-hidden="true"/>Change page arrangement</button>}
+        {!flowEnabled&&<button type="button" className="ss-editor-layout-action" data-creative-tour-target="layout" onClick={() => { if(isBio){closePanel();bioNav.navigate("hub");}else setStackModeOpen(true); }} disabled={saving || Boolean(uploading)}><LayoutTemplate size={16} aria-hidden="true"/>Change layout</button>}
         {flowEnabled&&<button type="button" aria-pressed={flowPreview} disabled={flowBusy} onClick={toggleFlowPreview}>{flowPreview?<EyeOff size={16} aria-hidden="true"/>:<Eye size={16} aria-hidden="true"/>}{flowPreview?"Edit website":"Preview"}</button>}
         
         <div className="easy-editing__primary-actions">
