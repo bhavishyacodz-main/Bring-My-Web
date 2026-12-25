@@ -658,21 +658,23 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
 
   useEffect(() => {
     if (tab !== "members" || !loadedTabs.includes("members")) return;
+    const requestIdRef = memberSearchRequestIdRef;
     const timeout = window.setTimeout(() => { void searchAllMembers(query); }, 300);
     return () => {
       window.clearTimeout(timeout);
       memberSearchAbortRef.current?.abort();
-      memberSearchRequestIdRef.current++;
+      requestIdRef.current++;
     };
   }, [query, tab, loadedTabs, searchAllMembers]);
 
   useEffect(() => {
     if (tab !== "payments" || !loadedTabs.includes("payments")) return;
+    const requestIdRef = paymentSearchRequestIdRef;
     const timeout = window.setTimeout(() => { void searchPayments(); }, 250);
     return () => {
       window.clearTimeout(timeout);
       paymentSearchAbortRef.current?.abort();
-      paymentSearchRequestIdRef.current++;
+      requestIdRef.current++;
     };
   }, [tab, loadedTabs, searchPayments]);
 
