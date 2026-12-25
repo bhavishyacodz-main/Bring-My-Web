@@ -157,9 +157,9 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
       }
     }
     if (url.searchParams.has("q")) {
-      const term=(url.searchParams.get("q")??"").replace(/[^\\p{L}\\p{N}@.+ -]/gu," ").trim().slice(0,80);
+      const term=(url.searchParams.get("q")??"").replace(/[^\p{L}\p{N}@.+ -]/gu," ").trim().slice(0,80);
       if (!term) return json({error:"Enter a valid payment search term."},400);
-      const phoneTerm=term.replace(/\\D/g,"");
+      const phoneTerm=term.replace(/\D/g,"");
       const memberFilters=["name.ilike.%"+term+"%","email.ilike.%"+term+"%"];
       if(phoneTerm) memberFilters.push("whatsapp_number.ilike.%"+phoneTerm+"%");
       const {data:matchedMembers,error:memberSearchError}=await supabase.from("gym_members")
@@ -173,7 +173,7 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
         "status.ilike.%"+term+"%",
       ];
       if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(term)) filters.push("id.eq."+term);
-      if (/^\\d{1,8}$/.test(term)) filters.push("amount_inr.eq."+term);
+      if (/^\d{1,8}$/.test(term)) filters.push("amount_inr.eq."+term);
       const memberIds=matchedMembers.map(member=>member.id).filter((id):id is string=>typeof id==="string"&&UUID.test(id));
       if(memberIds.length) filters.push("member_id.in.("+memberIds.join(",")+")");
       query=query.or(filters.join(","));
