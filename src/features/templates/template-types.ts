@@ -63,6 +63,7 @@ export interface TemplatePackageManifest {
   sourceStatus: "active";
   publicationStatus: TemplatePublicationStatus;
   editorMode: "easy";
+  capabilities?: { enquiries?: boolean };
   source: { kind: "native"; directory: string } | {
     repository: "black-jee/bringmyweb-backup";
     branch: "work/unified-activation";
