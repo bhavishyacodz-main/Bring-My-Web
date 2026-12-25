@@ -427,5 +427,8 @@ describe("Gym setup service confirmation", () => {
     expect(source).toContain("showAllValidationIssues ? issues.length : 4");
     expect(source).toContain("Return to page sections");
     expect(source).toContain("disabled={flowBusy} onClick={() => selectStackSection");
+    expect(source).toContain("Save before closing this panel?");
+    expect(source).toContain("panelHistoryDepthRef.current === 1 && isDirty");
+    expect(source).toContain("requestPanelClose();");
   });
 });
