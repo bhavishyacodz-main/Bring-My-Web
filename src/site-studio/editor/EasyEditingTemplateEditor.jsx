@@ -311,7 +311,7 @@ export default function EasyEditingTemplateEditor({
       window.removeEventListener("resize", updateAnchor);
       target.removeAttribute("data-av-selected");
     };
-  }, [panelOpen, panelMode, selection, selectedPreviewPath, activeElementField?.label, document]);
+  }, [panelOpen, panelMode, selection, selectedPreviewPath, activeElementField?.label]);
   useEffect(() => {
     if (!panelOpen || panelMode !== "element" || !activeElementField?.id) return;
     const frame = window.requestAnimationFrame(() => {
