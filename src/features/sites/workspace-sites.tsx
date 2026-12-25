@@ -178,17 +178,19 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
                   ? "Free trial active"
                   : site.publishingEntitlementSource?.startsWith("complimentary")
                     ? "Free publishing access"
-                    : site.trialStatusAvailable === false
-                      ? "Trial status unavailable"
-                      : site.trialUsed
-                        ? "Free trial used"
-                        : site.firstPublicationSource === "payment"
-                          ? "Trial not used · paid first publication"
-                          : site.firstPublicationSource
-                            ? "Trial not used"
-                            : site.status === "expired"
-                              ? "Trial not activated"
-                              : "Free trial available";
+                    : site.status === "expired" && site.hasPaidEntitlement
+                      ? "Paid plan expired"
+                      : site.trialStatusAvailable === false
+                        ? site.trialUsed ? "Trial used · current status unavailable" : "Access status unavailable"
+                        : site.trialUsed
+                          ? "Free trial used"
+                          : site.firstPublicationSource === "payment"
+                            ? "Trial not used · paid first publication"
+                            : site.firstPublicationSource
+                              ? "Trial not used"
+                              : site.status === "expired"
+                                ? "Trial not activated"
+                                : "Free trial available";
               return <li className="workspace-site-card" key={site.id}>
                 <div className={`workspace-site-art workspace-site-art--${templateArt(site.templateId)}`} aria-hidden="true"><span className="workspace-site-art-mark">{templateMark(site.templateId)}</span><span className="workspace-site-art-lines"><i/><i/><i/></span><span className="workspace-site-art-orb"/></div>
                 <div className="workspace-site-card-copy">
@@ -206,7 +208,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
                   {site.trialStatusAvailable !== false && site.trialUsed && site.trialStartedAt && site.trialExpiresAt && (site.publishingEntitlementSource === "trial" || (site.status === "expired" && site.hasPaidEntitlement === false))
                     ? <SiteTrialCountdown startedAt={site.trialStartedAt} expiresAt={site.trialExpiresAt} serverNow={site.trialStatusAvailable === false ? undefined : site.serverNow} templateId={site.templateId} onExpire={() => router.refresh()} />
                     : null}
-                  {site.deletion ? <SiteDeletionRecovery compact siteId={site.id} ownerId={ownerId} ownerEmail={ownerEmail} requestedAt={site.deletion.requestedAt} graceUntil={site.deletion.graceUntil} recoveryMethod={recoveryMethod} serverNow={site.serverNow} /> : <div className="workspace-site-actions"><Link className={site.status === "expired" ? "sites-secondary-button sites-secondary-button--small" : "sites-primary-button sites-primary-button--small"} href={`/dashboard/sites/${site.id}/edit`}>Edit website <span aria-hidden="true">→</span></Link>{site.templateId === "tpl_gym_membership_manager_v1" ? <Link className="sites-secondary-button sites-secondary-button--small" href={`/dashboard/sites/${site.id}/gym`}>Open Gym Manager <span aria-hidden="true">→</span></Link> : null}{(site.status === "expired" || site.publishingEntitlementSource === "trial" || site.publishingEntitlementSource === "payment") ? <Link className="sites-secondary-button sites-secondary-button--small" href={`/dashboard/billing?site=${encodeURIComponent(site.id)}&returnTo=%2Fdashboard`}>{site.status === "expired" ? (site.templateId === "tpl_gym_membership_manager_v1" ? "Renew Gym Manager access" : "Renew publishing") : "Renew plan"} <span aria-hidden="true">→</span></Link> : null}{site.status === "payment_pending" ? <Link className="sites-secondary-button sites-secondary-button--small" href={`/dashboard/billing?site=${encodeURIComponent(site.id)}&returnTo=%2Fdashboard`}>Check payment status <span aria-hidden="true">→</span></Link> : null}{getWorkspaceSiteCategory(site.status) === "unknown" ? <button className="sites-secondary-button sites-secondary-button--small" type="button" onClick={() => router.refresh()}>Retry status check</button> : null}{templateSupportsEnquiries(site.templateId) ? <Link className="sites-secondary-button sites-secondary-button--small" href={`/dashboard/enquiries?site=${encodeURIComponent(site.id)}`}>Enquiries{typeof site.unreadEnquiryCount === "number" && site.unreadEnquiryCount > 0 ? " (" + site.unreadEnquiryCount + ")" : ""} <span aria-hidden="true">→</span></Link> : null}<SiteDeletionRequest siteId={site.id} siteName={site.name} ownerId={ownerId} ownerEmail={ownerEmail} recoveryMethod={recoveryMethod} />{published ? <SitePublicLink siteId={site.id} siteName={site.name} publicSlug={site.publicSlug} publicOrigin={publicOrigin} publishedVersion={site.publishedVersion} /> : null}</div>}
+                  {site.deletion ? <SiteDeletionRecovery compact siteId={site.id} ownerId={ownerId} ownerEmail={ownerEmail} requestedAt={site.deletion.requestedAt} graceUntil={site.deletion.graceUntil} recoveryMethod={recoveryMethod} serverNow={site.trialStatusAvailable === false ? undefined : site.serverNow} /> : <div className="workspace-site-actions"><Link className={site.status === "expired" ? "sites-secondary-button sites-secondary-button--small" : "sites-primary-button sites-primary-button--small"} href={`/dashboard/sites/${site.id}/edit`}>Edit website <span aria-hidden="true">→</span></Link>{site.templateId === "tpl_gym_membership_manager_v1" ? <Link className="sites-secondary-button sites-secondary-button--small" href={`/dashboard/sites/${site.id}/gym`}>Open Gym Manager <span aria-hidden="true">→</span></Link> : null}{(site.status === "expired" || site.publishingEntitlementSource === "trial" || site.publishingEntitlementSource === "payment") ? <Link className="sites-secondary-button sites-secondary-button--small" href={`/dashboard/billing?site=${encodeURIComponent(site.id)}&returnTo=%2Fdashboard`}>{site.status === "expired" ? (site.templateId === "tpl_gym_membership_manager_v1" ? "Renew Gym Manager access" : "Renew publishing") : "Renew plan"} <span aria-hidden="true">→</span></Link> : null}{site.status === "payment_pending" ? <Link className="sites-secondary-button sites-secondary-button--small" href={`/dashboard/billing?site=${encodeURIComponent(site.id)}&returnTo=%2Fdashboard`}>Check payment status <span aria-hidden="true">→</span></Link> : null}{getWorkspaceSiteCategory(site.status) === "unknown" ? <button className="sites-secondary-button sites-secondary-button--small" type="button" onClick={() => router.refresh()}>Retry status check</button> : null}{templateSupportsEnquiries(site.templateId) ? <Link className="sites-secondary-button sites-secondary-button--small" href={`/dashboard/enquiries?site=${encodeURIComponent(site.id)}`}>Enquiries{typeof site.unreadEnquiryCount === "number" && site.unreadEnquiryCount > 0 ? " (" + site.unreadEnquiryCount + ")" : ""} <span aria-hidden="true">→</span></Link> : null}<SiteDeletionRequest siteId={site.id} siteName={site.name} ownerId={ownerId} ownerEmail={ownerEmail} recoveryMethod={recoveryMethod} />{published ? <SitePublicLink siteId={site.id} siteName={site.name} publicSlug={site.publicSlug} publicOrigin={publicOrigin} publishedVersion={site.publishedVersion} /> : null}</div>}
                 </div>
               </li>;
             })}
