@@ -23,6 +23,11 @@ describe("platform theme control", () => {
     expect(renderToStaticMarkup(<ThemeControl />)).toBe("");
   });
 
+  it("keeps the global toggle out of Creative Studio, where editor settings own the control", () => {
+    pathname.value = "/dashboard/sites/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/edit";
+    expect(renderToStaticMarkup(<ThemeControl />)).toBe("");
+  });
+
   it("does not render on public customer website routes", () => {
     pathname.value = "/s/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
     expect(renderToStaticMarkup(<ThemeControl />)).toBe("");
@@ -39,6 +44,7 @@ describe("platform theme coverage", () => {
   const easyEditorCss = readFileSync(join(process.cwd(), "src/site-studio/editor/easy-editing.css"), "utf8");
   const stackCss = readFileSync(join(process.cwd(), "src/site-studio/editor/stack-mode-theme.css"), "utf8");
   const rootLayout = readFileSync(join(process.cwd(), "src/app/layout.tsx"), "utf8");
+  const editorSource = readFileSync(join(process.cwd(), "src/site-studio/editor/EasyEditingTemplateEditor.jsx"), "utf8");
 
   it("defines semantic light and dark surface, text, border and input tokens", () => {
     for (const token of ["--ui-background", "--ui-surface", "--ui-surface-raised", "--ui-text", "--ui-muted", "--ui-border", "--ui-input"]) {
@@ -178,6 +184,7 @@ describe("platform theme coverage", () => {
     expect(bootstrap).toContain('window.location.pathname.startsWith("/gym/")');
     expect(initializer).toContain('window.sessionStorage.removeItem("bmw-theme-fallback")');
     expect(rootLayout).toContain("<ThemeControl />");
+    expect(editorSource).toContain("<ThemeToggleButton");
     expect(bootstrap).toContain("bmw-theme-fallback");
     expect(bootstrap.indexOf("bmw-theme-fallback")).toBeLessThan(bootstrap.indexOf('getItem("bmw-theme")'));
   });
