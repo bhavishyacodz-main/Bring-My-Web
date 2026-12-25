@@ -1242,7 +1242,7 @@ export default function EasyEditingTemplateEditor({
         <ul className="flow-service-review-list">{(document.sections.find(section=>section.type==="services")?.props?.items||[]).filter(item=>typeof item?.id==="string"&&typeof item?.title==="string"&&item.title.trim().length>=2).map(item=><li key={item.id}><strong>{item.title}</strong></li>)}</ul>
         <div className="ss-exit-dialog-actions">
           <button type="button" onClick={()=>setGymServicesReviewOpen(false)}>Cancel</button>
-          <button type="button" onClick={()=>{gymServicesTriggerRef.current=null;setGymServicesReviewOpen(false);openStackEditing("services");}}>Edit services</button>
+          <button type="button" onClick={()=>{const trigger=gymServicesTriggerRef.current;gymServicesTriggerRef.current=null;setGymServicesReviewOpen(false);openStackEditing("services");panelOpenerRef.current=trigger;panelReturnModeRef.current="content";setPanelReturnMode("content");}}>Edit services</button>
           <button type="button" className="ss-exit-dialog-primary" disabled={!(document.sections.find(section=>section.type==="services")?.props?.items||[]).some(item=>typeof item?.id==="string"&&typeof item?.title==="string"&&item.title.trim().length>=2)} onClick={applyGymServicesConfirmation}>Confirm these services</button>
         </div>
       </section>
