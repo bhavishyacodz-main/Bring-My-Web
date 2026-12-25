@@ -202,7 +202,6 @@ export default function EasyEditingTemplateEditor({
   onUploadImage, onSave, onPublish, onExit, exitLabel = "Back", onDirtyChange, headerExtras=/** @type {import("react").ReactNode} */ (null), statusPanel=/** @type {import("react").ReactNode} */ (null), onWorkflowModeChange=/** @type {((visible: boolean) => void) | undefined} */ (undefined), validateForSave=/** @type {((document: import("../../features/templates/template-types").SiteDocument) => Array<{path:string,message:string,code:string}>) | undefined} */ (undefined), onValidationChange=/** @type {((valid: boolean) => void) | undefined} */ (undefined), recoveryScope="", recoveryRevision, recoveredDocument=/** @type {import("../../features/templates/template-types").SiteDocument | undefined} */ (undefined), recoveryStatus="none"
 }) {
   const isBio=CREATIVE_PACKAGES.includes(manifest.packageId);
-  const isSkill=isBio&&manifest.packageId!=="tpl_biostudio_v1";
   const rentalGuidedEnabled = manifest.packageId === "tpl_rentanything_auto_v1";
   const gymGuidedEnabled = manifest.packageId === "tpl_gym_membership_manager_v1";
   const templateDesignEnabled = rentalGuidedEnabled || gymGuidedEnabled;
@@ -628,7 +627,7 @@ export default function EasyEditingTemplateEditor({
     if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > MAX_IMAGE_INPUT_BYTES) { setError("Choose a JPG, PNG, WebP or AVIF image up to " + IMAGE_INPUT_LIMIT_MIB + " MiB."); input.value = ""; return; }
     const target=collectionUploadTarget(sectionType,path,itemId,itemFieldId);
     if(!target){setError("This image field is no longer available.");input.value="";return;}
-    const {field,imagePath}=target;
+    const {imagePath}=target;
     if (operationRef.current) { input.value = ""; return; }
     operationRef.current = true;
     setUploading({ sectionType, path, itemId, itemFieldId }); setError("");
@@ -1069,16 +1068,17 @@ export default function EasyEditingTemplateEditor({
   const completed=smartStartSteps.filter(step=>step.status==="saved").length;
   const setupComplete=smartStartSteps.length>0&&smartStartSteps.every(step=>step.status==="saved");
   const next=smartStartSteps.find(step=>step.status!=="saved");
+  const nextLabel=next?.label;
   const previousCompletedRef = useRef(completed);
   useEffect(() => {
     const previous = previousCompletedRef.current;
     if (completed > previous && !isDirty && !saving) {
-      setNotice(next
-        ? "Saved. Next up: " + next.label + ". You can continue from the setup guide."
+      setNotice(nextLabel
+        ? "Saved. Next up: " + nextLabel + ". You can continue from the setup guide."
         : "Your essential website details are saved. Preview your website next.");
     }
     previousCompletedRef.current = completed;
-  }, [completed, isDirty, saving, next?.label]);
+  }, [completed, isDirty, saving, nextLabel]);
   const openSmartStartStep=async type=>{
     if(gymGuidedEnabled&&type==="products"){await navigateToGymManager();return;}
     const targets={
@@ -1373,7 +1373,7 @@ export default function EasyEditingTemplateEditor({
               <button type="button" className="easy-editing__secondary" disabled={flowBusy} onClick={()=>openStackEditing(definition.type)}>Edit this section</button>{flowHasItems&&section.type===flowItemType&&<button type="button" className="easy-editing__secondary" disabled={flowBusy} onClick={openFlowItems}>{manifest.packageId===SKILL_PACKAGE?"Manage courses":gymGuidedEnabled?"Manage membership plans":"Manage products"}</button>}
               {section.enabled!==false&&<><button type="button" className="easy-editing__secondary" title={!state.canMoveUp?"This section is already at the top of the page":undefined} aria-label={"Move "+labelForSection(definition)+" up"} disabled={flowBusy||!state.canMoveUp} onClick={()=>mutate((d,m,id)=>moveFlowSection(d,m,id,"up"))}>↑ Move up</button><button type="button" className="easy-editing__secondary" title={!state.canMoveDown?"This section is already at the bottom of the page":undefined} aria-label={"Move "+labelForSection(definition)+" down"} disabled={flowBusy||!state.canMoveDown} onClick={()=>mutate((d,m,id)=>moveFlowSection(d,m,id,"down"))}>↓ Move down</button></>}
               {section.enabled!==false&&(!state.canMoveUp||!state.canMoveDown)&&<p className="easy-editing__note">{!state.canMoveUp?"This section is already at the top of the page.":"This section is already at the bottom of the page."}</p>}
-              {!state.required&&<button type="button" className="easy-editing__secondary" disabled={flowBusy||(section.enabled===false?!state.canRestore:!state.canHide)} onClick={()=>{if(section.enabled===false){mutate((d,m,id)=>changeFlowSectionVisibility(d,m,id,true));setNotice(labelForSection(definition)+" is back on your website.");setHiddenSectionUndo(null);}else{const before=document;const after=changeFlowSectionVisibility(document,manifest,section.id,false);setDocument(after);setHiddenSectionUndo({afterSerialized:JSON.stringify(after),label:labelForSection(definition)});setNotice(labelForSection(definition)+" hidden.");}setExpandedFlowSection("");}}>{section.enabled===false?"Show on website":"Hide from website"}</button>}
+              {!state.required&&<button type="button" className="easy-editing__secondary" disabled={flowBusy||(section.enabled===false?!state.canRestore:!state.canHide)} onClick={()=>{if(section.enabled===false){mutate((d,m,id)=>changeFlowSectionVisibility(d,m,id,true));setNotice(labelForSection(definition)+" is back on your website.");setHiddenSectionUndo(null);}else{const after=changeFlowSectionVisibility(document,manifest,section.id,false);setDocument(after);setHiddenSectionUndo({afterSerialized:JSON.stringify(after),label:labelForSection(definition)});setNotice(labelForSection(definition)+" hidden.");}setExpandedFlowSection("");}}>{section.enabled===false?"Show on website":"Hide from website"}</button>}
               {state.links.length>0&&section.enabled!==false&&!state.required&&<div className="flow-section-linked"><p className="easy-editing__note">This section is linked from {Array.from(new Set(state.links.map(link=>sectionDefinitions.find(item=>item.type===link.type)?.type).filter(Boolean))).map(type=>labelForSection(sectionDefinitions.find(item=>item.type===type))).join(", ")}. Review those links before hiding it.</p><button type="button" className="easy-editing__secondary" disabled={flowBusy} onClick={()=>openStackEditing(state.links[0].type)}>Review linked sections</button></div>}
               {state.required&&<p className="easy-editing__note">This template requires this section. Its content can still be edited.</p>}
             </div>}
