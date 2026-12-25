@@ -13,7 +13,7 @@ export function EnquiryMessage({ enquiryId, consentLabel }: { enquiryId: string;
     setError("");
     try {
       const response = await fetch("/api/dashboard/enquiries/" + encodeURIComponent(enquiryId), { cache: "no-store" });
-      const result = await response.json() as { message?: string; error?: string };
+      const result = await response.json() as { message?: string };
       if (!response.ok) throw new Error("Couldn't load this enquiry. Check your connection and try again.");
       setMessage(typeof result.message === "string" ? result.message : "");
     } catch (cause) {
