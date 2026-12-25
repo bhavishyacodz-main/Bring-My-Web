@@ -318,7 +318,7 @@ export default function EasyEditingTemplateEditor({
       if (width < 1 || height < 1) { setPreviewAnchor(null); return; }
       const labelWidth = Math.min(240, Math.max(120, root.clientWidth - 16));
       const labelLeft = Math.min(Math.max(8, left), Math.max(8, root.clientWidth - labelWidth - 8));
-      const labelBelow = top < 44 && root.clientHeight - bottom > 44;
+      const labelBelow = top < 44;
       setPreviewAnchor({ top, left: labelLeft, width, height, label: activeElementField?.label || "Selected website detail", labelBelow });
     };
     const scrollPreviewToTarget = () => {
@@ -941,7 +941,7 @@ export default function EasyEditingTemplateEditor({
       {headerExtras ? <div className="easy-editing__header-extras">{headerExtras}</div> : null}
       <div className="easy-editing__status" data-state={editorStatusState({uploading,saving,conflict:flowEnabled&&flowConflict,error,offline:flowEnabled&&!flowOnline,dirty:isDirty})} role="status" aria-live="polite">{uploading ? "Uploading image…" : saving ? "Saving…" : error&&!isDirty&&!flowConflict ? "Review the editor message" : flowEnabled&&!flowOnline&&!isDirty&&!flowConflict ? "Offline · No unsaved changes" : flowEnabled?(!isDirty&&notice?notice:flowSaveStatus({online:flowOnline,dirty:isDirty,protectedDraft:Boolean(recoveryScope)&&!recoveryWarning,busy:saving,conflict:flowConflict,failed:flowSaveFailed})):isDirty ? (isBio&&recoveryScope&&!recoveryWarning?"Draft protected on this tab · Save to account":"Unsaved changes") : notice || "All changes saved"}</div>
       <div className="easy-editing__actions">
-        <details className="easy-editing__history-menu"><summary aria-label="More editing actions">More</summary><div><button type="button" data-editor-action="history" aria-label="Undo last change" onClick={undoWithFeedback} disabled={!canUndo || saving || Boolean(uploading)}>Undo</button><button type="button" data-editor-action="history" aria-label="Redo last change" onClick={redoWithFeedback} disabled={!canRedo || saving || Boolean(uploading)}>Redo</button></div></details>
+        <details className="easy-editing__history-menu"><summary aria-label="More editing actions">More</summary><div><button type="button" data-editor-action="history" aria-label="Undo last change" onClick={undoWithFeedback} disabled={!canUndo || saving || Boolean(uploading)}>Undo</button><button type="button" data-editor-action="history" aria-label="Redo last change" onClick={redoWithFeedback} disabled={!canRedo || saving || Boolean(uploading)}>Redo</button>{canReopenGuidedStudio({flowEnabled:setupEnabled,bioCustomizing,flowPreview,introOpen,tourStep,flowConflict})&&<button type="button" className="guided-reopen" disabled={flowBusy} onClick={()=>{if(operationRef.current)return;setFlowPreview(false);closePanel();setSmartStartVisibility(true);setGuidedOpen(true);}}>Website setup</button>}</div></details>
         {!flowEnabled&&<button type="button" className="ss-editor-content-action" disabled={saving||Boolean(uploading)} onClick={() => openStackEditing()}><PenLine size={15} aria-hidden="true"/>Edit content</button>}
 {!flowEnabled && <div className="ss-preview-device-switch" role="group" aria-label="Preview device">
           {["desktop", "tablet", "mobile"].map((device) => {
@@ -952,7 +952,7 @@ export default function EasyEditingTemplateEditor({
         </div>}
         {!flowEnabled&&<button type="button" className="ss-editor-layout-action" data-creative-tour-target="layout" onClick={() => { if(isBio){closePanel();bioNav.navigate("hub");}else setStackModeOpen(true); }} disabled={saving || Boolean(uploading)}><LayoutTemplate size={16} aria-hidden="true"/>Change page arrangement</button>}
         {flowEnabled&&<button type="button" aria-pressed={flowPreview} disabled={flowBusy} onClick={toggleFlowPreview}>{flowPreview?<EyeOff size={16} aria-hidden="true"/>:<Eye size={16} aria-hidden="true"/>}{flowPreview?"Edit website":"Preview"}</button>}
-        {canReopenGuidedStudio({flowEnabled:setupEnabled,bioCustomizing,flowPreview,introOpen,tourStep,flowConflict})&&<button type="button" className="guided-reopen" disabled={flowBusy} onClick={()=>{if(operationRef.current)return;setFlowPreview(false);closePanel();setSmartStartVisibility(true);setGuidedOpen(true);}}>Website setup</button>}
+        
         <div className="easy-editing__primary-actions">
           <button type="button" className="easy-editing__save" data-dirty={isDirty} data-creative-tour-target="save" onClick={save} disabled={saving || Boolean(uploading) || issues.length > 0 || (flowEnabled&&(!flowOnline||Boolean(flowConflict)))}><Save size={16} aria-hidden="true"/>{flowEnabled?"Save now":"Save draft"}</button>
           <button type="button" className="is-primary" onClick={flowEnabled?()=>{if(operationRef.current)return;publishReturnStateRef.current=panelOpen?{panelMode,selection,stackSectionType}:null;setError("");closePanel();setFlowPublishReview(true);}:publish} disabled={saving || Boolean(uploading) || (!flowEnabled&&issues.length > 0)}><Globe size={16} aria-hidden="true"/>{flowEnabled?"Review website":"Publish website"}</button>
@@ -981,7 +981,7 @@ export default function EasyEditingTemplateEditor({
       <div className="easy-editing__canvas-hint">{flowEnabled&&flowPreview?"WEBSITE PREVIEW":"YOUR WEBSITE PREVIEW"} <span>{flowEnabled&&flowPreview?"Read-only preview · Return to editing to make changes":"Tap content to edit · Save your draft before leaving"}</span></div>
       {supportsSampleContent(manifest.packageId) && <EditorPreviewMode sample={showSampleImages} onChange={setShowSampleImages} disabled={saving||Boolean(uploading)}/>}
       {!(flowEnabled&&flowPreview)&&<SampleReviewNotice packageId={manifest.packageId} document={document} displayDocument={display.document} onEditSection={openStackEditing} disabled={saving||Boolean(uploading)}/>}
-      {Renderer ? <div ref={previewRootRef} className="easy-editing__render" onClickCapture={selectFromCanvas} onSubmitCapture={(event) => { event.preventDefault(); event.stopPropagation(); }} onDoubleClickCapture={(event) => { event.preventDefault(); event.stopPropagation(); }}><Renderer document={display.document} preview editorMode assetUrls={display.assetUrls}/>{previewAnchor && <div className={"easy-editing__preview-selection" + (previewAnchor.labelBelow ? " is-label-below" : "")} aria-hidden="true" style={{ top: previewAnchor.top + "px", left: previewAnchor.left + "px", width: previewAnchor.width + "px", height: previewAnchor.height + "px" }}><span>Editing: {previewAnchor.label}</span></div>}</div> : <p className="easy-editing__note">This template renderer is unavailable.</p>}
+      {Renderer ? <div ref={previewRootRef} className="easy-editing__render" onClickCapture={selectFromCanvas} onSubmitCapture={(event) => { event.preventDefault(); event.stopPropagation(); }} onDoubleClickCapture={(event) => { event.preventDefault(); event.stopPropagation(); }}><Renderer document={display.document} preview editorMode assetUrls={display.assetUrls}/>{previewAnchor && <div className={"easy-editing__preview-selection" + (previewAnchor.labelBelow ? " is-label-inside" : "")} aria-hidden="true" style={{ top: previewAnchor.top + "px", left: previewAnchor.left + "px", width: previewAnchor.width + "px", height: previewAnchor.height + "px" }}><span>Editing: {previewAnchor.label}</span></div>}</div> : <p className="easy-editing__note">This template renderer is unavailable.</p>}
     </section>}
     
     {flowEnabled && !bioCustomizing && !flowPreview && !panelOpen && <nav className={"flow-studio-dock"+(gymGuidedEnabled?" flow-studio-dock--gym":"")} aria-label="Creative Studio tools">
@@ -993,7 +993,7 @@ export default function EasyEditingTemplateEditor({
     </nav>}
     {panelOpen && !bioCustomizing && <aside
       data-panel-mode={panelMode}
-      className={"easy-editing__panel" + (panelMode === "stack" ? " is-stack-mode" : "")
+      className={"easy-editing__panel" + (panelMode === "stack" ? " is-stack-mode" : "")}
       role="dialog"
       aria-labelledby="easy-editing-panel-title"
       aria-label={panelMode === "content" ? "Edit website content" : panelMode === "sections" ? "Manage parts of your website" : panelMode === "settings" ? "Website settings" : panelMode === "design" ? "Website colour palette" : panelMode === "stack" ? "Edit website section" : "Edit selected website content"}

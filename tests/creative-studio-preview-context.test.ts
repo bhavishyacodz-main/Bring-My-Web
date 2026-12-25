@@ -98,9 +98,12 @@ describe("Creative Studio preview context", () => {
     expect(editorSource).toContain('target.setAttribute("data-av-selected", "true")');
     expect(editorSource).toContain('target.removeAttribute("data-av-selected")');
     expect(editorSource).toContain("Editing: {previewAnchor.label}");
+    expect(editorSource).toContain("data-panel-mode={panelMode}");
+    expect(editorSource).toContain("is-label-inside");
     expect(editorSource).toContain("ref={previewRootRef}");
     expect(editorStyles).toContain('.easy-editing__render [data-av-selected="true"]');
     expect(editorStyles).toContain(".easy-editing__preview-selection>span");
+    expect(editorStyles).toContain(".easy-editing__preview-selection.is-label-inside>span");
     expect(editorStyles).toContain("border:0!important;box-shadow:none!important");
   });
   it("keeps the editor preview on the same customer document and template renderer as publication", () => {
