@@ -15,3 +15,50 @@
 .auth-form input:disabled { cursor:wait; opacity:.7; }
 .auth-form button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 @media(max-width:520px) { .auth-field-heading { align-items:flex-start; } .auth-captcha { width:100%; overflow:hidden; } }
+
+
+/* Password visibility control: stable 44px touch target, aligned inside the field. */
+.auth-password-field { min-width: 0; }
+.auth-password-field input { min-width: 0; padding-right: 68px; }
+.auth-visibility-toggle {
+  position: absolute;
+  inset-block: 1px;
+  right: 1px;
+  display: inline-flex;
+  width: 64px;
+  min-width: 64px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 0;
+  border-radius: 9px;
+  padding: 0 6px;
+  background: transparent;
+  color: var(--muted, #64748b);
+  font: inherit;
+  font-size: .76rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.auth-visibility-toggle svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.auth-visibility-toggle span { display: block; }
+.auth-visibility-toggle:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 9%, transparent); color: var(--accent); }
+.auth-visibility-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.auth-visibility-toggle:disabled { cursor: not-allowed; opacity: .55; }
+@media (max-width: 520px) {
+  .auth-password-field input { padding-right: 68px; }
+  .auth-visibility-toggle { width: 64px; min-width: 64px; }
+}
