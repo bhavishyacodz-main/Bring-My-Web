@@ -133,6 +133,29 @@ templateId: template.manifest.id,
     expect(eqTemplate).toHaveBeenCalledWith("template_id", template.manifest.id);
   });
 
+  it("refuses to guess when legacy duplicate websites exist for one template", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: null,
+      error: { code: "P0001", message: "SITE_TEMPLATE_ALREADY_EXISTS" },
+    });
+    const existing = [
+      { id: siteId, name: "Older studio", slug: "older-studio", template_id: template.manifest.id },
+      { id: "10000000-0000-4000-8000-000000000002", name: "Newer studio", slug: "newer-studio", template_id: template.manifest.id },
+    ];
+    const limit = vi.fn().mockResolvedValue({ data: existing, error: null });
+    const order2 = vi.fn().mockReturnValue({ limit });
+    const order1 = vi.fn().mockReturnValue({ order: order2 });
+    const eqTemplate = vi.fn().mockReturnValue({ order: order1 });
+    const eqOwner = vi.fn().mockReturnValue({ eq: eqTemplate });
+    const select = vi.fn().mockReturnValue({ eq: eqOwner });
+    createClientMock.mockResolvedValue({ rpc, from: vi.fn().mockReturnValue({ select }) });
+
+    await expect(createSiteDraft({
+      ownerId, templateId: template.manifest.id, name: "Another studio", requestKey,
+    })).rejects.toThrow("ambiguous");
+    expect(limit).toHaveBeenCalledWith(2);
+  });
+
   it("reports a code-published template missing from the database registry as unavailable, not as an uncertain write", async () => {
     const rpc = vi.fn().mockResolvedValue({
       data: null,
