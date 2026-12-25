@@ -87,19 +87,20 @@ function getSmartStartDraftSteps(packageId, document, definitions, { membershipP
     steps.push({id:"image",target:"hero",label:"Main website photo",action:"Review your main website photo",detail:hero?"The photo control is not available here. Open Home page editing to review it; your current photo has not changed.":"The Home page is currently missing or hidden. Restore it before adding your main website photo.",complete:false,available:false});
   }
   const contact=find("contact_info");
-  if(isGym&&contact){
-    const phone=clean(contact.props?.phone),digits=phone.replace(/[\s()+.-]/g,"");
-    const validPhone=/^[+\d\s().-]+$/.test(phone)&&/^[1-9]\d{7,14}$/.test(digits);
+  if(contact){
+    const phone=clean(contact.props?.phone),phoneDigits=phone.replace(/[\\s()+.-]/g,"");
+    const validPhone=/^[+\\d\\s().-]+$/.test(phone)&&/^[1-9]\\d{7,14}$/.test(phoneDigits);
     const email=clean(contact.props?.email);
-    const validEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-    steps.push({id:"contact-details",target:"contact_info",label:"Contact information",action:"Add a phone number or email",detail:"Give members a reliable way to reach the gym.",complete:validPhone||validEmail});
-  }
-  const field=isBio||isGym?"whatsapp":"phone";
-  if(contact&&editable("contact_info","props."+field)){
-    const value=clean(contact.props?.[field]);
-    const phoneDigits=value.replace(/[\s()+.-]/g,"");
-    const valid=isBio||isGym?Boolean(whatsappLink(value)):/^[+\d\s().-]+$/.test(value)&&/^[1-9]\d{7,14}$/.test(phoneDigits);
-    steps.push({id:isGym?"whatsapp":"contact",target:"contact_info",label:isBio||isGym?"WhatsApp number":"Contact number",action:isBio||isGym?"Add WhatsApp number":"Add contact number",detail:"Help customers reach you.",complete:valid});
+    const validEmail=/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);
+    const whatsapp=clean(contact.props?.whatsapp);
+    const validWhatsApp=Boolean(whatsappLink(whatsapp));
+    const field=isBio?"whatsapp":"phone";
+    const ordinary=clean(contact.props?.[field]),ordinaryDigits=ordinary.replace(/[\\s()+.-]/g,"");
+    const validOrdinary=isBio?Boolean(whatsappLink(ordinary)):/^[+\\d\\s().-]+$/.test(ordinary)&&/^[1-9]\\d{7,14}$/.test(ordinaryDigits);
+    const complete=isGym?(validPhone||validEmail||validWhatsApp):validOrdinary;
+    if(isGym||editable("contact_info","props."+field)){
+      steps.push({id:"contact",target:"contact_info",label:isGym?"Contact information":isBio?"WhatsApp number":"Contact number",action:isGym?"Add a phone number, email or WhatsApp number":isBio?"Add WhatsApp number":"Add contact number",detail:"Give customers and members a reliable way to reach you.",complete});
+    }
   }
   return steps;
 }
