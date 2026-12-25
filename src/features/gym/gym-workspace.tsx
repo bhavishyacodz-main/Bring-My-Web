@@ -459,6 +459,31 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     } catch(cause) { setError(cause instanceof Error?cause.message:"The QR image could not be exported."); }
     finally { URL.revokeObjectURL(svgUrl); }
   }
+  function printRegistrationPoster() {
+    if (readOnly || !profile || !joinUrl) {
+      setError("Registration posters are available only while the gym is accepting registrations.");
+      return;
+    }
+    const svg=document.getElementById("gym-registration-qr");
+    if(!(svg instanceof SVGSVGElement)) {
+      setError("The registration QR is not ready yet. Refresh the workspace and try again.");
+      return;
+    }
+    const popup=window.open("", "_blank", "width=900,height=1100");
+    if(!popup) {
+      setError("The poster window was blocked. Allow this page to open a print window, then try again.");
+      return;
+    }
+    const escapeHtml=(value:string)=>value.replace(/[&<>"']/g,character=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[character]??character));
+    const gymName=escapeHtml(profile.gym_name);
+    const registrationUrl=escapeHtml(joinUrl);
+    popup.document.open();
+    popup.document.write("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>"+gymName+" — Join our gym</title><style>@page{size:A4;margin:16mm}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:Arial,sans-serif;color:#171717;text-align:center}.poster{width:100%;max-width:680px;border:3px solid #171717;border-radius:24px;padding:42px 30px}.brand{font-size:16px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}.headline{font-size:42px;margin:18px 0 8px}.sub{font-size:20px;color:#444}.qr{display:block;width:min(100%,420px);height:auto;margin:28px auto}.instruction{font-size:23px;font-weight:700;margin:14px}.detail{font-size:16px;line-height:1.5;color:#444}.url{font-size:12px;overflow-wrap:anywhere;margin-top:20px;color:#555}.footer{font-size:12px;color:#777;margin-top:30px}@media print{body{min-height:auto}.poster{border:2px solid #171717;break-inside:avoid}}</style></head><body><main class=\"poster\"><div class=\"brand\">"+gymName+"</div><h1 class=\"headline\">Join our gym</h1><p class=\"sub\">Start your fitness journey with us.</p><div class=\"qr\">"+svg.outerHTML+"</div><p class=\"instruction\">Scan to register</p><p class=\"detail\">Fill in your details and speak to our reception team to activate your membership.</p><p class=\"url\">"+registrationUrl+"</p><p class=\"footer\">Powered by BringMyWeb</p></main></body></html>");
+    popup.document.close();
+    popup.focus();
+    window.setTimeout(()=>{try{popup.print();}catch{setError("The poster opened, but printing could not be started. Use the browser print option.");}},250);
+  }
+
   async function searchPaymentMembers(term: string) {
     paymentMemberSearchAbortRef.current?.abort();
     const controller = new AbortController();
@@ -1082,7 +1107,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
           {!initialExpiredAvailable ? <p className="gym-empty" role="status">Expired membership records could not be verified.</p> : null}
         </section>
         <section className="gym-quick-card"><h2>Member registration QR</h2><p>Members scan this code to submit their details. You activate their membership after confirming payment.</p>
-          {profile&&joinUrl&&!readOnly?<><div className="gym-qr"><QRCodeSVG id="gym-registration-qr" value={joinUrl} size={180} includeMargin title="Scan to register as a gym member"/></div><div className="gym-qr-actions"><a className="gym-text-link" href={joinUrl} target="_blank" rel="noopener noreferrer">Open registration page ↗</a><button type="button" className="gym-button gym-button--soft" onClick={()=>void shareJoinLink()}>Share registration link</button><button type="button" className="gym-button gym-button--soft" onClick={()=>void downloadRegistrationQrPng()}>Download QR image</button></div></>:<div className="gym-qr-unavailable" role="status"><strong>{readOnly?"Registration paused":!profile?"Gym profile required":"Registration link unavailable"}</strong><p>{readOnly?"New registrations are paused while this workspace is read-only. Renew Gym Manager access to accept new member registrations.":!profile?"Complete and save your gym name, WhatsApp number and location in Settings to enable registration.":"The secure registration link is not available in this environment yet. Refresh later or contact support; no incorrect link will be displayed."}</p>{!readOnly&&!profile?<button type="button" className="gym-button gym-button--soft" onClick={()=>setTab("settings")}>Complete gym profile</button>:!readOnly?<button type="button" className="gym-button gym-button--soft" onClick={()=>router.refresh()}>Retry configuration</button>:null}</div>}
+          {profile&&joinUrl&&!readOnly?<><div className="gym-qr"><QRCodeSVG id="gym-registration-qr" value={joinUrl} size={180} includeMargin title="Scan to register as a gym member"/></div><div className="gym-qr-actions"><a className="gym-text-link" href={joinUrl} target="_blank" rel="noopener noreferrer">Open registration page ↗</a><button type="button" className="gym-button gym-button--soft" onClick={()=>void shareJoinLink()}>Share registration link</button><button type="button" className="gym-button gym-button--soft" onClick={()=>void downloadRegistrationQrPng()}>Download QR image</button><button type="button" className="gym-button gym-button--soft" onClick={printRegistrationPoster}>Print registration poster</button></div></>:<div className="gym-qr-unavailable" role="status"><strong>{readOnly?"Registration paused":!profile?"Gym profile required":"Registration link unavailable"}</strong><p>{readOnly?"New registrations are paused while this workspace is read-only. Renew Gym Manager access to accept new member registrations.":!profile?"Complete and save your gym name, WhatsApp number and location in Settings to enable registration.":"The secure registration link is not available in this environment yet. Refresh later or contact support; no incorrect link will be displayed."}</p>{!readOnly&&!profile?<button type="button" className="gym-button gym-button--soft" onClick={()=>setTab("settings")}>Complete gym profile</button>:!readOnly?<button type="button" className="gym-button gym-button--soft" onClick={()=>router.refresh()}>Retry configuration</button>:null}</div>}
         </section>
       </div>
       <section className="gym-activity-card"><div className="gym-section-heading"><div><h2>Recent payment activity</h2><p>The latest payment records currently available in this workspace.</p></div><button type="button" className="gym-text-button" onClick={()=>setTab("payments")}>View payments →</button></div>
