@@ -424,7 +424,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       order.access_expires_at ?? "",
     ]);
     const csv = [columns, ...values].map((row) => row.map((value) => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")).join("\r\n");
-    const blob = new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
