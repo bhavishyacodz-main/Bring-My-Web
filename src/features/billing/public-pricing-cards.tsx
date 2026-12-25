@@ -158,7 +158,7 @@ export default function PublicPricingCards({
     <section className="public-pricing-grid" aria-label="Publishing plans">
       {templates.map((template) => (
         <PricingCard
-          key={template.id}
+          key={template.id + ":" + (initialDurationTemplate === template.id ? initialDurationDays : "default")}
           template={template}
           plans={plans.filter((plan) => plan.templateId === template.id)}
           siteId={siteId}
