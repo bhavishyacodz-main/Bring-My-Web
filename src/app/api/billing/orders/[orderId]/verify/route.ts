@@ -81,7 +81,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
   let verificationStage = "payment_attempt_history";
   try {
     const { data: attempts, error: attemptsError } = await service.from("billing_payment_attempts")
-      .select("razorpay_order_id,amount_inr,currency")
+      .select("razorpay_order_id,amount_inr,currency,provider_mode")
       .eq("billing_order_id", order.id);
     if (attemptsError || !Array.isArray(attempts)) {
       return NextResponse.json({ error: "Payment attempt history is temporarily unavailable. Do not pay again while status is unknown." }, { status: 503, headers: { "Cache-Control": "no-store" } });
@@ -93,8 +93,8 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
     const credentials = { keyId, keySecret, mode };
     for (const attempt of attempts) {
       if (typeof attempt.razorpay_order_id !== "string" || !/^order_[A-Za-z0-9]{8,40}$/.test(attempt.razorpay_order_id) ||
-        attempt.amount_inr !== order.amount_due_inr || attempt.currency !== "INR") {
-        return NextResponse.json({ error: "A previous payment reference does not match this purchase. Do not pay again; manual reconciliation is required." }, { status: 409, headers: { "Cache-Control": "no-store" } });
+        attempt.amount_inr !== order.amount_due_inr || attempt.currency !== "INR" || attempt.provider_mode !== mode) {
+        return NextResponse.json({ error: "A previous payment reference or its recorded Razorpay mode does not match this purchase. Do not pay again; manual reconciliation with the original mode is required." }, { status: 409, headers: { "Cache-Control": "no-store" } });
       }
     }
     if (attempts.length === 0) {
