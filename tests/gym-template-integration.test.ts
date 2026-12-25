@@ -964,3 +964,28 @@ describe("Gym payment acknowledgement", () => {
     expect(gymWorkspace).toContain("Cancelled record");
   });
 });
+
+describe("Gym dashboard overview consistency", () => {
+  it("shows accurate daily metrics and routes each primary action to its matching workflow", () => {
+    expect(gymWorkspace).toContain("Your gym, at a glance.");
+    expect(gymWorkspace).toContain("summary.active_members");
+    expect(gymWorkspace).toContain("summary.expiring_soon + summary.expired");
+    expect(gymWorkspace).toContain("financialSummary.pending_total_inr");
+    expect(gymWorkspace).toContain("Add a member");
+    expect(gymWorkspace).toContain("Record a payment");
+    expect(gymWorkspace).toContain("Review renewals");
+    expect(gymWorkspace).toContain('disabled={!profile||readOnly}');
+    expect(gymWorkspace).toContain('setTab("payments")');
+    expect(gymWorkspace).toContain('setTab("expiring")');
+  });
+
+  it("keeps the new overview readable across themes, keyboard navigation and narrow screens", () => {
+    expect(gymWorkspaceStyles).toContain(".gym-dashboard-welcome");
+    expect(gymWorkspaceStyles).toContain(':root[data-theme="light"] .gym-shell .gym-dashboard-welcome');
+    expect(gymWorkspaceStyles).toContain(".gym-dashboard-action:focus-visible");
+    expect(gymWorkspaceStyles).toContain("@media(max-width:900px)");
+    expect(gymWorkspaceStyles).toContain("@media(max-width:680px)");
+    expect(gymWorkspaceStyles).toContain("@media(max-width:420px)");
+    expect(gymWorkspaceStyles).toContain("prefers-reduced-motion:reduce");
+  });
+});
