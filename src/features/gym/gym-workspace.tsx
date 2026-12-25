@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import "./gym-workspace.css";
@@ -479,7 +479,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     }
   }
 
-  async function searchAllMembers(term=query) {
+  const searchAllMembers = useCallback(async (term: string = query) => {
     memberSearchAbortRef.current?.abort();
     const controller = new AbortController();
     memberSearchAbortRef.current = controller;
@@ -497,9 +497,9 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     } finally {
       if(requestId===memberSearchRequestIdRef.current) setLoadingMore(false);
     }
-  }
+  }, [query, siteId]);
 
-  function paymentQueryString(offset: number) {
+  const paymentQueryString = useCallback((offset: number) => {
     const params = new URLSearchParams({ collection: "payments", offset: String(offset), limit: String(GYM_COLLECTION_PAGE_SIZE) });
     if (paymentSearch.trim()) params.set("q", paymentSearch.trim());
     if (paymentStatusFilter !== "all") params.set("status", paymentStatusFilter);
@@ -508,9 +508,9 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     if (paymentFromDate) params.set("from", paymentFromDate);
     if (paymentToDate) params.set("to", paymentToDate);
     return params.toString();
-  }
+  }, [paymentSearch, paymentStatusFilter, paymentMethodFilter, paymentMemberFilter, paymentFromDate, paymentToDate]);
 
-  async function searchPayments() {
+  const searchPayments = useCallback(async () => {
     paymentSearchAbortRef.current?.abort();
     const controller = new AbortController();
     paymentSearchAbortRef.current = controller;
@@ -533,13 +533,13 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     } finally {
       if (requestId === paymentSearchRequestIdRef.current) setPaymentSearchLoading(false);
     }
-  }
+  }, [siteId, paymentQueryString]);
 
   useEffect(() => {
     if (tab !== "members" || !loadedTabs.includes("members")) return;
     const timeout = window.setTimeout(() => { void searchAllMembers(query); }, 300);
     return () => window.clearTimeout(timeout);
-  }, [query, tab, loadedTabs]);
+  }, [query, tab, loadedTabs, searchAllMembers]);
 
   useEffect(() => {
     if (tab !== "payments" || !loadedTabs.includes("payments")) return;
@@ -549,7 +549,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       paymentSearchAbortRef.current?.abort();
       paymentSearchRequestIdRef.current++;
     };
-  }, [tab, loadedTabs, paymentSearch, paymentStatusFilter, paymentMethodFilter, paymentMemberFilter, paymentFromDate, paymentToDate]);
+  }, [tab, loadedTabs, searchPayments]);
 
   async function loadMoreRecords(collection: "members"|"payments"|"memberships"|"reminders"|"communications") {
     const searchVersion=memberSearchRequestIdRef.current;
