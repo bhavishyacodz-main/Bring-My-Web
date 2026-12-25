@@ -208,7 +208,7 @@ export default function CreateSiteForm({
       </button>
       {requestUncertain ? (
         <div className="create-site-recovery-actions">
-          <p role="status">Your website stays private until you publish. Retrying won't create another website.</p>
+          <p role="status">Retrying won't create another website.</p>
           <button className="secondary-button" type="button" disabled={busy || navigating} onClick={() => router.push("/dashboard")}>Check My Sites</button>
         </div>
       ) : null}
