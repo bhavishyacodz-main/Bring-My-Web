@@ -1240,8 +1240,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                         if (!order.refund_status_available) return <span>Refund status unavailable · refresh before requesting</span>;
                         if (refund) return <span className={"billing-status billing-status--" + refund.status}>{statusLabel(refund.status)}</span>;
                         if (order.status !== "paid") return "—";
-                        if (!order.refund_window_eligible) return <span>{order.refund_window_reason ?? "Refund period ended"}{order.refund_deadline_at ? " Deadline: " + date(order.refund_deadline_at) : ""}</span>;
-                        if (refundOrderId !== order.id) return <button className="billing-refund-button" type="button" ref={refundTriggerRef} onClick={() => { setRefundOrderId(order.id); setRefundReason(""); setRefundMobile(""); setRefundMessage(""); }}>Request refund</button>;
+                        if (refundOrderId !== order.id) return <><button className="billing-refund-button" type="button" ref={refundTriggerRef} onClick={() => { setRefundOrderId(order.id); setRefundReason(""); setRefundMobile(""); setRefundMessage(""); }}>{order.refund_window_eligible ? "Request refund" : "Request exception"}</button>{!order.refund_window_eligible ? <small>{order.refund_window_reason ?? "Outside the standard 72-hour window; owner discretion required."}{order.refund_deadline_at ? " Deadline: " + date(order.refund_deadline_at) : ""}</small> : null}</>;
                         return <span>Refund form open</span>;
                       })()}
                     </td>
@@ -1298,7 +1297,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
               </section>
               {refundsNextOffset !== null ? <button className="sites-secondary-button" type="button" disabled={refundsLoadingMore} onClick={() => void loadMoreRefunds()}>{refundsLoadingMore ? "Loading…" : "Load more refund history"}</button> : null}
               {refundMessage ? <p className="billing-notice" role="status">{refundMessage}</p> : null}
-              <p className="billing-smallprint">Refund requests must be submitted within three days of successful payment. Eligibility is checked again by the server. Every request is reviewed by the BringMyWeb owner; approval is not automatic. Approved refunds are processed separately, and access changes only after completion is recorded.</p>
+              <p className="billing-smallprint">Requests made within 72 hours follow the standard refund review window. Later requests may be submitted for owner discretion, but approval is not guaranteed. Every request is reviewed by the BringMyWeb owner; approval is not automatic. Approved refunds are processed separately, and access changes only after completion is recorded.</p>
             </section>
           </div>
         </section>
