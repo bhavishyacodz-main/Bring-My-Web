@@ -656,27 +656,33 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     }
   }, [siteId, paymentQueryString]);
 
+  const cancelMemberSearch = useCallback(() => {
+    memberSearchAbortRef.current?.abort();
+    memberSearchRequestIdRef.current += 1;
+  }, []);
+
+  const cancelPaymentSearch = useCallback(() => {
+    paymentSearchAbortRef.current?.abort();
+    paymentSearchRequestIdRef.current += 1;
+  }, []);
+
   useEffect(() => {
     if (tab !== "members" || !loadedTabs.includes("members")) return;
-    const requestIdRef = memberSearchRequestIdRef;
     const timeout = window.setTimeout(() => { void searchAllMembers(query); }, 300);
     return () => {
       window.clearTimeout(timeout);
-      memberSearchAbortRef.current?.abort();
-      requestIdRef.current++;
+      cancelMemberSearch();
     };
-  }, [query, tab, loadedTabs, searchAllMembers]);
+  }, [query, tab, loadedTabs, searchAllMembers, cancelMemberSearch]);
 
   useEffect(() => {
     if (tab !== "payments" || !loadedTabs.includes("payments")) return;
-    const requestIdRef = paymentSearchRequestIdRef;
     const timeout = window.setTimeout(() => { void searchPayments(); }, 250);
     return () => {
       window.clearTimeout(timeout);
-      paymentSearchAbortRef.current?.abort();
-      requestIdRef.current++;
+      cancelPaymentSearch();
     };
-  }, [tab, loadedTabs, searchPayments]);
+  }, [tab, loadedTabs, searchPayments, cancelPaymentSearch]);
 
   async function loadMoreRecords(collection: "members"|"payments"|"memberships"|"reminders"|"communications") {
     const searchVersion=memberSearchRequestIdRef.current;
