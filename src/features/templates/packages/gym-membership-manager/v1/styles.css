@@ -289,3 +289,14 @@
 .gym-public :is(.gym-public-nav-cta,.gym-public-button,.gym-public-enquiry button,.gym-public-plan-grid .featured a):hover:not(:disabled){background:var(--gym-accent-hover);border-color:var(--gym-accent-hover);color:var(--gym-accent-text)}
 .gym-public :is(.gym-public-nav-cta,.gym-public-button,.gym-public-enquiry button,.gym-public-plan-grid .featured a):active:not(:disabled){background:var(--gym-accent-hover);border-color:var(--gym-accent-hover)}
 .gym-public-tags button:hover:not(:disabled):not(.active){border-color:var(--gym-accent-hover);background:color-mix(in srgb,var(--gym-accent-hover) 12%,var(--gym-card))}
+
+.gym-public-image-placeholder{background:var(--gym-card);color:var(--gym-muted)}
+.gym-public-proof-mark{background:color-mix(in srgb,var(--gym-orange) 18%,transparent)}
+.gym-public-hero-chips span{border-color:var(--gym-border)}
+.gym-public-service-grid article{border-color:var(--gym-border)}
+.gym-public-plan-grid article.featured,.gym-public-plan-grid article:nth-child(2){color:var(--gym-white);background:linear-gradient(145deg,color-mix(in srgb,var(--gym-orange) 20%,var(--gym-card)),var(--gym-card));border-color:color-mix(in srgb,var(--gym-orange) 58%,var(--gym-border))}
+.gym-public-plan-grid article.featured p,.gym-public-plan-grid article:nth-child(2) p{color:var(--gym-muted)}
+.gym-public-plan-empty{color:var(--gym-muted)}
+.gym-public-secondary{border:1px solid var(--gym-border);background:color-mix(in srgb,var(--gym-card) 85%,transparent);color:var(--gym-white)}
+.gym-public-video-dialog{border-color:var(--gym-border);background:var(--gym-card)}
+.gym-public-video-close{border-color:var(--gym-border);background:var(--gym-card);color:var(--gym-white)}
