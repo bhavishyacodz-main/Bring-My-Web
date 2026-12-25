@@ -77,6 +77,8 @@ describe("Creative Studio preview context", () => {
     expect(editorSource).toContain("Next up: ");
     expect(editorSource).toContain("openValidationIssue");
     expect(editorSource).toContain("validationIssueLabel");
+    expect(editorSource).toContain("Last change undone. Save your draft to keep this version.");
+    expect(editorSource).toContain("Change restored. Save your draft to keep this version.");
     expect(editorSource).toContain("flow-setup-visual");
     expect(editorSource).toContain("Appears: {step.where}");
     expect(editorSource).toContain("Appears: {next.where}");
@@ -89,6 +91,7 @@ describe("Creative Studio preview context", () => {
     expect(editorSource).toContain('target.setAttribute("data-av-selected", "true")');
     expect(editorSource).toContain('target.removeAttribute("data-av-selected")');
     expect(editorSource).toContain("Editing: {previewAnchor.label}");
+    expect(editorSource).toContain("labelBelow: targetRect.top - rootRect.top < 52");
     expect(editorSource).toContain("{value ? \"Replace photo\" : \"Choose photo\"}");
     expect(editorStyles).toContain('.easy-editing__render [data-av-selected="true"]');
     expect(editorStyles).toContain(".easy-editing__preview-selection>span");
