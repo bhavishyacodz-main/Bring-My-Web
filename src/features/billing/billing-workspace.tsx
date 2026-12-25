@@ -146,6 +146,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [orders, setOrders] = useState<BillingOrder[]>([]);
   const [ordersNextCursor, setOrdersNextCursor] = useState<string | null>(null);
   const [ordersLoadingMore, setOrdersLoadingMore] = useState(false);
+  const [ordersMoreError, setOrdersMoreError] = useState("");
   const [trials, setTrials] = useState<TrialHistoryItem[]>([]);
   const [trialHistoryAvailable, setTrialHistoryAvailable] = useState(true);
   const [refunds, setRefunds] = useState<RefundRequest[]>([]);
@@ -231,8 +232,9 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         return [...merged.values()];
       });
       setOrdersNextCursor(typeof result.nextCursor === "string" ? result.nextCursor : null);
+      setOrdersMoreError("");
     } catch {
-      setHistoryError("More payment history could not be loaded. Retry when your connection is available.");
+      setOrdersMoreError("More payment history couldn't be loaded. Check your connection and try again.");
     } finally {
       setOrdersLoadingMore(false);
     }
@@ -456,9 +458,9 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         await resumeExistingCheckout(order, true);
         return;
       }
-      setMessage(verification.result.error ?? "This payment is still being reconciled. Do not pay again. Check this same order again shortly.");
+      setMessage("We're checking your payment. Please don't pay again. Check this order's status again shortly.");
     } catch {
-      setMessage("The existing payment is still unconfirmed. Do not pay again; check this same order again shortly.");
+      setMessage("We're checking your payment. Please don't pay again. Check this order's status again shortly.");
     } finally {
       setLoading(false);
     }
@@ -757,12 +759,12 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         <WorkspaceNavigation active="billing" />
         <section className="workspace-main">
           <header className="workspace-topbar workspace-topbar-light">
-            <span>Workspace <span aria-hidden="true">/</span> Billing Centre</span>
+            <span>Workspace <span aria-hidden="true">/</span> Billing &amp; Plans</span>
             <span className="workspace-secure"><i /> PRIVATE WORKSPACE</span>
           </header>
           <div className="workspace-content workspace-content-light billing-content">
             <div className="sites-page-heading">
-              <div><p className="sites-eyebrow">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "GYM MANAGER SUBSCRIPTION" : "PUBLISHING & PAYMENTS"}</p><h1>Billing Centre</h1>
+              <div><p className="sites-eyebrow">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "GYM MANAGER SUBSCRIPTION" : "PUBLISHING & PAYMENTS"}</p><h1>Billing &amp; Plans</h1>
                 <p className="sites-subtitle">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Choose how long your gym membership dashboard stays available." : "Purchase or renew publishing for each website independently."}</p></div>
               <div className="billing-heading-actions">{selectedSite ? <Link className="sites-secondary-button" href={selectedSite.templateId === "tpl_gym_membership_manager_v1" ? "/dashboard/sites/" + encodeURIComponent(selectedSite.id) + "/gym" : "/dashboard/sites/" + encodeURIComponent(selectedSite.id) + "/edit"}>{selectedSite.templateId === "tpl_gym_membership_manager_v1" ? "Back to Gym Manager" : "Back to website editor"}</Link> : null}<Link className="sites-secondary-button" href={"/pricing" + (siteId && selectedSite ? "?site=" + encodeURIComponent(siteId) + "&template=" + encodeURIComponent(selectedSite.templateId) + "&duration=" + durationDays : "")}>View all pricing</Link></div>
             </div>
@@ -770,7 +772,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
             {siteSelectionNotice ? <p className="billing-notice" role="status">{siteSelectionNotice}</p> : null}
             {complimentaryPublishing && selectedSite ? <section className="billing-purchase-card" aria-labelledby="billing-complimentary-title">
               <div className="billing-purchase-heading">
-                <div><p className="sites-eyebrow">ACCOUNT COMPLIMENTARY ACCESS</p><h2 id="billing-complimentary-title">Free publishing access</h2>
+                <div><p className="sites-eyebrow">FREE PUBLISHING ACCESS</p><h2 id="billing-complimentary-title">Free publishing access</h2>
                   <p className="billing-section-copy">Your account has permanent complimentary publishing access. Publishing fee: ₹0 · No payment required. This applies to your websites only; regular plan prices for other accounts are unchanged.</p></div>
                 <span className="billing-free-editing">No payment required</span>
               </div>
@@ -779,7 +781,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 <div><span>Publishing fee</span><strong>₹0</strong></div>
                 <div className="billing-order-total"><span>Amount due</span><strong>₹0</strong></div>
               </div>
-              <Link className="sites-primary-button billing-checkout-button" href={"/dashboard/sites/" + encodeURIComponent(selectedSite.id) + "/edit"}>Open editor · Publish for ₹0</Link>
+              <Link className="sites-primary-button billing-checkout-button" href={"/dashboard/sites/" + encodeURIComponent(selectedSite.id) + "/edit"}>Continue to editor</Link>
               <p className="billing-smallprint">Save your latest changes in the editor, then choose Publish. Complimentary access does not automatically publish the website or create its public link.</p>
             </section> : null}
             {planLoadError ? <section className="billing-notice" role="alert">
@@ -791,7 +793,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
             </section> : complimentaryPublishing ? null : !availablePlans.length ? <p className="billing-notice" role="status">No publishing plans are currently available for this website. Please check again later.</p> : (
               <section className="billing-purchase-card" aria-labelledby="billing-purchase-title">
                 <div className="billing-purchase-heading">
-                  <div><p className="sites-eyebrow">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "GYM MANAGER ACCESS" : "PUBLISHING ACCESS"}</p><h2 id="billing-purchase-title">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Choose your subscription" : "Choose your website"}</h2>
+                  <div><p className="sites-eyebrow">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "GYM MANAGER ACCESS" : "PUBLISHING ACCESS"}</p><h2 id="billing-purchase-title">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Choose your subscription" : "Choose your plan"}</h2>
                     <p className="billing-section-copy">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "One simple subscription for your gym membership manager. No member accounts or automatic renewals." : "Create and edit for free. Choose a publishing duration only when you are ready to go live."}</p></div>
                   <span className="billing-free-editing">Free editing</span>
                 </div>
@@ -799,7 +801,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   {sites.map((site) => <button key={site.id} type="button"
                     className={"billing-site-choice" + (site.id === siteId ? " is-selected" : "")}
                     disabled={loading || historyLoading || checkoutActive || paymentVerifying || Boolean(pendingCheckout) || Boolean(existingPendingOrder) || publicationBusy || publicationNeedsRetry} aria-pressed={site.id === siteId} onClick={() => { setSiteId(site.id); setShowSitePicker(false); setMessage(""); const url = new URL(window.location.href); url.searchParams.set("site", site.id); window.history.replaceState(window.history.state, "", url); }}>
-                    <span className="billing-site-choice__icon" aria-hidden="true">{site.templateId === "tpl_biostudio_v1" ? "B" : site.templateId === "tpl_skillbridge_education_v1" ? "S" : site.templateId === "tpl_gym_membership_manager_v1" ? "G" : "R"}</span>
+                    <span className="billing-site-choice__icon" aria-hidden="true">{site.templateId === "tpl_biostudio_v1" ? "🎨" : site.templateId === "tpl_skillbridge_education_v1" ? "📚" : site.templateId === "tpl_gym_membership_manager_v1" ? "🏋️" : "🚗"}</span>
                     <span className="billing-site-choice__body"><strong>{site.name}</strong><small>{templateNames[site.templateId] ?? "Website"}</small></span>
                     <span className={"billing-site-state " + (site.status === "published" ? "is-published" : "is-draft")}>{site.publishingEntitlementSource === "trial" ? "Trial active" : site.status === "published" && site.publishingEntitlementSource ? "Live" : site.status === "published" ? "Offline" : site.status === "expired" ? "Expired" : "Draft"}</span>
                   </button>)}
@@ -928,7 +930,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
 
             <section className="billing-history-section" aria-labelledby="billing-history-title">
               <h2 id="billing-history-title">Payment history</h2>
-              {historyLoading ? <p>Loading payment history…</p> : historyError ? <p className="billing-notice" role="status">{historyError}</p> : orders.length ? <div className="billing-history-table-wrap">
+              {historyLoading ? <p>Loading payment history…</p> : historyError ? <div className="billing-notice" role="alert"><p>{historyError}</p><button className="billing-refund-button" type="button" onClick={() => { setHistoryLoading(true); void loadHistory(); }}>Retry loading payment history</button></div> : orders.length ? <div className="billing-history-table-wrap">
                 <table className="billing-history-table">
                   <thead><tr><th>Website</th><th>Plan</th><th>Amount</th><th>Status</th><th>Payment date</th><th>Razorpay payment reference</th><th>Refund eligibility</th></tr></thead>
                   <tbody>{orders.map((order) => <tr key={order.id}>
@@ -951,7 +953,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   </tr>)}</tbody>
                 </table>
               </div> : <p>No payment records yet.</p>}
-              {ordersNextCursor ? <button className="billing-refund-button" type="button" disabled={ordersLoadingMore} onClick={() => void loadMoreOrders()}>{ordersLoadingMore ? "Loading payment history…" : "Load more payment history"}</button> : null}
+              {ordersNextCursor ? <div className="billing-load-more"><button className="billing-refund-button" type="button" disabled={ordersLoadingMore} onClick={() => void loadMoreOrders()}>{ordersLoadingMore ? "Loading payment history…" : ordersMoreError ? "Retry loading more" : "Load more payment history"}</button>{ordersMoreError ? <p className="billing-notice" role="alert">{ordersMoreError}</p> : null}</div> : null}
               {refundOrderId ? <div className="billing-refund-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !refundSubmitting) { setRefundOrderId(""); setRefundReason(""); setRefundMobile(""); } }}>
                 <section ref={refundDialogRef} tabIndex={-1} className="billing-refund-dialog" role="dialog" aria-modal="true" aria-labelledby="billing-refund-dialog-title" onKeyDown={(event) => { if (event.key === "Escape" && !refundSubmitting) { setRefundOrderId(""); setRefundReason(""); setRefundMobile(""); } }}>
                   <p className="sites-eyebrow">PAYMENT SUPPORT</p>
