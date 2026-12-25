@@ -21,7 +21,7 @@ DECLARE
   v_location text := pg_catalog.btrim(COALESCE(p_location, ''));
   v_today date := (pg_catalog.now() AT TIME ZONE 'Asia/Kolkata')::date;
 BEGIN
-  IF p_whatsapp IS NULL OR p_whatsapp !~ '^[+0-9() .-]+ := pg_catalog.regexp_replace(p_whatsapp, '\D', '', 'g');
+  IF p_whatsapp IS NULL OR p_whatsapp !~ '^[+0-9() .-]+
   IF pg_catalog.length(v_digits) = 10 THEN
     v_phone := '+91' || v_digits;
   ELSIF pg_catalog.length(v_digits) = 11 AND pg_catalog.left(v_digits, 1) = '0' THEN
