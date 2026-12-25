@@ -120,6 +120,25 @@ try {
   assert.match(leap.rows[0].payment_id, /^[0-9a-f-]{36}$/i,
     "January 31 in a leap year must use the correct calendar-month expiry");
 
+  const legacyKey = "99999999-9999-4999-8999-999999999999";
+  const legacyPayment = "aaaaaaaa-1111-4111-8111-111111111111";
+  const legacyFingerprint = await db.query(`
+    SELECT pg_catalog.md5(pg_catalog.concat_ws('|',$1::text,$2::text,$3::text,'upi','pending','2025-03-01',''))
+      AS fingerprint
+  `,[site,member,plan]);
+  await db.query(`
+    INSERT INTO public.gym_payments(
+      id,site_id,owner_id,member_id,plan_id,amount_inr,payment_method,status,note,
+      requested_starts_on,idempotency_key,request_fingerprint,plan_name_snapshot,duration_months_snapshot
+    ) VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,1000,'upi','pending','',
+      '2025-03-01',$6::uuid,$7,'Monthly',1)
+  `,[legacyPayment,site,owner,member,plan,legacyKey,legacyFingerprint.rows[0].fingerprint]);
+  const recoveredLegacy = await recordPending({
+    key: legacyKey, start: "2025-03-01", end: "2025-03-31", amount: 1000,
+  });
+  assert.equal(recoveredLegacy.rows[0].payment_id,legacyPayment,
+    "legacy MD5 payment request keys must recover without creating a second pending payment");
+
   const noActivation = await db.query("SELECT count(*)::integer AS count FROM public.gym_memberships");
   assert.equal(noActivation.rows[0].count, 0, "recording a pending payment must not activate a membership");
   const savedTerms = await db.query(`
