@@ -9,7 +9,8 @@ export function publishReview({packageId,document,savedDocument=document,assetUr
  const template=getTemplatePackage(packageId);
  if(template?.manifest.publicationStatus==="published"){
   const steps=getSmartStartSteps(packageId,document,definitions,{savedDocument,assetUrls,membershipPlans,saveFailed});
-  for(const step of steps.filter(s=>!s.complete&&s.id!=="sample"))suggestions.push({id:step.id,label:step.label,detail:step.detail,target:step.target});
+  if(steps.some((step)=>step.status==="unsaved"||step.status==="error"))blocking.push({id:"unsaved-setup",label:"Save your latest website changes before publishing."});
+  for(const step of steps.filter(s=>!s.draftComplete&&s.id!=="sample"))suggestions.push({id:step.id,label:step.label,detail:step.detail,target:step.target});
   for(const item of sampleReview(packageId,document))if(item.copy||item.images)suggestions.push({id:"sample-"+item.id,label:"Review starter content",detail:"Check example text or images in "+item.type.replace(/_/g," ")+". Keep appropriate content if you wish.",target:item.type});
  }
  return {blocking,suggestions,canContinue:!busy&&!blocking.length};
