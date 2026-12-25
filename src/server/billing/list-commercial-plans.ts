@@ -1,6 +1,8 @@
 import "server-only";
 
+import { unstable_cache } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 
 export type PublicCommercialPlan = {
   templateId: string;
@@ -38,8 +40,8 @@ type CommercialPlanRow = {
   support_tier: "standard" | "priority";
 };
 
-export async function listPublicCommercialPlans(): Promise<PublicCommercialPlan[]> {
-  const supabase = await createClient();
+async function readPublicCommercialPlans(useServiceRole: boolean): Promise<PublicCommercialPlan[]> {
+  const supabase = useServiceRole ? createServiceClient() : await createClient();
   const { data, error } = await supabase
     .from("commercial_plan_catalog")
     .select("template_id,duration_days,price_inr,storage_mb,traffic_gb_per_30_days,products_or_services_limit,courses_limit,faculty_limit,vehicles_limit,drivers_limit,enquiries_per_30_days,enquiries_mode,booking_requests_per_30_days,support_tier")
@@ -70,4 +72,19 @@ export async function listPublicCommercialPlans(): Promise<PublicCommercialPlan[
     },
     support: row.support_tier,
   }));
+}
+
+
+const readCachedPublicCommercialPlans = unstable_cache(
+  () => readPublicCommercialPlans(true),
+  ["public-commercial-plan-catalog-v1"],
+  { revalidate: 60, tags: ["commercial-plan-catalog"] },
+);
+
+export async function listPublicCommercialPlans(): Promise<PublicCommercialPlan[]> {
+  // Public catalogue data is safe to cache; local development without a service
+  // key keeps the existing authenticated/anonymous client fallback.
+  return process.env.SUPABASE_SERVICE_ROLE_KEY
+    ? readCachedPublicCommercialPlans()
+    : readPublicCommercialPlans(false);
 }
