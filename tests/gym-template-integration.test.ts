@@ -127,6 +127,14 @@ describe("Gym template preview text editing", () => {
     expect(workspace).toContain("Financial overview");
     expect(workspace).toContain('collection: "payments", apply: result => { setPayments(result.items as Payment[])');
   });
+  it("keeps dashboard payment and renewal quick actions available before lazy records load", () => {
+    expect(workspace).toContain('className="gym-quick-actions"');
+    expect(workspace).toContain('onClick={()=>{setSelectedMember("");setMemberSelector("");setPaymentDraft(current=>({...current,status:""}));setTab("payments");}}>Record payment</button>');
+    expect(workspace).toContain('onClick={()=>{setSelectedMember("");setMemberSelector("");setTab("expiring");}}>Review renewals</button>');
+    expect(workspace).not.toContain('disabled={readOnly||!paymentMemberOptions.length}');
+    expect(workspace).not.toContain('disabled={readOnly||!members.length}');
+  });
+
   it("filters loaded payment history by query and status", () => {
     expect(workspace).toContain("const filteredPayments = useMemo(() =>");
     expect(workspace).toContain("paymentStatusFilter !== \"all\"");
