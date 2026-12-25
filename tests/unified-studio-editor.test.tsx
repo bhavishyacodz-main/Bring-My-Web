@@ -390,6 +390,7 @@ describe("Creative Studio navigation and section-manager safeguards", () => {
 
   it("keeps Gym navigation at four columns and disables dragging on narrow screens", () => {
     expect(styles).toContain(".flow-studio-dock--gym { grid-template-columns: repeat(4, minmax(0, 1fr)); }");
+    expect(styles).toContain("grid-template-columns:repeat(3,minmax(0,1fr))");
     expect(styles).toContain(".easy-editing__panel-drag-handle{display:none}");
   });
 });
@@ -423,5 +424,8 @@ describe("Gym setup service confirmation", () => {
     expect(source).toContain("Confirm these services");
     expect(source).toContain("Edit services");
     expect(source).toContain("setGymServicesReviewOpen(true)");
+    expect(source).toContain("showAllValidationIssues ? issues.length : 4");
+    expect(source).toContain("Return to page sections");
+    expect(source).toContain("disabled={flowBusy} onClick={() => selectStackSection");
   });
 });
