@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import EasyEditingTemplateEditor from "@/site-studio/editor/EasyEditingTemplateEditor.jsx";
 import { bioTabStorage, readBioRecovery } from "@/site-studio/packages/bio-studio/draft-recovery.js";
 import { validateSiteDocument } from "@/site-studio/schema/validate-site-document.js";
-import PublicationControls, { isDraftAlreadyPublished } from "./publication-controls";
+import PublicationControls, { isDraftAlreadyPublished, requestPublicationJson } from "./publication-controls";
 import TemplatePreviewRenderer from "./template-renderers";
 import { getTemplatePackage } from "./template-registry";
 import type { SiteDocument } from "./template-types";
@@ -251,24 +251,23 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
   const onPublish = useCallback(async (saved?: { revision?: number }) => {
     setSaving(true);
     try {
-      const readinessController = new AbortController();
-      const readinessTimeout = window.setTimeout(() => readinessController.abort(), 15_000);
-      let readinessResponse: Response;
-      try { readinessResponse = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publication-readiness", { cache: "no-store", signal: readinessController.signal }); }
-      catch (cause) { if (cause instanceof Error && cause.name === "AbortError") throw new Error("The publishing checks took too long. Your saved website has not been published."); throw cause; }
-      finally { window.clearTimeout(readinessTimeout); }
-      const readiness = await readinessResponse.json().catch(() => ({})) as PublishReadiness & { error?: string };
+      const { response: readinessResponse, data: readiness } = await requestPublicationJson<PublishReadiness & { error?: string }>(
+        "/api/sites/" + encodeURIComponent(siteId) + "/publication-readiness",
+        { cache: "no-store" },
+        15_000,
+      );
       if (!readinessResponse.ok) throw new Error(readiness.error ?? "Publication readiness could not be checked.");
       if (!readiness.publicationEnabled) throw new Error("Publishing is not enabled for this website yet.");
       if (!readiness.canPublish) throw new Error(readiness.blockers?.join(" ") || "Resolve the publication checks before publishing.");
       const expectedDraftRevision = saved?.revision ?? revisionRef.current;
-      const historyController = new AbortController();
-      const historyTimeout = window.setTimeout(() => historyController.abort(), 15_000);
-      let historyResponse: Response;
-      try { historyResponse = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publications?limit=1", { cache: "no-store", signal: historyController.signal }); }
-      catch (cause) { if (cause instanceof Error && cause.name === "AbortError") throw new Error("The publication status could not be checked in time. No new publish request was sent."); throw cause; }
-      finally { window.clearTimeout(historyTimeout); }
-      const history = await historyResponse.json().catch(() => ({})) as { publications?: Array<{ source_draft_revision?: number }>; error?: string };
+      const { response: historyResponse, data: history } = await requestPublicationJson<{
+        publications?: Array<{ source_draft_revision?: number }>;
+        error?: string;
+      }>(
+        "/api/sites/" + encodeURIComponent(siteId) + "/publications?limit=1",
+        { cache: "no-store" },
+        15_000,
+      );
       if (historyResponse.ok && Array.isArray(history.publications) &&
           isDraftAlreadyPublished(readiness.currentPublicationVersion, history.publications[0], expectedDraftRevision)) {
         // A previous publish request may have committed even if its response was
@@ -277,20 +276,19 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
         router.refresh();
         return;
       }
-      const publishController = new AbortController();
-      const publishTimeout = window.setTimeout(() => publishController.abort(), 25_000);
-      let response: Response;
-      try {
-        response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publications", {
+      const { response, data: result } = await requestPublicationJson<{
+        ok?: boolean;
+        publication?: { publication_version?: number };
+        message?: string;
+        error?: string;
+      }>(
+        "/api/sites/" + encodeURIComponent(siteId) + "/publications",
+        {
           method: "POST", headers: { "content-type": "application/json" },
           body: JSON.stringify({ expectedDraftRevision, expectedPublicationVersion: readiness.currentPublicationVersion }),
-          signal: publishController.signal,
-        });
-      } catch (cause) {
-        if (cause instanceof Error && cause.name === "AbortError") throw new Error("The publish request timed out. Its result may be pending; retrying will first check whether this saved revision was already published.");
-        throw cause;
-      } finally { window.clearTimeout(publishTimeout); }
-      const result = await response.json().catch(() => ({})) as { ok?: boolean; publication?: { publication_version?: number }; message?: string; error?: string };
+        },
+        25_000,
+      );
       if (!response.ok || !result.ok || !result.publication?.publication_version) throw new Error(result.message ?? result.error ?? "The publication could not be created.");
       setPublicationRefreshKey((value) => value + 1); router.refresh();
     } finally { setSaving(false); }
