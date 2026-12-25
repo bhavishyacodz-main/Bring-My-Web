@@ -27,6 +27,8 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
   const siteParam = typeof params.site === "string" ? params.site : "";
   const siteId = UUID_PATTERN.test(siteParam) ? siteParam : "";
   const selectedTemplate = typeof params.template === "string" ? params.template : "";
+  const requestedDuration = typeof params.duration === "string" ? Number(params.duration) : 30;
+  const initialDurationDays = Number.isSafeInteger(requestedDuration) && requestedDuration > 0 && requestedDuration <= 3650 ? requestedDuration : 30;
 
   const [plansResult, authResult] = await Promise.allSettled([
     listPublicCommercialPlans(),
@@ -66,7 +68,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
       ) : plans.length === 0 ? (
         <>
           <p className="billing-notice" role="status">No publishing plans are currently available. Free website editing remains available.</p>
-          <PublicPricingCards templates={templates} plans={plans} siteId={siteId} selectedTemplate={selectedTemplate} signedIn={signedIn} />
+          <PublicPricingCards templates={templates} plans={plans} siteId={siteId} selectedTemplate={selectedTemplate} signedIn={signedIn} initialDurationDays={initialDurationDays} />
         </>
       ) : (
         <>
