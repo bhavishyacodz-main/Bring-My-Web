@@ -64,6 +64,7 @@ describe("Creative Studio preview context", () => {
   it("uses shared theme tokens for setup statuses and restores dark panel contrast", () => {
     expect(editorStyles).toContain(':root[data-theme="dark"] .easy-editing{--easy-success:#4ADE80');
     expect(editorStyles).toContain(':root[data-theme="dark"] .easy-editing[data-flow-edition="true"]>.easy-editing__panel');
+    expect(editorStyles).toContain(':root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .bio-crop-sheet');
     expect(editorSource).not.toContain('color:step.status==="saved"?"#15803d"');
   });
 });
