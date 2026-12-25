@@ -36,7 +36,7 @@ describe("Gym Creative Studio navigation and responsive defaults", () => {
     );
     expect(html).toContain('class="flow-studio-dock flow-studio-dock--gym"');
     expect(html).toContain("<strong>Gym Manager</strong>");
-    expect(html).toContain("<small>Membership tools</small>");
+    expect(source).toContain('gymManagerHref?"Membership tools":"Unavailable for this website"');
     expect(html).toContain('<summary aria-label="More editing actions"><span aria-hidden="true">⋯</span> More options</summary>');
     expect(html).toContain("Undo");
     expect(html).toContain("Redo");
