@@ -58,6 +58,14 @@ describe("shared website enquiry workflow", () => {
 
   it("uses compact pages, validated workflow filters and the shared owner website list", () => {
     expect(page).toContain("const PAGE_SIZE = 25");
+    expect(page).toContain("invalidSearch");
+    expect(page).toContain("repeatedSiteFilter");
+    expect(page).toContain("afterCursor");
+    expect(page).toContain("encodeCursor");
+    expect(page).not.toContain("params.page");
+    expect(navigation).toContain("const requestController = new AbortController()");
+    expect(navigation).toContain("requestController.abort()");
+    expect(messageComponent).toContain("requestSequence.current");
     expect(page).toContain('params.status === "unread"');
     expect(page).toContain('params.status === "replied"');
     expect(page).toContain('params.status === "archived"');
