@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import TemplatePreviewRenderer from "@/features/templates/template-renderers";
+import PublishedTemplateRenderer from "@/features/templates/published-template-renderer";
+import { applyBioDesign, applySkillPalette } from "@/features/templates/design-presets";
 import RentalTemplate from "@/features/templates/packages/rent-anything-auto/v1/Template";
 import BioStudioTemplate from "@/features/templates/packages/bio-studio/v1/Template.jsx";
 import GymMembershipTemplate from "@/features/templates/packages/gym-membership-manager/v1/Template.jsx";
@@ -24,6 +26,34 @@ describe("migrated launch template renderers", () => {
     expect(html).toContain("MEMBERSHIPS");
     expect(html).toContain("Personal Training");
     expect(html).not.toContain('class="bio-studio"');
+  });
+
+  it("carries saved customer palettes through the published template renderer", () => {
+    const bio = getTemplatePackage("bio-studio")!;
+    const bioDocument = applyBioDesign(structuredClone(bio.defaultDocument), { palette: "lavender" });
+    const bioHtml = renderToStaticMarkup(
+      <PublishedTemplateRenderer
+        siteId="00000000-0000-4000-8000-000000000001"
+        templateId={bio.manifest.id}
+        document={bioDocument}
+        assetUrls={{}}
+      />
+    );
+    expect(bioHtml).toContain('data-bio-palette="lavender"');
+    expect(bioHtml).toContain("--bio-canvas:#F7F5FF");
+
+    const skill = getTemplatePackage("skillbridge-education")!;
+    const skillDocument = applySkillPalette(structuredClone(skill.defaultDocument), "sage");
+    const skillHtml = renderToStaticMarkup(
+      <PublishedTemplateRenderer
+        siteId="00000000-0000-4000-8000-000000000002"
+        templateId={skill.manifest.id}
+        document={skillDocument}
+        assetUrls={{}}
+      />
+    );
+    expect(skillHtml).toContain('data-skill-palette="sage"');
+    expect(skillHtml).toContain("--dimw-canvas:#f6faf7");
   });
 
   it("keeps the Gym Membership Manager template directly renderable for published sites", () => {
