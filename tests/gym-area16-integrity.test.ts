@@ -10,6 +10,7 @@ const publicMigration = readFileSync(new URL("../supabase/migrations/20261225183
 const workspace = readFileSync(new URL("../src/features/gym/gym-workspace.tsx", import.meta.url), "utf8");
 const consentMigration = readFileSync(new URL("../supabase/migrations/20261225184000_gym_atomic_member_consent_update.sql", import.meta.url), "utf8");
 const phoneLibrary = readFileSync(new URL("../src/lib/phone.ts", import.meta.url), "utf8");
+const paymentSearchMigration = readFileSync(new URL("../supabase/migrations/20261225185000_gym_payment_search_ids.sql", import.meta.url), "utf8");
 
 describe("Gym Area 16 financial and registration integrity", () => {
 
@@ -79,6 +80,17 @@ describe("Gym Area 16 financial and registration integrity", () => {
     expect(publicMigration).toContain("site.user_id = plan.owner_id");
   });
 
+
+
+  it("searches payment history by member, plan, note and reference within the owner site", () => {
+    expect(paymentSearchMigration).toContain("public.gym_payment_search_ids");
+    expect(paymentSearchMigration).toContain("payment.owner_id = v_owner");
+    expect(paymentSearchMigration).toContain("member.name");
+    expect(paymentSearchMigration).toContain("plan.name");
+    expect(paymentSearchMigration).toContain("payment.id::text");
+    expect(ownerRoute).toContain('supabase.rpc("gym_payment_search_ids"');
+    expect(ownerRoute).toContain("query=query.in(\"id\",matchedIds as string[])");
+  });
 
   it("serializes member edits and consent timestamp preservation in PostgreSQL", () => {
     expect(consentMigration).toContain("FOR UPDATE");
