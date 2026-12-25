@@ -72,7 +72,7 @@ export function guidedCurrentPalette(packageId,doc){
 export function applyGuidedPalette(packageId,doc,id){
  const palette=guidedPalettes(packageId).find(item=>item.id===id);
  if(!palette)throw new Error("This colour palette is not available for the selected website template.");
- if(packageId===GYM)return {...doc,metadata:{...doc.metadata,themeTokens:{...(doc.metadata?.themeTokens||{}),"gym.palette":id,"gym.background":palette.background,"gym.foreground":palette.foreground,"gym.accent":palette.accent,"gym.surface":palette.surface,"gym.muted":palette.muted,"gym.accentText":palette.accentText,"gym.border":palette.border,"gym.accentHover":palette.hover}}};
+ if(packageId===GYM)return {...doc,metadata:{...doc.metadata,themeTokens:{...(doc.metadata?.themeTokens||{}),"gym.palette":id,"gym.background":palette.background,"gym.foreground":palette.foreground,"gym.accent":palette.accent,"gym.surface":palette.surface,"gym.muted":palette.muted,"gym.accentText":palette.accentText,"gym.border":palette.border,"gym.accentHover":palette.hover,"gym.focus":palette.focus}}};
  if(packageId===RENTAL){const identity=unique(doc,"identity");if(!identity)throw new Error("The rental website identity section is unavailable.");const metadata={...doc.metadata,theme:{...(doc.metadata?.theme||{}),preset:id}};if(identity.props?.palette===id&&doc.metadata?.theme?.preset===id)return doc;return {...doc,sections:doc.sections.map(s=>s===identity?{...s,props:{...s.props,palette:id}}:s),metadata};}
  if(doc?.metadata?.theme?.preset===id)return doc;
  return packageId===BIO?applyBioDesign(doc,{palette:id}):applySkillPalette(doc,id);
