@@ -164,8 +164,7 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
     if(searchError||!Array.isArray(matchedIds)||matchedIds.some(id=>typeof id!=="string"||!UUID.test(id)))
       return json({error:"Payment search could not be verified. Refine the search and try again."},503);
     if(matchedIds.length>1000) return json({error:"This payment search is too broad. Add more characters and try again."},422);
-    if(matchedIds.length===0) return json({items:[],count:0,countAvailable:true,offset,limit,hasMore:false});
-    query=query.in("id",matchedIds as string[]);
+    query=query.in("id",matchedIds.length ? matchedIds as string[] : ["00000000-0000-4000-8000-000000000000"]);
   }
   if (collection==="plans") query=query.eq("is_active",true);
   if (collection==="memberships" && url.searchParams.has("memberId")) {
@@ -305,7 +304,32 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
       }));
     }
   }
-  return json({items,count:count??items.length,offset,limit,hasMore:offset+items.length<(count??items.length)});
+  if (collection === "payments") {
+    const {data:summaryData,error:summaryError}=await supabase.rpc("gym_payment_filtered_summary_readonly",{
+      p_site_id:siteId,
+      p_status:url.searchParams.get("status"),
+      p_payment_method:url.searchParams.get("paymentMethod"),
+      p_from:url.searchParams.get("from"),
+      p_to:url.searchParams.get("to"),
+      p_member_id:url.searchParams.get("memberId"),
+      p_reference:url.searchParams.get("reference"),
+      p_member_name:url.searchParams.get("memberName"),
+      p_plan_name:url.searchParams.get("planName"),
+      p_query:url.searchParams.get("q"),
+    });
+    const summary=Array.isArray(summaryData)?summaryData[0]:summaryData;
+    if(summaryError||!isRecord(summary)||
+      !Number.isSafeInteger(summary.total_count)||Number(summary.total_count)<0||
+      !Number.isSafeInteger(summary.paid_total_inr)||Number(summary.paid_total_inr)<0||
+      !Number.isSafeInteger(summary.pending_total_inr)||Number(summary.pending_total_inr)<0||
+      !Number.isSafeInteger(summary.cancelled_total_inr)||Number(summary.cancelled_total_inr)<0)
+      return json({error:"Filtered payment totals could not be verified. Refresh and try again."},503);
+    const totalCount=Number(summary.total_count);
+    return json({items,count:totalCount,countAvailable:true,offset,limit,hasMore:offset+items.length<totalCount,
+      financialTotals:{paidInr:Number(summary.paid_total_inr),pendingInr:Number(summary.pending_total_inr),
+        cancelledInr:Number(summary.cancelled_total_inr),count:totalCount}});
+  }
+  return json({items,count:count??items.length,countAvailable:count!==null,offset,limit,hasMore:count!==null&&offset+items.length<count});
 }
 
 export async function POST(request: Request, context: { params: Promise<{ siteId: string }> }) {
