@@ -262,6 +262,8 @@ export default function EasyEditingTemplateEditor({
   const previewRootRef = useRef(null);
   const previewCanvasRef = useRef(null);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [panelCloseDialogOpen,setPanelCloseDialogOpen]=useState(false);
+  const panelCloseTriggerRef=useRef(null);
   const [stackModeOpen, setStackModeOpen] = useState(false);
   const [panelMode, setPanelMode] = useState("element");
   const rentalDesignPanelEnabled=panelMode==="design"&&rentalGuidedEnabled;
@@ -305,6 +307,11 @@ export default function EasyEditingTemplateEditor({
     if (opener?.isConnected && typeof opener.focus === "function") window.requestAnimationFrame(() => opener.focus());
   }, []);
   const [exitDialogOpen, setExitDialogOpen] = useState(false);
+  useEffect(() => {
+    if (panelCloseDialogOpen) return;
+    const trigger = panelCloseTriggerRef.current; panelCloseTriggerRef.current = null;
+    if (trigger?.isConnected) window.requestAnimationFrame(() => trigger.focus());
+  }, [panelCloseDialogOpen]);
   const [storedConflictDialogOpen, setStoredConflictDialogOpen] = useState(false);
   useEffect(() => {
     if (gymServicesReviewOpen) return;
@@ -818,11 +825,21 @@ export default function EasyEditingTemplateEditor({
       window.history.go(-depth);
     }
     clearCanvasSelection();
+    setPanelCloseDialogOpen(false);
     setPanelOpen(false);
     setSelection(null);
     setPanelOffset({x:0,y:0});
     if (restoreFocus) restorePanelFocus();
   }, [clearCanvasSelection, restorePanelFocus]);
+  const requestPanelClose = () => {
+    if (flowBusy) return;
+    if (isDirty) {
+      panelCloseTriggerRef.current = window.document.activeElement instanceof HTMLElement ? window.document.activeElement : panelElementRef.current?.querySelector(".easy-editing__panel-close") || null;
+      setPanelCloseDialogOpen(true);
+      return;
+    }
+    closePanel(true);
+  };
   useEffect(() => {
     if (!flowEnabled) return;
     if (panelOpen && !panelHistoryRef.current) {
@@ -844,6 +861,13 @@ export default function EasyEditingTemplateEditor({
         // upload/save cannot be abandoned by hardware or browser Back.
         window.history.pushState({ ...window.history.state, bmwEditorPanel: true, bmwEditorScope: recoveryScope, bmwEditorPanelDepth: panelHistoryDepthRef.current }, "", window.location.href);
         panelHistoryRef.current = true;
+        return;
+      }
+      if (panelHistoryDepthRef.current === 1 && isDirty) {
+        panelCloseTriggerRef.current = panelElementRef.current?.querySelector(".easy-editing__panel-close") || null;
+        window.history.pushState({ ...window.history.state, bmwEditorPanel: true, bmwEditorScope: recoveryScope, bmwEditorPanelDepth: 1 }, "", window.location.href);
+        panelHistoryRef.current = true;
+        setPanelCloseDialogOpen(true);
         return;
       }
       if (panelHistoryDepthRef.current > 1) {
@@ -881,7 +905,7 @@ export default function EasyEditingTemplateEditor({
       window.removeEventListener("popstate", onPopState);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [flowEnabled, panelOpen, saving, uploading, recoveryScope, closePanel, clearCanvasSelection, restorePanelFocus]);
+  }, [flowEnabled, panelOpen, saving, uploading, isDirty, recoveryScope, closePanel, clearCanvasSelection, restorePanelFocus]);
   const elementTitle = activeElementField?.label || (activeElementField?.control === "image-asset" ? "Change photo" : activeElementField?.control === "color" ? "Change colour" : activeElementField?.control === "link" ? "Edit link" : ["text","textarea"].includes(activeElementField?.control || "text") ? "Edit text" : "Edit selected item");
   useEffect(() => {
     if (!panelOpen) return;
@@ -1151,7 +1175,7 @@ export default function EasyEditingTemplateEditor({
     >
       <div className="easy-editing__panel-head">
         <div className="easy-editing__panel-drag-handle" role="presentation" aria-hidden="true" onPointerDown={startPanelDrag} onPointerMove={movePanelDrag} onPointerUp={stopPanelDrag} onPointerCancel={stopPanelDrag}/><div className="easy-editing__panel-title"><h2 id="easy-editing-panel-title">{panelMode === "content" ? "Edit website" : panelMode === "sections" ? "Page sections" : panelMode === "settings" ? "Business information" : panelMode === "design" ? "Appearance" : panelMode === "stack" ? (activeStackDefinition ? labelForSection(activeStackDefinition) : "Page sections") : (selectedField ? elementTitle : "Edit selected item")}</h2><p>{panelMode === "content" ? "Choose text, photos or business details to update." : panelMode === "sections" ? "Arrange, show or hide parts of your website." : panelMode === "settings" ? "Update business operations and booking information." : panelMode === "design" ? (gymGuidedEnabled ? "Choose a ready-made colour palette for your gym website." : "Choose the colour palette for your rental website.") : panelMode === "stack" ? "Edit the details in this page section." : (selectedDefinition ? labelForSection(selectedDefinition) : "Choose an item in the website preview to edit it.")}</p></div>
-        <button type="button" className="easy-editing__panel-close" aria-label={panelMode==="design"?"Cancel palette changes and close panel":"Close editing panel and return to preview"} title={panelMode==="design"?"Cancel palette changes":"Close panel"} disabled={flowBusy} onClick={()=>panelMode==="design"?cancelDesignChanges():closePanel(true)}><X size={20} aria-hidden="true"/></button>
+        <button type="button" className="easy-editing__panel-close" aria-label={panelMode==="design"?"Cancel palette changes and close panel":"Close editing panel and return to preview"} title={panelMode==="design"?"Cancel palette changes":"Close panel"} disabled={flowBusy} onClick={()=>panelMode==="design"?cancelDesignChanges():requestPanelClose()}><X size={20} aria-hidden="true"/></button>
       </div>
       {!flowEnabled && panelMode !== "sections" && panelMode !== "content" && panelMode !== "settings" && <div className="easy-editing__mode-switch" role="group" aria-label="Easy Editing method">
         <button type="button" aria-pressed={panelMode === "element"} className={panelMode === "element" ? "is-active" : ""} onClick={() => setPanelMode("element")}>Edit selected item</button>
@@ -1253,6 +1277,19 @@ export default function EasyEditingTemplateEditor({
     {stackModeOpen && <StackModeErrorBoundary onClose={() => setStackModeOpen(false)}><StackModeDirectWorkspace manifest={manifest} document={document} setDocument={setDocument} assetUrls={effectiveAssetUrls} Renderer={Renderer} onUploadImage={onUploadImage} onAssetUploaded={(result) => setAssetUrls((current) => ({ ...current, [result.assetId]: result.publicUrl }))} onClose={() => setStackModeOpen(false)} /></StackModeErrorBoundary>}
     {isBio&&recoveryWarning&&!bioCustomizing&&<div className="easy-editing__validation" role="status">{recoveryWarning}</div>}
     {issues.length > 0 && <div className="easy-editing__validation" role="region" aria-label="Website details to fix"><strong>{issues.length} {issues.length===1?"issue needs":"issues need"} attention</strong>{issues.slice(0, showAllValidationIssues ? issues.length : 4).map((issue, index) => <button type="button" key={issue.path + index} onClick={() => openValidationIssue(issue)} disabled={flowBusy}><span>{validationIssueLabel(issue)}: {issue.message}</span><span aria-hidden="true">Fix ›</span></button>)}{issues.length>4&&<button type="button" className="easy-editing__validation-more" onClick={()=>setShowAllValidationIssues(value=>!value)} disabled={flowBusy}>{showAllValidationIssues?"Show fewer issues":"View all "+issues.length+" issues"}</button>}</div>}
+    {panelCloseDialogOpen&&<div className="ss-exit-dialog-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setPanelCloseDialogOpen(false);}}>
+      <section className="ss-exit-dialog" role="dialog" aria-modal="true" tabIndex={-1} autoFocus aria-labelledby="ss-panel-close-title" aria-describedby="ss-panel-close-description" onKeyDown={event=>{if(event.key==="Escape")setPanelCloseDialogOpen(false);keepDialogFocus(event);}}>
+        <p className="ss-exit-dialog-kicker">UNSAVED WEBSITE CHANGES</p>
+        <h2 id="ss-panel-close-title">Save before closing this panel?</h2>
+        <p id="ss-panel-close-description">Your last saved website remains safe. Save your latest edits before returning to the preview.</p>
+        {issues.length>0&&<p role="alert">{issues.length} required content {issues.length===1?"fix":"fixes"} remain. Fix them before saving.</p>}
+        {error&&<p role="alert">{error}</p>}
+        <div className="ss-exit-dialog-actions">
+          <button type="button" disabled={flowBusy} onClick={()=>setPanelCloseDialogOpen(false)}>Continue editing</button>
+          <button type="button" className="ss-exit-dialog-primary" disabled={flowBusy||issues.length>0} onClick={async()=>{if(await save())closePanel(true);}}>{saving?"Saving…":flowSaveFailed?"Retry save & close":"Save & close"}</button>
+        </div>
+      </section>
+    </div>}
     {gymServicesReviewOpen&&<div className="ss-exit-dialog-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setGymServicesReviewOpen(false);}}>
       <section className="ss-exit-dialog flow-service-review" role="dialog" aria-modal="true" tabIndex={-1} autoFocus aria-labelledby="gym-service-review-title" aria-describedby="gym-service-review-description" onKeyDown={event=>{if(event.key==="Escape")setGymServicesReviewOpen(false);keepDialogFocus(event);}}>
         <p className="ss-exit-dialog-kicker">WEBSITE SETUP</p>
