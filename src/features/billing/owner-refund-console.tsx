@@ -87,9 +87,9 @@ export function OwnerRefundConsole(){
      <p><b>Reason:</b> {refund.reason}</p>
      {refund.review_note?<p><b>Review note:</b> {refund.review_note}</p>:null}
      {refund.status==="pending"? <div className="owner-refund-actions">
-      <label>Review note<textarea value={notes[refund.id]??""} maxLength={1000} onChange={(event)=>setNotes((current)=>({...current,[refund.id]:event.target.value}))} placeholder="Optional note for the customer"/></label>
-      <button type="button" className="sites-primary-button" disabled={busyId===refund.id} onClick={()=>void review(refund.id,"approved")}>Approve</button>
-      <button type="button" className="sites-secondary-button" disabled={busyId===refund.id} onClick={()=>void review(refund.id,"rejected")}>Reject</button>
+      <label>Review note<textarea value={notes[refund.id]??""} maxLength={1000} onChange={(event)=>setNotes((current)=>({...current,[refund.id]:event.target.value}))} placeholder="Required for rejection or late approval (at least 10 characters)"/></label>
+      <button type="button" className="sites-primary-button" disabled={busyId===refund.id||(!refund.refund_window_eligible&&(notes[refund.id]?.trim().length??0)<10)} onClick={()=>void review(refund.id,"approved")}>Approve</button>
+      <button type="button" className="sites-secondary-button" disabled={busyId===refund.id||(notes[refund.id]?.trim().length??0)<10} onClick={()=>void review(refund.id,"rejected")}>Reject</button>
      </div>:null}
      {refund.status==="approved"? <div className="owner-refund-actions">
       <label>Provider refund reference<input value={references[refund.id]??""} maxLength={200}
