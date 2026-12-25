@@ -37,6 +37,12 @@ type RefundRequest = {
   review_note: string | null;
   refund_reference: string | null;
   created_at: string;
+  reviewed_at?: string | null;
+  completed_at?: string | null;
+  site_name_snapshot?: string;
+  template_id?: string | null;
+  duration_days?: number | null;
+  website_identity_available?: boolean;
 };
 type TrialHistoryItem = {
   id: string;
@@ -1092,9 +1098,11 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <article className="billing-refund-history-card" key={refund.id}>
                     <div><strong>{money(refund.amount_inr)}</strong><span>{date(refund.created_at)}</span></div>
                     <span className={"billing-status billing-status--" + refund.status}>{statusLabel(refund.status)}</span>
+                    <p><strong>{refund.site_name_snapshot || "Website identity unavailable"}</strong>{refund.template_id ? " · " + (templateNames[refund.template_id] ?? "Website") : ""}{refund.duration_days ? " · " + formatCommercialDuration(refund.template_id ?? "",refund.duration_days) : ""}</p>
                     <p>{refund.reason}</p>
-                    {refund.review_note ? <small>Update: {refund.review_note}</small> : null}
-                    {refund.refund_reference ? <small>Refund reference: {refund.refund_reference}</small> : null}
+                    {refund.review_note ? <small>Owner update: {refund.review_note}{refund.reviewed_at ? " · " + date(refund.reviewed_at) : ""}</small> : null}
+                    {refund.completed_at ? <small>Refund completed: {date(refund.completed_at)}</small> : null}
+                    {refund.refund_reference ? <small>Refund reference: <code>{refund.refund_reference}</code></small> : null}
                   </article>
                 ))}</div> : refundsNextOffset === null && !refundMessage.startsWith("Refund history is temporarily unavailable.") ? <p>No refund requests yet.</p> : null}
               </section>
