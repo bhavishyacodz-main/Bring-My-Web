@@ -50,6 +50,7 @@ function getSmartStartDraftSteps(packageId, document, definitions, { membershipP
     const word=isGym?(type==="products"?"membership plan":"service"):isBio?(type==="products"?"product":"service"):"course";
     const starterTitles=new Set((defaults(type).items||[]).map(item=>normalized(item.title)));
     const items=Array.isArray(section.props?.items)?section.props.items:[];
+    const confirmedServiceIds=new Set(type==="services"&&isGym&&Array.isArray(document.metadata?.creativeStudioSetup?.confirmedServiceIds)?document.metadata.creativeStudioSetup.confirmedServiceIds:[]);
     const hasOwnItem=isGym&&type==="products"
       ? Array.isArray(membershipPlans)&&membershipPlans.some(plan=>plan.is_active!==false&&clean(plan?.name).length>=2&&Number.isFinite(Number(plan?.price_inr))&&Number(plan.price_inr)>0&&Number.isInteger(Number(plan?.duration_months))&&Number(plan.duration_months)>0)
       : items.some(item=>{
@@ -57,7 +58,8 @@ function getSmartStartDraftSteps(packageId, document, definitions, { membershipP
         const starterItem=(defaults(type).items||[]).find(base=>base.id===item?.id);
         const customTitle=title.length>=2&&!placeholder.has(title)&&!starterTitles.has(title);
         const customDescription=description.length>=12&&description!==normalized(starterItem?.description);
-        return title.length>=2&&!placeholder.has(title)&&(customTitle||customDescription);
+        const explicitlyConfirmed=confirmedServiceIds.has(item?.id);
+        return title.length>=2&&!placeholder.has(title)&&(customTitle||customDescription||explicitlyConfirmed);
       });
     steps.push({id:type,target:type,label:"Your first "+word,action:items.length?"Edit your "+word+" details":"Add "+(word==="course"?"a course":word==="service"?"a service":word==="membership plan"?"a membership plan":"a product"),detail:isGym?"Show members the plans and training you offer.":isBio?"Show customers what you offer.":"Show learners what you teach.",complete:hasOwnItem});
   }
