@@ -15,23 +15,42 @@ const validText = (v: unknown, min: number, max: number): v is string => typeof 
 const validDate = (v: unknown) => { if (typeof v !== "string" || !DATE.test(v)) return false; const date = new Date(v + "T00:00:00Z"); return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === v; };
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
+const validDateTime = (value: unknown) =>
+  typeof value === "string" && Number.isFinite(Date.parse(value));
 const validCollectionItem = (collection: string, value: unknown): boolean => {
   if (!isRecord(value) || typeof value.id !== "string" || !UUID.test(value.id)) return false;
-  if (collection === "members") return typeof value.name === "string" && typeof value.whatsapp_number === "string" && typeof value.whatsapp_general_consent === "boolean" && typeof value.whatsapp_marketing_consent === "boolean";
-  if (collection === "communications") return typeof value.member_id === "string" && UUID.test(value.member_id) && typeof value.message_type === "string" && typeof value.message_text === "string" && typeof value.recorded_at === "string" && Number.isFinite(Date.parse(value.recorded_at));
+  if (collection === "members") return validText(value.name,2,100)
+    && typeof value.whatsapp_number === "string" && PHONE.test(value.whatsapp_number)
+    && typeof value.email === "string" && value.email.length <= 254
+    && typeof value.location === "string" && value.location.length <= 160
+    && typeof value.whatsapp_general_consent === "boolean"
+    && typeof value.whatsapp_marketing_consent === "boolean"
+    && (!value.whatsapp_marketing_consent || value.whatsapp_general_consent)
+    && validDateTime(value.created_at);
+  if (collection === "communications") return typeof value.member_id === "string" && UUID.test(value.member_id)
+    && ["welcome","payment_reminder","announcement","holiday","membership_offer","custom"].includes(String(value.message_type))
+    && validText(value.message_text,1,1000) && validDateTime(value.recorded_at);
   if (collection === "payments") return typeof value.member_id === "string" && UUID.test(value.member_id)
     && typeof value.plan_id === "string" && UUID.test(value.plan_id)
-    && Number.isSafeInteger(value.amount_inr) && typeof value.plan_name_snapshot === "string"
-    && Number.isSafeInteger(value.duration_months_snapshot) && ["paid","pending","cancelled"].includes(String(value.status));
+    && Number.isSafeInteger(value.amount_inr) && Number(value.amount_inr) >= 1 && Number(value.amount_inr) <= 10000000
+    && validText(value.plan_name_snapshot,1,100) && Number.isSafeInteger(value.duration_months_snapshot)
+    && Number(value.duration_months_snapshot) >= 1 && Number(value.duration_months_snapshot) <= 36
+    && ["cash","upi","bank","other"].includes(String(value.payment_method))
+    && ["paid","pending","cancelled"].includes(String(value.status))
+    && typeof value.note === "string" && value.note.length <= 300
+    && validDateTime(value.created_at);
   if (collection === "memberships") return typeof value.member_id === "string" && UUID.test(value.member_id)
     && typeof value.plan_id === "string" && UUID.test(value.plan_id)
-    && validDate(value.starts_on) && validDate(value.expires_on)
-    && typeof value.plan_name_snapshot === "string" && Number.isSafeInteger(value.duration_months_snapshot);
+    && validDate(value.starts_on) && validDate(value.expires_on) && value.expires_on >= value.starts_on
+    && validText(value.plan_name_snapshot,1,100) && Number.isSafeInteger(value.duration_months_snapshot)
+    && Number(value.duration_months_snapshot) >= 1 && Number(value.duration_months_snapshot) <= 36
+    && validDateTime(value.created_at);
   if (collection === "reminders") return typeof value.member_id === "string" && UUID.test(value.member_id)
     && typeof value.membership_id === "string" && UUID.test(value.membership_id)
-    && typeof value.recorded_at === "string" && Number.isFinite(Date.parse(value.recorded_at));
-  if (collection === "plans") return typeof value.name === "string"
-    && Number.isSafeInteger(value.duration_months) && Number.isSafeInteger(value.price_inr)
+    && validText(value.reminder_type,1,40) && validDateTime(value.recorded_at);
+  if (collection === "plans") return validText(value.name,2,60)
+    && Number.isSafeInteger(value.duration_months) && Number(value.duration_months) >= 1 && Number(value.duration_months) <= 36
+    && Number.isSafeInteger(value.price_inr) && Number(value.price_inr) >= 1 && Number(value.price_inr) <= 10000000
     && typeof value.is_active === "boolean";
   return false;
 };
