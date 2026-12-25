@@ -5,6 +5,7 @@ import Script from "next/script";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SiteSummary } from "@/features/sites/site-types";
 import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
+import billingHistoryStyles from "./billing-history-toolbar.module.css";
 
 type Plan = {
   templateId: string;
@@ -1029,10 +1030,10 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
             <section className="billing-history-section" aria-labelledby="billing-history-title">
               <h2 id="billing-history-title">Payment history</h2>
               {historyError ? <div className="billing-notice" role="alert"><p>{historyError}</p><button className="billing-refund-button" type="button" onClick={() => { setHistoryLoading(true); void loadHistory(); }}>Retry</button></div> : null}
-              {orders.length ? <div className="billing-history-toolbar">
-                <label>Search transactions<input type="search" value={paymentSearch} onChange={(event) => setPaymentSearch(event.target.value)} placeholder="Website, order or payment reference"/></label>
-                <label>Payment status<select value={paymentStatusFilter} onChange={(event) => setPaymentStatusFilter(event.target.value)}><option value="all">All statuses</option><option value="paid">Paid</option><option value="pending">Pending</option><option value="failed">Failed</option><option value="cancelled">Cancelled</option><option value="refunded">Refunded</option></select></label>
-                <span>{filteredOrders.length} of {orders.length} loaded</span>
+              {orders.length ? <div className={billingHistoryStyles.toolbar}>
+                <label className={billingHistoryStyles.control}>Search transactions<input type="search" value={paymentSearch} onChange={(event) => setPaymentSearch(event.target.value)} placeholder="Website, order or payment reference"/></label>
+                <label className={billingHistoryStyles.control}>Payment status<select value={paymentStatusFilter} onChange={(event) => setPaymentStatusFilter(event.target.value)}><option value="all">All statuses</option><option value="paid">Paid</option><option value="pending">Pending</option><option value="failed">Failed</option><option value="cancelled">Cancelled</option><option value="refunded">Refunded</option></select></label>
+                <span className={billingHistoryStyles.count}>{filteredOrders.length} of {orders.length} loaded</span>
               </div> : null}
               {historyLoading && !orders.length ? <p>Loading payment history…</p> : orders.length ? filteredOrders.length ? <div className="billing-history-table-wrap">
                 <table className="billing-history-table">
