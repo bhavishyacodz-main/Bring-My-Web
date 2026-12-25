@@ -42,7 +42,7 @@ export async function POST(request:Request,{params}:{params:Promise<{refundId:st
   const {data:refund,error:lookupError}=await service.from("billing_refund_requests")
    .select("amount_inr,status,billing_order_id").eq("id",refundId).maybeSingle();
   if(lookupError||!refund)return NextResponse.json({error:"Refund request is unavailable."},{status:404});
-  if(refund.status!=="approved")return NextResponse.json({error:"Approve the refund request before recording completion."},{status:409});
+  if(refund.status!=="approved"&&refund.status!=="completed")return NextResponse.json({error:"Approve the refund request before recording completion."},{status:409});
   const {data:order,error:orderError}=await service.from("billing_orders")
    .select("razorpay_payment_id").eq("id",refund.billing_order_id).maybeSingle();
   if(orderError||!order||typeof order.razorpay_payment_id!=="string")return NextResponse.json({error:"The original provider payment could not be located."},{status:409});
