@@ -23,6 +23,8 @@ export type SiteSummary = {
   currentPublishingDaysRemaining?: number;
   /** Furthest expiry already purchased, including sequential future entitlements. */
   publishingExpiresAt?: string;
+  /** Furthest expiry in purchase history, not necessarily continuous current access. */
+  latestPurchasedPublishingExpiresAt?: string;
   publishingDaysRemaining?: number;
   upcomingPublishingPlans?: Array<{
     startsAt: string;
