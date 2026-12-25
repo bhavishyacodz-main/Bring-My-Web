@@ -134,17 +134,17 @@ function customerFieldLabel(key, packageId, context = "") {
 }
 function customerFriendlyLabel(value) {
   return String(value || "")
-    .replace(/\\bhero\\b/gi, "Home page")
-    .replace(/\\bCTA\\b/gi, "Customer action button")
-    .replace(/\\basset(?:\\s*id)?\\b/gi, "photo")
-    .replace(/\\bobject position\\b/gi, "photo position")
-    .replace(/\\bcollection\\b/gi, "list of items")
-    .replace(/\\bsection visibility\\b/gi, "show or hide this part")
-    .replace(/\\bsection\\b/gi, "website part")
-    .replace(/\\blayout\\b/gi, "arrangement")
-    .replace(/\\bpublication\\b/gi, "making your website live")
-    .replace(/\\bhref\\b|\\burl\\b/gi, "link")
-    .replace(/\\s+/g, " ")
+    .replace(/\bhero\b/gi, "Home page")
+    .replace(/\bCTA\b/gi, "Customer action button")
+    .replace(/\basset(?:\s*id)?\b/gi, "photo")
+    .replace(/\bobject position\b/gi, "photo position")
+    .replace(/\bcollection\b/gi, "list of items")
+    .replace(/\bsection visibility\b/gi, "show or hide this part")
+    .replace(/\bsection\b/gi, "website part")
+    .replace(/\blayout\b/gi, "arrangement")
+    .replace(/\bpublication\b/gi, "making your website live")
+    .replace(/\bhref\b|\burl\b/gi, "link")
+    .replace(/\s+/g, " ")
     .trim();
 }
 function customerOptions(options) {
