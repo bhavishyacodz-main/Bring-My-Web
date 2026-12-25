@@ -28,7 +28,7 @@ export function TemplateSearchFilters({
   const [search, setSearch] = useState(query);
   const [updating, setUpdating] = useState(false);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
-  const [activeSuggestion, setActiveSuggestion] = useState(0);
+  const [activeSuggestion, setActiveSuggestion] = useState(-1);
   const searchRef = useRef(query);
   const typingRef = useRef(false);
   const matchingSuggestions = suggestions
@@ -40,7 +40,7 @@ export function TemplateSearchFilters({
     searchRef.current = value;
     setSearch(value);
     setSuggestionsOpen(false);
-    setActiveSuggestion(0);
+    setActiveSuggestion(-1);
   }
 
   useEffect(() => {
@@ -77,6 +77,7 @@ export function TemplateSearchFilters({
     if (normalized) params.set("q", normalized);
     else params.delete("q");
     const next = params.toString();
+    if (next === current) { setUpdating(false); return; }
     setUpdating(true);
     router.replace(next ? pathname + "?" + next : pathname, { scroll: false });
   }
@@ -88,6 +89,7 @@ export function TemplateSearchFilters({
     if (normalized) params.set("q", normalized);
     else params.delete("q");
     const next = params.toString();
+    if (next === current) { setUpdating(false); typingRef.current = false; return; }
     setUpdating(true);
     typingRef.current = false;
     router.replace(next ? pathname + "?" + next : pathname, { scroll: false });
@@ -114,7 +116,7 @@ export function TemplateSearchFilters({
             aria-autocomplete="list"
             aria-expanded={suggestionsOpen && matchingSuggestions.length > 0}
             aria-controls={suggestionsId}
-            aria-activedescendant={suggestionsOpen && matchingSuggestions.length ? suggestionsId + "-option-" + activeSuggestion : undefined}
+            aria-activedescendant={suggestionsOpen && activeSuggestion >= 0 && activeSuggestion < matchingSuggestions.length ? suggestionsId + "-option-" + activeSuggestion : undefined}
             placeholder="Search by business type or feature"
             value={search}
             onFocus={() => setSuggestionsOpen(true)}
@@ -135,7 +137,7 @@ export function TemplateSearchFilters({
                 setActiveSuggestion((index) => (index + 1) % matchingSuggestions.length);
               } else if (event.key === "ArrowUp") {
                 event.preventDefault();
-                setActiveSuggestion((index) => (index - 1 + matchingSuggestions.length) % matchingSuggestions.length);
+                setActiveSuggestion((index) => index <= 0 ? matchingSuggestions.length - 1 : index - 1);
               } else if (event.key === "Enter" && matchingSuggestions[activeSuggestion]) {
                 event.preventDefault();
                 chooseSuggestion(matchingSuggestions[activeSuggestion]);
@@ -145,19 +147,19 @@ export function TemplateSearchFilters({
               typingRef.current = true;
               searchRef.current = event.target.value;
               setSearch(event.target.value);
-              setActiveSuggestion(0);
+              setActiveSuggestion(-1);
               setSuggestionsOpen(true);
             }}
           />
           {suggestionsOpen && matchingSuggestions.length ? (
             <div id={suggestionsId} role="listbox" aria-label="Template search suggestions"
-              style={{ position: "absolute", zIndex: 20, inset: "calc(100% + 4px) 0 auto", display: "grid", gap: 2, padding: 6, border: "1px solid var(--border)", borderRadius: 10, background: "var(--surface)", boxShadow: "0 12px 28px rgb(15 23 42 / 18%)" }}>
+              style={{ position: "absolute", zIndex: 20, inset: "calc(100% + 4px) 0 auto", display: "grid", maxHeight: "min(40dvh, 320px)", overflowY: "auto", gap: 2, padding: 6, border: "1px solid var(--border)", borderRadius: 10, background: "var(--surface)", boxShadow: "0 12px 28px rgb(15 23 42 / 18%)" }}>
               {matchingSuggestions.map((suggestion, index) => (
                 <button id={suggestionsId + "-option-" + index} key={suggestion} type="button" role="option"
                   aria-selected={activeSuggestion === index}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => chooseSuggestion(suggestion)}
-                  style={{ border: 0, borderRadius: 7, padding: "9px 10px", textAlign: "left", background: activeSuggestion === index ? "var(--surface-muted)" : "transparent", color: "var(--text)", cursor: "pointer" }}>
+                  style={{ border: 0, borderRadius: 7, minHeight: 44, padding: "9px 10px", textAlign: "left", background: activeSuggestion === index ? "var(--surface-muted)" : "transparent", color: "var(--text)", cursor: "pointer" }}>
                   {suggestion}
                 </button>
               ))}
