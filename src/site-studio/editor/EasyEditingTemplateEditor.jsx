@@ -294,7 +294,7 @@ export default function EasyEditingTemplateEditor({
   }, [storedConflictDialogOpen]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  useEffect(() => { if (hiddenSectionUndo && document !== hiddenSectionUndo.after) setHiddenSectionUndo(null); }, [document, hiddenSectionUndo]);
+  useEffect(() => { if (hiddenSectionUndo && JSON.stringify(document) !== hiddenSectionUndo.afterSerialized) setHiddenSectionUndo(null); }, [document, hiddenSectionUndo]);
   const issues = useMemo(() => validateForSave ? validateForSave(document) : validateSiteDocument(document, manifest), [document, manifest, validateForSave]);
   useEffect(() => { onValidationChange?.(issues.length === 0); }, [issues.length, onValidationChange]);
   const sectionDefinitions = editingContract.sections || [];
@@ -1114,7 +1114,7 @@ export default function EasyEditingTemplateEditor({
       aria-labelledby="easy-editing-panel-title"
       aria-modal="true"
       ref={panelElementRef}
-      onKeyDown={event => { if (event.key === "Escape" && !flowBusy) { event.preventDefault(); closePanel(true); } keepDialogFocus(event); }}
+      onKeyDown={keepDialogFocus}
       style={{ "--easy-panel-x": panelOffset.x + "px", "--easy-panel-y": panelOffset.y + "px" }}
     >
       <div className="easy-editing__panel-head">
@@ -1132,7 +1132,7 @@ export default function EasyEditingTemplateEditor({
       {flowEnabled && panelMode === "stack" && <button type="button" className="easy-editing__text-button" onClick={returnFromStack} disabled={flowBusy}>← Back to {panelReturnMode === "settings" ? "Business info" : panelReturnMode === "content" ? "Edit website" : "Page sections"}</button>}
       {panelMode === "sections" && <div className="easy-editing__panel-body flow-section-list">
         <div className="flow-section-filter" role="group" aria-label="Show or hide a part of your website">{["visible","hidden"].map(value=><button type="button" key={value} aria-pressed={flowSectionFilter===value} onClick={()=>setFlowSectionFilter(value)}>{value==="visible"?"On your website":"Hidden sections"} ({document.sections.filter(item=>sectionDefinitions.some(d=>d.type===item.type)&&(item.enabled===false)===(value==="hidden")).length})</button>)}</div>
-        {hiddenSectionUndo&&<div className="flow-section-undo" role="status"><span>{hiddenSectionUndo.label} hidden.</span><button type="button" className="easy-editing__secondary" disabled={flowBusy||document!==hiddenSectionUndo.after} onClick={()=>{if(document===hiddenSectionUndo.after){undo();setNotice(hiddenSectionUndo.label+" restored.");}setHiddenSectionUndo(null);}}>Undo</button></div>}
+        {hiddenSectionUndo&&<div className="flow-section-undo" role="status"><span>{hiddenSectionUndo.label} hidden.</span><button type="button" className="easy-editing__secondary" disabled={flowBusy||JSON.stringify(document)!==hiddenSectionUndo.afterSerialized} onClick={()=>{if(JSON.stringify(document)===hiddenSectionUndo.afterSerialized){undo();setNotice(hiddenSectionUndo.label+" restored.");}setHiddenSectionUndo(null);}}>Undo</button></div>}
         {document.sections.filter(section=>(section.enabled===false)===(flowSectionFilter==="hidden")).map(section=>{
           const definition=sectionDefinitions.find(d=>d.type===section.type);
           if(!definition)return null;
@@ -1143,7 +1143,7 @@ export default function EasyEditingTemplateEditor({
             {expanded&&<div className="flow-section-controls">
               <button type="button" className="easy-editing__secondary" disabled={flowBusy} onClick={()=>openStackEditing(definition.type)}>Edit this section</button>{flowHasItems&&section.type===flowItemType&&<button type="button" className="easy-editing__secondary" disabled={flowBusy} onClick={openFlowItems}>{manifest.packageId===SKILL_PACKAGE?"Manage courses":gymGuidedEnabled?"Manage membership plans":"Manage products"}</button>}
               {section.enabled!==false&&<><button type="button" className="easy-editing__secondary" title={!state.canMoveUp?"This section is already at the top of the page":undefined} aria-label={"Move "+labelForSection(definition)+" up"} disabled={flowBusy||!state.canMoveUp} onClick={()=>mutate((d,m,id)=>moveFlowSection(d,m,id,"up"))}>↑ Move up</button><button type="button" className="easy-editing__secondary" title={!state.canMoveDown?"This section is already at the bottom of the page":undefined} aria-label={"Move "+labelForSection(definition)+" down"} disabled={flowBusy||!state.canMoveDown} onClick={()=>mutate((d,m,id)=>moveFlowSection(d,m,id,"down"))}>↓ Move down</button></>}
-              {!state.required&&<button type="button" className="easy-editing__secondary" disabled={flowBusy||(section.enabled===false?!state.canRestore:!state.canHide)} onClick={()=>{if(section.enabled===false){mutate((d,m,id)=>changeFlowSectionVisibility(d,m,id,true));setNotice(labelForSection(definition)+" is back on your website.");setHiddenSectionUndo(null);}else{const before=document;const after=changeFlowSectionVisibility(document,manifest,section.id,false);setDocument(after);setHiddenSectionUndo({before,after,label:labelForSection(definition)});setNotice(labelForSection(definition)+" hidden.");}setExpandedFlowSection("");}}>{section.enabled===false?"Show on website":"Hide from website"}</button>}
+              {!state.required&&<button type="button" className="easy-editing__secondary" disabled={flowBusy||(section.enabled===false?!state.canRestore:!state.canHide)} onClick={()=>{if(section.enabled===false){mutate((d,m,id)=>changeFlowSectionVisibility(d,m,id,true));setNotice(labelForSection(definition)+" is back on your website.");setHiddenSectionUndo(null);}else{const before=document;const after=changeFlowSectionVisibility(document,manifest,section.id,false);setDocument(after);setHiddenSectionUndo({afterSerialized:JSON.stringify(after),label:labelForSection(definition)});setNotice(labelForSection(definition)+" hidden.");}setExpandedFlowSection("");}}>{section.enabled===false?"Show on website":"Hide from website"}</button>}
               {state.links.length>0&&section.enabled!==false&&!state.required&&<div className="flow-section-linked"><p className="easy-editing__note">This section is linked from {Array.from(new Set(state.links.map(link=>sectionDefinitions.find(item=>item.type===link.type)?.type).filter(Boolean))).map(type=>labelForSection(sectionDefinitions.find(item=>item.type===type))).join(", ")}. Review those links before hiding it.</p><button type="button" className="easy-editing__secondary" disabled={flowBusy} onClick={()=>openStackEditing(state.links[0].type)}>Review linked sections</button></div>}
               {state.required&&<p className="easy-editing__note">This template requires this section. Its content can still be edited.</p>}
             </div>}
