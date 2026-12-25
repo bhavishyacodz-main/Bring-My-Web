@@ -19,16 +19,16 @@ const sites: SiteSummary[] = [
 
 describe("workspace sites dashboard", () => {
   it("renders the supplied light dashboard theme and server-provided sites", () => {
-    const html = renderToStaticMarkup(<WorkspaceSites sites={sites} ownerId="test-owner" ownerEmail="owner@example.test" />);
+    const html = renderToStaticMarkup(<WorkspaceSites sites={sites} ownerId="test-owner" ownerEmail="owner@example.test" publicOrigin="https://bringmyweb.in" />);
     expect(html).toContain("My Sites");
     expect(html).toContain("Olive Studio");
     expect(html).toContain("Published Portfolio");
     expect(html).toContain("Publishing access ends");
     expect(html).toContain("days remaining");
-    expect(html).toContain("View live");
+    expect(html).toContain("View website");
     expect(html).toContain('href="/s/published-portfolio-00000000"');
-    expect(html).toContain("Copy public link");
-    expect(html).toContain("Share public link");
+    expect(html).toContain("Copy link");
+    expect(html).toContain("Share");
     expect(html).not.toContain('href="/s/one"');
     expect(html).toContain("North Star Rentals");
     expect(html).toContain("BMW-WEB-00000000-0000-4000-8000-000000000003");
@@ -43,7 +43,7 @@ describe("workspace sites dashboard", () => {
     expect(html).toContain('href="/dashboard/billing?site=gym-expired"');
     expect(html).toContain('href="/dashboard/billing?site=four"');
     expect(html).toContain("workspace-site-art--rentanything");
-    expect(html).toContain("Published · checking availability");
+    expect(html).toContain("Published · availability not checked yet");
     expect(html).toContain("Create website");
     expect(html).toContain("Refresh");
     expect(html).toContain('role="group" aria-label="Filter websites"');
@@ -63,9 +63,9 @@ describe("workspace sites dashboard", () => {
       publishingEntitlementSource: "trial",
     };
     const html = renderToStaticMarkup(<WorkspaceSites sites={[trialSite]} ownerId="test-owner" ownerEmail="owner@example.test" />);
-    expect(html).toContain("Trial active");
+    expect(html).toContain("Free trial active");
     expect(html).toContain("remaining");
-    expect(html).toContain("Exact expiry:");
+    expect(html).toContain("Expires");
     expect(html).toContain("<progress");
   });
 
