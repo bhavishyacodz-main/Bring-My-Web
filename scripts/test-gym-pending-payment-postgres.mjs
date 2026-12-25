@@ -138,7 +138,14 @@ try {
   } catch (error) { stalePriceError = error; }
   assert.equal(stalePriceError?.code, "40001", "a changed plan price must invalidate the old preview");
 
-  await db.query("UPDATE public.gym_membership_plans SET price_inr=1000 WHERE id=$1::uuid", [plan]);
+  await db.query("UPDATE public.gym_membership_plans SET duration_months=2 WHERE id=$1::uuid", [plan]);
+  let staleDurationError;
+  try {
+    await recordPending({ key: "88888888-8888-4888-8888-888888888888", start: "2025-05-01", end: "2025-05-31", amount: 1000, months: 1 });
+  } catch (error) { staleDurationError = error; }
+  assert.equal(staleDurationError?.code, "40001", "a changed plan duration must invalidate the old preview");
+  await db.query("UPDATE public.gym_membership_plans SET duration_months=1 WHERE id=$1::uuid", [plan]);
+
   await db.query(`
     INSERT INTO public.gym_memberships(site_id,owner_id,member_id,plan_id,payment_id,starts_on,expires_on)
     VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,'2025-06-10','2025-06-20')
