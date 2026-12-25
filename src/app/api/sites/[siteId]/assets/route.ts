@@ -108,7 +108,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     if (!(file instanceof File) || typeof altText !== "string" || altText.length > 500) {
       return privateJson({ error: "A valid image and optional alt text are required." }, { status: 400 });
     }
-    if (file.size < 1 || file.size > SITE_MEDIA_INPUT_MAX_BYTES) return privateJson({ error: "The original image must be between 1 byte and 20 MiB." }, { status: 413 });
+    if (file.size < 1 || file.size > SITE_MEDIA_INPUT_MAX_BYTES) return privateJson({ error: "The original image must be between 1 byte and " + Math.round(SITE_MEDIA_INPUT_MAX_BYTES / (1024 * 1024) * 100) / 100 + " MiB." }, { status: 413 });
     if (!SITE_MEDIA_TYPES.includes(file.type as (typeof SITE_MEDIA_TYPES)[number])) {
       return privateJson({ error: "Use a JPEG, PNG, WebP or AVIF image." }, { status: 415 });
     }
