@@ -164,15 +164,20 @@ describe("Billing Centre", () => {
 
   it("keeps free trial history separate from paid payment records", () => {
     const source = readFileSync("src/features/billing/billing-workspace.tsx", "utf8");
-    const historyRoute = readFileSync("src/app/api/billing/history/route.ts", "utf8");
+    const trialRoute = readFileSync("src/app/api/billing/trials/route.ts", "utf8");
+    const paymentRoute = readFileSync("src/app/api/billing/history/route.ts", "utf8");
     expect(source).toContain("Free trial history");
     expect(source).toContain("Free trial");
     expect(source).toContain("Trial active");
     expect(source).toContain("Trial expired");
-    expect(historyRoute).toContain('record_type: "trial"');
-    expect(historyRoute).toContain("amount_inr: 0");
-    expect(historyRoute).toContain("site_template_trial_redemptions");
-    expect(historyRoute).toContain("current_entitlement_status");
+    expect(source).toContain('"/api/billing/trials?limit=25&offset=0"');
+    expect(source).toContain("loadMoreTrials");
+    expect(trialRoute).toContain('record_type:"trial"');
+    expect(trialRoute).toContain("amount_inr:0");
+    expect(trialRoute).toContain("site_template_trial_redemptions");
+    expect(trialRoute).toContain("get_my_site_publication_entitlements");
+    expect(trialRoute).toContain("current_entitlement_status");
+    expect(paymentRoute).not.toContain("site_template_trial_redemptions");
     expect(source).toContain("Current access");
   });
 
