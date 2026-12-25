@@ -20,7 +20,9 @@ describe("shared website enquiry workflow", () => {
       expect(migration).toContain(`ADD COLUMN IF NOT EXISTS ${field}`);
     }
     expect(migration).toContain("guard_site_enquiry_workflow_update");
-    expect(migration).toContain("GRANT UPDATE (read_at, replied_at, archived_at)");
+    expect(migration).toContain("REVOKE UPDATE ON public.site_enquiries");
+    expect(migration).toContain("CREATE OR REPLACE FUNCTION public.update_site_enquiry_workflow");
+    expect(migration).toContain("GRANT EXECUTE ON FUNCTION public.update_site_enquiry_workflow(uuid, text)");
     expect(migration).toContain("NEW.message IS DISTINCT FROM OLD.message");
     expect(migration).toContain("NEW.owner_id IS DISTINCT FROM OLD.owner_id");
   });
@@ -28,6 +30,7 @@ describe("shared website enquiry workflow", () => {
   it("keeps workflow updates owner-scoped and validates actions on the server", () => {
     expect(endpoint).toContain("isSameOriginRequest(request)");
     expect(endpoint).toContain("ACTIONS.has");
+    expect(endpoint).toContain('rpc("update_site_enquiry_workflow"');
     expect(endpoint).toContain('.eq("owner_id", user.id)');
     expect(endpoint).toContain('.eq("id", enquiryId)');
     expect(actions).toContain('"/api/dashboard/enquiries/"');
