@@ -405,6 +405,10 @@ describe("Creative Studio save recovery and customer-facing setup labels", () =>
     expect(source).toContain("{completed} of {smartStartSteps.length} tasks completed");
     expect(source).not.toContain("{Math.round((completed / smartStartSteps.length) * 100)}%");
     expect(source).toContain("Resume editing:");
+    expect(source).toContain("flow-setup-completed");
+    expect(source).toContain("easy-editing__sample-tools");
+    expect(source).toContain("Reload preview");
+    expect(source).toContain("Use Tab and Enter with a keyboard");
   });
 
   it("uses draft-specific preview wording and exposes all selected-field validation errors", () => {
