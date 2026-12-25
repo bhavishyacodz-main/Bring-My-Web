@@ -9,7 +9,7 @@ describe("Gym Manager server-side search and registration contracts", () => {
     expect(api).toContain('if (collection==="members")');
     expect(api).toContain('.eq("site_id",siteId).eq("owner_id",auth.user.id)');
     expect(api).toContain('query=query.or(filters.join(","))');
-    expect(workspace).toContain('collection="members"');
+    expect(workspace).toContain('?collection=members&offset=0&limit=');
     expect(workspace).toContain("searchAllMembers(query)");
   });
 
