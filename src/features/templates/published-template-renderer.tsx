@@ -14,6 +14,7 @@ import { toPublicEnquiryPayload } from "./public-enquiry-payload";
 
 function usePublishedEnquirySubmitter(siteId: string | undefined) {
   const submissionId = useRef<string | null>(null);
+  const submissionInFlight = useRef(false);
   const storageKey = siteId ? "bmw:pending-enquiry:" + siteId : "";
 
   function getSubmissionId() {
@@ -36,18 +37,29 @@ function usePublishedEnquirySubmitter(siteId: string | undefined) {
 
   return async (payload: Record<string, unknown>) => {
     if (!siteId) throw new Error("This published website is unavailable.");
-    const currentSubmissionId = getSubmissionId();
-    const response = await fetch("/api/public/sites/" + encodeURIComponent(siteId) + "/enquiries", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...toPublicEnquiryPayload(payload), submissionId: currentSubmissionId }),
-    });
-    const result = await response.json() as { error?: string };
-    if (!response.ok) throw new Error(result.error ?? "Your enquiry could not be sent. Please try again.");
-    const nextSubmissionId = crypto.randomUUID();
-    submissionId.current = nextSubmissionId;
-    try { window.sessionStorage.setItem(storageKey, nextSubmissionId); } catch {
-      // The in-memory key remains available for the next submission.
+    if (submissionInFlight.current) {
+      throw new Error("Another enquiry is being submitted. Please wait before sending another.");
+    }
+    submissionInFlight.current = true;
+    try {
+      const currentSubmissionId = getSubmissionId();
+      const response = await fetch("/api/public/sites/" + encodeURIComponent(siteId) + "/enquiries", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...toPublicEnquiryPayload(payload), submissionId: currentSubmissionId }),
+        signal: AbortSignal.timeout(15000),
+      });
+      let result: { error?: string };
+      try { result = await response.json() as { error?: string }; }
+      catch { throw new Error("The enquiry service returned an invalid response. Please retry."); }
+      if (!response.ok) throw new Error(result.error ?? "Your enquiry could not be sent. Please try again.");
+      const nextSubmissionId = crypto.randomUUID();
+      submissionId.current = nextSubmissionId;
+      try { window.sessionStorage.setItem(storageKey, nextSubmissionId); } catch {
+        // The in-memory key remains available for the next submission.
+      }
+    } finally {
+      submissionInFlight.current = false;
     }
   };
 }
