@@ -160,9 +160,12 @@ export async function GET(request: Request, context: { params: Promise<{ siteId:
   if (collection==="payments" && url.searchParams.has("q")) {
     const term=(url.searchParams.get("q")??"").trim();
     if(term.length<1||term.length>80) return json({error:"The payment search must contain 1 to 80 characters."},400);
-    const {data:matchedIds,error:searchError}=await supabase.rpc("gym_payment_search_ids",{p_site_id:siteId,p_query:term});
-    if(searchError||!Array.isArray(matchedIds)||matchedIds.some(id=>typeof id!=="string"||!UUID.test(id)))
+    const {data:matchedRows,error:searchError}=await supabase.rpc("gym_payment_search_ids",{p_site_id:siteId,p_query:term});
+    if(searchError||!Array.isArray(matchedRows))
       return json({error:"Payment search could not be verified. Refine the search and try again."},503);
+    const matchedIds=matchedRows.map(row=>isRecord(row)?row.payment_id:row);
+    if(matchedIds.some(id=>typeof id!=="string"||!UUID.test(id)))
+      return json({error:"Payment search returned invalid references. Refresh and try again."},503);
     if(matchedIds.length>1000) return json({error:"This payment search is too broad. Add more characters and try again."},422);
     query=query.in("id",matchedIds.length ? matchedIds as string[] : ["00000000-0000-4000-8000-000000000000"]);
   }
