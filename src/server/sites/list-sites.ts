@@ -90,10 +90,14 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
   }
 
   const records = overview.sites as SiteRecord[];
+  const deletionRequests = overview.deletion_requests as NonNullable<typeof overview.deletion_requests>;
+  const entitlements = overview.entitlements as NonNullable<typeof overview.entitlements>;
+  const trials = overview.trials as NonNullable<typeof overview.trials>;
+  const firstPublications = overview.first_publications as NonNullable<typeof overview.first_publications>;
   const siteIds = new Set(records.map(record => record.id));
   if (new Set(records.map(record => record.id)).size !== records.length ||
-      overview.deletion_requests.some(item => !siteIds.has(item.site_id)) ||
-      overview.entitlements.some(item => !siteIds.has(item.site_id))) {
+      deletionRequests.some(item => !siteIds.has(item.site_id)) ||
+      entitlements.some(item => !siteIds.has(item.site_id))) {
     throw new Error("Your website overview contains inconsistent website records. Please retry.");
   }
   if (!records.length) return [];
@@ -103,7 +107,7 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
   }
   const serverNow = serverNowAvailable ? overview.server_now as string : new Date().toISOString();
   const now = serverNowAvailable ? Date.parse(serverNow) : Number.NaN;
-  const deletionBySite = new Map(overview.deletion_requests.map((request) => [request.site_id, {
+  const deletionBySite = new Map(deletionRequests.map((request) => [request.site_id, {
     requestedAt: request.requested_at, graceUntil: request.grace_until,
   }]));
   const activeSiteIds = new Set<string>();
@@ -117,7 +121,7 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
   const continuousExpiryBySite = new Map<string, string>();
   const paidEntitlementSiteIds = new Set<string>();
 
-  for (const item of overview.entitlements) {
+  for (const item of entitlements) {
     if (item.source === "payment") paidEntitlementSiteIds.add(item.site_id);
     const periods = entitlementPeriodsBySite.get(item.site_id) ?? [];
     periods.push({ startsAt: item.starts_at, expiresAt: item.expires_at });
@@ -206,13 +210,13 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
 
   const trialByTemplate = new Map<string, { activated_at: string; expires_at: string }>();
   const firstPublicationByTemplate = new Map<string, string>();
-  for (const trial of overview.trials) {
+  for (const trial of trials) {
     if (typeof trial.template_id === "string" && typeof trial.activated_at === "string" &&
         typeof trial.expires_at === "string") {
       trialByTemplate.set(trial.template_id, { activated_at: trial.activated_at, expires_at: trial.expires_at });
     }
   }
-  for (const publication of overview.first_publications) {
+  for (const publication of firstPublications) {
     if (typeof publication.template_id === "string" && typeof publication.entitlement_source === "string") {
       firstPublicationByTemplate.set(publication.template_id, publication.entitlement_source);
     }
