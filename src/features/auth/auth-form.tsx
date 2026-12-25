@@ -43,7 +43,10 @@ export function AuthForm({ nextPath = "/dashboard", allowAccountSwitch = false }
         <div className="auth-field-heading"><label htmlFor="password">BringMyWeb password</label><Link href={forgotHref}>Forgot password?</Link></div>
         <div className="auth-password-field">
           <input autoComplete="current-password" disabled={authenticationPending} id="password" maxLength={128} name="password" required type={showPassword ? "text" : "password"} />
-          <button aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} className="auth-visibility-toggle" disabled={authenticationPending} onClick={() => setShowPassword((value) => !value)} type="button">{showPassword ? "Hide" : "Show"}</button>
+          <button aria-label={showPassword ? "Hide password" : "Show password"} aria-controls="password" aria-pressed={showPassword} className="auth-visibility-toggle" disabled={authenticationPending} onClick={() => setShowPassword((value) => !value)} title={showPassword ? "Hide password" : "Show password"} type="button">
+            {showPassword ? <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.2A10.8 10.8 0 0112 5c5.2 0 9 4.8 10 7-.4.9-1.4 2.4-3 3.8M6.2 6.2C3.9 7.6 2.5 10 2 12c1 2.2 4.8 7 10 7 1.2 0 2.3-.2 3.3-.6" /></svg> : <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>}
+            <span>{showPassword ? "Hide" : "Show"}</span>
+          </button>
         </div>
         {turnstileSiteKey ? <><p className="field-hint">Complete the security check to protect your account.</p><TurnstileCaptcha key={captchaVersion} siteKey={turnstileSiteKey} onVerify={setCaptchaToken} /><input type="hidden" name="captchaToken" value={captchaToken} /></> : null}
         {state.error ? <p className="form-message form-error" role="alert">{state.error}</p> : null}
