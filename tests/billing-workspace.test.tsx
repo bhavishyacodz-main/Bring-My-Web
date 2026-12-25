@@ -5,6 +5,10 @@ import { BillingWorkspace } from "@/features/billing/billing-workspace";
 import type { SiteSummary } from "@/features/sites/site-types";
 
 vi.mock("@/features/auth/sign-out-button", () => ({ SignOutButton: () => null }));
+vi.mock("next/navigation", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("next/navigation")>();
+  return { ...actual, usePathname: () => "/" };
+});
 
 const sites: SiteSummary[] = [
   { id: "site-bio", publicId: "BMW-WEB-BIO", name: "My Business Website", slug: "my-business", templateId: "tpl_biostudio_v1", status: "published", updatedAt: "2026-12-20T00:00:00.000Z" },
@@ -210,7 +214,7 @@ describe("Billing Centre", () => {
   });
 
   it("requires durable Billing Centre history contracts before checkout", () => {
-    const migration = readFileSync("supabase/migrations/20261225161000_billing_centre_history_contract.sql", "utf8");
+    const migration = readFileSync("supabase/migrations/20261225183242_billing_centre_history_contract.sql", "utf8");
     const checkoutRoute = readFileSync("src/app/api/billing/orders/route.ts", "utf8");
     expect(migration).toContain("get_my_site_publication_entitlements(uuid[])");
     expect(migration).toContain("site_name_snapshot");
