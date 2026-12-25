@@ -36,7 +36,7 @@ export async function GET(request: Request){
     }
   }
   let historyQuery = supabase.from("billing_orders")
-    .select("id,site_id,site_name_snapshot,template_id,duration_days,base_price_inr,discount_percent,amount_due_inr,currency,status,razorpay_payment_id,created_at,paid_at,failure_code,expires_at")
+    .select("id,site_id,site_name_snapshot,site_name_snapshot_source,template_id,duration_days,base_price_inr,discount_percent,amount_due_inr,currency,status,razorpay_payment_id,created_at,paid_at,failure_code,expires_at")
     .eq("owner_id",auth.user.id);
   if (cursor) {
     historyQuery = historyQuery.or(
