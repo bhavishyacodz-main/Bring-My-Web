@@ -71,7 +71,7 @@ function resolveFieldDefault(schema, defaultSection, defaultProps, path) {
   return defaultForSchema(schema);
 }
 
-function buildCollection(field, schema, defaultSection) {
+function buildCollection(field, schema, defaultSection, packageId) {
   if (field.collection && Array.isArray(field.collection.itemFields)) return field;
   const itemSchema = schema?.items;
   const properties = itemSchema?.properties;
@@ -126,7 +126,7 @@ function createFieldDescriptor(key, schema, defaultSection, defaultProps, packag
   return {
     id: key,
     path: "props." + key,
-    label: humanize(key),
+    label: customerFieldLabel(key, packageId) || humanize(key),
     control: controlForSchema(schema, key),
     defaultValue: resolveFieldDefault(schema, defaultSection, defaultProps, "props." + key),
     ...(Number.isInteger(schema.maxLength) ? { maxLength: schema.maxLength } : {}),
@@ -160,7 +160,7 @@ export function createUniversalSimpleEditingManifest(manifest, defaultDocument) 
         ...(Number.isInteger(schema?.maxLength) ? { maxLength: schema.maxLength } : {}),
         ...(Array.isArray(schema?.enum) ? { options: customerOptions(schema.enum) } : {})
       };
-      if (normalized.control === "collection") return buildCollection(normalized, schema, defaultSection);
+      if (normalized.control === "collection") return buildCollection(normalized, schema, defaultSection, manifest.id || manifest.packageId);
       return normalized;
     });
     const declaredPaths = new Set(declaredFields.map((field) => field.path));
@@ -168,7 +168,7 @@ export function createUniversalSimpleEditingManifest(manifest, defaultDocument) 
       .filter(([key]) => !declaredPaths.has("props." + key))
       .map(([key, schema]) => createFieldDescriptor(key, schema, defaultSection, section.defaultProps, manifest.id))
       .filter(Boolean)
-      .map((field) => field.control === "collection" ? buildCollection(field, properties[field.id], defaultSection) : field);
+      .map((field) => field.control === "collection" ? buildCollection(field, properties[field.id], defaultSection, manifest.id || manifest.packageId) : field);
     return { ...section, editor: [...declaredFields, ...generatedFields] };
   });
   const prior = manifest.simpleEditing || {};
