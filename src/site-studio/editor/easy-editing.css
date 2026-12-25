@@ -1424,3 +1424,137 @@ body:has(.guided-studio){margin:0}
 @media(min-width:1024px) and (max-width:1279px){.easy-editing[data-flow-edition="true"]:has(>.easy-editing__panel)>.easy-editing__canvas{width:calc(100% - 360px);margin-left:0;margin-right:auto}.easy-editing[data-flow-edition="true"]>.easy-editing__panel{right:12px;width:min(336px,calc(100vw - 24px));max-height:calc(100dvh - 112px)}}
 @media(max-width:767px){.easy-editing[data-flow-edition="true"] .ss-preview-device-switch{display:none!important}.easy-editing[data-flow-edition="true"]>.flow-studio-dock{display:none!important}.easy-editing[data-flow-edition="true"]:has(>.easy-editing__panel)>.easy-editing__canvas{padding-bottom:20px!important}.easy-editing[data-flow-edition="true"]>.easy-editing__panel{inset:auto 0 0;width:100%;height:auto;max-height:min(44dvh,440px);min-height:0;transform:none!important;border-radius:20px 20px 0 0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -10px 34px #0F172A33}.easy-editing[data-flow-edition="true"]>.easy-editing__panel.is-stack-mode{height:auto;max-height:min(44dvh,440px)}.easy-editing[data-flow-edition="true"]>.easy-editing__panel .easy-editing__panel-body{flex:1 1 auto;min-height:0;overflow-y:auto}.easy-editing[data-flow-edition="true"]:has(>.easy-editing__panel) .easy-editing__render{max-height:38dvh}.easy-editing[data-flow-edition="true"] .easy-editing__bar .easy-editing__actions{display:flex;flex-wrap:wrap;gap:6px}.easy-editing[data-flow-edition="true"] .easy-editing__bar .easy-editing__actions>button{flex:1 1 auto;min-width:0}.easy-editing[data-flow-edition="true"] .easy-editing__bar .easy-editing__actions>.easy-editing__save,.easy-editing[data-flow-edition="true"] .easy-editing__bar .easy-editing__actions>.is-primary{flex:1 1 30%}}
 @media(max-width:380px){.easy-editing[data-flow-edition="true"]>.easy-editing__panel{padding-inline:14px}.easy-editing[data-flow-edition="true"] .easy-editing__bar .easy-editing__actions>button{font-size:11px;padding-inline:7px}}
+
+/* Floating panel layout contract: one scroll region and one responsive sizing model.
+   These final rules intentionally supersede older per-mode panel overrides above. */
+.easy-editing[data-flow-edition="true"] > .easy-editing__panel {
+  box-sizing: border-box;
+  position: fixed;
+  z-index: 50;
+  inset: 88px 20px 16px auto;
+  width: min(384px, calc(100vw - 40px));
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  padding: 18px;
+  border: 1px solid var(--easy-line);
+  border-radius: 20px;
+  background: var(--easy-surface);
+  color: var(--easy-ink);
+  transform: translate3d(var(--easy-panel-x, 0), var(--easy-panel-y, 0), 0);
+}
+.easy-editing[data-flow-edition="true"] > .easy-editing__panel > .easy-editing__panel-head {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.easy-editing[data-flow-edition="true"] > .easy-editing__panel > .easy-editing__panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
+}
+.easy-editing[data-flow-edition="true"] > .easy-editing__panel > .easy-editing__section-tabs,
+.easy-editing[data-flow-edition="true"] > .easy-editing__panel > .easy-editing__text-button,
+.easy-editing[data-flow-edition="true"] > .easy-editing__panel > .easy-editing__panel-footer {
+  flex: 0 0 auto;
+}
+.easy-editing[data-flow-edition="true"] > .easy-editing__panel > .easy-editing__section-tabs {
+  max-height: min(24dvh, 190px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.easy-editing[data-flow-edition="true"] .easy-editing__design-subsection {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--easy-line);
+}
+.easy-editing[data-flow-edition="true"] .easy-editing__panel-footer {
+  flex: 0 0 auto;
+  padding-top: 12px;
+  margin-top: 10px;
+}
+@media (min-width: 1024px) and (max-width: 1050px) {
+  .easy-editing[data-flow-edition="true"] > .easy-editing__panel {
+    top: 135px;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .easy-editing[data-flow-edition="true"]:has(> .easy-editing__panel) > .easy-editing__canvas {
+    width: 100%;
+    margin-inline: auto;
+  }
+  .easy-editing[data-flow-edition="true"] > .easy-editing__panel {
+    inset: 112px 12px 12px auto;
+    width: min(390px, calc(100vw - 24px));
+    max-height: none;
+    border-radius: 20px;
+    box-shadow: 0 18px 60px #0F172A44;
+  }
+}
+@media (min-width: 1024px) {
+  .easy-editing[data-flow-edition="true"]:has(> .easy-editing__panel) > .easy-editing__canvas {
+    width: min(1440px, calc(100% - 424px));
+    min-width: 0;
+    margin-left: 0;
+    margin-right: auto;
+  }
+}
+@media (max-width: 767px) {
+  .easy-editing[data-flow-edition="true"] > .easy-editing__panel {
+    inset: auto 0 0;
+    width: 100%;
+    height: auto;
+    max-height: min(68dvh, 640px);
+    min-height: 0;
+    transform: none !important;
+    border-radius: 20px 20px 0 0;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    box-shadow: 0 -10px 34px #0F172A33;
+  }
+  .easy-editing[data-flow-edition="true"] > .easy-editing__panel > .easy-editing__panel-head {
+    cursor: default;
+    touch-action: auto;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+  }
+  .easy-editing[data-flow-edition="true"] > .easy-editing__panel > .easy-editing__panel-body {
+    max-height: none;
+  }
+  .easy-editing[data-flow-edition="true"] > .easy-editing__panel > .easy-editing__section-tabs {
+    display: flex;
+    flex: 0 0 auto;
+    max-height: 92px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+  }
+  .easy-editing[data-flow-edition="true"] > .easy-editing__panel > .easy-editing__panel-footer {
+    padding-bottom: 2px;
+  }
+  .easy-editing[data-flow-edition="true"]:has(> .easy-editing__panel) > .easy-editing__canvas {
+    padding-bottom: 20px !important;
+  }
+  .easy-editing[data-flow-edition="true"]:has(> .easy-editing__panel) .easy-editing__render {
+    max-height: 34dvh;
+  }
+  .easy-editing[data-flow-edition="true"] .easy-editing__panel-title h2 {
+    font-size: clamp(18px, 5vw, 22px);
+  }
+}
+@media (max-width: 380px) {
+  .easy-editing[data-flow-edition="true"] > .easy-editing__panel {
+    padding-inline: 12px;
+  }
+  .easy-editing[data-flow-edition="true"] > .easy-editing__panel > .easy-editing__panel-footer > button {
+    min-height: 48px;
+    padding-inline: 14px;
+  }
+}
