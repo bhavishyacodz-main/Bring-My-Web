@@ -31,6 +31,7 @@ AS $function$
   FROM public.gym_membership_plans plan
   JOIN public.sites site
     ON site.id = plan.site_id
+   AND site.user_id = plan.owner_id
    AND site.template_id = 'tpl_gym_membership_manager_v1'
   JOIN public.site_publications publication
     ON publication.site_id = site.id
