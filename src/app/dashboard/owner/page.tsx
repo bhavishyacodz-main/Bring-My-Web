@@ -7,6 +7,7 @@ import { OwnerOfferConsole } from "@/features/billing/owner-offer-console";
 import { OwnerComplimentaryTrialConsole } from "@/features/billing/owner-complimentary-trial-console";
 import { OwnerMfaGate } from "@/features/billing/owner-mfa-gate";
 import { OwnerAuditLog } from "@/features/billing/owner-audit-log";
+import { OwnerPaymentIncidentConsole } from "@/features/billing/owner-payment-incident-console";
 
 export const metadata: Metadata = { title: "Owner Console" };
 export const dynamic = "force-dynamic";
@@ -23,6 +24,7 @@ export default async function OwnerPage() {
       <OwnerOfferConsole />
       <OwnerComplimentaryTrialConsole />
       <OwnerRefundConsole />
+      <OwnerPaymentIncidentConsole />
       <OwnerAuditLog />
     </OwnerMfaGate>
   </main>;
