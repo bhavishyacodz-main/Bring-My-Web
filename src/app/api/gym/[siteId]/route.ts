@@ -334,7 +334,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
     if (body.action === "add_member" || body.action === "update_member") {
       const allowed=["action","memberId","name","whatsappNumber","email","location","whatsappConsent","whatsappGeneralConsent","whatsappMarketingConsent"];
       if(Object.keys(body).some(k=>!allowed.includes(k)) || !validText(body.name,2,100) ||
-        !validText(body.whatsappNumber,9,16)||!PHONE.test(normalizePhone(body.whatsappNumber))||!validText(body.email.trim(),3,254)||
+        !validText(body.whatsappNumber,9,16)||!PHONE.test(normalizePhone(body.whatsappNumber))||typeof body.email!=="string"||!validText(body.email.trim(),3,254)||
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim())||!validText(body.location,2,160)||typeof body.whatsappConsent!=="boolean"||typeof body.whatsappGeneralConsent!=="boolean"||typeof body.whatsappMarketingConsent!=="boolean"||(body.whatsappMarketingConsent&&!body.whatsappGeneralConsent))
         return json({error:"Complete all four member fields. WhatsApp reminders are optional."},400);
       const normalizedPhone=normalizePhone(body.whatsappNumber);
@@ -479,7 +479,7 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       if(memberError) throw memberError;
       if(!member) return json({error:"The selected member is unavailable."},404);
       if(!member.whatsapp_general_consent) return json({error:"General WhatsApp communication consent is required."},403);
-      if(body.messageType==="membership_offer"&&!member.whatsapp_marketing_consent)
+      if(["membership_offer","custom"].includes(String(body.messageType))&&!member.whatsapp_marketing_consent)
         return json({error:"Separate promotional WhatsApp consent is required for membership offers."},403);
       if(body.messageType==="payment_reminder") {
         const {data:pendingPayment,error:paymentError}=await supabase.from("gym_payments").select("id").eq("site_id",siteId)
