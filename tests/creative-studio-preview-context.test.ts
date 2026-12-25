@@ -107,6 +107,17 @@ describe("Creative Studio preview context", () => {
     expect(editorStyles).toContain(".easy-editing__preview-selection.is-label-inside>span");
     expect(editorStyles).toContain("border:0!important;box-shadow:none!important");
   });
+  it("keeps canvas selection inside the preview and field scrolling inside the floating panel", () => {
+    expect(editorSource).toContain("const eventTarget = event.target instanceof Element ? event.target : event.target?.parentElement;");
+    expect(editorSource).toContain("previewRoot.contains(eventTarget)");
+    expect(editorSource).toContain("if (target && !previewRoot.contains(target)) return;");
+    expect(editorSource).toContain('field.closest(".easy-editing__panel-body")');
+    expect(editorSource).toContain('panelBody.scrollBy({ top: delta, behavior: "auto" })');
+    expect(editorSource).not.toContain('field.scrollIntoView({ block: "center", behavior: "auto" })');
+    expect(editorSource).toContain('flowEnabled?(flowSaveFailed?"Retry save":isDirty?"Save changes":"Saved")');
+    expect(editorSource).toContain('flowEnabled?"Review & publish":"Publish website"');
+  });
+
   it("keeps the editor preview on the same customer document and template renderer as publication", () => {
     expect(editorWorkspace).toContain("includeSampleContent={false}");
     expect(editorWorkspace).toContain("<TemplatePreviewRenderer templateId={template.manifest.id} document={document}");
