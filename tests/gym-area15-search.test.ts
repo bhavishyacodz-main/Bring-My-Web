@@ -72,6 +72,7 @@ describe("Gym Manager server-side search and registration contracts", () => {
     expect(publicJoinForm).toContain("Location (optional)");
     expect(publicRegistrationMigration).toContain("v_email <> ''");
     expect(publicRegistrationMigration).toContain("v_location <> ''");
+    expect(publicRegistrationMigration).toContain("v_phone !~ '^[+]91[6-9][0-9]{9}
     expect(publicRegistrationMigration).toContain("public.is_site_publication_entitled(site.id)");
     expect(publicRegistrationMigration).toContain("'REGISTRATION_LIMIT_REACHED'");
     expect(publicRegistrationMigration).toContain("ON CONFLICT (site_id, whatsapp_number) DO NOTHING");
@@ -99,6 +100,108 @@ describe("Gym Manager server-side search and registration contracts", () => {
     expect(pendingPaymentMigration).toContain("p_expected_duration_months integer");
     expect(pendingPaymentMigration).toContain("v_end := ((v_start + pg_catalog.make_interval(months => v_months))::date - 1);");
     expect(memberUpdateMigration).toContain("A changed WhatsApp number requires fresh consent");
+    expect(memberUpdateMigration).toContain("p_whatsapp_number !~ '^[+]91[6-9][0-9]{9}
+    expect(packageJson).toContain("test-gym-member-update-postgres.mjs");
+    expect(packageJson).toContain("test-gym-pending-payment-postgres.mjs");
+  });
+
+  it("uses one authoritative search and event-date contract for payment lists and totals", () => {
+    expect(api).toContain('supabase.rpc("gym_payment_search_ids"');
+    expect(api).toContain("p_query:term,p_offset:offset,p_limit:limit");
+    expect(api).toContain("p_query:paymentSearchTerm");
+    expect(paymentSearchMigration).toContain("p_offset integer DEFAULT 0");
+    expect(paymentSearchMigration).toContain("LIMIT p_limit OFFSET p_offset");
+    expect(paymentSearchMigration).toContain("member.whatsapp_number");
+    expect(paymentSearchMigration).toContain("member.email");
+    expect(paymentSearchMigration).toContain("payment.payment_method");
+    expect(paymentSearchMigration).toContain("payment.status");
+    expect(paymentSearchMigration).toContain("payment.amount_inr::text");
+    expect(paymentSearchMigration).toContain("payment.paid_at");
+    expect(paymentSearchMigration).toContain("payment.cancelled_at");
+    expect(paymentSearchMigration).toContain("payment.created_at");
+    expect(workspace).toContain("paymentMemberNameFilter");
+    expect(workspace).toContain('params.set("memberName", paymentMemberNameFilter.trim())');
+    expect(packageJson).toContain("test-gym-payment-search-postgres.mjs");
+  });
+});
+");
+    expect(memberUpdateMigration).toContain("v_email <> ''");
+    expect(packageJson).toContain("test-gym-member-update-postgres.mjs");
+    expect(packageJson).toContain("test-gym-pending-payment-postgres.mjs");
+  });
+
+  it("uses one authoritative search and event-date contract for payment lists and totals", () => {
+    expect(api).toContain('supabase.rpc("gym_payment_search_ids"');
+    expect(api).toContain("p_query:term,p_offset:offset,p_limit:limit");
+    expect(api).toContain("p_query:paymentSearchTerm");
+    expect(paymentSearchMigration).toContain("p_offset integer DEFAULT 0");
+    expect(paymentSearchMigration).toContain("LIMIT p_limit OFFSET p_offset");
+    expect(paymentSearchMigration).toContain("member.whatsapp_number");
+    expect(paymentSearchMigration).toContain("member.email");
+    expect(paymentSearchMigration).toContain("payment.payment_method");
+    expect(paymentSearchMigration).toContain("payment.status");
+    expect(paymentSearchMigration).toContain("payment.amount_inr::text");
+    expect(paymentSearchMigration).toContain("payment.paid_at");
+    expect(paymentSearchMigration).toContain("payment.cancelled_at");
+    expect(paymentSearchMigration).toContain("payment.created_at");
+    expect(workspace).toContain("paymentMemberNameFilter");
+    expect(workspace).toContain('params.set("memberName", paymentMemberNameFilter.trim())');
+    expect(packageJson).toContain("test-gym-payment-search-postgres.mjs");
+  });
+});
+");
+    expect(publicRegistrationMigration).toContain("public.is_site_publication_entitled(site.id)");
+    expect(publicRegistrationMigration).toContain("'REGISTRATION_LIMIT_REACHED'");
+    expect(publicRegistrationMigration).toContain("ON CONFLICT (site_id, whatsapp_number) DO NOTHING");
+  });
+
+  it("keeps dashboard recent payments independent from payment-history filters", () => {
+    expect(workspace).toContain("recentPayments.map(payment");
+    expect(workspace).toContain("function refreshRecentPayments()");
+    expect(workspace).toContain("void refreshRecentPayments()");
+    expect(workspace).toContain("payment.cancelled_at??payment.created_at");
+  });
+
+  it("loads renewal history by member instead of paging one global history list", () => {
+    expect(api).toContain('if (collection==="memberships" && url.searchParams.has("memberId"))');
+    expect(workspace).toContain("function loadMemberHistory(memberId: string)");
+    expect(workspace).toContain("function loadMoreMemberHistory(memberId: string)");
+    expect(workspace).toContain("collection=memberships&memberId=");
+  });
+
+  it("keeps payment creation protected by preview snapshots and database idempotency", () => {
+    expect(pendingPaymentMigration).toContain("pg_catalog.pg_advisory_xact_lock");
+    expect(pendingPaymentMigration).toContain("p_expected_amount_inr integer");
+    expect(pendingPaymentMigration).toContain("p_expected_starts_on date");
+    expect(pendingPaymentMigration).toContain("p_expected_expires_on date");
+    expect(pendingPaymentMigration).toContain("p_expected_duration_months integer");
+    expect(pendingPaymentMigration).toContain("v_end := ((v_start + pg_catalog.make_interval(months => v_months))::date - 1);");
+    expect(memberUpdateMigration).toContain("A changed WhatsApp number requires fresh consent");
+    expect(memberUpdateMigration).toContain("p_whatsapp_number !~ '^[+]91[6-9][0-9]{9}
+    expect(packageJson).toContain("test-gym-member-update-postgres.mjs");
+    expect(packageJson).toContain("test-gym-pending-payment-postgres.mjs");
+  });
+
+  it("uses one authoritative search and event-date contract for payment lists and totals", () => {
+    expect(api).toContain('supabase.rpc("gym_payment_search_ids"');
+    expect(api).toContain("p_query:term,p_offset:offset,p_limit:limit");
+    expect(api).toContain("p_query:paymentSearchTerm");
+    expect(paymentSearchMigration).toContain("p_offset integer DEFAULT 0");
+    expect(paymentSearchMigration).toContain("LIMIT p_limit OFFSET p_offset");
+    expect(paymentSearchMigration).toContain("member.whatsapp_number");
+    expect(paymentSearchMigration).toContain("member.email");
+    expect(paymentSearchMigration).toContain("payment.payment_method");
+    expect(paymentSearchMigration).toContain("payment.status");
+    expect(paymentSearchMigration).toContain("payment.amount_inr::text");
+    expect(paymentSearchMigration).toContain("payment.paid_at");
+    expect(paymentSearchMigration).toContain("payment.cancelled_at");
+    expect(paymentSearchMigration).toContain("payment.created_at");
+    expect(workspace).toContain("paymentMemberNameFilter");
+    expect(workspace).toContain('params.set("memberName", paymentMemberNameFilter.trim())');
+    expect(packageJson).toContain("test-gym-payment-search-postgres.mjs");
+  });
+});
+");
     expect(memberUpdateMigration).toContain("v_email <> ''");
     expect(packageJson).toContain("test-gym-member-update-postgres.mjs");
     expect(packageJson).toContain("test-gym-pending-payment-postgres.mjs");
