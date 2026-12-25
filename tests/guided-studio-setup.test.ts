@@ -454,6 +454,8 @@ describe("website appearance safety and Gym rendering", () => {
     const editor = readFileSync(join(process.cwd(), "src/site-studio/editor/EasyEditingTemplateEditor.jsx"), "utf8");
     expect(guided).toContain("Reset to default colours");
     expect(guided).toContain("Reload preview");
+    expect(guided).toContain("Open full-screen preview");
+    expect(guided).toContain("setPreviewFullscreen(false)");
     expect(guided).toContain('data-theme="customer"');
     expect(guided).toContain('typeof ResizeObserver==="function"');
     expect(guided).toContain("Preview styles did not finish loading");
@@ -462,6 +464,8 @@ describe("website appearance safety and Gym rendering", () => {
     expect(editor).toContain("resetGuidedPalette(manifest.packageId,current)");
     expect(editor).toContain("designPaletteBeforeOpenRef.current=document");
     expect(editor).toContain("if(previous)setDocument(previous)");
+    const guidedCss = readFileSync(join(process.cwd(), "src/site-studio/editor/guided-editing-renovation.css"), "utf8");
+    expect(guidedCss).toContain(".guided-preview.is-fullscreen");
   });
 
   it("uses saved Gym website tokens for renderer buttons and accessible interaction states", () => {
