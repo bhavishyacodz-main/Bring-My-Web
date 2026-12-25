@@ -378,3 +378,8 @@
 
 .guided-studio .guided-question .guided-reset-palette{min-height:40px;margin:10px 8px 0 0;padding:8px 12px;border:1px solid #4338ca;border-radius:10px;background:#eef2ff;color:#312e81;font:700 12px/1.3 Inter,system-ui,sans-serif}
 .guided-studio .guided-question :is(.guided-restore-palette,.guided-reset-palette):focus-visible{outline:2px solid #4338ca;outline-offset:3px}
+
+.guided-studio .guided-preview-fullscreen{display:block;align-self:flex-end;min-height:38px;margin:0 0 8px;padding:8px 12px;border:1px solid #4338ca;border-radius:9px;background:#eef2ff;color:#312e81;font:700 12px/1.2 Inter,system-ui,sans-serif}
+.guided-studio .guided-preview.is-fullscreen{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;gap:8px;width:100vw;height:100dvh;max-height:100dvh;padding:12px;background:#fff}
+.guided-studio .guided-preview.is-fullscreen .guided-preview-scroll{flex:1;min-height:0;max-height:none;overflow:auto}
+.guided-studio .guided-preview-fullscreen:focus-visible{outline:3px solid #4338ca;outline-offset:3px}
