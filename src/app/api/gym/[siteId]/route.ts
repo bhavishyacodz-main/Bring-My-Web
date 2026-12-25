@@ -353,40 +353,36 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
       const normalizedPhone=normalizePhone(body.whatsappNumber);
       if(body.action==="update_member"&&(typeof body.memberId!=="string"||!UUID.test(body.memberId)))
         return json({error:"The member identifier is invalid."},400);
-      const now = new Date().toISOString();
-      let consentAt: string | null = body.whatsappConsent ? now : null;
-      let generalConsentAt: string | null = body.whatsappGeneralConsent ? now : null;
-      let marketingConsentAt: string | null = body.whatsappMarketingConsent ? now : null;
       if(body.action==="update_member"){
-        const {data:previous,error:previousError}=await supabase.from("gym_members")
-          .select("whatsapp_consent,whatsapp_consent_at,whatsapp_general_consent,whatsapp_general_consent_at,whatsapp_marketing_consent,whatsapp_marketing_consent_at,whatsapp_number").eq("id",body.memberId)
-          .eq("site_id",siteId).eq("owner_id",auth.user.id).maybeSingle();
-        if(previousError) throw previousError;
-        if(!previous) return json({error:"The member no longer exists."},404);
-        if(previous.whatsapp_number !== normalizedPhone && (body.whatsappConsent || body.whatsappGeneralConsent || body.whatsappMarketingConsent)) {
+        const {data,error}=await supabase.rpc("gym_update_member",{
+          p_site_id:siteId,p_member_id:body.memberId,p_name:body.name.trim(),
+          p_whatsapp_number:normalizedPhone,p_email:body.email.trim().toLowerCase(),
+          p_location:body.location.trim(),p_whatsapp_consent:body.whatsappConsent,
+          p_whatsapp_general_consent:body.whatsappGeneralConsent,
+          p_whatsapp_marketing_consent:body.whatsappMarketingConsent,
+        });
+        if(error?.code==="23505") return json({error:"That WhatsApp number is already used by another member."},409);
+        if(error?.code==="22023" && String(error.message??"").includes("changed WhatsApp number"))
           return json({error:"The WhatsApp number changed. Save it first, then obtain consent again before enabling WhatsApp messages."},409);
-        }
-        if(previous.whatsapp_number === normalizedPhone) {
-          if(body.whatsappConsent && previous.whatsapp_consent) consentAt=previous.whatsapp_consent_at;
-          if(body.whatsappGeneralConsent && previous.whatsapp_general_consent) generalConsentAt=previous.whatsapp_general_consent_at;
-          if(body.whatsappMarketingConsent && previous.whatsapp_marketing_consent) marketingConsentAt=previous.whatsapp_marketing_consent_at;
-        }
+        if(error) throw error;
+        const member=Array.isArray(data)?data[0]:data;
+        if(!member||typeof member.id!=="string"||!UUID.test(member.id)||member.id!==body.memberId||
+          typeof member.name!=="string"||typeof member.whatsapp_number!=="string"||
+          typeof member.email!=="string"||typeof member.location!=="string"||
+          typeof member.whatsapp_consent!=="boolean"||typeof member.whatsapp_general_consent!=="boolean"||
+          typeof member.whatsapp_marketing_consent!=="boolean")
+          return json({error:"The updated member could not be verified. Refresh the member list."},503);
+        return json({ok:true,member});
       }
-      const values={name:body.name.trim(),whatsapp_number:normalizedPhone,email,
-        location,whatsapp_consent:body.whatsappConsent,whatsapp_consent_at:consentAt,
-        whatsapp_general_consent:body.whatsappGeneralConsent,whatsapp_general_consent_at:generalConsentAt,
-        whatsapp_marketing_consent:body.whatsappMarketingConsent,whatsapp_marketing_consent_at:marketingConsentAt,updated_at:now};
-      if(body.action==="add_member"){
-        const {data,error}=await supabase.from("gym_members").insert({...values,site_id:siteId,owner_id:auth.user.id,created_at:now})
-          .select("id,name,whatsapp_number,email,location,whatsapp_consent,whatsapp_general_consent,whatsapp_marketing_consent,created_at").single();
-        if(error?.code==="23505") return json({error:"This WhatsApp number is already registered with this gym."},409);
-        if(error) throw error; return json({ok:true,member:data},201);
-      }
-      if(typeof body.memberId!=="string"||!UUID.test(body.memberId)) return json({error:"The member identifier is invalid."},400);
-      const {data,error}=await supabase.from("gym_members").update(values).eq("id",body.memberId).eq("site_id",siteId).eq("owner_id",auth.user.id)
-        .select("id,name,whatsapp_number,email,location,whatsapp_consent,whatsapp_general_consent,whatsapp_marketing_consent,created_at").maybeSingle();
-      if(error?.code==="23505") return json({error:"That WhatsApp number is already used by another member."},409);
-      if(error) throw error; if(!data) return json({error:"The member no longer exists."},404); return json({ok:true,member:data});
+      const now = new Date().toISOString();
+      const values={name:body.name.trim(),whatsapp_number:normalizedPhone,email:body.email.trim().toLowerCase(),
+        location:body.location.trim(),whatsapp_consent:body.whatsappConsent,whatsapp_consent_at:body.whatsappConsent?now:null,
+        whatsapp_general_consent:body.whatsappGeneralConsent,whatsapp_general_consent_at:body.whatsappGeneralConsent?now:null,
+        whatsapp_marketing_consent:body.whatsappMarketingConsent,whatsapp_marketing_consent_at:body.whatsappMarketingConsent?now:null,updated_at:now};
+      const {data,error}=await supabase.from("gym_members").insert({...values,site_id:siteId,owner_id:auth.user.id,created_at:now})
+        .select("id,name,whatsapp_number,email,location,whatsapp_consent,whatsapp_general_consent,whatsapp_marketing_consent,created_at").single();
+      if(error?.code==="23505") return json({error:"This WhatsApp number is already registered with this gym."},409);
+      if(error) throw error; return json({ok:true,member:data},201);
     }
     if(body.action==="preview_payment"){
       if(Object.keys(body).some(k=>!["action","memberId","planId","startsOn","paymentId"].includes(k)) || (body.paymentId!==undefined&&body.paymentId!==null&&(typeof body.paymentId!=="string"||!UUID.test(body.paymentId))) || typeof body.memberId!=="string"||!UUID.test(body.memberId)||
