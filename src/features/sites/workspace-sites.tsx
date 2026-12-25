@@ -37,7 +37,18 @@ const templateArt = (templateId: string) => ({
 const templateMark = (templateId: string) => templateId === "tpl_skillbridge_education_v1" || templateId === "skillbridge" ? "📚" : templateId === "tpl_rentanything_auto_v1" ? "🚗" : templateId === "tpl_gym_membership_manager_v1" ? "🏋️" : templateId === "tpl_biostudio_v1" || templateId === "biostudio" ? "🎨" : "🌐";
 const dateLabel = (value: string) => {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en-IN", { month: "short", day: "numeric", year: "numeric" }).format(date);
+  return Number.isNaN(date.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(date) + " IST";
+};
+
+const relativeDateLabel = (value: string, serverNow?: string) => {
+  const updated = Date.parse(value);
+  const now = serverNow ? Date.parse(serverNow) : Number.NaN;
+  if (!Number.isFinite(updated) || !Number.isFinite(now)) return dateLabel(value);
+  const elapsed = Math.max(0, now - updated);
+  if (elapsed < 60_000) return "just now";
+  if (elapsed < 3_600_000) return Math.floor(elapsed / 60_000) + " min ago";
+  if (elapsed < 86_400_000) return Math.floor(elapsed / 3_600_000) + " hr ago";
+  return Math.floor(elapsed / 86_400_000) + " days ago";
 };
 
 const remainingLabel = (expiresAt?: string, serverNow?: string) => {
@@ -183,7 +194,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin, isPla
                   <div className="workspace-site-title-row"><h2>{site.name}</h2><span className={`workspace-site-status workspace-site-status--${site.deletion ? "pending" : getWorkspaceSiteStatusTone(site.status)}`}>{site.deletion ? "Deletion requested" : getWorkspaceSiteStatusLabel(site.status)}</span></div>
                   <p className="workspace-site-slug">Website address: /s/{site.publicSlug ?? site.slug}</p>
                   <SitePublicId publicId={site.publicId} compact />
-                  <p className="workspace-site-updated">Updated {dateLabel(site.updatedAt)}</p>
+                  <p className="workspace-site-updated" title={dateLabel(site.updatedAt)}>Updated {relativeDateLabel(site.updatedAt, site.serverNow)}</p>
                   <p className="workspace-site-trial-status">Access: {trialStatusLabel}</p>
                   {site.status === "expired" && !site.deletion && !site.upcomingPublishingPlans?.length ? <p className="workspace-site-expiry-note">{site.templateId === "tpl_gym_membership_manager_v1" ? "Gym Manager access" : "Publishing access"} {expiryDate ? "expired on " + expiryDate : "has expired"}. {site.templateId === "tpl_gym_membership_manager_v1" ? "Your member, payment and renewal records remain saved. Renew access to continue managing the gym." : "Your saved website remains in your account. Editing stays free; renew publishing to make it public again."}</p> : null}
                   {published && site.publishingExpiresAt ? <p className="workspace-site-expiry-note">Continuous publishing access ends {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(site.publishingExpiresAt))} IST · {remainingLabel(site.publishingExpiresAt, site.serverNow)}.</p> : null}
