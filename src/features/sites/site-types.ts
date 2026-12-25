@@ -20,6 +20,7 @@ export type SiteSummary = {
   templateId: string;
   status: string;
   updatedAt: string;
+  publishedVersion?: number | null;
   /** End of the currently active entitlement segment. */
   currentPublishingExpiresAt?: string;
   currentPublishingDaysRemaining?: number;
@@ -61,5 +62,6 @@ export function toSiteSummary(record: SiteRecord): SiteSummary {
     templateId: record.template_id,
     status: record.published_version !== null && record.published_version !== undefined ? "published" : record.status,
     updatedAt: record.updated_at,
+    publishedVersion: record.published_version ?? null,
   };
 }
