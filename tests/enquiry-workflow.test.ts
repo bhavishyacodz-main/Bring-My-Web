@@ -42,6 +42,7 @@ describe("shared website enquiry workflow", () => {
 
   it("makes public enquiry retries idempotent and rate-limits normalized phone numbers", () => {
     expect(migration).toContain("site_enquiries_site_submission_uidx");
+    expect(migration).toContain("message_preview text GENERATED ALWAYS");
     expect(migration).toContain("p_submission_id uuid");
     expect(migration).toContain("ON CONFLICT (site_id, submission_id)");
     expect(migration).toContain("normalize_site_enquiry_phone(e.phone) = v_phone_digits");
@@ -64,6 +65,7 @@ describe("shared website enquiry workflow", () => {
     expect(page).toContain("EnquiryContactActions");
     expect(page).toContain("EnquiryActions");
     expect(page).toContain("EnquiryMessage");
+    expect(page).toContain("message_preview");
     expect(page).not.toContain("phone, message, created_at");
     expect(messageComponent).toContain("onToggle");
     expect(endpoint).toContain('.select("message")');
