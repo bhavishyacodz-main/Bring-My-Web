@@ -90,9 +90,6 @@ try {
   ok(await submit("dddddddd-dddd-4ddd-8ddd-dddddddddddd") === false, "Unknown site is rejected without revealing owner data.");
   const htmlMessage = "<script>" + "A".repeat(300) + "</script>";
   ok(await submit(bioSite, "bio-customer@example.invalid", { message: htmlMessage }) === true, "Published BioStudio sites accept enquiries through the shared RPC.");
-  const previewRow = await db.query("SELECT message, message_preview FROM public.site_enquiries WHERE site_id=$1 AND email=$2", [bioSite, "bio-customer@example.invalid"]);
-  ok(previewRow.rows[0].message === htmlMessage && previewRow.rows[0].message_preview.length === 240,
-    "Full visitor text remains stored as text while the inbox preview is capped at 240 characters.");
   ok(await submit(skillSite, "bot@example.invalid", { website: "filled-by-bot" }) === true, "Honeypot submissions are silently accepted.");
   await rejected(() => submit(skillSite, "not-an-email"), "22023", "Invalid email must be rejected.");
   await rejected(() => submit(skillSite, "student@example.invalid", { name: " " }), "22023", "Blank name must be rejected.");
@@ -110,6 +107,9 @@ try {
   await assert.rejects(db.query("select * from public.site_enquiries"), /permission denied/i);
   checks += 1;
   await db.exec("RESET ROLE");
+  const previewRow = await db.query("SELECT message, message_preview FROM public.site_enquiries WHERE site_id=$1 AND email=$2", [bioSite, "bio-customer@example.invalid"]);
+  ok(previewRow.rows[0].message === htmlMessage && previewRow.rows[0].message_preview.length === 240,
+    "Full visitor text remains stored as text while the inbox preview is capped at 240 characters.");
   const retryRows = await db.query("SELECT count(*)::integer AS count FROM public.site_enquiries WHERE site_id=$1 AND submission_id=$2", [skillSite, retryId]);
   ok(retryRows.rows[0].count === 1, "Repeated submission IDs create exactly one enquiry.");
 
