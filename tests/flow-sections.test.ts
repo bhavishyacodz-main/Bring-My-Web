@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+type FlowSection = { id: string; type: string; enabled?: boolean; props: Record<string, unknown> };
+
 import { changeFlowSectionVisibility, flowSectionLinks, flowSectionState, moveFlowSection } from "@/site-studio/editor/flow-sections.js";
 
 const manifest = {
@@ -38,7 +40,7 @@ describe("Creative Studio page section safeguards", () => {
   it("hides and restores optional sections without losing their content", () => {
     const hidden = changeFlowSectionVisibility(baseDocument, manifest, "services-1", false);
     expect(hidden).not.toBe(baseDocument);
-    expect(hidden.sections.find(section => section.id === "services-1")).toMatchObject({
+    expect(hidden.sections.find((section: FlowSection) => section.id === "services-1")).toMatchObject({
       enabled: false,
       props: { heading: "Services" },
     });
@@ -52,9 +54,9 @@ describe("Creative Studio page section safeguards", () => {
   it("moves visible sections while preserving the header, footer and hidden section order", () => {
     const withHidden = changeFlowSectionVisibility(baseDocument, manifest, "services-1", false);
     const moved = moveFlowSection(withHidden, manifest, "contact-1", "up");
-    expect(moved.sections.map(section => section.id)).toEqual([
+    expect(moved.sections.map((section: FlowSection) => section.id)).toEqual([
       "header-1", "contact-1", "services-1", "hero-1", "footer-1",
     ]);
-    expect(moved.sections.find(section => section.id === "services-1")?.enabled).toBe(false);
+    expect(moved.sections.find((section: FlowSection) => section.id === "services-1")?.enabled).toBe(false);
   });
 });
