@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
 import { readBoundedRequestText } from "@/lib/security/read-bounded-request-text";
 import { getAppOrigin } from "@/server/auth/app-url";
+import { createDeletionReauthToken } from "@/server/auth/deletion-reauth-token";
 
 export const dynamic = "force-dynamic";
 const COOKIE = "bmw_site_deletion_reauth";
@@ -56,9 +57,13 @@ export async function POST(request: Request, context: { params: Promise<{ siteId
 
   const cookieStore = await cookies();
   const nonce = crypto.randomUUID();
-  cookieStore.set(COOKIE, JSON.stringify({
+  const token = createDeletionReauthToken({
     action, siteId: siteId.toLowerCase(), ownerId: userId, startedAt: Math.floor(Date.now() / 1000), nonce,
-  }), {
+  });
+  if (!token) {
+    return NextResponse.json({ error: "Secure website verification is not configured. Please contact support." }, { status: 503, headers });
+  }
+  cookieStore.set(COOKIE, token, {
     httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax",
     path: "/auth/callback", maxAge: 300,
   });
