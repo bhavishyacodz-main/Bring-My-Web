@@ -865,6 +865,16 @@ export default function EasyEditingTemplateEditor({
     };
     const target=targets[type];
     const section=target&&document.sections.find(item=>item.type===target[0]);
+    if (type === "hero-image" && section?.enabled === false) {
+      openStackEditing("hero");
+      setNotice("Your Home page is hidden. Turn it back on before adding the main website photo.");
+      return;
+    }
+    if (type === "hero-image" && !section) {
+      openFlowSections();
+      setNotice("The Home page is missing. Review your website parts before adding its main photo.");
+      return;
+    }
     const fieldPath=type==="contact-details"&&!section?.props?.phone?"props.email":target?.[1];
     const selection=section&&fieldPath?resolveSimpleEditorPreviewSelection(editingContract,document,section.id,fieldPath):null;
     if(selection){rememberPanelOpener();enterNestedPanel(panelOpen?panelMode:"sections");clearCanvasSelection();setSelection(selection);setPanelMode("element");setPanelOpen(true);return;}
