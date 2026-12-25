@@ -108,6 +108,17 @@ try {
   assert.equal(new Date(preserved.rows[0].whatsapp_marketing_consent_at).toISOString(), new Date(original.rows[0].whatsapp_marketing_consent_at).toISOString(),
     "unchanged promotional consent timestamp must be preserved");
 
+  let invalidIndianPhoneError;
+  try {
+    await asOwner(owner, `
+      SELECT * FROM public.gym_update_member(
+        $1::uuid,$2::uuid,'Member One','+915876543210','', '',false,false,false
+      )
+    `, [site,member]);
+  } catch (error) { invalidIndianPhoneError = error; }
+  assert.equal(invalidIndianPhoneError?.code, "22023",
+    "Indian mobile numbers must use the valid 6–9 starting range");
+
   let changedPhoneWithConsent;
   try {
     await asOwner(owner, `
