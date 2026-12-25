@@ -182,6 +182,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [refundOrderId, setRefundOrderId] = useState("");
   const [refundReason, setRefundReason] = useState("");
   const [refundMobile, setRefundMobile] = useState("");
+  const [refundCountryCode, setRefundCountryCode] = useState("+91");
   const [refundsNextOffset, setRefundsNextOffset] = useState<number | null>(null);
   const [refundsLoadingMore, setRefundsLoadingMore] = useState(false);
   const [refundSubmitting, setRefundSubmitting] = useState(false);
@@ -415,7 +416,11 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       const response = await fetch("/api/billing/refunds", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId, reason: refundReason.trim(), mobileNumber: refundMobile.trim() }),
+        body: JSON.stringify({
+          orderId,
+          reason: refundReason.trim(),
+          mobileNumber: (refundMobile.trim().startsWith("+") ? "+" : refundCountryCode) + refundMobile.replace(/\D/g, "").replace(/^0+/, ""),
+        }),
       });
       const result = await response.json() as { error?: string; refund?: RefundRequest };
       if (!response.ok || !result.refund) {
@@ -1075,10 +1080,14 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <h3 id="billing-refund-dialog-title">Request a refund</h3>
                   <p>{sites.find((site) => site.id === orders.find((order) => order.id === refundOrderId)?.site_id)?.name ?? "Website"} · Order {refundOrderId.slice(0, 8)} · {money(orders.find((order) => order.id === refundOrderId)?.amount_due_inr ?? 0)}</p>
                   <form className="billing-refund-form" onSubmit={(event) => { event.preventDefault(); void submitRefund(refundOrderId); }}>
+                    <label htmlFor="billing-refund-country">Country code</label>
+                    <select id="billing-refund-country" value={refundCountryCode} onChange={(event) => setRefundCountryCode(event.target.value)}>
+                      <option value="+91">India (+91)</option><option value="+1">United States / Canada (+1)</option><option value="+44">United Kingdom (+44)</option><option value="+971">United Arab Emirates (+971)</option><option value="+61">Australia (+61)</option>
+                    </select>
                     <label htmlFor="billing-refund-mobile">Mobile number</label>
-                    <input id="billing-refund-mobile" type="tel" inputMode="tel" autoComplete="tel" maxLength={32} required value={refundMobile}
-                      onChange={(event) => setRefundMobile(event.target.value)} placeholder="Include country code" aria-describedby="billing-refund-mobile-help"/>
-                    <small id="billing-refund-mobile-help">Use a number where the support team can reach you.</small>
+                    <input id="billing-refund-mobile" type="tel" inputMode="tel" autoComplete="tel-national" maxLength={24} required value={refundMobile}
+                      onChange={(event) => setRefundMobile(event.target.value)} placeholder="Mobile number" aria-describedby="billing-refund-mobile-help"/>
+                    <small id="billing-refund-mobile-help">If you enter a number beginning with +, its country code is used instead of the selection.</small>
                     <label htmlFor="billing-refund-reason">Why are you requesting a refund?</label>
                     <textarea id="billing-refund-reason" value={refundReason} minLength={10} maxLength={1000} required
                       onChange={(event) => setRefundReason(event.target.value)} placeholder="Explain your request (at least 10 characters)…" aria-describedby="billing-refund-reason-help"/>
