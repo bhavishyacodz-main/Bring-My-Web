@@ -30,7 +30,23 @@ export async function GET(request:Request){
   .eq("owner_id",auth.user.id).order("created_at",{ascending:false}).range(offset,offset+pageSize);
  if(error)return NextResponse.json({error:"Refund requests are temporarily unavailable."},{status:503});
  const rows=data??[];
- return NextResponse.json({refunds:rows.slice(0,pageSize),nextOffset:rows.length>pageSize?offset+pageSize:null},{headers:{"Cache-Control":"private,no-store"}});
+ const page=rows.slice(0,pageSize);
+ const orderIds=[...new Set(page.map((refund)=>refund.billing_order_id).filter((id):id is string=>typeof id==="string"))];
+ const {data:orderRows,error:orderError}=orderIds.length
+  ? await supabase.from("billing_orders")
+    .select("id,site_name_snapshot,template_id,duration_days")
+    .eq("owner_id",auth.user.id)
+    .in("id",orderIds)
+  : {data:[],error:null};
+ const orderById=new Map((orderRows??[]).map((order)=>[order.id,order]));
+ const refunds=page.map((refund)=>({
+  ...refund,
+  site_name_snapshot:orderById.get(refund.billing_order_id)?.site_name_snapshot??"Website identity unavailable",
+  template_id:orderById.get(refund.billing_order_id)?.template_id??null,
+  duration_days:orderById.get(refund.billing_order_id)?.duration_days??null,
+  website_identity_available:!orderError&&orderById.has(refund.billing_order_id),
+ }));
+ return NextResponse.json({refunds,nextOffset:rows.length>pageSize?offset+pageSize:null},{headers:{"Cache-Control":"private,no-store"}});
 }
 
 export async function POST(request:Request){
