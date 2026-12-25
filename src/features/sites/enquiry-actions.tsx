@@ -53,7 +53,7 @@ export function EnquiryContactActions({ email, phone, consentAt }: { email: stri
   const digits = phone.replace(/\D/g, "");
   const whatsappDigits = digits.length === 10 ? "91" + digits : digits.length === 11 && digits.startsWith("0") ? "91" + digits.slice(1) : digits;
   const validPhone = whatsappDigits.length >= 8 && whatsappDigits.length <= 15;
-  const validEmail = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);
+  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   const canContact = Boolean(consentAt);
   const [copyFeedback, setCopyFeedback] = useState("");
   async function copy(label: string, value: string) {
