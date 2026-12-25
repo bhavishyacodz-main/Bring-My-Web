@@ -1342,3 +1342,20 @@ body:has(.guided-studio){margin:0}
     min-width:68px;
   }
 }
+
+/* Creative Studio chrome follows the app theme, not the customer's website palette. */
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"]{--easy-surface:#172334;--easy-ink:#F1F5F9;--easy-muted:#94A3B8;--easy-line:#334155;--easy-soft:#1E293B;--easy-accent:#A5B4FC;background:#0F172A;color:#F1F5F9}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"]>.easy-editing__bar,
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"]>.flow-studio-dock{background:#172334;border-color:#334155;color:#F1F5F9}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"]>.easy-editing__canvas{background:#0F172A}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"]>.easy-editing__panel{background:#172334;color:#F1F5F9;border-color:#334155}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .easy-editing__panel-head,
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .easy-editing__panel-footer{border-color:#334155}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .easy-editing__panel-title h2,
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .easy-editing__stack-heading h3{color:#F1F5F9}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .easy-editing__panel :is(input:not([type=checkbox]):not([type=file]),textarea,select){background:#0F172A;color:#F1F5F9;border-color:#475569}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .easy-editing__panel :is(button,.easy-editing__secondary){background:#1E293B;color:#F1F5F9;border-color:#475569}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .easy-editing__panel-footer>button{background:#4F46E5;color:#fff;border-color:transparent}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .flow-content-list>button{background:#1E293B;color:#F1F5F9;border-color:#334155}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .easy-editing__note{background:#1E293B;color:#CBD5E1}
+:root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .easy-editing__panel :is(button,input,textarea,select):focus-visible{outline-color:#A5B4FC}
