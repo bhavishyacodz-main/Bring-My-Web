@@ -333,9 +333,39 @@ export async function POST(request: Request) {
           return NextResponse.json({error:"The captured payment is still being reconciled. Do not pay again; refresh your billing page shortly."},{status:503});
         }
         if(completion.disposition==="duplicate_capture"||completion.disposition==="refund_review_required"){
-          return NextResponse.json({error:"A captured payment needs manual reconciliation. Do not start another checkout.",manualReviewRequired:true},{status:409,headers:{"Cache-Control":"no-store"}});
+          return NextResponse.json({
+            status:"manual_review",
+            orderId:order.order_id,
+            siteId:order.site_id,
+            error:"An additional captured payment needs manual reconciliation. Your original purchase remains protected. Do not pay again.",
+            manualReviewRequired:true,
+            duplicateCaptureDetected:completion.disposition==="duplicate_capture",
+          },{status:409,headers:{"Cache-Control":"no-store"}});
         }
-        return NextResponse.json({error:"Payment was already captured and has been reconciled. Refresh your billing page."},{status:409,headers:{"Cache-Control":"no-store"}});
+
+        // A capture reconciled from an expired checkout is a successful purchase,
+        // not a checkout conflict. Return the same authoritative response shape as
+        // every other paid-recovery path so the customer never sees a false failure.
+        const {data:publicationRows,error:publicationError}=await service.rpc("publish_paid_site_snapshot",{
+          p_site_id:order.site_id,
+        });
+        const publication=Array.isArray(publicationRows)
+          ? publicationRows[0] as Record<string,unknown>|undefined
+          : undefined;
+        const publicationConfirmed=!publicationError&&publication&&
+          ["published","already_published"].includes(String(publication.disposition));
+        return NextResponse.json({
+          status:"paid",
+          orderId:order.order_id,
+          siteId:order.site_id,
+          amountInr:order.amount_due_inr,
+          durationDays:order.duration_days,
+          currency:order.currency,
+          paymentId:captured.id,
+          paidAt:typeof completion.paid_at==="string"?completion.paid_at:null,
+          publicationStatus:publicationConfirmed?publication.disposition:"pending",
+          publicationVersion:typeof publication?.publication_version==="number"?publication.publication_version:null,
+        },{status:200,headers:{"Cache-Control":"no-store"}});
       }
 
       const providerOrderMatchesLocalPrice=providerOrder.amount===order.amount_due_inr*100&&providerOrder.currency==="INR";
