@@ -4,8 +4,8 @@
 
 - Repository: `bhavishyacodz-main/Bring-My-Web`
 - Branch: `work/unified-studio-replacement`
-- Inspected source HEAD: `42bbce6b00d00e5e4a462daf8714402589a4b2c5`
-- Branch comparison: 5,662 commits ahead of `main`, zero behind. `main` was not modified.
+- Inspected source HEAD: `2032fd0dab557bd2a59360a060c486f1a03e6a71`
+- Branch comparison: 5,677 commits ahead of `main`, zero behind. `main` was not modified.
 - Repository migration inventory: 163 SQL migration files.
 - Supabase project: `noclvtkwkgyxatfjokra`, PostgreSQL 17.12.
 - Hosted migration ledger: 144 versions; latest `20261225145000`.
@@ -19,6 +19,7 @@ This report records a fresh repository inventory, selected application and migra
 - Added a PGlite contract for the owner FK index and included it in both `check:all` and `test:postgres`.
 - Added a tenant-composite foreign key for Gym communication history with deferred `NO ACTION` deletion semantics. It rejects cross-tenant member references and prevents member deletion from erasing communication history, while allowing site deletion to cascade both rows in one transaction.
 - Added a PGlite contract for cross-tenant rejection, member-history retention, and site-deletion cascade; included it in both consolidated runners.
+- Reviewed live references to the `private` schema: the public functions that reference it are `SECURITY DEFINER` with fixed empty `search_path`. Added a source migration revoking `USAGE` from `anon` and `authenticated`, plus a PGlite contract proving a reviewed definer RPC can still call its private helper.
 - Made Gym communication-log timestamps database-owned in `20261225180000_gym_registration_durable_limits_and_communication_guards.sql`. The trigger overwrites any supplied `recorded_at` with `clock_timestamp()`.
 - Removed the client-generated `recorded_at` field from the Gym API insert. The database is now the source of truth for the history timestamp.
 - Added a PGlite contract for the actual communication-trigger function body. It checks server timestamp replacement, promotional consent, and payment-reminder eligibility.
@@ -75,7 +76,7 @@ Do not mark migrations as applied merely to equalize counts. Do not replay the 1
 
 - Public application tables: 31; RLS enabled on all 31.
 - RLS-enabled tables without policies: 11 in `public` plus 6 in `rental` (17 Advisor notices). These are not automatically vulnerabilities. The previous direct-privilege audit found no direct `anon` or `authenticated` table privileges on those no-policy tables; do not add broad policies just to silence the INFO notice.
-- Private schema: one table, `private.gym_registration_rate_secret`, has RLS disabled. Direct table SELECT/INSERT privileges for `anon` and `authenticated` are false, but both roles currently have schema `USAGE`. The schema exposure and every function dependency must be reviewed before revoking access.
+- Private schema: one table, `private.gym_registration_rate_secret`, has RLS disabled. Direct table SELECT/INSERT privileges for `anon` and `authenticated` are false, but both roles currently have schema `USAGE`. Source migration `20261225182000_gym_tenant_identity_and_history_protection.sql` now revokes schema `USAGE` from client roles after a catalog review found the public functions referencing private objects are `SECURITY DEFINER` with fixed empty `search_path`. A PGlite contract covers namespace isolation and definer-helper continuity. This is still source-only and needs isolated replay.
 - SECURITY DEFINER warnings: 10 functions executable by `anon`; 46 executable by `authenticated`. Public site reads, public Gym registration and public enquiries have deliberate anonymous use cases. Do not blanket-revoke these functions. The function-by-function authorization contract and two-account tests remain required.
 - The previously inspected SECURITY DEFINER functions have fixed empty `search_path` settings. Recheck changed function bodies and grants when replaying migrations.
 - Unindexed FK notices: `gym_communication_logs(member_id)` and `gym_payment_request_keys(owner_id)`. Source migrations/tests now cover both indexes, but neither source migration has been applied to hosted Supabase.
@@ -89,7 +90,7 @@ Do not mark migrations as applied merely to equalize counts. Do not replay the 1
 2. The current live Gym communication log FK permits a member deletion to cascade-delete communication history. A reviewed source migration now provides the composite tenant FK and deferred retention behavior; it still needs isolated replay and live-data preflight before deployment.
 3. The source-only communication trigger now owns timestamps, but the live database has not received it. Authenticated callers still have direct INSERT grants on communication fields in the live catalog.
 4. The source-only profile and Gym identity hardening has not been applied. Live column privileges still include authenticated UPDATE on `gym_profiles.owner_id`, `gym_profiles.site_id`, and `profiles.created_at`; `profiles.id` also has UPDATE privilege. The new profile trigger prevents an actual ID change once replayed.
-5. The private schema `USAGE` grants need a full dependency review before changing.
+5. The source migration now revokes private-schema `USAGE` from client roles; verify the migration and definer-helper continuity in isolated replay before applying.
 6. Two-account tenant isolation, anonymous public RPC output boundaries, consent race conditions, duplicate payment/webhook behavior, refund recovery, and concurrent writes need runtime acceptance.
 7. Backup/PITR settings and an actual isolated restore rehearsal remain unverified.
 8. Auth Before User Created hook activation, Google OAuth credentials/redirects, browser acceptance, and physical-device mobile acceptance remain external gates.
