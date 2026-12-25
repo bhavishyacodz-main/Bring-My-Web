@@ -55,6 +55,8 @@ describe("customer-facing published template catalogue", () => {
     expect(source).toContain("Refresh website status");
     expect(source).toContain("Refresh trial eligibility");
     expect(source).toContain("Trial unavailable after first publication");
+    expect(source).toContain("24-hour trial expired");
+    expect(source).toContain("expiredTrial");
     expect(source).toContain("One-time purchase · no automatic renewal.");
     expect(source).toContain("Customize your website for free.");
     expect(source).not.toContain("Free to customize ·");
