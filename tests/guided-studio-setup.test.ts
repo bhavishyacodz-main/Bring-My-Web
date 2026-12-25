@@ -18,6 +18,7 @@ import { validateTemplateDocument } from "../src/features/templates/validate-tem
 import { getTemplatePackage } from "../src/features/templates/template-registry";
 import type { SiteDocument } from "../src/features/templates/template-types";
 import { getSmartStartSteps } from "../src/site-studio/editor/smart-start.js";
+import { normalizeWebsitePalette } from "../src/site-studio/packages/website-appearance.js";
 import { publishReview } from "../src/site-studio/editor/flow-publishing.js";
 import { contentShortcuts, updateFlowBrand } from "../src/site-studio/editor/flow-content.js";
 import { createUniversalSimpleEditingManifest } from "../src/site-studio/editor/simple-editor-manifest-adapter.js";
@@ -427,6 +428,17 @@ describe("website appearance safety and Gym rendering", () => {
         id === "bio-studio" ? "rose" : id === "skillbridge-education" ? "academy" : id === "gym-membership-manager" ? "midnight" : "River"
       );
     }
+  });
+
+  it("rejects invalid palette tokens before they can be saved into a website document", () => {
+    expect(() => normalizeWebsitePalette("bad", "Invalid palette", {
+      background: "#nothex",
+      surface: "#ffffff",
+      foreground: "#172033",
+      muted: "#526176",
+      accent: "#2563eb",
+      border: "#d5dce7",
+    })).toThrow("invalid background colour token");
   });
 
   it("reports an unsupported stored Gym palette instead of claiming Midnight is selected", () => {
