@@ -20,8 +20,12 @@ describe("gym WhatsApp communication availability", () => {
     });
   });
 
-  it("keeps the action unavailable for an invalid phone number", () => {
+  it("keeps the action unavailable for invalid or non-mobile Indian numbers", () => {
     expect(getWhatsAppActionState(true, "123")).toEqual({
+      enabled: false,
+      reason: "invalid-number",
+    });
+    expect(getWhatsAppActionState(true, "1234567890")).toEqual({
       enabled: false,
       reason: "invalid-number",
     });
