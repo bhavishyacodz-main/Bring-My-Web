@@ -34,7 +34,7 @@ describe("Creative Studio preview context", () => {
       contract.sections as any,
       { savedDocument: template!.defaultDocument as any }
     );
-    expect(steps.find(step => step.id === "hero-image")).toMatchObject({
+    expect(steps.find(step => step.id === "image")).toMatchObject({
       label: "Main website photo",
       action: "Add your main website photo",
       status: "incomplete",
@@ -55,7 +55,7 @@ describe("Creative Studio preview context", () => {
       sections: (template!.defaultDocument as any).sections.filter((section: any) => section.type !== "hero")
     };
     expect(getSmartStartSteps(template!.manifest.id, withoutHome, contract.sections as any, { savedDocument: withoutHome })
-      .find(step => step.id === "hero-image")).toMatchObject({
+      .find(step => step.id === "image")).toMatchObject({
         label: "Main website photo",
         available: false
       });
@@ -86,7 +86,7 @@ describe("Creative Studio preview context", () => {
     expect(editorSource).toContain("Appears: {step.where}");
     expect(editorSource).toContain("Appears: {next.where}");
     expect(editorSource).toContain("openStackEditing(target?.[0] || type)");
-    expect(editorSource).toContain('"hero-image":["hero","props.heroImageAssetId"]');
+    expect(editorSource).toContain('"image":["hero","props.heroImageAssetId"]');
   });
 
   it("uses one scoped selection highlight and tracks the selected element within the preview", () => {
