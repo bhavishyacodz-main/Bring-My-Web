@@ -7,7 +7,7 @@ import {bioTabStorage} from "../packages/bio-studio/draft-recovery.js";
 import {focusGuidedStep} from "./guided-step-focus.mjs";
 import {guidedAnswerFeedback} from "./guided-answer-feedback.mjs";
 const FRAME_HTML='<!doctype html><html lang="en" data-theme="customer" style="color-scheme:light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Guided website preview</title></head><body><div id="guided-site-root"></div></body></html>';
-export default function GuidedStudio({manifest,document,display,Renderer,device,onDevice,onAnswer,onPalette,onResetPalette,onDone,onSave,onFixValidation,canSave,status,busy,error,validationIssue="",validationIssues=/** @type {Array<{path?: string, message: string}>} */([]),progressKey=""}){
+export default function GuidedStudio({manifest,document,display,Renderer,device,onDevice,onAnswer,onPalette,onResetPalette,onDone,onFixValidation,canSave,status,busy,error,validationIssue="",validationIssues=/** @type {Array<{path?: string, message: string}>} */([]),progressKey=""}){
  const packageId=manifest.packageId;
  const questions=guidedQuestions(packageId,document,manifest),palettes=guidedPalettes(packageId),currentPalette=guidedCurrentPalette(packageId,document),currentPaletteSupported=palettes.some(p=>p.id===currentPalette),defaultPalette=guidedDefaultPalette(packageId);
  const progressStorageKey=progressKey?"bmw-guided-progress-v1:"+progressKey:"";
@@ -49,7 +49,7 @@ export default function GuidedStudio({manifest,document,display,Renderer,device,
     <button className="guided-primary" type="button" disabled={busy||(!finished&&!styleStep&&!answerValid)} onClick={finished?onDone:next}>{finished?(validationIssue?"Open editor to fix fields":"Open editor"):styleStep?"Open editor":"Continue"}<ArrowRight size={17}/></button>
 
     {!finished&&<small className="qc-guided-exit-note">You can skip setup and keep editing. Save your draft before leaving the editor.</small>}
-    <footer className="guided-save"><span role="status">{status}</span><button type="button" disabled={!canSave||busy} onClick={onSave}>Save draft</button></footer>
+    <footer className="guided-save"><span role="status">{status}</span></footer>
    </section>
   </div>
  </main>;
