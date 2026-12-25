@@ -88,6 +88,8 @@ describe("Gym Area 16 financial and registration integrity", () => {
     expect(paymentSearchMigration).toContain("member.name");
     expect(paymentSearchMigration).toContain("plan.name");
     expect(paymentSearchMigration).toContain("payment.id::text");
+    expect(paymentSearchMigration).toContain("payment.amount_inr::text");
+    expect(paymentSearchMigration).toContain("payment.payment_method");
     expect(paymentSearchMigration).toContain("gym_payment_filtered_summary_readonly");
     expect(paymentSearchMigration).toContain("paid_total_inr bigint");
     expect(paymentSearchMigration).toContain("pending_total_inr bigint");
