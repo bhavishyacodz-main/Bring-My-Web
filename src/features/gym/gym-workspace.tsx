@@ -272,7 +272,10 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       };
       const jobs: Array<{ collection: string; apply: (result: { items: unknown[]; count?: number }) => void }> =
         tab === "overview" || tab === "expiring"
-          ? [{ collection: "reminders", apply: result => { setReminders(result.items as Reminder[]); setReminderCount(result.count ?? result.items.length); } }]
+          ? [
+              { collection: "reminders", apply: result => { setReminders(result.items as Reminder[]); setReminderCount(result.count ?? result.items.length); } },
+              ...(tab === "overview" ? [{ collection: "payments", apply: result => { setPayments(result.items as Payment[]); setPaymentCount(result.count ?? result.items.length); } }] : []),
+            ]
           : tab === "members"
             ? [
                 { collection: "members", apply: result => { setMembers(result.items as Member[]); setMemberCount(result.count ?? result.items.length); } },
