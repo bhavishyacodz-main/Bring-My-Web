@@ -4,8 +4,8 @@
 
 - Repository: `bhavishyacodz-main/Bring-My-Web`
 - Branch: `work/unified-studio-replacement`
-- Inspected source HEAD: `2032fd0dab557bd2a59360a060c486f1a03e6a71`
-- Branch comparison: 5,677 commits ahead of `main`, zero behind. `main` was not modified.
+- Inspected source HEAD: `4203253bc3ed6239a7c687830004185c62a49ff8`
+- Branch comparison: 5,685 commits ahead of `main`, zero behind. `main` was not modified.
 - Repository migration inventory: 163 SQL migration files.
 - Supabase project: `noclvtkwkgyxatfjokra`, PostgreSQL 17.12.
 - Hosted migration ledger: 144 versions; latest `20261225145000`.
@@ -15,10 +15,12 @@ This report records a fresh repository inventory, selected application and migra
 ## Work completed in this continuation
 
 - Added the four existing Gym PostgreSQL contracts to `check:all` after finding they were present in `test:postgres` but absent from the consolidated runner.
+- Scanned PostgreSQL test fixtures for migration-file references and fixed a stale My Sites unread-count migration filename that would have caused `readFileSync` to fail before its test assertions.
+- Verified every command path in `test:postgres` exists in the repository, and all five new PostgreSQL contracts are wired into both runners.
 - Added a source-only migration for `gym_payment_request_keys(owner_id)`, the second FK index reported missing by Supabase Advisor.
 - Added a PGlite contract for the owner FK index and included it in both `check:all` and `test:postgres`.
 - Added a tenant-composite foreign key for Gym communication history with deferred `NO ACTION` deletion semantics. It rejects cross-tenant member references and prevents member deletion from erasing communication history, while allowing site deletion to cascade both rows in one transaction.
-- Added a PGlite contract for cross-tenant rejection, member-history retention, and site-deletion cascade; included it in both consolidated runners.
+- Added a PGlite contract for cross-tenant rejection, member-history retention, and site-deletion cascade; included it in both consolidated runners. The contract also checks the communication member-FK index migration.
 - Reviewed live references to the `private` schema: the public functions that reference it are `SECURITY DEFINER` with fixed empty `search_path`. Added a source migration revoking `USAGE` from `anon` and `authenticated`, plus a PGlite contract proving a reviewed definer RPC can still call its private helper.
 - Made Gym communication-log timestamps database-owned in `20261225180000_gym_registration_durable_limits_and_communication_guards.sql`. The trigger overwrites any supplied `recorded_at` with `clock_timestamp()`.
 - Removed the client-generated `recorded_at` field from the Gym API insert. The database is now the source of truth for the history timestamp.
