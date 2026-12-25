@@ -46,6 +46,6 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     returnTo={safeReturnTo}
     accountLabel="Your account"
     initialDurationDays={initialDurationDays}
-    siteSelectionNotice={requestedSiteId && !validSite ? "The requested website is unavailable in this workspace. Select one of your websites below." : ""}
+    siteSelectionNotice={requestedSiteId && !validSite ? "The requested website is unavailable in this workspace. It may have been deleted or transferred. Select another website below or contact support if this looks incorrect." : ""}
   />;
 }
