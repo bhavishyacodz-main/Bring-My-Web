@@ -13,17 +13,42 @@ import type { SiteDocument } from "./template-types";
 import { toPublicEnquiryPayload } from "./public-enquiry-payload";
 
 function usePublishedEnquirySubmitter(siteId: string | undefined) {
-  const submissionId = useRef<string>(crypto.randomUUID());
+  const submissionId = useRef<string | null>(null);
+  const storageKey = siteId ? "bmw:pending-enquiry:" + siteId : "";
+
+  function getSubmissionId() {
+    if (submissionId.current) return submissionId.current;
+    let candidate = "";
+    try {
+      candidate = window.sessionStorage.getItem(storageKey) ?? "";
+    } catch {
+      // Continue with an in-memory id when browser storage is unavailable.
+    }
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(candidate)) {
+      candidate = crypto.randomUUID();
+    }
+    submissionId.current = candidate;
+    try { window.sessionStorage.setItem(storageKey, candidate); } catch {
+      // The in-memory key still makes retries safe while this page stays open.
+    }
+    return candidate;
+  }
+
   return async (payload: Record<string, unknown>) => {
-  if (!siteId) throw new Error("This published website is unavailable.");
-  const response = await fetch("/api/public/sites/" + encodeURIComponent(siteId) + "/enquiries", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ ...toPublicEnquiryPayload(payload), submissionId: submissionId.current }),
-  });
-  const result = await response.json() as { error?: string };
-  if (!response.ok) throw new Error(result.error ?? "Your enquiry could not be sent. Please try again.");
-  submissionId.current = crypto.randomUUID();
+    if (!siteId) throw new Error("This published website is unavailable.");
+    const currentSubmissionId = getSubmissionId();
+    const response = await fetch("/api/public/sites/" + encodeURIComponent(siteId) + "/enquiries", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...toPublicEnquiryPayload(payload), submissionId: currentSubmissionId }),
+    });
+    const result = await response.json() as { error?: string };
+    if (!response.ok) throw new Error(result.error ?? "Your enquiry could not be sent. Please try again.");
+    const nextSubmissionId = crypto.randomUUID();
+    submissionId.current = nextSubmissionId;
+    try { window.sessionStorage.setItem(storageKey, nextSubmissionId); } catch {
+      // The in-memory key remains available for the next submission.
+    }
   };
 }
 
