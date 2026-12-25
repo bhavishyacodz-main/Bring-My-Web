@@ -107,6 +107,8 @@ describe("Guided Studio customer setup", () => {
     const palettes = guidedPalettes(template.manifest.id) as unknown as GymPalette[];
     expect(guidedCurrentPalette(template.manifest.id, document)).toBe("midnight");
     expect(palettes).toHaveLength(15);
+    expect(palettes.filter((palette) => palette.category === "light")).toHaveLength(5);
+    expect(palettes.filter((palette) => palette.category === "dark")).toHaveLength(10);
     expect(palettes.slice(0, 5).every((palette) => palette.recommended)).toBe(true);
     expect(palettes.slice(5).every((palette) => !palette.recommended)).toBe(true);
     expect(new Set(palettes.map((palette) => palette.id)).size).toBe(15);
