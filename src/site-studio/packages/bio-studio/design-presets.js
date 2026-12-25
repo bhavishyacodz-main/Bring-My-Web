@@ -1,3 +1,4 @@
+export const BIO_DEFAULT_PALETTE="rose";
 export const BIO_PALETTES = Object.freeze({
   "rose": {
     "label": "Rose Boutique",
@@ -202,6 +203,7 @@ export function applyBioDesign(document,changes){
  const {palette,...bioDesign}=next;
  return {...document,metadata:{...document.metadata,bioDesign,theme:{...document.metadata?.theme,preset:palette,overrides:{...(document.metadata?.theme?.overrides||{})}}}};
 }
+export function resetBioPalette(document){const updated=applyBioDesign(document,{palette:BIO_DEFAULT_PALETTE});return {...updated,metadata:{...updated.metadata,theme:{...updated.metadata?.theme,overrides:{}}}};}
 export function applyBioStyle(document,id){
  if(!own(BIO_STYLES,id))throw new Error("Unknown BioStudio style");
  const design={...BIO_STYLES[id]};delete design.label;delete design.palette;return applyBioDesign(document,design);
