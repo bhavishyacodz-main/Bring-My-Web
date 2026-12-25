@@ -10,6 +10,7 @@ import { listPublicCommercialPlans } from "@/server/billing/list-commercial-plan
 import { getCustomerPlanBenefits } from "@/features/templates/customer-plan-benefits";
 import { createClient } from "@/lib/supabase/server";
 import { listSitesForUser } from "@/server/sites/list-sites";
+import { formatPlanDuration } from "@/features/billing/format-plan-duration";
 
 export const dynamic = "force-dynamic";
 
@@ -59,11 +60,7 @@ export default async function CustomerTemplatePreviewPage({
     .filter((plan) => plan.templateId === template.manifest.id)
     .sort((a, b) => a.priceInr - b.priceInr)[0] ?? null;
   const planBenefits = startingPlan ? getCustomerPlanBenefits(startingPlan, template.manifest.category) : [];
-  const startingPlanDuration = startingPlan
-    ? template.manifest.id === "tpl_gym_membership_manager_v1"
-      ? ({ 30: "1 month", 90: "3 months", 180: "6 months" } as Record<number, string>)[startingPlan.durationDays] ?? startingPlan.durationDays + " days"
-      : startingPlan.durationDays === 365 ? "1 year" : startingPlan.durationDays + " days"
-    : "";
+  const startingPlanDuration = startingPlan ? formatPlanDuration(startingPlan.durationDays) : "";
   const templateVersions = await listAvailableTemplateVersions();
   let signedIn = false;
   let accountScope = "";
