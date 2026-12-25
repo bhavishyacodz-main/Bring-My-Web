@@ -271,6 +271,19 @@ try {
   await service("select public.complete_billing_refund($1,'rfnd_synthetic123',19900,$2)",[refund.refund_request_id,other]);
   assert.equal((await db.query("select count(*)::int as n from public.owner_audit_logs where target_id=$1",[refund.refund_request_id])).rows[0].n,2);
   assert.equal((await db.query("select status from public.billing_orders where id=$1",[order.order_id])).rows[0].status,"refunded");
+  // A retry after a lost response must recover the same completed request,
+  // even though the order is now refunded and the original request window passed.
+  const recoveredRefund = await one(customer(
+    "select * from public.request_billing_refund($1,$2,$3)",
+    [order.order_id,"A different retry reason is ignored","+91 9876543210"],
+  ));
+  assert.deepEqual(recoveredRefund,{
+    refund_request_id:refund.refund_request_id,
+    status:"completed",
+    amount_inr:refund.amount_inr,
+  });
+  assert.equal((await db.query("select count(*)::int as n from public.billing_refund_requests where billing_order_id=$1",[order.order_id])).rows[0].n,1,
+    "refund retries must never create a second request for the same purchase");
   const lateCaptureAfterRefund = await one(service(
     "select * from public.complete_billing_order('order_synthetic123','pay_synthetic124',19900,'INR')",
   ));
