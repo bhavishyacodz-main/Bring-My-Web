@@ -98,7 +98,7 @@ describe("Guided Studio customer setup", () => {
     expect(palettes).toHaveLength(15);
     expect(new Set(palettes.map((palette) => palette.id)).size).toBe(15);
     for (const palette of palettes) {
-      for (const color of [palette.background, palette.foreground, palette.accent, palette.surface, palette.muted, palette.accentText, palette.border]) {
+      for (const color of [palette.background, palette.foreground, palette.accent, palette.surface, palette.muted, palette.accentText, palette.border, palette.hover]) {
         expect(color).toMatch(/^#[0-9a-f]{6}$/i);
       }
       expect(palette.category).toBe(colorLuminance(palette.background) > 0.42 ? "light" : "dark");
@@ -109,6 +109,7 @@ describe("Guided Studio customer setup", () => {
       expect(contrastRatio(palette.foreground, palette.surface)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(palette.muted, palette.surface)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(palette.accentText, palette.accent)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(palette.accentText, palette.hover)).toBeGreaterThanOrEqual(4.5);
       expect(palette.status).toEqual({ success: "#15803d", warning: "#a16207", error: "#b91c1c" });
       const updated = applyGuidedPalette(template.manifest.id, document, palette.id);
       expect(updated.metadata.themeTokens).toMatchObject({
@@ -120,6 +121,7 @@ describe("Guided Studio customer setup", () => {
         "gym.muted": palette.muted,
         "gym.accentText": palette.accentText,
         "gym.border": palette.border,
+        "gym.accentHover": palette.hover,
       });
       expect(guidedCurrentPalette(template.manifest.id, updated)).toBe(palette.id);
     }
@@ -415,6 +417,7 @@ describe("website appearance safety and Gym rendering", () => {
     expect(css).toContain(".gym-public-nav-cta,.gym-public-button,.gym-public-enquiry button,.gym-public-plan-grid .featured a{background:var(--gym-orange);color:var(--gym-accent-text)");
     expect(css).toContain(".gym-public-tags button.active,.gym-public-tags button[aria-pressed=\"true\"]");
     expect(css).toContain(".gym-public :is(a,button,input,textarea,select):focus-visible");
+    expect(css).toContain("var(--gym-accent-hover)");
     expect(css).toContain(".gym-public :is(button,a):disabled");
     expect(css).toContain(".gym-public-enquiry [role=\"alert\"]{color:var(--gym-danger)}");
     expect(renderer).not.toContain("document.documentElement.dataset.theme");
