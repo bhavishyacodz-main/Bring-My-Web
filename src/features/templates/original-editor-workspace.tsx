@@ -231,8 +231,8 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
       setSaving(false);
     }
   }, [siteId]);
-  const onUploadImage = useCallback(async (file: Blob) => {
-    const form = new FormData(); form.append("file", file, "website-image"); form.append("altText", "");
+  const onUploadImage = useCallback(async (file: Blob, assetId = crypto.randomUUID()) => {
+    const form = new FormData(); form.append("file", file, "website-image"); form.append("altText", ""); form.append("assetId", assetId);
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 30_000);
     try {
