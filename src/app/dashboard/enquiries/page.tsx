@@ -61,8 +61,9 @@ export default async function EnquiriesPage({ searchParams }: {
 }) {
   const user = await requireUser();
   const params = await searchParams;
-  const query = (typeof params.q === "string" ? params.q : "").trim().slice(0, 100);
-  const safeQuery = escapePostgrestSearch(query);
+  const query = (typeof params.q === "string" ? params.q : "").trim();
+  const queryTooLong = query.length > 100;
+  const safeQuery = queryTooLong ? "" : escapePostgrestSearch(query);
   const sort = params.sort === "oldest" ? "oldest" : "newest";
   const status: Status = params.status === "unread" || params.status === "replied" || params.status === "archived" ? params.status : "all";
   const siteParam = typeof params.site === "string" ? params.site : "";
@@ -133,7 +134,7 @@ export default async function EnquiriesPage({ searchParams }: {
   let error: unknown = null;
   let hasPrevious = false;
   let hasNext = false;
-  if (!invalidSiteFilter && !sitesError) {
+  if (!invalidSiteFilter && !sitesError && !queryTooLong) {
     const result = await buildQuery().range(0, PAGE_SIZE);
     error = result.error;
     const rows = (result.data ?? []) as Enquiry[];
@@ -219,7 +220,12 @@ export default async function EnquiriesPage({ searchParams }: {
             ))}
           </nav>
 
-          {error || sitesError ? (
+          {queryTooLong ? (
+            <section className="bmw-enquiries-empty" role="alert">
+              <h2>Search is too long</h2>
+              <p>Use 100 characters or fewer. Your search text has been preserved so you can edit it.</p>
+            </section>
+          ) : error || sitesError ? (
             <section className="bmw-enquiries-empty" role="alert">
               <h2>Couldn't load your enquiries</h2>
               <p>Your saved messages haven't been changed. Check your connection and try again.</p>
