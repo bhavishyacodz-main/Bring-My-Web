@@ -79,7 +79,7 @@ export async function GET(request: NextRequest) {
     if (hasReauthAttempt) {
       const attempt = readDeletionReauthAttempt(reauthCookie);
       if (!attempt) {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: "local" });
         return clearReauthCookie(loginRedirect(appOrigin, "/dashboard", "deletion_reauth_invalid"));
       }
 
@@ -93,7 +93,7 @@ export async function GET(request: NextRequest) {
         authTime <= now + 30 && authTime >= attempt.startedAt - 5 && now - authTime <= 900;
 
       if (user.id !== attempt.ownerId || !hasGoogle || !freshGoogleAuth) {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: "local" });
         return clearReauthCookie(loginRedirect(appOrigin, "/dashboard", "deletion_reauth_account_mismatch"));
       }
 
