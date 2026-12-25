@@ -98,14 +98,16 @@ async function decodeImage(file: File, signal?: AbortSignal, timeoutMs = 15_000)
       try { bitmap = await withTimeout(pending, timeoutMs, signal); }
       catch (error) { void pending.then(value => value.close(), () => undefined); throw error; }
       return { source: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
-    } catch {
+    } catch (error) {
+      if (signal?.aborted || (error instanceof Error && /took too long/.test(error.message))) throw error;
       try {
         const pending = createImageBitmap(file);
         let bitmap: ImageBitmap;
         try { bitmap = await withTimeout(pending, timeoutMs, signal); }
         catch (error) { void pending.then(value => value.close(), () => undefined); throw error; }
         return { source: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
-      } catch {
+      } catch (error) {
+        if (signal?.aborted || (error instanceof Error && /took too long/.test(error.message))) throw error;
         // Fall through to the broadly supported HTMLImageElement decoder.
       }
     }
@@ -127,6 +129,7 @@ async function decodeImage(file: File, signal?: AbortSignal, timeoutMs = 15_000)
     };
   } catch (error) {
     URL.revokeObjectURL(objectUrl);
+    if (signal?.aborted || (error instanceof Error && error.name === "AbortError")) throw error;
     throw new Error("The selected file is not a readable image.", { cause: error });
   }
 }
@@ -174,10 +177,10 @@ export async function optimizeImageFile(
   throwIfAborted(options.signal);
   const startedAt = typeof performance !== "undefined" ? performance.now() : Date.now();
   const timeBudgetMs = Number.isFinite(options.timeBudgetMs) ? Math.max(1000, Math.min(30_000, Number(options.timeBudgetMs))) : 15_000;
+  const elapsedMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now()) - startedAt;
   const checkBudget = () => {
     throwIfAborted(options.signal);
-    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
-    if (now - startedAt > timeBudgetMs) throw new Error("Image processing reached its time limit. Choose a smaller photo and try again.");
+    if (elapsedMs() > timeBudgetMs) throw new Error("Image processing reached its time limit. Choose a smaller photo and try again.");
   };
   if (!Number.isSafeInteger(profile.maxLongEdge) || profile.maxLongEdge < 128 || profile.maxLongEdge > 4096) {
     throw new Error("The image optimization profile is invalid.");
@@ -217,7 +220,7 @@ export async function optimizeImageFile(
 
       for (const quality of qualities) {
         checkBudget();
-        const encoded = await canvasBlob(canvas, "image/webp", quality);
+        const encoded = await withTimeout(canvasBlob(canvas, "image/webp", quality), Math.max(1, timeBudgetMs - elapsedMs()), options.signal);
         if (encoded?.type === "image/webp" && encoded.size > 0) {
           if (!best || encoded.size < best.blob.size) best = { blob: encoded, width, height };
           if (encoded.size <= profile.targetMaxBytes) break;
