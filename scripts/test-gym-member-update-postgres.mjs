@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 
+const previousMigration = readFileSync(
+  new URL("../supabase/migrations/20261225184000_gym_atomic_member_consent_update.sql", import.meta.url),
+  "utf8",
+);
 const migration = readFileSync(
   new URL("../supabase/migrations/20261225185000_gym_optional_member_contact_fields.sql", import.meta.url),
   "utf8",
@@ -66,6 +70,7 @@ try {
     GRANT EXECUTE ON FUNCTION public.gym_assert_owner_access(uuid) TO authenticated;
     GRANT UPDATE ON public.gym_members TO authenticated;
   `);
+  await db.exec(previousMigration);
   await db.exec(migration);
   await db.query("INSERT INTO public.sites(id,user_id) VALUES ($1::uuid,$2::uuid),($3::uuid,$4::uuid)", [site,owner,otherSite,otherOwner]);
   await db.query(`
@@ -96,11 +101,11 @@ try {
   `, [member]);
   assert.equal(preserved.rows[0].email, "");
   assert.equal(preserved.rows[0].location, "");
-  assert.equal(preserved.rows[0].whatsapp_consent_at.toISOString(), original.rows[0].whatsapp_consent_at.toISOString(),
+  assert.equal(new Date(preserved.rows[0].whatsapp_consent_at).toISOString(), new Date(original.rows[0].whatsapp_consent_at).toISOString(),
     "unchanged renewal consent timestamp must be preserved");
-  assert.equal(preserved.rows[0].whatsapp_general_consent_at.toISOString(), original.rows[0].whatsapp_general_consent_at.toISOString(),
+  assert.equal(new Date(preserved.rows[0].whatsapp_general_consent_at).toISOString(), new Date(original.rows[0].whatsapp_general_consent_at).toISOString(),
     "unchanged general consent timestamp must be preserved");
-  assert.equal(preserved.rows[0].whatsapp_marketing_consent_at.toISOString(), original.rows[0].whatsapp_marketing_consent_at.toISOString(),
+  assert.equal(new Date(preserved.rows[0].whatsapp_marketing_consent_at).toISOString(), new Date(original.rows[0].whatsapp_marketing_consent_at).toISOString(),
     "unchanged promotional consent timestamp must be preserved");
 
   let changedPhoneWithConsent;
@@ -159,6 +164,9 @@ try {
   `);
   assert.equal(privileges.rows[0].anon_can_execute, false);
   assert.equal(privileges.rows[0].owner_can_execute, true);
+  const tablePrivileges = await db.query("SELECT has_table_privilege('authenticated','public.gym_members','UPDATE') AS owner_can_update_directly");
+  assert.equal(tablePrivileges.rows[0].owner_can_update_directly, false,
+    "member edits must use the atomic consent RPC rather than direct table updates");
   console.log("PASS Gym atomic member updates, optional contact fields, consent preservation and tenant isolation");
 } finally {
   await db.close();
