@@ -116,6 +116,8 @@ describe("Creative Studio preview context", () => {
     expect(editorStyles).toContain(':root[data-theme="dark"] .easy-editing{--easy-success:#4ADE80');
     expect(editorStyles).toContain(':root[data-theme="dark"] .easy-editing[data-flow-edition="true"]>.easy-editing__panel');
     expect(editorStyles).toContain(':root[data-theme="dark"] .easy-editing[data-flow-edition="true"] .bio-crop-sheet');
+    expect(editorStyles).toContain("@media(min-width:761px) and (max-width:1099px)");
+    expect(editorStyles).toContain("max-height:min(70dvh,720px)");
     expect(editorSource).not.toContain('color:step.status==="saved"?"#15803d"');
   });
 });
