@@ -27,12 +27,19 @@ export async function GET() {
       .is("archived_at", null);
 
     if (error || !Number.isSafeInteger(count) || (count as number) < 0) {
+      console.error("[enquiries.unread-count]", {
+        code: error?.code ?? "INVALID_COUNT",
+        message: error?.message?.slice(0, 240) ?? "The database returned an invalid unread count.",
+      });
       return NextResponse.json({ error: "Unread enquiries are temporarily unavailable." }, {
         status: 503, headers: { "Cache-Control": "no-store" },
       });
     }
     return NextResponse.json({ unreadCount: count }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
+  } catch (reason) {
+    console.error("[enquiries.unread-count] unexpected failure", {
+      message: reason instanceof Error ? reason.message.slice(0, 240) : "Unknown error",
+    });
     return NextResponse.json({ error: "The enquiry service is temporarily unavailable." }, {
       status: 503, headers: { "Cache-Control": "no-store" },
     });

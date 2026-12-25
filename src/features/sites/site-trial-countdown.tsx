@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { formatRemainingDuration } from "./access-duration";
 
 function formatExpiry(value: string) {
   const date = new Date(value);
@@ -13,15 +14,7 @@ function formatExpiry(value: string) {
   }).formatToParts(date).map(part => part.type === "dayPeriod" ? part.value.toUpperCase() : part.value).join("") + " IST";
 }
 
-function formatRemaining(milliseconds: number) {
-  const totalMinutes = Math.max(0, Math.ceil(milliseconds / 60_000));
-  const days = Math.floor(totalMinutes / 1_440);
-  const hours = Math.floor((totalMinutes % 1_440) / 60);
-  const minutes = totalMinutes % 60;
-  if (days > 0) return days + "d " + hours + "h remaining";
-  if (hours > 0) return hours + "h " + minutes + "m remaining";
-  return minutes + "m remaining";
-}
+
 
 export function SiteTrialCountdown({
   startedAt,
@@ -86,7 +79,7 @@ export function SiteTrialCountdown({
   }
 
   return <section className="site-trial-countdown" aria-label="Free publishing trial status">
-    <div><strong>Free publishing trial</strong><span>{formatRemaining(remaining)}</span></div>
+    <div><strong>Free publishing trial</strong><span>{formatRemainingDuration(remaining)}</span></div>
     <progress max={100} value={progress} aria-label="Trial time remaining" />
     <p>{Math.round(progress)}% of trial time remaining · Expires {formatExpiry(expiresAt)}.</p>
   </section>;

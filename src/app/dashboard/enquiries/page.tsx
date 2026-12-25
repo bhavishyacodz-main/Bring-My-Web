@@ -8,6 +8,7 @@ import { EnquiryFilters } from "@/features/sites/enquiry-filters";
 import { EnquiryActions, EnquiryContactActions } from "@/features/sites/enquiry-actions";
 import { EnquiryMessage } from "@/features/sites/enquiry-message";
 import { templateSupportsEnquiries } from "@/features/templates/template-registry";
+import { selectNearestBackwardPage } from "@/features/sites/enquiry-pagination";
 import "./enquiries.css";
 
 export const metadata: Metadata = { title: "Enquiries" };
@@ -78,6 +79,7 @@ export default async function EnquiriesPage({ searchParams }: {
 
   const { data: ownedSites, error: sitesError } = await supabase
     .from("sites").select("id, name, template_id").eq("user_id", user.id).order("name");
+  if (sitesError) console.error("[enquiries.sites]", { code: sitesError.code ?? "UNKNOWN", message: sitesError.message.slice(0, 240) });
   const sites = ownedSites ?? [];
   const siteNames = new Map(sites.map((site) => [site.id, site.name]));
   const candidateSite = siteParam && sites.some((site) => site.id === siteParam) ? siteParam : null;
@@ -86,6 +88,7 @@ export default async function EnquiriesPage({ searchParams }: {
   const { data: summaryRows, error: summaryError } = await supabase.rpc("get_site_enquiry_summary", {
     p_site_id: candidateSite,
   });
+  if (summaryError) console.error("[enquiries.summary]", { code: summaryError.code ?? "UNKNOWN", message: summaryError.message.slice(0, 240) });
   const summary = (summaryRows?.[0] ?? null) as Summary | null;
   const historicalSiteIds = new Set(summary?.historical_site_ids ?? []);
   const enquirySites = sites.filter((site) =>
@@ -138,14 +141,14 @@ export default async function EnquiriesPage({ searchParams }: {
   if (!invalidSiteFilter && !sitesError && !invalidSearch) {
     const result = await buildQuery().range(0, PAGE_SIZE);
     error = result.error;
+    if (result.error) console.error("[enquiries.inbox]", { code: result.error.code ?? "UNKNOWN", message: result.error.message.slice(0, 240) });
     const rows = (result.data ?? []) as Enquiry[];
     if (!error) {
       if (isBackward) {
         hasPrevious = rows.length > PAGE_SIZE;
-        const nearestRows = hasPrevious
-          ? sort === "newest" ? rows.slice(-PAGE_SIZE) : rows.slice(0, PAGE_SIZE)
-          : rows;
-        enquiries = nearestRows.reverse();
+        enquiries = hasPrevious
+          ? selectNearestBackwardPage(rows, PAGE_SIZE)
+          : [...rows].reverse();
         hasNext = enquiries.length > 0;
       } else {
         hasPrevious = Boolean(afterCursor);

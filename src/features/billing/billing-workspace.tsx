@@ -4,6 +4,7 @@ import Link from "next/link";
 import Script from "next/script";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SiteSummary } from "@/features/sites/site-types";
+import { formatRemainingTime } from "@/features/sites/access-duration";
 import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
 import billingHistoryStyles from "./billing-history-toolbar.module.css";
 
@@ -241,7 +242,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const accessRemainingPercent = Number.isFinite(accessStart) && Number.isFinite(accessEnd) && Number.isFinite(accessNow) && accessEnd > accessStart
     ? Math.round(Math.max(0, Math.min(100, ((accessEnd - accessNow) / (accessEnd - accessStart)) * 100)))
     : null;
-  const accessProgressTone = (selectedSite?.currentPublishingDaysRemaining ?? 99) <= 3 ? "danger" : (selectedSite?.currentPublishingDaysRemaining ?? 99) <= 7 ? "warning" : "success";
+  const accessProgressTone = accessRemainingPercent !== null && accessRemainingPercent <= 10 ? "danger" : accessRemainingPercent !== null && accessRemainingPercent <= 40 ? "warning" : "success";
   const existingPendingOrder = orders.find((order) =>
     order.site_id === siteId && order.status === "pending"
   );
@@ -1021,8 +1022,11 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     : selectedSite.currentPublishingExpiresAt
                       ? <div><span>Current access expires</span><strong>{date(selectedSite.currentPublishingExpiresAt)}</strong></div>
                       : <div><span>Current access</span><strong>{selectedSite.status === "unknown" ? "Status unavailable" : "No active paid period confirmed"}</strong></div>}
-                {typeof selectedSite.currentPublishingDaysRemaining === "number" && selectedSite.currentPublishingExpiresAt
-                  ? <div><span>Current access remaining</span><strong>{Math.max(0,selectedSite.currentPublishingDaysRemaining)} days</strong></div>
+                {websiteAccessLabel(selectedSite) === "Trial active" && selectedSite.trialExpiresAt && selectedSite.serverNow
+                  ? <div><span>Free trial remaining</span><strong>{formatRemainingTime(selectedSite.trialExpiresAt, selectedSite.serverNow)}</strong></div>
+                  : null}
+                {typeof selectedSite.currentPublishingDaysRemaining === "number" && selectedSite.currentPublishingExpiresAt && selectedSite.serverNow
+                  ? <div><span>Current access remaining</span><strong>{formatRemainingTime(selectedSite.currentPublishingExpiresAt, selectedSite.serverNow)}</strong></div>
                   : null}
                 {selectedSite.upcomingPublishingPlans?.length
                   ? selectedSite.upcomingPublishingPlans.map((plan,index)=><div key={plan.startsAt + "-" + index}>
@@ -1035,7 +1039,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 <div className={billingHistoryStyles.accessProgressTrack} role="progressbar" aria-label="Purchased access remaining" aria-valuemin={0} aria-valuemax={100} aria-valuenow={accessRemainingPercent}>
                   <span style={{ width: accessRemainingPercent + "%" }} />
                 </div>
-                <strong>{Math.max(0,selectedSite?.currentPublishingDaysRemaining ?? 0)} days remaining</strong>
+                <strong>{formatRemainingTime(selectedSite?.currentPublishingExpiresAt, selectedSite?.serverNow)}</strong>
                 <small>Remaining purchased access · based on the server entitlement dates</small>
               </div> : null}
               <p className="billing-smallprint">No automatic renewal. Future access shown here is based only on saved entitlement records. Publishing changes during active access does not require another payment.</p>

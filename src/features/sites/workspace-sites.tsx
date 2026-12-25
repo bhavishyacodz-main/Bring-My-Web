@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { LayoutGrid, List as ListIcon } from "lucide-react";
 import type { AccountRecoveryMethod, SiteSummary } from "@/features/sites/site-types";
+import { formatRemainingTime } from "./access-duration";
 import {
   compareWorkspaceSites,
   countWorkspaceSiteCategories,
@@ -60,19 +61,7 @@ const relativeDateLabel = (value: string, serverNow?: string) => {
   return Math.floor(elapsed / 86_400_000) + " days ago";
 };
 
-const remainingLabel = (expiresAt?: string, serverNow?: string) => {
-  const expiry = expiresAt ? Date.parse(expiresAt) : Number.NaN;
-  const now = serverNow ? Date.parse(serverNow) : Number.NaN;
-  if (!Number.isFinite(expiry) || !Number.isFinite(now)) return "remaining time unavailable";
-  const milliseconds = Math.max(0, expiry - now);
-  if (milliseconds < 86_400_000) {
-    const minutes = Math.ceil(milliseconds / 60_000);
-    const hours = Math.floor(minutes / 60);
-    const remainder = minutes % 60;
-    return hours > 0 ? hours + "h " + remainder + "m remaining" : remainder + "m remaining";
-  }
-  return Math.ceil(milliseconds / 86_400_000) + " days remaining";
-};
+
 const FILTER_LABELS: Record<WorkspaceSiteFilter, string> = {
   all: "all websites",
   published: "published",
@@ -227,7 +216,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
                     <progress max={100} value={paidPlanRemainingPercent} aria-label="Paid publishing plan time remaining" />
                   </div> : null}
                   {site.status === "expired" && !site.deletion && !site.upcomingPublishingPlans?.length ? <p className="workspace-site-expiry-note">{site.templateId === "tpl_gym_membership_manager_v1" ? "Gym Manager access" : "Publishing access"} {expiryDate ? "expired on " + expiryDate : "has expired"}. {site.templateId === "tpl_gym_membership_manager_v1" ? "Your member, payment and renewal records remain saved. Renew access to continue managing the gym." : "Your saved website remains in your account. Editing stays free; renew publishing to make it public again."}</p> : null}
-                  {published && site.continuousPublishingExpiresAt ? <p className="workspace-site-expiry-note">Continuous publishing access ends {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(site.continuousPublishingExpiresAt))} IST · {remainingLabel(site.continuousPublishingExpiresAt, site.serverNow)}.</p> : null}
+                  {published && site.continuousPublishingExpiresAt ? <p className="workspace-site-expiry-note">Continuous publishing access ends {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(site.continuousPublishingExpiresAt))} IST · {formatRemainingTime(site.continuousPublishingExpiresAt, site.serverNow)}.</p> : null}
                   {site.upcomingPublishingPlans?.length ? <div className="workspace-site-expiry-note">
                     <strong>{site.upcomingPublishingPlans.length} upcoming {site.upcomingPublishingPlans.length === 1 ? "plan" : "plans"} purchased</strong>
                     {site.upcomingPublishingPlans.map((plan, index) => <p key={plan.startsAt + "-" + index}>Starts {dateLabel(plan.startsAt)}{plan.durationDays ? " · " + plan.durationDays + " days" : ""}{plan.amountInr !== null ? " · " + new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(plan.amountInr) : ""}</p>)}
