@@ -242,6 +242,8 @@ export default function EasyEditingTemplateEditor({
   const [stackSectionType, setStackSectionType] = useState("");
   const [panelOffset, setPanelOffset] = useState({ x: 0, y: 0 });
   const panelElementRef = useRef(null);
+  const exitDialogTriggerRef = useRef(null);
+  const recoveryDialogTriggerRef = useRef(null);
   const designPaletteBeforeOpenRef=useRef("");
   const dragRef = useRef(null);
   const selectedNodeRef = useRef(null);
@@ -277,6 +279,16 @@ export default function EasyEditingTemplateEditor({
   }, []);
   const [exitDialogOpen, setExitDialogOpen] = useState(false);
   const [storedConflictDialogOpen, setStoredConflictDialogOpen] = useState(false);
+  useEffect(() => {
+    if (exitDialogOpen) return;
+    const trigger = exitDialogTriggerRef.current; exitDialogTriggerRef.current = null;
+    if (trigger?.isConnected) window.requestAnimationFrame(() => trigger.focus());
+  }, [exitDialogOpen]);
+  useEffect(() => {
+    if (storedConflictDialogOpen) return;
+    const trigger = recoveryDialogTriggerRef.current; recoveryDialogTriggerRef.current = null;
+    if (trigger?.isConnected) window.requestAnimationFrame(() => trigger.focus());
+  }, [storedConflictDialogOpen]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const issues = useMemo(() => validateForSave ? validateForSave(document) : validateSiteDocument(document, manifest), [document, manifest, validateForSave]);
@@ -359,12 +371,12 @@ export default function EasyEditingTemplateEditor({
     : selectedField && selectedSection
       ? (readEasyEditingPath(selectedSection, selectedField.path) ?? selectedField.defaultValue ?? (selectedField.control === "collection" ? [] : ""))
       : undefined;
-  const selectedFieldIssue = selectedField && selectedSection ? issues.find(issue => {
+  const selectedFieldIssues = selectedField && selectedSection ? issues.filter(issue => {
     const match = /^\$\.sections\[(\d+)\]\.(props\..+)$/.exec(issue.path || "");
     if (!match || Number(match[1]) !== document.sections.findIndex(section => section.id === selectedSection.id)) return false;
     const issuePath = match[2];
     return issuePath === selectedField.path || issuePath.startsWith(selectedField.path + "[") || issuePath.startsWith(selectedField.path + ".");
-  }) : null;
+  }) : [];
   const activeStackDefinition = sectionDefinitions.find((section) =>
     section.type === stackSectionType && document.sections.some((item) => item.type === section.type)
   ) || sectionDefinitions.find((section) => document.sections.some((item) => item.type === section.type));
@@ -649,7 +661,7 @@ export default function EasyEditingTemplateEditor({
 
   const exitEditor = () => {
     if (saving || uploading || operationRef.current) return;
-    if (isDirty) { setExitDialogOpen(true); return; }
+    if (isDirty) { exitDialogTriggerRef.current = window.document.activeElement instanceof HTMLElement ? window.document.activeElement : null; setExitDialogOpen(true); return; }
     onExit?.();
   };
   const saveAndExit = async () => {
@@ -704,7 +716,7 @@ export default function EasyEditingTemplateEditor({
     if(!copy){setError("Recovery copy could not be read.");return;}
     const url=URL.createObjectURL(new Blob([JSON.stringify(copy,null,2)],{type:"application/json"}));const link=window.document.createElement("a");link.href=url;link.download="bringmyweb-draft-recovery.json";link.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
-  const resolveStoredConflict=()=>{if(flowConflict==="stored")setStoredConflictDialogOpen(true);};
+  const resolveStoredConflict=()=>{if(flowConflict==="stored"){recoveryDialogTriggerRef.current=window.document.activeElement instanceof HTMLElement?window.document.activeElement:null;setStoredConflictDialogOpen(true);}};
   const confirmStoredConflict=()=>{
     if(flowConflict!=="stored")return;
     if(!clearBioRecovery(bioTabStorage(),recoveryScope)){setError("Could not clear the older recovery copy. Keep this tab open.");return;}
@@ -778,6 +790,13 @@ export default function EasyEditingTemplateEditor({
       if (event.key === "Escape" && panelOpen && !saving && !uploading && !operationRef.current) {
         event.preventDefault();
         closePanel(true);
+        return;
+      }
+      const target = event.target;
+      const isTyping = target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+      if (flowEnabled && !isTyping && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
+        event.preventDefault();
+        if (event.shiftKey) redoWithFeedback(); else undoWithFeedback();
       }
     };
     window.addEventListener("popstate", onPopState);
@@ -788,6 +807,14 @@ export default function EasyEditingTemplateEditor({
     };
   }, [flowEnabled, panelOpen, saving, uploading, recoveryScope, closePanel, clearCanvasSelection, restorePanelFocus]);
   const elementTitle = activeElementField?.label || (activeElementField?.control === "image-asset" ? "Change photo" : activeElementField?.control === "color" ? "Change colour" : activeElementField?.control === "link" ? "Edit link" : ["text","textarea"].includes(activeElementField?.control || "text") ? "Edit text" : "Edit selected item");
+  useEffect(() => {
+    if (!panelOpen) return;
+    const frame = window.requestAnimationFrame(() => {
+      const panel = panelElementRef.current;
+      if (panel && !panel.contains(window.document.activeElement)) panel.focus();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [panelOpen, panelMode, selection]);
   useEffect(() => {
     if (!panelOpen) return;
     const clampPanel = () => {
@@ -980,9 +1007,9 @@ export default function EasyEditingTemplateEditor({
       <button type="button" className="easy-editing__back" onClick={exitEditor} disabled={saving || Boolean(uploading)}>← {exitLabel}</button>
       <div className="easy-editing__identity"><strong>{document.sections.find(section=>section.type==="header")?.props?.brandName||document.sections.find(section=>section.type==="identity")?.props?.businessName||templateName}</strong><small>{flowEnabled ? "Creative Studio" : "Easy Editing"}</small></div>
       {headerExtras ? <div className="easy-editing__header-extras">{headerExtras}</div> : null}
-      <div className="easy-editing__status" data-state={editorStatusState({uploading,saving,conflict:flowEnabled&&flowConflict,error,offline:flowEnabled&&!flowOnline,dirty:isDirty})} role="status" aria-live="polite">{uploading ? "Uploading image…" : saving ? "Saving…" : error&&!isDirty&&!flowConflict ? "Review the editor message" : flowEnabled&&!flowOnline&&!isDirty&&!flowConflict ? "Offline · No unsaved changes" : flowEnabled?(!isDirty&&notice?notice:flowSaveStatus({online:flowOnline,dirty:isDirty,protectedDraft:Boolean(recoveryScope)&&!recoveryWarning,busy:saving,conflict:flowConflict,failed:flowSaveFailed})):isDirty ? (isBio&&recoveryScope&&!recoveryWarning?"Draft protected on this tab · Save to account":"Unsaved changes") : notice || "All changes saved"}</div>
+      <div className="easy-editing__status" data-state={editorStatusState({uploading,saving,conflict:flowEnabled&&flowConflict,error,offline:flowEnabled&&!flowOnline,dirty:isDirty})} role="status" aria-live="polite">{uploading ? "Uploading photo…" : saving ? "Saving…" : error&&!isDirty&&!flowConflict ? "Review the editor message" : flowEnabled&&!flowOnline&&!isDirty&&!flowConflict ? "Offline · No unsaved changes" : flowEnabled?(!isDirty&&notice?notice:flowSaveStatus({online:flowOnline,dirty:isDirty,protectedDraft:Boolean(recoveryScope)&&!recoveryWarning,busy:saving,conflict:flowConflict,failed:flowSaveFailed})):isDirty ? (isBio&&recoveryScope&&!recoveryWarning?"Draft protected on this tab · Save to account":"Unsaved changes") : notice || "All changes saved"}</div>
       <div className="easy-editing__actions">
-        <details className="easy-editing__history-menu"><summary aria-label="More editing actions">More options</summary><div><button type="button" data-editor-action="history" aria-label="Undo last change" onClick={undoWithFeedback} disabled={!canUndo || saving || Boolean(uploading)}>Undo</button><button type="button" data-editor-action="history" aria-label="Redo last change" onClick={redoWithFeedback} disabled={!canRedo || saving || Boolean(uploading)}>Redo</button>{canReopenGuidedStudio({flowEnabled:setupEnabled,bioCustomizing,flowPreview,introOpen,tourStep,flowConflict})&&<button type="button" className="guided-reopen" disabled={flowBusy} onClick={()=>{if(operationRef.current)return;setFlowPreview(false);closePanel();setSmartStartVisibility(true);setGuidedOpen(true);}}>Website setup</button>}</div></details>
+        <details className="easy-editing__history-menu"><summary aria-label="More editing actions"><span aria-hidden="true">⋯</span> More options</summary><div><button type="button" data-editor-action="history" aria-label="Undo last change" onClick={undoWithFeedback} disabled={!canUndo || saving || Boolean(uploading)}>Undo</button><button type="button" data-editor-action="history" aria-label="Redo last change" onClick={redoWithFeedback} disabled={!canRedo || saving || Boolean(uploading)}>Redo</button>{canReopenGuidedStudio({flowEnabled:setupEnabled,bioCustomizing,flowPreview,introOpen,tourStep,flowConflict})&&<button type="button" className="guided-reopen" disabled={flowBusy} onClick={()=>{if(operationRef.current)return;setFlowPreview(false);closePanel();setSmartStartVisibility(true);setGuidedOpen(true);}}>Website setup</button>}</div></details>
         {setupEnabled&&!setupComplete&&<button type="button" className="ss-editor-content-action" disabled={flowBusy} onClick={()=>{setSmartStartVisibility(true);window.requestAnimationFrame(()=>window.document.querySelector(".flow-smart-start")?.scrollIntoView({behavior:"smooth",block:"start"}));}}>Finish website setup</button>}
         {!flowEnabled&&<button type="button" className="ss-editor-content-action" disabled={saving||Boolean(uploading)} onClick={() => openStackEditing()}><PenLine size={15} aria-hidden="true"/>Edit content</button>}
 {!flowEnabled && <div className="ss-preview-device-switch" role="group" aria-label="Preview device">
@@ -993,7 +1020,7 @@ export default function EasyEditingTemplateEditor({
           })}
         </div>}
         {!flowEnabled&&<button type="button" className="ss-editor-layout-action" data-creative-tour-target="layout" onClick={() => { if(isBio){closePanel();bioNav.navigate("hub");}else setStackModeOpen(true); }} disabled={saving || Boolean(uploading)}><LayoutTemplate size={16} aria-hidden="true"/>Change layout</button>}
-        {flowEnabled&&<button type="button" aria-pressed={flowPreview} aria-label={flowPreview?"Return to editing":"Preview website · Current draft"} disabled={flowBusy} onClick={toggleFlowPreview}>{flowPreview?<EyeOff size={16} aria-hidden="true"/>:<Eye size={16} aria-hidden="true"/>}{flowPreview?"Continue editing":"Preview website"}</button>}
+        {flowEnabled&&<button type="button" aria-pressed={flowPreview} aria-label={flowPreview?"Return to editing":"Preview website · Current draft"} disabled={flowBusy} onClick={toggleFlowPreview}>{flowPreview?<EyeOff size={16} aria-hidden="true"/>:<Eye size={16} aria-hidden="true"/>}{flowPreview?"Continue editing":<>Preview website <span className="easy-editing__draft-indicator">Draft</span></>}</button>}
         
         <div className="easy-editing__primary-actions">
           {flowEnabled&&!isDirty?<span className="easy-editing__save is-saved" role="status"><Check size={16} aria-hidden="true"/>All changes saved</span>:<button type="button" className="easy-editing__save" data-dirty={isDirty} data-creative-tour-target="save" onClick={save} disabled={saving || Boolean(uploading) || issues.length > 0 || (flowEnabled&&(!flowOnline||Boolean(flowConflict)))}><Save size={16} aria-hidden="true"/>{flowEnabled?(flowSaveFailed?"Retry save":"Save changes"):"Save draft"}</button>}
@@ -1037,6 +1064,7 @@ export default function EasyEditingTemplateEditor({
       data-panel-mode={panelMode}
       className={"easy-editing__panel" + (panelMode === "stack" ? " is-stack-mode" : "")}
       role="dialog"
+      tabIndex={-1}
       aria-labelledby="easy-editing-panel-title"
       aria-modal="true"
       ref={panelElementRef}
@@ -1107,7 +1135,7 @@ export default function EasyEditingTemplateEditor({
               adjustExistingPhoto(selection.sectionType, selectedField.path, assetId, nextAssetId => updateCollectionField(selection.sectionType, selectedField.path, selectedField, itemId, itemFieldId, nextAssetId), { itemId });
             }}
           />
-          {selectedFieldIssue && <small className="easy-editing__field-error" role="alert">{selectedFieldIssue.message}</small>}
+          {selectedFieldIssues.map((issue,index)=><small className="easy-editing__field-error" role="alert" key={issue.path+index}>{issue.message}</small>)}
           {!selectedItemField&&selection.sectionType==="header"&&selectedField.path==="props.brandName"&&renderBrandSync()}
           {!selectedItemField&&flowEnabled&&manifest.packageId==="tpl_biostudio_v1"&&selection.sectionType==="contact_info"&&selectedField.path==="props.whatsapp"&&<small className="easy-editing__note">Product and contact WhatsApp buttons use this number automatically.</small>}
         </div>
