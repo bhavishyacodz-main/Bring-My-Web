@@ -94,7 +94,7 @@ export function ThemeControl() {
   };
 
   const isPublicSite = pathname.startsWith("/s/") || pathname.startsWith("/gym/");
-  const isCreativeStudio = /^\\/dashboard\\/sites\\/[^/]+\\/edit(?:\\/|$)/.test(pathname);
+  const isCreativeStudio = /^\/dashboard\/sites\/[^/]+\/edit(?:\/|$)/.test(pathname);
   if (isPublicSite || isCreativeStudio) return null;
 
   return (
