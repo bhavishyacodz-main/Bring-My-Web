@@ -1,0 +1,65 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+
+type Action = "read" | "unread" | "replied" | "unreplied" | "archive" | "restore";
+
+export function EnquiryActions({ enquiryId, readAt, repliedAt, archivedAt }: {
+  enquiryId: string; readAt: string | null; repliedAt: string | null; archivedAt: string | null;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState("");
+
+  async function update(action: Action) {
+    setError("");
+    try {
+      const response = await fetch("/api/dashboard/enquiries/" + encodeURIComponent(enquiryId), {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "Could not update this enquiry.");
+      startTransition(() => router.refresh());
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not update this enquiry.");
+    }
+  }
+
+  function copy(value: string) {
+    if (!value) return;
+    void navigator.clipboard?.writeText(value).then(() => setError("")).catch(() => setError("Copy is unavailable in this browser."));
+  }
+
+  return (
+    <div className="bmw-enquiry-actions">
+      {archivedAt ? (
+        <button type="button" disabled={pending} onClick={() => void update("restore")}>Restore</button>
+      ) : (
+        <>
+          <button type="button" disabled={pending} onClick={() => void update(readAt ? "unread" : "read")}>{readAt ? "Mark unread" : "Mark as read"}</button>
+          <button type="button" disabled={pending} onClick={() => void update(repliedAt ? "unreplied" : "replied")}>{repliedAt ? "Undo replied" : "Mark as replied"}</button>
+          <button type="button" disabled={pending} onClick={() => void update("archive")}>Archive</button>
+        </>
+      )}
+      {error ? <span className="bmw-enquiry-action-error" role="status">{error}</span> : null}
+    </div>
+  );
+}
+
+export function EnquiryContactActions({ email, phone, consentAt }: { email: string; phone: string; consentAt: string | null }) {
+  const digits = phone.replace(/\D/g, "");
+  const validPhone = digits.length >= 8 && digits.length <= 15;
+  const canContact = Boolean(consentAt);
+  return (
+    <div className="bmw-enquiry-contact-actions">
+      {phone ? <button type="button" onClick={() => void navigator.clipboard?.writeText(phone)}>Copy number</button> : null}
+      {email ? <button type="button" onClick={() => void navigator.clipboard?.writeText(email)}>Copy email</button> : null}
+      {phone && validPhone && canContact ? <a href={"https://wa.me/" + digits} target="_blank" rel="noopener noreferrer">WhatsApp</a> : null}
+      {phone ? <a href={"tel:" + phone}>Call</a> : null}
+      {email ? <a href={"mailto:" + email}>Email</a> : null}
+    </div>
+  );
+}
