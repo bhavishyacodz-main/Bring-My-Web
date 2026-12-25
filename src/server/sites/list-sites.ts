@@ -182,7 +182,6 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
     const activeExpiry = activeExpiryBySite.get(record.id);
     const latestExpiry = latestExpiryBySite.get(record.id);
     const activeExpiryTimestamp = activeExpiry ? Date.parse(activeExpiry) : Number.NaN;
-    const latestExpiryTimestamp = latestExpiry ? Date.parse(latestExpiry) : Number.NaN;
     const publishingExpiresAt = continuousExpiryBySite.get(record.id);
     const currentExpiryTimestamp = activeExpiry ? Date.parse(activeExpiry) : Number.NaN;
     const totalExpiryTimestamp = publishingExpiresAt ? Date.parse(publishingExpiresAt) : Number.NaN;
