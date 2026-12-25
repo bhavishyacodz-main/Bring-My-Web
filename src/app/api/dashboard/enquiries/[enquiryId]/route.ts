@@ -52,27 +52,16 @@ export async function PATCH(request: Request, context: { params: Promise<{ enqui
   }
 
   const action = (body as { action: string }).action;
-  const timestamp = new Date().toISOString();
-  const changes = action === "read" ? { read_at: timestamp }
-    : action === "unread" ? { read_at: null }
-    : action === "replied" ? { replied_at: timestamp }
-    : action === "unreplied" ? { replied_at: null }
-    : action === "archive" ? { archived_at: timestamp }
-    : { archived_at: null };
-
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("site_enquiries")
-    .update(changes)
-    .eq("id", enquiryId)
-    .eq("owner_id", user.id)
-    .select("id")
-    .maybeSingle();
+  const { data, error } = await supabase.rpc("update_site_enquiry_workflow", {
+    p_enquiry_id: enquiryId,
+    p_action: action,
+  });
 
   if (error) {
     return NextResponse.json({ error: "We could not update this enquiry. Please try again." }, { status: 503 });
   }
-  if (!data) {
+  if (data !== true) {
     return NextResponse.json({ error: "This enquiry is unavailable." }, { status: 404 });
   }
   return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
