@@ -40,6 +40,7 @@ type RefundRequest = {
   reviewed_at?: string | null;
   completed_at?: string | null;
   site_name_snapshot?: string;
+  site_name_snapshot_source?: "purchase" | "migration_backfill" | "unknown";
   template_id?: string | null;
   duration_days?: number | null;
   website_identity_available?: boolean;
@@ -48,6 +49,7 @@ type TrialHistoryItem = {
   id: string;
   site_id: string;
   site_name: string;
+  site_name_snapshot_source?: "trial_activation" | "migration_backfill" | "deleted_fallback" | "unknown";
   template_id: string;
   amount_inr: 0;
   record_type: "trial";
@@ -76,6 +78,7 @@ type BillingOrder = {
   refund_status_available?: boolean;
   refund_request?: { id: string; status: "pending" | "approved" | "rejected" | "completed"; amount_inr: number; refund_reference: string | null; created_at: string } | null;
   site_name_snapshot?: string;
+  site_name_snapshot_source?: "purchase" | "migration_backfill" | "unknown";
   expires_at?: string;
   payment_mode?: "test" | "live" | "mixed" | "unknown";
   payment_mode_available?: boolean;
@@ -1103,7 +1106,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <table className="billing-history-table">
                     <thead><tr><th>Website</th><th>Template</th><th>Amount</th><th>Activated</th><th>Expiry</th><th>Trial status</th><th>Current access</th></tr></thead>
                     <tbody>{trials.map((trial) => <tr key={trial.id}>
-                      <td data-label="Website">{trial.site_name}</td>
+                      <td data-label="Website">{trial.site_name}{trial.site_name_snapshot_source === "migration_backfill" ? <small>Website name recovered during migration</small> : trial.site_name_snapshot_source === "deleted_fallback" ? <small>Original website no longer available</small> : null}</td>
                       <td data-label="Template">{templateNames[trial.template_id] ?? "Other template"}</td>
                       <td data-label="Amount">Free trial</td>
                       <td data-label="Activated">{date(trial.activated_at)}</td>
@@ -1128,7 +1131,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 <table className="billing-history-table">
                   <thead><tr><th>Website</th><th>Plan</th><th>Amount</th><th>Status</th><th>Payment date</th><th>Payment mode</th><th>Razorpay payment reference</th><th>Refund eligibility</th><th>Receipt</th></tr></thead>
                   <tbody>{filteredOrders.map((order) => <tr key={order.id}>
-                    <td data-label="Website">{order.site_name_snapshot || sites.find((site) => site.id === order.site_id)?.name || "Website"}</td>
+                    <td data-label="Website">{order.site_name_snapshot || sites.find((site) => site.id === order.site_id)?.name || "Website"}{order.site_name_snapshot_source === "migration_backfill" ? <small>Website name recovered during migration</small> : null}</td>
                     <td data-label="Plan">{templateNames[order.template_id] ?? "Website"} · {formatCommercialDuration(order.template_id, order.duration_days)}
                       <small>{order.access_period_available && order.access_starts_at && order.access_expires_at ? "Access: " + date(order.access_starts_at) + " – " + date(order.access_expires_at) : "Purchased access dates unavailable"}</small>
                     </td>
@@ -1188,7 +1191,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <article className="billing-refund-history-card" key={refund.id}>
                     <div><strong>{money(refund.amount_inr)}</strong><span>{date(refund.created_at)}</span></div>
                     <span className={"billing-status billing-status--" + refund.status}>{statusLabel(refund.status)}</span>
-                    <p><strong>{refund.site_name_snapshot || "Website identity unavailable"}</strong>{refund.template_id ? " · " + (templateNames[refund.template_id] ?? "Website") : ""}{refund.duration_days ? " · " + formatCommercialDuration(refund.template_id ?? "",refund.duration_days) : ""}</p>
+                    <p><strong>{refund.site_name_snapshot || "Website identity unavailable"}</strong>{refund.site_name_snapshot_source === "migration_backfill" ? <small>Website name recovered during migration</small> : null}{refund.template_id ? " · " + (templateNames[refund.template_id] ?? "Website") : ""}{refund.duration_days ? " · " + formatCommercialDuration(refund.template_id ?? "",refund.duration_days) : ""}</p>
                     <p>{refund.reason}</p>
                     {refund.review_note ? <small>Owner update: {refund.review_note}{refund.reviewed_at ? " · " + date(refund.reviewed_at) : ""}</small> : null}
                     {refund.completed_at ? <small>Refund completed: {date(refund.completed_at)}</small> : null}
