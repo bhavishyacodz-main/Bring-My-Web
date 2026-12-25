@@ -40,7 +40,7 @@ export function EnquiryFilters({ sites, query, site, sort }: {
       if (nextQuery) params.set("q", nextQuery);
       else params.delete("q");
       params.delete("after");
-      params.delete("before");
+    params.delete("before");
       const next = params.toString();
       pendingParams.current = next;
       setUpdating(true);
