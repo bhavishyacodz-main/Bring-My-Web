@@ -4,7 +4,7 @@ import { BIO_BUTTONS, SKILL_STYLES, applyBioDesign, applyBioStyle, applySkillPal
 import type { JsonValue, SiteDocument } from "../src/features/templates/template-types";
 import { getSkillFormFields, skillFormPayload } from "../src/features/templates/packages/skillbridge-education/v1/flow-form.js";
 import { SKILL_PACKAGE } from "../src/site-studio/packages/skillbridge-education/design-presets.js";
-import { applyCreativePalette, applyCreativeStyle, creativeCropRatio, creativePalette, creativePresets, creativeStyleLabel, currentCreativeStyle } from "../src/site-studio/packages/business-creative-presets.js";
+import { LEAD_PACKAGE, applyCreativePalette, applyCreativeStyle, creativeCropRatio, creativePalette, creativePresets, creativeStyleLabel, currentCreativeStyle } from "../src/site-studio/packages/business-creative-presets.js";
 
 
 function jsonRecords(value: JsonValue | undefined): Record<string, JsonValue>[] {
@@ -183,6 +183,18 @@ describe("SkillBridge admission enquiry settings", () => {
 
 
 describe("registered creative appearance presets", () => {
+  it("uses explicit labels and independent surface tokens for LeadFlow palettes and styles", () => {
+    const presets = creativePresets(LEAD_PACKAGE);
+    expect(presets.palettes.violet.label).toBe("Violet");
+    expect(presets.palettes.copper.label).toBe("Copper");
+    expect(presets.palettes.graphite.label).toBe("Graphite");
+    for (const palette of Object.values(presets.palettes)) expect(palette.surface).toMatch(/^#[0-9a-f]{6}$/i);
+    expect(presets.styles.academy.label).toBe("The Agency");
+    expect(presets.styles.mentor.label).toBe("The Consultant");
+    expect(presets.styles.campus.label).toBe("The Studio");
+    expect(presets.styles.editorial.label).toBe("The Portfolio");
+  });
+
   it("rejects unsupported packages and stored palettes instead of borrowing another template", () => {
     expect(() => creativePresets("tpl_unknown_template")).toThrow("Creative presets are not registered");
     const template = getTemplatePackage("skillbridge-education")!;
