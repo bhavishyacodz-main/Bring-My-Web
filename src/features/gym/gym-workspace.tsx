@@ -593,9 +593,14 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     try {
       const response=await fetch("/api/gym/"+encodeURIComponent(siteId)+"?collection=payments&offset=0&limit=5");
       const result=await response.json() as {items?:unknown[]};
-      if(response.ok&&Array.isArray(result.items)&&result.items.every(item=>validCollectionItem("payments",item))) {
-        setRecentPayments(result.items as Payment[]);
-      }
+      const validPayments=Array.isArray(result.items)&&result.items.every((item):item is Payment=>{
+        if(!item||typeof item!=="object")return false;
+        const row=item as Record<string,unknown>;
+        return typeof row.id==="string"&&typeof row.member_id==="string"&&typeof row.plan_id==="string"&&
+          Number.isSafeInteger(row.amount_inr)&&typeof row.status==="string"&&["paid","pending","cancelled"].includes(row.status)&&
+          typeof row.payment_method==="string";
+      });
+      if(response.ok&&validPayments) setRecentPayments(result.items as Payment[]);
     } catch {
       // Keep the last confirmed dashboard activity if this refresh is unavailable.
     }
