@@ -101,6 +101,16 @@ BEGIN
       USING ERRCODE = '40001';
   END IF;
 
+  IF EXISTS (
+    SELECT 1 FROM public.gym_payments existing
+    WHERE existing.site_id = p_site_id AND existing.owner_id = v_owner
+      AND existing.member_id = p_member_id AND existing.plan_id = p_plan_id
+      AND existing.status = 'pending'
+  ) THEN
+    RAISE EXCEPTION 'A pending payment already exists for this member and plan. Confirm or cancel it before creating another.'
+      USING ERRCODE = '23505';
+  END IF;
+
   SELECT pg_catalog.max(membership.expires_on) INTO v_latest_expiry
   FROM public.gym_memberships membership
   WHERE membership.site_id = p_site_id AND membership.owner_id = v_owner
