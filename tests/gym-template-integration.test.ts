@@ -10,6 +10,7 @@ const template = readFileSync(new URL("../src/features/templates/packages/gym-me
 const gymDefaultDocument = readFileSync(new URL("../src/features/templates/packages/gym-membership-manager/v1/default-document.json", import.meta.url), "utf8");
 const gymTemplateStyles = readFileSync(new URL("../src/features/templates/packages/gym-membership-manager/v1/styles.css", import.meta.url), "utf8");
 const gymWorkspaceStyles = readFileSync(new URL("../src/features/gym/gym-workspace.css", import.meta.url), "utf8");
+const siteTrialCountdown = readFileSync(new URL("../src/features/sites/site-trial-countdown.tsx", import.meta.url), "utf8");
 const gymJoinStyles = readFileSync(new URL("../src/features/gym/gym-join.css", import.meta.url), "utf8");
 const publicPage = readFileSync(new URL("../src/app/s/[siteId]/page.tsx", import.meta.url), "utf8");
 const publicSite = readFileSync(new URL("../src/server/sites/public-site.ts", import.meta.url), "utf8");
@@ -149,6 +150,11 @@ describe("Gym template preview text editing", () => {
     expect(workspace).toContain("gym-payment-cards");
     expect(gymWorkspaceStyles).toContain(".gym-payment-cards{display:none}");
     expect(gymWorkspaceStyles).toContain(".gym-payment-table-wrap{display:none}");
+  });
+
+  it("formats Gym trial and subscription dates in the same India timezone during hydration", () => {
+    expect(siteTrialCountdown).toContain('timeZone: "Asia/Kolkata"');
+    expect(gymWorkspace).toContain('dateStyle: "medium", timeZone: "Asia/Kolkata"');
   });
 
   it("offers acknowledgements only for confirmed payments and labels them correctly", () => {
