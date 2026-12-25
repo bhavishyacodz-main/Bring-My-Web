@@ -25,7 +25,7 @@ export function classifyImageTransparency(rgba, width, height) {
   const transparentRatio = transparent / total;
   const edgeRatio = edgeSamples ? edgeTransparent / edgeSamples : 0;
   if (transparentRatio >= 0.08 && edgeRatio >= 0.12) return "transparent";
-  if (transparentRatio <= 0.01 && edgeRatio <= 0.02 && semiTransparent / total <= 0.08) return "opaque";
+  if (transparentRatio <= 0.01 && edgeRatio <= 0.02 && semiTransparent / total <= 0.02) return "opaque";
   return "unknown";
 }
 
