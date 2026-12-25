@@ -281,7 +281,9 @@ export default function EasyEditingTemplateEditor({
       if (node.getAttribute("data-av-path") !== selectedPreviewPath) return false;
       const owner = node.getAttribute("data-av-section-id")
         || node.closest("[data-section-id]")?.getAttribute("data-section-id")
-        || node.closest("[data-section-type]")?.getAttribute("data-section-type");
+        || node.closest("[data-av-section-type]")?.getAttribute("data-av-section-type")
+        || node.closest("[data-section-type]")?.getAttribute("data-section-type")
+        || node.closest('[id^="sec_"]')?.id;
       return owner === selection.sectionId || owner === selection.sectionType;
     });
     if (!target) {
