@@ -172,6 +172,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [orders, setOrders] = useState<BillingOrder[]>([]);
   const [paymentSearch, setPaymentSearch] = useState("");
   const [paymentStatusFilter, setPaymentStatusFilter] = useState("all");
+  const [copyFeedback, setCopyFeedback] = useState("");
   const [ordersNextCursor, setOrdersNextCursor] = useState<string | null>(null);
   const [ordersLoadingMore, setOrdersLoadingMore] = useState(false);
   const [ordersMoreError, setOrdersMoreError] = useState("");
@@ -401,6 +402,16 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     } catch (cause) {
       setRefundHistoryError(cause instanceof Error ? cause.message : "More refund history could not be loaded.");
     } finally { setRefundsLoadingMore(false); }
+  }
+
+  async function copyReference(value: string, label: string) {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("CLIPBOARD_UNAVAILABLE");
+      await navigator.clipboard.writeText(value);
+      setCopyFeedback(label + " copied.");
+    } catch {
+      setCopyFeedback("Copy is unavailable here. Select the full " + label.toLowerCase() + " shown on screen.");
+    }
   }
 
   function closeRefundDialog() {
@@ -1011,8 +1022,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <h3>Payment verified · {money(verifiedPayment.amountInr)}</h3>                  {sites.find((site) => site.id === verifiedPayment.siteId)?.templateId === "tpl_gym_membership_manager_v1"
                     ? <p>{sites.find((site) => site.id === verifiedPayment.siteId)?.name ?? "Your gym"} · {formatCommercialDuration("tpl_gym_membership_manager_v1", verifiedPayment.durationDays)} of Gym Manager access</p>
                     : <p>{sites.find((site) => site.id === verifiedPayment.siteId)?.name ?? "Your website"} · {verifiedPayment.durationDays}-day publishing plan</p>}
-                  <p>Order reference: {verifiedPayment.orderId}</p>
-                  <p>Payment reference: {verifiedPayment.paymentId ?? "Available in payment history"}</p>
+                  <p>Order reference: {verifiedPayment.orderId} <button className="billing-refund-button" type="button" onClick={() => void copyReference(verifiedPayment.orderId, "Order reference")}>Copy</button></p>
+                  <p>Payment reference: {verifiedPayment.paymentId ?? "Available in payment history"} {verifiedPayment.paymentId ? <button className="billing-refund-button" type="button" onClick={() => void copyReference(verifiedPayment.paymentId!, "Payment reference")}>Copy</button> : null}</p>
                   {publicationMessage ? <p role="status">{publicationMessage}</p> : null}
                   <p>{publishedUrl ? "Your website is live and ready to share." : "Your payment and publishing access are confirmed. If publication is still pending, retry it here without making another payment."}</p>
                   {publishedUrl ? <div><a className="sites-primary-button billing-checkout-button" href={publishedUrl} target="_blank" rel="noopener noreferrer">View published website ↗</a><button className="sites-secondary-button" type="button" onClick={() => { void navigator.clipboard.writeText(publishedUrl).then(() => setPublicationMessage("Public link copied."), () => setPublicationMessage("Copy is unavailable in this browser.")); }}>Copy public link</button></div> : <div><button className="sites-primary-button billing-checkout-button" type="button" disabled={publicationBusy} onClick={() => void retryPublication()}>{publicationBusy ? "Publishing website…" : "Retry publishing · No new payment"}</button><Link className="sites-secondary-button" href={returnTo === "/dashboard/sites/" + verifiedSiteId + "/edit" ? returnTo : "/dashboard/sites/" + encodeURIComponent(verifiedSiteId) + "/edit"}>Open editor to resolve publication</Link></div>}
@@ -1065,7 +1076,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     <td data-label="Status"><span className={"billing-status billing-status--" + order.status}>{statusLabel(order.status)}</span></td>
                     <td data-label="Payment date">{order.paid_at ? date(order.paid_at) : order.status === "pending" && order.expires_at ? "Pending · expires " + date(order.expires_at) : "Not paid"}</td>
                     <td data-label="Payment mode">{order.payment_mode === "test" ? "Test Mode" : order.payment_mode === "live" ? "Live Mode" : order.payment_mode === "mixed" ? "Mixed · review required" : "Mode not recorded"}</td>
-                    <td data-label="Razorpay payment reference">{order.razorpay_payment_id ?? "Not available"}</td>
+                    <td data-label="Razorpay payment reference"><span>{order.razorpay_payment_id ?? "Not available"}</span>{order.razorpay_payment_id ? <button className="billing-refund-button" type="button" onClick={() => void copyReference(order.razorpay_payment_id!, "Payment reference")}>Copy payment reference</button> : null}<small>Order: {order.id}</small><button className="billing-refund-button" type="button" onClick={() => void copyReference(order.id, "Order reference")}>Copy order reference</button></td>
                     <td data-label="Refund">
                       {(() => {
                         const refund = order.refund_request ?? refunds.find((item) => item.billing_order_id === order.id);
@@ -1080,6 +1091,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   </tr>)}</tbody>
                 </table>
               </div> : <p>No transactions match this search or status filter.</p> : <p>No payment records yet.</p>}
+              {copyFeedback ? <p className="billing-notice" role="status">{copyFeedback}</p> : null}
               {ordersNextCursor ? <div className="billing-load-more"><button className="billing-refund-button" type="button" disabled={ordersLoadingMore} onClick={() => void loadMoreOrders()}>{ordersLoadingMore ? "Loading payment history…" : ordersMoreError ? "Retry loading more" : "Load more payment history"}</button>{ordersMoreError ? <p className="billing-notice" role="alert">{ordersMoreError}</p> : null}</div> : null}
               {refundOrderId ? <div className="billing-refund-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeRefundDialog() }}>
                 <section ref={refundDialogRef} tabIndex={-1} className="billing-refund-dialog" role="dialog" aria-modal="true" aria-labelledby="billing-refund-dialog-title" onKeyDown={(event) => { if (event.key === "Escape") closeRefundDialog() }}>
