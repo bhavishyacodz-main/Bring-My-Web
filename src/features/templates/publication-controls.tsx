@@ -127,6 +127,7 @@ export default function PublicationControls({
   const publicOrigin = useSyncExternalStore(() => () => undefined, () => window.location.origin, () => "");
   const [currentVersion, setCurrentVersion] = useState<number | null>(null);
   const [rollbackTarget, setRollbackTarget] = useState<number | null>(null);
+  const [confirmTrialActivation, setConfirmTrialActivation] = useState(false);
   const refreshSequence = useRef(0);
   const historySequence = useRef(0);
 
@@ -177,8 +178,7 @@ export default function PublicationControls({
     });
     const historyResult = await historyResponse.json() as {
       publications?: Publication[];
-      nextBeforeVersion?: number | null;
-      error?: string;
+      nextBeforeVersion?: number | null;      error?: string;
     };
     if (!isCurrent()) return false;
     if (!historyResponse.ok || !Array.isArray(historyResult.publications)) {
@@ -271,6 +271,14 @@ export default function PublicationControls({
     try {
       const refreshed = await refresh(controller.signal);
       if (timedOut) throw new Error("Publication status took too long to refresh. Please retry.");
+      if (refreshed && publishFailedRevision === draftRevision) {
+        setPublishFailedRevision(null);
+        setMessage(refreshed.entitlementSource === "trial"
+          ? "Your free trial is active. No further activation is needed."
+          : refreshed.trialEligible
+            ? "Your trial is still available. You can safely try activation again."
+            : "Your latest publishing status has been checked.");
+      }
       if (refreshed && historyOpen && refreshed.publicationEnabled) {
         setHistoryLoading(true);
         try { await refreshHistory(controller.signal); } catch (cause) {
@@ -290,7 +298,7 @@ export default function PublicationControls({
       window.clearTimeout(deadline);
       setLoading(false);
     }
-  }, [refresh, refreshHistory, historyOpen]);
+  }, [refresh, refreshHistory, historyOpen, publishFailedRevision, draftRevision]);
 
   useEffect(() => {
     const refreshOnReturn = () => { void refreshStatus(); };
@@ -357,8 +365,7 @@ export default function PublicationControls({
         }),
       });
       const result = await response.json() as {
-        ok?: boolean;
-        publicUrl?: string;
+        ok?: boolean;        publicUrl?: string;
         publication?: { publication_version?: number; source_draft_revision?: number };
         message?: string;
         error?: string;
@@ -506,15 +513,13 @@ export default function PublicationControls({
       {readiness?.complimentaryPublishing ? <div className="bmw-publication-success bmw-publication-complimentary" role="status"><strong>Free publishing active</strong><details><summary>About complimentary access</summary><p>No payment is required while this website remains eligible for complimentary access. Publishing access is checked again before each publication.</p></details></div> : null}
       {readiness?.trialEligible ? <div className="bmw-publication-success bmw-publication-trial" role="status">
         <strong>Free 24-hour publishing trial available</strong>
-        <details><summary>How the trial works</summary>
-          <p>No payment or payment method is required. Your trial starts only after this website is successfully published. During the trial, visitors can use the published website and you can use the template&apos;s existing supported dashboard and business tools. You can edit and republish during the trial; editing remains free after it expires. There are no automatic charges or subscriptions.</p>
-        </details>
+        <p>No payment method or payment is required. The 24-hour period starts only after this website is successfully published. Your website and its included template tools are available during the trial. Republish saved changes for free; editing remains free after expiry. No automatic charge or renewal.</p>
       </div> : null}
       {readiness?.entitlementSource === "trial" && readiness.trialExpiresAt ? <div className="bmw-publication-success" role="status">
         <strong>Trial active</strong>
-        <p>Your website is published free until {new Date(readiness.trialExpiresAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}. Republishing will not extend this expiry.</p>
+        <p>Your website is published free until {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(readiness.trialExpiresAt))} IST. Republishing will not extend this expiry. The server remains the source of truth for expiry.</p>
       </div> : null}
-      {readiness?.trialUsed && !readiness.publishingEntitled ? <p className="bmw-publication-blocker">Your free trial has expired. Your website and data are safe, and editing remains free. Continue with a paid plan to publish again.</p> : null}
+      {readiness?.trialUsed && !readiness.publishingEntitled && !readiness.blockers.some((blocker) => /trial.*(expired|ended)|(expired|ended).*trial/i.test(blocker)) ? <p className="bmw-publication-blocker">Your free trial has expired. Your website and saved data are safe, and editing remains free. Review a publishing plan to make the website public again.</p> : null}
       {readiness ? getPublicationBlockers(readiness.blockers, readiness.complimentaryPublishing, readiness.blockerCodes).map((blocker) => <p className="bmw-publication-blocker" key={blocker}>{blocker}</p>) : null}
       {readiness?.status === "published" && !readiness.publishingEntitled ? <p className="bmw-publication-blocker">This website has a saved publication, but visitors cannot open it until publishing access is renewed.</p> : null}
       {hasUnsavedChanges ? <p className="bmw-publication-blocker">Save your draft before publishing. Unsaved editor changes are never published.</p> : null}
@@ -534,8 +539,8 @@ export default function PublicationControls({
             <Link className="bmw-publication-primary" href={billingUrl}>{currentVersion !== null ? "Renew website" : "Choose a publishing plan"}</Link>
           )
         ) : (
-          <button type="button" className="bmw-publication-primary" onClick={publish} disabled={disabled || loading || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid}>
-            {alreadyPublished ? "Visit website" : !readiness ? "Check status to publish" : readiness.publicationEnabled ? publishFailed ? "Retry publishing" : getPublicationOfferLabel(readiness.complimentaryPublishing, currentVersion !== null, readiness.trialEligible === true) : "Publishing unavailable"}
+          <button type="button" className="bmw-publication-primary" onClick={publishFailed && readiness?.trialEligible ? () => void refreshStatus() : readiness?.trialEligible ? () => setConfirmTrialActivation(true) : publish} disabled={disabled || loading || !readiness?.canPublish || hasUnsavedChanges || saving || !documentValid}>
+            {alreadyPublished ? "Visit website" : !readiness ? "Check status to publish" : readiness.publicationEnabled ? publishFailed && readiness.trialEligible ? "Check trial status" : publishFailed ? "Retry publishing" : getPublicationOfferLabel(readiness.complimentaryPublishing, currentVersion !== null, readiness.trialEligible === true) : "Publishing unavailable"}
           </button>
         )}
         {publicUrl ? (
@@ -549,6 +554,17 @@ export default function PublicationControls({
         ) : null}
       </div>
       {message ? <p className="bmw-publication-success" role="status">{message}</p> : null}
+      {confirmTrialActivation ? <div className="ss-exit-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setConfirmTrialActivation(false); }}>
+        <section className="ss-exit-dialog" role="dialog" aria-modal="true" tabIndex={-1} autoFocus aria-labelledby="bmw-trial-confirm-title" aria-describedby="bmw-trial-confirm-description" onKeyDown={(event) => { if (event.key === "Escape") setConfirmTrialActivation(false); }}>
+          <p className="ss-exit-dialog-kicker">FREE PUBLISHING TRIAL</p>
+          <h2 id="bmw-trial-confirm-title">Start your 24-hour free trial?</h2>
+          <p id="bmw-trial-confirm-description">Your website will become public after successful publication. The 24-hour period starts at that point. No payment method is needed, there are no automatic charges, and republishing during the trial is free.</p>
+          <div className="ss-exit-dialog-actions">
+            <button type="button" onClick={() => setConfirmTrialActivation(false)}>Not now</button>
+            <button type="button" className="ss-exit-dialog-primary" disabled={working || loading} onClick={() => { setConfirmTrialActivation(false); void publish(); }}>Publish and start free trial</button>
+          </div>
+        </section>
+      </div> : null}
       {rollbackTarget !== null ? <div className="ss-exit-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !working) setRollbackTarget(null); }}>
         <section className="ss-exit-dialog" role="dialog" aria-modal="true" tabIndex={-1} autoFocus aria-labelledby="bmw-rollback-title" aria-describedby="bmw-rollback-description" onKeyDown={(event) => { if (event.key === "Escape" && !working) setRollbackTarget(null); }}>
           <p className="ss-exit-dialog-kicker">PUBLICATION HISTORY</p>
@@ -557,8 +573,7 @@ export default function PublicationControls({
           <div className="ss-exit-dialog-actions">
             <button type="button" disabled={working} onClick={() => setRollbackTarget(null)}>Cancel</button>
             <button type="button" className="ss-exit-dialog-primary" disabled={working} onClick={() => void confirmRollback()}>{working ? "Restoring…" : "Restore version"}</button>
-          </div>
-        </section>
+          </div>        </section>
       </div> : null}
       {readiness?.publicationEnabled ? (
         <details className="bmw-publication-history" onToggle={(event) => setHistoryOpen(event.currentTarget.open)}>

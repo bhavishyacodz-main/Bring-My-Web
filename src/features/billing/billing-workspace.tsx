@@ -113,14 +113,23 @@ function formatCommercialDuration(templateId: string, durationDays: number): str
   if (templateId === "tpl_gym_membership_manager_v1") {
     const months: Record<number, number> = { 30: 1, 90: 3, 180: 6 };
     const monthCount = months[durationDays];
-    return monthCount ? monthCount + (monthCount === 1 ? " month" : " months") : durationDays + " days";
+    return monthCount ? monthCount + (monthCount === 1 ? " month" : " months") + " (" + durationDays + " days)" : durationDays + " days";
   }
-  return durationDays === 365 ? "1 year" : durationDays + " days";
+  return durationDays === 365 ? "365 days (1 year)" : durationDays + " days";
+}
+function websiteAccessLabel(site: SiteSummary): string {
+  if (site.accountComplimentaryPermanent) return "Complimentary access";
+  const serverNow = site.trialStatusAvailable && site.serverNow ? Date.parse(site.serverNow) : Number.NaN;
+  if (Number.isFinite(serverNow) && site.trialExpiresAt && Date.parse(site.trialExpiresAt) > serverNow) return "Trial active";
+  if (Number.isFinite(serverNow) && site.currentPublishingExpiresAt && Date.parse(site.currentPublishingExpiresAt) > serverNow) return "Live";
+  if (site.status === "unknown") return "Access status unavailable";
+  if (site.status === "published" || site.status === "expired") return "Access expired";
+  return "Draft";
 }
 const date = (value: string | null) => {
   if (!value) return "—";
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(parsed);
+  return Number.isNaN(parsed.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(parsed) + " IST";
 };
 
 export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId, initialDurationDays = 30, siteSelectionNotice = "", complimentaryPublishing = false, returnTo = "", accountLabel = "Your account" }: { sites: SiteSummary[]; plans: Plan[]; plansError?: string; initialSiteId?: string; initialDurationDays?: number; siteSelectionNotice?: string; complimentaryPublishing?: boolean; returnTo?: string; accountLabel?: string }) {
@@ -297,8 +306,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       if (event.key !== "Tab") return;
       const focusable = getFocusable();
       if (focusable.length === 0) { event.preventDefault(); dialog.focus(); return; }
-      const firstElement = focusable[0];
-      const lastElement = focusable[focusable.length - 1];
+      const firstElement = focusable[0];      const lastElement = focusable[focusable.length - 1];
       if (event.shiftKey && document.activeElement === firstElement) { event.preventDefault(); lastElement.focus(); }
       else if (!event.shiftKey && document.activeElement === lastElement) { event.preventDefault(); firstElement.focus(); }
     };
@@ -598,7 +606,6 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       verificationInFlight.current = false;
     }
   }
-
   function confirmCheckout() {
     if (!pendingCheckout || checkoutActive || paymentVerifying || publicationBusy) return;
     const Checkout = (window as RazorpayWindow).Razorpay;
@@ -768,8 +775,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
           </header>
           <div className="workspace-content workspace-content-light billing-content">
             <div className="sites-page-heading">
-              <div><p className="sites-eyebrow">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "GYM MANAGER SUBSCRIPTION" : "PUBLISHING & PAYMENTS"}</p><h1>Billing &amp; Plans</h1>
-                <p className="sites-subtitle">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Choose how long your gym membership dashboard stays available." : "Purchase or renew publishing for each website independently."}</p></div>
+              <div><p className="sites-eyebrow">"PUBLISHING & ACCESS"}</p><h1>Billing &amp; Plans</h1>
+                <p className="sites-subtitle">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Choose how long your gym website and management dashboard stay available." : "Purchase or renew publishing for each website independently."}</p></div>
               <div className="billing-heading-actions">{selectedSite ? <Link className="sites-secondary-button" href={returnTo || "/dashboard"}>{returnTo === "/dashboard" ? "Back to My Sites" : returnTo.endsWith("/gym") ? "Back to Gym Manager" : "Back"}</Link> : null}<Link className="sites-secondary-button" href={"/pricing" + (siteId && selectedSite ? "?site=" + encodeURIComponent(siteId) + "&template=" + encodeURIComponent(selectedSite.templateId) + "&duration=" + durationDays : "")}>View all pricing</Link></div>
             </div>
 
@@ -777,7 +784,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
             {complimentaryPublishing && selectedSite ? <section className="billing-purchase-card" aria-labelledby="billing-complimentary-title">
               <div className="billing-purchase-heading">
                 <div><p className="sites-eyebrow">FREE PUBLISHING ACCESS</p><h2 id="billing-complimentary-title">Free publishing access</h2>
-                  <p className="billing-section-copy">Your account has permanent complimentary publishing access. Publishing fee: ₹0 · No payment required. This applies to your websites only; regular plan prices for other accounts are unchanged.</p></div>
+                  <p className="billing-section-copy">This account currently has complimentary publishing access. No payment is required while the entitlement remains active. Eligibility is checked again before each publication.</p></div>
                 <span className="billing-free-editing">No payment required</span>
               </div>
               <div className="billing-order-review">
@@ -797,8 +804,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
             </section> : complimentaryPublishing ? null : !availablePlans.length ? <p className="billing-notice" role="status">No publishing plans are currently available for this website. Please check again later.</p> : (
               <section className="billing-purchase-card" aria-labelledby="billing-purchase-title">
                 <div className="billing-purchase-heading">
-                  <div><p className="sites-eyebrow">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "GYM MANAGER ACCESS" : "PUBLISHING ACCESS"}</p><h2 id="billing-purchase-title">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Choose your subscription" : "Choose your plan"}</h2>
-                    <p className="billing-section-copy">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "One simple subscription for your gym membership manager. No member accounts or automatic renewals." : "Create and edit for free. Choose a publishing duration only when you are ready to go live."}</p></div>
+                  <div><p className="sites-eyebrow">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "GYM MANAGER ACCESS" : "PUBLISHING ACCESS"}</p><h2 id="billing-purchase-title">"Choose your access period"</h2>
+                    <p className="billing-section-copy">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "One publishing purchase keeps your gym website and management dashboard available for the selected period. No member accounts or automatic renewals." : "Create and edit for free. Choose a publishing duration only when you are ready to go live."}</p></div>
                   <span className="billing-free-editing">Free editing</span>
                 </div>
                 {showSitePicker ? <div className="billing-site-picker" role="group" aria-label="Choose a website">
@@ -807,25 +814,26 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     disabled={loading || historyLoading || checkoutActive || paymentVerifying || Boolean(pendingCheckout) || Boolean(existingPendingOrder) || publicationBusy || publicationNeedsRetry} aria-pressed={site.id === siteId} onClick={() => { setSiteId(site.id); setShowSitePicker(false); setMessage(""); const url = new URL(window.location.href); url.searchParams.set("site", site.id); window.history.replaceState(window.history.state, "", url); }}>
                     <span className="billing-site-choice__icon" aria-hidden="true">{site.templateId === "tpl_biostudio_v1" ? "🎨" : site.templateId === "tpl_skillbridge_education_v1" ? "📚" : site.templateId === "tpl_gym_membership_manager_v1" ? "🏋️" : "🚗"}</span>
                     <span className="billing-site-choice__body"><strong>{site.name}</strong><small>{templateNames[site.templateId] ?? "Website"}</small></span>
-                    <span className={"billing-site-state " + (site.status === "published" ? "is-published" : "is-draft")}>{site.publishingEntitlementSource === "trial" ? "Trial active" : site.status === "published" && site.publishingEntitlementSource ? "Live" : site.status === "published" ? "Offline" : site.status === "expired" ? "Expired" : "Draft"}</span>
+                    <span className={"billing-site-state " + (site.status === "published" ? "is-published" : "is-draft")}>{websiteAccessLabel(site)}</span>
                   </button>)}
                 </div> : selectedSite ? <div className="billing-confirmation" aria-label="Selected website">
                   <div><span>Selected website</span><strong>{selectedSite.name}</strong></div>
-                  <div><span>Website status</span><strong>{selectedSite.publishingEntitlementSource === "trial" ? "Trial active" : selectedSite.status === "published" && selectedSite.publishingEntitlementSource ? "Live" : selectedSite.status === "published" ? "Offline" : selectedSite.status === "expired" ? "Expired" : "Draft"}</strong></div>
+                  <div><span>Website status</span><strong>{websiteAccessLabel(selectedSite)}</strong></div>
                   <button className="sites-secondary-button" type="button" disabled={loading || checkoutActive || paymentVerifying || Boolean(pendingCheckout) || Boolean(existingPendingOrder) || publicationBusy || publicationNeedsRetry} onClick={() => setShowSitePicker(true)}>Change website</button>
                 </div> : null}
                 {(checkoutActive || paymentVerifying || pendingCheckout || existingPendingOrder || publicationBusy || publicationNeedsRetry) ? <p className="billing-smallprint" role="status">Website selection is temporarily locked while this order or publication is being confirmed. This keeps the payment attached to the correct website and prevents an accidental second checkout.</p> : null}
                 <p className="billing-smallprint">“Published” means a saved publication exists; current public access is checked separately before publishing or renewal.</p>
-                {selectedSite && (selectedSite.currentPublishingExpiresAt || selectedSite.upcomingPublishingPlans?.length) ? <section className="billing-confirmation" aria-labelledby="billing-validity-title">
+                {selectedSite ? <section className="billing-confirmation" aria-labelledby="billing-validity-title">
                   <p className="sites-eyebrow">PUBLISHING VALIDITY</p>
                   <h3 id="billing-validity-title">Current and upcoming access</h3>
-                  {selectedSite.currentPublishingExpiresAt ? <div><span>Current access ends</span><strong>{date(selectedSite.currentPublishingExpiresAt)}</strong></div> : <div><span>Current access</span><strong>Not active</strong></div>}
+                  {selectedSite.accountComplimentaryPermanent ? <div><span>Current access</span><strong>Complimentary · checked before publishing</strong></div> : selectedSite.trialStatusAvailable && selectedSite.serverNow && selectedSite.trialExpiresAt && Date.parse(selectedSite.trialExpiresAt) > Date.parse(selectedSite.serverNow) ? <div><span>Free trial ends</span><strong>{date(selectedSite.trialExpiresAt)}</strong></div> : selectedSite.currentPublishingExpiresAt ? <div><span>Current access ends</span><strong>{date(selectedSite.currentPublishingExpiresAt)}</strong></div> : <div><span>Current access</span><strong>{selectedSite.trialStatusAvailable === false ? "Validity unavailable" : "No active publishing period"}</strong></div>}
                   {selectedSite.upcomingPublishingPlans?.map((plan, index) => <div key={plan.startsAt + "-" + index}>
-                    <span>{plan.durationDays ? formatCommercialDuration(selectedSite.templateId, plan.durationDays) : "Upcoming plan"} starts</span>
-                    <strong>{date(plan.startsAt)}{plan.amountInr !== null ? " · " + money(plan.amountInr) : ""}</strong>
+                    <span>{plan.durationDays ? formatCommercialDuration(selectedSite.templateId, plan.durationDays) : "Purchased plan"}</span>
+                    <strong>{date(plan.startsAt)} – {date(plan.expiresAt)}{plan.amountInr !== null ? " · " + money(plan.amountInr) : ""}</strong>
                   </div>)}
-                  {selectedSite.publishingExpiresAt ? <div className="billing-order-total"><span>Total purchased access expires</span><strong>{date(selectedSite.publishingExpiresAt)}</strong></div> : null}
-                  {selectedSite.publishingDaysRemaining !== undefined ? <p>About {selectedSite.publishingDaysRemaining} days remain until all purchased publishing validity expires. Upcoming plans start automatically after the current validity ends.</p> : null}
+                  {selectedSite.publishingExpiresAt ? <div className="billing-order-total"><span>End of purchased access</span><strong>{date(selectedSite.publishingExpiresAt)}</strong></div> : null}
+                  {selectedSite.currentPublishingDaysRemaining !== undefined ? <p>{selectedSite.currentPublishingDaysRemaining} days remain in the current access period.</p> : selectedSite.serverNow && selectedSite.currentPublishingExpiresAt ? <p>Access expiry is checked against server time.</p> : null}
+                  {selectedSite.upcomingPublishingPlans?.length ? <p>These are plans you have already purchased. They begin after the preceding access period; they do not renew automatically.</p> : null}
                 </section> : null}
                 {existingPendingOrder && !pendingCheckout ? <section ref={existingOrderReviewRef} tabIndex={-1} className="billing-confirmation" aria-labelledby="billing-existing-order-title">
                   <p className="sites-eyebrow">EXISTING CHECKOUT · REVIEW REQUIRED</p>
@@ -840,8 +848,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     {loading ? "Checking existing payment…" : "Check payment status · Do not pay again"}
                   </button>
                 </section> : null}
-                <div className="billing-duration-heading"><div><p className="sites-eyebrow">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "SUBSCRIPTION DURATION" : "PUBLISHING DURATION"}</p><h3>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Choose your access period" : "Choose how long to publish"}</h3></div><span>One-time payment · No auto-renewal</span></div>
-                <div className="billing-duration-grid" role="group" aria-label={selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Subscription duration" : "Publishing duration"}>
+                <div className="billing-duration-heading"><div><p className="sites-eyebrow">PUBLISHING DURATION</p><h3>Choose your publishing period</h3></div><span>One-time payment · No auto-renewal</span></div>
+                <div className="billing-duration-grid" role="group" aria-label="Publishing duration">
                   {availableDurations.map((days) => {
                     const plan = availablePlans.find((item) => item.templateId === selectedSite?.templateId && item.durationDays === days);
                     return <button key={days} type="button"
@@ -849,28 +857,34 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                       disabled={!plan || loading || historyLoading || checkoutActive || paymentVerifying || Boolean(pendingCheckout) || Boolean(existingPendingOrder) || publicationBusy || publicationNeedsRetry} aria-pressed={durationDays === days} onClick={() => { setDurationDays(days); setMessage(""); const url = new URL(window.location.href); url.searchParams.set("duration", String(days)); window.history.replaceState(window.history.state, "", url); }}>
                       <span>{formatCommercialDuration(selectedSite?.templateId ?? "", days)}</span>
                       <strong>{plan ? money(plan.priceInr) : "Unavailable"}</strong>
-                      {plan && selectedSite?.templateId !== "tpl_gym_membership_manager_v1" ? <small>{money(plan.priceInr / days)} / day</small> : null}
+                      {plan ? <small>{money(plan.priceInr / days)} / day</small> : null}
                     </button>;
                   })}
                 </div>
                 {selectedPlan && !pendingCheckout && !existingPendingOrder ? <div className="billing-order-review">
                   <div><span>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Subscription" : "Selected plan"}</span><strong>{templateNames[selectedPlan.templateId]} · {formatCommercialDuration(selectedPlan.templateId, durationDays)}</strong></div>
-                  <div><span>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Access price" : "Regular plan price"}</span><strong>{money(selectedPlan.priceInr)}</strong></div>
-                  {selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? <p>Includes the owner dashboard, member records, payment confirmation, membership renewals, QR registration and manual WhatsApp reminders.</p> : <div className="billing-plan-benefits" aria-label="Included plan limits">
+                  <div><span>Price for selected period</span><strong>{money(selectedPlan.priceInr)}</strong></div>
+                  <div className="billing-plan-benefits" aria-label="Included plan limits">
+                    {selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? <>
+                      <div><span>Gym website and dashboard</span><strong>Included</strong></div>
+                      <div><span>QR member registration</span><strong>Included</strong></div>
+                      <div><span>Membership and renewal management</span><strong>Included</strong></div>
+                      <div><span>Manual payment records</span><strong>Included</strong></div>
+                      <div><span>WhatsApp communication</span><strong>Owner-sent messages</strong></div>
+                    </> : null}
                     <div><span>Images and file storage</span><strong>{selectedPlan.limits.storageMb} MB</strong></div>
                     {selectedPlan.limits.productsOrServices !== null ? <div><span>Items you can list</span><strong>{selectedPlan.limits.productsOrServices}</strong></div> : null}
                     {selectedPlan.limits.courses !== null ? <div><span>Courses</span><strong>{selectedPlan.limits.courses}</strong></div> : null}
                     {selectedPlan.limits.faculty !== null ? <div><span>Faculty</span><strong>{selectedPlan.limits.faculty}</strong></div> : null}
-                    {selectedPlan.limits.enquiriesMode === "whatsapp-based" ? <div><span>Customer contact</span><strong>WhatsApp-based</strong></div> : selectedPlan.limits.enquiriesMode === "in-app" ? <div><span>Customer enquiries</span><strong>Website enquiry form · fair-use limit</strong></div> : selectedPlan.limits.enquiriesPer30Days !== null ? <div><span>Customer enquiries</span><strong>{selectedPlan.limits.enquiriesPer30Days} every 30 days</strong></div> : null}
+                    {selectedPlan.limits.enquiriesPer30Days !== null ? <div><span>Customer enquiries</span><strong>{selectedPlan.limits.enquiriesPer30Days} per 30 days</strong></div> : null}
+                    {selectedPlan.limits.enquiriesMode === "whatsapp-based" ? <div><span>Customer contact</span><strong>WhatsApp-based</strong></div> : selectedPlan.limits.enquiriesMode === "in-app" ? <div><span>Customer contact</span><strong>Website enquiry form</strong></div> : null}
                     {selectedPlan.limits.bookingRequestsPer30Days !== null ? <div><span>Booking requests</span><strong>{selectedPlan.limits.bookingRequestsPer30Days} every 30 days</strong></div> : null}
-                  </div>}
-                  
-                  <div className="billing-order-total"><span>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Subscription price" : "Publishing price"}</span><strong>{money(selectedPlan.priceInr)}</strong></div>
-                  <p>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "One-time payment. Your Gym Manager access will not renew automatically." : "The published catalogue price applies to every customer. There is no automatic first-purchase discount; any separately issued personal discount is confirmed before payment."}</p>
+                  </div>
+                  <p>Eligible personal offers, if any, are shown in your order review before payment. The final amount is confirmed by the server.</p>
                 </div> : !pendingCheckout && !existingPendingOrder ? <p className="billing-notice">This plan is not currently available.</p> : null}
                 {!existingPendingOrder && !pendingCheckout ? <button className="sites-primary-button billing-checkout-button" type="button"
                   disabled={!selectedPlan || loading || historyLoading || checkoutActive || paymentVerifying || publicationBusy || publicationNeedsRetry} onClick={() => void startCheckout()}>
-                  {historyLoading ? "Checking existing orders…" : loading ? "Preparing order…" : checkoutActive ? "Checkout is open…" : paymentVerifying ? "Verifying payment…" : publicationBusy ? "Publishing website…" : selectedPlan ? "Prepare order · " + money(selectedPlan.priceInr) : "Select an available plan"}
+                  {historyLoading ? "Checking existing orders…" : loading ? "Preparing order…" : checkoutActive ? "Checkout is open…" : paymentVerifying ? "Verifying payment…" : publicationBusy ? "Publishing website…" : selectedPlan ? "Review order" : "Select an available plan"}
                 </button> : null}
                 <p className="billing-smallprint">{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Your member and payment records remain private to your gym. Payment is verified securely before access changes." : "Your website and saved content remain yours after publishing access expires. Payment is verified securely before access changes."}</p>
                 {!checkoutReady ? <button className="billing-refund-button" type="button" onClick={() => { setCheckoutReady(false); setCheckoutScriptAttempt((attempt) => attempt + 1); setMessage("Retrying secure checkout…"); }}>Retry secure checkout</button> : null}
@@ -897,8 +911,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 {message ? <p className="billing-notice" role="status">{message}</p> : null}
                 {verifiedSiteId && verifiedPayment ? <section className="billing-confirmation billing-payment-success" role="status" aria-live="polite">
                   <p className="sites-eyebrow">PAYMENT SUCCESSFUL</p>
-                  <h3>Payment verified · {money(verifiedPayment.amountInr)}</h3>
-                  {sites.find((site) => site.id === verifiedPayment.siteId)?.templateId === "tpl_gym_membership_manager_v1"
+                  <h3>Payment verified · {money(verifiedPayment.amountInr)}</h3>                  {sites.find((site) => site.id === verifiedPayment.siteId)?.templateId === "tpl_gym_membership_manager_v1"
                     ? <p>{sites.find((site) => site.id === verifiedPayment.siteId)?.name ?? "Your gym"} · {formatCommercialDuration("tpl_gym_membership_manager_v1", verifiedPayment.durationDays)} of Gym Manager access</p>
                     : <p>{sites.find((site) => site.id === verifiedPayment.siteId)?.name ?? "Your website"} · {verifiedPayment.durationDays}-day publishing plan</p>}
                   <p>Order reference: {verifiedPayment.orderId}</p>
@@ -915,17 +928,17 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
 
             <section className="billing-history-section" aria-labelledby="billing-trial-history-title">
               <h2 id="billing-trial-history-title">Free trial history</h2>
-              {!trialHistoryAvailable ? <p className="billing-notice" role="status">Trial history is temporarily unavailable. Your payment history remains separate and unchanged.</p> : trials.length ? (
+              {!trialHistoryAvailable ? <div className="billing-notice" role="alert"><p>Trial history is temporarily unavailable. Your payment history remains separate and unchanged.</p><button className="billing-refund-button" type="button" disabled={historyLoading} onClick={() => { setHistoryLoading(true); void loadHistory(); }}>Retry trial history</button></div> : trials.length ? (
                 <div className="billing-history-table-wrap">
                   <table className="billing-history-table">
                     <thead><tr><th>Website</th><th>Template</th><th>Amount</th><th>Activated</th><th>Expiry</th><th>Trial status</th><th>Current access</th></tr></thead>
                     <tbody>{trials.map((trial) => <tr key={trial.id}>
                       <td data-label="Website">{trial.site_name}</td>
-                      <td data-label="Template">{templateNames[trial.template_id] ?? trial.template_id}</td>
-                      <td data-label="Amount">{money(0)} · Free trial</td>
+                      <td data-label="Template">{templateNames[trial.template_id] ?? "Other template"}</td>
+                      <td data-label="Amount">Free trial</td>
                       <td data-label="Activated">{date(trial.activated_at)}</td>
                       <td data-label="Expiry">{date(trial.expires_at)}</td>
-                      <td data-label="Trial status"><span className={"billing-status billing-status--" + trial.status}>{trial.status === "active" ? "Trial active" : "Trial expired"}</span></td><td data-label="Current access">{trial.current_entitlement_status}</td>
+                      <td data-label="Trial status"><span className={"billing-status billing-status--" + trial.status}>{trial.status === "active" ? "Trial active" : "Trial expired"}</span></td><td data-label="Current access">{statusLabel(trial.current_entitlement_status)}</td>
                     </tr>)}</tbody>
                   </table>
                 </div>
@@ -972,7 +985,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     <textarea id="billing-refund-reason" value={refundReason} minLength={10} maxLength={1000} required
                       onChange={(event) => setRefundReason(event.target.value)} placeholder="Explain your request (at least 10 characters)…" aria-describedby="billing-refund-reason-help"/>
                     <small id="billing-refund-reason-help">{refundReason.trim().length}/10 minimum characters.</small>
-                    <p>Refund requests must be submitted within three days of successful payment and are reviewed before approval.</p>
+                    <p>The request window and any available exception are checked by the server when you submit.</p>
                     {refundMessage ? <p role="alert">{refundMessage}</p> : null}
                     <div className="billing-refund-dialog-actions">
                       <button className="billing-refund-cancel" type="button" disabled={refundSubmitting} onClick={() => { setRefundOrderId(""); setRefundReason(""); setRefundMobile(""); }}>Cancel</button>
