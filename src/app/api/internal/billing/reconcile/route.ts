@@ -43,7 +43,7 @@ export async function GET(request: Request) {
         .order("created_at", { ascending: true })
         .limit(40),
       service.from("billing_payment_attempts")
-        .select("id,billing_order_id,razorpay_order_id,amount_inr,currency,provider_status,created_at")
+        .select("id,billing_order_id,razorpay_order_id,amount_inr,currency,provider_status,provider_mode,created_at")
         .in("provider_status", ["failed", "expired", "paid", "duplicate_capture"])
         .or(`last_reconciled_at.is.null,last_reconciled_at.lt.${historicalCutoff}`)
         .order("last_reconciled_at", { ascending: true, nullsFirst: true })
