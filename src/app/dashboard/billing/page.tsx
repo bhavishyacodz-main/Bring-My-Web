@@ -44,7 +44,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     plansError={plansResult.error}
     initialSiteId={requestedSiteId ? validSite?.id ?? "" : sites.length === 1 ? sites[0]?.id : ""}
     returnTo={safeReturnTo}
-    accountLabel={user.email ? user.email.split("@")[0] : "Your account"}
+    accountLabel="Your account"
     initialDurationDays={initialDurationDays}
     siteSelectionNotice={requestedSiteId && !validSite ? "The requested website is unavailable in this workspace. Select one of your websites below." : ""}
   />;
