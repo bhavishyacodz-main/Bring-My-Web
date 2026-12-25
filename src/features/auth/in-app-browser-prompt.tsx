@@ -41,7 +41,6 @@ export function InAppBrowserPrompt() {
 
   if (!browser || !open || !isBringMyWebAppPath(pathname)) return null;
 
-  const currentUrl = window.location.href;
   const appName = browser.app === "instagram" ? "Instagram" : "Facebook";
   const isAndroid = browser.platform === "android";
   const isIos = browser.platform === "ios";
@@ -57,7 +56,12 @@ export function InAppBrowserPrompt() {
     setOnContinue(null);
   }
 
+  function getCurrentUrl() {
+    return window.location.href;
+  }
+
   async function copyLink() {
+    const currentUrl = getCurrentUrl();
     try {
       await navigator.clipboard.writeText(currentUrl);
       setCopyLabel("Link copied");
@@ -68,6 +72,7 @@ export function InAppBrowserPrompt() {
   }
 
   function openExternalBrowser() {
+    const currentUrl = getCurrentUrl();
     if (isAndroid) {
       const url = new URL(currentUrl);
       const fallback = encodeURIComponent(currentUrl);
