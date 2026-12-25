@@ -104,15 +104,9 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin, isPla
       <WorkspaceNavigation active="sites" accountLabel={ownerEmail || "Your account"} />
 
       <section className="workspace-main">
-        <header className="workspace-topbar workspace-topbar-light">
-          <span>Workspace <span aria-hidden="true">/</span> My Sites</span>
-          <span className="workspace-secure"><i /> PRIVATE WORKSPACE</span>
-        </header>
         <div className="workspace-content workspace-content-light">
           <div className="sites-page-heading">
-            <div><p className="sites-eyebrow">YOUR WORKSPACE</p><h1>My Sites</h1>
-              <p className="sites-subtitle"><strong>{sites.length} {sites.length === 1 ? "website" : "websites"}</strong><span aria-hidden="true">•</span> Manage your website projects</p>
-            </div>
+            <div><h1>My Sites</h1><p className="sites-subtitle">{sites.length} {sites.length === 1 ? "website" : "websites"} in your account</p></div>
             <div className="sites-heading-actions">
               <button className="sites-secondary-button" type="button" onClick={() => startRefresh(() => router.refresh())} disabled={isRefreshing} aria-live="polite">
                 {isRefreshing ? "Refreshing…" : "Refresh"}
@@ -125,7 +119,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin, isPla
           <div className="sites-toolbar">
             <div className="sites-search"><label><span className="sr-only">Search your websites</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input value={search} maxLength={120} onChange={(event) => setSearch(event.target.value.slice(0, 120))} placeholder="Search your websites" /></label>{search ? <button type="button" className="sites-search-clear" onClick={() => setSearch("")} aria-label="Clear search">Clear</button> : null}</div>
             <div className="sites-toolbar-controls">
-              <label className="sites-sort"><span className="sr-only">Sort websites</span><select value={sort} onChange={(event) => setSort(event.target.value as WorkspaceSiteSort)}><option value="updated">Recently updated</option><option value="name">Name (A–Z)</option><option value="status">Needs attention first</option></select></label>
+              <label className="sites-sort"><span className="sr-only">Sort websites</span><select value={sort} onChange={(event) => setSort(event.target.value as WorkspaceSiteSort)}><option value="updated">Recently updated</option><option value="name">Name (A–Z)</option><option value="status">Needs attention first (pending, unknown, expired)</option></select></label>
               <div className="sites-view-toggle" role="group" aria-label="Website layout">
                 <button type="button" className={view === "grid" ? "active" : ""} aria-label="Grid view" aria-pressed={view === "grid"} onClick={() => setView("grid")}><LayoutGrid size={16} aria-hidden="true" /></button>
                 <button type="button" className={view === "list" ? "active" : ""} aria-label="List view" aria-pressed={view === "list"} onClick={() => setView("list")}><ListIcon size={16} aria-hidden="true" /></button>
@@ -162,7 +156,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin, isPla
                 : site.publishingEntitlementSource === "trial"
                   ? "Free trial active"
                   : site.publishingEntitlementSource?.startsWith("complimentary")
-                    ? "Publishing access active"
+                    ? "Free publishing access"
                     : site.trialStatusAvailable === false
                       ? "Trial status unavailable"
                       : site.trialUsed
@@ -176,7 +170,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin, isPla
                 <div className={`workspace-site-art workspace-site-art--${templateArt(site.templateId)}`} aria-hidden="true"><span className="workspace-site-art-mark">{templateMark(site.templateId)}</span><span className="workspace-site-art-lines"><i/><i/><i/></span><span className="workspace-site-art-orb"/></div>
                 <div className="workspace-site-card-copy">
                   <div className="workspace-site-title-row"><h2>{site.name}</h2><span className={`workspace-site-status workspace-site-status--${site.deletion ? "pending" : getWorkspaceSiteStatusTone(site.status)}`}>{site.deletion ? "Deletion requested" : getWorkspaceSiteStatusLabel(site.status)}</span></div>
-                  <p className="workspace-site-slug">/{site.slug}</p>
+                  <p className="workspace-site-slug">Website address: /s/{site.publicSlug ?? site.slug}</p>
                   <SitePublicId publicId={site.publicId} compact />
                   <p className="workspace-site-updated">Updated {dateLabel(site.updatedAt)}</p>
                   <p className="workspace-site-trial-status">Access: {trialStatusLabel}</p>
