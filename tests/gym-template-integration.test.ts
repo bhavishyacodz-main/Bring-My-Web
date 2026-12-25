@@ -925,3 +925,12 @@ describe("Gym WhatsApp consent and communication separation", () => {
     expect(gymWorkspace).toContain("Recent reminder activity");
   });
 });
+describe("Gym payment acknowledgement", () => {
+  it("downloads readable newline-separated text only for confirmed payments", () => {
+    expect(gymWorkspace).toContain('lines.join("\\n")');
+    expect(gymWorkspace).toContain('payment.status !== "paid" || !payment.paid_at');
+    expect(gymWorkspace).toContain('payment.status==="paid"?<button className="gym-button gym-button--soft"');
+    expect(gymWorkspace).toContain('payment.status==="pending"?<><button className="gym-button gym-button--primary"');
+    expect(gymWorkspace).toContain("Cancelled record");
+  });
+});
