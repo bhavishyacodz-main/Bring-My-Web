@@ -51,13 +51,14 @@ export function EnquiryActions({ enquiryId, readAt, repliedAt, archivedAt }: {
 
 export function EnquiryContactActions({ email, phone, consentAt }: { email: string; phone: string; consentAt: string | null }) {
   const digits = phone.replace(/\D/g, "");
-  const validPhone = digits.length >= 8 && digits.length <= 15;
+  const whatsappDigits = digits.length === 10 ? "91" + digits : digits;
+  const validPhone = whatsappDigits.length >= 8 && whatsappDigits.length <= 15;
   const canContact = Boolean(consentAt);
   return (
     <div className="bmw-enquiry-contact-actions">
       {phone ? <button type="button" onClick={() => void navigator.clipboard?.writeText(phone)}>Copy number</button> : null}
       {email ? <button type="button" onClick={() => void navigator.clipboard?.writeText(email)}>Copy email</button> : null}
-      {phone && validPhone && canContact ? <a href={"https://wa.me/" + digits} target="_blank" rel="noopener noreferrer">WhatsApp</a> : null}
+      {phone && validPhone && canContact ? <a href={"https://wa.me/" + whatsappDigits} target="_blank" rel="noopener noreferrer">WhatsApp</a> : null}
       {phone ? <a href={"tel:" + phone}>Call</a> : null}
       {email ? <a href={"mailto:" + email}>Email</a> : null}
     </div>
