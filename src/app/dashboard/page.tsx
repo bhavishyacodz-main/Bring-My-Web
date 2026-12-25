@@ -16,13 +16,17 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const sites = await listSitesForUser(user.id);
   const recoveryMethod = getAccountRecoveryMethod(user);
   const supabase = await createClient();
-  const { error: unreadError } = await supabase
-    .from("site_enquiries")
-    .select("id", { count: "exact", head: true })
-    .eq("owner_id", user.id)
-    .is("read_at", null)
-    .is("archived_at", null);
-  const dashboardSites = sites.map(site => ({ ...site, unreadEnquiryCount: undefined }));
+  const unreadResults = await Promise.all(sites.map(async site => {
+    const result = await supabase.from("site_enquiries")
+      .select("id", { count: "exact", head: true })
+      .eq("owner_id", user.id)
+      .eq("site_id", site.id)
+      .is("read_at", null)
+      .is("archived_at", null);
+    return { siteId: site.id, count: result.error ? undefined : result.count ?? 0 };
+  }));
+  const unreadCounts = new Map(unreadResults.map(result => [result.siteId, result.count]));
+  const dashboardSites = sites.map(site => ({ ...site, unreadEnquiryCount: unreadCounts.get(site.id) }));
   const deletionRecovery = typeof query["deletion-recovery"] === "string" ? query["deletion-recovery"] : "";
   return (
     <>
@@ -30,7 +34,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       {deletionRecovery === "requested" ? <p className="form-message form-success" role="status">Deletion request submitted. Your website is temporarily offline, and its data remains stored.</p> : null}
       {deletionRecovery === "restored" ? <p className="form-message form-success" role="status">Website restored. You can edit your website again.</p> : null}
       {deletionRecovery === "failed" ? <p className="form-message form-error" role="alert">Google verification succeeded, but the website recovery action could not be confirmed. Refresh My Sites and try again.</p> : null}
-      {unreadError ? <span className="sr-only" role="status">Unread enquiry counts are temporarily unavailable.</span> : null}
       <WorkspaceSites sites={dashboardSites} ownerId={user.id} ownerEmail={user.email ?? ""} publicOrigin={process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || ""} recoveryMethod={recoveryMethod} isPlatformOwner={isOwnerUserId(user.id)} />
     </>
   );
