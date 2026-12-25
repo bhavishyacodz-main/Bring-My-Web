@@ -133,6 +133,7 @@
 .bmw-enquiry-details summary { width: fit-content; color: var(--ui-primary, #4f46e5); font-size: .86rem; font-weight: 700; cursor: pointer; }
 .bmw-enquiry-message { margin: 10px 0; overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.6; }
 .bmw-enquiry-consent { display: block; margin-top: 8px; color: var(--ui-muted, #64748b); font-size: .76rem; }
+.bmw-enquiry-copy-feedback { flex-basis: 100%; color: var(--ui-muted, #64748b); font-size: .78rem; }
 .bmw-enquiry-action-error { flex-basis: 100%; color: var(--ui-danger, #b42318); font-size: .82rem; }
 .bmw-enquiries-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 22px 0; color: var(--ui-muted, #64748b); }
 .bmw-enquiries-empty {
