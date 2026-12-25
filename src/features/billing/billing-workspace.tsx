@@ -1033,8 +1033,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                     </div>)
                   : null}
               </div>
-              {accessRemainingPercent !== null ? <div className={styles.accessProgress} data-tone={accessProgressTone}>
-                <div className={styles.accessProgressTrack} role="progressbar" aria-label="Purchased access remaining" aria-valuemin={0} aria-valuemax={100} aria-valuenow={accessRemainingPercent}>
+              {accessRemainingPercent !== null ? <div className={billingHistoryStyles.accessProgress} data-tone={accessProgressTone}>
+                <div className={billingHistoryStyles.accessProgressTrack} role="progressbar" aria-label="Purchased access remaining" aria-valuemin={0} aria-valuemax={100} aria-valuenow={accessRemainingPercent}>
                   <span style={{ width: accessRemainingPercent + "%" }} />
                 </div>
                 <strong>{Math.max(0,selectedSite?.currentPublishingDaysRemaining ?? 0)} days remaining</strong>
@@ -1194,8 +1194,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
               {trialHistoryLoading && !trials.length ? <p>Loading trial history…</p> : null}
               {!trialHistoryAvailable ? <div className="billing-notice" role="alert"><p>Trial history is temporarily unavailable. {trials.length ? "Previously loaded trial records are still shown." : "No empty-history conclusion can be made yet."}</p><button className="billing-refund-button" type="button" onClick={() => { setTrialHistoryLoading(true); void loadTrialHistory(); }}>Retry trial history</button></div> : null}
               {trials.length ? (
-                <div className={styles.historyTableWrap}>
-                  <table className={styles.historyTable}>
+                <div className={billingHistoryStyles.historyTableWrap}>
+                  <table className={billingHistoryStyles.historyTable}>
                     <thead><tr><th>Website</th><th>Template</th><th>Amount</th><th>Activated</th><th>Expiry</th><th>Trial status</th><th>Current access</th></tr></thead>
                     <tbody>{trials.map((trial) => <tr key={trial.id}>
                       <td data-label="Website">{trial.site_name}{trial.site_name_snapshot_source === "migration_backfill" ? <small>Website name recovered during migration</small> : trial.site_name_snapshot_source === "deleted_fallback" ? <small>Original website no longer available</small> : null}</td>
