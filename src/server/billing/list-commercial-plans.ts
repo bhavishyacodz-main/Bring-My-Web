@@ -35,7 +35,7 @@ type CommercialPlanRow = {
   vehicles_limit: number | null;
   drivers_limit: number | null;
   enquiries_per_30_days: number | null;
-  enquiries_mode: "limited" | "whatsapp-based";
+  enquiries_mode: "limited" | "whatsapp-based" | "in-app";
   booking_requests_per_30_days: number | null;
   support_tier: "standard" | "priority";
 };
