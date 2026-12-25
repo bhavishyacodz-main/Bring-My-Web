@@ -235,9 +235,10 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
     }
     const activeExpiry = activeExpiryBySite.get(record.id);
     const latestExpiry = latestExpiryBySite.get(record.id);
-    const publishingExpiresAt = continuousExpiryBySite.get(record.id);
+    const continuousPublishingExpiresAt = continuousExpiryBySite.get(record.id);
+    const publishingExpiresAt = latestExpiry;
     const currentExpiryTimestamp = activeExpiry ? Date.parse(activeExpiry) : Number.NaN;
-    const totalExpiryTimestamp = publishingExpiresAt ? Date.parse(publishingExpiresAt) : Number.NaN;
+    const totalExpiryTimestamp = continuousPublishingExpiresAt ? Date.parse(continuousPublishingExpiresAt) : Number.NaN;
     const currentPublishingDaysRemaining = Number.isFinite(currentExpiryTimestamp) && currentExpiryTimestamp > now
       ? Math.max(0, Math.ceil((currentExpiryTimestamp - now) / 86_400_000))
       : undefined;
@@ -251,6 +252,7 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
       currentPublishingExpiresAt: activeExpiry,
       currentPublishingDaysRemaining,
       publishingExpiresAt,
+      continuousPublishingExpiresAt,
       latestPurchasedPublishingExpiresAt: latestExpiry,
       publishingDaysRemaining,
       upcomingPublishingPlans,
