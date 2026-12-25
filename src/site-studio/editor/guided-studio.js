@@ -61,7 +61,7 @@ export function guidedPalettes(packageId){
  if(packageId===GYM)return GYM_PALETTES;
  if(packageId===RENTAL)return RENTAL_PALETTES;
  if(packageId===BIO)return ["rose","sage","cobalt"].map(id=>{const p=BIO_PALETTES[id];return normalizeWebsitePalette(id,p.label,{background:p.canvas,foreground:p.ink,surface:p.surface,muted:p.muted,accent:p.accent,accentText:p.onAccent,border:p.border},true);});
- if(packageId===SKILL)return ["sand","sage","academy"].map(id=>{const p=SKILL_PALETTES[id];return websitePalette(id,p.label,{background:p.canvas,foreground:p.ink,surface:p.surface,muted:p.muted,accent:p.accent,accentText:p.onAccent,hover:p.hover,border:p.border},true);});
+ if(packageId===SKILL)return ["sand","sage","academy"].map(id=>{const p=SKILL_PALETTES[id];return normalizeWebsitePalette(id,p.label,{background:p.canvas,foreground:p.ink,surface:p.surface,muted:p.muted,accent:p.accent,accentText:p.onAccent,hover:p.hover,border:p.border},true);});
  return [];
 }
 export function guidedCurrentPalette(packageId,doc){
