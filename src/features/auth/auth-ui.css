@@ -11,6 +11,7 @@
 .auth-link-button { display:flex; width:100%; margin-top:14px; }
 .auth-captcha { display:grid; justify-items:center; gap:8px; min-height:104px; margin:10px 0; }
 .auth-captcha > div { min-height:65px; }
+.auth-captcha-retry { width:100%; }
 .auth-form input:disabled { cursor:wait; opacity:.7; }
 .auth-form button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 @media(max-width:520px) { .auth-field-heading { align-items:flex-start; } .auth-captcha { width:100%; overflow:hidden; } }
