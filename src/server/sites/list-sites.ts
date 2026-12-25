@@ -185,11 +185,14 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
   const overrideExpiry = override.expiresAt ? Date.parse(override.expiresAt) : Number.NaN;
   const validFiniteOverride = override.expiresAt !== null && Number.isFinite(overrideExpiry) && overrideExpiry > now;
   const validPermanentOverride = override.expiresAt === null;
+  if (override.entitled && override.source === "complimentary_override" &&
+      override.expiresAt && Number.isFinite(Date.parse(override.expiresAt))) {
+    accountOverrideExpiry = override.expiresAt;
+  }
   const accountOverrideApplies = override.entitled && override.source === "complimentary_override" &&
     (validPermanentOverride || validFiniteOverride);
 
   if (accountOverrideApplies) {
-    if (validFiniteOverride && override.expiresAt) accountOverrideExpiry = override.expiresAt;
     if (validPermanentOverride) {
       accountComplimentaryPermanent = true;
       for (const record of records) {
