@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export function EnquiryMessage({ enquiryId, consentLabel }: { enquiryId: string; consentLabel: string }) {
   const [message, setMessage] = useState<string | null>(null);
@@ -8,14 +8,24 @@ export function EnquiryMessage({ enquiryId, consentLabel }: { enquiryId: string;
   const [error, setError] = useState("");
   const [copyFeedback, setCopyFeedback] = useState("");
   const request = useRef<AbortController | null>(null);
+  const requestSequence = useRef(0);
   const inFlight = useRef(false);
 
+  useEffect(() => () => {
+    requestSequence.current += 1;
+    request.current?.abort();
+    request.current = null;
+  }, []);
+
   async function loadMessage(force = false) {
-    if (inFlight.current || (message !== null && !force)) return;
-    inFlight.current = true;
+    if (inFlight.current && !request.current?.signal.aborted) return;
+    if (message !== null && !force) return;
+
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
+    const sequence = ++requestSequence.current;
+    inFlight.current = true;
     const timeout = window.setTimeout(() => controller.abort(), 12000);
     setLoading(true);
     setError("");
@@ -32,16 +42,27 @@ export function EnquiryMessage({ enquiryId, consentLabel }: { enquiryId: string;
         throw new Error(typeof result.error === "string" ? result.error : "The message service is temporarily unavailable.");
       }
       if (typeof result.message !== "string") throw new Error("The message response was incomplete. Please retry.");
-      setMessage(result.message);
+      if (sequence === requestSequence.current && !controller.signal.aborted) setMessage(result.message);
     } catch (cause) {
-      if (controller.signal.aborted) setError("Loading timed out or was cancelled. Please retry.");
-      else setError(cause instanceof Error ? cause.message : "Couldn't load this enquiry.");
+      if (sequence === requestSequence.current && !controller.signal.aborted) {
+        setError(cause instanceof Error ? cause.message : "Couldn't load this enquiry.");
+      }
     } finally {
       window.clearTimeout(timeout);
-      if (request.current === controller) request.current = null;
-      inFlight.current = false;
-      setLoading(false);
+      if (sequence === requestSequence.current) {
+        request.current = null;
+        inFlight.current = false;
+        setLoading(false);
+      }
     }
+  }
+
+  function closeMessageRequest() {
+    requestSequence.current += 1;
+    request.current?.abort();
+    request.current = null;
+    inFlight.current = false;
+    setLoading(false);
   }
 
   async function copyMessage() {
@@ -59,7 +80,7 @@ export function EnquiryMessage({ enquiryId, consentLabel }: { enquiryId: string;
   return (
     <details className="bmw-enquiry-details" onToggle={(event) => {
       if (event.currentTarget.open) void loadMessage();
-      else request.current?.abort();
+      else closeMessageRequest();
     }}>
       <summary>{message === null ? "Read full message" : "Hide full message"}</summary>
       {loading ? <p className="bmw-enquiry-message" role="status">Loading message…</p> : null}
