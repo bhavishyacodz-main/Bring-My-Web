@@ -802,6 +802,8 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     return "";
   }
   function preparePaymentReminder(payment: Payment) {
+    if (readOnly) { setError("Renew access before preparing WhatsApp payment reminders."); return; }
+    if (payment.status !== "pending") { setError("Only a confirmed pending payment can have a payment reminder."); return; }
     const member = memberById.get(payment.member_id);
     if (!member) {
       setError("Member details are not loaded. Refresh the member list before preparing a reminder.");
@@ -811,10 +813,11 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
       setError("This member has not agreed to receive general WhatsApp messages. Do not send a payment reminder through WhatsApp.");
       return;
     }
-    setMembers(items => [member, ...items.filter(item => item.id !== member.id)]);
+    setMembers(items => items.some(item => item.id === member.id) ? items : [member, ...items]);
     setCommunicationTypes(current => ({ ...current, [member.id]: "payment_reminder" }));
     setCommunicationMessages(current => ({ ...current, [member.id]: communicationText(member, "payment_reminder", null, payment) }));
     setCommunicationMemberId(member.id);
+    void loadPendingPayment(member);
     setTab("members");
     setMessage("Review the reminder, then open WhatsApp yourself. No message is sent automatically.");
   }
