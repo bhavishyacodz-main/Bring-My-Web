@@ -1,5 +1,7 @@
 const FORBIDDEN = new Set(["__proto__", "prototype", "constructor"]);
 
+const CUSTOMER_FIELD_LABELS = { heroImageAssetId: "Main website photo", headline: "Main heading", primaryCtaLabel: "Customer action button", accentColor: "Button and highlight colour" };
+
 const humanize = (value = "") => String(value)
   .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
   .replace(/[_-]+/g, " ")
@@ -126,7 +128,7 @@ export function createUniversalSimpleEditingManifest(manifest, defaultDocument) 
       const schema = propertyPath.reduce((current, part) => current?.properties?.[part], section.propsSchema);
       const normalized = {
         ...field,
-        label: field.label || humanize(field.id || key),
+        label: CUSTOMER_FIELD_LABELS[key] || field.label || humanize(field.id || key),
         control: controlForSchema(schema, key, field.control),
         ...(schema ? { defaultValue: resolveFieldDefault(schema, defaultSection, section.defaultProps, field.path) } : {}),
         ...(Number.isInteger(schema?.maxLength) ? { maxLength: schema.maxLength } : {}),
