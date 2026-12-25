@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 type SiteOption = { id: string; name: string; template_id?: string };
@@ -15,10 +15,19 @@ export function EnquiryFilters({ sites, query, site, sort }: {
   const [updating, setUpdating] = useState(false);
   const current = searchParams.toString();
   const currentQuery = searchParams.get("q") ?? "";
+  const committedQuery = useRef(query);
+  const pendingParams = useRef<string | null>(null);
 
   useEffect(() => {
-    if (query === currentQuery) setSearch(query);
-  }, [query, currentQuery]);
+    if (query !== committedQuery.current) {
+      committedQuery.current = query;
+      setSearch(query);
+    }
+  }, [query]);
+
+  useEffect(() => {
+    if (pendingParams.current === current) pendingParams.current = null;
+  }, [current]);
 
   useEffect(() => {
     const nextQuery = search.trim();
@@ -27,34 +36,39 @@ export function EnquiryFilters({ sites, query, site, sort }: {
       return;
     }
     const timer = window.setTimeout(() => {
-      const params = new URLSearchParams(current);
+      const params = new URLSearchParams(pendingParams.current ?? current);
       if (nextQuery) params.set("q", nextQuery);
       else params.delete("q");
       params.delete("page");
       const next = params.toString();
+      pendingParams.current = next;
       setUpdating(true);
       router.replace(next ? pathname + "?" + next : pathname, { scroll: false });
     }, 500);
     return () => window.clearTimeout(timer);
   }, [search, current, currentQuery, pathname, router]);
 
+  function navigate(params: URLSearchParams) {
+    const next = params.toString();
+    pendingParams.current = next;
+    setUpdating(true);
+    router.replace(next ? pathname + "?" + next : pathname, { scroll: false });
+  }
+
   function update(key: "site" | "sort", value: string) {
-    const params = new URLSearchParams(current);
+    const params = new URLSearchParams(pendingParams.current ?? current);
     const nextQuery = search.trim();
     if (nextQuery) params.set("q", nextQuery);
     else params.delete("q");
     if (value) params.set(key, value);
     else params.delete(key);
     params.delete("page");
-    const next = params.toString();
-    setUpdating(true);
-    router.replace(next ? pathname + "?" + next : pathname, { scroll: false });
+    navigate(params);
   }
 
   function clear() {
     setSearch("");
-    setUpdating(true);
-    router.replace(pathname, { scroll: false });
+    navigate(new URLSearchParams());
   }
 
   const hasFilters = Boolean(search.trim() || site || sort !== "newest" || searchParams.get("status"));
