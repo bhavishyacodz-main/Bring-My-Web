@@ -143,12 +143,12 @@ process.stdout.write("\n=== Consolidated quality summary ===\n");
 for (const result of results) process.stdout.write(result.status + "  " + result.name + (result.reason ? " — " + result.reason : "") + "\n");
 const failures = results.filter((result) => result.status === "FAIL");
 const skipped = results.filter((result) => result.status === "SKIP");
-process.stdout.write("\n" + results.filter((result) => result.status === "PASS").length + " PASS · " + failures.length + " FAIL · " + skipped.length + " SKIP\n");
 if (process.env.BMW_CHECK_STRICT === "1" && (skipped.length || process.env.BMW_CHECK_ALL_CORE_ONLY === "1" || process.env.BMW_RUN_BROWSER !== "1" || process.env.BMW_RUN_INTEGRATION !== "1")) {
   const strictFailure = { name: "Strict acceptance requirements", status: "FAIL", durationMs: 0, reason: "Strict mode requires browser and local integration suites, forbids core-only mode, and does not permit skipped checks." };
   results.push(strictFailure);
   failures.push(strictFailure);
 }
+process.stdout.write("\n" + results.filter((result) => result.status === "PASS").length + " PASS · " + failures.length + " FAIL · " + skipped.length + " SKIP\n");
 const commitResult = spawnSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" });
 const reportPath = resolve(process.env.BMW_CHECK_REPORT_PATH || "artifacts/check-all-report.json");
 mkdirSync(dirname(reportPath), { recursive: true });
