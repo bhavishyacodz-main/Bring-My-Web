@@ -178,6 +178,7 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
   const entitlementBySite = new Map(records.map((record) => [record.id, activeSiteIds.has(record.id)]));
   let accountComplimentaryAccess = false;
   let accountComplimentaryPermanent = false;
+  let accountOverrideExpiry: string | undefined;
   const inactiveProbe = records.find((record) => !activeSiteIds.has(record.id));
   const earliestActiveProbe = records
     .filter((record) => activeSiteIds.has(record.id))
@@ -187,6 +188,9 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
   const overrideProbe = inactiveProbe ?? earliestActiveProbe;
   if (overrideProbe) {
     const override = readAccountPublishingOverride(overview.account_entitlement);
+    if (override.entitled && override.source === "complimentary_override" && override.expiresAt && Number.isFinite(Date.parse(override.expiresAt))) {
+      accountOverrideExpiry = override.expiresAt;
+    }
     const probeHasSiteAccess = activeSiteIds.has(overrideProbe.id);
     const probeSiteExpiry = activeExpiryBySite.get(overrideProbe.id);
     const overrideExpiry = override.expiresAt ? Date.parse(override.expiresAt) : Number.NaN;
@@ -252,7 +256,11 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
     const activeExpiry = activeExpiryBySite.get(record.id);
     const latestExpiry = latestExpiryBySite.get(record.id);
     const continuousPublishingExpiresAt = continuousExpiryBySite.get(record.id);
-    const publishingExpiresAt = latestExpiry;
+    const latestEffectiveExpiryCandidates = [latestExpiry, accountOverrideExpiry]
+      .filter((value): value is string => typeof value === "string" && Number.isFinite(Date.parse(value)));
+    const publishingExpiresAt = latestEffectiveExpiryCandidates.length
+      ? latestEffectiveExpiryCandidates.reduce((latest, value) => Date.parse(value) > Date.parse(latest) ? value : latest)
+      : undefined;
     const currentExpiryTimestamp = activeExpiry ? Date.parse(activeExpiry) : Number.NaN;
     const totalExpiryTimestamp = continuousPublishingExpiresAt ? Date.parse(continuousPublishingExpiresAt) : Number.NaN;
     const currentPublishingDaysRemaining = Number.isFinite(currentExpiryTimestamp) && currentExpiryTimestamp > now
