@@ -483,6 +483,7 @@ describe("website appearance safety and Gym rendering", () => {
     expect(renderer).toContain('"--gym-border":safeThemeColor(themeTokens["gym.border"]');
     expect(renderer).toContain('"--gym-success":"#15803d"');
     expect(renderer).toContain('"--gym-accent-hover":safeThemeColor(themeTokens["gym.accentHover"]');
+    expect(renderer).toContain('safeThemeColor(themeTokens["gym.accentHover"],safeThemeColor(themeTokens["gym.accent"],"#d9f43b"))');
     expect(css).toContain(".gym-public-nav-cta,.gym-public-button,.gym-public-enquiry button,.gym-public-plan-grid .featured a{background:var(--gym-orange);color:var(--gym-accent-text)");
     expect(css).toContain(".gym-public-tags button.active,.gym-public-tags button[aria-pressed=\"true\"]");
     expect(css).toContain(".gym-public :is(a,button,input,textarea,select):focus-visible");
