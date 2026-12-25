@@ -58,6 +58,12 @@ REVOKE DELETE ON public.gym_members, public.gym_membership_plans FROM authentica
 DROP POLICY IF EXISTS gym_members_owner_delete ON public.gym_members;
 DROP POLICY IF EXISTS gym_plans_owner_delete ON public.gym_membership_plans;
 
+-- Profile setup and counter maintenance are performed by the SECURITY DEFINER workspace RPC.
+REVOKE INSERT, UPDATE, DELETE ON public.gym_profiles FROM authenticated;
+DROP POLICY IF EXISTS gym_profiles_owner_insert ON public.gym_profiles;
+DROP POLICY IF EXISTS gym_profiles_owner_update ON public.gym_profiles;
+DROP POLICY IF EXISTS gym_profiles_owner_delete ON public.gym_profiles;
+
 -- Strengthen read policies with the owning site and the matching tenant graph.
 DROP POLICY IF EXISTS gym_payments_owner_read ON public.gym_payments;
 CREATE POLICY gym_payments_owner_read ON public.gym_payments
