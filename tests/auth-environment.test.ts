@@ -20,6 +20,18 @@ describe("application redirect origin configuration", () => {
     expect(getAppOrigin()).toBe(new URL(value).origin);
   });
 
+  it("uses Render's external service URL when APP_URL is not configured", () => {
+    vi.stubEnv("APP_URL", "");
+    vi.stubEnv("RENDER_EXTERNAL_URL", "https://bring-my-web.onrender.com");
+    expect(getAppOrigin()).toBe("https://bring-my-web.onrender.com");
+  });
+
+  it("prefers APP_URL over the hosting platform fallback", () => {
+    vi.stubEnv("APP_URL", "https://www.bringmyweb.com");
+    vi.stubEnv("RENDER_EXTERNAL_URL", "https://bring-my-web.onrender.com");
+    expect(getAppOrigin()).toBe("https://www.bringmyweb.com");
+  });
+
   it.each([
     "ftp://localhost:3000",
     "http://bringmyweb.example",
@@ -29,6 +41,12 @@ describe("application redirect origin configuration", () => {
     "https://bringmyweb.example/#fragment",
   ])("rejects an unsafe redirect origin: %s", (value) => {
     vi.stubEnv("APP_URL", value);
+    expect(() => getAppOrigin()).toThrow();
+  });
+
+  it("rejects an unsafe hosting fallback instead of using it for OAuth", () => {
+    vi.stubEnv("APP_URL", "");
+    vi.stubEnv("RENDER_EXTERNAL_URL", "http://bring-my-web.onrender.com");
     expect(() => getAppOrigin()).toThrow();
   });
 });
