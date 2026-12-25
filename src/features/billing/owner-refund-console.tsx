@@ -15,6 +15,9 @@ type Refund = {
   review_note: string | null;
   refund_reference: string | null;
   created_at: string;
+  site_name_snapshot?: string;
+  template_id?: string | null;
+  duration_days?: number | null;
 };
 
 const money=(amount:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(amount);
@@ -94,7 +97,8 @@ export function OwnerRefundConsole(){
    {loading?<p>Loading refund requests…</p>:refunds.length? <div className="owner-refund-list">
     {refunds.map((refund)=><article className="owner-refund-card" key={refund.id}>
      <div className="owner-refund-card-head"><div><strong>{money(refund.amount_inr)}</strong><span>Requested {date(refund.created_at)}</span></div><span className={"billing-status billing-status--"+refund.status}>{refund.status}</span></div>
-     <p><b>Customer:</b> {refund.owner_id}</p>
+     <p><b>Website:</b> {refund.site_name_snapshot ?? "Website identity unavailable"}{refund.template_id ? " · " + refund.template_id : ""}{refund.duration_days ? " · " + refund.duration_days + " days" : ""}</p>
+     <p><b>Customer account:</b> {refund.owner_id}</p>
      <p><b>Refund contact:</b> {refund.mobile_number ?? "Not supplied on legacy request"}</p>
      <p><b>Three-day eligibility:</b> {refund.refund_window_eligible ? "Submitted within 72 hours" : "Late exception · owner discretion required"}{refund.refund_window_reason ? " · " + refund.refund_window_reason : ""}</p>
      <p><b>Order:</b> {refund.billing_order_id}</p>
