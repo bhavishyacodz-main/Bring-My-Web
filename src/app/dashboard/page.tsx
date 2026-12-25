@@ -7,8 +7,14 @@ import { WorkspaceSites } from "@/features/sites/workspace-sites";
 export const metadata: Metadata = { title: "My Sites" };
 export const dynamic = "force-dynamic";
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ "password-updated"?: string }> }) {
+  const { "password-updated": passwordUpdated } = await searchParams;
   const user = await requireUser();
   const sites = await listSitesForUser(user.id);
-  return <WorkspaceSites sites={sites} ownerId={user.id} ownerEmail={user.email ?? ""} isPlatformOwner={isOwnerUserId(user.id)} />;
+  return (
+    <>
+      {passwordUpdated === "1" ? <p className="form-message form-success" role="status">Your password has been updated successfully.</p> : null}
+      <WorkspaceSites sites={sites} ownerId={user.id} ownerEmail={user.email ?? ""} isPlatformOwner={isOwnerUserId(user.id)} />
+    </>
+  );
 }
