@@ -29,6 +29,10 @@ describe("gym WhatsApp communication availability", () => {
       enabled: false,
       reason: "invalid-number",
     });
+    expect(getWhatsAppActionState(true, "+91+9876543210")).toEqual({
+      enabled: false,
+      reason: "invalid-number",
+    });
   });
 
   it("normalizes a ten-digit Indian number", () => {
