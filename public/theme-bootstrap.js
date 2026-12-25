@@ -1,7 +1,7 @@
 (() => {
   const root = document.documentElement;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (window.location.pathname.startsWith("/s/")) {
+  if (window.location.pathname.startsWith("/s/") || window.location.pathname.startsWith("/gym/")) {
     delete root.dataset.theme;
     meta?.setAttribute("content", "#ffffff");
     return;
