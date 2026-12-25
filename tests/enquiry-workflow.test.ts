@@ -15,6 +15,7 @@ describe("shared website enquiry workflow", () => {
   const publicRoute = read("src/app/api/public/sites/[siteId]/enquiries/route.ts");
   const renderer = read("src/features/templates/published-template-renderer.tsx");
   const registry = read("src/features/templates/template-registry.ts");
+  const styles = read("src/app/dashboard/enquiries/enquiries.css");
 
   it("adds independent read, replied and archive timestamps without changing visitor content", () => {
     for (const field of ["read_at", "replied_at", "archived_at", "updated_at"]) {
@@ -71,7 +72,10 @@ describe("shared website enquiry workflow", () => {
     expect(endpoint).toContain('.select("message")');
     expect(page).toContain("templateSupportsEnquiries");
     expect(page).toContain("historicalSiteIds");
-    expect(registry).toContain("capabilities: { enquiries: true }");
+expect(registry).toContain("capabilities: { enquiries: true }");
+    expect(styles).toContain("@media (max-width: 760px)");
+    expect(styles).toContain(":root[data-theme=\"dark\"]");
+    expect(styles).toContain("var(--ui-surface");
   });
 
   it("shows the same unread definition in the shared navigation", () => {
