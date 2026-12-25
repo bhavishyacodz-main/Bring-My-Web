@@ -1121,7 +1121,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
 
             <section className="billing-history-section" aria-labelledby="billing-history-title">
               <h2 id="billing-history-title">Payment history</h2>
-              {historyError ? <div className="billing-notice" role="alert"><p>{historyError}</p><button className="billing-refund-button" type="button" onClick={() => { setHistoryLoading(true); void loadHistory(); }}>Retry</button></div> : null}
+              {historyError ? <div className="billing-notice" role="alert"><p>{historyError}</p><button className="billing-refund-button" type="button" onClick={() => { if (ordersNextCursor !== null && orders.length) void loadMoreOrders(); else { setHistoryLoading(true); void loadHistory(); } }}>Retry</button></div> : null}
               {orders.length ? <div className={billingHistoryStyles.toolbar}>
                 <label className={billingHistoryStyles.control}>Search transactions<input type="search" value={paymentSearch} onChange={(event) => setPaymentSearch(event.target.value)} placeholder="Website, order or payment reference"/></label>
                 <label className={billingHistoryStyles.control}>Payment status<select value={paymentStatusFilter} onChange={(event) => setPaymentStatusFilter(event.target.value)}><option value="all">All statuses</option><option value="paid">Paid</option><option value="pending">Pending</option><option value="failed">Failed</option><option value="cancelled">Cancelled</option><option value="refunded">Refunded</option></select></label>
@@ -1187,7 +1187,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
               </div> : null}
               <section className="billing-refund-history" aria-labelledby="billing-refund-history-title">
                 <h3 id="billing-refund-history-title">Refund requests</h3>
-                {refundHistoryLoading && !refunds.length ? <p>Loading refund history…</p> : null}{refundHistoryError ? <div className="billing-notice" role="alert"><p>{refundHistoryError}</p><button className="billing-refund-button" type="button" onClick={() => void loadRefundHistory()}>Retry refund history</button></div> : null}{refunds.length ? <div className="billing-refund-history-list">{refunds.map((refund) => (
+                {refundHistoryLoading && !refunds.length ? <p>Loading refund history…</p> : null}{refundHistoryError ? <div className="billing-notice" role="alert"><p>{refundHistoryError}</p><button className="billing-refund-button" type="button" onClick={() => { if (refundsNextOffset !== null && refunds.length) void loadMoreRefunds(); else void loadRefundHistory(); }}>Retry refund history</button></div> : null}{refunds.length ? <div className="billing-refund-history-list">{refunds.map((refund) => (
                   <article className="billing-refund-history-card" key={refund.id}>
                     <div><strong>{money(refund.amount_inr)}</strong><span>{date(refund.created_at)}</span></div>
                     <span className={"billing-status billing-status--" + refund.status}>{statusLabel(refund.status)}</span>
