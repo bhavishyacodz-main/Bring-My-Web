@@ -140,6 +140,7 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
   const [members, setMembers] = useState(initialMembers);
   const [paymentMemberOptions, setPaymentMemberOptions] = useState(initialMembers);
   const [payments, setPayments] = useState(initialPayments);
+  const [recentPayments, setRecentPayments] = useState(initialPayments.slice(0, 5));
   const [memberCount, setMemberCount] = useState(initialMemberCount);
   const [paymentCount, setPaymentCount] = useState(initialPaymentCount);
   const [paymentFinancialTotals, setPaymentFinancialTotals] = useState<FilteredPaymentTotals | null>(null);
@@ -587,6 +588,18 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
     if (paymentToDate) params.set("to", paymentToDate);
     return params.toString();
   }, [paymentSearch, paymentStatusFilter, paymentMethodFilter, paymentMemberFilter, paymentMemberNameFilter, paymentFromDate, paymentToDate]);
+
+  async function refreshRecentPayments() {
+    try {
+      const response=await fetch("/api/gym/"+encodeURIComponent(siteId)+"?collection=payments&offset=0&limit=5");
+      const result=await response.json() as {items?:unknown[]};
+      if(response.ok&&Array.isArray(result.items)&&result.items.every(item=>validCollectionItem("payments",item))) {
+        setRecentPayments(result.items as Payment[]);
+      }
+    } catch {
+      // Keep the last confirmed dashboard activity if this refresh is unavailable.
+    }
+  }
 
   const searchPayments = useCallback(async () => {
     paymentSearchAbortRef.current?.abort();
@@ -1218,8 +1231,8 @@ export function GymWorkspace({ siteId, canonicalPublicOrigin, siteName, initialP
         </section>
       </div>
       <section className="gym-activity-card"><div className="gym-section-heading"><div><h2>Recent payment activity</h2><p>The latest payment records currently available in this workspace.</p></div><button type="button" className="gym-text-button" onClick={()=>setTab("payments")}>View payments →</button></div>
-        {payments.slice(0,5).map(payment=><article className="gym-activity-row" key={payment.id}><div><strong>{payment.member?.name??memberById.get(payment.member_id)?.name??"Gym member"}</strong><span>{payment.plan_name_snapshot||payment.plan?.name||planById.get(payment.plan_id)?.name||"Membership plan"} · {dateTimeLabel(payment.paid_at??payment.created_at,true)}</span></div><div><strong>{money(payment.amount_inr)}</strong><span className={payment.status==="paid"?"gym-status gym-status--paid":payment.status==="cancelled"?"gym-status":"gym-status gym-status--pending"}>{payment.status==="paid"?"Paid":payment.status==="cancelled"?"Cancelled":"Payment pending"}</span></div></article>)}
-        {!payments.length?<p className="gym-empty">No payments recorded yet. Once you record a payment, the latest activity will appear here.</p>:null}
+        {recentPayments.map(payment=><article className="gym-activity-row" key={payment.id}><div><strong>{payment.member?.name??memberById.get(payment.member_id)?.name??"Gym member"}</strong><span>{payment.plan_name_snapshot||payment.plan?.name||planById.get(payment.plan_id)?.name||"Membership plan"} · {dateTimeLabel(payment.paid_at??payment.cancelled_at??payment.created_at,true)}</span></div><div><strong>{money(payment.amount_inr)}</strong><span className={payment.status==="paid"?"gym-status gym-status--paid":payment.status==="cancelled"?"gym-status":"gym-status gym-status--pending"}>{payment.status==="paid"?"Paid":payment.status==="cancelled"?"Cancelled":"Payment pending"}</span></div></article>)}
+        {!recentPayments.length?<p className="gym-empty">No payments recorded yet. Once you record a payment, the latest activity will appear here.</p>:null}
       </section>
     </section>:null}
 
