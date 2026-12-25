@@ -8,7 +8,7 @@ const previousMigration = readFileSync(
   "utf8",
 );
 const migration = readFileSync(
-  new URL("../supabase/migrations/20261225185000_gym_optional_member_contact_fields.sql", import.meta.url),
+  new URL("../supabase/migrations/20261225185500_gym_optional_member_contact_fields.sql", import.meta.url),
   "utf8",
 );
 const db = await PGlite.create({ dataDir: "memory://" });
