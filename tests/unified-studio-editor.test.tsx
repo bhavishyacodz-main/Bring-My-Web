@@ -160,8 +160,8 @@ describe("original Unified Studio editor", () => {
       expect(html).toContain("Settings");
       expect(html).not.toContain('aria-label="Open Stack Mode"');
       expect(html).not.toContain("Stack mode");
-      expect(html).toContain("Save now");
-      expect(html).toContain("Review website");
+      expect(html).toContain("Saved");
+      expect(html).toContain("Review &amp; publish");
       expect(html).toContain("Website preview");
       expect(html).toContain('class="flow-smart-start-summary"');
       expect(html.match(/class="flow-smart-start"/g)).toHaveLength(1);
@@ -324,8 +324,8 @@ it("keeps RentAnything inside the Unified Studio after guided setup", () => {
   expect(html).toContain("Website setup");
   expect(html).toContain("Rental business name");
   expect(html).toContain("Pickup location");
-  expect(html).toContain("Save now");
-  expect(html).toContain("Review website");
+  expect(html).toContain("Saved");
+  expect(html).toContain("Review &amp; publish");
 });
 
 it.each(["bio-studio", "skillbridge-education", "rent-anything-auto"])(
