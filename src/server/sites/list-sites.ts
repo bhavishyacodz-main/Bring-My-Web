@@ -98,6 +98,7 @@ export async function listSitesForUser(_userId: string): Promise<SiteSummary[]> 
   const siteIds = new Set(records.map(record => record.id));
   const unreadCountBySite = new Map<string, number>();
   if (Array.isArray(overview.unread_counts)) {
+    for (const record of records) unreadCountBySite.set(record.id, 0);
     for (const item of overview.unread_counts) {
       if (!isObject(item) || typeof item.site_id !== "string" || !siteIds.has(item.site_id) ||
           typeof item.count !== "number" || !Number.isSafeInteger(item.count) || item.count < 0 ||
