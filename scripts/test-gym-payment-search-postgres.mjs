@@ -25,10 +25,12 @@ async function asOwner(userId, sql, params = []) {
   finally { await db.exec("RESET ROLE"); }
 }
 
-async function search(term, offset = 0, limit = 50) {
+async function search(term, offset = 0, limit = 50, filters = {}) {
   return asOwner(owner,
-    "SELECT payment_id FROM public.gym_payment_search_ids($1::uuid,$2::text,$3::integer,$4::integer)",
-    [site,term,offset,limit]);
+    "SELECT payment_id FROM public.gym_payment_search_ids($1::uuid,$2::text,$3::integer,$4::integer,$5::text,$6::text,$7::date,$8::date,$9::uuid,$10::uuid,$11::text,$12::text)",
+    [site,term,offset,limit,filters.status ?? null,filters.paymentMethod ?? null,
+      filters.from ?? null,filters.to ?? null,filters.memberId ?? null,filters.reference ?? null,
+      filters.memberName ?? null,filters.planName ?? null]);
 }
 
 try {
@@ -84,6 +86,13 @@ try {
     assert.equal(result.rows.length,expected,`payment search term ${term} should match the expected records`);
   }
 
+  const paidOnly=await search("rahul",0,10,{status:"paid"});
+  assert.equal(paidOnly.rows.length,1,"status filters must be applied before pagination");
+  const pendingOnly=await search("rahul",0,10,{status:"pending"});
+  assert.equal(pendingOnly.rows.length,1,"pending search results must remain independently filterable");
+  const eventDate=await search("rahul",0,10,{from:"2026-12-01",to:"2026-12-01"});
+  assert.equal(eventDate.rows.length,3,"date filters must use paid_at, cancelled_at or created_at by status");
+
   const firstPage=await search("rahul",0,1);
   const secondPage=await search("rahul",1,1);
   assert.equal(firstPage.rows.length,1);
@@ -123,7 +132,7 @@ try {
     "filtered financial summaries must not expose another owner's records");
 
   const privileges=await db.query(`
-    SELECT has_function_privilege('anon','public.gym_payment_search_ids(uuid,text,integer,integer)','EXECUTE') AS anon_search,
+    SELECT has_function_privilege('anon','public.gym_payment_search_ids(uuid,text,integer,integer,text,text,date,date,uuid,uuid,text,text)','EXECUTE') AS anon_search,
       has_function_privilege('authenticated','public.gym_payment_search_ids(uuid,text,integer,integer)','EXECUTE') AS owner_search,
       has_function_privilege('anon','public.gym_payment_filtered_summary_readonly(uuid,text,text,date,date,uuid,uuid,text,text,text)','EXECUTE') AS anon_summary,
       has_function_privilege('authenticated','public.gym_payment_filtered_summary_readonly(uuid,text,text,date,date,uuid,uuid,text,text,text)','EXECUTE') AS owner_summary
