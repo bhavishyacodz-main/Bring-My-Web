@@ -688,7 +688,8 @@ describe("Gym Membership Manager integration contract", () => {
     expect(api).toContain("typeof payment.cancelled_at!==\"string\"");
     expect(api).toContain("The WhatsApp number changed. Save it first");
     expect(gymWorkspace).toContain("paymentMemberOptions");
-    expect(gymWorkspace).toContain("Choose member<select");
+    expect(gymWorkspace).toContain('list="gym-payment-member-options"');
+    expect(gymWorkspace).not.toContain("Choose member<select");
     expect(gymWorkspace).toContain("canonicalPublicOrigin + \"/gym/\"");
     expect(gymWorkspace).not.toContain("window.location.origin");
     expect(page).toContain("NEXT_PUBLIC_APP_URL");
