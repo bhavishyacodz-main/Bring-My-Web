@@ -55,7 +55,7 @@ describe("Billing Centre", () => {
       <BillingWorkspace sites={[siteWithExpiry]} plans={[plan]} initialSiteId={siteWithExpiry.id} />,
     );
     expect(html).toContain("26 Dec 2026, 10:54 AM IST");
-    expect(html).not.toMatch(/[\\u00a0\\u202f]/);
+    expect(html).not.toMatch(/[\u00a0\u202f]/);
   });
 
   it("shows available publishing durations as selectable plan cards", () => {
