@@ -47,7 +47,14 @@ const templateMark = (templateId: string) => {
 };
 const dateLabel = (value: string) => {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Date unavailable" : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(date) + " IST";
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+  const parts = new Intl.DateTimeFormat("en-IN", {
+    day: "2-digit", month: "short", year: "numeric",
+    hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata",
+  }).formatToParts(date);
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "";
+  return part("day") + " " + part("month") + " " + part("year") + ", " +
+    part("hour") + ":" + part("minute") + " " + part("dayPeriod").toLowerCase() + " IST";
 };
 
 const relativeDateLabel = (value: string, serverNow?: string) => {
@@ -173,7 +180,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
               const published = site.status === "published" || site.status === "live";
               const expirySource = site.publishingExpiresAt ?? site.latestPurchasedPublishingExpiresAt;
               const expiryDate = expirySource && Number.isFinite(Date.parse(expirySource))
-                ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(expirySource)) + " IST"
+                ? dateLabel(expirySource)
                 : null;
               const paidPlanRemainingPercent = (() => {
                 if (site.trialStatusAvailable === false || site.publishingEntitlementSource !== "payment" || !site.currentPublishingStartsAt ||
@@ -220,7 +227,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
                     <progress max={100} value={paidPlanRemainingPercent} aria-label="Paid publishing plan time remaining" />
                   </div> : null}
                   {site.status === "expired" && !site.deletion && !site.upcomingPublishingPlans?.length ? <p className="workspace-site-expiry-note">Access expired {expiryDate ? "on " + expiryDate : "recently"}. {site.templateId === "tpl_gym_membership_manager_v1" ? "Your gym records remain saved. Choose a plan to restore Gym Manager access." : "Your draft is saved. Choose a plan to publish again."}</p> : null}
-                  {published && site.continuousPublishingExpiresAt && site.publishingEntitlementSource !== "trial" ? <p className="workspace-site-expiry-note">Publishing access ends {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(site.continuousPublishingExpiresAt))} IST · {formatRemainingTime(site.continuousPublishingExpiresAt, site.serverNow)}.</p> : null}
+                  {published && site.continuousPublishingExpiresAt && site.publishingEntitlementSource !== "trial" ? <p className="workspace-site-expiry-note">Publishing access ends {dateLabel(site.continuousPublishingExpiresAt)} · {formatRemainingTime(site.continuousPublishingExpiresAt, site.serverNow)}.</p> : null}
                   {site.upcomingPublishingPlans?.length ? <div className="workspace-site-expiry-note">
                     <strong>{site.upcomingPublishingPlans.length} upcoming {site.upcomingPublishingPlans.length === 1 ? "plan" : "plans"} purchased</strong>
                     {site.upcomingPublishingPlans.map((plan, index) => <p key={plan.startsAt + "-" + index}>Starts {dateLabel(plan.startsAt)}{plan.durationDays ? " · " + plan.durationDays + " days" : ""}{plan.amountInr !== null ? " · " + new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(plan.amountInr) : ""}</p>)}

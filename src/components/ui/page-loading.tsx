@@ -1,4 +1,4 @@
-type PageLoadingVariant = "page" | "sites" | "billing" | "enquiries" | "gym" | "editor" | "catalogue";
+type PageLoadingVariant = "page" | "sites" | "billing" | "enquiries" | "gym" | "editor" | "catalogue" | "settings" | "owner" | "preview" | "fleet";
 
 type PageLoadingProps = {
   title?: string;
@@ -53,7 +53,11 @@ export function PageLoading({ title = "Loading page", variant = "page" }: PageLo
       ) : (
         <div className="bmw-loading-content">
           <header className="bmw-loading-heading" aria-hidden="true"><div><i className="bmw-skeleton-line bmw-skeleton-line--eyebrow" /><i className="bmw-skeleton-title" /><i className="bmw-skeleton-line bmw-skeleton-line--subtitle" /></div><i className="bmw-skeleton-control" /></header>
-          {variant === "billing" ? <><div className="bmw-skeleton-billing-summary" aria-hidden="true"><div><i className="bmw-skeleton-line bmw-skeleton-line--short" /><i className="bmw-skeleton-amount bmw-skeleton-amount--large" /></div><i className="bmw-skeleton-control" /></div><Cards count={3} /><TableRows count={3} /></>
+          {variant === "settings" ? <div className="bmw-loading-settings" aria-hidden="true"><section><i className="bmw-skeleton-avatar" /><Lines count={4} /></section><section><Lines count={5} /></section><section><Lines count={3} /></section></div>
+            : variant === "owner" ? <><Stats count={4} /><div className="bmw-loading-owner"><section><Lines count={3} /><TableRows count={4} /></section><section><Lines count={4} /><TableRows count={3} /></section></div></>
+            : variant === "preview" ? <div className="bmw-loading-site-preview" aria-hidden="true"><header><i /><i /><i /></header><section><i /><i /><i /></section><section><i /><i /></section></div>
+            : variant === "fleet" ? <><Stats count={4} /><div className="bmw-skeleton-toolbar" aria-hidden="true"><i /><i /><i /></div><Cards count={4} /><TableRows count={4} /></>
+            : variant === "billing" ? <><div className="bmw-skeleton-billing-summary" aria-hidden="true"><div><i className="bmw-skeleton-line bmw-skeleton-line--short" /><i className="bmw-skeleton-amount bmw-skeleton-amount--large" /></div><i className="bmw-skeleton-control" /></div><Cards count={3} /><TableRows count={3} /></>
             : variant === "enquiries" ? <><Stats count={3} /><div className="bmw-skeleton-inbox"><section><Lines count={2} /><TableRows count={5} /></section><section><Lines count={3} /><i className="bmw-skeleton-message" /><i className="bmw-skeleton-message bmw-skeleton-message--short" /></section></div></>
             : variant === "gym" ? <><Stats count={4} /><div className="bmw-skeleton-toolbar" aria-hidden="true"><i /><i /><i /></div><TableRows count={6} /></>
             : variant === "catalogue" ? <><div className="bmw-skeleton-toolbar" aria-hidden="true"><i /><i /><i /></div><Cards count={6} /></>
