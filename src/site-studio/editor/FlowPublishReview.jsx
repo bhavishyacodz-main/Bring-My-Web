@@ -17,12 +17,12 @@ export default function FlowPublishReview({templateName,brand,review,changes,bus
   }catch(cause){
    if(cause?.name!=="AbortError")setAccessError(cause instanceof Error?cause.message:"Publishing access could not be checked.");
   }finally{if(!signal?.aborted)setAccessLoading(false);}
- };
+ },[siteId]);
  useEffect(()=>{
   const controller=new AbortController();
   void refreshAccess(controller.signal);
   return()=>controller.abort();
- },[siteId]);
+ },[refreshAccess]);
  const hasAccess=access?.publishingEntitled===true||access?.complimentaryPublishing===true;
  const hasTrial=access?.trialEligible===true;
  const needsPlan=Boolean(access)&&!hasAccess&&!hasTrial;
