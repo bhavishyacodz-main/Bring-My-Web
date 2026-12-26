@@ -1,7 +1,7 @@
 type PageLoadingProps = {
   title?: string;
   message?: string;
-  variant?: "page" | "workspace";
+  variant?: "page" | "workspace" | "catalogue";
 };
 
 export function PageLoading({
@@ -24,7 +24,19 @@ export function PageLoading({
       <h1>{title}</h1>
       <p>{message}</p>
       <div className="bmw-loader-progress" aria-hidden="true"><span /></div>
-      {variant === "workspace" ? (
+      {variant === "catalogue" ? (
+        <div className="bmw-loader-template-grid" aria-hidden="true">
+          {[0, 1, 2, 3].map((item) => (
+            <div className="bmw-loader-skeleton-card bmw-loader-template-card" key={item}>
+              <i className="bmw-loader-skeleton-block bmw-loader-template-preview" />
+              <i className="bmw-loader-skeleton-line bmw-loader-skeleton-line--short" />
+              <i className="bmw-loader-skeleton-line" />
+              <i className="bmw-loader-skeleton-line bmw-loader-skeleton-line--medium" />
+              <div className="bmw-loader-template-actions"><i /><i /></div>
+            </div>
+          ))}
+        </div>
+      ) : variant === "workspace" ? (
         <div className="bmw-loader-skeleton-grid" aria-hidden="true">
           {[0, 1, 2].map((item) => (
             <div className="bmw-loader-skeleton-card" key={item}>
