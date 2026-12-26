@@ -300,3 +300,88 @@
 .gym-public-secondary{border:1px solid var(--gym-border);background:color-mix(in srgb,var(--gym-card) 85%,transparent);color:var(--gym-white)}
 .gym-public-video-dialog{border-color:var(--gym-border);background:var(--gym-card)}
 .gym-public-video-close{border-color:var(--gym-border);background:var(--gym-card);color:var(--gym-white)}
+
+
+/* Theme-token compatibility: all Gym surfaces and controls follow the selected
+   website palette instead of retaining the original dark preset colours. */
+.gym-public {
+  color: var(--gym-white);
+  background: var(--gym-bg);
+  color-scheme: light;
+}
+.gym-public :is(h1,h2,h3,h4,strong,.gym-public-brand,.gym-public-footer strong) { color: var(--gym-white); }
+.gym-public :is(p,li,small,.gym-public-secondary,.gym-public-nav nav a) { color: var(--gym-muted); }
+.gym-public :is(.gym-public-service-grid article,.gym-public-plan-grid article,.gym-public-contact) {
+  color: var(--gym-white);
+  background: var(--gym-card);
+  border-color: var(--gym-border);
+}
+.gym-public :is(.gym-public-section-head > p:last-child,.gym-public-about > div > p:not(.gym-public-eyebrow),.gym-public-contact > div > p,.gym-public-service-grid p,.gym-public-plan-grid p,.gym-public-plan-grid .gym-public-price small,.gym-public-highlights small,.gym-public-contact li) {
+  color: var(--gym-muted);
+}
+.gym-public :is(.gym-public-nav,.gym-public-tags button) {
+  color: var(--gym-white);
+  border-color: var(--gym-border);
+  background: color-mix(in srgb,var(--gym-card) 92%,transparent);
+}
+.gym-public .gym-public-nav-cta,
+.gym-public .gym-public-button,
+.gym-public .gym-public-enquiry button,
+.gym-public .gym-public-plan-grid .featured a {
+  background: var(--gym-orange);
+  color: var(--gym-accent-text);
+}
+.gym-public .gym-public-plan-grid a {
+  border: 1px solid var(--gym-border);
+  background: var(--gym-card);
+  color: var(--gym-white);
+}
+.gym-public .gym-public-enquiry label { color: var(--gym-white); }
+.gym-public .gym-public-enquiry :is(input,textarea) {
+  color: var(--gym-white);
+  background: var(--gym-bg);
+  border: 1px solid var(--gym-border);
+  caret-color: var(--gym-orange);
+}
+.gym-public .gym-public-enquiry :is(input,textarea)::placeholder { color: var(--gym-muted); opacity: 1; }
+.gym-public .gym-public-tags button.active,
+.gym-public .gym-public-tags button:hover {
+  border-color: var(--gym-orange);
+  color: var(--gym-white);
+  background: color-mix(in srgb,var(--gym-orange) 16%,var(--gym-card));
+}
+.gym-public :is(a,button,input,textarea):focus-visible {
+  outline: 3px solid var(--gym-focus,var(--gym-orange));
+  outline-offset: 3px;
+}
+.gym-public .gym-public-plan-grid article.featured {
+  background: linear-gradient(145deg,color-mix(in srgb,var(--gym-orange) 22%,var(--gym-card)),var(--gym-card));
+  border-color: color-mix(in srgb,var(--gym-orange) 55%,var(--gym-border));
+}
+.gym-public .gym-public-image-placeholder {
+  color: var(--gym-white);
+  background: var(--gym-card);
+  border-color: var(--gym-border);
+}
+.gym-public .gym-public-image-placeholder :is(span,small) { color: var(--gym-muted); }
+.gym-public .gym-public-footer { border-color: var(--gym-border); color: var(--gym-muted); }
+.gym-public .gym-public-footer nav a,
+.gym-public .gym-public-contact a { color: var(--gym-white); }
+.gym-public .gym-public-hero-wrap,
+.gym-public .gym-public-hero {
+  background: radial-gradient(circle at 72% 35%,color-mix(in srgb,var(--gym-orange) 18%,var(--gym-bg)),var(--gym-bg) 72%);
+}
+.gym-public .gym-public-hero-copy > p:not(.gym-public-eyebrow) { color: var(--gym-muted); }
+.gym-public .gym-public-proof-mark { color: var(--gym-orange); }
+.gym-public .gym-public-plan-kicker,
+.gym-public .gym-public-eyebrow,
+.gym-public .gym-public-brand span,
+.gym-public .gym-public-highlights strong,
+.gym-public .gym-public-service-grid span { color: var(--gym-orange); }
+@media (prefers-color-scheme: dark) {
+  .gym-public { color-scheme: dark; }
+}
+@media (max-width: 560px) {
+  .gym-public :is(.gym-public-nav-cta,.gym-public-button,.gym-public-plan-grid a,.gym-public-enquiry button) { min-height: 44px; }
+  .gym-public .gym-public-enquiry :is(input,textarea) { min-height: 44px; font-size: 16px; }
+}
