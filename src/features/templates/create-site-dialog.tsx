@@ -29,7 +29,7 @@ export default function CreateSiteDialog({
 
   return (
     <>
-      <button className="primary-button" type="button" aria-label={`Use template: ${templateName}`} onClick={() => setOpen(true)}>Use template</button>
+      <button className="primary-button" type="button" aria-label={`Use template: ${templateName}`} onClick={() => setOpen(true)}>Start editing free</button>
       <dialog
         ref={dialogRef}
         className="customer-create-dialog"
