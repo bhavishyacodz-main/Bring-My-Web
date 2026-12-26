@@ -183,7 +183,7 @@ export default async function TemplatesPage({
           {(query || category) ? <Link className="secondary-button" href="/templates">Clear filters</Link> : null}
         </section>
       )}
-      <p className="customer-catalogue-note">Browse available website designs. Previewing a template won&apos;t create a website or save a draft.</p>
+      <p className="customer-catalogue-footnote">Previewing a design won&apos;t create a website or save a draft.</p>
         </main>
       </div>
     </div>
