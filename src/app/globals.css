@@ -3884,6 +3884,38 @@ body:has(.published-site-shell) .workspace-sign-out-form { flex: 0 0 auto; margi
 }
 
 
+/* Template gallery loading: same branded motion, with catalogue-shaped placeholders. */
+.bmw-page-loading--catalogue { justify-content: flex-start; padding-top: clamp(24px, 5vh, 52px); }
+.bmw-page-loading--catalogue .bmw-loader-brand { margin-bottom: 20px; }
+.bmw-page-loading--catalogue .bmw-loader-orbit { width: 48px; height: 48px; margin-bottom: 16px; }
+.bmw-loader-template-grid {
+  display: grid;
+  width: min(100%, 1080px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: clamp(22px, 4vh, 34px);
+  text-align: left;
+}
+.bmw-loader-template-card { gap: 11px; padding: 14px; }
+.bmw-loader-template-preview { height: auto; aspect-ratio: 16 / 9; border-radius: 12px; }
+.bmw-loader-template-actions { display: flex; gap: 8px; margin-top: 3px; }
+.bmw-loader-template-actions i {
+  display: block;
+  width: 94px;
+  height: 30px;
+  border: 1px solid var(--ui-border, #e2e8f0);
+  border-radius: 9px;
+  background: var(--ui-border, #e2e8f0);
+}
+.bmw-page-loading--catalogue .bmw-loader-caption { margin-top: 22px; }
+@media (max-width: 680px) {
+  .bmw-page-loading--catalogue { padding-top: 24px; }
+  .bmw-loader-template-grid { grid-template-columns: minmax(0, 1fr); width: min(100%, 440px); gap: 12px; margin-top: 22px; }
+  .bmw-loader-template-card { padding: 12px; }
+  .bmw-loader-template-preview { aspect-ratio: 16 / 8; }
+  .bmw-page-loading--catalogue .bmw-loader-template-card:nth-child(n+2) { display: none; }
+}
+
 /* Template gallery refresh: clear hierarchy, fewer controls, stronger primary actions. */
 .customer-catalogue-shell { max-width: 1360px; }
 .customer-catalogue-heading { max-width: 900px; margin-bottom: 24px; }
