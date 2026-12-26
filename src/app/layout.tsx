@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import type { ReactNode } from "react";
 import { ThemeInitializer } from "@/features/theme/theme-initializer";
+import { NavigationProgress } from "@/components/ui/navigation-progress";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -23,7 +24,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body>
         <Script src="/theme-bootstrap.js" strategy="beforeInteractive" />
-        <ThemeInitializer />{children}
+        <ThemeInitializer /><NavigationProgress />{children}
       </body>
     </html>
   );
