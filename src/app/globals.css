@@ -3705,3 +3705,180 @@ body:has(.published-site-shell) .workspace-sign-out-form { flex: 0 0 auto; margi
   .billing-duration-choice:last-child { grid-column: auto; }
   .billing-order-review { padding: 12px; }
 }
+
+
+/* Unified, responsive route-loading experience across the app. */
+.bmw-page-loading {
+  position: relative;
+  display: flex;
+  min-height: 100svh;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: clamp(28px, 6vw, 64px) 20px;
+  background:
+    radial-gradient(ellipse at 50% 38%, rgb(99 102 241 / 11%), transparent 48%),
+    var(--ui-background, var(--background, #f8fafc));
+  color: var(--ui-text, var(--text, #0f172a));
+  text-align: center;
+  isolation: isolate;
+}
+.bmw-page-loading::before,
+.bmw-page-loading::after {
+  position: absolute;
+  z-index: -1;
+  width: min(70vw, 520px);
+  aspect-ratio: 1;
+  border: 1px solid rgb(99 102 241 / 9%);
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+}
+.bmw-page-loading::after { width: min(52vw, 380px); }
+.bmw-loader-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: clamp(34px, 6vh, 58px);
+  color: var(--ui-text, #0f172a);
+  font-size: .94rem;
+  font-weight: 800;
+  letter-spacing: -.025em;
+}
+.bmw-loader-mark {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 11px;
+  background: linear-gradient(145deg, #6366f1, #4338ca);
+  color: #fff;
+  box-shadow: 0 7px 20px rgb(79 70 229 / 25%);
+}
+.bmw-loader-orbit {
+  position: relative;
+  display: grid;
+  width: 66px;
+  height: 66px;
+  place-items: center;
+  margin-bottom: 24px;
+  border: 2px solid var(--ui-border, #e2e8f0);
+  border-top-color: var(--ui-accent, #6366f1);
+  border-right-color: rgb(99 102 241 / 35%);
+  border-radius: 50%;
+  animation: bmw-loader-spin 1.15s cubic-bezier(.55,.1,.35,.9) infinite;
+}
+.bmw-loader-orbit span {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ui-accent, #6366f1);
+}
+.bmw-loader-orbit span:nth-child(1) { top: 5px; left: 12px; }
+.bmw-loader-orbit span:nth-child(2) { right: 2px; bottom: 17px; opacity: .65; }
+.bmw-loader-orbit span:nth-child(3) { bottom: 4px; left: 18px; opacity: .4; }
+.bmw-loader-orbit i {
+  width: 13px;
+  height: 13px;
+  border-radius: 5px;
+  background: linear-gradient(145deg, #818cf8, #4f46e5);
+  box-shadow: 0 3px 12px rgb(79 70 229 / 30%);
+}
+.bmw-page-loading h1 {
+  margin: 0;
+  font-size: clamp(1.35rem, 3vw, 1.8rem);
+  font-weight: 750;
+  letter-spacing: -.045em;
+  line-height: 1.2;
+}
+.bmw-page-loading > p {
+  margin: 10px 0 0;
+  color: var(--ui-muted, var(--muted, #64748b));
+  font-size: clamp(.88rem, 2vw, .98rem);
+  line-height: 1.6;
+}
+.bmw-loader-progress {
+  width: min(190px, 54vw);
+  height: 4px;
+  overflow: hidden;
+  margin-top: 26px;
+  border-radius: 999px;
+  background: var(--ui-border, #e2e8f0);
+}
+.bmw-loader-progress span {
+  display: block;
+  width: 42%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #818cf8, #4f46e5);
+  animation: bmw-loader-progress 1.6s ease-in-out infinite;
+}
+.bmw-loader-caption {
+  margin-top: 30px;
+  color: var(--ui-muted, #94a3b8);
+  font-size: .72rem;
+  letter-spacing: .025em;
+}
+.bmw-page-loading--workspace { justify-content: flex-start; padding-top: clamp(30px, 7vh, 76px); }
+.bmw-page-loading--workspace .bmw-loader-brand { margin-bottom: 28px; }
+.bmw-page-loading--workspace .bmw-loader-orbit { width: 48px; height: 48px; margin-bottom: 18px; }
+.bmw-loader-skeleton-grid {
+  display: grid;
+  width: min(100%, 920px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: clamp(30px, 5vh, 48px);
+  text-align: left;
+}
+.bmw-loader-skeleton-card {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--ui-border, #e2e8f0);
+  border-radius: 18px;
+  background: var(--ui-surface, var(--surface, #fff));
+  box-shadow: 0 8px 28px rgb(15 23 42 / 4%);
+}
+.bmw-loader-skeleton-line,
+.bmw-loader-skeleton-block {
+  display: block;
+  border-radius: 8px;
+  background: linear-gradient(100deg, var(--ui-border, #e2e8f0) 20%, rgb(148 163 184 / 20%) 42%, var(--ui-border, #e2e8f0) 64%);
+  background-size: 220% 100%;
+  animation: bmw-loader-shimmer 1.5s ease-in-out infinite;
+}
+.bmw-loader-skeleton-line { width: 72%; height: 11px; }
+.bmw-loader-skeleton-line--short { width: 38%; }
+.bmw-loader-skeleton-line--medium { width: 54%; }
+.bmw-loader-skeleton-block { width: 100%; height: 90px; border-radius: 12px; }
+:root[data-theme="dark"] .bmw-page-loading {
+  background:
+    radial-gradient(ellipse at 50% 38%, rgb(99 102 241 / 17%), transparent 48%),
+    var(--ui-background, #0b1220);
+}
+:root[data-theme="dark"] .bmw-loader-skeleton-card { box-shadow: 0 8px 28px rgb(0 0 0 / 12%); }
+@keyframes bmw-loader-spin { to { transform: rotate(360deg); } }
+@keyframes bmw-loader-progress {
+  0% { transform: translateX(-120%); }
+  55% { transform: translateX(130%); }
+  100% { transform: translateX(300%); }
+}
+@keyframes bmw-loader-shimmer { to { background-position-x: -220%; } }
+@media (max-width: 680px) {
+  .bmw-page-loading { min-height: 100svh; padding-inline: 16px; }
+  .bmw-loader-skeleton-grid { grid-template-columns: minmax(0, 1fr); width: min(100%, 440px); gap: 10px; margin-top: 26px; }
+  .bmw-loader-skeleton-card { grid-template-columns: 1fr; padding: 14px; }
+  .bmw-loader-skeleton-block { height: 62px; }
+  .bmw-page-loading--workspace { padding-top: 28px; }
+  .bmw-page-loading--workspace .bmw-loader-skeleton-card:nth-child(n+3) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bmw-loader-orbit,
+  .bmw-loader-progress span,
+  .bmw-loader-skeleton-line,
+  .bmw-loader-skeleton-block { animation: none; }
+}
