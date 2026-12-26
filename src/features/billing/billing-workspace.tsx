@@ -767,6 +767,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       const response = await fetch(publicPath, {
         cache: "no-store",
         headers: { Accept: "text/html" },
+        signal: AbortSignal.timeout(12_000),
       });
       const finalUrl = new URL(response.url || publicPath, window.location.origin);
       const isExpectedPage = finalUrl.origin === window.location.origin && finalUrl.pathname.replace(/\/$/, "") === publicPath;
@@ -836,14 +837,19 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
 
   async function completeVerifiedPayment(siteId: string, publicationStatus?: string): Promise<void> {
     if (publicationStatus === "published" || publicationStatus === "already_published") {
+      setPublicationBusy(true);
       setPublicationMessage("Publication is recorded. Checking that visitors can open your website…");
-      const availableUrl = await confirmPublicWebsiteAvailable(siteId);
-      if (availableUrl) {
-        setPublishedUrl(availableUrl);
-        setPublicationMessage("Your website is live and available to visitors.");
-      } else {
-        setPublishedUrl("");
-        setPublicationMessage("A published version is recorded, but the public website is not responding yet. Your payment and access are safe. Check availability again; no new payment is needed.");
+      try {
+        const availableUrl = await confirmPublicWebsiteAvailable(siteId);
+        if (availableUrl) {
+          setPublishedUrl(availableUrl);
+          setPublicationMessage("Your website is live and available to visitors.");
+        } else {
+          setPublishedUrl("");
+          setPublicationMessage("A published version is recorded, but the public website is not responding yet. Your payment and access are safe. Check availability again; no new payment is needed.");
+        }
+      } finally {
+        setPublicationBusy(false);
       }
       return;
     }
