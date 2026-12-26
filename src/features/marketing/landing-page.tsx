@@ -44,7 +44,14 @@ export function LandingPage() {
     setTheme(next);
     document.documentElement.dataset.theme = next;
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#0b1020" : "#f8fafc");
-    try { window.localStorage.setItem("bmw-theme", next); } catch { /* The current tab still changes theme. */ }
+    try {
+      window.localStorage.setItem("bmw-theme", next);
+      // Persistent preference now wins; remove any older tab-only fallback.
+      try { window.sessionStorage.removeItem("bmw-theme-fallback"); } catch { /* Optional fallback only. */ }
+    } catch {
+      // Keep the selection across navigation when persistent storage is blocked.
+      try { window.sessionStorage.setItem("bmw-theme-fallback", next); } catch { /* Current tab still changes theme. */ }
+    }
     window.dispatchEvent(new Event("bmw-theme-change"));
   }
 
