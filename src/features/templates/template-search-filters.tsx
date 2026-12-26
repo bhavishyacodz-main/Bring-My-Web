@@ -177,7 +177,7 @@ export function TemplateSearchFilters({
       {draftName ? <input type="hidden" name="draftName" value={draftName} /> : null}
       {draftTemplate ? <input type="hidden" name="draftTemplate" value={draftTemplate} /> : null}
       <span className="customer-catalogue-search-status" role="status" aria-live="polite">{updating ? "Updating results…" : " "}</span>
-      <button className="secondary-button" type="submit">Search</button>
+      <span className="customer-catalogue-search-hint">Search updates as you type</span>
       {(query || category || search.trim()) ? <Link className="secondary-button" href={clearHref}>Clear filters</Link> : null}
     </form>
   );
