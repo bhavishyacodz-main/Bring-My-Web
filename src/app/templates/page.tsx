@@ -67,8 +67,14 @@ export default async function TemplatesPage({
       <div className="workspace-main">
         <main className="customer-catalogue-shell">
       <header className="customer-catalogue-heading">
-        <h1>Choose your template</h1>
-        <p>Customize your website for free. Preview a design, make it yours, and publish when you&apos;re ready.</p>
+        <p className="customer-catalogue-eyebrow">WEBSITE TEMPLATES</p>
+        <h1>Start with a design you love.</h1>
+        <p>Choose a ready-made design, make it yours, and publish when you&apos;re ready.</p>
+        <div className="customer-catalogue-promise" aria-label="BringMyWeb pricing model">
+          <span><strong>Create free</strong><small>Start your website</small></span>
+          <span><strong>Edit free</strong><small>Customize everything</small></span>
+          <span><strong>Pay to publish</strong><small>One-time plans</small></span>
+        </div>
       </header>
       <TemplateSearchFilters
         query={query}
@@ -78,7 +84,7 @@ export default async function TemplatesPage({
         categories={categories}
         suggestions={[...new Set(publishedPackages.flatMap((item) => [item.manifest.name, ...item.manifest.useCases]))].slice(0, 16)}
       />
-      <p className="customer-catalogue-count" aria-live="polite">{templates.length} {templates.length === 1 ? "template" : "templates"} available</p>
+      <div className="customer-catalogue-results"><strong>{templates.length} {templates.length === 1 ? "design" : "designs"}</strong><span>Choose a design to preview or start editing.</span></div>
 
       {templateVersions === null ? (
         <section className="customer-catalogue-empty" role="alert">
@@ -126,9 +132,9 @@ export default async function TemplatesPage({
               <li className="customer-template-card" key={template.id}>
                 <TemplatePreviewFrame templateId={template.id} document={templatePackage.defaultDocument} compact />
                 <div className="customer-template-card-copy">
-                  <p className="template-dev-meta">{template.useCases[0] ?? (template.category === "education" ? "Education website" : "Business website")}</p>
+                  <p className="customer-template-card-kicker">{template.useCases[0] ?? (template.category === "education" ? "Education website" : "Business website")}</p>
                   <h2>{template.name}</h2>
-                  <p className="customer-template-trial-state" aria-live="polite">{existingSites.length ? existingSites.length + (existingSites.length === 1 ? " existing website" : " existing websites") + " · " : ""}{trialStateLabel}</p>
+                  <p className="customer-template-trial-state" aria-live="polite">{existingSites.length ? existingSites.length + (existingSites.length === 1 ? " website already created" : " websites already created") + " · " : ""}{trialStateLabel}</p>
                   {sites !== null && trialStatus === "unavailable" ? <p className="customer-catalogue-note"><Link href={galleryReturnTo}>Refresh trial eligibility</Link></p> : null}
                   <p>{template.description}</p>
                   {(() => {
@@ -136,17 +142,16 @@ export default async function TemplatesPage({
                     const startingPlan = templatePlans.sort((a, b) => a.priceInr - b.priceInr)[0] ?? null;
                     const priceLabel = plansUnavailable ? "Publishing price couldn't be loaded" : startingPlan === null ? "No publishing plan currently available" : (template.id === "tpl_gym_membership_manager_v1" ? "Gym Manager and publishing access from ₹" : "Publishing from ₹") + startingPlan.priceInr.toLocaleString("en-IN") + " for " + formatPlanDuration(startingPlan.durationDays);
                     return <>
-                      <p className="customer-catalogue-note">Customize your website for free.</p>
                       <p className="customer-template-publishing">{priceLabel}</p>
                       {startingPlan ? <p className="customer-catalogue-note">One-time purchase · no automatic renewal.</p> : null}
                     </>;
                   })()}
                   <ul className="customer-template-tags">{template.useCases.slice(0, 3).map((useCase) => <li key={useCase}>{useCase}</li>)}</ul>
-                  <Link className="secondary-button" href={"/templates/" + template.slug + "?" + new URLSearchParams({
+                  <Link className="secondary-button customer-template-preview-action" href={"/templates/" + template.slug + "?" + new URLSearchParams({
                     returnTo: galleryReturnTo,
                     ...(draftName ? { draftName } : {}),
                     ...(draftTemplate ? { draftTemplate } : {}),
-                  }).toString()}>Preview</Link>
+                  }).toString()}>Preview design</Link>
                   {sites === null ? (
                     <div role="alert" className="customer-catalogue-note"><p>We couldn&apos;t check your existing websites. Refresh before creating another website.</p><Link className="secondary-button" href={galleryReturnTo}>Refresh website status</Link></div>
                   ) : existingSites.length ? (
