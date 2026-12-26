@@ -761,6 +761,43 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     }
   }
 
+  async function confirmPublicWebsiteAvailable(siteId: string): Promise<string | null> {
+    const publicPath = "/s/" + encodeURIComponent(siteId);
+    try {
+      const response = await fetch(publicPath, {
+        cache: "no-store",
+        headers: { Accept: "text/html" },
+      });
+      const finalUrl = new URL(response.url || publicPath, window.location.origin);
+      const isExpectedPage = finalUrl.origin === window.location.origin && finalUrl.pathname.replace(/\\/$/, "") === publicPath;
+      const isHtml = (response.headers.get("content-type") ?? "").toLowerCase().includes("text/html");
+      if (!response.ok || !isExpectedPage || !isHtml) return null;
+      const html = await response.text();
+      if (!html.trim()) return null;
+      return new URL(publicPath, window.location.origin).toString();
+    } catch {
+      return null;
+    }
+  }
+
+  async function checkPublicWebsiteAvailability() {
+    if (!verifiedSiteId || publicationBusy) return;
+    setPublicationBusy(true);
+    setPublicationMessage("Checking that visitors can open your public website…");
+    try {
+      const availableUrl = await confirmPublicWebsiteAvailable(verifiedSiteId);
+      if (availableUrl) {
+        setPublishedUrl(availableUrl);
+        setPublicationMessage("Your public website is available.");
+      } else {
+        setPublishedUrl("");
+        setPublicationMessage("Your payment and publishing access are safe, but the public website is not responding yet. Check again shortly or open the editor to review publication. No new payment is needed.");
+      }
+    } finally {
+      setPublicationBusy(false);
+    }
+  }
+
   async function publishVerifiedSite(siteId: string): Promise<void> {
     setPublishedUrl("");
     setPublicationMessage("Payment is verified. Publishing your saved website…");
@@ -785,8 +822,13 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         setPublicationMessage(result.message || result.error || "Payment is verified, but publication did not complete. Your paid access is safe; retry publication from the editor.");
         return;
       }
-      setPublishedUrl(new URL(result.publicUrl, window.location.origin).toString());
-      setPublicationMessage("Your website is now published.");
+      const availableUrl = await confirmPublicWebsiteAvailable(siteId);
+      if (!availableUrl) {
+        setPublicationMessage("The publication was created, but the public website could not be reached yet. Your paid access is safe. Check availability again or retry from the editor; no new payment is needed.");
+        return;
+      }
+      setPublishedUrl(availableUrl);
+      setPublicationMessage("Your website is live and available to visitors.");
     } catch {
       setPublicationMessage("Payment is verified, but publication could not be confirmed. Your paid access is safe; open the editor and retry publication without paying again.");
     }
@@ -794,8 +836,15 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
 
   async function completeVerifiedPayment(siteId: string, publicationStatus?: string): Promise<void> {
     if (publicationStatus === "published" || publicationStatus === "already_published") {
-      setPublishedUrl(new URL("/s/" + siteId, window.location.origin).toString());
-      setPublicationMessage("Your website is now live.");
+      setPublicationMessage("Publication is recorded. Checking that visitors can open your website…");
+      const availableUrl = await confirmPublicWebsiteAvailable(siteId);
+      if (availableUrl) {
+        setPublishedUrl(availableUrl);
+        setPublicationMessage("Your website is live and available to visitors.");
+      } else {
+        setPublishedUrl("");
+        setPublicationMessage("A published version is recorded, but the public website is not responding yet. Your payment and access are safe. Check availability again; no new payment is needed.");
+      }
       return;
     }
     setPublicationBusy(true);
@@ -1177,7 +1226,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   {verifiedPayment.accessStartsAt && verifiedPayment.accessExpiresAt ? <p>Purchased access: {date(verifiedPayment.accessStartsAt)} – {date(verifiedPayment.accessExpiresAt)}</p> : null}
                   {publicationMessage ? <p role="status">{publicationMessage}</p> : null}
                   <p>{publishedUrl ? "Your website is live and ready to share." : sites.find((site) => site.id === verifiedPayment.siteId)?.publishedVersion ? "A published website version is recorded. Open My Sites to review the current public status." : "Your payment and publishing access are confirmed. If publication is still pending, retry it here without making another payment."}</p>
-                  {publishedUrl ? <div><a className="sites-primary-button billing-checkout-button" href={publishedUrl} target="_blank" rel="noopener noreferrer">View published website ↗</a><p>Website address: <code>{publishedUrl}</code></p><button className="sites-secondary-button" type="button" onClick={() => void copyReference(publishedUrl, "Website link")}>Copy website link</button></div> : sites.find((site) => site.id === verifiedPayment.siteId)?.publishedVersion ? <Link className="sites-primary-button billing-checkout-button" href="/dashboard/sites">Manage website in My Sites</Link> : <div><button className="sites-primary-button billing-checkout-button" type="button" disabled={publicationBusy} onClick={() => void retryPublication()}>{publicationBusy ? "Publishing website…" : "Publish website — no new payment"}</button><Link className="sites-secondary-button" href={returnTo === "/dashboard/sites/" + verifiedSiteId + "/edit" ? returnTo : "/dashboard/sites/" + encodeURIComponent(verifiedSiteId) + "/edit"}>Fix website details</Link></div>}
+                  {publishedUrl ? <div><a className="sites-primary-button billing-checkout-button" href={publishedUrl} target="_blank" rel="noopener noreferrer">View published website ↗</a><p>Website address: <code>{publishedUrl}</code></p><button className="sites-secondary-button" type="button" onClick={() => void copyReference(publishedUrl, "Website link")}>Copy website link</button></div> : sites.find((site) => site.id === verifiedPayment.siteId)?.publishedVersion ? <div><button className="sites-primary-button billing-checkout-button" type="button" disabled={publicationBusy} onClick={() => void checkPublicWebsiteAvailability()}>{publicationBusy ? "Checking website…" : "Check public website"}</button><Link className="sites-secondary-button" href="/dashboard/sites">Manage website in My Sites</Link><Link className="sites-secondary-button" href={returnTo === "/dashboard/sites/" + verifiedSiteId + "/edit" ? returnTo : "/dashboard/sites/" + encodeURIComponent(verifiedSiteId) + "/edit"}>Open editor</Link></div> : <div><button className="sites-primary-button billing-checkout-button" type="button" disabled={publicationBusy} onClick={() => void retryPublication()}>{publicationBusy ? "Publishing website…" : "Publish website — no new payment"}</button><Link className="sites-secondary-button" href={returnTo === "/dashboard/sites/" + verifiedSiteId + "/edit" ? returnTo : "/dashboard/sites/" + encodeURIComponent(verifiedSiteId) + "/edit"}>Fix website details</Link></div>}
                   {copyFeedback ? <p role="status">{copyFeedback}</p> : null}
                   {sites.find((site) => site.id === verifiedPayment.siteId)?.templateId === "tpl_gym_membership_manager_v1"
                     ? <Link className="sites-secondary-button" href={"/dashboard/sites/" + encodeURIComponent(verifiedPayment.siteId) + "/gym"}>Open Gym Manager</Link>
