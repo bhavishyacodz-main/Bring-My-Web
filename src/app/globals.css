@@ -4186,3 +4186,12 @@ body:has(.published-site-shell) .workspace-sign-out-form { flex: 0 0 auto; margi
 :root[data-theme="dark"] .billing-content .billing-duration-choice.is-selected { border-color: #818cf8; background: #242052; }
 :root[data-theme="dark"] .billing-content .billing-confirmation { border-color: #3730a3; background: #1c1b36; }
 :root[data-theme="dark"] .billing-content .billing-confirmation-total strong { color: #a5b4fc; }
+
+.bmw-publication-manage-link {
+  display: inline-flex; min-height: 40px; align-items: center; justify-content: center;
+  padding: 9px 13px; border: 1px solid var(--ui-border, #dbe3ef); border-radius: 10px;
+  background: var(--ui-surface, #fff); color: var(--ui-text, #334155);
+  font-size: 13px; font-weight: 750; text-decoration: none;
+}
+.bmw-publication-manage-link:hover { border-color: #818cf8; color: #4338ca; }
+:root[data-theme="dark"] .bmw-publication-manage-link { border-color: var(--ui-border); background: var(--ui-surface-raised); color: var(--ui-text); }
