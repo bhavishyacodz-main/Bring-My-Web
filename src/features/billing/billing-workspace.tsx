@@ -769,7 +769,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         headers: { Accept: "text/html" },
       });
       const finalUrl = new URL(response.url || publicPath, window.location.origin);
-      const isExpectedPage = finalUrl.origin === window.location.origin && finalUrl.pathname.replace(/\\/$/, "") === publicPath;
+      const isExpectedPage = finalUrl.origin === window.location.origin && finalUrl.pathname.replace(/\/$/, "") === publicPath;
       const isHtml = (response.headers.get("content-type") ?? "").toLowerCase().includes("text/html");
       if (!response.ok || !isExpectedPage || !isHtml) return null;
       const html = await response.text();
