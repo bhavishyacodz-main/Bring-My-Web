@@ -186,7 +186,7 @@ const date = (value: string | null) => {
   // on the server and "AM" in the browser). Normalize that token so SSR
   // and hydration produce byte-for-byte identical date text.
   return billingDateFormatter.formatToParts(parsed)
-    .map((part) => part.type === "dayPeriod" ? part.value.toUpperCase() : part.value)
+    .map((part) => (part.type === "dayPeriod" ? part.value.toUpperCase() : part.value).replace(/[\u00a0\u202f]/g, " "))
     .join("") + " IST";
 };
 
