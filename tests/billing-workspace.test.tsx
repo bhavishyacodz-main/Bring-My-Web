@@ -46,6 +46,18 @@ describe("Billing Centre", () => {
     expect(html).toContain('aria-pressed="true"');
   });
 
+  it("renders billing expiry dates without locale-specific non-breaking spaces", () => {
+    const siteWithExpiry: SiteSummary = {
+      ...sites[0],
+      currentPublishingExpiresAt: "2026-12-26T05:24:00.000Z",
+    };
+    const html = renderToStaticMarkup(
+      <BillingWorkspace sites={[siteWithExpiry]} plans={[plan]} initialSiteId={siteWithExpiry.id} />,
+    );
+    expect(html).toContain("26 Dec 2026, 10:54 AM IST");
+    expect(html).not.toMatch(/[\\u00a0\\u202f]/);
+  });
+
   it("shows available publishing durations as selectable plan cards", () => {
     const html = renderToStaticMarkup(<BillingWorkspace sites={sites} plans={[plan]} initialSiteId="site-bio" />);
     expect(html).toContain("Choose how long to publish");
