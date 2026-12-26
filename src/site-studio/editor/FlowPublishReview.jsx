@@ -1,4 +1,4 @@
-import React,{useEffect,useState} from "react";
+import React,{useCallback,useEffect,useState} from "react";
 
 export default function FlowPublishReview({templateName,brand,review,changes,busy,error,onClose,onFix,onContinue,onBilling,siteId,Renderer,document,assetUrls}){
  const [expanded,setExpanded]=useState(false);
@@ -6,7 +6,7 @@ export default function FlowPublishReview({templateName,brand,review,changes,bus
  const [access,setAccess]=useState(null);
  const [accessLoading,setAccessLoading]=useState(true);
  const [accessError,setAccessError]=useState("");
- const refreshAccess=async(signal)=>{
+ const refreshAccess=useCallback(async(signal)=>{
   setAccessLoading(true);
   setAccessError("");
   try{
