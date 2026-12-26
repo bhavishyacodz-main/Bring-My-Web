@@ -25,7 +25,7 @@ function applyPlatformTheme(saved: string | null, systemDark: boolean) {
 
 export function ThemeInitializer() {
   const pathname = usePathname();
-  const [navigationActive, setNavigationActive] = useState(false);
+  const [navigationStartPath, setNavigationStartPath] = useState<string | null>(null);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -65,7 +65,7 @@ export function ThemeInitializer() {
       if (!(anchor instanceof HTMLAnchorElement) || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
       try {
         const destination = new URL(anchor.href, window.location.href);
-        if (destination.origin === window.location.origin && destination.pathname !== window.location.pathname) setNavigationActive(true);
+        if (destination.origin === window.location.origin && destination.pathname !== window.location.pathname) setNavigationStartPath(pathname);
       } catch {
         // Ignore malformed or browser-managed links.
       }
@@ -74,9 +74,5 @@ export function ThemeInitializer() {
     return () => document.removeEventListener("click", handleNavigation, true);
   }, []);
 
-  useEffect(() => {
-    setNavigationActive(false);
-  }, [pathname]);
-
-  return <div className="bmw-navigation-progress" data-active={navigationActive ? "true" : "false"} aria-hidden="true" />;
+  return <div className="bmw-navigation-progress" data-active={navigationStartPath === pathname ? "true" : "false"} aria-hidden="true" />;
 }

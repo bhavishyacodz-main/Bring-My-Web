@@ -4435,7 +4435,7 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 13p
   .bmw-skeleton-table-row { min-height: 48px; grid-template-columns: 24px minmax(0, 1.2fr) minmax(0, .8fr); }
   .bmw-skeleton-table-row > i:last-child { display: none; }
   .bmw-skeleton-amount--large { width: min(180px, 42vw); }
-  .bmw-loading-billing-summary { flex-wrap: wrap; }
+  .bmw-skeleton-billing-summary { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) {
   .bmw-skeleton-lines > i, .bmw-loading-site-preview > header i, .bmw-loading-site-preview > section i { animation: none !important; }
