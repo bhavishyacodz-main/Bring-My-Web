@@ -20,7 +20,7 @@ export function SignOutButton() {
       }
       window.location.replace("/login");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "We couldn't sign you out. Please try again.");
+      setError("We couldn’t reach the sign-out service. Check your connection and try again.");
       requestInProgress.current = false;
       setBusy(false);
     }
