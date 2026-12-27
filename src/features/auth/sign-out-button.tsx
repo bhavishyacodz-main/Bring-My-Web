@@ -19,7 +19,7 @@ export function SignOutButton() {
         throw new Error(result.error ?? "We couldn't sign you out. Please try again.");
       }
       window.location.replace("/login");
-    } catch (cause) {
+    } catch {
       setError("We couldn’t reach the sign-out service. Check your connection and try again.");
       requestInProgress.current = false;
       setBusy(false);
