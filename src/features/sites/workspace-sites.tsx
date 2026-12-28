@@ -45,6 +45,39 @@ const templateMark = (templateId: string) => {
   if (manifest.category === "education") return "📚";
   return manifest.category === "business" ? "🎨" : "🌐";
 };
+function SiteCoverPreview({ siteId, publicSlug, templateId, siteName, published }: {
+  siteId: string;
+  publicSlug?: string;
+  templateId: string;
+  siteName: string;
+  published: boolean;
+}) {
+  const [previewFailed, setPreviewFailed] = useState(false);
+  const previewPath = "/s/" + encodeURIComponent(publicSlug ?? siteId);
+  return (
+    <div className={`workspace-site-cover workspace-site-cover--${templateArt(templateId)}`} aria-label={siteName + " website cover"}>
+      <div className={`workspace-site-art workspace-site-art--${templateArt(templateId)}`} aria-hidden="true">
+        <span className="workspace-site-art-mark">{templateMark(templateId)}</span>
+        <span className="workspace-site-art-lines"><i/><i/><i/></span>
+        <span className="workspace-site-art-orb"/>
+      </div>
+      {published && !previewFailed ? (
+        <iframe
+          className="workspace-site-cover-frame"
+          src={previewPath}
+          title={siteName + " published website preview"}
+          loading="lazy"
+          tabIndex={-1}
+          aria-hidden="true"
+          referrerPolicy="strict-origin-when-cross-origin"
+          onError={() => setPreviewFailed(true)}
+        />
+      ) : null}
+      <span className="workspace-site-cover-label">{published && !previewFailed ? "Live website preview" : "Template cover"}</span>
+    </div>
+  );
+}
+
 const dateLabel = (value: string) => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Date unavailable";
@@ -215,7 +248,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
                                 ? "Trial not activated"
                                 : "Free trial available";
               return <li className="workspace-site-card" key={site.id}>
-                <div className={`workspace-site-art workspace-site-art--${templateArt(site.templateId)}`} aria-hidden="true"><span className="workspace-site-art-mark">{templateMark(site.templateId)}</span><span className="workspace-site-art-lines"><i/><i/><i/></span><span className="workspace-site-art-orb"/></div>
+                <SiteCoverPreview siteId={site.id} publicSlug={site.publicSlug} templateId={site.templateId} siteName={site.name} published={published} />
                 <div className="workspace-site-card-copy">
                   <div className="workspace-site-title-row"><h2>{site.name}</h2><span className={`workspace-site-status workspace-site-status--${site.deletion || published ? "pending" : getWorkspaceSiteStatusTone(site.status)}`}>{site.deletion ? "Deletion requested" : published ? "Publication saved" : getWorkspaceSiteStatusLabel(site.status)}</span></div>
                   <p className="workspace-site-slug">Website address: /s/{site.publicSlug ?? site.slug}</p>
