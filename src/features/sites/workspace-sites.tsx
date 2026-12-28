@@ -52,8 +52,34 @@ function SiteCoverPreview({ siteId, publicSlug, templateId, siteName, published 
   siteName: string;
   published: boolean;
 }) {
+  const [previewReady, setPreviewReady] = useState(false);
   const [previewFailed, setPreviewFailed] = useState(false);
   const previewPath = "/s/" + encodeURIComponent(publicSlug ?? siteId);
+
+  useEffect(() => {
+    if (!published) return;
+    let active = true;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 8_000);
+    fetch(previewPath, { method: "HEAD", cache: "no-store", signal: controller.signal })
+      .then((response) => {
+        const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
+        if (active) {
+          if (response.ok && contentType.includes("text/html")) setPreviewReady(true);
+          else setPreviewFailed(true);
+        }
+      })
+      .catch(() => {
+        if (active) setPreviewFailed(true);
+      })
+      .finally(() => window.clearTimeout(timeout));
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [previewPath, published]);
+
   return (
     <div className={`workspace-site-cover workspace-site-cover--${templateArt(templateId)}`} aria-label={siteName + " website cover"}>
       <div className={`workspace-site-art workspace-site-art--${templateArt(templateId)}`} aria-hidden="true">
@@ -61,7 +87,7 @@ function SiteCoverPreview({ siteId, publicSlug, templateId, siteName, published 
         <span className="workspace-site-art-lines"><i/><i/><i/></span>
         <span className="workspace-site-art-orb"/>
       </div>
-      {published && !previewFailed ? (
+      {published && previewReady && !previewFailed ? (
         <iframe
           className="workspace-site-cover-frame"
           src={previewPath}
@@ -73,7 +99,7 @@ function SiteCoverPreview({ siteId, publicSlug, templateId, siteName, published 
           onError={() => setPreviewFailed(true)}
         />
       ) : null}
-      <span className="workspace-site-cover-label">{published && !previewFailed ? "Live website preview" : "Template cover"}</span>
+      <span className="workspace-site-cover-label">{published && previewReady && !previewFailed ? "Website preview" : "Template cover"}</span>
     </div>
   );
 }
