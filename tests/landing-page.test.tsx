@@ -8,9 +8,12 @@ describe("BringMyWeb public landing page", () => {
     expect(html).toContain("Build your business website for free.");
     expect(html).toContain("Know who is interested.");
     expect(html).toContain("one-time payment when you are ready");
-    expect(html).toContain("One-time publishing payment");
+    expect(html).toContain("Your gym.");
+    expect(html).toContain("website.");
+    expect(html).toContain("24 hours free · No card required");
+    expect(html).toContain("Ask about memberships");
     expect(html).toContain("No automatic renewal");
-    expect(html).toContain("Saved drafts retained after expiry");
+    expect(html).toContain("Your drafts stay saved after expiry");
     expect(html).toContain('id="demo"');
     expect(html).toContain("SAMPLE DASHBOARD");
     expect(html).toContain('id="why-us"');
@@ -22,6 +25,9 @@ describe("BringMyWeb public landing page", () => {
     const html = renderToStaticMarkup(<LandingPage />);
     expect(html).toContain('href="/login?next=%2Ftemplates&amp;message=google-only-signup"');
     expect(html).toContain('href="/login"');
+    expect(html).toContain('href="/login?next=%2Ftemplates"');
+    expect(html).toContain('href="#demo"');
+    expect(html).toContain("Start free trial");
     expect(html).not.toContain("openGetStartedModal");
     expect(html).not.toContain("Redirecting to builder");
   });

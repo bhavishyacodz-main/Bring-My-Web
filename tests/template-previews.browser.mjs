@@ -805,55 +805,45 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     assert.equal(await page.locator(".auth-panel").count(), 1, "Login must retain the shared authentication panel");
     assert.equal(await page.locator("#email").getAttribute("type"), "email", "Login email input semantics must remain intact");
     assert.equal(await page.locator("#password").getAttribute("type"), "password", "Login password input semantics must remain intact");
-    const authTheme = await page.locator(".auth-panel").evaluate((node) => {
-      const panel = getComputedStyle(node);
-      const heading = getComputedStyle(node.querySelector("h1"));
-      const description = getComputedStyle(node.querySelector(".auth-intro"));
-      const label = getComputedStyle(node.querySelector(".auth-form label"));
-      return {
-        mode: document.documentElement.dataset.theme,
-        background: panel.backgroundColor,
-        foreground: panel.color,
-        heading: heading.color,
-        description: description.color,
-        label: label.color,
-        radius: panel.borderRadius,
-        input: getComputedStyle(node.querySelector("input")).backgroundColor,
-      };
-    });
-    assert.ok(["light", "dark"].includes(authTheme.mode));
-    assert.equal(authTheme.background, authTheme.mode === "light" ? "rgb(255, 255, 255)" : "rgb(30, 41, 59)", "Authentication panel must use the active theme surface");
-    assert.equal(authTheme.foreground, authTheme.mode === "light" ? "rgb(15, 23, 42)" : "rgb(248, 250, 252)", "Authentication panel must use readable theme text");
-    assert.equal(authTheme.heading, authTheme.mode === "light" ? "rgb(15, 23, 42)" : "rgb(248, 250, 252)",
-      "Authentication heading must use readable theme text");
-    assert.equal(authTheme.description, authTheme.mode === "light" ? "rgb(71, 85, 105)" : "rgb(203, 213, 225)",
-      "Authentication description must use readable secondary theme text");
-    assert.equal(authTheme.label, authTheme.mode === "light" ? "rgb(15, 23, 42)" : "rgb(248, 250, 252)",
-      "Authentication field labels must use readable theme text");
-    assert.ok(contrastRatio(authTheme.heading, authTheme.background) >= 4.5,
-      "Authentication heading must meet WCAG AA normal-text contrast");
-    assert.ok(contrastRatio(authTheme.description, authTheme.background) >= 4.5,
-      "Authentication description must meet WCAG AA normal-text contrast");
-    assert.ok(contrastRatio(authTheme.label, authTheme.background) >= 4.5,
-      "Authentication labels must meet WCAG AA normal-text contrast");
-    assert.notEqual(authTheme.radius, "0px", "Authentication panel must retain rounded styling");
-    assert.equal(authTheme.input, authTheme.mode === "light" ? "rgb(255, 255, 255)" : "rgb(17, 28, 48)", "Authentication inputs must match the active theme");
-    await page.locator(".bmw-global-theme-toggle").click();
+    const disclosure = page.locator(".login-email summary");
+    assert.equal(await page.locator("#email").isVisible(), false, "Google sign-in should appear first");
+    assert.ok(await page.getByRole("button", { name: "Continue with Google", exact: true }).isVisible());
+    await disclosure.press("Enter");
+    assert.ok(await page.locator("#email").isVisible(), "Keyboard users must be able to use password sign-in");
+    const checkLoginTheme = async () => {
+      const palette = await page.locator(".bmw-login").evaluate((node) => {
+        // Check both ends of the gradient behind the transparent sign-in form.
+        const swatch = document.createElement("span");
+        node.append(swatch);
+        const backgrounds = ["--paper", "--shine"].map((token) => {
+          swatch.style.backgroundColor = "var(" + token + ")";
+          return getComputedStyle(swatch).backgroundColor;
+        });
+        swatch.remove();
+        return {
+          mode: document.documentElement.dataset.theme,
+          backgrounds,
+          heading: getComputedStyle(node.querySelector("h1")).color,
+          description: getComputedStyle(node.querySelector(".auth-intro")).color,
+          label: getComputedStyle(node.querySelector(".auth-form label")).color,
+          input: getComputedStyle(node.querySelector("#email")).backgroundColor,
+        };
+      });
+      assert.ok(["light", "dark"].includes(palette.mode));
+      assert.equal(palette.input, palette.mode === "light" ? "rgb(255, 255, 255)" : "rgb(21, 21, 23)");
+      for (const background of palette.backgrounds) {
+        for (const item of ["heading", "description", "label"]) {
+          assert.ok(contrastRatio(palette[item], background) >= 4.5, "Check sign-in contrast for " + item);
+        }
+      }
+      return palette;
+    };
+    const authTheme = await checkLoginTheme();
+    await page.locator(".lp-theme-toggle").click();
     await page.waitForFunction((previous) => document.documentElement.dataset.theme !== previous, authTheme.mode);
-    const authThemeAfterSwitch = await page.locator(".auth-panel").evaluate((node) => ({
-      mode: document.documentElement.dataset.theme,
-      background: getComputedStyle(node).backgroundColor,
-      heading: getComputedStyle(node.querySelector("h1")).color,
-      description: getComputedStyle(node.querySelector(".auth-intro")).color,
-      label: getComputedStyle(node.querySelector(".auth-form label")).color,
-    }));
+    const authThemeAfterSwitch = await checkLoginTheme();
     assert.notEqual(authThemeAfterSwitch.mode, authTheme.mode, "Authentication theme switch must change modes");
-    assert.ok(contrastRatio(authThemeAfterSwitch.heading, authThemeAfterSwitch.background) >= 4.5,
-      "Authentication heading must remain WCAG AA after switching themes");
-    assert.ok(contrastRatio(authThemeAfterSwitch.description, authThemeAfterSwitch.background) >= 4.5,
-      "Authentication description must remain WCAG AA after switching themes");
-    assert.ok(contrastRatio(authThemeAfterSwitch.label, authThemeAfterSwitch.background) >= 4.5,
-      "Authentication labels must remain WCAG AA after switching themes");
+    assert.ok(await page.locator("#email").isVisible(), "Switching themes must keep the password form open");
     const pricingResponse = await page.goto(appUrl + "/pricing", { waitUntil: "networkidle" });
     assert.equal(pricingResponse?.status(), 200, "Pricing page must remain available");
     assert.equal(await page.locator(".bmw-global-theme-toggle").count(), 1,

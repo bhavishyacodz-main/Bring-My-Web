@@ -9,10 +9,10 @@ describe("BringMyWeb product shell", () => {
     const html = renderToStaticMarkup(<HomePage />);
     expect(html).toContain('class="lp-shell"');
     expect(html).toContain("Build your business website for free.");
-    expect(html).toContain("Try live demo");
+    expect(html).toContain("See demo");
     expect(html).toContain('href="/templates">Templates</a>');
     expect(html).toContain('aria-label="Main navigation"');
-    expect(html).toContain('aria-label="Website and customer dashboard illustration"');
+    expect(html).toContain('alt="A laptop displaying a sample Forge gym website"');
     expect(html).toContain("Edit it yourself.");
   });
 

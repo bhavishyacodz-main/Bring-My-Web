@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
-import { ThemeControl } from "@/features/theme/theme-control";
+import { PublicHeader } from "@/features/marketing/public-header";
 
-export default function PlatformThemeLayout({ children }: { children: ReactNode }) {
-  return <>{children}<ThemeControl /></>;
+export default function LoginLayout({ children }: { children: ReactNode }) {
+  return (
+    <main className="bmw-login">
+      <PublicHeader login />
+      {children}
+    </main>
+  );
 }

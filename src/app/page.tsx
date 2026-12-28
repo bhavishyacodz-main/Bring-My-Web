@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { LandingPage } from "@/features/marketing/landing-page";
 
 export const metadata: Metadata = {
-  title: "Create your website for free with BringMyWeb.",
-  description: "Build and edit a mobile-ready website with BringMyWeb. Choose BioStudio for WhatsApp enquiries or SkillBridge for an education website with an enquiry inbox.",
+  title: "Gym website builder and membership manager",
+  description: "Build a gym website, collect enquiries, track payments and manage memberships with BringMyWeb. Edit for free and try publishing for 24 hours.",
 };
 
 export default function HomePage() {

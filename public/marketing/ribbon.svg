@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 166">
+  <defs>
+    <linearGradient id="edge" x1="0" x2="1" y1=".1" y2=".8">
+      <stop stop-color="#171719"/><stop offset=".31" stop-color="#77777a"/>
+      <stop offset=".48" stop-color="#f3f3f5"/><stop offset=".75" stop-color="#242427"/>
+      <stop offset="1" stop-color="#babbbe"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0" y1=".4" x2="1" y2=".58">
+      <stop stop-color="#fafafa"/><stop offset=".13" stop-color="#99999d"/>
+      <stop offset=".31" stop-color="#424245"/><stop offset=".51" stop-color="#89898b"/>
+      <stop offset=".74" stop-color="#fcfcfc"/><stop offset=".88" stop-color="#cbcbcd"/>
+      <stop offset="1" stop-color="#757578"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="0" y1=".45" x2="1" y2=".6">
+      <stop stop-color="#161618"/><stop offset=".35" stop-color="#49494d"/>
+      <stop offset=".68" stop-color="#111113"/><stop offset="1" stop-color="#89898e"/>
+    </linearGradient>
+    <pattern id="grain" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(-20)">
+      <path stroke="white" opacity=".15" d="M0 0h2"/>
+    </pattern>
+    <path id="top" d="M37 68 53 26Q56 17 66 14C111 -1 153 1 144 27L129 67C137 39 96 45 37 68Z"/>
+    <path id="base" d="M4 162 24 110C53 99 88 89 109 80C135 69 158 72 152 94L138 130C141 105 92 129 4 162Z"/>
+  </defs>
+  <path fill="url(#fold)" stroke="url(#edge)" d="M37 68C62 54 107 48 98 70L90 89Q124 88 130 62L145 23 62 29Z"/>
+  <path fill="url(#fold)" stroke="url(#edge)" d="M4 162C60 149 128 167 139 127L151 96 65 119Z"/>
+  <g fill="url(#face)" stroke="url(#edge)" stroke-width="1.5">
+    <use href="#top"/><use href="#base"/>
+  </g>
+  <g fill="url(#grain)"><use href="#top"/><use href="#base"/></g>
+</svg>
