@@ -141,7 +141,7 @@ export function LandingPage() {
       </section>
 
       <section className="lp-bottom-cta"><div><p className="lp-eyebrow">YOUR NEXT STEP</p><h2>Create your website at your own pace.</h2><p>Start with a template, make it yours, and build at your own pace.</p><Link className="lp-button lp-button-primary" href="/login?next=%2Ftemplates&message=google-only-signup">Create your free website →</Link></div></section>
-      <footer className="lp-footer" id="footer"><Brand/><span>© {new Date().getFullYear()} BringMyWeb. Build something meaningful.</span><nav aria-label="Footer navigation"><Link href="/templates">Templates</Link><Link href="/login">Sign in</Link><span>Support contact details will be published before paid checkout opens.</span></nav></footer>
+      <footer className="lp-footer" id="footer"><Brand/><span>© {new Date().getFullYear()} BringMyWeb. Build something meaningful.</span><nav aria-label="Footer navigation"><Link href="/affiliate">Become a partner</Link><Link href="/templates">Templates</Link><Link href="/login">Sign in</Link><span>Support contact details will be published before paid checkout opens.</span></nav></footer>
     </main>
   );
 }
