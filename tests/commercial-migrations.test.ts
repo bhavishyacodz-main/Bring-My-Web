@@ -360,9 +360,12 @@ describe("refunded checkout status handling", () => {
   });
 
   it("clears the pending checkout and stops polling when the provider confirms a refund", () => {
-    expect(billingWorkspace).toContain('verification?.result.status === "refunded"');
+    const refundBranch = billingWorkspace.slice(billingWorkspace.indexOf('if (result?.status === "refunded"'), billingWorkspace.indexOf('if (reason !== "submitted"'));
+    expect(refundBranch).toContain("setPendingCheckout(null)");
+    expect(refundBranch).toContain("setPaymentVerifying(false)");
+    expect(refundBranch).toContain("return;");
     expect(billingWorkspace).toContain('verification.result.status === "refunded"');
-    expect(billingWorkspace).toContain("This payment was refunded. Publishing access was not granted.");
+    expect(refundBranch).toContain("Payment refunded.");
   });
 });
 

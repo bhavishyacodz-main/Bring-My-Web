@@ -72,7 +72,7 @@ export default async function TemplatesPage({
         <p>Choose a ready-made design, make it yours, and publish when you&apos;re ready.</p>
         <div className="customer-catalogue-promise" aria-label="BringMyWeb pricing model">
           <span><strong>Create free</strong><small>Start your website</small></span>
-          <span><strong>Edit free</strong><small>Customize everything</small></span>
+          <span><strong>Edit free</strong><small>Customize your website for free.</small></span>
           <span><strong>Pay to publish</strong><small>One-time plans</small></span>
         </div>
       </header>

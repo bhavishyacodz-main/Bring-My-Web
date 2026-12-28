@@ -48,6 +48,8 @@ process.stdout.write("\n=== BringMyWeb performance architecture checks ===\n");
 
 const cssBudgets = [
   ["src/app/globals.css", 180 * 1024],
+  ["src/features/billing/commerce.css", 38 * 1024],
+  ["src/app/templates/catalogue.css", 20 * 1024],
   ["src/features/templates/packages/bio-studio/v1/styles.css", 24 * 1024],
   // Raised from 20 KiB to 40 KiB: the Gym template now ships cinematic-hero, palette and responsive layers.
   // The ceiling still guards against uncontrolled growth.
@@ -150,7 +152,7 @@ const chunkDirectory = resolve(root, distDir, "static", "chunks");
 const chunkFiles = walk(relative(root, chunkDirectory), { allowMissing: true });
 if (chunkFiles.length) {
   const jsFiles = chunkFiles.filter((path) => path.endsWith(".js")).map((path) => ({ path, size: statSync(path).size }));
-  const cssFiles = chunkFiles.filter((path) => path.endsWith(".css")).map((path) => ({ path, size: statSync(path).size }));
+  const cssFiles = [...chunkFiles, ...walk(join(distDir, "static", "css"), { allowMissing: true })].filter((path) => path.endsWith(".css")).map((path) => ({ path, size: statSync(path).size }));
   const totalJs = jsFiles.reduce((sum, file) => sum + file.size, 0);
   const totalCss = cssFiles.reduce((sum, file) => sum + file.size, 0);
   const largest = [...jsFiles].sort((a, b) => b.size - a.size).slice(0, 5);

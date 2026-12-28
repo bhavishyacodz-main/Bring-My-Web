@@ -79,7 +79,7 @@ export function SiteTrialCountdown({
   }
 
   return <section className="site-trial-countdown" aria-label="Free publishing trial status">
-    <div><strong>Free publishing trial</strong><span>{formatRemainingDuration(remaining)}</span></div>
+    <div><strong>Free trial active</strong><span>{formatRemainingDuration(remaining)}</span></div>
     <progress max={100} value={progress} aria-label="Trial time remaining" />
     <p>{Math.round(progress)}% of trial time remaining · Expires {formatExpiry(expiresAt)}.</p>
   </section>;

@@ -39,7 +39,8 @@ describe("platform theme control", () => {
 
 
 describe("platform theme coverage", () => {
-  const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  const css = ["src/app/globals.css", "src/features/billing/commerce.css", "src/app/templates/catalogue.css"]
+    .map(path => readFileSync(path, "utf8")).join("\n");
   const control = readFileSync(join(process.cwd(), "src/features/theme/theme-control.tsx"), "utf8");
   const initializer = readFileSync(join(process.cwd(), "src/features/theme/theme-initializer.tsx"), "utf8");
   const bootstrap = readFileSync(join(process.cwd(), "public/theme-bootstrap.js"), "utf8");
@@ -82,7 +83,7 @@ describe("platform theme coverage", () => {
     };
     const tokens = (theme: "light" | "dark") => {
       const blocks = [...css.matchAll(new RegExp(`:root\\[data-theme="${theme}"\\]\\s*\\{([^}]*)\\}`, "g"))].map((match) => match[1]);
-      const block = blocks.find((candidate) => candidate.includes("--ui-background")) ?? "";
+      const block = blocks.find((candidate) => candidate.includes("--ui-background:")) ?? "";
       const read = (name: string) => block.match(new RegExp(`--ui-${name}:\\s*(#[0-9a-fA-F]{6})`))?.[1] ?? "";
       return { background: read("background"), text: read("text"), muted: read("muted") };
     };

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { LayoutGrid, List as ListIcon } from "lucide-react";
 import type { AccountRecoveryMethod, SiteSummary } from "@/features/sites/site-types";
+import { matchesPublishedSite } from "./public-availability";
 import { formatRemainingTime } from "./access-duration";
 import {
   compareWorkspaceSites,
@@ -52,33 +53,9 @@ function SiteCoverPreview({ siteId, publicSlug, templateId, siteName, published 
   siteName: string;
   published: boolean;
 }) {
-  const [previewReady, setPreviewReady] = useState(false);
-  const [previewFailed, setPreviewFailed] = useState(false);
   const previewPath = "/s/" + encodeURIComponent(publicSlug ?? siteId);
-
-  useEffect(() => {
-    if (!published) return;
-    let active = true;
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 8_000);
-    fetch(previewPath, { method: "HEAD", cache: "no-store", signal: controller.signal })
-      .then((response) => {
-        const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
-        if (active) {
-          if (response.ok && contentType.includes("text/html")) setPreviewReady(true);
-          else setPreviewFailed(true);
-        }
-      })
-      .catch(() => {
-        if (active) setPreviewFailed(true);
-      })
-      .finally(() => window.clearTimeout(timeout));
-    return () => {
-      active = false;
-      window.clearTimeout(timeout);
-      controller.abort();
-    };
-  }, [previewPath, published]);
+  const [readyPath, setReadyPath] = useState("");
+  const previewReady = published && readyPath === previewPath;
 
   return (
     <div className={`workspace-site-cover workspace-site-cover--${templateArt(templateId)}`} aria-label={siteName + " website cover"}>
@@ -87,19 +64,25 @@ function SiteCoverPreview({ siteId, publicSlug, templateId, siteName, published 
         <span className="workspace-site-art-lines"><i/><i/><i/></span>
         <span className="workspace-site-art-orb"/>
       </div>
-      {published && previewReady && !previewFailed ? (
+      {published ? (
         <iframe
           className="workspace-site-cover-frame"
+          key={previewPath}
           src={previewPath}
+          style={{ opacity: previewReady ? 1 : 0 }}
+          onLoad={event => {
+            const page = event.currentTarget.contentDocument;
+            setReadyPath(matchesPublishedSite(page, siteId) ? previewPath : "");
+          }}
           title={siteName + " published website preview"}
           loading="lazy"
           tabIndex={-1}
           aria-hidden="true"
           referrerPolicy="strict-origin-when-cross-origin"
-          onError={() => setPreviewFailed(true)}
+          onError={() => setReadyPath("")}
         />
       ) : null}
-      <span className="workspace-site-cover-label">{published && previewReady && !previewFailed ? "Website preview" : "Template cover"}</span>
+      <span className="workspace-site-cover-label">{previewReady ? "Website preview" : "Template cover"}</span>
     </div>
   );
 }
@@ -274,7 +257,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
                                 ? "Trial not activated"
                                 : "Free trial available";
               return <li className="workspace-site-card" key={site.id}>
-                <SiteCoverPreview siteId={site.id} publicSlug={site.publicSlug} templateId={site.templateId} siteName={site.name} published={published} />
+                <SiteCoverPreview key={String(site.publishedVersion) + String(published)} siteId={site.id} publicSlug={site.publicSlug} templateId={site.templateId} siteName={site.name} published={published} />
                 <div className="workspace-site-card-copy">
                   <div className="workspace-site-title-row"><h2>{site.name}</h2><span className={`workspace-site-status workspace-site-status--${site.deletion || published ? "pending" : getWorkspaceSiteStatusTone(site.status)}`}>{site.deletion ? "Deletion requested" : published ? "Publication saved" : getWorkspaceSiteStatusLabel(site.status)}</span></div>
                   <p className="workspace-site-slug">Website address: /s/{site.publicSlug ?? site.slug}</p>
@@ -285,7 +268,9 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
                     <div><strong>Paid publishing plan</strong><span>{paidPlanRemainingPercent}% remaining</span></div>
                     <progress max={100} value={paidPlanRemainingPercent} aria-label="Paid publishing plan time remaining" />
                   </div> : null}
-                  {site.status === "expired" && !site.deletion && !site.upcomingPublishingPlans?.length ? <p className="workspace-site-expiry-note">Access expired {expiryDate ? "on " + expiryDate : "recently"}. {site.templateId === "tpl_gym_membership_manager_v1" ? "Your gym records remain saved. Choose a plan to restore Gym Manager access." : "Your draft is saved. Choose a plan to publish again."}</p> : null}
+                  {site.status === "expired" && !site.deletion && !site.upcomingPublishingPlans?.length ? <p className="workspace-site-expiry-note">{site.templateId === "tpl_gym_membership_manager_v1"
+                    ? "Gym Manager access expired" + (expiryDate ? " on " + expiryDate : "") + ". Your gym records remain saved. Choose a plan to restore access."
+                    : "Publishing access has expired. Your saved website remains in your account. Editing stays free." + (expiryDate ? " Access ended on " + expiryDate + "." : "")}</p> : null}
                   {published && site.continuousPublishingExpiresAt && site.publishingEntitlementSource !== "trial" ? <p className="workspace-site-expiry-note">Publishing access ends {dateLabel(site.continuousPublishingExpiresAt)} · {formatRemainingTime(site.continuousPublishingExpiresAt, site.serverNow)}.</p> : null}
                   {site.upcomingPublishingPlans?.length ? <div className="workspace-site-expiry-note">
                     <strong>{site.upcomingPublishingPlans.length} upcoming {site.upcomingPublishingPlans.length === 1 ? "plan" : "plans"} purchased</strong>

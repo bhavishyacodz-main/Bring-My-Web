@@ -50,8 +50,10 @@ describe("customer navigation context", () => {
     expect(publication).toContain("encodeURIComponent(\"/dashboard/sites/\" + siteId + \"/edit\")");
     expect(billingPage).toContain('requestedReturnTo === "/dashboard/sites/" + requestedSiteId + "/edit"');
     expect(billingPage).toContain('requestedReturnTo === "/dashboard/sites/" + requestedSiteId + "/gym"');
-    expect(billing).toContain("setVerifiedSiteId(pending.siteId)");
-    expect(billing).toContain("setVerifiedSiteId(pendingCheckout.siteId)");
+    expect(billing).toContain("result.siteId === siteId && result.amountInr === amountInr");
+    expect(billing).toContain("setVerifiedSiteId(siteId)");
+    expect(billing).toContain('void checkPaymentStatus("submitted")');
+    expect(billing).toContain('void checkPaymentStatus("dismissed")');
     expect(billing).toContain("Fix website details");
     expect(billing).toContain('href={returnTo || "/dashboard"}');
     expect(billing).toContain('returnTo === "/dashboard" ? "Back to My Sites"');

@@ -72,7 +72,10 @@ describe("Billing Centre", () => {
     expect(html).not.toContain("First-purchase offer");
     expect(html).not.toContain("Save ₹100");
     expect(html).toContain("One-time payment");
-    expect(html).not.toContain("<select");
+    const durationGrid = html.match(/<div class="billing-duration-grid"[\s\S]*?<\/div>/)?.[0];
+    expect(durationGrid).toContain('class="billing-duration-choice is-selected"');
+    expect(durationGrid).toContain('aria-pressed="true"');
+    expect(durationGrid).not.toContain("<select");
   });
 
   it("shows the simple Gym Manager subscription rather than website publishing options", () => {
@@ -138,14 +141,14 @@ describe("Billing Centre", () => {
     expect(publicationFlow).toContain('method: "POST"');
     expect(publicationFlow).toContain("expectedDraftRevision");
     expect(publicationFlow).not.toContain("tpl_gym_membership_manager_v1");
-    expect(source).toContain("Your website is now live.");
+    expect(source).toContain("Your website is live and available to visitors.");
     expect(source).toContain("Open Gym Manager");
   });
 
   it("uses the server publication result and avoids creating a duplicate snapshot", () => {
     const source = readFileSync("src/features/billing/billing-workspace.tsx", "utf8");
     expect(source).toContain('publicationStatus === "published" || publicationStatus === "already_published"');
-    expect(source).toContain('new URL("/s/" + siteId, window.location.origin)');
+    expect(source).toContain('new URL(publicPath, publicOrigin || window.location.origin)');
     expect(source).toContain("verification.result.publicationStatus");
   });
 

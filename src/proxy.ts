@@ -5,6 +5,9 @@ const PUBLIC_STATIC_FILE = /\.(?:avif|svg|png|jpe?g|gif|webp|css|m?js|woff2?|ttf
 
 export function shouldUseSessionProxy(pathname: string): boolean {
   return !(
+    pathname === "/api/auth/signout" ||
+    pathname === "/api/billing/razorpay/webhook" ||
+    pathname === "/api/internal/billing/reconcile" ||
     pathname === "/s" ||
     pathname.startsWith("/s/") ||
     pathname === "/api/public" ||

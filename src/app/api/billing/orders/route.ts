@@ -74,12 +74,13 @@ export async function POST(request: Request) {
     if(!readiness){
       return NextResponse.json({error:"This website is unavailable. Select one of your own saved websites."},{status:404});
     }
-    const isRenewal=readiness.status==="published";
-    const isGymManager=readiness.templateId==="tpl_gym_membership_manager_v1";
-    if(!readiness.checks.savedDraftValid||(!isGymManager&&((!isRenewal&&!readiness.checks.mediaReferencesValid)||!readiness.checks.publicationSchemaAvailable))){
+    // The paid-order trigger publishes the saved revision for every template,
+    // including Gym and renewals. Fail before opening a payable order if that
+    // transaction would be blocked by missing media or a missing contract.
+    if(!readiness.checks.savedDraftValid||!readiness.checks.mediaReferencesValid||!readiness.checks.publicationSchemaAvailable){
       return NextResponse.json({
         error:"This website is not ready for publishing checkout. Fix the listed issues before paying.",
-        blockers:readiness.blockers.filter((blocker)=>!blocker.includes("Choose a publishing plan")&&!blocker.includes("Publishing access has expired")),
+        blockers:readiness.blockers.filter((_,index)=>readiness.blockerCodes?.[index]!=="PUBLISHING_ENTITLEMENT_REQUIRED"),
       },{status:409,headers:{"Cache-Control":"no-store"}});
     }
     // Check the durable payment-attempt ledger before creating a local billing order.

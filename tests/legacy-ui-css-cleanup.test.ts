@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8");
+const css = ["src/app/globals.css", "src/features/billing/commerce.css", "src/app/templates/catalogue.css"]
+    .map(path => readFileSync(path, "utf8")).join("\n");
 
 describe("global stylesheet cleanup", () => {
   it("does not reintroduce confirmed orphaned legacy page selectors", () => {

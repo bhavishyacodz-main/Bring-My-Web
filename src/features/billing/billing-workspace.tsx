@@ -4,6 +4,8 @@ import Link from "next/link";
 import Script from "next/script";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SiteSummary } from "@/features/sites/site-types";
+import { checkPublishedSite } from "@/features/sites/public-availability";
+import { getWorkspaceSitePublicPath } from "@/features/sites/workspace-site-utils";
 import { formatRemainingTime } from "@/features/sites/access-duration";
 import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
 import billingHistoryStyles from "./billing-history-toolbar.module.css";
@@ -190,7 +192,7 @@ const date = (value: string | null) => {
     .join("") + " IST";
 };
 
-export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId, initialOrderId = "", initialDurationDays = 30, siteSelectionNotice = "", returnTo = "", accountLabel = "Your account" }: { sites: SiteSummary[]; plans: Plan[]; plansError?: string; initialSiteId?: string; initialOrderId?: string; initialDurationDays?: number; siteSelectionNotice?: string; returnTo?: string; accountLabel?: string }) {
+export function BillingWorkspace({ sites, publicOrigin, plans, plansError = "", initialSiteId, initialOrderId = "", initialDurationDays = 30, siteSelectionNotice = "", returnTo = "", accountLabel = "Your account" }: { sites: SiteSummary[]; publicOrigin?: string; plans: Plan[]; plansError?: string; initialSiteId?: string; initialOrderId?: string; initialDurationDays?: number; siteSelectionNotice?: string; returnTo?: string; accountLabel?: string }) {
   const [siteId, setSiteId] = useState(initialSiteId ?? sites[0]?.id ?? "");
   const [showSitePicker, setShowSitePicker] = useState(!initialSiteId);
   const [availablePlans, setAvailablePlans] = useState(plans);
@@ -204,7 +206,12 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   const [checkoutActive, setCheckoutActive] = useState(false);
   const [paymentVerifying, setPaymentVerifying] = useState(false);
   const [verifiedSiteId, setVerifiedSiteId] = useState("");
-  const [publishedUrl, setPublishedUrl] = useState("");
+  const [liveWebsite, setLiveWebsite] = useState<{ siteId: string; url: string } | null>(null);
+  const [recordedSiteId, setRecordedSiteId] = useState("");
+  const publishedUrl = liveWebsite?.siteId === verifiedSiteId ? liveWebsite.url : "";
+  const publicationRecorded = Boolean(verifiedSiteId && (recordedSiteId === verifiedSiteId || sites.find(site => site.id === verifiedSiteId)?.publishedVersion));
+  const restoredOrder = useRef(false);
+  const checkingPayment = useRef(false);
   const [publicationMessage, setPublicationMessage] = useState("");
   const [publicationBusy, setPublicationBusy] = useState(false);
   const [verifiedPayment, setVerifiedPayment] = useState<{ orderId: string; paymentId: string | null; amountInr: number; durationDays: number; siteId: string; accessStartsAt?: string | null; accessExpiresAt?: string | null } | null>(null);
@@ -269,7 +276,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         .some((value) => value.toLowerCase().includes(query));
     });
   }, [orders, paymentSearch, paymentStatusFilter, paymentDateFrom, paymentDateTo, sites]);
-  const publicationNeedsRetry = Boolean(verifiedPayment && verifiedSiteId && siteId === verifiedSiteId && !publishedUrl && !sites.find((site) => site.id === verifiedSiteId)?.publishedVersion);
+  const publicationNeedsRetry = Boolean(verifiedPayment && verifiedSiteId && siteId === verifiedSiteId && !publishedUrl && !publicationRecorded);
   const availableDurations = useMemo(
     () => [...new Set(availablePlans.filter((plan) => plan.templateId === selectedSite?.templateId).map((plan) => plan.durationDays))].sort((a, b) => a - b),
     [availablePlans, selectedSite?.templateId],
@@ -298,10 +305,11 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       });
       setOrdersNextCursor(typeof ordersResult.nextCursor === "string" ? ordersResult.nextCursor : null);
       setHistoryError("");
-      if (initialOrderId) {
+      if (initialOrderId && !restoredOrder.current) {
         const confirmedOrder = ordersResult.orders.find((order) => order.id === initialOrderId && order.status === "paid");
         if (confirmedOrder) {
-          rememberVerifiedPayment({
+          restoredOrder.current = true;
+          setVerifiedPayment({
             orderId: confirmedOrder.id,
             paymentId: confirmedOrder.razorpay_payment_id ?? null,
             amountInr: confirmedOrder.amount_due_inr,
@@ -534,10 +542,12 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   }
 
   function rememberVerifiedPayment(payment: { orderId: string; paymentId: string | null; amountInr: number; durationDays: number; siteId: string; accessStartsAt?: string | null; accessExpiresAt?: string | null }) {
+    restoredOrder.current = true;
+    clearCheckoutRequestKey(payment.siteId, payment.durationDays);
     setVerifiedPayment(payment);
     const url = new URL(window.location.href);
     url.searchParams.set("order", payment.orderId);
-    window.history.replaceState({}, "", url);
+    window.history.replaceState(window.history.state, "", url);
   }
 
   async function copyReference(value: string, label: string) {
@@ -602,10 +612,9 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         body: JSON.stringify({ siteId: selectedSite.id, durationDays, requestKey: checkoutRequestKey(selectedSite.id, durationDays) }),
         signal: AbortSignal.timeout(20_000),
       });
-      const result = await response.json() as CheckoutResponse & { error?: string };
+      const result = await response.json() as CheckoutResponse & { error?: string; blockers?: unknown };
       if (response.ok && result.status === "paid" && result.siteId === selectedSite.id &&
           typeof result.orderId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(result.orderId)) {
-        clearCheckoutRequestKey(selectedSite.id, durationDays);
         setVerifiedSiteId(selectedSite.id);
         rememberVerifiedPayment({ orderId: result.orderId, paymentId: result.paymentId ?? null, amountInr: result.amountInr ?? 0, durationDays, siteId: selectedSite.id });
         await completeVerifiedPayment(selectedSite.id, result.publicationStatus);
@@ -634,7 +643,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
             setMessage("A different checkout is already pending for this website, but its details could not be loaded. Refresh payment history and do not start another payment until its status is confirmed.");
           }
         } else {
-          setMessage(result.error ?? "Checkout could not be started.");
+          const issues = result.blockers;
+          setMessage([result.error ?? "Checkout could not be started.", ...(Array.isArray(issues) ? issues.filter(item => typeof item === "string") : [])].join(" "));
         }
         return;
       }
@@ -669,7 +679,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       }
       if (verification.result.status === "paid") {
         setVerifiedSiteId(order.site_id);
-        setVerifiedPayment({
+        rememberVerifiedPayment({
           orderId: order.id,
           paymentId: verification.result.paymentId ?? null,
           amountInr: order.amount_due_inr,
@@ -686,7 +696,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         await loadHistory();
         return;
       }
-      if (verification.result.status === "retryable" || verification.result.status === "failed" || verification.result.status === "order_prepared") {
+      if (verification.result.status === "retryable" || verification.result.status === "failed" || verification.result.status === "not_started" || verification.result.status === "order_prepared") {
         setMessage("Razorpay confirms that the existing order has no captured payment. You can review that same order; no payment has been started.");
         await resumeExistingCheckout(order, true);
         return;
@@ -716,12 +726,11 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         body: JSON.stringify({ siteId: order.site_id, durationDays: order.duration_days, requestKey: checkoutRequestKey(order.site_id, order.duration_days) }),
         signal: AbortSignal.timeout(20_000),
       });
-      const result = await response.json() as CheckoutResponse & { error?: string };
+      const result = await response.json() as CheckoutResponse & { error?: string; blockers?: unknown };
       if (response.ok && result.status === "paid" && result.siteId === order.site_id &&
           typeof result.orderId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(result.orderId)) {
-        clearCheckoutRequestKey(order.site_id, order.duration_days);
         setVerifiedSiteId(order.site_id);
-        setVerifiedPayment({ orderId: result.orderId, paymentId: result.paymentId ?? null, amountInr: result.amountInr ?? order.amount_due_inr, durationDays: order.duration_days, siteId: order.site_id });
+        rememberVerifiedPayment({ orderId: result.orderId, paymentId: result.paymentId ?? null, amountInr: result.amountInr ?? order.amount_due_inr, durationDays: order.duration_days, siteId: order.site_id });
         await completeVerifiedPayment(order.site_id, result.publicationStatus);
         setMessage(result.manualReviewRequired
           ? "Your original payment is confirmed and your purchase is being delivered. An additional charge is being reviewed separately. Do not pay again."
@@ -762,20 +771,13 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   }
 
   async function confirmPublicWebsiteAvailable(siteId: string): Promise<string | null> {
-    const publicPath = "/s/" + encodeURIComponent(siteId);
+    const site = sites.find(item => item.id === siteId);
+    if (!site) return null;
+    const publicPath = getWorkspaceSitePublicPath(site);
     try {
-      const response = await fetch(publicPath, {
-        cache: "no-store",
-        headers: { Accept: "text/html" },
-        signal: AbortSignal.timeout(12_000),
-      });
-      const finalUrl = new URL(response.url || publicPath, window.location.origin);
-      const isExpectedPage = finalUrl.origin === window.location.origin && finalUrl.pathname.replace(/\/$/, "") === publicPath;
-      const isHtml = (response.headers.get("content-type") ?? "").toLowerCase().includes("text/html");
-      if (!response.ok || !isExpectedPage || !isHtml) return null;
-      const html = await response.text();
-      if (!html.trim()) return null;
-      return new URL(publicPath, window.location.origin).toString();
+      const target = new URL(publicPath, publicOrigin || window.location.origin);
+      if (await checkPublishedSite(target, siteId, AbortSignal.timeout(12_000)) !== "live") return null;
+      return target.href;
     } catch {
       return null;
     }
@@ -786,12 +788,13 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     setPublicationBusy(true);
     setPublicationMessage("Checking that visitors can open your public website…");
     try {
-      const availableUrl = await confirmPublicWebsiteAvailable(verifiedSiteId);
+      const siteId = verifiedSiteId;
+      const availableUrl = await confirmPublicWebsiteAvailable(siteId);
       if (availableUrl) {
-        setPublishedUrl(availableUrl);
+        setLiveWebsite({ siteId, url: availableUrl });
         setPublicationMessage("Your public website is available.");
       } else {
-        setPublishedUrl("");
+        setLiveWebsite(null);
         setPublicationMessage("Your payment and publishing access are safe, but the public website is not responding yet. Check again shortly or open the editor to review publication. No new payment is needed.");
       }
     } finally {
@@ -800,7 +803,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   }
 
   async function publishVerifiedSite(siteId: string): Promise<void> {
-    setPublishedUrl("");
+    setLiveWebsite(null);
     setPublicationMessage("Payment is verified. Publishing your saved website…");
     try {
       const readinessResponse = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publication-readiness", { cache: "no-store" });
@@ -808,6 +811,11 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       if (!readinessResponse.ok || readiness.canPublish !== true || !Number.isSafeInteger(readiness.draftRevision) ||
           !(readiness.currentPublicationVersion === null || (Number.isSafeInteger(readiness.currentPublicationVersion) && Number(readiness.currentPublicationVersion) >= 0))) {
         setPublicationMessage(readiness.blockers?.join(" ") || readiness.error || "Payment is verified, but publication readiness needs attention. Your paid access is protected; open the editor to resolve the publication issue.");
+        return;
+      }
+      if (typeof readiness.currentPublicationVersion === "number" && readiness.currentPublicationVersion > 0) {
+        setRecordedSiteId(siteId);
+        await completeVerifiedPayment(siteId, "already_published");
         return;
       }
       const response = await fetch("/api/sites/" + encodeURIComponent(siteId) + "/publications", {
@@ -823,12 +831,13 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         setPublicationMessage(result.message || result.error || "Payment is verified, but publication did not complete. Your paid access is safe; retry publication from the editor.");
         return;
       }
+      setRecordedSiteId(siteId);
       const availableUrl = await confirmPublicWebsiteAvailable(siteId);
       if (!availableUrl) {
         setPublicationMessage("The publication was created, but the public website could not be reached yet. Your paid access is safe. Check availability again or retry from the editor; no new payment is needed.");
         return;
       }
-      setPublishedUrl(availableUrl);
+      setLiveWebsite({ siteId, url: availableUrl });
       setPublicationMessage("Your website is live and available to visitors.");
     } catch {
       setPublicationMessage("Payment is verified, but publication could not be confirmed. Your paid access is safe; open the editor and retry publication without paying again.");
@@ -836,16 +845,18 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
   }
 
   async function completeVerifiedPayment(siteId: string, publicationStatus?: string): Promise<void> {
+    setLiveWebsite(null);
     if (publicationStatus === "published" || publicationStatus === "already_published") {
       setPublicationBusy(true);
+      setRecordedSiteId(siteId);
       setPublicationMessage("Publication is recorded. Checking that visitors can open your website…");
       try {
         const availableUrl = await confirmPublicWebsiteAvailable(siteId);
         if (availableUrl) {
-          setPublishedUrl(availableUrl);
+          setLiveWebsite({ siteId, url: availableUrl });
           setPublicationMessage("Your website is live and available to visitors.");
         } else {
-          setPublishedUrl("");
+          setLiveWebsite(null);
           setPublicationMessage("A published version is recorded, but the public website is not responding yet. Your payment and access are safe. Check availability again; no new payment is needed.");
         }
       } finally {
@@ -853,18 +864,18 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
       }
       return;
     }
-    setPublicationBusy(true);
-    setPublicationMessage("Publishing your website…");
-    try {
-      await publishVerifiedSite(siteId);
-    } finally {
-      setPublicationBusy(false);
-    }
+    // An inconclusive response must not publish a later draft in another tab.
+    setPublicationMessage("Payment verified. Check your website before publishing any further edits.");
   }
 
   async function retryPublication() {
-    if (!verifiedSiteId || publicationBusy) return;
-    await completeVerifiedPayment(verifiedSiteId);
+    if (!verifiedSiteId || publicationBusy || publicationRecorded) return;
+    setPublicationBusy(true);
+    try {
+      await publishVerifiedSite(verifiedSiteId);
+    } finally {
+      setPublicationBusy(false);
+    }
   }
 
   async function verifyPaymentOrder(orderId: string): Promise<PaymentVerificationResult> {
@@ -881,7 +892,10 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
           signal: controller.signal,
         });
         const result = await response.json().catch(() => null) as PaymentVerificationPayload | null;
-        if (!result || typeof result !== "object" || typeof result.status !== "string") {
+        if (!response.ok) {
+          return { ok: false, status: response.status, result: { error: result?.error || "Payment status is unavailable. Please check again before paying." } };
+        }
+        if (!result || typeof result !== "object" || typeof result.status !== "string" || result.orderId !== orderId) {
           return { ok: false, status: response.status, result: { error: "Payment status response was invalid. Do not pay again while it is checked." } };
         }
         return { ok: response.ok, status: response.status, result };
@@ -906,31 +920,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     }
     const pending = pendingCheckout;
     if (Date.parse(pending.response.expiresAt) <= Date.now()) {
-      setPaymentVerifying(true);
-      setMessage("This checkout has expired. We are checking Razorpay before allowing another attempt.");
-      void (async () => {
-        const verification = await verifyPaymentOrder(pending.response.orderId);
-        if (verification?.result.status === "paid") {
-          setPendingCheckout(null);
-          setPaymentVerifying(false);
-          setVerifiedSiteId(pending.siteId);
-                setVerifiedPayment({ orderId: pending.response.orderId, paymentId: verification.result.paymentId ?? null, amountInr: pending.amountInr, durationDays: pending.durationDays, siteId: pending.siteId });
-                await completeVerifiedPayment(pending.siteId, verification.result.publicationStatus);
-          setMessage(pending.templateId === "tpl_gym_membership_manager_v1" ? "Payment verified. Your Gym Manager access is active. Website publication status is shown below." : "Payment verified. Your publishing access is active. The result below shows whether publication is complete or needs a retry.");
-        } else if (verification?.result.status === "refunded") {
-          setPendingCheckout(null);
-          setPaymentVerifying(false);
-          setMessage(verification.result.error ?? (pending.templateId === "tpl_gym_membership_manager_v1" ? "This payment was refunded. Gym Manager access was not granted." : "This payment was refunded. Publishing access was not granted."));
-          await loadHistory();
-        } else if (verification?.result.status === "retryable" || verification?.result.status === "failed") {
-          setPendingCheckout(null);
-          setPaymentVerifying(false);
-          setMessage("Razorpay confirms that no payment was captured for the expired checkout. Review the existing order to prepare a safe retry.");
-          await loadHistory();
-        } else {
-          setMessage(verification?.result.error ?? "The previous payment status is not confirmed. Do not pay again while it is unknown.");
-        }
-      })();
+      void checkPaymentStatus("expired");
       return;
     }
     setCheckoutActive(true);
@@ -948,68 +938,12 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
         theme: { color: "#4F46E5" },
         handler: () => {
           setCheckoutActive(false);
-          setPaymentVerifying(true);
-          setMessage("Payment submitted. We are verifying this exact Razorpay order with the server. Do not pay again.");
-          void (async () => {
-            for (let attempt = 0; attempt < 8; attempt += 1) {
-              const verification = await verifyPaymentOrder(pending.response.orderId);
-              if (verification?.result.status === "paid") {
-                setPendingCheckout(null);
-                setPaymentVerifying(false);
-                setVerifiedSiteId(pending.siteId);
-                setVerifiedPayment({ orderId: pending.response.orderId, paymentId: verification.result.paymentId ?? null, amountInr: pending.amountInr, durationDays: pending.durationDays, siteId: pending.siteId });
-                await completeVerifiedPayment(pending.siteId, verification.result.publicationStatus);
-                setMessage(pending.templateId === "tpl_gym_membership_manager_v1" ? "Payment verified. Your Gym Manager access is active. Website publication status is shown below." : "Payment verified. Your publishing access is active. The result below shows whether publication is complete or needs a retry.");
-                await loadHistory();
-                return;
-              }
-              if (verification?.result.status === "refunded") {
-                setPendingCheckout(null);
-                setPaymentVerifying(false);
-                setMessage(verification.result.error ?? (pending.templateId === "tpl_gym_membership_manager_v1" ? "This payment was refunded. Gym Manager access was not granted." : "This payment was refunded. Publishing access was not granted."));
-                await loadHistory();
-                return;
-              }
-              if (verification?.result.status === "retryable" || verification?.result.status === "failed") {
-                setPendingCheckout(null);
-                setPaymentVerifying(false);
-                setMessage("Razorpay confirms that this checkout has no captured payment. You can review a new checkout.");
-                await loadHistory();
-                return;
-              }
-              if (attempt < 7) await new Promise((resolve) => setTimeout(resolve, 2000));
-            }
-            setMessage("Payment status is still unknown. Do not pay again. Use Check payment status or contact support with this order reference.");
-          })();
+          void checkPaymentStatus("submitted");
         },
         modal: {
           ondismiss: () => {
             setCheckoutActive(false);
-            setPaymentVerifying(true);
-            setMessage("Checkout closed. We are checking the provider status before allowing another payment.");
-            void verifyPaymentOrder(pending.response.orderId).then(async (verification) => {
-              if (verification?.result.status === "paid") {
-                setPendingCheckout(null);
-                setPaymentVerifying(false);
-                setVerifiedSiteId(pending.siteId);
-                setVerifiedPayment({ orderId: pending.response.orderId, paymentId: verification.result.paymentId ?? null, amountInr: pending.amountInr, durationDays: pending.durationDays, siteId: pending.siteId });
-                await completeVerifiedPayment(pending.siteId, verification.result.publicationStatus);
-                setMessage(pending.templateId === "tpl_gym_membership_manager_v1" ? "Payment verified. Your Gym Manager access is active. Website publication status is shown below." : "Payment verified. Publishing access is active. Website publication status is shown below.");
-                await loadHistory();
-              } else if (verification?.result.status === "refunded") {
-                setPendingCheckout(null);
-                setPaymentVerifying(false);
-                setMessage(verification.result.error ?? (pending.templateId === "tpl_gym_membership_manager_v1" ? "This payment was refunded. Gym Manager access was not granted." : "This payment was refunded. Publishing access was not granted."));
-                await loadHistory();
-              } else if (verification?.result.status === "retryable" || verification?.result.status === "failed") {
-                setPendingCheckout(null);
-                setPaymentVerifying(false);
-                setMessage("Razorpay confirms that this checkout has no captured payment. You can review a new checkout.");
-                await loadHistory();
-              } else {
-                setMessage(verification?.result.error ?? "Payment status is not confirmed. Do not pay again while it is unknown.");
-              }
-            });
+            void checkPaymentStatus("dismissed");
           },
         },
       });
@@ -1020,35 +954,53 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
     }
   }
 
-  async function checkPaymentStatus() {
-    if (!pendingCheckout || publicationBusy) return;
-    setMessage("Checking this exact Razorpay order with the server…");
-    const verification = await verifyPaymentOrder(pendingCheckout.response.orderId);
-    if (!verification) {
-      setMessage("A payment verification is already running or the server could not be reached. Do not pay again; check again shortly.");
-      return;
-    }
-    if (verification.result.status === "paid") {
-      setPendingCheckout(null);
-      setPaymentVerifying(false);
-      setVerifiedSiteId(pendingCheckout.siteId);
-      setVerifiedPayment({ orderId: pendingCheckout.response.orderId, paymentId: verification.result.paymentId ?? null, amountInr: pendingCheckout.amountInr, durationDays: pendingCheckout.durationDays, siteId: pendingCheckout.siteId });
-      await completeVerifiedPayment(pendingCheckout.siteId, verification.result.publicationStatus);
-      setMessage(pendingCheckout.templateId === "tpl_gym_membership_manager_v1" ? "Payment verified. Your Gym Manager access is active. Website publication status is shown below." : "Payment verified. Publishing access is active. Website publication status is shown below. Continue to publication to confirm whether the website is live.");
-      await loadHistory();
-    } else if (verification.result.status === "refunded") {
-      setPendingCheckout(null);
-      setPaymentVerifying(false);
-      setMessage(verification.result.error ?? (pendingCheckout.templateId === "tpl_gym_membership_manager_v1" ? "This payment was refunded. Gym Manager access was not granted." : "This payment was refunded. Publishing access was not granted."));
-      await loadHistory();
-    } else if (verification.result.status === "retryable" || verification.result.status === "failed") {
-      setPendingCheckout(null);
-      setPaymentVerifying(false);
-      setMessage("Razorpay confirms that this checkout has no captured payment. You can review a new checkout.");
-      await loadHistory();
-    } else {
-      setPaymentVerifying(true);
-      setMessage(verification.result.error ?? "The payment is not confirmed yet. Do not pay again. Check again shortly.");
+  async function checkPaymentStatus(reason: "submitted" | "dismissed" | "expired" | "manual" = "manual") {
+    if (!pendingCheckout || publicationBusy || checkingPayment.current) return;
+    checkingPayment.current = true;
+    setPaymentVerifying(true);
+    setMessage(reason === "dismissed" ? "Checkout closed. Checking whether a payment was started…" : "Checking your payment with Razorpay…");
+    const { response, amountInr, durationDays, siteId } = pendingCheckout;
+    const limit = reason === "submitted" ? 8 : 1;
+    try {
+      for (let attempt = 0; attempt < limit; attempt++) {
+        const verification = await verifyPaymentOrder(response.orderId);
+        const result = verification?.result;
+        if (result?.status === "paid" && result.siteId === siteId && result.amountInr === amountInr) {
+          setPendingCheckout(null);
+          setPaymentVerifying(false);
+          setVerifiedSiteId(siteId);
+          rememberVerifiedPayment({ orderId: response.orderId, paymentId: result.paymentId ?? null, amountInr, durationDays, siteId });
+          await completeVerifiedPayment(siteId, result.publicationStatus);
+          setMessage("Payment verified. Check the publication status below.");
+          await loadHistory();
+          return;
+        }
+        if (result?.status === "refunded" || result?.status === "failed") {
+          setPendingCheckout(null);
+          setPaymentVerifying(false);
+          clearCheckoutRequestKey(siteId, durationDays);
+          setMessage(result.error ?? (result.status === "refunded" ? "Payment refunded." : "Payment failed. Review your payment history before trying again."));
+          await loadHistory();
+          return;
+        }
+        if (reason !== "submitted" && (result?.status === "not_started" || result?.status === "retryable")) {
+          setPaymentVerifying(false);
+          if (Date.parse(response.expiresAt) <= Date.now()) {
+            setPendingCheckout(null);
+            await loadHistory();
+            setMessage("No payment was captured. Review the existing order to refresh checkout.");
+          } else {
+            setMessage(result.status === "not_started"
+              ? "Checkout closed. No payment was started. You can resume this order when ready."
+              : "The payment attempt failed. You can retry this order.");
+          }
+          return;
+        }
+        if (attempt + 1 < limit) await new Promise(resolve => window.setTimeout(resolve, 2000));
+        else setMessage(result?.error ?? "Payment is not confirmed yet. Do not pay again. Check this order again shortly.");
+      }
+    } finally {
+      checkingPayment.current = false;
     }
   }
 
@@ -1136,7 +1088,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 {showSitePicker ? <div className="billing-site-picker" role="group" aria-label="Choose a website">
                   {sites.map((site) => <button key={site.id} type="button"
                     className={"billing-site-choice" + (site.id === siteId ? " is-selected" : "")}
-                    disabled={loading || historyLoading || checkoutActive || paymentVerifying || Boolean(pendingCheckout) || Boolean(existingPendingOrder) || publicationBusy || publicationNeedsRetry} aria-pressed={site.id === siteId} onClick={() => { setSiteId(site.id); setShowSitePicker(false); setMessage(""); const url = new URL(window.location.href); url.searchParams.set("site", site.id); window.history.replaceState(window.history.state, "", url); }}>
+                    disabled={loading || historyLoading || checkoutActive || paymentVerifying || Boolean(pendingCheckout) || Boolean(existingPendingOrder) || publicationBusy || publicationNeedsRetry} aria-pressed={site.id === siteId} onClick={() => { setSiteId(site.id); setShowSitePicker(false); setMessage(""); restoredOrder.current = true; const url = new URL(window.location.href); url.searchParams.delete("order"); url.searchParams.set("site", site.id); window.history.replaceState(window.history.state, "", url); }}>
                     <span className="billing-site-choice__icon" aria-hidden="true">{site.templateId === "tpl_biostudio_v1" ? "🎨" : site.templateId === "tpl_skillbridge_education_v1" ? "📚" : site.templateId === "tpl_gym_membership_manager_v1" ? "🏋️" : "🚗"}</span>
                     <span className="billing-site-choice__body"><strong>{site.name}</strong><small>{templateNames[site.templateId] ?? "Website"}</small></span>
                     <span className={"billing-site-state " + (site.status === "published" ? "is-published" : "is-draft")}>{websiteAccessLabel(site)}</span>
@@ -1210,6 +1162,7 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                 </section> : pendingCheckout ? <section className="billing-confirmation" aria-labelledby="billing-confirmation-title">
                   <p className="sites-eyebrow">ORDER REVIEW · BEFORE PAYMENT</p>
                   <h3 id="billing-confirmation-title">Review your publishing order</h3>
+                  {pendingCheckout.response.mode === "test" ? <p role="status">Test mode. No real payment is required for testing.</p> : null}
                   <div><span>Website</span><strong>{pendingCheckout.siteName}</strong></div>
                   <div><span>{pendingCheckout.templateId === "tpl_gym_membership_manager_v1" ? "Access duration" : "Publishing duration"}</span><strong>{formatCommercialDuration(pendingCheckout.templateId, pendingCheckout.durationDays)}</strong></div>
                   <div><span>Plan price</span><strong>{money(pendingCheckout.basePriceInr)}</strong></div>
@@ -1219,10 +1172,10 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <button className="sites-primary-button billing-checkout-button" type="button" disabled={checkoutActive || paymentVerifying || publicationBusy} onClick={confirmCheckout}>
                     {checkoutActive ? "Secure checkout is open…" : paymentVerifying ? "Payment verification in progress…" : "Continue to secure payment · " + money(pendingCheckout.amountInr)}
                   </button>
-                  <button className="billing-refund-cancel" type="button" disabled={checkoutActive || paymentVerifying} onClick={() => { setPendingCheckout(null); setMessage("Order review closed. If you already paid, check your payment status before trying again."); }}>Cancel order review</button>
+                  <button className="billing-refund-cancel" type="button" disabled={checkoutActive || paymentVerifying} onClick={() => { setPendingCheckout(null); void loadHistory(); setMessage("Order review closed. If you already paid, check your payment status before trying again."); }}>Cancel order review</button>
                 </section> : null}
                 {message ? <p className="billing-notice" role="status">{message}</p> : null}
-                {verifiedSiteId && verifiedPayment ? <section className="billing-confirmation billing-payment-success" role="region" aria-labelledby="billing-payment-success-title">
+                {verifiedSiteId === siteId && verifiedPayment ? <section className="billing-confirmation billing-payment-success" role="region" aria-labelledby="billing-payment-success-title">
                   <p className="sites-eyebrow">PAYMENT SUCCESSFUL</p>
                   <h3 id="billing-payment-success-title">Payment verified · {money(verifiedPayment.amountInr)}</h3>                  {sites.find((site) => site.id === verifiedPayment.siteId)?.templateId === "tpl_gym_membership_manager_v1"
                     ? <p>{sites.find((site) => site.id === verifiedPayment.siteId)?.name ?? "Your gym"} · {formatCommercialDuration("tpl_gym_membership_manager_v1", verifiedPayment.durationDays)} of Gym Manager and public website access</p>
@@ -1231,8 +1184,8 @@ export function BillingWorkspace({ sites, plans, plansError = "", initialSiteId,
                   <p>Payment reference: {verifiedPayment.paymentId ?? "Available in payment history"} {verifiedPayment.paymentId ? <button className="billing-refund-button" type="button" onClick={() => void copyReference(verifiedPayment.paymentId!, "Payment reference")}>Copy</button> : null}</p>
                   {verifiedPayment.accessStartsAt && verifiedPayment.accessExpiresAt ? <p>Purchased access: {date(verifiedPayment.accessStartsAt)} – {date(verifiedPayment.accessExpiresAt)}</p> : null}
                   {publicationMessage ? <p role="status">{publicationMessage}</p> : null}
-                  <p>{publishedUrl ? "Your website is live and ready to share." : sites.find((site) => site.id === verifiedPayment.siteId)?.publishedVersion ? "A published version is recorded. Check public availability below before sharing the link." : "Your payment and publishing access are confirmed. If publication is still pending, retry it here without making another payment."}</p>
-                  {publishedUrl ? <div><a className="sites-primary-button billing-checkout-button" href={publishedUrl} target="_blank" rel="noopener noreferrer">View published website ↗</a><p>Website address: <code>{publishedUrl}</code></p><button className="sites-secondary-button" type="button" onClick={() => void copyReference(publishedUrl, "Website link")}>Copy website link</button></div> : sites.find((site) => site.id === verifiedPayment.siteId)?.publishedVersion ? <div><button className="sites-primary-button billing-checkout-button" type="button" disabled={publicationBusy} onClick={() => void checkPublicWebsiteAvailability()}>{publicationBusy ? "Checking website…" : "Check public website"}</button><Link className="sites-secondary-button" href="/dashboard/sites">Manage website in My Sites</Link><Link className="sites-secondary-button" href={returnTo === "/dashboard/sites/" + verifiedSiteId + "/edit" ? returnTo : "/dashboard/sites/" + encodeURIComponent(verifiedSiteId) + "/edit"}>Open editor</Link></div> : <div><button className="sites-primary-button billing-checkout-button" type="button" disabled={publicationBusy} onClick={() => void retryPublication()}>{publicationBusy ? "Publishing website…" : "Publish website — no new payment"}</button><Link className="sites-secondary-button" href={returnTo === "/dashboard/sites/" + verifiedSiteId + "/edit" ? returnTo : "/dashboard/sites/" + encodeURIComponent(verifiedSiteId) + "/edit"}>Fix website details</Link></div>}
+                  <p>{publishedUrl ? "Your website is live and ready to share." : publicationRecorded ? "A published version is recorded. Check public availability below before sharing the link." : "Your payment and publishing access are confirmed. If publication is still pending, retry it here without making another payment."}</p>
+                  {publishedUrl ? <div><a className="sites-primary-button billing-checkout-button" href={publishedUrl} target="_blank" rel="noopener noreferrer">View published website ↗</a><p>Website address: <code>{publishedUrl}</code></p><button className="sites-secondary-button" type="button" onClick={() => void copyReference(publishedUrl, "Website link")}>Copy website link</button></div> : publicationRecorded ? <div><button className="sites-primary-button billing-checkout-button" type="button" disabled={publicationBusy} onClick={() => void checkPublicWebsiteAvailability()}>{publicationBusy ? "Checking website…" : "Check public website"}</button><Link className="sites-secondary-button" href="/dashboard">Manage website in My Sites</Link><Link className="sites-secondary-button" href={returnTo === "/dashboard/sites/" + verifiedSiteId + "/edit" ? returnTo : "/dashboard/sites/" + encodeURIComponent(verifiedSiteId) + "/edit"}>Open editor</Link></div> : <div><button className="sites-primary-button billing-checkout-button" type="button" disabled={publicationBusy} onClick={() => void retryPublication()}>{publicationBusy ? "Publishing website…" : "Publish website — no new payment"}</button><Link className="sites-secondary-button" href={returnTo === "/dashboard/sites/" + verifiedSiteId + "/edit" ? returnTo : "/dashboard/sites/" + encodeURIComponent(verifiedSiteId) + "/edit"}>Fix website details</Link></div>}
                   {copyFeedback ? <p role="status">{copyFeedback}</p> : null}
                   {sites.find((site) => site.id === verifiedPayment.siteId)?.templateId === "tpl_gym_membership_manager_v1"
                     ? <Link className="sites-secondary-button" href={"/dashboard/sites/" + encodeURIComponent(verifiedPayment.siteId) + "/gym"}>Open Gym Manager</Link>

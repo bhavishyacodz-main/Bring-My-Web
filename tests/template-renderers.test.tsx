@@ -1,7 +1,7 @@
 import * as templateRuntime from "@/features/templates/template-runtime";
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { renderToReadableStream, renderToStaticMarkup } from "react-dom/server";
 import TemplatePreviewRenderer from "@/features/templates/template-renderers";
 import PublishedTemplateRenderer from "@/features/templates/published-template-renderer";
 import { applyBioDesign, applySkillPalette } from "@/features/templates/design-presets";
@@ -14,6 +14,10 @@ import { getTemplatePackage } from "@/features/templates/template-registry";
 import { createUniversalSimpleEditingManifest } from "@/site-studio/editor/simple-editor-manifest-adapter.js";
 import { resolveSimpleEditorPreviewSelection } from "@/site-studio/editor/simple-editor-preview-selection.js";
 import { isSafeCustomerUrl } from "@/features/templates/customer-url";
+
+// Vitest runs outside Next's webpack preload lifecycle. Load the actual
+// modules through React suspense so the markup includes their resolved content.
+vi.mock("next/dynamic", async () => ({ default: (await import("react")).lazy }));
 
 describe("migrated launch template renderers", () => {
   it("renders the Gym Membership Manager with the FFL dark-orange design instead of BioStudio", () => {
@@ -28,10 +32,16 @@ describe("migrated launch template renderers", () => {
     expect(html).not.toContain('class="bio-studio"');
   });
 
-  it("carries saved customer palettes through the published template renderer", () => {
+  it("carries saved customer palettes through the published template renderer", async () => {
+    // next/dynamic suspends until its template chunk is ready.
+    async function renderPublished(element: React.ReactElement) {
+      const stream = await renderToReadableStream(element);
+      await stream.allReady;
+      return new Response(stream).text();
+    }
     const bio = getTemplatePackage("bio-studio")!;
     const bioDocument = applyBioDesign(structuredClone(bio.defaultDocument), { palette: "lavender" });
-    const bioHtml = renderToStaticMarkup(
+    const bioHtml = await renderPublished(
       <PublishedTemplateRenderer
         siteId="00000000-0000-4000-8000-000000000001"
         templateId={bio.manifest.id}
@@ -44,7 +54,7 @@ describe("migrated launch template renderers", () => {
 
     const skill = getTemplatePackage("skillbridge-education")!;
     const skillDocument = applySkillPalette(structuredClone(skill.defaultDocument), "sage");
-    const skillHtml = renderToStaticMarkup(
+    const skillHtml = await renderPublished(
       <PublishedTemplateRenderer
         siteId="00000000-0000-4000-8000-000000000002"
         templateId={skill.manifest.id}

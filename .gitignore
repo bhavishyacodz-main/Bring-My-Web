@@ -38,6 +38,7 @@ next-env.d.ts
 
 # generated test and coverage reports
 /coverage/
+/artifacts/check-all-report.json
 
 /launch-evidence/
 

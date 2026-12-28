@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Component, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
@@ -79,7 +79,7 @@ export default function TemplatePreviewFrame({ templateId, document, compact = f
     return () => observer.disconnect();
   }, [compact, compactPreviewVisible]);
 
-  function handleFrameLoad() {
+  const handleFrameLoad = useCallback(() => {
     const frameDocument = frameRef.current?.contentDocument;
     if (!frameDocument) return;
     const root = frameDocument.getElementById("bmw-template-preview-root");
@@ -93,7 +93,14 @@ export default function TemplatePreviewFrame({ templateId, document, compact = f
     root.style.background = "#fff";
     root.style.color = "#0f172a";
     setFrameRoot(root);
-  }
+  }, []);
+
+  // A server-rendered srcDoc can finish before hydration attaches onLoad.
+  // Also bind the existing document when React first attaches the iframe.
+  const attachFrame = useCallback((frame: HTMLIFrameElement | null) => {
+    frameRef.current = frame;
+    if (frame) handleFrameLoad();
+  }, [handleFrameLoad]);
 
   useEffect(() => {
     if (!frameRoot) return undefined;
@@ -197,7 +204,7 @@ export default function TemplatePreviewFrame({ templateId, document, compact = f
           : <div className="customer-template-preview-document customer-template-preview-document--compact customer-template-preview-skeleton"
               aria-hidden="true" style={{ width: "1200px", maxWidth: "none", minHeight: "600px" }} />)
           : <div className="customer-template-preview-stage" style={{ width: width * scale, height: documentHeight * scale }}>
-              <iframe ref={frameRef} title={"Preview of " + templateId} srcDoc={PREVIEW_SRC_DOC}
+              <iframe ref={attachFrame} title={"Preview of " + templateId} srcDoc={PREVIEW_SRC_DOC}
                 sandbox="allow-same-origin" onLoad={handleFrameLoad} tabIndex={-1} inert
                 className="customer-template-preview-frame"
                 style={{ position: "absolute", inset: "0 auto auto 0", display: "block", width: width + "px", height: documentHeight + "px", border: 0, background: "#fff", transform: "scale(" + scale + ")", transformOrigin: "top left" }} />

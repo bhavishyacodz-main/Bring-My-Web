@@ -110,6 +110,40 @@ describe("authenticated billing order verification", () => {
     expect(createServiceClientMock.mock.results[0].value.rpc).not.toHaveBeenCalled();
   });
 
+  it("lets the customer resume the same unattempted order immediately after dismissing checkout", async () => {
+    const query = orderQuery({
+      id: orderId, owner_id: userId, site_id: siteId, status: "pending", amount_due_inr: 199, currency: "INR",
+      razorpay_order_id: providerOrderId, expires_at: new Date(Date.now() + 60_000).toISOString(),
+    });
+    createClientMock.mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: userId } }, error: null }) },
+      from: vi.fn().mockReturnValue(query),
+    });
+    fetchOrderMock.mockResolvedValue({ id: providerOrderId, amount: 19900, currency: "INR", status: "created", attempts: 0 });
+    fetchPaymentsMock.mockResolvedValue([]);
+    const response = await POST(request(), context());
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ status: "not_started", orderId });
+    expect(createServiceClientMock.mock.results[0].value.rpc).not.toHaveBeenCalled();
+  });
+
+  it("does not invite a retry when a previous reference still has an authorized payment", async () => {
+    const old = "order_previous123456";
+    const attempts = [old, providerOrderId].map(razorpay_order_id => ({
+      razorpay_order_id, amount_inr: 199, currency: "INR", provider_mode: "test",
+    }));
+    const query = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockResolvedValue({ data: attempts, error: null }) };
+    createServiceClientMock.mockReturnValue({ from: vi.fn().mockReturnValue(query), rpc: vi.fn() });
+    fetchOrderMock.mockImplementation(async ({ orderId: id }) => ({
+      id, amount: 19900, currency: "INR", status: id === old ? "attempted" : "created", attempts: id === old ? 1 : 0,
+    }));
+    fetchPaymentsMock.mockImplementation(async ({ orderId: id }) => id === old
+      ? [{ id: paymentId, order_id: old, amount: 19900, currency: "INR", status: "authorized" }] : []);
+    const response = await POST(request(), context());
+    expect(response.status).toBe(202);
+    await expect(response.json()).resolves.toMatchObject({ status: "awaiting_confirmation" });
+  });
+
   it("marks an expired provider order with zero attempts as safely retryable", async () => {
     fetchOrderMock.mockResolvedValue({ id: providerOrderId, amount: 19900, currency: "INR", status: "created", attempts: 0 });
     fetchPaymentsMock.mockResolvedValue([]);

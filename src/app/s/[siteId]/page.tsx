@@ -104,7 +104,7 @@ export default async function PublicSitePage({ params }: PageProps) {
   const assetUrls = await getPublicSiteAssetUrls(publication.siteId, publication.assetIds);
 
   return (
-    <div className="published-site-shell" data-publication-version={publication.publicationVersion}>
+    <div className="published-site-shell" data-site-id={publication.siteId} data-publication-version={publication.publicationVersion}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredDataJson }} />
       <PublishedTemplateRenderer
         siteId={publication.siteId}

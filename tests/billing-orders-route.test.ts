@@ -181,29 +181,21 @@ describe("customer billing order API", () => {
     expect(client.rpc).not.toHaveBeenCalled();
     expect(createRazorpayOrderMock).not.toHaveBeenCalled();
   });
-  it("allows renewal checkout for an already-published site when its unpublished draft media is invalid", async () => {
+  it.each([
+    ["renewal", "tpl_biostudio_v1", "published", false, true],
+    ["Gym media", "tpl_gym_membership_manager_v1", "draft", false, true],
+    ["Gym schema", "tpl_gym_membership_manager_v1", "draft", true, false],
+  ])("stops %s checkout before payment when atomic publication cannot complete", async (_, templateId, status, mediaReferencesValid, publicationSchemaAvailable) => {
     readinessMock.mockResolvedValue({
-      status:"published",
-      checks:{savedDraftValid:true,mediaReferencesValid:false,publicationSchemaAvailable:true},
-      blockers:["One or more draft images are missing."],
+      templateId, status, checks: { savedDraftValid: true, mediaReferencesValid, publicationSchemaAvailable },
+      blockers: ["Resolve publication issue", "Choose a plan"],
+      blockerCodes: ["MEDIA_REFERENCES_INVALID", "PUBLISHING_ENTITLEMENT_REQUIRED"],
     });
-    createServiceClientMock.mockReturnValue(serviceClient(vi.fn().mockResolvedValue({data:true,error:null}),[]));
-    const response=await POST(request({siteId,durationDays:30,requestKey}));
-    expect(response.status).toBe(201);
-    expect(createRazorpayOrderMock).toHaveBeenCalledOnce();
-  });
-
-  it("allows Gym Manager subscription checkout without website publication or media readiness", async () => {
-    readinessMock.mockResolvedValue({
-      templateId: "tpl_gym_membership_manager_v1",
-      status: "draft",
-      checks: { savedDraftValid: true, mediaReferencesValid: false, publicationSchemaAvailable: false },
-      blockers: ["Website publication is not required for the Gym Manager subscription."],
-    });
-    createServiceClientMock.mockReturnValue(serviceClient(vi.fn().mockResolvedValue({data:true,error:null}),[]));
     const response = await POST(request({ siteId, durationDays: 30, requestKey }));
-    expect(response.status).toBe(201);
-    expect(createRazorpayOrderMock).toHaveBeenCalledOnce();
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toMatchObject({ blockers: ["Resolve publication issue"] });
+    expect(createRazorpayOrderMock).not.toHaveBeenCalled();
+    expect((await createClientMock.mock.results[0].value).rpc).not.toHaveBeenCalled();
   });
 
   it("rejects whitespace-padded Razorpay secrets before creating a local billing order", async () => {

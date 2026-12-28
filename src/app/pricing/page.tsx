@@ -1,3 +1,5 @@
+import "@/features/billing/commerce.css";
+import { ThemeControl } from "@/features/theme/theme-control";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { listPublicCommercialPlans } from "@/server/billing/list-commercial-plans";
@@ -68,6 +70,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
 
   return (
     <main className="public-pricing-page">
+      <ThemeControl />
       <header className="public-pricing-header">
         <Link href="/" className="public-pricing-brand">BringMyWeb</Link>
         <nav aria-label="Main navigation">

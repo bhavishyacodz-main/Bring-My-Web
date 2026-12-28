@@ -14,8 +14,24 @@ let appUrl = "";
 const packages = [
   { slug: "bio-studio", heading: "BioStudio — Instagram Storefront", root: ".bio-studio", sample: "Your Little Shop" },
   { slug: "skillbridge-education", heading: "SkillBridge — Education & Coaching", root: ".skillbridge-template", sample: "SkillBridge Academy" },
-  { slug: "gym-membership-manager", heading: "Gym Membership Manager", root: ".bio-studio", sample: "Peak Fitness" },
+  { slug: "gym-membership-manager", heading: "Gym Membership Manager", root: ".gym-public", sample: "Push Your Limits with Us" },
 ];
+
+async function assertMissingPreview(page, response) {
+  // Next can stream a 200 shell before notFound() resolves. In that case
+  // require both the 404 view and noindex, with no editable template.
+  assert.ok([200, 404].includes(response?.status()));
+  await page.getByRole("heading", { name: "404", exact: true }).waitFor();
+  if (response.status() === 200) {
+    assert.ok(await page.locator('meta[name="robots"][content*="noindex"]').count() > 0);
+  }
+  assert.equal(await page.locator(".bmw-editor, .customer-template-create").count(), 0);
+}
+
+async function switchAppearance(page) {
+  const mode = await page.evaluate(() => document.documentElement.dataset.theme);
+  await page.getByRole("combobox", { name: "Appearance" }).selectOption(mode === "light" ? "dark" : "light");
+}
 
 async function reserveLoopbackPort() {
   const listener = createServer();
@@ -166,9 +182,8 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     assert.equal(indexResponse?.status(), 200, "Development template catalogue did not return HTTP 200");
     await page.waitForFunction(() => {
       const mode = document.documentElement.dataset.theme;
-      const control = document.querySelector(".bmw-global-theme-toggle");
-      return (mode === "light" || mode === "dark") &&
-        control?.getAttribute("aria-label") === "Switch to " + (mode === "light" ? "dark" : "light") + " mode";
+      const control = document.querySelector('select[aria-label="Appearance"]');
+      return (mode === "light" || mode === "dark") && !control?.disabled && control?.value === mode;
     });
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), landingThemeAfter,
       "Appearance selected on the landing page must survive navigation into the app");
@@ -263,22 +278,35 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       assert.notEqual(theme.editorBorderRadius, "0px",
         "Editor must retain its rounded workspace frame");
 
-      const themeToggle = page.locator(".bmw-global-theme-toggle");
+      const themeToggle = page.getByRole("combobox", { name: "Appearance" });
       await themeToggle.waitFor();
       await page.waitForFunction(() => ["light", "dark"].includes(document.documentElement.dataset.theme ?? ""));
       const startingTheme = await page.evaluate(() => document.documentElement.dataset.theme);
-      await themeToggle.click();
+      await switchAppearance(page);
       await page.waitForFunction((previous) => document.documentElement.dataset.theme !== previous, startingTheme);
       const switchedTheme = await page.evaluate(() => document.documentElement.dataset.theme);
       assert.equal(await page.evaluate(() => localStorage.getItem("bmw-theme")), switchedTheme,
         "The global appearance switch must persist the selected theme");
       assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), switchedTheme,
         "The global appearance switch must update the browser color scheme");
-      await themeToggle.click();
+      await switchAppearance(page);
       await page.waitForFunction((original) => document.documentElement.dataset.theme === original, startingTheme);
       console.log("PASS: global light/dark appearance switch updates the app and persists the selected mode");
       assert.ok(await canvas.locator(template.root).count() === 1,
         template.slug + " renderer was not mounted inside the shared editor canvas");
+      if (template.slug === "gym-membership-manager") {
+        const gym = canvas.locator(template.root);
+        assert.match(await gym.textContent(), /Push Your Limits with Us/i);
+        assert.ok(await gym.locator(".gym-public-service-grid article").count() >= 1);
+        assert.ok(await gym.locator(".gym-public-plan-grid").count() === 1);
+        assert.equal(await gym.locator("img:not([alt])").count(), 0);
+        assert.equal(await gym.locator(".gym-public-enquiry").count(), 1);
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.waitForFunction(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+        assert.equal(await page.getByRole("button", { name: "Save draft" }).count(), 0);
+        console.log("PASS: Gym uses its own responsive hero, services, plans and enquiry form");
+        continue;
+      }
       assert.ok((await canvas.innerText()).includes(template.sample),
         template.slug + " did not render its representative starter content");
       const starterComposition = await canvas.locator(template.root).evaluate((root) => {
@@ -501,7 +529,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
         template.slug + " image alt text changes must participate in editor undo history");
       const themeBeforeMediaDialog = await page.evaluate(() => document.documentElement.dataset.theme);
       if (themeBeforeMediaDialog !== "light") {
-        await themeToggle.click();
+        await switchAppearance(page);
         await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
       }
       const imagePickerLabel = await imagePicker.getAttribute("aria-label");
@@ -531,7 +559,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), imagePickerLabel,
         template.slug + " closing media dialog must return focus to its invoking control");
       if (themeBeforeMediaDialog !== "light") {
-        await themeToggle.click();
+        await switchAppearance(page);
         await page.waitForFunction((original) => document.documentElement.dataset.theme === original, themeBeforeMediaDialog);
       }
       await imagePicker.click();
@@ -776,30 +804,12 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       "Test-only selected image must not leak into the registered published starter document");
 
     const unknown = await page.goto(appUrl + "/dev/template-previews/not-a-template", { waitUntil: "networkidle" });
-    assert.equal(unknown?.status(), 404, "Unknown template preview ID must fail closed");
+    await assertMissingPreview(page, unknown);
 
-    const customerCatalogue = await page.goto(appUrl + "/templates", { waitUntil: "networkidle" });
-    assert.equal(customerCatalogue?.status(), 200, "Customer-facing template catalogue must be reachable");
-    assert.match(await page.locator("h1").first().textContent() ?? "", /Choose a starting point/);
-    const catalogueTheme = await page.locator(".customer-catalogue-filters").evaluate((node) => {
-      const style = getComputedStyle(node);
-      return { mode: document.documentElement.dataset.theme, background: style.backgroundColor,
-        borderRadius: style.borderRadius, inputBackground: getComputedStyle(node.querySelector("input")).backgroundColor };
-    });
-    assert.equal(catalogueTheme.background, catalogueTheme.mode === "dark" ? "rgb(30, 41, 59)" : "rgb(255, 255, 255)",
-      "Catalogue filters must use the active semantic surface");
-    assert.notEqual(catalogueTheme.borderRadius, "0px", "Catalogue filter panel must retain rounded styling");
-    assert.equal(catalogueTheme.inputBackground, catalogueTheme.mode === "dark" ? "rgb(17, 28, 48)" : "rgb(255, 255, 255)",
-      "Catalogue search field must use the active theme input surface");
-    await page.setViewportSize({ width: 390, height: 844 });
-    const catalogueColumns = await page.locator(".customer-template-grid").evaluate((node) => getComputedStyle(node).gridTemplateColumns);
-    assert.ok(catalogueColumns.split(" ").length <= 1, "Mobile catalogue must remain a single-column layout");
-    const galleryHeading = await page.locator(".customer-catalogue-heading h1").evaluate((node) => ({
-      color: getComputedStyle(node).color,
-      background: getComputedStyle(node.closest(".customer-catalogue-shell")).backgroundColor,
-    }));
-    assert.ok(contrastRatio(galleryHeading.color, galleryHeading.background) >= 4.5,
-      "Template gallery heading must meet WCAG AA contrast in the selected theme");
+    await page.goto(appUrl + "/templates", { waitUntil: "networkidle" });
+    assert.equal(new URL(page.url()).pathname, "/login");
+    assert.equal(new URL(page.url()).searchParams.get("next"), "/templates");
+    assert.equal(await page.locator(".customer-template-card").count(), 0, "Gallery requires sign-in");
     const loginResponse = await page.goto(appUrl + "/login", { waitUntil: "networkidle" });
     assert.equal(loginResponse?.status(), 200, "Login page must remain available");
     assert.equal(await page.locator(".auth-panel").count(), 1, "Login must retain the shared authentication panel");
@@ -838,7 +848,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       "Authentication labels must meet WCAG AA normal-text contrast");
     assert.notEqual(authTheme.radius, "0px", "Authentication panel must retain rounded styling");
     assert.equal(authTheme.input, authTheme.mode === "light" ? "rgb(255, 255, 255)" : "rgb(17, 28, 48)", "Authentication inputs must match the active theme");
-    await page.locator(".bmw-global-theme-toggle").click();
+    await switchAppearance(page);
     await page.waitForFunction((previous) => document.documentElement.dataset.theme !== previous, authTheme.mode);
     const authThemeAfterSwitch = await page.locator(".auth-panel").evaluate((node) => ({
       mode: document.documentElement.dataset.theme,
@@ -856,7 +866,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       "Authentication labels must remain WCAG AA after switching themes");
     const pricingResponse = await page.goto(appUrl + "/pricing", { waitUntil: "networkidle" });
     assert.equal(pricingResponse?.status(), 200, "Pricing page must remain available");
-    assert.equal(await page.locator(".bmw-global-theme-toggle").count(), 1,
+    assert.equal(await page.getByRole("combobox", { name: "Appearance" }).count(), 1,
       "Pricing page must expose the platform theme control");
     const pricingHeading = await page.locator(".public-pricing-intro h1").evaluate((node) => ({
       color: getComputedStyle(node).color,
@@ -864,7 +874,7 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     }));
     assert.ok(contrastRatio(pricingHeading.color, pricingHeading.background) >= 4.5,
       "Pricing heading must meet WCAG AA contrast in the selected theme");
-    await page.locator(".bmw-global-theme-toggle").click();
+    await switchAppearance(page);
     await page.waitForFunction((previous) => document.documentElement.dataset.theme !== previous, authThemeAfterSwitch.mode);
     const pricingHeadingAfterSwitch = await page.locator(".public-pricing-intro h1").evaluate((node) => ({
       color: getComputedStyle(node).color,
@@ -874,23 +884,16 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       "Pricing heading must remain WCAG AA after switching themes");
     const signupResponse = await page.goto(appUrl + "/signup", { waitUntil: "networkidle" });
     assert.equal(signupResponse?.status(), 200, "Signup page must remain available");
-    assert.equal(await page.locator("#confirmPassword").count(), 1, "Signup must retain password confirmation");
-    assert.equal(await page.locator("#password").getAttribute("minlength"), "12", "Signup password minimum must remain 12 characters");
-    assert.equal(await page.locator("#confirmPassword").getAttribute("minlength"), "12", "Signup confirmation minimum must remain 12 characters");
-    await page.goto(appUrl + "/templates", { waitUntil: "networkidle" });
-    assert.equal(await page.locator(".customer-template-card").count(), 2,
-      "Only BioStudio and SkillBridge may appear in the customer launch catalogue");
-    assert.equal(await page.locator('a[href="/templates/rent-anything-auto"]').count(), 0,
-      "Unpublished RentAnything must not be linked from the customer catalogue");
+    assert.equal(new URL(page.url()).pathname, "/login");
+    assert.equal(new URL(page.url()).searchParams.get("message"), "google-only-signup");
+    assert.equal(await page.locator("#confirmPassword").count(), 0);
+    assert.equal(await page.getByRole("button", { name: /Continue with Google/ }).count(), 1);
     for (const template of packages) {
-      assert.equal(await page.locator('a[href="/templates/' + template.slug + '"]').count(), 1,
-        "Customer catalogue must link to the published preview for " + template.slug);
-    }
-    for (const template of packages) {
-      const preview = await page.goto(appUrl + "/templates/" + template.slug, { waitUntil: "networkidle" });
+      const preview = await page.goto(appUrl + "/templates/" + template.slug, { waitUntil: "domcontentloaded" });
       assert.equal(preview?.status(), 200, "Published " + template.slug + " preview must be reachable");
       assert.ok((await page.locator("h1").first().textContent() ?? "").includes(template.heading),
         "Published preview must render the approved heading for " + template.slug);
+      await page.locator(".customer-template-create").waitFor();
       assert.equal(await page.locator(".customer-template-create").count(), 1,
         "Published preview must expose the explicit create-from-template flow for " + template.slug);
       const responsiveFrame = page.locator(".customer-template-preview-frame");
@@ -919,22 +922,9 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       await page.getByRole("button", { name: "Auto" }).click();
     }
     const rentalPreview = await page.goto(appUrl + "/templates/rent-anything-auto", { waitUntil: "networkidle" });
-    assert.equal(rentalPreview?.status(), 404, "Unpublished RentAnything must fail closed on customer preview routes");
+    await assertMissingPreview(page, rentalPreview);
     const unknownCustomerPreview = await page.goto(appUrl + "/templates/not-a-template", { waitUntil: "networkidle" });
-    assert.equal(unknownCustomerPreview?.status(), 404, "Unknown customer template slug must fail closed");
-    const filteredCatalogue = await page.goto(appUrl + "/templates?q=coaching&category=education", { waitUntil: "networkidle" });
-    assert.equal(filteredCatalogue?.status(), 200, "Catalogue filters must remain read-only and available");
-    assert.equal(await page.locator(".customer-template-card").count(), 1,
-      "Education search/category filters must return SkillBridge");
-    assert.match(await page.locator(".customer-template-card").innerText(), /SkillBridge/);
-    const businessCatalogue = await page.goto(appUrl + "/templates?category=business", { waitUntil: "networkidle" });
-    assert.equal(businessCatalogue?.status(), 200);
-    assert.equal(await page.locator(".customer-template-card").count(), 1,
-      "Business category filter must return only the published BioStudio template");
-    assert.match((await page.locator(".customer-template-card").allTextContents()).join(" "), /BioStudio/);
-    assert.doesNotMatch((await page.locator(".customer-template-card").allTextContents()).join(" "), /RentAnything/);
-    assert.deepEqual(mutatingSiteRequests, [], "Customer-facing catalogue and preview issued a site mutation request");
-    console.log("PASS: customer catalogue exposes only the two approved launch templates with searchable category filters");
+    await assertMissingPreview(page, unknownCustomerPreview);
     console.log("PASS: published customer preview routes render and preserve explicit create-from-template flow");
     console.log("PASS: customer catalogue and previews remain read-only until the explicit creation action");
     assert.deepEqual(mutatingSiteRequests, [], "Read-only template previews issued a site mutation request");
@@ -951,6 +941,52 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       }).filter(Boolean);
       assert.ok(cookies.length > 0, "Authenticated editor browser test requires the local SSR session cookies");
       await context.addCookies(cookies);
+      const customerCatalogue = await page.goto(appUrl + "/templates", { waitUntil: "networkidle" });
+      assert.equal(customerCatalogue?.status(), 200, "Customer-facing template catalogue must be reachable");
+      assert.match(await page.locator("h1").first().textContent() ?? "", /Start with a design you love/);
+      const catalogueTheme = await page.locator(".customer-catalogue-filters").evaluate((node) => {
+        const style = getComputedStyle(node);
+        return { mode: document.documentElement.dataset.theme, background: style.backgroundColor,
+          borderRadius: style.borderRadius, inputBackground: getComputedStyle(node.querySelector("input")).backgroundColor };
+      });
+      assert.equal(catalogueTheme.background, catalogueTheme.mode === "dark" ? "rgb(30, 41, 59)" : "rgb(255, 255, 255)",
+        "Catalogue filters must use the active semantic surface");
+      assert.notEqual(catalogueTheme.borderRadius, "0px", "Catalogue filter panel must retain rounded styling");
+      assert.equal(catalogueTheme.inputBackground, catalogueTheme.mode === "dark" ? "rgb(17, 28, 48)" : "rgb(255, 255, 255)",
+        "Catalogue search field must use the active theme input surface");
+      await page.setViewportSize({ width: 390, height: 844 });
+      const catalogueColumns = await page.locator(".customer-template-grid").evaluate((node) => getComputedStyle(node).gridTemplateColumns);
+      assert.ok(catalogueColumns.split(" ").length <= 1, "Mobile catalogue must remain a single-column layout");
+      const galleryHeading = await page.locator(".customer-catalogue-heading h1").evaluate((node) => ({
+        color: getComputedStyle(node).color,
+        background: getComputedStyle(node.closest(".customer-catalogue-shell")).backgroundColor,
+      }));
+      assert.ok(contrastRatio(galleryHeading.color, galleryHeading.background) >= 4.5,
+        "Template gallery heading must meet WCAG AA contrast in the selected theme");
+      await page.goto(appUrl + "/templates", { waitUntil: "networkidle" });
+      assert.equal(await page.locator(".customer-template-card").count(), packages.length,
+        "Only the three published templates may appear in the customer launch catalogue");
+      assert.equal(await page.locator('a[href^="/templates/rent-anything-auto"]').count(), 0,
+        "Unpublished RentAnything must not be linked from the customer catalogue");
+      for (const template of packages) {
+        assert.equal(await page.locator('a[href^="/templates/' + template.slug + '"]').count(), 1,
+          "Customer catalogue must link to the published preview for " + template.slug);
+      }
+      const filteredCatalogue = await page.goto(appUrl + "/templates?q=coaching&category=education", { waitUntil: "networkidle" });
+      assert.equal(filteredCatalogue?.status(), 200, "Catalogue filters must remain read-only and available");
+      assert.equal(await page.locator(".customer-template-card").count(), 1,
+        "Education search/category filters must return SkillBridge");
+      assert.match(await page.locator(".customer-template-card").innerText(), /SkillBridge/);
+      const businessCatalogue = await page.goto(appUrl + "/templates?category=business", { waitUntil: "networkidle" });
+      assert.equal(businessCatalogue?.status(), 200);
+      assert.equal(await page.locator(".customer-template-card").count(), 2,
+        "Business category must show BioStudio and Gym");
+      assert.match((await page.locator(".customer-template-card").allTextContents()).join(" "), /BioStudio/);
+      assert.match((await page.locator(".customer-template-card").allTextContents()).join(" "), /Gym Membership Manager/);
+      assert.doesNotMatch((await page.locator(".customer-template-card").allTextContents()).join(" "), /RentAnything/);
+      assert.deepEqual(mutatingSiteRequests, [], "Customer-facing catalogue and preview issued a site mutation request");
+      console.log("PASS: customer catalogue exposes the three published templates with searchable category filters");
+      await page.setViewportSize({ width: 1365, height: 900 });
       const editorResponse = await page.goto(appUrl + "/dashboard/sites/" + encodeURIComponent(authenticatedSiteId) + "/edit", { waitUntil: "networkidle" });
       assert.equal(editorResponse?.status(), 200, "Authenticated browser could not open the owner's editor");
       const brandName = page.getByLabel("Brand Name", { exact: true });
@@ -1022,9 +1058,9 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
 
     assert.deepEqual(pageErrors, [], "Template preview browser raised an uncaught runtime error");
     await context.close();
-    console.log("PASS: real Chromium mounted two approved customer templates and the unpublished internal rental preview");
+    console.log("PASS: real Chromium mounted three approved customer templates and the unpublished internal rental preview");
     console.log("PASS: BioStudio and SkillBridge previews rendered their migrated package content inside the shared editor");
-    console.log("PASS: both previews expose one Easy Editor with guided template areas and responsive preview");
+    console.log("PASS: previews expose one Easy Editor with guided template areas and responsive preview");
     console.log("PASS: previews exposed no Save draft action and issued no site mutation requests");
     console.log("PASS: unknown template IDs returned 404 and browser execution had no uncaught page errors");
   } finally {

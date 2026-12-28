@@ -122,6 +122,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
     let activePayments: Awaited<ReturnType<typeof fetchRazorpayOrderPayments>> = [];
     let fulfilledPaymentId: string | null = null;
     let duplicateCaptureDetected = false;
+    let unresolvedHistory = false;
 
     for (const attempt of attempts) {
       const history=providerHistory.get(attempt.razorpay_order_id as string);
@@ -159,6 +160,13 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
           }
           fulfilledPaymentId = payment.id;
         }
+      } else if (attempt.razorpay_order_id !== order.razorpay_order_id && providerOrder.status !== "paid") {
+        // Never invite a retry while a previous reference might still settle.
+        const finalFailure = providerOrder.status === "attempted" && providerOrder.attempts > 0 &&
+          payments.length === providerOrder.attempts && payments.every((payment) =>
+            payment.order_id === providerOrder.id && payment.status === "failed" &&
+            payment.amount === providerOrder.amount && payment.currency === "INR");
+        if (!finalFailure) unresolvedHistory = true;
       } else if (providerOrder.status === "paid") {
         return NextResponse.json({ error: "The payment provider reports this order as paid, but capture details are not yet available. Do not pay again." }, { status: 503, headers: { "Cache-Control": "no-store" } });
       }
@@ -196,6 +204,9 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
         publicationVersion: typeof publication?.publication_version === "number" ? publication.publication_version : null,
       }, { headers: { "Cache-Control": "no-store" } });
     }
+    if (unresolvedHistory && activeProviderOrder) {
+      return NextResponse.json({ status: "awaiting_confirmation", orderId: order.id }, { status: 202, headers: { "Cache-Control": "no-store" } });
+    }
     if (order.razorpay_order_id === null || !activeProviderOrder) {
       return NextResponse.json({ status: order.status === "failed" || order.status === "cancelled" ? "failed" : "order_prepared", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
     }
@@ -210,6 +221,10 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
       activeProviderOrder.attempts === 0 && activePayments.length === 0;
     const attemptedOrderFinalFailed = activeProviderOrder.status === "attempted" && allAttemptsFailed;
     if (attemptedOrderFinalFailed) return NextResponse.json({ status: "retryable", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
+    if (noProviderPaymentAttempts && !localCheckoutExpired) {
+      // Closing the modal before attempting payment leaves the same order usable.
+      return NextResponse.json({ status: "not_started", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
+    }
     if (localCheckoutExpired && noProviderPaymentAttempts) {
       return NextResponse.json({ status: "retryable", orderId: order.id }, { headers: { "Cache-Control": "no-store" } });
     }

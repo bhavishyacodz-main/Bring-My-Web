@@ -240,6 +240,17 @@ try {
     "select count(*)::int as n from public.site_publications where site_id=$1",
     [site],
   )).rows[0].n,1,"same-revision publication retries must not append duplicate immutable snapshots");
+  // A repeated webhook or status check must not publish a newer private edit.
+  await customer(
+    "select * from public.save_site_draft($1,0,(select jsonb_set(draft_content,'{site,title}',to_jsonb('Private edit'::text)) from public.sites where id=$1),2)",
+    [site],
+  );
+  assert.equal((await one(db.query("select revision from public.sites where id=$1", [site]))).revision, 1);
+  const replayPublication = await one(service("select * from public.publish_paid_site_snapshot($1)", [site]));
+  assert.equal(replayPublication.disposition, "already_published", "verification must not publish a later private draft");
+  assert.equal(replayPublication.publication_version, 1);
+  assert.equal(replayPublication.source_draft_revision, 0);
+  assert.equal((await one(db.query("select count(*)::int as n from public.site_publications where site_id=$1", [site]))).n, 1);
   // A failed attempt is retried on the same provider order; a second
   // unexpected capture is still recorded as a duplicate without extra access.
   const late = await create(90);
@@ -258,6 +269,8 @@ try {
   const lateAmount = late.amount_due_inr * 100;
   const delayed = await one(service("select * from public.complete_billing_order('order_latecapture1','pay_latecapture1',$1,'INR')", [lateAmount]));
   assert.equal(delayed.disposition, "fulfilled");
+  assert.equal((await one(db.query("select published_version from public.sites where id=$1", [site]))).published_version, 2,
+    "a new purchase must still publish the saved revision atomically");
   assert.equal((await db.query("select razorpay_order_id from public.billing_orders where id=$1", [late.order_id])).rows[0].razorpay_order_id, "order_latecapture1");
   const duplicate = await one(service("select * from public.complete_billing_order('order_latecapture1','pay_latecapture2',$1,'INR')", [lateAmount]));
   assert.equal(duplicate.disposition, "duplicate_capture");

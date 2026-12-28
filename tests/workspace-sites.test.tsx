@@ -24,7 +24,7 @@ describe("workspace sites dashboard", () => {
     expect(html).toContain("My Sites");
     expect(html).toContain("Olive Studio");
     expect(html).toContain("Published Portfolio");
-    expect(html).toContain("Continuous publishing access ends");
+    expect(html).toContain("Publishing access ends");
     expect(html).toContain("days remaining");
     expect(html).toContain("Paid publishing plan");
     expect(html).toContain("Paid plan active");

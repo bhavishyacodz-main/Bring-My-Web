@@ -1,5 +1,6 @@
 "use client";
 
+import { checkPublishedSite } from "./public-availability";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 type Availability = "idle" | "checking" | "live" | "offline" | "unavailable";
@@ -56,17 +57,8 @@ export function SitePublicLink({
     const finish = (availability: Availability, verifiedAt: string | null) => {
       if (active) setCheckResult({ path: canonicalUrl, version: publishedVersion, availability, verifiedAt });
     };
-    fetch(canonicalUrl, { method: "HEAD", cache: "no-store", signal: controller.signal })
-      .then(response => {
-        const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
-        if (response.status === 200 && contentType.includes("text/html")) {
-          finish("live", new Date().toISOString());
-        } else if (response.status === 404 || response.status === 410) {
-          finish("offline", null);
-        } else {
-          finish("unavailable", null);
-        }
-      })
+    checkPublishedSite(new URL(canonicalUrl), siteId, controller.signal)
+      .then(status => finish(status, status === "live" ? new Date().toISOString() : null))
       .catch(() => finish("unavailable", null))
       .finally(() => window.clearTimeout(timeout));
     return () => {
@@ -74,7 +66,7 @@ export function SitePublicLink({
       window.clearTimeout(timeout);
       controller.abort();
     };
-  }, [canonicalUrl, publishedVersion, retryKey, shouldCheck]);
+  }, [canonicalUrl, siteId, publishedVersion, retryKey, shouldCheck]);
 
   const currentAvailability: Availability = !canonicalUrl
     ? "unavailable"

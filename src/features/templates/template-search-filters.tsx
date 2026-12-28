@@ -84,6 +84,7 @@ export function TemplateSearchFilters({
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setSuggestionsOpen(false);
     const params = new URLSearchParams(current);
     const normalized = search.trim();
     if (normalized) params.set("q", normalized);
@@ -169,16 +170,23 @@ export function TemplateSearchFilters({
       </div>
       <label>
         <span>Category</span>
-        <select value={category ?? ""} onChange={(event) => updateCategory(event.target.value)}>
+        <select name="category" value={category ?? ""} onChange={(event) => updateCategory(event.target.value)}>
           <option value="">All categories</option>
           {categories.map((item) => <option key={item} value={item}>{item === "education" ? "Education" : item[0].toUpperCase() + item.slice(1)}</option>)}
         </select>
       </label>
       {draftName ? <input type="hidden" name="draftName" value={draftName} /> : null}
       {draftTemplate ? <input type="hidden" name="draftTemplate" value={draftTemplate} /> : null}
+      <button className="primary-button" type="submit">Search</button>
       <span className="customer-catalogue-search-status" role="status" aria-live="polite">{updating ? "Updating results…" : " "}</span>
       <span className="customer-catalogue-search-hint">Search updates as you type</span>
-      {(query || category || search.trim()) ? <Link className="secondary-button" href={clearHref}>Clear filters</Link> : null}
+      {(query || category || search.trim()) ? <Link className="secondary-button" href={clearHref} onClick={() => {
+        typingRef.current = false;
+        searchRef.current = "";
+        setSearch("");
+        setSuggestionsOpen(false);
+        setUpdating(false);
+      }}>Clear filters</Link> : null}
     </form>
   );
 }

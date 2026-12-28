@@ -1,4 +1,6 @@
+import "@/features/billing/commerce.css";
 import type { Metadata } from "next";
+import { getAppOrigin } from "@/server/auth/app-url";
 import { requireUser } from "@/server/auth/require-user";
 import { listSitesForUser } from "@/server/sites/list-sites";
 import { listPublicCommercialPlans } from "@/server/billing/list-commercial-plans";
@@ -14,7 +16,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const safeRequestedDuration = Number.isSafeInteger(requestedDuration) && requestedDuration > 0 && requestedDuration <= 3650 ? requestedDuration : 30;
   const requestedReturnTo = typeof returnTo === "string" ? returnTo : "";
   const requestedOrderId = typeof order === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(order) ? order : "";
-  const safeReturnTo = requestedSiteId && (
+  const safeReturnTo = requestedReturnTo === "/dashboard" ? "/dashboard" : requestedSiteId && (
     requestedReturnTo === "/dashboard/sites/" + requestedSiteId + "/edit" ||
     requestedReturnTo === "/dashboard/sites/" + requestedSiteId + "/gym"
   ) ? requestedReturnTo : "";
@@ -43,6 +45,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     : supportedDurations.includes(30) ? 30 : supportedDurations[0] ?? 30;
   return <BillingWorkspace
     sites={sites}
+    publicOrigin={getAppOrigin()}
     plans={plansResult.plans}
     plansError={plansResult.error}
     initialSiteId={requestedSiteId ? validSite?.id ?? "" : sites.length === 1 ? sites[0]?.id : ""}

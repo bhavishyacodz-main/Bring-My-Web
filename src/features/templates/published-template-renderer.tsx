@@ -49,10 +49,10 @@ function usePublishedEnquirySubmitter(siteId: string | undefined) {
         body: JSON.stringify({ ...toPublicEnquiryPayload(payload), submissionId: currentSubmissionId }),
         signal: AbortSignal.timeout(15000),
       });
-      let result: { error?: string };
-      try { result = await response.json() as { error?: string }; }
+      let result: { ok?: boolean; error?: string };
+      try { result = await response.json() as { ok?: boolean; error?: string }; }
       catch { throw new Error("The enquiry service returned an invalid response. Please retry."); }
-      if (!response.ok) throw new Error(result.error ?? "Your enquiry could not be sent. Please try again.");
+      if (!response.ok || result?.ok !== true) throw new Error(result?.error ?? "Your enquiry could not be sent. Please try again.");
       const nextSubmissionId = crypto.randomUUID();
       submissionId.current = nextSubmissionId;
       try { window.sessionStorage.setItem(storageKey, nextSubmissionId); } catch {

@@ -1,28 +1,33 @@
-import React,{useCallback,useEffect,useState} from "react";
+import {useRouter} from "next/navigation";
+import React,{useEffect,useState} from "react";
 
 export default function FlowPublishReview({templateName,brand,review,changes,busy,error,onClose,onFix,onContinue,onBilling,siteId,Renderer,document,assetUrls}){
  const [expanded,setExpanded]=useState(false);
  const [device,setDevice]=useState("desktop");
- const [access,setAccess]=useState(null);
- const [accessLoading,setAccessLoading]=useState(true);
- const [accessError,setAccessError]=useState("");
- const refreshAccess=useCallback(async(signal)=>{
-  setAccessLoading(true);
-  setAccessError("");
-  try{
-   const response=await fetch("/api/sites/"+encodeURIComponent(siteId)+"/publication-readiness",{cache:"no-store",signal});
-   const result=await response.json();
-   if(!response.ok)throw new Error(result.error||"Publishing access could not be checked.");
-   setAccess(result);
-  }catch(cause){
-   if(cause?.name!=="AbortError")setAccessError(cause instanceof Error?cause.message:"Publishing access could not be checked.");
-  }finally{if(!signal?.aborted)setAccessLoading(false);}
- },[siteId]);
+ const router=useRouter();
+ const [attempt,setAttempt]=useState(0);
+ const [check,setCheck]=useState(null);
+ const current=check?.siteId===siteId&&check?.attempt===attempt?check:null;
+ const access=current?.result;
+ const accessLoading=!current;
+ const accessError=current?.error;
  useEffect(()=>{
   const controller=new AbortController();
-  void refreshAccess(controller.signal);
-  return()=>controller.abort();
- },[refreshAccess]);
+  const timeout=window.setTimeout(()=>controller.abort(),15000);
+  let active=true;
+  async function checkAccess(){
+   try{
+    const response=await fetch("/api/sites/"+encodeURIComponent(siteId)+"/publication-readiness",{cache:"no-store",signal:controller.signal});
+    const result=await response.json();
+    if(!response.ok||typeof result?.publicationEnabled!=="boolean")throw new Error(result?.error||"Publishing access could not be checked.");
+    if(active)setCheck({siteId,attempt,result});
+   }catch(cause){
+    if(active)setCheck({siteId,attempt,error:controller.signal.aborted?"The access check timed out. Please retry.":cause instanceof Error?cause.message:"Publishing access could not be checked."});
+   }finally{window.clearTimeout(timeout);}
+  }
+  void checkAccess();
+  return()=>{active=false;window.clearTimeout(timeout);controller.abort();};
+ },[siteId,attempt]);
  const hasAccess=access?.publishingEntitled===true||access?.complimentaryPublishing===true;
  const hasTrial=access?.trialEligible===true;
  const systemUnavailable=Boolean(access)&&access.publicationEnabled!==true;
@@ -33,10 +38,10 @@ export default function FlowPublishReview({templateName,brand,review,changes,bus
  const accessTitle=accessLoading?"Checking publishing access…":accessError?"Access status unavailable":systemUnavailable?"Publishing is temporarily unavailable":serverBlockers.length?"Website needs attention":hasAccess?(access.entitlementSource==="trial"?"24-hour trial active":access.complimentaryPublishing?"Complimentary publishing active":"Publishing access active"):hasTrial?"24-hour free trial available":needsPlan?"A publishing plan is needed":"Publishing access not confirmed";
  const accessDetail=accessLoading?"We check your current access directly with BringMyWeb.":accessError?"Refresh the check before continuing. No payment or publication action has been started.":systemUnavailable?"The publication service or entitlement database is not ready. No payment is needed to fix this.":serverBlockers.length?"Resolve the server-side website checks below before continuing.":hasAccess?"You can continue without purchasing access again.":hasTrial?"No payment method is needed. The 24-hour period starts only after successful publication.":needsPlan?"Choose a one-time publishing plan. Your saved draft stays private while you choose.":"Your publishing status has not been confirmed.";
  const continueLabel=accessLoading?"Checking access…":accessError?"Retry access check":systemUnavailable?"Publishing unavailable":serverBlockers.length?"Fix website checks":canStartPublishing?"Continue to Publish":needsPlan?"View Publishing Plans":"Publishing unavailable";
- const continueAction=()=>{
-  if(accessError){void refreshAccess();return;}
+ const continueAction=async()=>{
+  if(accessError){setAttempt(value=>value+1);return;}
   if(canStartPublishing)onContinue?.();
-  else if(needsPlan)onBilling?.();
+  else if(needsPlan&&await onBilling?.())router.push("/dashboard/billing?site="+encodeURIComponent(siteId)+"&returnTo="+encodeURIComponent("/dashboard/sites/"+siteId+"/edit"));
  };
  return <main className="flow-publish-review">
   <header className="flow-publish-review__header"><button type="button" disabled={busy} onClick={onClose}>← Back to Creative Studio</button><div><strong>Publish your website</strong><small>Review your draft before it goes public</small></div><span className="flow-publish-review__private">PRIVATE DRAFT</span></header>

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { NavigationProgress } from "@/components/ui/navigation-progress";
 import { usePathname } from "next/navigation";
 
 function readSavedTheme(): string | null {
@@ -25,7 +26,6 @@ function applyPlatformTheme(saved: string | null, systemDark: boolean) {
 
 export function ThemeInitializer() {
   const pathname = usePathname();
-  const [navigationStartPath, setNavigationStartPath] = useState<string | null>(null);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -56,23 +56,5 @@ export function ThemeInitializer() {
     };
   }, [pathname]);
 
-  useEffect(() => {
-    const handleNavigation = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      const anchor = target.closest("a[href]");
-      if (!(anchor instanceof HTMLAnchorElement) || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
-      try {
-        const destination = new URL(anchor.href, window.location.href);
-        if (destination.origin === window.location.origin && destination.pathname !== window.location.pathname) setNavigationStartPath(pathname);
-      } catch {
-        // Ignore malformed or browser-managed links.
-      }
-    };
-    document.addEventListener("click", handleNavigation, true);
-    return () => document.removeEventListener("click", handleNavigation, true);
-  }, []);
-
-  return <div className="bmw-navigation-progress" data-active={navigationStartPath === pathname ? "true" : "false"} aria-hidden="true" />;
+  return <NavigationProgress key={pathname} />;
 }
