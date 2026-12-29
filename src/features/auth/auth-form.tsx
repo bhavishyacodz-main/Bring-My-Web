@@ -30,6 +30,7 @@ export function AuthForm({ nextPath = "/dashboard", allowAccountSwitch = false }
       <h1 id="auth-title">{allowAccountSwitch ? "Switch account" : "Sign in to your account"}</h1>
       <p className="auth-intro">Create and manage your business website.</p>
       <form action={googleAction} className="auth-form">
+        {allowAccountSwitch && <input type="hidden" name="switch" value="1" />}
         <input type="hidden" name="next" value={nextPath} />
         {googleState.error ? <p className="form-message form-error" role="alert">{googleState.error}</p> : null}
         <button className="primary-button" disabled={authenticationPending} type="submit">{googlePending ? "Connecting to Google…" : allowAccountSwitch ? "Continue with another Google account" : "Continue with Google to create your account"}</button>

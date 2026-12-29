@@ -20,6 +20,6 @@ export function isOwnerUserId(userId: string): boolean {
 
 export async function requireOwnerUser(path: "/dashboard/owner" | "/dashboard/owner/affiliates" = "/dashboard/owner") {
   const user = await requireUser(path);
-  if (!isOwnerUserId(user.id)) redirect("/dashboard");
+  if (!isOwnerUserId(user.id)) redirect("/dashboard/owner/access?next=" + encodeURIComponent(path));
   return user;
 }

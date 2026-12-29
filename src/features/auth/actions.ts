@@ -59,7 +59,7 @@ export async function signInWithGoogleAction(_previousState: AuthFormState, form
   try {
     const supabase = await createClient();
     const redirectTo = new URL("/auth/callback?next=" + encodeURIComponent(nextPath), getAppOrigin()).toString();
-    const { data, error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
+    const { data, error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo, ...(formData.get("switch") === "1" ? { queryParams: { prompt: "select_account" } } : {}) } });
     if (error || !data.url) {
       if (error?.status === 429) return { error: "Too many sign-in attempts. Wait a little while and try again." };
       if (error?.status === 0 || (error?.status ?? 0) >= 500) return { error: "Google sign-in is temporarily unavailable. Check your connection and try again." };

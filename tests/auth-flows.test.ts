@@ -176,6 +176,20 @@ describe("email/password Server Actions", () => {
     });
   });
 
+  it("opens Google's account chooser when switching to owner access", async () => {
+    const client = authClient();
+    createClientMock.mockResolvedValue(client);
+    await expect(signInWithGoogleAction({}, credentials({ next: "/dashboard/owner", switch: "1" })))
+      .rejects.toThrow("REDIRECT:https://accounts.google.com/oauth");
+    expect(client.auth.signInWithOAuth).toHaveBeenCalledWith({
+      provider: "google",
+      options: {
+        redirectTo: "http://localhost:3000/auth/callback?next=%2Fdashboard%2Fowner",
+        queryParams: { prompt: "select_account" },
+      },
+    });
+  });
+
   it("returns a generic message when Google OAuth cannot be initialized", async () => {
     const client = authClient({
       signInWithOAuth: vi.fn().mockResolvedValue({ data: { url: null }, error: new Error("provider details") }),

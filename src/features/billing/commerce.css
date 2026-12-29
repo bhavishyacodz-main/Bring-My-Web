@@ -502,3 +502,13 @@
   background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-border)
 }
 :root[data-theme=dark] .owner-console :is(.owner-console-header,.owner-console-section-heading) p {color:var(--ui-muted)}
+
+.owner-access-page { max-width: 680px; color: var(--ui-text); }
+.owner-access-page .owner-console-section { background: var(--ui-surface); border-color: var(--ui-border); overflow-wrap: anywhere; }
+.owner-access-page h1 { margin: 8px 0 16px; font-size: clamp(24px, 5vw, 32px); }
+.owner-access-page p { line-height: 1.6; }
+.owner-access-page dl { margin: 20px 0; padding: 16px; border: 1px solid var(--ui-border); border-radius: 12px; }
+.owner-access-page dt { color: var(--ui-muted); font-size: 14px; }
+.owner-access-page dd { margin: 4px 0 12px; }
+.owner-access-page dd:last-child { margin-bottom: 0; }
+.owner-access-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
