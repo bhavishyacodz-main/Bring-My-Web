@@ -2,6 +2,13 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  async redirects() {
+    return [
+      { source: "/owner", destination: "/dashboard/owner", permanent: false },
+      { source: "/admin", destination: "/dashboard/owner", permanent: false },
+      { source: "/dashboard/owner/affiliate", destination: "/dashboard/owner/affiliates", permanent: false },
+    ];
+  },
   // Allow isolated development-only preview acceptance beside the production build.
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   // Android/Termux cannot traverse protected ancestors during Watchpack's initial scan.

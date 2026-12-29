@@ -193,7 +193,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
               </button>}
               <span className="sites-refresh-feedback sr-only" role="status" aria-live="polite">{refreshMessage}</span>
               {sites.length > 0 && <Link className="sites-primary-button" href="/templates"><Plus size={17} aria-hidden/> Create website</Link>}
-              {isPlatformOwner ? <Link className="sites-secondary-button" href="/admin/affiliates">Affiliate management</Link> : null}
+              {isPlatformOwner ? <Link className="sites-secondary-button" href="/dashboard/owner" prefetch={false}>Owner dashboard</Link> : null}
             </div>
           </div>
 

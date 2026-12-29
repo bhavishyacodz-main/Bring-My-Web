@@ -18,8 +18,8 @@ export function isOwnerUserId(userId: string): boolean {
   return configured.includes(userId);
 }
 
-export async function requireOwnerUser() {
-  const user = await requireUser("/dashboard/owner");
+export async function requireOwnerUser(path: "/dashboard/owner" | "/dashboard/owner/affiliates" = "/dashboard/owner") {
+  const user = await requireUser(path);
   if (!isOwnerUserId(user.id)) redirect("/dashboard");
   return user;
 }

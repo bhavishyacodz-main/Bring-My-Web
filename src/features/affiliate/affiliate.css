@@ -93,3 +93,6 @@
   .af .af-tabs { gap:6px }
   .af-tabs button { padding-inline:10px; font-size:.8rem }
 }
+.af-payout-guide { display:grid; gap:10px; padding-left:1.4em; margin:14px 0 0; }
+.af-payout-guide li::marker { color:var(--af-ink); font-weight:700; }
+.af-pill:is([data-status=requested],[data-status=processing]) {background:var(--af-soft);color:var(--af-ink)}

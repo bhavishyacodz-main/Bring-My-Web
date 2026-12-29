@@ -128,7 +128,15 @@ export async function AffiliateDashboard({actor,page,owner}:{actor:string;page?:
           <div><span>Paid out</span><strong>{money(data.paid)}</strong></div>
           <div><span>Partner signup</span><Link className="af-direct" href="/affiliate">Open page ↗</Link></div>
         </div>
-        <p>Start a review to see the UPI ID. Verify the payee and transfer manually before recording payment. Only the reviewer can complete it.</p>
+        <section className="af-card">
+          <h2>How to pay a partner</h2>
+          <p>Transfers are manual. This dashboard records the result.</p>
+          <ol className="af-payout-guide">
+            <li><strong>Start review</strong> to claim the request and reveal the partner’s UPI ID.</li>
+            <li><strong>Pay once in your UPI app.</strong> Check the payee and amount first. If the transfer is pending, wait for the bank to confirm it.</li>
+            <li><strong>Record completed transfer</strong> with the 12-digit UPI reference after success. Only the reviewer can finish this step.</li>
+          </ol>
+        </section>
       </>
       : <div className="af-stats">
         {([["Available",money(data.ready)],["Pending",money(data.pending)],["Paid out",money(data.paid)],["Sales / referrals",data.sales+" / "+data.count]] as const)
@@ -137,7 +145,7 @@ export async function AffiliateDashboard({actor,page,owner}:{actor:string;page?:
       {!owner && <ShareLink url={getAppOrigin()+"/invite/"+data.code}/>}
       <section className="af-card">
         <h2>{owner?"Requests and history":"Referral activity"} · {data.count}</h2>
-        {!data.count && <p>{owner?"No payouts have been requested.":"Accepted invitations will appear here. Start by sending your link to a business you know."}</p>}
+        {!data.count && <p>{owner?"No payout requests yet. After a seven-day hold, partners can request 50% of an eligible first Live purchase. Trials and Test payments do not earn commission.":"Accepted invitations will appear here. Start by sending your link to a business you know."}</p>}
         {data.rows.map(row=><Activity key={row.id+row.status} row={row} owner={owner}/>)}
         <div className="af-between">
           {index>0 && <Link href={path+"?page="+index}>Previous</Link>}

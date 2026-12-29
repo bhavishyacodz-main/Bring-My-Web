@@ -492,3 +492,13 @@
 :root[data-theme="dark"] .billing-content .billing-duration-choice.is-selected { border-color: #818cf8; background: #242052; }
 :root[data-theme="dark"] .billing-content .billing-confirmation { border-color: #3730a3; background: #1c1b36; }
 :root[data-theme="dark"] .billing-content .billing-confirmation-total strong { color: #a5b4fc; }
+.owner-console .owner-mfa-form input, .owner-console .owner-mfa-enrollment code {
+  background:var(--ui-background);color:var(--ui-text);max-width:100%;min-width:0;
+}
+.owner-console .owner-mfa-form input {padding:10px 14px;font-size:18px;letter-spacing:.18em}
+.owner-console .owner-mfa-enrollment {grid-template-columns:minmax(0,1fr)}
+.owner-console .owner-mfa-enrollment code {user-select:all}
+:root[data-theme=dark] .owner-console, :root[data-theme=dark] .owner-console .owner-console-section {
+  background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-border)
+}
+:root[data-theme=dark] .owner-console :is(.owner-console-header,.owner-console-section-heading) p {color:var(--ui-muted)}

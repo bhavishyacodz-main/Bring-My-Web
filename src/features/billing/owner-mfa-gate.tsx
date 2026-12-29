@@ -1,24 +1,23 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+
 import Image from "next/image";
+import { ownerQrSource } from "./owner-qr";
 import { createClient } from "@/lib/supabase/client";
 
-type StepState = "loading" | "enrolling" | "challenge" | "ready" | "error";
+type StepState = "loading" | "enrolling" | "challenge" | "setup" | "error";
 
-export function OwnerMfaGate({ children }: { children: ReactNode }) {
-  const router = useRouter();
+export function OwnerMfaGate() {
   const [state, setState] = useState<StepState>("loading");
   const [factorId, setFactorId] = useState("");
-  const [challengeId, setChallengeId] = useState("");
   const [qrCode, setQrCode] = useState("");
   const [secret, setSecret] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const prepare = useCallback(async () => {
+  const prepare = useCallback(async (enroll = false) => {
     setState("loading");
     setError("");
     try {
@@ -26,7 +25,8 @@ export function OwnerMfaGate({ children }: { children: ReactNode }) {
       const { data: assurance, error: assuranceError } = await client.auth.mfa.getAuthenticatorAssuranceLevel();
       if (assuranceError) throw assuranceError;
       if (assurance.currentLevel === "aal2") {
-        setState("ready");
+        setError("Your session has changed. Reload this page to check access again.");
+        setState("error");
         return;
       }
 
@@ -36,10 +36,15 @@ export function OwnerMfaGate({ children }: { children: ReactNode }) {
       let selectedFactorId = verified?.id ?? "";
 
       if (!selectedFactorId) {
-        const pendingFactor = factors.totp.find((factor) => factor.status !== "verified");
-        if (pendingFactor) {
-          const { error: removePendingError } = await client.auth.mfa.unenroll({ factorId: pendingFactor.id });
-          if (removePendingError) throw removePendingError;
+        if (!enroll) {
+          setState("setup");
+          return;
+        }
+        // The totp list only contains verified factors. Replace only our unfinished setup.
+        for (const pending of factors.all.filter(f => f.factor_type === "totp" &&
+          f.status === "unverified" && f.friendly_name === "BringMyWeb Owner Console")) {
+          const { error } = await client.auth.mfa.unenroll({ factorId: pending.id });
+          if (error) throw error;
         }
         const { data: enrolled, error: enrollError } = await client.auth.mfa.enroll({
           factorType: "totp",
@@ -47,7 +52,7 @@ export function OwnerMfaGate({ children }: { children: ReactNode }) {
         });
         if (enrollError || !enrolled?.totp) throw enrollError ?? new Error("MFA enrollment could not be started.");
         selectedFactorId = enrolled.id;
-        setQrCode(enrolled.totp.qr_code);
+        setQrCode(ownerQrSource(enrolled.totp.qr_code));
         setSecret(enrolled.totp.secret);
         setState("enrolling");
       } else {
@@ -56,10 +61,7 @@ export function OwnerMfaGate({ children }: { children: ReactNode }) {
         setState("challenge");
       }
 
-      const { data: challenge, error: challengeError } = await client.auth.mfa.challenge({ factorId: selectedFactorId });
-      if (challengeError || !challenge?.id) throw challengeError ?? new Error("MFA challenge could not be started.");
       setFactorId(selectedFactorId);
-      setChallengeId(challenge.id);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "MFA verification could not be prepared.");
       setState("error");
@@ -73,20 +75,21 @@ export function OwnerMfaGate({ children }: { children: ReactNode }) {
 
   async function verify(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!/^\d{6}$/.test(code) || !factorId || !challengeId) return;
+    if (!/^\d{6}$/.test(code) || !factorId || busy) return;
     setBusy(true);
     setError("");
     try {
       const client = createClient();
-      const { error: verifyError } = await client.auth.mfa.verify({
+      const { error: verifyError } = await client.auth.mfa.challengeAndVerify({
         factorId,
-        challengeId,
         code,
       });
       if (verifyError) throw verifyError;
-      setState("ready");
+      setState("loading");
       setCode("");
-      router.refresh();
+      setSecret("");
+      setQrCode("");
+      window.location.reload();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The verification code was not accepted.");
     } finally {
@@ -94,7 +97,7 @@ export function OwnerMfaGate({ children }: { children: ReactNode }) {
     }
   }
 
-  if (state === "ready") return <>{children}</>;
+
 
   return (
     <section className="owner-console-section" aria-labelledby="owner-mfa-title">
@@ -102,13 +105,14 @@ export function OwnerMfaGate({ children }: { children: ReactNode }) {
         <div>
           <p className="sites-eyebrow">FINANCIAL SECURITY</p>
           <h2 id="owner-mfa-title">Verify owner access</h2>
-          <p>Pricing, offers, complimentary access and refunds require two-factor verification.</p>
+          <p>Verify with your authenticator app to access payouts and other owner controls.</p>
         </div>
       </div>
       {state === "loading" ? <p role="status">Checking your security session…</p> : null}
+      {state === "setup" && <button type="button" className="sites-primary-button" onClick={() => void prepare(true)}>Set up authenticator</button>}
       {state === "enrolling" ? (
         <div className="owner-mfa-enrollment">
-          <p>Scan this QR code with an authenticator app, then enter its current six-digit code.</p>
+          <p>{qrCode ? "Scan the QR code with a second device." : "Use the manual setup key."} On this phone, open your authenticator app, choose Enter a setup key and use the time-based option. Keep the key private.</p>
           {qrCode ? <Image src={qrCode} alt="Authenticator setup QR code" width={220} height={220} unoptimized /> : null}
           <p><strong>Manual setup key</strong></p>
           <code>{secret}</code>
@@ -116,7 +120,7 @@ export function OwnerMfaGate({ children }: { children: ReactNode }) {
       ) : null}
       {state === "challenge" ? <p>Enter the current six-digit code from your enrolled authenticator app.</p> : null}
       {state === "error" ? <p role="alert">{error}</p> : null}
-      {state !== "loading" && state !== "error" ? (
+      {state === "challenge" || state === "enrolling" ? (
         <form onSubmit={verify} className="owner-mfa-form">
           <label htmlFor="owner-mfa-code">Authenticator code</label>
           <input id="owner-mfa-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} required />
@@ -125,7 +129,7 @@ export function OwnerMfaGate({ children }: { children: ReactNode }) {
           </button>
         </form>
       ) : null}
-      {state === "error" ? <button type="button" className="sites-secondary-button" onClick={() => void prepare()}>Try again</button> : null}
+      {state === "error" ? <button type="button" className="sites-secondary-button" onClick={() => window.location.reload()}>Reload and retry</button> : null}
       {error && state !== "error" ? <p role="alert">{error}</p> : null}
     </section>
   );

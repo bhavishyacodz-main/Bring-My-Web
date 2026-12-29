@@ -14,7 +14,7 @@ export default async function AffiliatePage({searchParams}:{searchParams:Promise
       <div className="workspace-main">
         <header className="workspace-topbar workspace-topbar-light">
           <span>Affiliate</span>
-          {isOwnerUserId(user.id) && <Link className="sites-secondary-button" href="/admin/affiliates">Affiliate management</Link>}
+          {isOwnerUserId(user.id) && <Link className="sites-secondary-button" href="/dashboard/owner/affiliates" prefetch={false}>Affiliate management</Link>}
         </header>
         <AffiliateDashboard actor={user.id} page={(await searchParams).page} owner={false}/>
       </div>
