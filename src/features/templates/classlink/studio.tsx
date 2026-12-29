@@ -154,6 +154,9 @@ export function ClassLinkStudio({
       const sheet = panelRef.current;
       if (!sheet) return;
       sheet.scrollTop = 0;
+      sheet.closest(".cls-root")
+        ?.querySelector('.cls-tools [aria-pressed="true"]')
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
       sheet
         .closest(".cls-work")
         ?.querySelector(target)

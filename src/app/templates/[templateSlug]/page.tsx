@@ -63,6 +63,7 @@ export default async function CustomerTemplatePreviewPage({
   const startingPlanDuration = startingPlan ? formatPlanDuration(startingPlan.durationDays) : "";
   const templateVersions = await listAvailableTemplateVersions();
   let signedIn = false;
+  let siteLookupFailed = false;
   let accountScope = "";
   let existingSites: Awaited<ReturnType<typeof listSitesForUser>> = [];
   try {
@@ -75,7 +76,7 @@ export default async function CustomerTemplatePreviewPage({
         .filter((site) => site.templateId === template.manifest.id);
     }
   } catch {
-    // Keep the public template preview available if account-specific site status is unavailable.
+    siteLookupFailed = signedIn;
   }
 
   return (
@@ -89,11 +90,33 @@ export default async function CustomerTemplatePreviewPage({
 
         <h1>{template.manifest.name}</h1>
         <p>{template.manifest.description}</p>
-        <a className="primary-button" href="#create-site-title">{existingSites.length ? "Open my site" : "Use this template"}</a>
+        <div className="catalogue-edit-actions">
+        {siteLookupFailed ? (
+          <p role="alert">We couldn’t check your websites. <Link href={returnTo}>Retry in the gallery</Link></p>
+        ) : existingSites.length ? (
+          <div className="customer-template-existing-sites" aria-label="Existing websites using this template">
+
+            {existingSites.map((site) => (
+              <div className="customer-template-existing-site" key={site.id}>
+                <strong>{site.name}</strong>
+                {site.deletion ? <Link className="secondary-button" href="/dashboard">Review deletion in My Sites</Link> : <>
+                <Link className="sites-primary-button" href={"/dashboard/sites/" + encodeURIComponent(site.id) + "/edit"}>Edit website</Link>
+                <Link className="sites-secondary-button" href={"/dashboard/enquiries?site=" + encodeURIComponent(site.id)}>Open dashboard</Link>
+                </>}
+              </div>
+            ))}
+            {existingSites.some(site => !site.slug.startsWith("classlink-")) && <p>Your education website keeps its original design and editor.</p>}
+          </div>
+        ) : !signedIn ? (
+          <Link className="primary-button" href={"/login?next=" + encodeURIComponent("/templates/" + template.manifest.slug + "?" + new URLSearchParams({ returnTo, ...(typeof query.draftName === "string" ? { draftName: query.draftName.slice(0,80) } : {}), ...(typeof query.draftTemplate === "string" ? { draftTemplate: query.draftTemplate.slice(0,64) } : {}) }).toString())}>Sign in to edit</Link>
+        ) : canCreateTemplate(template.manifest, templateVersions) ? (
+          <CreateSiteDialog templateId={template.manifest.id} templateName={template.manifest.name} accountScope={accountScope} nextPath={returnTo} initialName={query.draftTemplate === template.manifest.id && typeof query.draftName === "string" ? query.draftName.slice(0, 80) : undefined} />
+        ) : <p role="status" className="customer-catalogue-note">We couldn’t confirm that this version is available for editing. <Link href={returnTo}>Retry in the gallery</Link></p>}
+        </div>
       </header>
       <TemplatePreviewFrame templateId={template.manifest.id} document={template.defaultDocument} />
       <section className="customer-template-create" aria-labelledby="create-site-title">
-        <h2 id="create-site-title">Make this template yours</h2>
+        <h2 id="create-site-title">Publishing your website</h2>
         <p>Start with a private, editable website draft. {template.manifest.id === "tpl_gym_membership_manager_v1" ? "Gym Manager access starts at " : "Publishing is optional and starts at "}{startingPlan ? "₹" + startingPlan.priceInr.toLocaleString("en-IN") + " for " + startingPlanDuration : plansUnavailable ? "unavailable while publishing plans are being checked" : "not currently available"}.</p>
         <p>Eligible accounts can activate one 24-hour free publishing trial for this template on its first successful publication. No payment or owner approval is required. The trial is per template and cannot be activated after a paid or complimentary first publication.</p>
         {startingPlan && planBenefits.length ? (
@@ -102,24 +125,7 @@ export default async function CustomerTemplatePreviewPage({
             <ul>{planBenefits.map((benefit) => <li key={benefit}>{benefit}</li>)}</ul>
           </div>
         ) : null}
-        {existingSites.length ? (
-          <div className="customer-template-existing-sites" aria-label="Existing websites using this template">
-            <h3>Open an existing website</h3>
-            {existingSites.map((site) => (
-              <div className="customer-template-existing-site" key={site.id}>
-                <strong>{site.name}</strong>
-                <Link className="sites-primary-button" href={"/dashboard/sites/" + encodeURIComponent(site.id) + "/edit"}>Edit website</Link>
-                <Link className="sites-secondary-button" href={"/dashboard/enquiries?site=" + encodeURIComponent(site.id)}>Open dashboard</Link>
-                {site.deletion ? <span role="status">Deletion requested — use My Sites to review recovery options.</span> : null}
-              </div>
-            ))}
-            <p>Your account already has an education website. Opening an earlier design keeps its existing editor and content.</p>
-          </div>
-        ) : !signedIn ? (
-          <Link className="primary-button" href={"/login?next=" + encodeURIComponent("/templates/" + template.manifest.slug + "?" + new URLSearchParams({ returnTo, ...(typeof query.draftName === "string" ? { draftName: query.draftName.slice(0,80) } : {}), ...(typeof query.draftTemplate === "string" ? { draftTemplate: query.draftTemplate.slice(0,64) } : {}) }).toString())}>Sign in to use this template</Link>
-        ) : canCreateTemplate(template.manifest, templateVersions) ? (
-          <CreateSiteDialog templateId={template.manifest.id} templateName={template.manifest.name} accountScope={accountScope} nextPath={returnTo} initialName={query.draftTemplate === template.manifest.id && typeof query.draftName === "string" ? query.draftName.slice(0, 80) : undefined} />
-        ) : <p role="status" className="customer-catalogue-note">Website creation is temporarily unavailable for this template. You can still preview it.</p>}
+
       </section>
       <p className="customer-catalogue-note">Preview submissions stay on this page. Real enquiries go to your dashboard once you publish.</p>
         </main>

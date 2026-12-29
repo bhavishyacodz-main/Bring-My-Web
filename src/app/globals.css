@@ -1738,7 +1738,7 @@ body:has(.published-site-shell) .workspace-sign-out-form { flex: 0 0 auto; margi
   color-scheme: dark;
 }
 :root[data-theme] body { background: var(--ui-background); color: var(--ui-text); }
-:root[data-theme] :is(h1,h2,h3,h4,h5,h6):not(.easy-editing__render *):not(.customer-template-preview-document *) { color: var(--ui-text); }
+:root[data-theme] :is(h1,h2,h3,h4,h5,h6):not(.easy-editing__render *):not(.customer-template-preview-document *, .cl-site *) { color: var(--ui-text); }
 :root[data-theme] :is(.intro,.auth-intro,.field-hint,.dashboard-note,.auth-switch) { color: var(--ui-muted); }
 :root[data-theme] .auth-panel {
   border-color: var(--ui-border);
@@ -1828,7 +1828,7 @@ body:has(.published-site-shell) .workspace-sign-out-form { flex: 0 0 auto; margi
   color: var(--ui-text);
 }
 :root[data-theme] .workspace-shell-light .workspace-site-card :is(h2,h3,strong) { color: var(--ui-text); }
-:root[data-theme] .workspace-shell-light .workspace-site-card :is(p,small,span:not(.workspace-site-state)) { color: var(--ui-muted); }
+:root[data-theme] .workspace-shell-light .workspace-site-card :is(p,small,span:not(.workspace-site-state, .workspace-site-cover-label)) { color: var(--ui-muted); }
 @media (max-width: 760px) {
   :root[data-theme] .workspace-shell-light .workspace-rail-links,
   :root[data-theme] .customer-workspace-shell .workspace-rail-links {
@@ -2112,12 +2112,12 @@ body:has(.published-site-shell) .workspace-sign-out-form { flex: 0 0 auto; margi
   border-color:var(--ws-border);background:var(--ws-surface);color:var(--ws-text);
 }
 :root[data-theme="dark"] .workspace-shell-light :is(.workspace-main,.workspace-content,.customer-catalogue-shell) { background:var(--ws-bg);color:var(--ws-text); }
-:root[data-theme="dark"] .workspace-shell-light :is(h1,h2,h3,h4,strong,.workspace-site-title-row h2,.sites-page-heading h1,.sites-empty-filter h2,.customer-catalogue-heading h1,.customer-template-card h2,.billing-purchase-card h2,.billing-history-section h2,.public-pricing-card h2,.public-pricing-terms h2) { color:var(--ws-text); }
-:root[data-theme="dark"] .workspace-shell-light :is(p,small,label,.sites-subtitle,.workspace-secure,.workspace-site-slug,.workspace-site-updated,.sites-eyebrow,.customer-catalogue-heading>p,.customer-template-card-copy>p,.billing-smallprint,.billing-field,.billing-plan-summary,.billing-notice,.public-pricing-card>p,.public-pricing-limits,.public-pricing-terms p) { color:var(--ws-muted); }
-:root[data-theme="dark"] .workspace-shell-light :is(input,select,textarea,.sites-search,.sites-sort select,.bmw-enquiries-toolbar input,.bmw-enquiries-toolbar select,.billing-field select) {
+:root[data-theme="dark"] .workspace-shell-light :is(h1,h2,h3,h4,strong,.workspace-site-title-row h2,.sites-page-heading h1,.sites-empty-filter h2,.customer-catalogue-heading h1,.customer-template-card h2,.billing-purchase-card h2,.billing-history-section h2,.public-pricing-card h2,.public-pricing-terms h2):not(:where(.cl-site *)) { color:var(--ws-text); }
+:root[data-theme="dark"] .workspace-shell-light :is(p,small,label,.sites-subtitle,.workspace-secure,.workspace-site-slug,.workspace-site-updated,.sites-eyebrow,.customer-catalogue-heading>p,.customer-template-card-copy>p,.billing-smallprint,.billing-field,.billing-plan-summary,.billing-notice,.public-pricing-card>p,.public-pricing-limits,.public-pricing-terms p):not(:where(.cl-site *)) { color:var(--ws-muted); }
+:root[data-theme="dark"] .workspace-shell-light :is(input,select,textarea,.sites-search,.sites-sort select,.bmw-enquiries-toolbar input,.bmw-enquiries-toolbar select,.billing-field select):not(:where(.cl-site *)) {
   border-color:var(--ws-border);background:var(--ws-input);color:var(--ws-text);color-scheme:dark;
 }
-:root[data-theme="dark"] .workspace-shell-light :is(input,textarea)::placeholder { color:#8291a7; }
+:root[data-theme="dark"] .workspace-shell-light :is(input,textarea):not(:where(.cl-site *))::placeholder { color:#8291a7; }
 :root[data-theme="dark"] .workspace-shell-light :is(.sites-secondary-button,.billing-refund-button,.billing-refund-cancel,.customer-template-card .secondary-button) {
   border-color:#40516d;background:#1a2940;color:#e2e8f0;
 }
@@ -2840,8 +2840,12 @@ body:has(.published-site-shell) .workspace-sign-out-form { flex: 0 0 auto; margi
 .customer-create-dialog::backdrop { background: rgb(15 23 42 / 58%); backdrop-filter: blur(3px); }
 .customer-create-dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .customer-create-dialog-heading h2 { margin: 0; font-size: clamp(1.45rem, 4vw, 1.9rem); }
-.customer-create-dialog-heading p:last-child, .customer-create-dialog-benefit { color: var(--muted); line-height: 1.6; }
-.customer-create-dialog-benefit { border-radius: 12px; padding: 12px 14px; background: rgb(79 70 229 / 7%); }
+.customer-create-dialog[open] .customer-create-dialog-heading button.secondary-button {
+  flex: 0 0 44px; width:44px; min-width:44px; min-height:44px; padding:0; font-size:22px;
+}
+.customer-create-dialog[open] .customer-create-dialog-heading h2 {font-size:clamp(22px,5vw,28px)}
+.customer-create-dialog[open] .create-site-form button.primary-button {background:#4844cd;color:#fff}
+.customer-create-dialog[open] .create-site-form button.primary-button:disabled {opacity:.6}
 @keyframes template-preview-shimmer { to { background-position-x: -200%; } }
 
 
@@ -3523,4 +3527,28 @@ button[aria-busy="true"]::after { content: ""; display: inline-block; width: 13p
 }
 @media (prefers-reduced-motion: reduce) {
   .bmw-skeleton-lines > i, .bmw-loading-site-preview > header i, .bmw-loading-site-preview > section i { animation: none !important; }
+}
+
+/* Keep navigation stationary while new workspace content settles into place. */
+@keyframes workspace-enter {
+  from { opacity: 0; translate: 0 6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wm-library .workspace-site-card, .wm-library .sites-empty,
+  .customer-template-card, .customer-template-detail-heading,
+  .billing-purchase-card, .billing-refund-dialog,
+  .customer-create-dialog[open], .cls-sheet, .af .af-card {
+    animation: workspace-enter 220ms cubic-bezier(.22, .7, .32, 1);
+  }
+  :is(.workspace-shell, .cls-root, .af) :is(.rail-link, .primary-button, .secondary-button, .sites-primary-button, button) {
+    transition: background-color 150ms, border-color 150ms, color 150ms, box-shadow 150ms, scale 120ms;
+  }
+  :is(.workspace-shell, .cls-root, .af) :is(.rail-link, .primary-button, .secondary-button, .sites-primary-button, button:enabled):active {
+    scale: .98;
+  }
+}
+:is(.workspace-shell, .cls-root, .af) :is(a, button, summary):focus-visible {
+  outline: 3px solid var(--focus-ring, #5488ef);
+  outline-offset: 3px;
 }

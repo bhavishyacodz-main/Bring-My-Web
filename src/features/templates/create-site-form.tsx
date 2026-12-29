@@ -198,13 +198,12 @@ export default function CreateSiteForm({
         maxLength={80}
         required
         autoComplete="organization"
-        placeholder="e.g. Sunrise Fitness Studio"
+        placeholder="e.g. Sunrise Academy"
       />
       <p id={nameHelpId} className="create-site-help">You can change this name later.</p>
       {error ? <p id={errorId} role="alert">{error}</p> : null}
       {!recoveryReady ? <p role="status">Preparing your template…</p> : null}
       {busy || navigating ? <p role="status">{navigating ? "Opening your website…" : "Creating your website…"}</p> : null}
-      {!name.trim() && recoveryReady ? <p role="status">Enter a website name to continue.</p> : null}
       <button className="primary-button" type="submit" disabled={busy || navigating || !recoveryReady || !name.trim()}>
         {busy || navigating ? "Creating your website…" : requestUncertain ? "Check website creation" : "Create & start editing"}
       </button>
@@ -215,7 +214,6 @@ export default function CreateSiteForm({
         </div>
       ) : null}
       {supportReference ? <div className="create-site-support-reference"><p>If you contact support, share this reference: <strong>{supportReference}</strong></p><button className="secondary-button" type="button" onClick={async () => { try { await navigator.clipboard.writeText(supportReference); setCopiedReference(true); } catch { setCopiedReference(false); } }}>{copiedReference ? "Copied" : "Copy support reference"}</button></div> : null}
-      <p className="customer-catalogue-note">Free to customize. No payment is required to start editing.</p>
       <p className="customer-catalogue-note">Your website stays private until you publish.</p>
     </form>
   );

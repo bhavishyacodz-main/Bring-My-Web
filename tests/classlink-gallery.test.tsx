@@ -1,0 +1,85 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import Gallery from "@/app/templates/page";
+import { educationId } from "@/features/templates/classlink/model";
+import { getCustomerTemplate } from "@/server/templates/customer-catalogue";
+
+const { listSites, registry } = vi.hoisted(() => ({
+  listSites: vi.fn(),
+  registry: vi.fn(),
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({}),
+  usePathname: () => "/templates",
+}));
+vi.mock("@/server/auth/require-user", () => ({
+  requireUser: async () => ({ id: "customer" }),
+}));
+vi.mock("@/server/sites/list-sites", () => ({ listSitesForUser: listSites }));
+vi.mock("@/server/sites/list-template-trial-redemptions", () => ({
+  listTemplateTrialRedemptions: async () => ({ available: true, records: [] }),
+  listTemplateFirstPublications: async () => ({ available: true, records: [] }),
+}));
+vi.mock("@/server/billing/list-commercial-plans", () => ({
+  listPublicCommercialPlans: async () => [],
+}));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    from: () => ({ select: () => ({ eq: registry }) }),
+  }),
+}));
+
+async function renderGallery() {
+  return renderToStaticMarkup(
+    await Gallery({ searchParams: Promise.resolve({}) }),
+  );
+}
+
+describe("ClassLink gallery actions", () => {
+  it("offers editing before preview even when paid plans are unavailable", async () => {
+    const manifest = getCustomerTemplate("classlink")!.manifest;
+    registry.mockResolvedValueOnce({
+      data: [
+        {
+          template_id: educationId,
+          template_version: manifest.version,
+          content_schema_version: manifest.documentSchemaVersion,
+          publication_status: "published",
+        },
+      ],
+    });
+    listSites.mockResolvedValueOnce([]);
+    const html = await renderGallery();
+    expect(html).toContain("Edit ClassLink for free");
+    expect(html.indexOf("Edit ClassLink for free")).toBeLessThan(
+      html.indexOf("Preview design"),
+    );
+    expect(html).toContain("Create &amp; start editing");
+  });
+
+  it("keeps an existing draft and its own inbox reachable if the registry is down", async () => {
+    registry.mockResolvedValueOnce({ error: true });
+    listSites.mockResolvedValueOnce([
+      {
+        id: "demo",
+        name: "Sunrise",
+        slug: "classlink-sunrise",
+        templateId: educationId,
+        status: "draft",
+      },
+    ]);
+    const html = await renderGallery();
+    expect(html).toContain('href="/dashboard/sites/demo/edit"');
+    expect(html).toContain('href="/dashboard/enquiries?site=demo"');
+    expect(html).not.toContain("Edit ClassLink for free");
+  });
+
+  it("offers a retry instead of risking duplicate creation when site lookup fails", async () => {
+    registry.mockResolvedValueOnce({ data: [] });
+    listSites.mockRejectedValueOnce(new Error("offline"));
+    const html = await renderGallery();
+    expect(html).toContain("Refresh website status");
+    expect(html).not.toContain("Edit ClassLink for free");
+  });
+});

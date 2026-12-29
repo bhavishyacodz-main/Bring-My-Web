@@ -29,7 +29,7 @@ export default function CreateSiteDialog({
 
   return (
     <>
-      <button className="primary-button" type="button" aria-label={`Use template: ${templateName}`} onClick={() => setOpen(true)}>Start editing free</button>
+      <button className="primary-button" type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>Edit {templateName} for free</button>
       <dialog
         ref={dialogRef}
         className="customer-create-dialog"
@@ -38,13 +38,11 @@ export default function CreateSiteDialog({
       >
         <div className="customer-create-dialog-heading">
           <div>
-            <p className="template-dev-meta">Free website customization</p>
-            <h2 id={titleId}>Create your {templateName} website</h2>
-            <p>Give your {templateName} website a name. You can change it later.</p>
+            <p className="template-dev-meta">{templateName} · Free draft</p>
+            <h2 id={titleId}>Name your site</h2>
           </div>
-          <button className="secondary-button" type="button" onClick={() => setOpen(false)} aria-label="Close create website dialog">Close</button>
+          <button className="secondary-button" type="button" onClick={() => setOpen(false)} aria-label="Close create website dialog">×</button>
         </div>
-        <p className="customer-create-dialog-benefit">No payment required to start editing. Your website stays private until you publish.</p>
         <CreateSiteForm
           templateId={templateId}
           templateName={templateName}

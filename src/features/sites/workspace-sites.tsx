@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { LayoutGrid, List as ListIcon } from "lucide-react";
+import { BookIllustration } from "@/features/templates/classlink/book";
+import { LayoutGrid, List as ListIcon, Pencil, PanelsTopLeft, Plus, RefreshCw, Inbox, Eye } from "lucide-react";
 import type { AccountRecoveryMethod, SiteSummary } from "@/features/sites/site-types";
 import { matchesPublishedSite } from "./public-availability";
 import { formatRemainingTime } from "./access-duration";
@@ -46,12 +47,13 @@ const templateMark = (templateId: string) => {
   if (manifest.category === "education") return "📚";
   return manifest.category === "business" ? "🎨" : "🌐";
 };
-function SiteCoverPreview({ siteId, publicSlug, templateId, siteName, published }: {
+function SiteCoverPreview({ siteId, publicSlug, templateId, siteName, published, classLink }: {
   siteId: string;
   publicSlug?: string;
   templateId: string;
   siteName: string;
   published: boolean;
+  classLink: boolean;
 }) {
   const previewPath = "/s/" + encodeURIComponent(publicSlug ?? siteId);
   const [readyPath, setReadyPath] = useState("");
@@ -59,11 +61,11 @@ function SiteCoverPreview({ siteId, publicSlug, templateId, siteName, published 
 
   return (
     <div className={`workspace-site-cover workspace-site-cover--${templateArt(templateId)}`} aria-label={siteName + " website cover"}>
-      <div className={`workspace-site-art workspace-site-art--${templateArt(templateId)}`} aria-hidden="true">
+      {classLink ? <div className="wm-academy" aria-hidden="true"><BookIllustration /></div> : <div className={`workspace-site-art workspace-site-art--${templateArt(templateId)}`} aria-hidden="true">
         <span className="workspace-site-art-mark">{templateMark(templateId)}</span>
         <span className="workspace-site-art-lines"><i/><i/><i/></span>
         <span className="workspace-site-art-orb"/>
-      </div>
+      </div>}
       {published ? (
         <iframe
           className="workspace-site-cover-frame"
@@ -182,16 +184,15 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
       <WorkspaceNavigation active="sites" accountLabel={ownerEmail || "Your account"} />
 
       <section className="workspace-main">
-        <div className="workspace-content workspace-content-light">
+        <div className="workspace-content workspace-content-light wm-library">
           <div className="sites-page-heading">
-            <div><h1>My Sites</h1><p className="sites-subtitle">{sites.length} {sites.length === 1 ? "website" : "websites"} · Open a dashboard to see messages for that website.</p></div>
+            <div><h1>My Sites</h1><p className="sites-subtitle">{sites.length ? "Edit your website or open its dashboard to manage enquiries." : "Create your first website in a few steps."}</p></div>
             <div className="sites-heading-actions">
-              <button className="sites-secondary-button" type="button" onClick={() => { setHasRefreshed(true); startRefresh(() => router.refresh()); }} disabled={isRefreshing} aria-label="Refresh websites">
-                {isRefreshing ? "Refreshing…" : "Refresh"}
-              </button>
-              <span className="sites-refresh-feedback" role="status" aria-live="polite">{refreshMessage}</span>
-              <Link className="sites-primary-button" href="/templates"><span aria-hidden="true">＋</span> Create website</Link>
-              <Link className="sites-secondary-button" href="/dashboard/affiliate">Refer &amp; earn</Link>
+              {sites.length > 0 && <button className="sites-secondary-button wm-refresh" title="Refresh websites" type="button" onClick={() => { setHasRefreshed(true); startRefresh(() => router.refresh()); }} disabled={isRefreshing} aria-label="Refresh websites">
+                <RefreshCw aria-hidden size={17} className={isRefreshing ? "wm-turn" : ""}/><span className="sr-only">{isRefreshing ? "Refreshing…" : "Refresh"}</span>
+              </button>}
+              <span className="sites-refresh-feedback sr-only" role="status" aria-live="polite">{refreshMessage}</span>
+              {sites.length > 0 && <Link className="sites-primary-button" href="/templates"><Plus size={17} aria-hidden/> Create website</Link>}
               {isPlatformOwner ? <Link className="sites-secondary-button" href="/admin/affiliates">Affiliate management</Link> : null}
             </div>
           </div>
@@ -259,13 +260,14 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
                               : site.status === "expired"
                                 ? "Trial not activated"
                                 : "Free trial available";
+              const classLink = site.templateId === "tpl_skillbridge_education_v1" && site.slug.startsWith("classlink-");
               return <li className="workspace-site-card" key={site.id}>
-                <SiteCoverPreview key={String(site.publishedVersion) + String(published)} siteId={site.id} publicSlug={site.publicSlug} templateId={site.templateId} siteName={site.name} published={published} />
+                <SiteCoverPreview classLink={classLink} key={String(site.publishedVersion) + String(published)} siteId={site.id} publicSlug={site.publicSlug} templateId={site.templateId} siteName={site.name} published={published} />
                 <div className="workspace-site-card-copy">
+                  <div className="wm-meta"><span>{classLink ? "ClassLink" : getTemplatePackage(site.templateId)?.manifest.name ?? "Website"}</span><span title={dateLabel(site.updatedAt)}>Updated {relativeDateLabel(site.updatedAt, site.serverNow)}</span></div>
                   <div className="workspace-site-title-row"><h2>{site.name}</h2><span className={`workspace-site-status workspace-site-status--${site.deletion || published ? "pending" : getWorkspaceSiteStatusTone(site.status)}`}>{site.deletion ? "Deletion requested" : published ? "Publication saved" : getWorkspaceSiteStatusLabel(site.status)}</span></div>
-                  <p className="workspace-site-slug">Website address: /s/{site.publicSlug ?? site.slug}</p>
-                  <SitePublicId publicId={site.publicId} compact />
-                  <p className="workspace-site-updated" title={dateLabel(site.updatedAt)}>Updated {relativeDateLabel(site.updatedAt, site.serverNow)}</p>
+                  {site.deletion ? <SiteDeletionRecovery compact siteId={site.id} ownerId={ownerId} ownerEmail={ownerEmail} requestedAt={site.deletion.requestedAt} graceUntil={site.deletion.graceUntil} recoveryMethod={recoveryMethod} serverNow={site.trialStatusAvailable === false ? undefined : site.serverNow} /> : <div className="workspace-site-actions"><Link className={site.status === "expired" || site.templateId === "tpl_gym_membership_manager_v1" ? "sites-secondary-button sites-secondary-button--small" : "sites-primary-button sites-primary-button--small"} href={`/dashboard/sites/${site.id}/edit`}><Pencil size={15} aria-hidden/> Edit website</Link>{site.templateId !== "tpl_gym_membership_manager_v1" && templateSupportsEnquiries(site.templateId) ? <Link className="sites-secondary-button sites-secondary-button--small" href={`/dashboard/enquiries?site=${encodeURIComponent(site.id)}`}><Inbox size={16} aria-hidden/> Open dashboard{typeof site.unreadEnquiryCount === "number" && site.unreadEnquiryCount > 0 ? " (" + site.unreadEnquiryCount + ")" : ""}</Link> : null}{site.templateId === "tpl_gym_membership_manager_v1" ? <Link className="sites-primary-button sites-primary-button--small" href={`/dashboard/sites/${site.id}/gym`}>Open Gym Manager <span aria-hidden="true">→</span></Link> : null}{(site.status === "expired" || site.publishingEntitlementSource === "trial" || site.publishingEntitlementSource === "payment") ? <Link className="sites-secondary-button sites-secondary-button--small" href={`/dashboard/billing?site=${encodeURIComponent(site.id)}&returnTo=%2Fdashboard`}>{site.status === "expired" ? (site.templateId === "tpl_gym_membership_manager_v1" ? "Renew Gym Manager access" : "Renew publishing") : site.publishingEntitlementSource === "trial" ? "Choose a plan" : "Renew plan"} <span aria-hidden="true">→</span></Link> : null}{site.status === "payment_pending" ? <Link className="sites-secondary-button sites-secondary-button--small" href={`/dashboard/billing?site=${encodeURIComponent(site.id)}&returnTo=%2Fdashboard`}>Check payment status <span aria-hidden="true">→</span></Link> : null}{getWorkspaceSiteCategory(site.status) === "unknown" ? <button className="sites-secondary-button sites-secondary-button--small" type="button" onClick={() => router.refresh()}>Retry status check</button> : null}<Link className="sites-secondary-button wm-preview" aria-label={"Preview draft for "+site.name} title="Preview draft" href={`/dashboard/sites/${site.id}/preview`}><Eye size={17} aria-hidden/></Link><details className="workspace-site-more"><summary aria-label={"More actions for " + site.name} title="More website actions">⋯</summary><div className="workspace-site-more-menu"><SiteRename siteId={site.id} siteName={site.name} /><SiteDeletionRequest siteId={site.id} siteName={site.name} ownerId={ownerId} ownerEmail={ownerEmail} recoveryMethod={recoveryMethod} /></div></details>{published ? <SitePublicLink siteId={site.id} siteName={site.name} publicSlug={site.publicSlug} publicOrigin={publicOrigin} publishedVersion={site.publishedVersion} /> : null}</div>}
+                  <div className="wm-access">
                   {showTrialCountdown ? null : <p className="workspace-site-trial-status">Access: {trialStatusLabel}</p>}
                   {paidPlanRemainingPercent !== null ? <div className="workspace-site-plan-progress">
                     <div><strong>Paid publishing plan</strong><span>{paidPlanRemainingPercent}% remaining</span></div>
@@ -280,11 +282,16 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
                     {site.upcomingPublishingPlans.map((plan, index) => <p key={plan.startsAt + "-" + index}>Starts {dateLabel(plan.startsAt)}{plan.durationDays ? " · " + plan.durationDays + " days" : ""}{plan.amountInr !== null ? " · " + new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(plan.amountInr) : ""}</p>)}
                   </div> : null}
                   {showTrialCountdown && trialCountdownDates ? <SiteTrialCountdown startedAt={trialCountdownDates.startedAt} expiresAt={trialCountdownDates.expiresAt} serverNow={site.serverNow} templateId={site.templateId} onExpire={() => router.refresh()} /> : null}
-                  {site.deletion ? <SiteDeletionRecovery compact siteId={site.id} ownerId={ownerId} ownerEmail={ownerEmail} requestedAt={site.deletion.requestedAt} graceUntil={site.deletion.graceUntil} recoveryMethod={recoveryMethod} serverNow={site.trialStatusAvailable === false ? undefined : site.serverNow} /> : <div className="workspace-site-actions">{site.templateId !== "tpl_gym_membership_manager_v1" && templateSupportsEnquiries(site.templateId) ? <Link className="sites-secondary-button sites-secondary-button--small" href={`/dashboard/enquiries?site=${encodeURIComponent(site.id)}`}>Open dashboard{typeof site.unreadEnquiryCount === "number" && site.unreadEnquiryCount > 0 ? " (" + site.unreadEnquiryCount + ")" : ""}</Link> : null}{site.templateId === "tpl_gym_membership_manager_v1" ? <Link className="sites-primary-button sites-primary-button--small" href={`/dashboard/sites/${site.id}/gym`}>Open Gym Manager <span aria-hidden="true">→</span></Link> : null}<Link className={site.status === "expired" || site.templateId === "tpl_gym_membership_manager_v1" ? "sites-secondary-button sites-secondary-button--small" : "sites-primary-button sites-primary-button--small"} href={`/dashboard/sites/${site.id}/edit`}>Edit website <span aria-hidden="true">→</span></Link>{(site.status === "expired" || site.publishingEntitlementSource === "trial" || site.publishingEntitlementSource === "payment") ? <Link className="sites-secondary-button sites-secondary-button--small" href={`/dashboard/billing?site=${encodeURIComponent(site.id)}&returnTo=%2Fdashboard`}>{site.status === "expired" ? (site.templateId === "tpl_gym_membership_manager_v1" ? "Renew Gym Manager access" : "Renew publishing") : site.publishingEntitlementSource === "trial" ? "Choose a plan" : "Renew plan"} <span aria-hidden="true">→</span></Link> : null}{site.status === "payment_pending" ? <Link className="sites-secondary-button sites-secondary-button--small" href={`/dashboard/billing?site=${encodeURIComponent(site.id)}&returnTo=%2Fdashboard`}>Check payment status <span aria-hidden="true">→</span></Link> : null}{getWorkspaceSiteCategory(site.status) === "unknown" ? <button className="sites-secondary-button sites-secondary-button--small" type="button" onClick={() => router.refresh()}>Retry status check</button> : null}<details className="workspace-site-more"><summary aria-label={"More actions for " + site.name} title="More website actions">⋯</summary><div className="workspace-site-more-menu"><Link className="workspace-site-menu-item" href={`/dashboard/sites/${site.id}/preview`}>Preview draft</Link><SiteRename siteId={site.id} siteName={site.name} /><SiteDeletionRequest siteId={site.id} siteName={site.name} ownerId={ownerId} ownerEmail={ownerEmail} recoveryMethod={recoveryMethod} /></div></details>{published ? <SitePublicLink siteId={site.id} siteName={site.name} publicSlug={site.publicSlug} publicOrigin={publicOrigin} publishedVersion={site.publishedVersion} /> : null}</div>}
+
+                  </div>
+                  <div className="wm-details">
+                    {published && <p className="workspace-site-slug">Website address: /s/{site.publicSlug ?? site.slug}</p>}
+                    <SitePublicId publicId={site.publicId} compact />
+                  </div>
                 </div>
               </li>;
             })}
-          </ul> : <section className="sites-empty-filter"><span aria-hidden="true">⌕</span><h2>{sites.length ? "No websites match your filters" : "Your first website starts here"}</h2><p>{sites.length ? (normalizedSearch ? `No websites match “${normalizedSearch}” in the ${FILTER_LABELS[filter]} category.` : `There are no websites in the ${FILTER_LABELS[filter]} category.`) : "Choose a template, add your content, and publish when you are ready."}</p>{sites.length ? <button type="button" onClick={reset} className="sites-secondary-button">Clear filters</button> : <Link href="/templates" className="sites-primary-button">Browse templates</Link>}</section>}
+          </ul> : <section className="sites-empty-filter"><PanelsTopLeft size={34} aria-hidden/><h2>{sites.length ? "No websites match your filters" : "Your first website starts here"}</h2><p>{sites.length ? (normalizedSearch ? `No websites match “${normalizedSearch}” in the ${FILTER_LABELS[filter]} category.` : `There are no websites in the ${FILTER_LABELS[filter]} category.`) : "Start with a free draft. You choose when it goes live."}</p>{sites.length ? <button type="button" onClick={reset} className="sites-secondary-button">Clear filters</button> : <Link href="/templates" className="sites-primary-button">Create website</Link>}</section>}
         </div>
       </section>
     </main>

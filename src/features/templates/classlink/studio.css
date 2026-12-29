@@ -273,3 +273,57 @@
     min-height: 390px;
   }
 }
+
+.cls-publish .bmw-publication-panel {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.cls-publish .bmw-publication-heading {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.cls-publish .bmw-publication-heading h2 {
+  font-size: 16px;
+  margin: 0;
+}
+.cls-publish .bmw-publication-heading p { display: none; }
+.cls-publish :is(.bmw-publication-version, .bmw-publication-success, .bmw-publication-current) {
+  color: var(--text);
+}
+.cls-publish :is(.bmw-publication-success p, .bmw-publication-history span, .bmw-publication-history time, .bmw-publication-url) {
+  color: var(--quiet);
+  margin: 6px 0;
+}
+.cls-publish :is(.bmw-publication-error, .bmw-publication-blocker) {
+  color: var(--ui-danger, #b42318);
+}
+.cls-publish .bmw-publication-actions { gap: 8px; }
+.cls-publish .bmw-publication-actions :is(button, a),
+.cls-publish .bmw-publication-history button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  font: 600 14px system-ui;
+  min-height: 44px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--text);
+  cursor: pointer;
+  text-decoration: none;
+}
+.cls-publish .bmw-publication-actions .bmw-publication-primary {
+  background: var(--blue);
+  color: white;
+  flex: 1 1 auto;
+}
+.cls-publish .bmw-publication-history { border-color: var(--line); }
+.cls-publish .bmw-publication-history > summary { color: var(--text); }
+@media (max-width: 800px) {
+  .cls-sheet:has(.cls-publish) { max-height: 72dvh; }
+}

@@ -647,7 +647,7 @@ export default function PublicationControls({
       {readiness?.complimentaryPublishing ? <div className="bmw-publication-success bmw-publication-complimentary" role="status"><strong>Free publishing active</strong><details><summary>About complimentary access</summary><p>No payment is required while this website remains eligible for complimentary access. Publishing access is checked again before each publication.</p></details></div> : null}
       {readiness?.trialEligible ? <div className="bmw-publication-success bmw-publication-trial" role="status">
         <strong>Free 24-hour publishing trial available</strong>
-        <p>No payment method or payment is required. The 24-hour period starts only after this website is successfully published. Your website and its included template tools are available during the trial. Republish saved changes for free; editing remains free after expiry. No automatic charge or renewal.</p>
+        <p>Starts when your site goes live. No payment or auto-renewal. You can republish during the trial and keep editing after it ends.</p>
       </div> : null}
       {readiness?.entitlementSource === "trial" && readiness.trialExpiresAt ? <div className="bmw-publication-success" role="status">
         <strong>Trial active</strong>
@@ -684,7 +684,7 @@ export default function PublicationControls({
               {linkCopied ? "Link copied" : "Copy link"}
             </button>
             {!alreadyPublished ? <a href={publicUrl} target="_blank" rel="noopener noreferrer">View website ↗</a> : null}
-            <Link href="/dashboard/sites" className="bmw-publication-manage-link">Manage in My Sites</Link>
+            <Link href="/dashboard" className="bmw-publication-manage-link">Manage in My Sites</Link>
           </>
         ) : null}
       </div>

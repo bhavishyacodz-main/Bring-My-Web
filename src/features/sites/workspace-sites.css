@@ -272,3 +272,61 @@
     scroll-behavior: auto;
   }
 }
+
+.wm-library { max-width:1280px; margin:auto }
+.wm-library .sites-page-heading { margin-bottom:24px; align-items:center; flex-wrap:wrap; gap:16px }
+.wm-library .sites-page-heading h1 { font-size:clamp(30px,3.6vw,44px); letter-spacing:-.05em; line-height:1.14 }
+.wm-library .sites-heading-actions {display:flex;flex-flow:row wrap;align-items:center;gap:8px;width:auto}
+.wm-library .sites-heading-actions > * {width:auto}
+.wm-library .sites-heading-actions .wm-refresh,.wm-library .wm-preview {display:inline-grid;place-items:center;padding:0;width:44px;min-height:44px}
+.wm-library .sites-toolbar {margin-bottom:10px}
+.wm-library .sites-search label {display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.wm-library .sites-search input {min-height:42px}
+.wm-library .sites-filter-row {border:0;gap:6px;margin:0}
+.wm-library .sites-filter-row button {border:1px solid transparent;border-radius:999px;min-height:42px;padding:8px 12px}
+.wm-library .sites-filter-row button.active {background:var(--ui-surface);border-color:var(--ui-border);color:var(--ui-text);box-shadow:0 2px 4px #17203308}
+.wm-library .sites-filter-context {margin:12px 0 14px}
+.wm-library .workspace-site-card {overflow:visible;border-radius:20px;box-shadow:0 4px 14px #14234807;align-content:start}
+.wm-library .workspace-site-card:has(details[open]){position:relative;z-index:5}
+.wm-library .workspace-site-cover {border-radius:19px 19px 0 0;aspect-ratio:2.7}
+.wm-library .workspace-site-card-copy {display:flex;flex-direction:column;gap:14px;min-width:0;padding:20px;align-items:stretch}
+.wm-library .workspace-site-title-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.wm-library .workspace-site-title-row h2 {font-size:21px;line-height:1.2;letter-spacing:-.04em;overflow-wrap:anywhere}
+.wm-library .workspace-site-actions {display:flex;flex-wrap:wrap;margin:2px 0;align-items:center;justify-content:flex-start;gap:8px}
+.wm-library .workspace-site-actions>a:not(.wm-preview){flex:1 1 auto;justify-content:center;gap:7px;min-height:44px;padding:10px 12px;font-size:13px;white-space:normal}
+.wm-library .workspace-site-more>summary{min-height:44px;width:44px}
+.wm-meta,.wm-details {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--ui-muted);font-size:12px}
+.wm-meta span:first-child {font-weight:650}
+.wm-access {display:grid;gap:8px}
+.wm-access:empty{display:none}
+.wm-access>p,.wm-details>p{margin:0;line-height:1.5}
+.wm-details{border-top:1px solid var(--ui-border);padding-top:10px;overflow-wrap:anywhere}
+.wm-details .workspace-site-slug {white-space:normal;font-size:12px;overflow-wrap:anywhere}
+.wm-academy {height:100%;display:grid;place-items:center;background:radial-gradient(ellipse at 75% 0%,#238372,transparent 65%),#075748}
+.wm-academy svg{height:100%;position:absolute;inset:0;margin:auto;max-width:100%}
+.wm-library .sites-empty-filter {background:var(--ui-surface);border-radius:22px;padding:clamp(32px,6vw,72px) 18px}
+.wm-library .sites-empty-filter>svg{color:#6570e3;margin:auto}
+@media(min-width:850px) {
+  .wm-library .workspace-site-cards:has(>:only-child){grid-template-columns:1fr}
+  .wm-library .workspace-site-cards--list .workspace-site-card,.wm-library .workspace-site-card:only-child {display:grid;grid-template-columns:minmax(190px,30%) minmax(0,1fr);align-items:stretch}
+  .wm-library .workspace-site-card:only-child .workspace-site-cover,.wm-library .workspace-site-cards--list .workspace-site-cover {border-radius:19px 0 0 19px;aspect-ratio:auto;min-height:200px}
+  .wm-library .workspace-site-card:only-child .workspace-site-card-copy{padding:26px}
+}
+@media(max-width:849px) {
+ .wm-library .workspace-site-cards--list .workspace-site-card {display:block}
+ .wm-library .workspace-site-cards--list .workspace-site-cover {display:none}
+}
+@media(max-width:640px){
+ .wm-library .sites-heading-actions {width:100%}
+ .wm-library .sites-heading-actions .sites-primary-button {flex:1;justify-content:center}
+ .wm-library .sites-heading-actions>a.sites-secondary-button {flex-basis:100%;justify-content:center}
+ .wm-library .workspace-site-card-copy {padding:16px;gap:12px}
+ .wm-library .sites-toolbar {display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ .wm-library .sites-search {min-width:0;width:100%}
+ .wm-library .sites-toolbar-controls{justify-content:space-between}
+ .wm-library .sites-sort {min-width:0}
+ .wm-library .sites-sort select {padding-left:8px;padding-right:10px}
+ .wm-library .sites-filter-row{flex-wrap:nowrap;overflow-x:auto;padding:4px 0}
+ .wm-library .sites-filter-row button{flex-shrink:0}
+ .wm-library .workspace-site-actions>a.sites-primary-button {flex-basis:100%}
+}

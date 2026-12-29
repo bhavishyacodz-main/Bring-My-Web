@@ -39,7 +39,7 @@
   box-shadow:0 0 0 32px #ffffff0e,0 0 0 65px #ffffff0e,0 0 0 100px #ffffff0e;
 }
 :root[data-theme] main.af .af-hero h1 { color:white; font-size:clamp(32px,5.2vw,54px); text-wrap:balance }
-.af-hero p { color:#ecebff; max-width:49ch; margin-top:16px; font-size:1.045rem }
+:root[data-theme] main.af .af-hero p { color:#ecebff; max-width:49ch; margin-top:16px; font-size:1.045rem }
 .af-steps,.af-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px }
 .af-steps svg { color:var(--af-ink); width:26px; height:26px; margin-bottom:8px }
 .af-steps p { font-size:.94rem; margin-top:6px }

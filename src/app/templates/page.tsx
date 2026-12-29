@@ -70,12 +70,7 @@ export default async function TemplatesPage({
       <header className="customer-catalogue-heading">
 
         <h1>Template Gallery</h1>
-        <p>Preview the website, then create your own free draft.</p>
-        <div className="customer-catalogue-promise" aria-label="BringMyWeb pricing model">
-          <span><strong>1 · Preview</strong><small>Try the contact form</small></span>
-          <span><strong>2 · Edit free</strong><small>Add your details</small></span>
-          <span><strong>3 · Publish</strong><small>Check trial or choose a plan</small></span>
-        </div>
+        <p>Start with a free draft. Your edits stay private until you publish.</p>
       </header>
       {publishedPackages.length > 1 || query || category ? <TemplateSearchFilters
         query={query}
@@ -94,11 +89,11 @@ export default async function TemplatesPage({
       ) : null}
       {plansUnavailable ? (
         <section className="customer-catalogue-empty" role="alert">
-          <p>Publishing prices could not be loaded. Template previews remain available.</p>
+          <p>Publishing prices could not be loaded. Editing is free.</p>
           <Link className="secondary-button" href={galleryReturnTo}>Retry</Link>
         </section>
       ) : !plans.length ? (
-        <p className="customer-catalogue-note">No publishing plans are currently available. You can still preview the templates.</p>
+        <p className="customer-catalogue-note">Publishing plans are currently unavailable. Editing is free.</p>
       ) : null}
       {templates.length ? (
         <ul className="customer-template-grid">
@@ -110,6 +105,7 @@ export default async function TemplatesPage({
                   <div className="customer-template-card-copy" role="status">
                     <p className="template-dev-meta">Temporarily unavailable</p>
                     <h2>{template.name}</h2>
+                  <p>{template.description}</p>
                     <p>This template is temporarily unavailable. You can try again later; no website has been created.</p>
                     <Link className="secondary-button" href={galleryReturnTo}>Try again</Link>
                   </div>
@@ -130,34 +126,23 @@ export default async function TemplatesPage({
             const trialStateLabel = paidActive ? "Paid plan active" : complimentaryActive ? "Free publishing access active" : trialStatus === "active" ? "Free trial active" : trialStatus === "expired" ? "24-hour trial expired" : trialStatus === "used" ? (templateTrials.length > 0 || firstPublication?.entitlement_source === "trial" ? "Trial already used" : "Trial unavailable after first publication") : trialStatus === "eligible" ? "24-hour trial may be available on first publication" : "Trial availability temporarily unavailable";
             return (
               <li className="customer-template-card" key={template.id}>
-                <TemplatePreviewFrame templateId={template.id} document={templatePackage.defaultDocument} compact />
+                <div className="gallery-showcase">
+                  <div className="gallery-window">
+                    <div className="gallery-chrome" aria-hidden="true"><i/><i/><i/><span>{template.name} · Preview</span></div>
+                    <TemplatePreviewFrame templateId={template.id} document={templatePackage.defaultDocument} compact />
+                  </div>
+                </div>
                 <div className="customer-template-card-copy">
-                  <p className="customer-template-card-kicker">{template.useCases[0] ?? (template.category === "education" ? "Education website" : "Business website")}</p>
+                  <p className="customer-template-card-kicker">{[template.useCases[0], template.useCases[1]].filter(Boolean).join(" · ")}</p>
                   <h2>{template.name}</h2>
-                  <p className="customer-template-trial-state" aria-live="polite">{existingSites.length ? existingSites.length + (existingSites.length === 1 ? " website already created" : " websites already created") + " · " : ""}{trialStateLabel}</p>
-                  {sites !== null && trialStatus === "unavailable" ? <p className="customer-catalogue-note"><Link href={galleryReturnTo}>Refresh trial eligibility</Link></p> : null}
                   <p>{template.description}</p>
-                  {(() => {
-                    const templatePlans = plans.filter((plan) => plan.templateId === template.id);
-                    const startingPlan = templatePlans.sort((a, b) => a.priceInr - b.priceInr)[0] ?? null;
-                    const priceLabel = plansUnavailable ? "Publishing price couldn't be loaded" : startingPlan === null ? "No publishing plan currently available" : (template.id === "tpl_gym_membership_manager_v1" ? "Gym Manager and publishing access from ₹" : "Publishing from ₹") + startingPlan.priceInr.toLocaleString("en-IN") + " for " + formatPlanDuration(startingPlan.durationDays);
-                    return <>
-                      <p className="customer-template-publishing">{priceLabel}</p>
-                      {startingPlan ? <p className="customer-catalogue-note">One-time purchase · no automatic renewal.</p> : null}
-                    </>;
-                  })()}
-                  <ul className="customer-template-tags">{template.useCases.slice(0, 3).map((useCase) => <li key={useCase}>{useCase}</li>)}</ul>
-                  <Link className="secondary-button customer-template-preview-action" href={"/templates/" + template.slug + "?" + new URLSearchParams({
-                    returnTo: galleryReturnTo,
-                    ...(draftName ? { draftName } : {}),
-                    ...(draftTemplate ? { draftTemplate } : {}),
-                  }).toString()}>Preview design</Link>
+                  <div className="catalogue-edit-actions">
                   {sites === null ? (
                     <div role="alert" className="customer-catalogue-note"><p>We couldn&apos;t check your existing websites. Refresh before creating another website.</p><Link className="secondary-button" href={galleryReturnTo}>Refresh website status</Link></div>
                   ) : existingSites.length ? (
                     <div className="customer-template-existing-sites" aria-label="Existing websites using this template" style={{ display: "grid", gap: 10, marginTop: 12 }}>
                       {existingSites.some(site => !site.slug.startsWith("classlink-")) && <p>Your education website keeps its original design and editor.</p>}
-                      {existingSites.map((site) => <div className="customer-template-existing-site" key={site.id} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10, border: "1px solid var(--border)", borderRadius: 12, padding: 12 }}>
+                      {existingSites.map((site) => <div className="customer-template-existing-site" key={site.id}>
                         <div className="customer-template-existing-site-copy" style={{ display: "grid", gap: 4 }}><strong>{site.name}</strong><span>{getTemplateGallerySiteLifecycleLabel(site)}</span></div>
                         <div className="customer-template-existing-actions">
                           {site.deletion ? <Link className="secondary-button" href="/dashboard">Review in My Sites</Link> : <>
@@ -169,7 +154,26 @@ export default async function TemplatesPage({
                     </div>
                   ) : canCreateTemplate(templatePackage.manifest, templateVersions) ? (
                     <CreateSiteDialog templateId={template.id} templateName={template.name} accountScope={user.id} nextPath={galleryReturnTo} initialName={draftTemplate === template.id ? draftName : undefined} />
-                  ) : <div role="status" className="customer-catalogue-note"><p>This template is temporarily unavailable for website creation. You can still preview it or choose another template.</p></div>}
+                  ) : <div role="status" className="customer-catalogue-note"><p>We couldn&apos;t confirm that this version is available for editing. <Link href={galleryReturnTo}>Check again</Link></p></div>}
+                  <Link className="secondary-button customer-template-preview-action" href={"/templates/" + template.slug + "?" + new URLSearchParams({
+                    returnTo: galleryReturnTo,
+                    ...(draftName ? { draftName } : {}),
+                    ...(draftTemplate ? { draftTemplate } : {}),
+                  }).toString()}>Preview design</Link>
+                  </div>
+                  <p className="customer-template-trial-state" aria-live="polite">{existingSites.length ? existingSites.length + (existingSites.length === 1 ? " website already created" : " websites already created") + " · " : ""}{trialStateLabel}</p>
+                  {sites !== null && trialStatus === "unavailable" ? <p className="customer-catalogue-note"><Link href={galleryReturnTo}>Refresh trial eligibility</Link></p> : null}
+                  {(() => {
+                    const templatePlans = plans.filter((plan) => plan.templateId === template.id);
+                    const startingPlan = templatePlans.sort((a, b) => a.priceInr - b.priceInr)[0] ?? null;
+                    const priceLabel = plansUnavailable ? "Publishing price couldn't be loaded" : startingPlan === null ? "No publishing plan currently available" : (template.id === "tpl_gym_membership_manager_v1" ? "Gym Manager and publishing access from ₹" : "Publishing from ₹") + startingPlan.priceInr.toLocaleString("en-IN") + " for " + formatPlanDuration(startingPlan.durationDays);
+                    return <>
+                      <p className="customer-template-publishing">{priceLabel}</p>
+                      {startingPlan ? <p className="customer-catalogue-note">One-time purchase · no automatic renewal.</p> : null}
+                    </>;
+                  })()}
+
+
                 </div>
               </li>
             );
@@ -185,6 +189,11 @@ export default async function TemplatesPage({
         </section>
       )}
       <p className="customer-catalogue-footnote">Previewing a design won&apos;t create a website or save a draft.</p>
+        <div className="customer-catalogue-promise" aria-label="BringMyWeb pricing model">
+          <span><strong>1 · Preview</strong><small>Try the contact form</small></span>
+          <span><strong>2 · Edit free</strong><small>Add your details</small></span>
+          <span><strong>3 · Publish</strong><small>Check trial or choose a plan</small></span>
+        </div>
         </main>
       </div>
     </div>
