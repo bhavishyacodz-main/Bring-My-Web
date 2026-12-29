@@ -10,7 +10,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["tests/**/*.test.ts", "tests/**/*.test.tsx"],
+    include: ["{tests,src}/**/*.test.{ts,tsx,js,jsx}"],
     clearMocks: true,
     restoreMocks: true,
     // Reuse one lightweight worker on constrained Android/Termux environments.

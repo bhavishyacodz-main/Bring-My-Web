@@ -140,11 +140,11 @@ for (const [label, deps, used] of [
   }
 }
 
-const entryPattern = /(^|\/)(page|layout|route|template|default|loading|error|not-found|global-error|middleware)\.(tsx?|jsx?|mjs|js)$/;
+const entryPattern = /(^|\/)(page|layout|route|template|default|loading|error|not-found|global-error|middleware|robots|sitemap|manifest|opengraph-image|twitter-image|icon|apple-icon)\.(tsx?|jsx?|mjs|js)$/;
 const entryPoints = sourceFiles.filter((file) => file.startsWith("src/app/") && entryPattern.test(file));
 for (const file of ["src/proxy.ts", "src/middleware.ts"]) if (sourceSet.has(file)) entryPoints.push(file);
 for (const file of ["next.config.ts", "next.config.js", "next.config.mjs", "eslint.config.mjs", "postcss.config.mjs", "vitest.config.ts"]) if (sourceSet.has(file)) entryPoints.push(file);
-for (const file of sourceFiles.filter((item) => item.startsWith("scripts/") || item.startsWith("tests/"))) entryPoints.push(file);
+for (const file of sourceFiles.filter((item) => item.startsWith("scripts/") || item.startsWith("tests/") || /\.(test|spec)\.[jt]sx?$/.test(item))) entryPoints.push(file);
 const reachable = new Set();
 const visitReachable = (file) => {
   if (reachable.has(file)) return;

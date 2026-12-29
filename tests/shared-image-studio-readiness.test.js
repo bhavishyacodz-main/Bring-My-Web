@@ -22,20 +22,20 @@ describe("Gym setup completion", () => {
       savedDocument: document,
       assetUrls: { ast_logo1234: "https://assets.example/logo.webp" },
     });
-    expect(step(steps, "logo").status).toBe("saved");
-    expect(step(steps, "hero-image").status).toBe("incomplete");
+    expect(step(steps, "image").target).toBe("hero");
+    expect(step(steps, "image").status).toBe("incomplete");
   });
 
   it("requires a resolvable saved asset before image tasks complete", () => {
     const document = copy();
     document.sections.find(section => section.type === "hero").props.heroImageAssetId = "ast_hero1234";
     const missing = getSmartStartSteps(packageId, document, definitions, { savedDocument: document });
-    expect(step(missing, "hero-image").status).toBe("incomplete");
+    expect(step(missing, "image").status).toBe("incomplete");
     const available = getSmartStartSteps(packageId, document, definitions, {
       savedDocument: document,
       assetUrls: { ast_hero1234: "https://assets.example/hero.webp" },
     });
-    expect(step(available, "hero-image").status).toBe("saved");
+    expect(step(available, "image").status).toBe("saved");
   });
 
   it("shows a failed save instead of a false completion", () => {
