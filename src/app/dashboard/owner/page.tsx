@@ -21,7 +21,7 @@ export default async function OwnerPage() {
       <Link className="sites-secondary-button" href="/dashboard">Back to workspace</Link>
     </header>
     <OwnerMfaGate>
-      <Link className="sites-secondary-button" href="/dashboard/owner/affiliates">Review affiliate payouts</Link>
+      <Link className="sites-secondary-button" href="/dashboard/owner/affiliates">Affiliate management · Review payouts</Link>
       <OwnerPricingConsole />
       <OwnerOfferConsole />
       <OwnerComplimentaryTrialConsole />

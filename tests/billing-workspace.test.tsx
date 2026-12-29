@@ -46,6 +46,15 @@ describe("Billing Centre", () => {
     expect(html).toContain('aria-pressed="true"');
   });
 
+  it("shows the plan step, a receipt shortcut and expandable limits before checkout", () => {
+    const html = renderToStaticMarkup(<BillingWorkspace sites={sites} plans={[plan]} initialSiteId="site-bio" />);
+    expect(html).toContain('aria-label="Checkout progress"');
+    expect(html.match(/aria-current="step"/g)).toHaveLength(1);
+    expect(html).toContain('href="#billing-history-title"');
+    expect(html).toContain('<summary>What’s included</summary>');
+    expect(html).not.toContain('Continue to secure payment');
+  });
+
   it("renders billing expiry dates without locale-specific non-breaking spaces", () => {
     const siteWithExpiry: SiteSummary = {
       ...sites[0],

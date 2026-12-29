@@ -53,3 +53,20 @@
   .workspace-appearance-control>span{font-size:.75rem}
   .workspace-appearance-control select{min-height:40px;max-width:112px}
 }
+
+@media(max-width:760px){
+  .workspace-shell-light .workspace-rail .workspace-appearance-control>span,
+  .workspace-shell-light .workspace-rail .workspace-account-label {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+  }
+  .workspace-shell-light .workspace-rail .workspace-account-footer {
+    display:flex; flex:0 0 auto; min-width:0; margin:0; padding:0; border:0; gap:0;
+  }
+  .workspace-shell-light .workspace-rail .workspace-appearance-row { flex:none; margin-inline-start:auto }
+  .workspace-shell-light .workspace-rail .workspace-appearance-control select { padding-inline:8px; width:90px }
+  .workspace-shell-light .workspace-rail .brand-lockup { flex:none }
+  .workspace-shell-light .workspace-rail .brand-mark { flex:none }
+}
+@media(max-width:410px){
+  .workspace-shell-light .workspace-rail .brand-lockup span:not(.brand-mark) { display:none }
+}

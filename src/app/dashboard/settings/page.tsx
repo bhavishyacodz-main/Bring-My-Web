@@ -25,7 +25,7 @@ export default async function AccountSettingsPage() {
       <WorkspaceNavigation active="settings" accountLabel={user.email ?? "Your account"} />
       <section className="workspace-main">
         <header className="workspace-topbar workspace-topbar-light">
-          <span>Account</span>
+          <span>Account</span><Link className="sites-secondary-button" href="/dashboard/affiliate">Affiliate dashboard</Link>
         </header>
         <div className="workspace-content workspace-content-light">
           <div className="sites-page-heading">

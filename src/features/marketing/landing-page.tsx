@@ -90,7 +90,7 @@ export function LandingPage() {
             <a href="#why-us" onClick={() => setMenuOpen(false)}>Why us</a>
             <a href="#demo" onClick={() => setMenuOpen(false)}>How it works</a>
             <a href="#easy-editing" onClick={() => setMenuOpen(false)}>Easy editing</a>
-            <a href="#footer" onClick={() => setMenuOpen(false)}>Help</a>
+            <Link href="/affiliate" onClick={() => setMenuOpen(false)}>Earn with us</Link>
             <Link href="/templates">Templates</Link>
             <Link href="/pricing">Pricing</Link>
           </nav>

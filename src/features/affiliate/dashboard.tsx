@@ -118,10 +118,18 @@ export async function AffiliateDashboard({actor,page,owner}:{actor:string;page?:
     </header>
     {!data ? <div className="af-card" role="alert">Couldn’t load affiliate records. <a href={path}>Try again</a></div>
     : !owner && !data.code ? <Start/> : <>
-      <div className="af-between"><h1>{owner?"Affiliate payouts":"Refer & earn"}</h1>
+      <div className="af-between"><h1>{owner?"Affiliate management":"Refer & earn"}</h1>
         <a className="af-back" href={path+"?page="+(index+1)}>Refresh</a>
       </div>
-      {owner ? <p>Review each request before transferring funds. A reservation assigns the request to you. Only you can record its completion.</p>
+      {owner ? <>
+        <div className="af-stats">
+          <div><span>Requests to date</span><strong>{data.count}</strong></div>
+          <div><span>In progress</span><strong>{money(data.pending)}</strong></div>
+          <div><span>Paid out</span><strong>{money(data.paid)}</strong></div>
+          <div><span>Partner signup</span><Link className="af-direct" href="/affiliate">Open page ↗</Link></div>
+        </div>
+        <p>Start a review to see the UPI ID. Verify the payee and transfer manually before recording payment. Only the reviewer can complete it.</p>
+      </>
       : <div className="af-stats">
         {([["Available",money(data.ready)],["Pending",money(data.pending)],["Paid out",money(data.paid)],["Sales / referrals",data.sales+" / "+data.count]] as const)
           .map(([label,value])=><div key={label}><span>{label}</span><strong>{value}</strong></div>)}
