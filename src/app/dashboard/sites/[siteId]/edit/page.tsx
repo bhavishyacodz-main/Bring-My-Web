@@ -39,6 +39,7 @@ export default async function EditWebsitePage({
       {deletion ? <SiteDeletionRecovery siteId={draft.id} ownerId={user.id} ownerEmail={user.email ?? ""} requestedAt={deletion.requestedAt} graceUntil={deletion.graceUntil} recoveryMethod={recoveryMethod} serverNow={new Date().toISOString()} /> : null}
       <OriginalEditorWorkspace
         deletionPending={Boolean(deletion)}
+        starterName={draft.revision === 0 && draft.slug.startsWith("classlink-") ? draft.name : undefined}
         templateId={draft.templateId}
         initialDocument={draft.document}
         siteId={draft.id}

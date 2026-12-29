@@ -8,7 +8,7 @@ type Offer = {
   max_redemptions: number; redeemed_count: number; reserved_count: number; active: boolean; created_at: string;
 };
 const names: Record<string, string> = {
-  tpl_biostudio_v1: "BioStudio", tpl_skillbridge_education_v1: "My SkillBridge",
+  tpl_biostudio_v1: "BioStudio", tpl_skillbridge_education_v1: "ClassLink · Education",
   tpl_rentanything_auto_v1: "RentAnything",
 };
 const money = (n: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n);

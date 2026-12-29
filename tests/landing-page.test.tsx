@@ -5,9 +5,9 @@ import { LandingPage } from "@/features/marketing/landing-page";
 describe("BringMyWeb public landing page", () => {
   it("renders the refreshed hero, product demo, value sections and footer", () => {
     const html = renderToStaticMarkup(<LandingPage />);
-    expect(html).toContain("Build your business website for free.");
+    expect(html).toContain("Build your coaching website.");
     expect(html).toContain("Know who is interested.");
-    expect(html).toContain("one-time payment when you are ready");
+    expect(html).toContain("Manage new enquiries in your private dashboard.");
     expect(html).toContain("One-time publishing payment");
     expect(html).toContain("No automatic renewal");
     expect(html).toContain("Saved drafts retained after expiry");
@@ -29,7 +29,7 @@ describe("BringMyWeb public landing page", () => {
   it("exposes an accessible light/dark theme control and a sample-only enquiry form", () => {
     const html = renderToStaticMarkup(<LandingPage />);
     expect(html).toContain("Switch to dark mode");
-    expect(html).toContain("Sample business scenarios");
+    expect(html).toContain("Interactive preview · ClassLink admissions");
     expect(html).toContain("Preview only");
     expect(html).toContain('aria-live="polite"');
   });

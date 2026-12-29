@@ -10,13 +10,11 @@ describe("shared website enquiry workflow", () => {
   const endpoint = read("src/app/api/dashboard/enquiries/[enquiryId]/route.ts");
   const messageComponent = read("src/features/sites/enquiry-message.tsx");
   const navigation = read("src/features/sites/workspace-navigation.tsx");
-  const unreadCountRoute = read("src/app/api/dashboard/enquiries/unread-count/route.ts");
   const migration = read("supabase/migrations/20261225160000_site_enquiry_workflow_and_idempotent_intake.sql");
   const publicRoute = read("src/app/api/public/sites/[siteId]/enquiries/route.ts");
   const renderer = read("src/features/templates/published-template-renderer.tsx");
   const registry = read("src/features/templates/template-registry.ts");
   const styles = read("src/app/dashboard/enquiries/enquiries.css");
-  const navigationStyles = read("src/features/sites/workspace-navigation.css");
 
   it("adds independent read, replied and archive timestamps without changing visitor content", () => {
     for (const field of ["read_at", "replied_at", "archived_at", "updated_at"]) {
@@ -60,12 +58,12 @@ describe("shared website enquiry workflow", () => {
   it("uses compact pages, validated workflow filters and the shared owner website list", () => {
     expect(page).toContain("const PAGE_SIZE = 25");
     expect(page).toContain("invalidSearch");
-    expect(page).toContain("repeatedSiteFilter");
+    expect(page).toContain('if (!UUID_PATTERN.test(siteParam)) redirect("/dashboard")');
     expect(page).toContain("afterCursor");
     expect(page).toContain("encodeCursor");
     expect(page).not.toContain("params.page");
-    expect(navigation).toContain("const requestController = new AbortController()");
-    expect(navigation).toContain("requestController.abort()");
+    expect(navigation).not.toContain("unread-count");
+    expect(navigation).not.toContain("setInterval");
     expect(messageComponent).toContain("requestSequence.current");
     expect(page).toContain('params.status === "unread"');
     expect(page).toContain('params.status === "replied"');
@@ -85,14 +83,17 @@ describe("shared website enquiry workflow", () => {
     expect(page).toContain("historicalSiteIds");
     expect(registry).toContain("capabilities: { enquiries: true }");
     expect(styles).toContain("@media (max-width: 760px)");
-    expect(navigationStyles).toContain(":root[data-theme=\"dark\"]");
     expect(styles).toContain("var(--ui-surface");
   });
 
-  it("shows the same unread definition in the shared navigation", () => {
-    expect(unreadCountRoute).toContain('.is("read_at", null)');
-    expect(unreadCountRoute).toContain('.is("archived_at", null)');
-    expect(navigation).toContain("workspace-enquiry-count");
-    expect(unreadCountRoute).toContain('select("id", { count: "exact", head: true })');
+  it("shows unread messages only inside the selected website", () => {
+    expect(page).toContain('.is("read_at", null).is("archived_at", null)');
+    expect(page).toContain('.eq("site_id", requestedSite)');
+    expect(page).toContain('.eq("id", siteParam)');
+    expect(navigation).not.toContain("workspace-enquiry-count");
+    expect(navigation).not.toContain("/dashboard/enquiries");
+    expect(endpoint).toContain('.eq("site_id", siteId)');
+    expect(messageComponent).toContain('encodeURIComponent(siteId)');
+    expect(actions).toContain('encodeURIComponent(siteId)');
   });
 });

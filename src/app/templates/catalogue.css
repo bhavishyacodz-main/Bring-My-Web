@@ -411,3 +411,11 @@
   .customer-template-card { transition: none; }
   .customer-template-card:hover { transform: none; }
 }
+
+.customer-template-preview-toolbar > div { flex-wrap:wrap }
+:root[data-theme] .customer-template-preview-toolbar button { min-height:44px; padding:0 9px }
+:root[data-theme] .customer-template-preview-toolbar button[aria-pressed=true] { background:#4054c9; color:white }
+.customer-workspace-shell.preview-guest { display:block; max-width:1360px; margin:auto }
+.customer-workspace-shell.preview-guest > .workspace-main { margin:0; padding:0 }
+.customer-workspace-shell .customer-template-detail-heading { margin:12px 0 20px }
+.customer-workspace-shell .customer-template-detail-heading h1 { margin-block:8px }

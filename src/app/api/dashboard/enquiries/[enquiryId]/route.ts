@@ -30,18 +30,21 @@ async function getApiContext() {
   return { user: data.user, supabase };
 }
 
-export async function GET(_request: Request, context: { params: Promise<{ enquiryId: string }> }) {
+export async function GET(request: Request, context: { params: Promise<{ enquiryId: string }> }) {
   const auth = await getApiContext();
   if ("response" in auth) return auth.response;
   const { user, supabase } = auth;
   const { enquiryId } = await context.params;
-  if (!UUID_PATTERN.test(enquiryId)) {
+  const sites = new URL(request.url).searchParams.getAll("site");
+  const siteId = sites[0];
+  if (sites.length !== 1 || !UUID_PATTERN.test(siteId) || !UUID_PATTERN.test(enquiryId)) {
     return NextResponse.json({ error: "This enquiry is unavailable." }, { status: 404, headers: { "Cache-Control": "no-store" } });
   }
   const { data, error } = await supabase
     .from("site_enquiries")
     .select("message")
     .eq("id", enquiryId)
+    .eq("site_id", siteId)
     .eq("owner_id", user.id)
     .maybeSingle();
   if (error) {
@@ -66,7 +69,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ enqui
   if ("response" in auth) return auth.response;
   const { user, supabase } = auth;
   const { enquiryId } = await context.params;
-  if (!UUID_PATTERN.test(enquiryId)) {
+  const sites = new URL(request.url).searchParams.getAll("site");
+  const siteId = sites[0];
+  if (sites.length !== 1 || !UUID_PATTERN.test(siteId) || !UUID_PATTERN.test(enquiryId)) {
     return NextResponse.json({ error: "This enquiry is unavailable." }, { status: 404, headers: { "Cache-Control": "no-store" } });
   }
   let body: unknown;
@@ -79,6 +84,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ enqui
     return NextResponse.json({ error: "Choose a valid enquiry action." }, { status: 400, headers: { "Cache-Control": "no-store" } });
   }
 
+  const target = await supabase.from("site_enquiries").select("id")
+    .eq("id", enquiryId).eq("site_id", siteId).eq("owner_id", user.id).maybeSingle();
+  if (target.error || !target.data) {
+    return NextResponse.json({ error: "This enquiry is unavailable." }, { status: target.error ? 503 : 404 });
+  }
   const action = (body as { action: string }).action;
   const { data, error } = await supabase.rpc("update_site_enquiry_workflow", {
     p_enquiry_id: enquiryId,
@@ -95,6 +105,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ enqui
     .from("site_enquiries")
     .select("read_at, replied_at, archived_at")
     .eq("id", enquiryId)
+    .eq("site_id", siteId)
     .eq("owner_id", user.id)
     .maybeSingle();
   if (workflowError || !workflow) {

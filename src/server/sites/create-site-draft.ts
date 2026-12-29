@@ -1,3 +1,6 @@
+import { launchIds } from "@/features/templates/launch";
+import { saveSiteDraft } from "./save-site-draft";
+import { educationId, starter } from "@/features/templates/classlink/model";
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
@@ -26,7 +29,7 @@ export async function createSiteDraft(input: {
   }
 
   const template = getTemplatePackage(input.templateId);
-  if (!template || template.manifest.publicationStatus !== "published") {
+  if (!template || !launchIds.includes(input.templateId) || template.manifest.publicationStatus !== "published") {
     return { ok: false, reason: "unavailable", message: "This template is not currently available for website creation." };
   }
   const validation = validateTemplateDocument(template.defaultDocument, template);
@@ -39,7 +42,7 @@ export async function createSiteDraft(input: {
   }
 
   const supabase = await createClient();
-  const slug = makeSiteSlug(name, input.requestKey);
+  const slug = makeSiteSlug(input.templateId === educationId ? "classlink-" + name : name, input.requestKey);
   const { data, error } = await supabase.rpc("create_site_draft_idempotent", {
     p_name: name,
     p_slug: slug,
@@ -54,7 +57,7 @@ export async function createSiteDraft(input: {
       const { data: existing, error: existingError } = await supabase
         .from("sites")
         .select("id,name,slug,template_id")
-        .eq("owner_id", input.ownerId)
+        .eq("user_id", input.ownerId)
         .eq("template_id", template.manifest.id)
         .order("updated_at", { ascending: false })
         .order("id", { ascending: false })
@@ -102,6 +105,15 @@ export async function createSiteDraft(input: {
       created.template_version !== template.manifest.version ||
       Number(created.content_schema_version) !== template.manifest.documentSchemaVersion) {
     throw new Error("The website draft could not be confirmed against its requested identity and registered template version. Please try again.");
+  }
+  // Creation retries can return a draft already edited in another tab.
+  // Only seed revision zero, with optimistic locking.
+  if (input.templateId === educationId && Number(created.revision) === 0) {
+    const saved = await saveSiteDraft({
+      userId: input.ownerId, siteId: created.id, expectedRevision: 0,
+      document: starter(template.defaultDocument, name),
+    });
+    if (!saved.ok && saved.reason !== "conflict") throw new Error("Could not initialise the academy draft.");
   }
   return { ok: true, siteId: created.id, name, slug };
 }

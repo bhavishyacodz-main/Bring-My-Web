@@ -3,12 +3,13 @@ import Link from "next/link";
 import { TemplateSearchFilters } from "@/features/templates/template-search-filters";
 import { canCreateTemplate, listAvailableTemplateVersions } from "@/server/templates/customer-template-availability";
 import { listCustomerTemplates } from "@/server/templates/customer-catalogue";
-import { listPublishedTemplates } from "@/features/templates/template-registry";
+import { launchTemplates } from "@/server/templates/customer-catalogue";
+import "./launch.css";
 import { listCustomerTemplateCategories } from "@/features/templates/customer-catalogue";
 import { formatPlanDuration } from "@/features/billing/format-plan-duration";
 import { getTemplateTrialStatus } from "@/features/templates/template-trial-status";
 import CreateSiteDialog from "@/features/templates/create-site-dialog";
-import { getTemplatePackage } from "@/features/templates/template-registry";
+
 import TemplatePreviewFrame from "@/features/templates/template-preview-frame";
 import { WorkspaceNavigation } from "@/features/sites/workspace-navigation";
 import { listPublicCommercialPlans } from "@/server/billing/list-commercial-plans";
@@ -29,7 +30,7 @@ export default async function TemplatesPage({
   searchParams: Promise<{ q?: string; category?: string; draftName?: string; draftTemplate?: string }>;
 }) {
   const params = await searchParams;
-  const publishedPackages = listPublishedTemplates();
+  const publishedPackages = launchTemplates();
   const categories = listCustomerTemplateCategories(publishedPackages);
   const requestedCategory = typeof params.category === "string" ? params.category : "";
   const category = categories.includes(requestedCategory as "business" | "education")
@@ -67,24 +68,23 @@ export default async function TemplatesPage({
       <div className="workspace-main">
         <main className="customer-catalogue-shell">
       <header className="customer-catalogue-heading">
-        <p className="customer-catalogue-eyebrow">WEBSITE TEMPLATES</p>
-        <h1>Start with a design you love.</h1>
-        <p>Choose a ready-made design, make it yours, and publish when you&apos;re ready.</p>
+
+        <h1>Template Gallery</h1>
+        <p>Preview the website, then create your own free draft.</p>
         <div className="customer-catalogue-promise" aria-label="BringMyWeb pricing model">
-          <span><strong>Create free</strong><small>Start your website</small></span>
-          <span><strong>Edit free</strong><small>Customize your website for free.</small></span>
-          <span><strong>Pay to publish</strong><small>One-time plans</small></span>
+          <span><strong>1 · Preview</strong><small>Try the contact form</small></span>
+          <span><strong>2 · Edit free</strong><small>Add your details</small></span>
+          <span><strong>3 · Publish</strong><small>Check trial or choose a plan</small></span>
         </div>
       </header>
-      <TemplateSearchFilters
+      {publishedPackages.length > 1 || query || category ? <TemplateSearchFilters
         query={query}
         category={category}
         draftName={draftName}
         draftTemplate={draftTemplate}
         categories={categories}
         suggestions={[...new Set(publishedPackages.flatMap((item) => [item.manifest.name, ...item.manifest.useCases]))].slice(0, 16)}
-      />
-      <div className="customer-catalogue-results"><strong>{templates.length} {templates.length === 1 ? "design" : "designs"}</strong><span>Choose a design to preview or start editing.</span></div>
+      /> : null}
 
       {templateVersions === null ? (
         <section className="customer-catalogue-empty" role="alert">
@@ -103,7 +103,7 @@ export default async function TemplatesPage({
       {templates.length ? (
         <ul className="customer-template-grid">
           {templates.map((template) => {
-            const templatePackage = getTemplatePackage(template.id);
+            const templatePackage = publishedPackages.find(p => p.manifest.id === template.id);
             if (!templatePackage) {
               return (
                 <li className="customer-template-card" key={template.id}>
@@ -156,12 +156,13 @@ export default async function TemplatesPage({
                     <div role="alert" className="customer-catalogue-note"><p>We couldn&apos;t check your existing websites. Refresh before creating another website.</p><Link className="secondary-button" href={galleryReturnTo}>Refresh website status</Link></div>
                   ) : existingSites.length ? (
                     <div className="customer-template-existing-sites" aria-label="Existing websites using this template" style={{ display: "grid", gap: 10, marginTop: 12 }}>
+                      {existingSites.some(site => !site.slug.startsWith("classlink-")) && <p>Your education website keeps its original design and editor.</p>}
                       {existingSites.map((site) => <div className="customer-template-existing-site" key={site.id} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10, border: "1px solid var(--border)", borderRadius: 12, padding: 12 }}>
                         <div className="customer-template-existing-site-copy" style={{ display: "grid", gap: 4 }}><strong>{site.name}</strong><span>{getTemplateGallerySiteLifecycleLabel(site)}</span></div>
                         <div className="customer-template-existing-actions">
                           {site.deletion ? <Link className="secondary-button" href="/dashboard">Review in My Sites</Link> : <>
                             <Link className="primary-button" href={"/dashboard/sites/" + encodeURIComponent(site.id) + "/edit"}>Edit website</Link>
-                            {template.id === "tpl_gym_membership_manager_v1" ? <Link className="secondary-button" href={"/dashboard/sites/" + encodeURIComponent(site.id) + "/gym"}>Gym Manager</Link> : null}
+                            <Link className="secondary-button" href={"/dashboard/enquiries?site=" + encodeURIComponent(site.id)}>Open dashboard</Link>
                           </>}
                         </div>
                       </div>)}

@@ -1,3 +1,4 @@
+import { visibleAcademyDocument } from "@/features/templates/classlink/model";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import PublishedTemplateRenderer from "@/features/templates/published-template-renderer";
@@ -109,7 +110,7 @@ export default async function PublicSitePage({ params }: PageProps) {
       <PublishedTemplateRenderer
         siteId={publication.siteId}
         templateId={publication.templateId}
-        document={publication.document}
+        document={visibleAcademyDocument(publication.templateId, publication.document)}
         assetUrls={assetUrls}
         membershipPlans={membershipPlans}
         membershipPlansStatus={membershipPlansStatus}

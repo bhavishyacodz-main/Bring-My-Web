@@ -24,7 +24,7 @@ type Payload = { plans?: Plan[]; versions?: Version[]; error?: string };
 
 const names: Record<string, string> = {
   tpl_biostudio_v1: "BioStudio · Essential",
-  tpl_skillbridge_education_v1: "My SkillBridge · Business",
+  tpl_skillbridge_education_v1: "ClassLink · Education",
   tpl_rentanything_auto_v1: "RentAnything · Business Pro",
 };
 const money = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);

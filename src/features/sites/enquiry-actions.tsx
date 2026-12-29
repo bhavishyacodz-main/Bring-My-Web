@@ -6,21 +6,8 @@ import { useRouter } from "next/navigation";
 type Action = "read" | "unread" | "replied" | "unreplied" | "archive" | "restore";
 type WorkflowResult = { ok?: boolean; error?: string; workflow?: { read_at: string | null; replied_at: string | null; archived_at: string | null } };
 
-function notifyWorkflowChanged() {
-  window.dispatchEvent(new Event("bmw-enquiry-workflow-change"));
-  if (typeof BroadcastChannel !== "undefined") {
-    try {
-      const channel = new BroadcastChannel("bmw-enquiry-workflow");
-      channel.postMessage({ type: "changed" });
-      channel.close();
-    } catch {
-      // Local refresh and polling remain available when cross-tab messaging is blocked.
-    }
-  }
-}
-
-export function EnquiryActions({ enquiryId, readAt, repliedAt, archivedAt }: {
-  enquiryId: string; readAt: string | null; repliedAt: string | null; archivedAt: string | null;
+export function EnquiryActions({ siteId, enquiryId, readAt, repliedAt, archivedAt }: {
+  siteId: string; enquiryId: string; readAt: string | null; repliedAt: string | null; archivedAt: string | null;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -50,7 +37,7 @@ export function EnquiryActions({ enquiryId, readAt, repliedAt, archivedAt }: {
     setSuccess("");
     setSaving(true);
     try {
-      const response = await fetch("/api/dashboard/enquiries/" + encodeURIComponent(enquiryId), {
+      const response = await fetch("/api/dashboard/enquiries/" + encodeURIComponent(enquiryId) + "?site=" + encodeURIComponent(siteId), {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ action }),
@@ -65,7 +52,6 @@ export function EnquiryActions({ enquiryId, readAt, repliedAt, archivedAt }: {
         unreplied: "Marked as not replied", archive: "Enquiry archived", restore: "Enquiry restored",
       };
       setSuccess(action === "archive" ? "Enquiry archived. You can undo this for 10 seconds." : labels[action]);
-      notifyWorkflowChanged();
 
       if (action === "archive") {
         setLocallyArchived(true);
@@ -86,7 +72,7 @@ export function EnquiryActions({ enquiryId, readAt, repliedAt, archivedAt }: {
       setError(cause instanceof Error && (cause.name === "TimeoutError" || cause.name === "AbortError")
         ? "The update is taking longer than expected. Refresh to verify its status."
         : cause instanceof Error ? cause.message : "Could not update this enquiry.");
-      notifyWorkflowChanged();
+
       startTransition(() => router.refresh());
     } finally {
       inFlight.current = false;

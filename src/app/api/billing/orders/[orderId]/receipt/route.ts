@@ -9,7 +9,7 @@ const escapeHtml=(value:unknown)=>String(value??"").replace(/[&<>"']/g,(characte
 const money=(value:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(value);
 const templates:Record<string,string>={
   tpl_biostudio_v1:"BioStudio",
-  tpl_skillbridge_education_v1:"SkillBridge Education",
+  tpl_skillbridge_education_v1:"Education website",
   tpl_gym_membership_manager_v1:"Gym Membership Manager",
   tpl_rentanything_auto_v1:"RentAnything",
 };

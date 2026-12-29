@@ -3,7 +3,7 @@ import { LandingPage } from "@/features/marketing/landing-page";
 
 export const metadata: Metadata = {
   title: "Create your website for free with BringMyWeb.",
-  description: "Build and edit a mobile-ready website with BringMyWeb. Choose BioStudio for WhatsApp enquiries or SkillBridge for an education website with an enquiry inbox.",
+  description: "Create a coaching website with ClassLink. Share your classes, fees and batch times and manage admission enquiries in one private dashboard.",
 };
 
 export default function HomePage() {

@@ -1,6 +1,8 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { ClassLinkStudio } from "./classlink/studio";
+import { educationId, readAcademy, starter } from "./classlink/model";
 import { useRouter } from "next/navigation";
 import EasyEditingTemplateEditor from "@/site-studio/editor/EasyEditingTemplateEditor.jsx";
 import { bioTabStorage, readBioRecovery } from "@/site-studio/packages/bio-studio/draft-recovery.js";
@@ -19,9 +21,9 @@ type GymPlanListResponse = { items?: GymPlanPreview[]; hasMore?: boolean; error?
 type SaveResponse = { revision?: number; updatedAt?: string; currentRevision?: number; message?: string; error?: string };
 type PublishReadiness = { canPublish: boolean; publicationEnabled: boolean; currentPublicationVersion: number | null; blockers: string[] };
 export interface OriginalEditorWorkspaceProps {
-  templateId: string; initialDocument: SiteDocument; siteId: string; initialRevision: number; deletionPending?: boolean; returnTo?: string; headerExtras?: ReactNode;
+  starterName?: string; templateId: string; initialDocument: SiteDocument; siteId: string; initialRevision: number; deletionPending?: boolean; returnTo?: string; headerExtras?: ReactNode;
 }
-export default function OriginalEditorWorkspace({ templateId, initialDocument, siteId, initialRevision, deletionPending = false, returnTo = "/dashboard", headerExtras }: OriginalEditorWorkspaceProps) {
+export default function OriginalEditorWorkspace({ starterName, templateId, initialDocument, siteId, initialRevision, deletionPending = false, returnTo = "/dashboard", headerExtras }: OriginalEditorWorkspaceProps) {
   const router = useRouter();
   const template = getTemplatePackage(templateId);
   const editorInitialDocument = useMemo(() => mapSiteAssetReferences(initialDocument, "editor"), [initialDocument]);
@@ -299,7 +301,14 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
     {draftSizeWarning ? <p className="bmw-editor-notice" role="status">{draftSizeWarning}</p> : null}
     {deletionPending ? <p className="bmw-publication-blocker" role="status">Editing is paused while this website has a pending deletion request.</p> : null}
     <fieldset disabled={deletionPending} style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}>
-      <EasyEditingTemplateEditor
+      {templateId === educationId && (starterName || readAcademy(editorInitialDocument)) ? (
+        <ClassLinkStudio key={siteId} siteId={siteId}
+          initial={starterName ? starter(editorInitialDocument, starterName) : editorInitialDocument}
+          seed={!!starterName} disabled={deletionPending}
+          assets={assetUrls} save={onSave} upload={onUploadImage} exit={() => router.replace(returnTo)}
+          publication={<PublicationControls key={publicationRefreshKey} siteId={siteId} draftRevision={revision}
+            hasUnsavedChanges={false} saving={saving} documentValid={true} disabled={deletionPending} />} />
+      ) : <EasyEditingTemplateEditor
         key={recoveryScope + ":" + manifest.packageId}
         manifest={manifest} Renderer={Renderer} templateName={template.manifest.name}
         headerExtras={headerExtras}
@@ -310,7 +319,7 @@ export default function OriginalEditorWorkspace({ templateId, initialDocument, s
         onExit={() => router.replace(returnTo)} exitLabel={returnTo.endsWith("/gym") ? "Back to Gym Manager" : returnTo === "/dashboard" || returnTo.startsWith("/dashboard/sites") ? "Back to My Sites" : returnTo.startsWith("/templates") ? "Back to Template Gallery" : returnTo.startsWith("/dashboard/billing") ? "Back to Billing" : returnTo.startsWith("/dashboard/enquiries") ? "Back to Enquiries" : "Back to previous page"} onDirtyChange={setHasUnsavedChanges} onValidationChange={setDocumentValid} validateForSave={validateForSave}
         recoveryScope={recoveryScope} recoveryRevision={initialRevision}
         recoveredDocument={recoveredDocument} recoveryStatus={recoveryStatus}
-      />
+      />}
     </fieldset>
   </div>;
 }

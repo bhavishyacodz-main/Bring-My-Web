@@ -1,4 +1,6 @@
 "use client";
+import { educationId, readAcademy } from "./classlink/model";
+import { AcademyPage } from "./classlink/academy";
 
 import { useRef } from "react";
 import dynamic from "next/dynamic";
@@ -80,6 +82,11 @@ export default function PublishedTemplateRenderer({
   membershipPlansStatus?: "loaded" | "unavailable";
 }) {
   const submitEnquiry = usePublishedEnquirySubmitter(siteId);
+  const academy = templateId === educationId && readAcademy(document);
+  if (academy) {
+    const imageId = document.sections.find(section => section.type === "hero")?.props.heroImageAssetId;
+    return <AcademyPage data={academy} image={typeof imageId === "string" && imageId ? assetUrls?.[imageId] : undefined} send={submitEnquiry}/>;
+  }
   switch (templateId) {
     case "tpl_rentanything_auto_v1":
       return siteId ? <Storefront key={siteId} site={siteId} document={document} /> : null;

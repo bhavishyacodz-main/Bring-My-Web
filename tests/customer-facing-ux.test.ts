@@ -60,14 +60,14 @@ describe("customer-facing UX consistency", () => {
 
   it("keeps enquiry errors friendly and preserves the compact inbox", () => {
     expect(enquiries).toContain("const PAGE_SIZE = 25");
-    expect(enquiries).toContain("Messages sent by visitors to your websites.");
+    expect(enquiries).toContain("Private messages for this website");
     expect(enquiryMessage).toContain("Couldn't load this enquiry. Check your connection and try again.");
     expect(enquiryMessage).not.toContain("result.error");
   });
 
   it("uses customer-facing My Sites and Gym Manager labels", () => {
     expect(mySites).toContain("Search website name, template or public link");
-    expect(mySites).toContain("Counts include every website");
+    expect(mySites).toContain("Open dashboard");
     expect(mySites).toContain("Access: {trialStatusLabel}");
     expect(mySites).toContain("🎨");
     expect(mySites).toContain("🏋️");

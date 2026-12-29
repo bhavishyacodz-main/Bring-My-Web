@@ -128,7 +128,7 @@ type RazorpayWindow = Window & { Razorpay?: new (options: RazorpayOptions) => Ra
 
 const templateNames: Record<string, string> = {
   tpl_biostudio_v1: "BioStudio",
-  tpl_skillbridge_education_v1: "My SkillBridge",
+  tpl_skillbridge_education_v1: "ClassLink · Education",
   tpl_rentanything_auto_v1: "RentAnything",
   tpl_gym_membership_manager_v1: "Gym Membership Manager",
 };

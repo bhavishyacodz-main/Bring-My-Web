@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-type SiteOption = { id: string; name: string; template_id?: string };
 
-export function EnquiryFilters({ sites, query, site, sort }: {
-  sites: SiteOption[]; query: string; site: string; sort: "newest" | "oldest";
+
+export function EnquiryFilters({ query, site, sort }: {
+  query: string; site: string; sort: "newest" | "oldest";
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -53,7 +53,7 @@ export function EnquiryFilters({ sites, query, site, sort }: {
     router.replace(next ? pathname + "?" + next : pathname, { scroll: false });
   }
 
-  function update(key: "site" | "sort", value: string) {
+  function update(key: "sort", value: string) {
     const params = new URLSearchParams(pendingParams ?? current);
     const nextQuery = search.trim();
     if (nextQuery) params.set("q", nextQuery);
@@ -67,20 +67,14 @@ export function EnquiryFilters({ sites, query, site, sort }: {
 
   function clear() {
     setSearch("");
-    navigate(new URLSearchParams());
+    navigate(new URLSearchParams({site}));
   }
 
-  const hasFilters = Boolean(search.trim() || site || sort !== "newest" || searchParams.get("status"));
+  const hasFilters = Boolean(search.trim() || sort !== "newest" || searchParams.get("status"));
   return (
     <div className="bmw-enquiries-toolbar" aria-busy={updating}>
       <label className="bmw-enquiries-search">Search enquiries
         <input type="search" maxLength={100} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Name, email, phone or message" />
-      </label>
-      <label>Website
-        <select value={effectivePending !== null ? new URLSearchParams(effectivePending).get("site") ?? "" : site} onChange={(event) => update("site", event.target.value)}>
-          <option value="">All websites</option>
-          {sites.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select>
       </label>
       <label>Sort
         <select value={effectivePending !== null ? new URLSearchParams(effectivePending).get("sort") ?? "newest" : sort} onChange={(event) => update("sort", event.target.value)}>

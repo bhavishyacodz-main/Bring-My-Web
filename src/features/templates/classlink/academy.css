@@ -1,0 +1,191 @@
+.cl-site {
+  container-type: inline-size;
+  --paper: #fbf9f2;
+  --ink: #172f32;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    16px/1.55 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+  color-scheme: light;
+  text-align: left;
+}
+.cl-site * {
+  box-sizing: border-box;
+}
+.cl-site > header,
+.cl-site > section,
+.cl-site > .cl-intro {
+  padding: 5cqw 6cqw;
+  max-width: 1320px;
+  margin: auto;
+}
+.cl-site > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 22px;
+  border-bottom: 1px solid #162d3020;
+}
+.cl-site > header strong {
+  font-size: clamp(16px, 2.1cqw, 26px);
+  letter-spacing: -0.045em;
+}
+.cl-site > header b {
+  color: var(--accent);
+  font-size: 1.35em;
+}
+.cl-site button {
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+  font: 600 15px system-ui;
+  border: none;
+  border-radius: 40px;
+  min-height: 46px;
+  padding: 12px 21px;
+  flex-shrink: 0;
+}
+.cl-site button:hover {
+  filter: brightness(1.16);
+}
+.cl-site [role="button"]:is(:hover, :focus-visible) {
+  cursor: pointer;
+  outline: 2px dashed #407cf5;
+  outline-offset: 4px;
+}
+.cl-intro,
+.cl-contact {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  align-items: center;
+  gap: 5cqw;
+}
+.cl-site h1,
+.cl-site h2 {
+  font:
+    500 clamp(41px, 6.6cqw, 88px)/1.01 Georgia,
+    serif;
+  letter-spacing: -0.055em;
+  margin: 0.34em 0;
+  color: var(--ink);
+}
+.cl-site h2 {
+  font-size: clamp(32px, 4.2cqw, 54px);
+  margin-bottom: 0.7em;
+}
+.cl-site p {
+  font: 400 clamp(16px, 1.65cqw, 21px)/1.6 system-ui;
+  color: #425556;
+  margin: 0 0 1.45em;
+  white-space: pre-line;
+}
+.cl-site small {
+  color: var(--accent);
+  font-weight: 750;
+  letter-spacing: 0.13em;
+  font-size: 12px;
+}
+.cl-art {
+  background-color: var(--accent);
+  border-radius: 50% 50% 9% 9%;
+  overflow: hidden;
+  aspect-ratio: 1.08;
+  display: grid;
+  place-items: center;
+}
+.cl-art > * {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  min-height: 0;
+}
+.cl-intro.stacked {
+  grid-template-columns: 1fr;
+  text-align: center;
+}
+.cl-intro.stacked .cl-art {
+  border-radius: 22px;
+  aspect-ratio: 2.2;
+}
+.cl-intro.stacked svg {
+  max-height: 40cqw;
+}
+.cl-site > section {
+  border-top: 1px solid #162d3020;
+}
+.cl-site button.cl-row {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  border-top: 1px solid #162d3020;
+  padding: 20px 0;
+}
+.cl-row strong {
+  font-size: clamp(18px, 2.3cqw, 27px);
+  display: block;
+  letter-spacing: -0.04em;
+  margin-bottom: 6px;
+}
+.cl-row span span {
+  font-weight: 400;
+}
+.cl-row b,
+.cl-site a {
+  color: var(--accent);
+}
+.cl-contact {
+  align-items: start;
+  background: #f2f0e7;
+}
+.cl-site fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  margin: 0;
+}
+.cl-site label {
+  display: block;
+  margin-bottom: 14px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.cl-site :is(input:not([type="checkbox"], [type="hidden"]), textarea, select) {
+  width: 100%;
+  display: block;
+  border: 1px solid #c2cdc7;
+  border-radius: 10px;
+  background: white;
+  padding: 12px;
+  margin-top: 5px;
+  font: 16px system-ui;
+  color: var(--ink);
+}
+.cl-site [role="status"] {
+  margin-top: 12px;
+}
+@container (max-width:650px) {
+  .cl-intro,
+  .cl-contact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cl-site > .cl-intro,
+  .cl-site > section {
+    padding-block: 36px;
+  }
+  .cl-site button {
+    padding: 12px 16px;
+  }
+  .cl-art {
+    aspect-ratio: 1.45;
+    border-radius: 22px;
+  }
+}

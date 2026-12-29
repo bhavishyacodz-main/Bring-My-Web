@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-export function EnquiryMessage({ enquiryId, consentLabel }: { enquiryId: string; consentLabel: string }) {
+export function EnquiryMessage({ siteId, enquiryId, consentLabel }: { siteId: string; enquiryId: string; consentLabel: string }) {
   const [message, setMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -30,7 +30,7 @@ export function EnquiryMessage({ enquiryId, consentLabel }: { enquiryId: string;
     setLoading(true);
     setError("");
     try {
-      const response = await fetch("/api/dashboard/enquiries/" + encodeURIComponent(enquiryId), {
+      const response = await fetch("/api/dashboard/enquiries/" + encodeURIComponent(enquiryId) + "?site=" + encodeURIComponent(siteId), {
         cache: "no-store", signal: controller.signal,
       });
       let result: { message?: unknown };

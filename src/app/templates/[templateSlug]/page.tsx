@@ -79,19 +79,17 @@ export default async function CustomerTemplatePreviewPage({
   }
 
   return (
-    <div className="workspace-shell workspace-shell-light customer-workspace-shell">
-      <WorkspaceNavigation active="templates" />
+    <div className={"workspace-shell workspace-shell-light customer-workspace-shell" + (signedIn ? "" : " preview-guest")}>
+      {signedIn && <WorkspaceNavigation active="templates" />}
       <div className="workspace-main">
-        <header className="workspace-topbar workspace-topbar-light"><span>Workspace <span aria-hidden="true">/</span> Template Gallery <span aria-hidden="true">/</span> Preview</span></header>
+
         <main className="customer-template-detail-shell">
-      <Link className="template-preview-back" href={returnTo}>← All templates</Link>
+      <Link className="template-preview-back" href={signedIn ? returnTo : "/"}>← {signedIn ? "Template Gallery" : "BringMyWeb"}</Link>
       <header className="customer-template-detail-heading">
-        <p className="template-dev-meta">{template.manifest.category === "education" ? "Education" : "Business"} website</p>
+
         <h1>{template.manifest.name}</h1>
         <p>{template.manifest.description}</p>
-        <div className="customer-template-use-cases">
-          {template.manifest.useCases.map((item) => <span key={item}>{item}</span>)}
-        </div>
+        <a className="primary-button" href="#create-site-title">{existingSites.length ? "Open my site" : "Use this template"}</a>
       </header>
       <TemplatePreviewFrame templateId={template.manifest.id} document={template.defaultDocument} />
       <section className="customer-template-create" aria-labelledby="create-site-title">
@@ -111,11 +109,11 @@ export default async function CustomerTemplatePreviewPage({
               <div className="customer-template-existing-site" key={site.id}>
                 <strong>{site.name}</strong>
                 <Link className="sites-primary-button" href={"/dashboard/sites/" + encodeURIComponent(site.id) + "/edit"}>Edit website</Link>
-                {site.templateId === "tpl_gym_membership_manager_v1" ? <Link className="sites-secondary-button" href={"/dashboard/sites/" + encodeURIComponent(site.id) + "/gym"}>Gym Manager</Link> : null}
+                <Link className="sites-secondary-button" href={"/dashboard/enquiries?site=" + encodeURIComponent(site.id)}>Open dashboard</Link>
                 {site.deletion ? <span role="status">Deletion requested — use My Sites to review recovery options.</span> : null}
               </div>
             ))}
-            <p>You already have a website for this template. Open it instead of creating a duplicate.</p>
+            <p>Your account already has an education website. Opening an earlier design keeps its existing editor and content.</p>
           </div>
         ) : !signedIn ? (
           <Link className="primary-button" href={"/login?next=" + encodeURIComponent("/templates/" + template.manifest.slug + "?" + new URLSearchParams({ returnTo, ...(typeof query.draftName === "string" ? { draftName: query.draftName.slice(0,80) } : {}), ...(typeof query.draftTemplate === "string" ? { draftTemplate: query.draftTemplate.slice(0,64) } : {}) }).toString())}>Sign in to use this template</Link>
@@ -123,7 +121,7 @@ export default async function CustomerTemplatePreviewPage({
           <CreateSiteDialog templateId={template.manifest.id} templateName={template.manifest.name} accountScope={accountScope} nextPath={returnTo} initialName={query.draftTemplate === template.manifest.id && typeof query.draftName === "string" ? query.draftName.slice(0, 80) : undefined} />
         ) : <p role="status" className="customer-catalogue-note">Website creation is temporarily unavailable for this template. You can still preview it.</p>}
       </section>
-      <p className="customer-catalogue-note">This is a read-only preview. Choosing this template creates a private, editable website draft in your workspace.</p>
+      <p className="customer-catalogue-note">Preview submissions stay on this page. Real enquiries go to your dashboard once you publish.</p>
         </main>
       </div>
     </div>

@@ -1,4 +1,6 @@
 "use client";
+import { educationId, readAcademy } from "./classlink/model";
+import { AcademyPage } from "./classlink/academy";
 
 import type { JsonValue, SiteDocument } from "./template-types";
 import dynamic from "next/dynamic";
@@ -101,6 +103,11 @@ function legacyEditorLayoutCss(document: SiteDocument): string {
 }
 
 export default function TemplatePreviewRenderer({ templateId, document, assetUrls = {}, cataloguePreview = false, includeSampleContent = true, customerTest = false, onCustomerTest, preview = false, membershipPlans, membershipPlansStatus }: TemplatePreviewRendererProps) {
+  const academy = templateId === educationId && readAcademy(document);
+  if (academy) {
+    const imageId = document.sections.find(section => section.type === "hero")?.props.heroImageAssetId;
+    return <AcademyPage data={academy} image={typeof imageId === "string" && imageId ? assetUrls[imageId] ?? assetUrls["ast_"+imageId] : undefined} />;
+  }
   if (templateId === "tpl_rentanything_auto_v1" || templateId === "rent-anything-auto") {
     return <RentalPreview document={document} preview={preview || cataloguePreview} />;
   }

@@ -1,0 +1,35 @@
+.customer-catalogue-shell .customer-template-grid:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 1080px;
+  margin-inline: auto;
+}
+.customer-catalogue-shell .customer-template-card:only-child {
+  border-radius: 24px;
+  overflow: hidden;
+}
+@media (min-width: 1080px) {
+  .customer-catalogue-shell .customer-template-card:only-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(340px, 1fr);
+    align-items: center;
+  }
+  .customer-catalogue-shell
+    .customer-template-card:only-child
+    .customer-template-preview--compact {
+    height: 100%;
+    min-height: 390px;
+    max-height: 540px;
+  }
+  .customer-catalogue-shell
+    .customer-template-card:only-child
+    .customer-template-card-copy {
+    padding: 32px;
+  }
+}
+
+.customer-catalogue-shell
+  .customer-template-card:only-child
+  .customer-template-preview-viewport {
+  height: 100%;
+  padding: 0;
+}

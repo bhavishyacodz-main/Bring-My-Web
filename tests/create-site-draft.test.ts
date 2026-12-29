@@ -7,6 +7,8 @@ const { createClientMock, getTemplatePackageMock, validateTemplateDocumentMock, 
   makeSiteSlugMock: vi.fn(),
 }));
 
+const saveMock = vi.hoisted(()=>vi.fn());
+vi.mock("@/server/sites/save-site-draft",()=>({saveSiteDraft:saveMock}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
 vi.mock("@/features/templates/template-registry", () => ({ getTemplatePackage: getTemplatePackageMock }));
@@ -21,12 +23,12 @@ const requestKey = "20000000-0000-4000-8000-000000000002";
 const slug = "example-studio-12345678123442348234123456789abc";
 const template = {
   manifest: {
-    id: "tpl_biostudio_v1",
+    id: "tpl_skillbridge_education_v1",
     version: "1.1.1",
     documentSchemaVersion: 2,
     publicationStatus: "published",
   },
-  defaultDocument: {},
+  defaultDocument: {sections: [],metadata:{}},
 };
 
 function configureClient(overrides: Record<string, unknown> = {}) {
@@ -54,6 +56,20 @@ beforeEach(() => {
 });
 
 describe("createSiteDraft persistence response contract", () => {
+  it("initialises only the newly created revision and leaves edited retries intact",async()=>{
+    const input={ownerId,templateId:template.manifest.id,name:"Example studio",requestKey};
+    configureClient({revision:0});
+    saveMock.mockResolvedValue({ok:true,revision:1});
+    await expect(createSiteDraft(input)).resolves.toMatchObject({ok:true});
+    expect(saveMock).toHaveBeenCalledWith(expect.objectContaining({
+      userId:ownerId,siteId,expectedRevision:0,
+      document:expect.objectContaining({metadata:expect.objectContaining({classLink:expect.objectContaining({name:input.name})})}),
+    }));
+    configureClient({revision:3});
+    await expect(createSiteDraft(input)).resolves.toMatchObject({ok:true});
+    expect(saveMock).toHaveBeenCalledTimes(1);
+  });
+
   it("confirms the exact requested identity and versioned template metadata", async () => {
     const rpc = configureClient();
 
@@ -65,7 +81,7 @@ describe("createSiteDraft persistence response contract", () => {
       name: "Example studio",
       slug,
     });
-    expect(makeSiteSlugMock).toHaveBeenCalledWith("Example studio", requestKey);
+    expect(makeSiteSlugMock).toHaveBeenCalledWith("classlink-Example studio", requestKey);
     expect(rpc).toHaveBeenCalledWith("create_site_draft_idempotent", {
       p_name: "Example studio",
       p_slug: slug,
@@ -95,7 +111,7 @@ describe("createSiteDraft persistence response contract", () => {
   });
 
   it.each([
-    ["tpl_biostudio_v1", "bio-studio"],
+
     ["tpl_skillbridge_education_v1", "skillbridge-education"],
   ])("allows published launch package %s to reach the authoritative creation RPC", async (templateId, slugName) => {
     const publishedTemplate = { ...template, manifest: { ...template.manifest, id: templateId, slug: slugName, publicationStatus: "published" } };
@@ -108,6 +124,13 @@ describe("createSiteDraft persistence response contract", () => {
       p_name: "Example studio", p_slug: slug, p_template_id: templateId,
       p_expected_template_version: publishedTemplate.manifest.version, p_expected_content_schema_version: 2, p_request_key: requestKey,
     });
+  });
+
+  it.each(["tpl_biostudio_v1","tpl_gym_membership_manager_v1","tpl_rentanything_auto_v1"])("blocks retired %s before creation", async templateId => {
+    getTemplatePackageMock.mockReturnValue({...template, manifest:{...template.manifest,id:templateId}});
+    const rpc = configureClient();
+    await expect(createSiteDraft({ownerId, templateId, name:"Example",requestKey})).resolves.toMatchObject({ok:false,reason:"unavailable"});
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("returns the existing website when the account already owns this template", async () => {
@@ -132,7 +155,7 @@ describe("createSiteDraft persistence response contract", () => {
     })).resolves.toEqual({
       ok: true, siteId, name: "Existing studio", slug: "existing-studio", existing: true,
     });
-    expect(eqOwner).toHaveBeenCalledWith("owner_id", ownerId);
+    expect(eqOwner).toHaveBeenCalledWith("user_id", ownerId);
     expect(eqTemplate).toHaveBeenCalledWith("template_id", template.manifest.id);
   });
 
