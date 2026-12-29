@@ -138,11 +138,12 @@ describe("createSiteDraft persistence response contract", () => {
       data: null,
       error: { code: "P0001", message: "SITE_TEMPLATE_ALREADY_EXISTS" },
     });
-    const existing = { id: siteId, name: "Existing studio", slug: "existing-studio", template_id: template.manifest.id };
+    const existing = { id: siteId, name: "Existing studio", slug: "classlink-existing-studio", template_id: template.manifest.id };
     const limit = vi.fn().mockResolvedValue({ data: [existing], error: null });
     const order2 = vi.fn().mockReturnValue({ limit });
     const order1 = vi.fn().mockReturnValue({ order: order2 });
-    const eqTemplate = vi.fn().mockReturnValue({ order: order1 });
+    const like = vi.fn().mockReturnThis();
+    const eqTemplate = vi.fn().mockReturnValue({ like, order: order1 });
     const eqOwner = vi.fn().mockReturnValue({ eq: eqTemplate });
     const select = vi.fn().mockReturnValue({ eq: eqOwner });
     createClientMock.mockResolvedValue({ rpc, from: vi.fn().mockReturnValue({ select }) });
@@ -153,10 +154,11 @@ describe("createSiteDraft persistence response contract", () => {
       name: "Another studio",
       requestKey,
     })).resolves.toEqual({
-      ok: true, siteId, name: "Existing studio", slug: "existing-studio", existing: true,
+      ok: true, siteId, name: "Existing studio", slug: "classlink-existing-studio", existing: true,
     });
     expect(eqOwner).toHaveBeenCalledWith("user_id", ownerId);
     expect(eqTemplate).toHaveBeenCalledWith("template_id", template.manifest.id);
+    expect(like).toHaveBeenCalledWith("slug", "classlink-%");
   });
 
   it("refuses to guess when legacy duplicate websites exist for one template", async () => {
@@ -165,13 +167,14 @@ describe("createSiteDraft persistence response contract", () => {
       error: { code: "P0001", message: "SITE_TEMPLATE_ALREADY_EXISTS" },
     });
     const existing = [
-      { id: siteId, name: "Older studio", slug: "older-studio", template_id: template.manifest.id },
-      { id: "10000000-0000-4000-8000-000000000002", name: "Newer studio", slug: "newer-studio", template_id: template.manifest.id },
+      { id: siteId, name: "Older studio", slug: "classlink-older-studio", template_id: template.manifest.id },
+      { id: "10000000-0000-4000-8000-000000000002", name: "Newer studio", slug: "classlink-newer-studio", template_id: template.manifest.id },
     ];
     const limit = vi.fn().mockResolvedValue({ data: existing, error: null });
     const order2 = vi.fn().mockReturnValue({ limit });
     const order1 = vi.fn().mockReturnValue({ order: order2 });
-    const eqTemplate = vi.fn().mockReturnValue({ order: order1 });
+    const like = vi.fn().mockReturnThis();
+    const eqTemplate = vi.fn().mockReturnValue({ like, order: order1 });
     const eqOwner = vi.fn().mockReturnValue({ eq: eqTemplate });
     const select = vi.fn().mockReturnValue({ eq: eqOwner });
     createClientMock.mockResolvedValue({ rpc, from: vi.fn().mockReturnValue({ select }) });

@@ -1,3 +1,4 @@
+import { matchesGalleryDesign } from "@/features/templates/classlink/model";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TemplateSearchFilters } from "@/features/templates/template-search-filters";
@@ -112,7 +113,7 @@ export default async function TemplatesPage({
                 </li>
               );
             }
-            const existingSites = sites?.filter((site) => site.templateId === template.id) ?? [];
+            const existingSites = sites?.filter((site) => matchesGalleryDesign(site, template.id)) ?? [];
             const templateTrials = trialRedemptions.available ? trialRedemptions.records.filter((item) => item.template_id === template.id) : [];
             const firstPublication = firstPublications.available ? firstPublications.records.find((item) => item.template_id === template.id) : undefined;
             const firstPublicationExists = Boolean(firstPublication);
@@ -141,7 +142,6 @@ export default async function TemplatesPage({
                     <div role="alert" className="customer-catalogue-note"><p>We couldn&apos;t check your existing websites. Refresh before creating another website.</p><Link className="secondary-button" href={galleryReturnTo}>Refresh website status</Link></div>
                   ) : existingSites.length ? (
                     <div className="customer-template-existing-sites" aria-label="Existing websites using this template" style={{ display: "grid", gap: 10, marginTop: 12 }}>
-                      {existingSites.some(site => !site.slug.startsWith("classlink-")) && <p>Your education website keeps its original design and editor.</p>}
                       {existingSites.map((site) => <div className="customer-template-existing-site" key={site.id}>
                         <div className="customer-template-existing-site-copy" style={{ display: "grid", gap: 4 }}><strong>{site.name}</strong><span>{getTemplateGallerySiteLifecycleLabel(site)}</span></div>
                         <div className="customer-template-existing-actions">

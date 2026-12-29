@@ -1,6 +1,6 @@
 import { launchIds } from "@/features/templates/launch";
 import { saveSiteDraft } from "./save-site-draft";
-import { educationId, starter } from "@/features/templates/classlink/model";
+import { classLinkPrefix, educationId, starter } from "@/features/templates/classlink/model";
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
@@ -42,7 +42,7 @@ export async function createSiteDraft(input: {
   }
 
   const supabase = await createClient();
-  const slug = makeSiteSlug(input.templateId === educationId ? "classlink-" + name : name, input.requestKey);
+  const slug = makeSiteSlug(input.templateId === educationId ? classLinkPrefix + name : name, input.requestKey);
   const { data, error } = await supabase.rpc("create_site_draft_idempotent", {
     p_name: name,
     p_slug: slug,
@@ -54,11 +54,13 @@ export async function createSiteDraft(input: {
 
   if (error) {
     if (error.code === "P0001" && error.message.includes("SITE_TEMPLATE_ALREADY_EXISTS")) {
-      const { data: existing, error: existingError } = await supabase
+      const candidates = supabase
         .from("sites")
         .select("id,name,slug,template_id")
         .eq("user_id", input.ownerId)
-        .eq("template_id", template.manifest.id)
+        .eq("template_id", template.manifest.id);
+      if (input.templateId === educationId) candidates.like("slug", classLinkPrefix + "%");
+      const { data: existing, error: existingError } = await candidates
         .order("updated_at", { ascending: false })
         .order("id", { ascending: false })
         .limit(2);
@@ -67,7 +69,8 @@ export async function createSiteDraft(input: {
       if (!existingError && Array.isArray(existing) && existing.length === 1) {
         const site = existing[0];
         if (typeof site.id === "string" && site.template_id === template.manifest.id &&
-            typeof site.name === "string" && typeof site.slug === "string") {
+            typeof site.name === "string" && typeof site.slug === "string" &&
+            (input.templateId !== educationId || site.slug.startsWith(classLinkPrefix))) {
           return { ok: true, siteId: site.id, name: site.name, slug: site.slug, existing: true };
         }
       }

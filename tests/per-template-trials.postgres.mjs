@@ -359,6 +359,18 @@ try {
   );
   checks += 1;
 
+  // Existing SkillBridge ownership must never redirect a new ClassLink draft.
+  const classLink = await createSite(ownerC, templates[1][0], "1.1.1", 2, "ClassLink Academy");
+  check(classLink.id !== created[1].id, "ClassLink needs a separate site and inbox");
+  const eligibility = (await customer(ownerC,
+    "select trial_eligible, entitled from public.get_my_site_publication_entitlement($1::uuid)", [classLink.id])).rows[0];
+  check(!eligibility.trial_eligible && !eligibility.entitled, "Legacy access must not transfer or reset");
+  await assert.rejects(createSite(ownerC, templates[1][0], "1.1.1", 2, "ClassLink Duplicate"),
+    /SITE_TEMPLATE_ALREADY_EXISTS/);
+  await assert.rejects(db.query("update public.sites set slug='legacy-school' where id=$1::uuid", [classLink.id]),
+    /SITE_TEMPLATE_IDENTITY_IMMUTABLE/);
+  checks += 2;
+
   // New template IDs use the same registry-backed entitlement logic without code changes.
   const trialFunction = (await db.query(
     "select pg_get_functiondef('public.activate_site_template_trial(uuid)'::regprocedure) as definition"

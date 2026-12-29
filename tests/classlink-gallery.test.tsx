@@ -37,7 +37,12 @@ async function renderGallery() {
 }
 
 describe("ClassLink gallery actions", () => {
-  it("offers editing before preview even when paid plans are unavailable", async () => {
+  const legacy = ["one", "two"].map(id => ({
+    id, name: "SkillBridge — Education & Coaching", slug: "skillbridge-" + id,
+    templateId: educationId, status: "draft",
+  }));
+
+  it.each([0, 2])("offers editing before preview with %i legacy drafts", async (count) => {
     const manifest = getCustomerTemplate("classlink")!.manifest;
     registry.mockResolvedValueOnce({
       data: [
@@ -49,8 +54,9 @@ describe("ClassLink gallery actions", () => {
         },
       ],
     });
-    listSites.mockResolvedValueOnce([]);
+    listSites.mockResolvedValueOnce(legacy.slice(0, count));
     const html = await renderGallery();
+    expect(html).not.toContain("SkillBridge —");
     expect(html).toContain("Edit ClassLink for free");
     expect(html.indexOf("Edit ClassLink for free")).toBeLessThan(
       html.indexOf("Preview design"),
@@ -61,6 +67,7 @@ describe("ClassLink gallery actions", () => {
   it("keeps an existing draft and its own inbox reachable if the registry is down", async () => {
     registry.mockResolvedValueOnce({ error: true });
     listSites.mockResolvedValueOnce([
+      ...legacy,
       {
         id: "demo",
         name: "Sunrise",
@@ -70,6 +77,7 @@ describe("ClassLink gallery actions", () => {
       },
     ]);
     const html = await renderGallery();
+    expect(html).not.toContain("SkillBridge —");
     expect(html).toContain('href="/dashboard/sites/demo/edit"');
     expect(html).toContain('href="/dashboard/enquiries?site=demo"');
     expect(html).not.toContain("Edit ClassLink for free");

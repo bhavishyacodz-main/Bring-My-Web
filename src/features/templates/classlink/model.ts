@@ -1,6 +1,14 @@
 import type { SiteDocument } from "../template-types";
 
 export const educationId = "tpl_skillbridge_education_v1";
+// ClassLink uses the education package but has its own internal slug namespace.
+// The public display name may change without changing this identifier.
+export const classLinkPrefix = "classlink-";
+export function matchesGalleryDesign(site: { templateId: string; slug: string }, templateId: string) {
+  return site.templateId === templateId &&
+    (templateId !== educationId || site.slug.startsWith(classLinkPrefix));
+}
+
 export const palettes = {
   Forest: "#075748",
   Indigo: "#4338a5",

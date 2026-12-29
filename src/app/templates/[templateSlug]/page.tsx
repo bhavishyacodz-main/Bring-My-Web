@@ -1,3 +1,4 @@
+import { matchesGalleryDesign } from "@/features/templates/classlink/model";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -73,7 +74,7 @@ export default async function CustomerTemplatePreviewPage({
       signedIn = true;
       accountScope = auth.user.id;
       existingSites = (await listSitesForUser(auth.user.id))
-        .filter((site) => site.templateId === template.manifest.id);
+        .filter((site) => matchesGalleryDesign(site, template.manifest.id));
     }
   } catch {
     siteLookupFailed = signedIn;
@@ -105,7 +106,6 @@ export default async function CustomerTemplatePreviewPage({
                 </>}
               </div>
             ))}
-            {existingSites.some(site => !site.slug.startsWith("classlink-")) && <p>Your education website keeps its original design and editor.</p>}
           </div>
         ) : !signedIn ? (
           <Link className="primary-button" href={"/login?next=" + encodeURIComponent("/templates/" + template.manifest.slug + "?" + new URLSearchParams({ returnTo, ...(typeof query.draftName === "string" ? { draftName: query.draftName.slice(0,80) } : {}), ...(typeof query.draftTemplate === "string" ? { draftTemplate: query.draftTemplate.slice(0,64) } : {}) }).toString())}>Sign in to edit</Link>
