@@ -112,10 +112,10 @@ export async function AffiliateDashboard({actor,page,owner}:{actor:string;page?:
     if (!result.error) data=result.data;
   } catch { /* Failed reads must never look like a zero balance. */ }
   return <main className="af">
-    <header className="af-between">
-      <Link className="af-back" href={owner?"/dashboard/owner":"/dashboard"}><ArrowLeft/>{owner?"Owner Console":"My Sites"}</Link>
+    {owner && <header className="af-between">
+      <Link className="af-back" href="/dashboard/owner"><ArrowLeft/>Owner Console</Link>
       <ThemeControl/>
-    </header>
+    </header>}
     {!data ? <div className="af-card" role="alert">Couldn’t load affiliate records. <a href={path}>Try again</a></div>
     : !owner && !data.code ? <Start/> : <>
       <div className="af-between"><h1>{owner?"Affiliate management":"Refer & earn"}</h1>

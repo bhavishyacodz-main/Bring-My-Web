@@ -66,7 +66,7 @@ describe("customer navigation context", () => {
     const css = source("src/app/globals.css");
     expect(css).toContain(".workspace-shell-light .workspace-rail-links,");
     expect(css).toContain("position:fixed;z-index:1000;right:0;bottom:0;left:0");
-    expect(css).toContain("grid-template-columns:repeat(4,minmax(0,1fr))");
+    expect(css).toContain("grid-template-columns:repeat(5,minmax(0,1fr))");
   });
 
   it("gives direct product navigation a separate customization-home history entry", () => {

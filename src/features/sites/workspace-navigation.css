@@ -51,3 +51,10 @@
 @media(max-width:410px){
   .workspace-shell-light .workspace-rail .brand-lockup span:not(.brand-mark) { display:none }
 }
+
+.rail-billing-label,.rail-billing-short { font:inherit }
+.rail-billing-short { display:none }
+@media (max-width:760px) {
+  .rail-billing-label { display:none }
+  .rail-billing-short { display:inline }
+}

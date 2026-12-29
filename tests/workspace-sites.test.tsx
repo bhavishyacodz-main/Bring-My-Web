@@ -110,6 +110,11 @@ describe("shared workspace navigation", () => {
     expect(templatesHtml).toContain('aria-current="page"');
     expect(templatesHtml).toContain("Templates");
     expect(sitesHtml).toContain("Sign out");
+    const affiliateHtml = renderToStaticMarkup(<WorkspaceNavigation active="affiliate" />);
+    expect(sitesHtml).toContain('href="/dashboard/affiliate"');
+    expect(templatesHtml).toContain('href="/dashboard/affiliate"');
+    expect(affiliateHtml).toMatch(/<a[^>]*href="\/dashboard\/affiliate"[^>]*aria-current="page"|<a[^>]*aria-current="page"[^>]*href="\/dashboard\/affiliate"/);
+    expect(affiliateHtml).not.toContain("/admin/affiliates");
     expect(sitesHtml).not.toContain("/dashboard/enquiries");
     expect(templatesHtml).not.toContain("/dashboard/enquiries");
   });
