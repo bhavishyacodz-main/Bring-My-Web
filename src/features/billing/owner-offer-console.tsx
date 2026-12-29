@@ -27,15 +27,15 @@ export function normalizeOfferWindow(startsAt: string, expiresAt: string):
   return { ok: true, startsAt: start.toISOString(), expiresAt: expiry.toISOString() };
 }
 
-export function OwnerOfferConsole() {
+export function OwnerOfferConsole({ target }: { target?: { customer: string; id: string; template: string } } = {}) {
   const [offers, setOffers] = useState<Offer[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [ownerId, setOwnerId] = useState("");
-  const [siteId, setSiteId] = useState("");
-  const [templateId, setTemplateId] = useState("tpl_biostudio_v1");
+  const [ownerId, setOwnerId] = useState(target?.customer ?? "");
+  const [siteId, setSiteId] = useState(target?.id ?? "");
+  const [templateId, setTemplateId] = useState(target?.template ?? "tpl_skillbridge_education_v1");
   const [kind, setKind] = useState<"fixed" | "percent">("fixed");
   const [value, setValue] = useState("99");
   const [startsAt, setStartsAt] = useState("");
@@ -80,9 +80,9 @@ export function OwnerOfferConsole() {
     {error ? <p className="billing-notice" role="alert">{error}</p> : null}
     {notice ? <p className="billing-notice" role="status">{notice}</p> : null}
     <form className="owner-refund-card owner-refund-actions" onSubmit={grant}>
-      <label>Customer user ID<input required value={ownerId} onChange={(e) => setOwnerId(e.target.value)} placeholder="Supabase auth user UUID" /></label>
-      <label>Website ID (optional)<input value={siteId} onChange={(e) => setSiteId(e.target.value)} placeholder="Limit offer to one website" /></label>
-      <label>Template<select value={templateId} onChange={(e) => setTemplateId(e.target.value)}>{Object.entries(names).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+      <label>Customer user ID<input readOnly={!!target} required value={ownerId} onChange={(e) => setOwnerId(e.target.value)} placeholder="Supabase auth user UUID" /></label>
+      <label>Website ID (optional)<input value={siteId} readOnly={!!target} onChange={(e) => setSiteId(e.target.value)} placeholder="Limit offer to one website" /></label>
+      <label>Template<select disabled={!!target} value={templateId} onChange={(e) => setTemplateId(e.target.value)}>{Object.entries(names).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
       <label>Offer type<select value={kind} onChange={(e) => { const next = e.target.value as "fixed" | "percent"; setKind(next); setValue(next === "fixed" ? "99" : "10"); }}><option value="fixed">Fixed checkout price (₹)</option><option value="percent">Percentage discount (%)</option></select></label>
       <label>{kind === "fixed" ? "Checkout price (₹)" : "Discount (%)"}<input required type="number" min="1" max={kind === "fixed" ? "10000000" : "90"} step="1" value={value} onChange={(e) => setValue(e.target.value)} /></label>
       <label>Starts at<input required type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} /></label>

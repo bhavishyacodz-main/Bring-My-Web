@@ -49,8 +49,9 @@ export function readDeletionReauthToken(value: string | undefined): DeletionReau
   if (!secret || !value || value.length > 1024) return null;
   const parts = value.split(".");
   if (parts.length !== 2 || !/^[A-Za-z0-9_-]+$/.test(parts[0]) || !/^[A-Za-z0-9_-]{43}$/.test(parts[1])) return null;
-  const expected = createHmac("sha256", secret).update(TOKEN_PREFIX + parts[0], "utf8").digest();
-  const supplied = Buffer.from(parts[1], "base64url");
+  // Require exactly the canonical text issued by createDeletionReauthToken.
+  const expected = Buffer.from(createHmac("sha256", secret).update(TOKEN_PREFIX + parts[0], "utf8").digest("base64url"), "ascii");
+  const supplied = Buffer.from(parts[1], "ascii");
   if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return null;
   try {
     const parsed: unknown = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));

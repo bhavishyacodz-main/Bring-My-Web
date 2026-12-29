@@ -1,0 +1,259 @@
+.owner-console:has(.op) {
+  max-width: 1180px;
+  background: transparent;
+  color: var(--ui-text);
+}
+.owner-console:has(.op) .owner-console-header {
+  align-items: center;
+}
+.owner-console:has(.op) .owner-console-header p {
+  margin: 4px 0;
+}
+.op {
+  display: grid;
+  gap: 18px;
+  margin-top: 24px;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.op :is(nav, .op-actions, .op-between, .op-check, .op-box > form) {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.op :is(.op-between, .op-check) {
+  justify-content: space-between;
+}
+.op :is(nav, .op-box, .op-stats > *) {
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  border-radius: 18px;
+  box-shadow: 0 4px 18px #10182805;
+}
+.op nav {
+  padding: 6px;
+  gap: 3px;
+}
+.op :is(nav, .op-box) :is(a, button, input, select) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 9px 13px;
+  font: 600 14px/1.35 system-ui;
+  border-radius: 11px;
+  cursor: pointer;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  text-decoration: none;
+}
+.op .op-between button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ui-muted);
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  min-height: 40px;
+}
+.op nav :is(a, button) {
+  border: 0;
+  flex: auto;
+}
+.op button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.op :is(button:enabled, a):hover {
+  box-shadow: inset 0 0 0 1px #818cf8;
+}
+.op :is(button, a, input, select):focus-visible {
+  outline: 3px solid #818cf8;
+  outline-offset: 2px;
+}
+.op nav button[aria-current],
+.op .op-box button.op-primary {
+  color: white;
+  background: #493ec2;
+}
+.op-stats,
+.op-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.op-stats > * {
+  display: grid;
+  gap: 9px;
+  padding: 22px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.op-stats > div:first-child {
+  background: linear-gradient(125deg, #272461, #5145cb);
+  color: white;
+  cursor: default;
+}
+.op-stats > div:first-child small {
+  color: #e6e5ff;
+}
+.op-stats strong {
+  font-size: clamp(26px, 3vw, 36px);
+  letter-spacing: -0.045em;
+}
+.op-stats span {
+  font-size: 14px;
+  font-weight: 600;
+}
+.op small,
+.op .op-box p {
+  color: var(--ui-muted);
+  line-height: 1.55;
+}
+.op .op-box p {
+  font-size: 14px;
+  margin: 8px 0 15px;
+}
+.op-columns {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+}
+.op-box {
+  padding: clamp(16px, 2.4vw, 28px);
+}
+.op-box h2 {
+  font-size: 19px;
+  letter-spacing: -0.03em;
+  margin: 0 0 14px;
+}
+.op-box hr {
+  border: none;
+  border-top: 1px solid var(--ui-border);
+  margin: 22px 0;
+}
+.op .op-inbox :is(a, button) {
+  width: 100%;
+  text-align: left;
+  gap: 14px;
+  padding: 16px 6px;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--ui-border);
+}
+.op-inbox b {
+  margin-left: auto;
+  min-width: 32px;
+  background: var(--ui-background);
+  border-radius: 8px;
+  padding: 6px;
+  text-align: center;
+}
+.op-inbox svg {
+  width: 17px;
+  flex-shrink: 0;
+  color: var(--ui-muted);
+}
+.op .op-box article,
+.op-check {
+  padding: 18px 0;
+  border-top: 1px solid var(--ui-border);
+}
+.op .op-box article {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.op .op-box article p {
+  margin: 4px 0;
+}
+.op .op-actions {
+  align-self: center;
+  justify-content: flex-end;
+}
+.op .op-box input {
+  flex: 1;
+  min-width: min(210px, 100%);
+  cursor: text;
+  font-weight: 400;
+}
+.op .op-box ol {
+  padding-left: 20px;
+  line-height: 1.7;
+}
+.op .owner-console-section {
+  margin: 0;
+  min-width: 0;
+}
+.op .owner-console-section :is(input, select, textarea) {
+  max-width: 100%;
+  min-width: 0;
+}
+:root[data-theme="dark"]
+  .op
+  .owner-console-section
+  :is(input, select, textarea, .owner-refund-card) {
+  background: var(--ui-background);
+  color: var(--ui-text);
+  border-color: var(--ui-border);
+}
+@media (max-width: 760px) {
+  .owner-console:has(.op) .owner-console-header {
+    align-items: start;
+    gap: 8px;
+  }
+  .op {
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .op nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .op nav :is(a, button) {
+    font-size: 13px;
+    padding: 6px;
+  }
+  .op nav a {
+    grid-column: 1/-1;
+  }
+  .op-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .op-stats > div {
+    grid-column: 1/-1;
+  }
+  .op-stats > * {
+    padding: 16px;
+  }
+  .op-columns,
+  .op .op-box article {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .op .op-actions {
+    justify-content: start;
+  }
+  .op .op-box :is(input, select) {
+    font-size: 16px;
+    width: 100%;
+    flex-basis: 100%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .op :is(button, a) {
+    transition:
+      box-shadow 0.16s,
+      background-color 0.16s;
+  }
+  .op-box,
+  .op .owner-console-section {
+    animation: workspace-enter 0.2s ease-out;
+  }
+}
