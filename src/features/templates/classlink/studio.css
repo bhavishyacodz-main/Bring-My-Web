@@ -327,3 +327,11 @@
 @media (max-width: 800px) {
   .cls-sheet:has(.cls-publish) { max-height: 72dvh; }
 }
+.cls-publish .bmw-publication-actions .bmw-publication-paid {
+  width: 100%;
+  border-color: var(--blue);
+  text-align: center;
+}
+.cls-publish .bmw-publication-actions .bmw-publication-paid:hover {
+  box-shadow: 0 0 0 1px var(--blue);
+}

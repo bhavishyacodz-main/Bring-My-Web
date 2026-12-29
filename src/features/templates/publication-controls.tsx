@@ -76,6 +76,12 @@ export function isDraftAlreadyPublished(
     latestPublication?.source_draft_revision === draftRevision;
 }
 
+export function trialPlanLabel(status: Pick<Readiness, "publicationEnabled" | "publishingEntitled" | "complimentaryPublishing" | "trialEligible" | "entitlementSource" | "canPublish"> | null) {
+  if (!status?.publicationEnabled || !status.canPublish || status.complimentaryPublishing) return null;
+  if (status.publishingEntitled) return status.entitlementSource === "trial" ? "Upgrade to a paid plan" : null;
+  return status.trialEligible ? "Choose a paid plan" : null;
+}
+
 export function getPublicationOfferLabel(complimentaryPublishing: boolean | undefined, hasPublishedVersion = false, trialEligible = false) {
   if (hasPublishedVersion) return "Publish changes";
   if (trialEligible) return "Start 24-hour free trial";
@@ -614,7 +620,9 @@ export default function PublicationControls({
   const alreadyPublished = readiness?.publishingEntitled === true && isDraftAlreadyPublished(currentVersion, latestPublication, draftRevision);
   const visibleStatus = loading ? "Checking status…" : error && !readiness ? "Status unavailable" : presentation.status;
   const publicUrl = getPublicSitePath(siteId, currentVersion, readiness?.publishingEntitled, readiness?.publicationEnabled);
-  const billingUrl = "/dashboard/billing?site=" + encodeURIComponent(siteId) + "&returnTo=" + encodeURIComponent("/dashboard/sites/" + siteId + "/edit");
+  const paidOption = !disabled && !loading && !working && !hasUnsavedChanges && !saving && documentValid && !publishFailed
+    ? trialPlanLabel(readiness) : null;
+  const billingUrl = "/dashboard/billing?site=" + encodeURIComponent(siteId) + "&returnTo=" + encodeURIComponent("/dashboard/sites/" + siteId + "/edit") + "#publishing-plans";
 
   const copyPublicLink = async () => {
     if (!publicUrl) return;
@@ -647,7 +655,7 @@ export default function PublicationControls({
       {readiness?.complimentaryPublishing ? <div className="bmw-publication-success bmw-publication-complimentary" role="status"><strong>Free publishing active</strong><details><summary>About complimentary access</summary><p>No payment is required while this website remains eligible for complimentary access. Publishing access is checked again before each publication.</p></details></div> : null}
       {readiness?.trialEligible ? <div className="bmw-publication-success bmw-publication-trial" role="status">
         <strong>Free 24-hour publishing trial available</strong>
-        <p>Starts when your site goes live. No payment or auto-renewal. You can republish during the trial and keep editing after it ends.</p>
+        <p>Starts when your site goes live. No auto-renewal. You can also skip the trial and pay to publish now.</p>
       </div> : null}
       {readiness?.entitlementSource === "trial" && readiness.trialExpiresAt ? <div className="bmw-publication-success" role="status">
         <strong>Trial active</strong>
@@ -677,6 +685,7 @@ export default function PublicationControls({
             {alreadyPublished ? "Visit website" : !readiness ? "Check status to publish" : readiness.publicationEnabled ? publishFailed && readiness.trialEligible ? "Check trial status" : publishFailed ? "Retry publishing" : getPublicationOfferLabel(readiness.complimentaryPublishing, currentVersion !== null, readiness.trialEligible === true) : "Publishing unavailable"}
           </button>
         )}
+        {paidOption && <Link className="bmw-publication-paid" href={billingUrl}>{paidOption} →</Link>}
         {publicUrl ? (
           <>
             <span className="bmw-publication-url" title={publicOrigin + publicUrl}>Public link ready</span>

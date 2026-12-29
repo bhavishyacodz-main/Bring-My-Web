@@ -1117,7 +1117,7 @@ export function BillingWorkspace({ sites, publicOrigin, plans, plansError = "", 
               <h2>Create a website first</h2><p>Choose a website template, then return here to choose its publishing plan.</p>
               <Link className="sites-primary-button" href="/templates">Browse templates</Link>
             </section> : selectedSiteComplimentary ? null : stage === 0 && !availablePlans.length ? <p className="billing-notice" role="status">No publishing plans are currently available for this website. Please check again later.</p> : (
-              <section ref={journey} tabIndex={-1} className="billing-purchase-card billing-journey" aria-label="Publishing checkout">
+              <section id="publishing-plans" ref={journey} tabIndex={-1} className="billing-purchase-card billing-journey" aria-label="Publishing checkout">
                 <ol className="billing-steps" aria-label="Checkout progress">
                   {["Plan","Review","Payment","Access"].map((label,index) =>
                     <li key={label} aria-current={stage===index?"step":undefined} data-done={index<stage}>
@@ -1145,6 +1145,7 @@ export function BillingWorkspace({ sites, publicOrigin, plans, plansError = "", 
                   </button>
                 </section> : null}
                 {stage === 0 ? <>
+                {selectedSite && <p className="billing-section-copy">Selected website · <strong>{selectedSite.name}</strong></p>}
                 <div className="billing-duration-heading"><div><h3>{selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Choose your subscription" : "Choose how long to publish"}</h3></div><span>One-time payment · No auto-renewal</span></div>
                 <div className="billing-duration-grid" role="group" aria-label={selectedSite?.templateId === "tpl_gym_membership_manager_v1" ? "Access duration" : "Publishing duration"}>
                   {availableDurations.map((days) => {

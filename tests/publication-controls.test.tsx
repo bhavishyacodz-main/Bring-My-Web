@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import PublicationControls, { PublicationHistory, getPublicationBlockers, getPublicationOfferLabel, getPublicationPresentation, getPublicSitePath, isDraftAlreadyPublished, isPublicationRestoreDisabled } from "@/features/templates/publication-controls";
+import PublicationControls, { trialPlanLabel, PublicationHistory, getPublicationBlockers, getPublicationOfferLabel, getPublicationPresentation, getPublicSitePath, isDraftAlreadyPublished, isPublicationRestoreDisabled } from "@/features/templates/publication-controls";
 
 const publications = [
   {
@@ -173,4 +173,15 @@ describe("publication controls UI contracts", () => {
     expect(html).toContain("Fix document validation issues before publishing.");
     expect(html).not.toContain("Save your draft before publishing.");
   });
+});
+
+it("offers paid publishing before and during a trial without double-selling existing access", () => {
+  const draft = { canPublish: true, publicationEnabled: true, publishingEntitled: false, complimentaryPublishing: false, trialEligible: true };
+  expect(trialPlanLabel(draft)).toBe("Choose a paid plan");
+  const active = { ...draft, trialEligible: false, publishingEntitled: true };
+  expect(trialPlanLabel({ ...active, entitlementSource: "trial" })).toBe("Upgrade to a paid plan");
+  expect(trialPlanLabel({ ...active, entitlementSource: "payment" })).toBeNull();
+  expect(trialPlanLabel({ ...draft, complimentaryPublishing: true })).toBeNull();
+  expect(trialPlanLabel({ ...draft, canPublish: false })).toBeNull();
+  expect(trialPlanLabel(null)).toBeNull();
 });
