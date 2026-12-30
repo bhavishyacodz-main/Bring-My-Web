@@ -3,7 +3,7 @@ import { designFor } from "@/features/templates/instant/model";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { BookIllustration } from "@/features/templates/classlink/book";
 import { LayoutGrid, List as ListIcon, Pencil, PanelsTopLeft, Plus, RefreshCw, Inbox, Eye } from "lucide-react";
 import type { AccountRecoveryMethod, SiteSummary } from "@/features/sites/site-types";
@@ -64,6 +64,14 @@ function SiteCoverPreview({ siteId, publicSlug, templateId, siteName, published,
     : "/dashboard/sites/" + encodeURIComponent(siteId) + "/preview?cover=1&revision=" + encodeURIComponent(updatedAt);
   const [readyPath, setReadyPath] = useState("");
   const previewReady = !deleting && readyPath === previewPath;
+  const inspectPreview = useCallback((frame: HTMLIFrameElement | null) => {
+    if (!frame) return;
+    const page = frame.contentDocument;
+    const matches = published
+      ? matchesPublishedSite(page, siteId)
+      : page?.querySelector<HTMLElement>(".workspace-draft-cover-canvas")?.dataset.siteId === siteId;
+    setReadyPath(matches ? previewPath : "");
+  }, [published, siteId, previewPath]);
 
   return (
     <div className={`workspace-site-cover workspace-site-cover--${templateArt(templateId)}`} aria-label={siteName + " website cover"}>
@@ -81,13 +89,8 @@ function SiteCoverPreview({ siteId, publicSlug, templateId, siteName, published,
           key={previewPath}
           src={previewPath}
           style={{ opacity: previewReady ? 1 : 0 }}
-          onLoad={event => {
-            const page = event.currentTarget.contentDocument;
-            const matches = published
-              ? matchesPublishedSite(page, siteId)
-              : page?.querySelector<HTMLElement>(".workspace-draft-cover-canvas")?.dataset.siteId === siteId;
-            setReadyPath(matches ? previewPath : "");
-          }}
+          ref={inspectPreview}
+          onLoad={event => inspectPreview(event.currentTarget)}
           title={siteName + (published ? " published website preview" : " private draft cover")}
           loading="lazy"
           tabIndex={-1}
