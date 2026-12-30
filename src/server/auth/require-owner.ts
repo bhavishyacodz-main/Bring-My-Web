@@ -10,7 +10,7 @@ const PRIMARY_OWNER_USER_IDS = new Set([
 ]);
 
 export function isOwnerUserId(userId: string): boolean {
-  if (PRIMARY_OWNER_USER_IDS.has(userId)) return true;
+  if (process.env.BMW_ENVIRONMENT !== "staging" && PRIMARY_OWNER_USER_IDS.has(userId)) return true;
   const configured = (process.env.BRINGMYWEB_OWNER_USER_IDS ?? "")
     .split(",")
     .map((value) => value.trim())

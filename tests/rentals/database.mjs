@@ -4,7 +4,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 export const owner = "10000000-0000-4000-8000-000000000001";
 export const other = "10000000-0000-4000-8000-000000000002";
-export async function setup(db = awaitDefault()) {
+export async function setup(db = awaitDefault(), { empty = false } = {}) {
   db = await db;
   await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create role supabase_auth_admin;
  create schema auth; create table auth.users(id uuid primary key);
@@ -15,9 +15,8 @@ export async function setup(db = awaitDefault()) {
  create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,owner_id text, unique(bucket_id,name));
  grant usage on schema public,auth,storage to anon,authenticated,service_role;
  grant select,insert,delete on storage.objects to authenticated;`);
-  // The account-level complimentary-access migration seeds this real account ID.
-  // Add it to the disposable auth schema before migrations so its FK is valid.
-  await db.query(
+  // Existing fixtures exercise an account-specific historical override.
+  if (!empty) await db.query(
     "insert into auth.users(id) values ($1::uuid) on conflict (id) do nothing",
     ["0720392b-9889-4b4b-9360-f26018708292"],
   );
@@ -44,7 +43,7 @@ export async function setup(db = awaitDefault()) {
       throw Error(file + " " + e.message + " " + e.where);
     }
   }
-  await db.exec(`insert into auth.users values ('${owner}'),('${other}');`);
+  if (!empty) await db.exec(`insert into auth.users values ('${owner}'),('${other}');`);
   return db;
 }
 function awaitDefault() {

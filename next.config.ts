@@ -1,4 +1,7 @@
+import { checkDeployment } from "./src/lib/deployment-environment";
 import type { NextConfig } from "next";
+
+checkDeployment(process.env);
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,

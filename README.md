@@ -95,3 +95,5 @@ ClassLink is the only template offered for new websites in the gallery. It share
 - Do not treat skipped integration, browser, provider, backup/restore or production acceptance checks as passing.
 
 See `docs/engineering/` and `docs/launch/` for detailed architecture, commercial and release decisions.
+
+For isolated development and release checks see the [staging guide](docs/staging-and-releases.md).
