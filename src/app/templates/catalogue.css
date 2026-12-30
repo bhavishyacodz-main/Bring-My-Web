@@ -430,3 +430,9 @@
 .customer-workspace-shell.preview-guest > .workspace-main { margin:0; padding:0 }
 .customer-workspace-shell .customer-template-detail-heading { margin:12px 0 20px }
 .customer-workspace-shell .customer-template-detail-heading h1 { margin-block:8px }
+
+/* Signed-in catalogue pages already have the appearance picker in the rail.
+   Keep the layout-level picker only for public template previews. */
+.customer-workspace-shell:not(.preview-guest) + .workspace-appearance-control {
+  display: none;
+}
