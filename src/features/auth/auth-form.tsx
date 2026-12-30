@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ChevronDown, Mail } from "lucide-react";
 import { useActionState, useState } from "react";
 import { TurnstileCaptcha } from "./turnstile-captcha";
 import { signInAction, signInWithGoogleAction, type AuthFormState } from "./actions";
@@ -26,17 +27,19 @@ export function AuthForm({ nextPath = "/dashboard", allowAccountSwitch = false }
 
   return (
     <section className="auth-panel" aria-labelledby="auth-title">
-      <p className="eyebrow">BringMyWeb</p>
+
       <h1 id="auth-title">{allowAccountSwitch ? "Switch account" : "Sign in to your account"}</h1>
-      <p className="auth-intro">Create and manage your business website.</p>
+      <p className="auth-intro">Create, personalise and share a website in minutes.</p>
       <form action={googleAction} className="auth-form">
         {allowAccountSwitch && <input type="hidden" name="switch" value="1" />}
         <input type="hidden" name="next" value={nextPath} />
         {googleState.error ? <p className="form-message form-error" role="alert">{googleState.error}</p> : null}
-        <button className="primary-button" disabled={authenticationPending} type="submit">{googlePending ? "Connecting to Google…" : allowAccountSwitch ? "Continue with another Google account" : "Continue with Google to create your account"}</button>
+        <button className="login-google-button" disabled={authenticationPending} type="submit"><span className="login-google-mark" aria-hidden="true">G</span>{googlePending ? "Connecting to Google…" : allowAccountSwitch ? "Continue with another Google account" : "Continue with Google"}</button>
       </form>
-      {!allowAccountSwitch ? <p className="auth-switch auth-google-note">New accounts are created with Google. Existing customers can sign in below with their BringMyWeb password.</p> : null}
-      <div className="auth-divider" role="separator" aria-label="or sign in with email"><span>or sign in with email</span></div>
+      {!allowAccountSwitch ? <p className="auth-switch auth-google-note">New here? Continuing with Google creates your account.</p> : null}
+      <details className="login-email-details">
+        <summary><Mail size={17} aria-hidden="true"/> Sign in with an existing email & password <ChevronDown size={17} aria-hidden="true"/></summary>
+        <p className="auth-switch">For customers who already have a BringMyWeb password.</p>
       <form action={formAction} className="auth-form">
         <input type="hidden" name="next" value={nextPath} />
         <label htmlFor="email">Email address</label>
@@ -53,6 +56,7 @@ export function AuthForm({ nextPath = "/dashboard", allowAccountSwitch = false }
         {state.error ? <p className="form-message form-error" role="alert">{state.error}</p> : null}
         <button className="primary-button" disabled={authenticationPending || Boolean(turnstileSiteKey && !captchaToken)} type="submit">{pending ? "Signing in…" : "Sign in with email"}</button>
       </form>
+      </details>
       {allowAccountSwitch ? <p className="auth-switch"><Link href="/dashboard">Cancel account switch</Link></p> : null}
     </section>
   );

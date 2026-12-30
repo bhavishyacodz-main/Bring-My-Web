@@ -42,7 +42,8 @@ describe("customer-facing UX consistency", () => {
   it("prevents overlapping sign-in methods and explains account creation", () => {
     expect(auth).toContain("const authenticationPending = pending || googlePending;");
     expect(auth).toContain("Sign in to your account");
-    expect(auth).toContain("Continue with Google to create your account");
+    expect(auth).toContain("Continue with Google");
+    expect(auth).toContain("Continuing with Google creates your account");
     expect(auth).toContain("BringMyWeb password");
     expect(login).toContain("Sign in again to continue");
   });

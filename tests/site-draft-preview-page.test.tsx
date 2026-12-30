@@ -44,6 +44,26 @@ describe("owner-only draft preview page", () => {
     expect(html).toContain("/dashboard/sites/" + siteId + "/edit");
   });
 
+  it("renders a cover without editor navigation and with the owner-verified marker", async () => {
+    requireUserMock.mockResolvedValue({ id: "owner-id" });
+    getDraftMock.mockResolvedValue({ id: siteId, name: "Private draft", templateId: "tpl_birthday_surprise_v1", document });
+    getDeletionMock.mockResolvedValue(null);
+    const html = renderToStaticMarkup(await SiteDraftPreviewPage({ params: Promise.resolve({ siteId }), searchParams: Promise.resolve({ cover: "1" }) }));
+    expect(html).toContain('data-site-id="' + siteId + '"');
+    expect(html).toContain("workspace-draft-cover-canvas");
+    expect(html).not.toContain("Back to editor");
+    expect(getDraftMock).toHaveBeenCalledWith("owner-id", siteId);
+  });
+
+  it("does not render a cover for a site the requester does not own", async () => {
+    requireUserMock.mockResolvedValue({ id: "other-owner" });
+    getDraftMock.mockResolvedValue(null);
+    getDeletionMock.mockResolvedValue(null);
+    await expect(SiteDraftPreviewPage({ params: Promise.resolve({ siteId }), searchParams: Promise.resolve({ cover: "1" }) })).rejects.toThrow("NOT_FOUND");
+    expect(getDraftMock).toHaveBeenCalledWith("other-owner", siteId);
+    notFoundMock.mockClear();
+  });
+
   it("keeps draft previews out of search indexes", () => {
     expect(metadata).toMatchObject({ robots: { index: false, follow: false, noarchive: true } });
   });

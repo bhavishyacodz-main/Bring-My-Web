@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AuthForm } from "@/features/auth/auth-form";
 import { ResendConfirmationForm } from "@/features/auth/resend-confirmation-form";
+import { ArrowUpRight, CalendarDays, Gift, ListChecks } from "lucide-react";
+import "@/features/auth/login-page.css";
 import { getSafeNextPath } from "@/server/auth/safe-next-path";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -22,7 +24,23 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const authUnavailable = Boolean(authError && (authError.status === 0 || authError.status === 429 || (authError.status ?? -1) >= 500));
 
   return (
-    <main className="page-shell">
+    <main className="login-page">
+      <aside className="login-brand-panel" aria-label="About BringMyWeb">
+        <Link href="/" className="login-brand"><span className="login-brand-mark">B</span> BringMyWeb</Link>
+        <div className="login-brand-content">
+          <h2>From an idea to a link.</h2>
+          <p>Make a website for the moments that matter. Make it yours, then share it with anyone.</p>
+          <div className="login-showcase" aria-hidden="true">
+            <div className="login-showcase-card login-showcase-birthday"><Gift size={24} strokeWidth={1.5}/><span>Birthday surprise</span><strong>Make a wish.</strong><i>With love ♡</i></div>
+            <div className="login-showcase-card login-showcase-invite"><CalendarDays size={24} strokeWidth={1.5}/><span>Digital invitation</span><strong>You’re invited!</strong><i>Save the date ↗</i></div>
+            <div className="login-showcase-card login-showcase-registration"><ListChecks size={24} strokeWidth={1.5}/><span>Registration</span><strong>Find your place.</strong><i>Join the event ↗</i></div>
+          </div>
+          <div className="login-process"><span>Choose a design</span><ArrowUpRight size={15}/><span>Make it yours</span><ArrowUpRight size={15}/><span>Share your link</span></div>
+        </div>
+        <p className="login-brand-footer">No coding required. Your draft stays private until you publish.</p>
+      </aside>
+      <div className="login-main">
+      <Link className="login-mobile-brand login-brand" href="/"><span className="login-brand-mark">B</span> BringMyWeb</Link>
       <div className="auth-layout">
         <nav className="auth-top-nav" aria-label="Authentication navigation">{nextPath.startsWith("/dashboard/billing") ? <Link className="back-link" href="/pricing">← Back to template selection</Link> : <Link className="back-link" href="/">← Back to home</Link>}</nav>
         {authUnavailable ? <section className="form-message form-error" role="alert"><p>We couldn&apos;t check your sign-in session. Your account hasn&apos;t been signed out.</p><Link href={"/login" + (nextPath !== "/dashboard" ? "?next=" + encodeURIComponent(nextPath) : "")}>Retry connection</Link></section> : null}
@@ -32,6 +50,8 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         {user && allowAccountSwitch ? <p className="form-message" role="status">You&apos;re currently signed in. Signing in below will switch the active account.</p> : null}
         <AuthForm nextPath={nextPath} allowAccountSwitch={Boolean(user && allowAccountSwitch)} />
         {user && allowAccountSwitch ? <Link className="back-link" href="/dashboard">Cancel account switch</Link> : null}
+        <p className="login-legal"><Link href="/pricing">View publishing plans</Link></p>
+      </div>
       </div>
     </main>
   );

@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, noarchive: true },
 };
 
-export default async function SiteDraftPreviewPage({ params }: { params: Promise<{ siteId: string }> }) {
+export default async function SiteDraftPreviewPage({ params, searchParams }: { params: Promise<{ siteId: string }>; searchParams?: Promise<{ cover?: string }> }) {
   const { siteId } = await params;
   const user = await requireUser("/dashboard/sites/" + encodeURIComponent(siteId) + "/preview");
   const [draft, deletion] = await Promise.all([
@@ -33,6 +33,14 @@ export default async function SiteDraftPreviewPage({ params }: { params: Promise
         "/api/sites/" + encodeURIComponent(siteId) + "/assets/" + encodeURIComponent(assetId) + "/image",
       ]),
   );
+
+  if ((await searchParams)?.cover === "1") {
+    return (
+      <main className="workspace-draft-cover-canvas" data-site-id={draft.id}>
+        <SiteDraftPreviewRenderer siteId={draft.id} templateId={draft.templateId} document={draft.document} assetUrls={assetUrls} />
+      </main>
+    );
+  }
 
   return (
     <main className="workspace-draft-preview">

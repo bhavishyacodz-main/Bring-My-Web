@@ -48,26 +48,34 @@ const templateMark = (templateId: string) => {
   if (manifest.category === "education") return "📚";
   return manifest.category === "business" ? "🎨" : "🌐";
 };
-function SiteCoverPreview({ siteId, publicSlug, templateId, siteName, published, classLink }: {
+function SiteCoverPreview({ siteId, publicSlug, templateId, siteName, published, classLink, updatedAt, deleting }: {
   siteId: string;
   publicSlug?: string;
   templateId: string;
   siteName: string;
   published: boolean;
   classLink: boolean;
+  updatedAt: string;
+  deleting: boolean;
 }) {
-  const previewPath = "/s/" + encodeURIComponent(publicSlug ?? siteId);
+  const design = designFor(templateId);
+  const previewPath = published
+    ? "/s/" + encodeURIComponent(publicSlug ?? siteId)
+    : "/dashboard/sites/" + encodeURIComponent(siteId) + "/preview?cover=1&revision=" + encodeURIComponent(updatedAt);
   const [readyPath, setReadyPath] = useState("");
-  const previewReady = published && readyPath === previewPath;
+  const previewReady = !deleting && readyPath === previewPath;
 
   return (
     <div className={`workspace-site-cover workspace-site-cover--${templateArt(templateId)}`} aria-label={siteName + " website cover"}>
-      {classLink ? <div className="wm-academy" aria-hidden="true"><BookIllustration /></div> : <div className={`workspace-site-art workspace-site-art--${templateArt(templateId)}`} aria-hidden="true">
+      {design ? <div className="workspace-instant-cover" data-design={design.slug} aria-hidden="true">
+        <div className="workspace-instant-cover-copy"><small>{design.name}</small><div>{siteName}</div><small>{design.intent}</small></div>
+        <div className="workspace-instant-cover-art"><PanelsTopLeft size={38} strokeWidth={1.3} /></div>
+      </div> : classLink ? <div className="wm-academy" aria-hidden="true"><BookIllustration /></div> : <div className={`workspace-site-art workspace-site-art--${templateArt(templateId)}`} aria-hidden="true">
         <span className="workspace-site-art-mark">{templateMark(templateId)}</span>
         <span className="workspace-site-art-lines"><i/><i/><i/></span>
         <span className="workspace-site-art-orb"/>
       </div>}
-      {published ? (
+      {!deleting ? (
         <iframe
           className="workspace-site-cover-frame"
           key={previewPath}
@@ -75,9 +83,12 @@ function SiteCoverPreview({ siteId, publicSlug, templateId, siteName, published,
           style={{ opacity: previewReady ? 1 : 0 }}
           onLoad={event => {
             const page = event.currentTarget.contentDocument;
-            setReadyPath(matchesPublishedSite(page, siteId) ? previewPath : "");
+            const matches = published
+              ? matchesPublishedSite(page, siteId)
+              : page?.querySelector<HTMLElement>(".workspace-draft-cover-canvas")?.dataset.siteId === siteId;
+            setReadyPath(matches ? previewPath : "");
           }}
-          title={siteName + " published website preview"}
+          title={siteName + (published ? " published website preview" : " private draft cover")}
           loading="lazy"
           tabIndex={-1}
           aria-hidden="true"
@@ -85,7 +96,7 @@ function SiteCoverPreview({ siteId, publicSlug, templateId, siteName, published,
           onError={() => setReadyPath("")}
         />
       ) : null}
-      <span className="workspace-site-cover-label">{previewReady ? "Website preview" : "Template cover"}</span>
+      <span className="workspace-site-cover-label">{previewReady ? published ? "Website preview" : "Draft preview" : "Template cover"}</span>
     </div>
   );
 }
@@ -263,7 +274,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
                                 : designFor(site.templateId)?.trial === false ? "Paid publishing only" : "Free trial available";
               const classLink = site.templateId === "tpl_skillbridge_education_v1" && site.slug.startsWith("classlink-");
               return <li className="workspace-site-card" key={site.id}>
-                <SiteCoverPreview classLink={classLink} key={String(site.publishedVersion) + String(published)} siteId={site.id} publicSlug={site.publicSlug} templateId={site.templateId} siteName={site.name} published={published} />
+                <SiteCoverPreview classLink={classLink} key={String(site.publishedVersion) + String(published)} siteId={site.id} publicSlug={site.publicSlug} templateId={site.templateId} siteName={site.name} published={published} updatedAt={site.updatedAt} deleting={Boolean(site.deletion)} />
                 <div className="workspace-site-card-copy">
                   <div className="wm-meta"><span>{classLink ? "ClassLink" : getTemplatePackage(site.templateId)?.manifest.name ?? "Website"}</span><span title={dateLabel(site.updatedAt)}>Updated {relativeDateLabel(site.updatedAt, site.serverNow)}</span></div>
                   <div className="workspace-site-title-row"><h2>{site.name}</h2><span className={`workspace-site-status workspace-site-status--${site.deletion || published ? "pending" : getWorkspaceSiteStatusTone(site.status)}`}>{site.deletion ? "Deletion requested" : published ? "Publication saved" : getWorkspaceSiteStatusLabel(site.status)}</span></div>
