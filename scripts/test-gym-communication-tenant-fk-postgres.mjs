@@ -23,6 +23,13 @@ try {
   assert.equal(memberIndex.rows.length, 1, "communication member FK must have a leading-column index");
   assert.match(memberIndex.rows[0].indexdef, /\(member_id\)/);
   await db.exec(migration);
+  const cleanup = readFileSync(new URL("../supabase/migrations/20261229235543_remove_redundant_gym_member_index.sql", import.meta.url), "utf8");
+  await assert.rejects(db.exec(cleanup), /Missing usable member-leading tenant index/);
+  await db.exec(readFileSync(new URL("../supabase/migrations/20261226000100_gym_communication_history_tenant_fk_covering_index.sql", import.meta.url), "utf8"));
+  await db.exec(cleanup);
+  const indexes = await db.query("SELECT indexdef FROM pg_indexes WHERE schemaname='public' AND tablename='gym_communication_logs' AND indexdef LIKE '%(member_id%'");
+  assert.equal(indexes.rows.length, 1);
+  assert.match(indexes.rows[0].indexdef, /\(member_id, site_id, owner_id\)/);
 
   const constraint = await db.query("SELECT pg_get_constraintdef(oid) AS definition, condeferrable, condeferred FROM pg_catalog.pg_constraint WHERE conrelid='public.gym_communication_logs'::regclass AND conname='gym_communication_logs_member_tenant_fkey'");
   assert.equal(constraint.rows.length, 1, "the tenant composite FK must exist");

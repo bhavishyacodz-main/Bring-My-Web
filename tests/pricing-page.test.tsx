@@ -51,6 +51,14 @@ describe("public commercial pricing page", () => {
   });
 
 
+  it.each([["AuthSessionMissingError", false], ["AuthRetryableFetchError", true]] as const)(
+    "distinguishes a guest from an outage (%s)", async (name, showWarning) => {
+      mocks.createClient.mockResolvedValue({ auth: { getUser: async () => ({ data: { user: null }, error: { name } }) } });
+      const html = renderToStaticMarkup(await PricingPage({ searchParams: Promise.resolve({}) }));
+      expect(html.includes("Your sign-in status could not be checked")).toBe(showWarning);
+    },
+  );
+
   it("keeps free website creation available when the commercial catalogue is empty", async () => {
     mocks.listPlans.mockResolvedValue([]);
     const page = await PricingPage({ searchParams: Promise.resolve({}) });

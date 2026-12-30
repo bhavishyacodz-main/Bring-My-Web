@@ -160,14 +160,13 @@ export async function runLocalMediaIntegration({
     const currentSite = await verifiedClient.from("sites").select("revision, draft_content").eq("id", siteId).single();
     assert.ifError(currentSite.error);
     const originalDocument = currentSite.data.draft_content ?? JSON.parse(readFileSync(
-      new URL("../src/features/templates/packages/bio-studio/v1/default-document.json", import.meta.url), "utf8"
+      new URL("../src/features/templates/packages/skillbridge-education/v1/default-document.json", import.meta.url), "utf8"
     ));
     originalDraft = structuredClone(originalDocument);
     const draft = structuredClone(originalDocument);
-    const products = draft.sections.find((section) => section.type === "products");
-    assert.ok(products?.props?.items?.[0], "BioStudio integration draft must include a product image field");
-    products.props.items[0].assetId = firstPayload.asset.id;
-    products.props.items[0].altText = "First image alt text";
+    const cover = doc => doc.sections.find(section => section.type === "hero").props;
+    cover(draft).heroImageAssetId = firstPayload.asset.id;
+    cover(draft).heroImageAlt = "First image alt text";
     const validSave = await fetch(`${appUrl}/api/sites/${siteId}/draft`, {
       method: "PUT",
       headers: { cookie, origin: appUrl, "content-type": "application/json" },
@@ -178,7 +177,7 @@ export async function runLocalMediaIntegration({
     const validSavePayload = await validSave.json();
 
     const invalidDraft = structuredClone(draft);
-    invalidDraft.sections.find((section) => section.type === "products").props.items[1].assetId = foreignAsset;
+    cover(invalidDraft).heroImageAssetId = foreignAsset;
     const invalidSave = await fetch(`${appUrl}/api/sites/${siteId}/draft`, {
       method: "PUT",
       headers: { cookie, origin: appUrl, "content-type": "application/json" },
@@ -192,7 +191,7 @@ export async function runLocalMediaIntegration({
 
     const missingDraft = structuredClone(draft);
     const missingAssetId = randomUUID();
-    missingDraft.sections.find((section) => section.type === "products").props.items[1].assetId = missingAssetId;
+    cover(missingDraft).heroImageAssetId = missingAssetId;
     const missingSave = await fetch(`${appUrl}/api/sites/${siteId}/draft`, {
       method: "PUT",
       headers: { cookie, origin: appUrl, "content-type": "application/json" },
@@ -211,8 +210,8 @@ export async function runLocalMediaIntegration({
     assets.push(secondPayload.asset);
 
     const replacementDraft = structuredClone(draft);
-    replacementDraft.sections.find((section) => section.type === "products").props.items[0].assetId = secondPayload.asset.id;
-    replacementDraft.sections.find((section) => section.type === "products").props.items[0].altText = "Replacement image alt text";
+    cover(replacementDraft).heroImageAssetId = secondPayload.asset.id;
+    cover(replacementDraft).heroImageAlt = "Replacement image alt text";
     const replacementSave = await fetch(`${appUrl}/api/sites/${siteId}/draft`, {
       method: "PUT",
       headers: { cookie, origin: appUrl, "content-type": "application/json" },
@@ -223,7 +222,7 @@ export async function runLocalMediaIntegration({
     const persistedReplacement = await verifiedClient.from("sites").select("draft_content")
       .eq("id", siteId).single();
     assert.ifError(persistedReplacement.error);
-    assert.equal(persistedReplacement.data.draft_content.sections.find((section) => section.type === "products").props.items[0].assetId,
+    assert.equal(cover(persistedReplacement.data.draft_content).heroImageAssetId,
       secondPayload.asset.id, "Replacement image reference must persist");
 
     const deleteOld = await fetch(`${appUrl}/api/sites/${siteId}/assets/${firstPayload.asset.id}`, {

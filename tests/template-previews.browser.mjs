@@ -1,3 +1,4 @@
+import { checkClassLinkPreview } from "./classlink-preview.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -889,38 +890,10 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
     assert.equal(await page.locator("#confirmPassword").count(), 0);
     assert.equal(await page.getByRole("button", { name: /Continue with Google/ }).count(), 1);
     for (const template of packages) {
-      const preview = await page.goto(appUrl + "/templates/" + template.slug, { waitUntil: "domcontentloaded" });
-      assert.equal(preview?.status(), 200, "Published " + template.slug + " preview must be reachable");
-      assert.ok((await page.locator("h1").first().textContent() ?? "").includes(template.heading),
-        "Published preview must render the approved heading for " + template.slug);
-      await page.locator(".customer-template-create").waitFor();
-      assert.equal(await page.locator(".customer-template-create").count(), 1,
-        "Published preview must expose the explicit create-from-template flow for " + template.slug);
-      const responsiveFrame = page.locator(".customer-template-preview-frame");
-      await responsiveFrame.waitFor();
-      await page.getByRole("button", { name: "Mobile" }).click();
-      await page.waitForFunction(() => {
-        const frame = document.querySelector(".customer-template-preview-frame");
-        return Boolean(frame?.contentDocument?.querySelector("#bmw-template-preview-root > *"));
-      });
-      await page.waitForFunction(() => {
-        const frame = document.querySelector(".customer-template-preview-frame");
-        return Boolean(frame?.contentDocument?.styleSheets.length);
-      });
-      const mobileViewport = await responsiveFrame.evaluate((frame) => ({
-        width: frame.contentWindow?.innerWidth,
-        copiedStyleSheets: frame.contentDocument?.styleSheets.length ?? 0,
-        mobileMediaQuery: frame.contentWindow?.matchMedia("(max-width: 600px)").matches,
-        sandbox: frame.getAttribute("sandbox"),
-        inert: frame.hasAttribute("inert"),
-      }));
-      assert.equal(mobileViewport.width, 390, "Mobile preview must use a real 390px iframe viewport");
-      assert.equal(mobileViewport.mobileMediaQuery, true, "Template media queries must evaluate against the selected mobile viewport");
-      assert.ok(mobileViewport.copiedStyleSheets > 0, "Published template stylesheets must be copied into the isolated preview document");
-      assert.equal(mobileViewport.sandbox, "allow-same-origin", "Preview iframe must not be granted scripts, forms, popups or top-navigation permissions");
-      assert.equal(mobileViewport.inert, true, "Preview sample links and forms must remain non-interactive");
-      await page.getByRole("button", { name: "Auto" }).click();
+      const response = await page.goto(appUrl + "/templates/" + template.slug, { waitUntil: "networkidle" });
+      await assertMissingPreview(page, response);
     }
+    await checkClassLinkPreview(page, appUrl);
     const rentalPreview = await page.goto(appUrl + "/templates/rent-anything-auto", { waitUntil: "networkidle" });
     await assertMissingPreview(page, rentalPreview);
     const unknownCustomerPreview = await page.goto(appUrl + "/templates/not-a-template", { waitUntil: "networkidle" });
@@ -943,17 +916,8 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       await context.addCookies(cookies);
       const customerCatalogue = await page.goto(appUrl + "/templates", { waitUntil: "networkidle" });
       assert.equal(customerCatalogue?.status(), 200, "Customer-facing template catalogue must be reachable");
-      assert.match(await page.locator("h1").first().textContent() ?? "", /Start with a design you love/);
-      const catalogueTheme = await page.locator(".customer-catalogue-filters").evaluate((node) => {
-        const style = getComputedStyle(node);
-        return { mode: document.documentElement.dataset.theme, background: style.backgroundColor,
-          borderRadius: style.borderRadius, inputBackground: getComputedStyle(node.querySelector("input")).backgroundColor };
-      });
-      assert.equal(catalogueTheme.background, catalogueTheme.mode === "dark" ? "rgb(30, 41, 59)" : "rgb(255, 255, 255)",
-        "Catalogue filters must use the active semantic surface");
-      assert.notEqual(catalogueTheme.borderRadius, "0px", "Catalogue filter panel must retain rounded styling");
-      assert.equal(catalogueTheme.inputBackground, catalogueTheme.mode === "dark" ? "rgb(17, 28, 48)" : "rgb(255, 255, 255)",
-        "Catalogue search field must use the active theme input surface");
+      await page.getByRole("heading", { name: "Template Gallery", exact: true }).waitFor();
+      assert.equal(await page.locator(".customer-catalogue-filters").count(), 0);
       await page.setViewportSize({ width: 390, height: 844 });
       const catalogueColumns = await page.locator(".customer-template-grid").evaluate((node) => getComputedStyle(node).gridTemplateColumns);
       assert.ok(catalogueColumns.split(" ").length <= 1, "Mobile catalogue must remain a single-column layout");
@@ -964,101 +928,43 @@ export async function runTemplatePreviewBrowserTests({ authenticatedSiteId, auth
       assert.ok(contrastRatio(galleryHeading.color, galleryHeading.background) >= 4.5,
         "Template gallery heading must meet WCAG AA contrast in the selected theme");
       await page.goto(appUrl + "/templates", { waitUntil: "networkidle" });
-      assert.equal(await page.locator(".customer-template-card").count(), packages.length,
-        "Only the three published templates may appear in the customer launch catalogue");
-      assert.equal(await page.locator('a[href^="/templates/rent-anything-auto"]').count(), 0,
-        "Unpublished RentAnything must not be linked from the customer catalogue");
-      for (const template of packages) {
-        assert.equal(await page.locator('a[href^="/templates/' + template.slug + '"]').count(), 1,
-          "Customer catalogue must link to the published preview for " + template.slug);
-      }
-      const filteredCatalogue = await page.goto(appUrl + "/templates?q=coaching&category=education", { waitUntil: "networkidle" });
-      assert.equal(filteredCatalogue?.status(), 200, "Catalogue filters must remain read-only and available");
-      assert.equal(await page.locator(".customer-template-card").count(), 1,
-        "Education search/category filters must return SkillBridge");
-      assert.match(await page.locator(".customer-template-card").innerText(), /SkillBridge/);
-      const businessCatalogue = await page.goto(appUrl + "/templates?category=business", { waitUntil: "networkidle" });
-      assert.equal(businessCatalogue?.status(), 200);
-      assert.equal(await page.locator(".customer-template-card").count(), 2,
-        "Business category must show BioStudio and Gym");
-      assert.match((await page.locator(".customer-template-card").allTextContents()).join(" "), /BioStudio/);
-      assert.match((await page.locator(".customer-template-card").allTextContents()).join(" "), /Gym Membership Manager/);
-      assert.doesNotMatch((await page.locator(".customer-template-card").allTextContents()).join(" "), /RentAnything/);
+      assert.equal(await page.locator(".customer-template-card").count(), 1);
+      assert.equal(await page.locator('a[href^="/templates/classlink"]').count(), 1);
+      assert.doesNotMatch(await page.locator(".customer-template-card").innerText(), /BioStudio|SkillBridge|Gym Membership Manager|RentAnything/);
+      await page.goto(appUrl + "/templates?q=coaching&category=education", { waitUntil: "networkidle" });
+      assert.match(await page.locator(".customer-template-card").innerText(), /ClassLink/);
       assert.deepEqual(mutatingSiteRequests, [], "Customer-facing catalogue and preview issued a site mutation request");
-      console.log("PASS: customer catalogue exposes the three published templates with searchable category filters");
+      console.log("PASS: customer catalogue offers only ClassLink");
       await page.setViewportSize({ width: 1365, height: 900 });
       const editorResponse = await page.goto(appUrl + "/dashboard/sites/" + encodeURIComponent(authenticatedSiteId) + "/edit", { waitUntil: "networkidle" });
       assert.equal(editorResponse?.status(), 200, "Authenticated browser could not open the owner's editor");
-      const brandName = page.getByLabel("Brand Name", { exact: true });
-      await brandName.waitFor();
-      const changedBrandName = (await brandName.inputValue()) + " Browser saved";
-      const revisionText = await page.locator(".template-preview-toolbar .template-dev-meta").textContent() ?? "";
-      const revisionMatch = revisionText.match(/Draft revision (\d+)/);
-      assert.ok(revisionMatch, "Authenticated editor must expose its current draft revision");
-      const nextRevision = Number(revisionMatch[1]) + 1;
-      await brandName.fill(changedBrandName);
-      const websiteTitle = page.getByLabel("Website title", { exact: true });
-      const updatedWebsiteTitle = (await websiteTitle.inputValue()) + " Custom";
-      await websiteTitle.fill(updatedWebsiteTitle);
-      const websiteDescription = page.getByLabel("Website description", { exact: true });
-      const updatedWebsiteDescription = (await websiteDescription.inputValue()) + " Updated for this draft.";
-      await websiteDescription.fill(updatedWebsiteDescription);
-      assert.ok((await page.locator(".bmw-editor-canvas").innerText()).includes(changedBrandName),
-        "The live editor canvas must show the actual edited draft copy, not catalogue sample text");
-      const saveDraft = page.getByRole("button", { name: "Save draft" });
-      assert.equal(await saveDraft.isEnabled(), true, "A valid editor change must enable Save draft");
-      const writesBeforeSave = mutatingSiteRequests.length;
-      await saveDraft.click();
-      await page.getByRole("status").filter({ hasText: new RegExp("Draft saved · revision " + nextRevision) }).waitFor();
-      assert.equal(await saveDraft.isDisabled(), true, "A successful save must clear the dirty state");
-      assert.equal(mutatingSiteRequests.length, writesBeforeSave + 1, "The editor must send exactly one draft save request");
-      const reloadedEditor = await page.reload({ waitUntil: "networkidle" });
-      assert.equal(reloadedEditor?.status(), 200, "Saved editor draft could not be reloaded");
-      assert.equal(await page.getByLabel("Brand Name", { exact: true }).inputValue(), changedBrandName,
-        "Authenticated editor did not reload the saved field value");
-      assert.ok((await page.locator(".bmw-editor-canvas").innerText()).includes(changedBrandName),
-        "Reloaded editor preview must render the persisted customer brand name");
-      assert.match(await page.locator(".template-preview-toolbar .template-dev-meta").textContent() ?? "",
-        new RegExp("Draft revision " + nextRevision),
-        "Authenticated editor reload did not show the incremented draft revision");
-      assert.equal(await page.getByLabel("Website title", { exact: true }).inputValue(), updatedWebsiteTitle,
-        "Website title must persist as part of the saved draft");
-      assert.equal(await page.getByLabel("Website description", { exact: true }).inputValue(), updatedWebsiteDescription,
-        "Website description must persist as part of the saved draft");
-
-      await page.locator(".bmw-editor-section-list li").filter({ hasText: "Products" }).locator("button").first().click();
-      const productImagePicker = page.locator(".bmw-editor-collection .bmw-media-open").first();
-      await productImagePicker.click();
-      const privateMediaDialog = page.getByRole("dialog", { name: /image/i });
-      await privateMediaDialog.waitFor();
-      await privateMediaDialog.getByLabel("Upload an image").setInputFiles({
-        name: "editor-preview.png",
-        mimeType: "image/png",
+      const tools = page.getByRole("navigation", {name:"Editing tools"});
+      await tools.getByRole("button", {name:"Content", exact:true}).click();
+      const centre = page.getByLabel("Centre name", {exact:true});
+      const changed = "Synthetic browser academy";
+      const waitForSave = () => page.waitForResponse(response =>
+        response.url().endsWith("/api/sites/" + authenticatedSiteId + "/draft") &&
+        response.request().method() === "PUT" && response.ok());
+      const save = waitForSave();
+      await centre.fill(changed);
+      await save;
+      await page.reload({waitUntil:"networkidle"});
+      assert.ok((await page.locator(".cl-site header").innerText()).includes(changed));
+      await tools.getByRole("button", {name:"Photo", exact:true}).click();
+      const photoSave = waitForSave();
+      await page.getByLabel("Cover photo").setInputFiles({
+        name: "editor-preview.png", mimeType: "image/png",
         buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=", "base64"),
       });
-      await privateMediaDialog.getByRole("status").filter({ hasText: "Image uploaded and selected." }).waitFor();
-      const productImage = page.locator('.bmw-editor-canvas img[data-av-path="props.items.@product_01.assetId"]');
-      await productImage.waitFor();
-      assert.match(await productImage.getAttribute("src") ?? "", /token=/,
-        "Uploading an image must immediately show its private signed URL in the editor canvas");
-      await privateMediaDialog.getByRole("button", { name: "Selected" }).click();
-      const saveImageDraft = page.getByRole("button", { name: "Save draft" });
-      assert.equal(await saveImageDraft.isEnabled(), true, "Selecting a private image must mark the draft as changed");
-      const imageRevision = nextRevision + 1;
-      await saveImageDraft.click();
-      await page.getByRole("status").filter({ hasText: new RegExp("Draft saved · revision " + imageRevision) }).waitFor();
-      await page.reload({ waitUntil: "networkidle" });
-      const reloadedProductImage = page.locator('.bmw-editor-canvas img[data-av-path="props.items.@product_01.assetId"]');
-      await reloadedProductImage.waitFor();
-      assert.match(await reloadedProductImage.getAttribute("src") ?? "", /token=/,
-        "Reloaded editor must resolve saved private image IDs to fresh signed preview URLs");
-      console.log("PASS: authenticated editor persists website identity and resolves private media previews before and after reload");
-      console.log("PASS: authenticated editor saves a changed field, clears dirty state and reloads the persisted revision");
+      await photoSave;
+      await page.reload({waitUntil:"networkidle"});
+      await page.waitForFunction(() => document.querySelector(".cl-art img")?.naturalWidth > 0);
+      console.log("PASS: ClassLink autosaves edits and private media across reloads");
     }
 
     assert.deepEqual(pageErrors, [], "Template preview browser raised an uncaught runtime error");
     await context.close();
-    console.log("PASS: real Chromium mounted three approved customer templates and the unpublished internal rental preview");
+    console.log("PASS: real Chromium mounted three internal legacy templates and the unpublished internal rental preview");
     console.log("PASS: BioStudio and SkillBridge previews rendered their migrated package content inside the shared editor");
     console.log("PASS: previews expose one Easy Editor with guided template areas and responsive preview");
     console.log("PASS: previews exposed no Save draft action and issued no site mutation requests");

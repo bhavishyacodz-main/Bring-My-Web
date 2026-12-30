@@ -4,7 +4,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 export const owner = "10000000-0000-4000-8000-000000000001";
 export const other = "10000000-0000-4000-8000-000000000002";
-export async function setup(db = awaitDefault()) {
+export async function setup(db = awaitDefault(), { beforeRetirement = false } = {}) {
   db = await db;
   await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create role supabase_auth_admin;
  create schema auth; create table auth.users(id uuid primary key);
@@ -38,6 +38,7 @@ export async function setup(db = awaitDefault()) {
     migrationVersions.set(version, file);
   }
   for (const file of migrationFiles) {
+    if (beforeRetirement && file.endsWith("_retire_legacy_site_creation.sql")) continue;
     try {
       await db.exec("begin;" + readFileSync(new URL(file, dir), "utf8") + ";commit;");
     } catch (e) {
@@ -50,6 +51,12 @@ export async function setup(db = awaitDefault()) {
 function awaitDefault() {
   return PGlite.create({ dataDir: "memory://", extensions: { btree_gist } });
 }
+// Install the production creation policy after seeding historical customers.
+export async function retireLegacyCreation(db) {
+  const migration = new URL("../../supabase/migrations/20261230085405_retire_legacy_site_creation.sql", import.meta.url);
+  await db.exec("reset role; begin;" + readFileSync(migration, "utf8") + "commit;");
+}
+
 export async function provision(db) {
   await db.exec(`set request.jwt.claim.sub='${owner}';set role authenticated;`);
   const site = (
@@ -57,7 +64,8 @@ export async function provision(db) {
       "select id from public.create_site_draft_idempotent('Narmada','narmada','tpl_rentanything_auto_v1','1.0.0',1,gen_random_uuid())",
     )
   ).rows[0].id;
-  await db.exec("reset role; set role service_role");
+  await retireLegacyCreation(db);
+  await db.exec("set role service_role");
   await db.query("select * from public.owner_grant_customer_complimentary_trial($1,$1,$2,'Approved disposable rental test')", [owner, site]);
   await db.exec("reset role; set role authenticated");
   const revision = (await db.query("select revision from public.sites where id=$1", [site])).rows[0].revision;

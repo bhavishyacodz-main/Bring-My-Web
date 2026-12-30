@@ -193,11 +193,11 @@ async function main() {
   });
   absorbResponseCookies(emptyDashboard);
   assert.equal(emptyDashboard.status, 200, "Authenticated cookie did not unlock the protected dashboard");
-  assert.match(await emptyDashboard.text(), /No websites yet/, "Empty workspace state was not rendered");
+  assert.match(await emptyDashboard.text(), /Your first website starts here/, "Empty workspace state was not rendered");
 
   const launchTemplates = [
     { id: "tpl_biostudio_v1", name: "Synthetic BioStudio website", document: bioStudioDocument, schema: bioStudioSchema },
-    { id: "tpl_skillbridge_education_v1", name: "Synthetic SkillBridge website", document: skillBridgeDocument, schema: skillBridgeSchema },
+    { id: "tpl_skillbridge_education_v1", name: "Synthetic ClassLink website", document: skillBridgeDocument, schema: skillBridgeSchema },
     { id: "tpl_gym_membership_manager_v1", name: "Synthetic Gym website", document: gymDocument, schema: gymSchema },
   ];
   const launchTemplateIds = launchTemplates.map((template) => template.id);
@@ -248,6 +248,11 @@ async function main() {
       },
       body: JSON.stringify({ templateId: template.id, name: template.name, requestKey: randomUUID() }),
     });
+    if (template.id !== "tpl_skillbridge_education_v1") {
+      assert.equal(createResponse.status, 404);
+      assert.equal((await createResponse.json()).code, "TEMPLATE_UNAVAILABLE");
+      continue;
+    }
     assert.equal(createResponse.status, 201,
       `Authenticated same-origin site creation failed for ${template.id}: ${await createResponse.clone().text()}`);
     const createResult = await createResponse.json();
@@ -268,17 +273,16 @@ async function main() {
     assert.equal(persisted.data.template_id, template.id);
     assert.equal(persisted.data.template_version, template.schema.packageVersion);
     assert.equal(persisted.data.content_schema_version, template.schema.documentSchemaVersion);
-    assert.equal(Number(persisted.data.revision), 0);
-    assert.deepEqual(persisted.data.draft_content, template.document,
-      `Created site did not receive the authoritative starter snapshot for ${template.id}`);
+    assert.equal(Number(persisted.data.revision), 1);
+    assert.match(persisted.data.slug, /^classlink-/);
+    assert.equal(persisted.data.draft_content.metadata.classLink.name, template.name);
     createdSites.set(template.id, { data: persisted.data, error: null });
   }
 
-  const createdSite = createdSites.get("tpl_biostudio_v1");
-  const skillBridgeSite = createdSites.get("tpl_skillbridge_education_v1");
-  assert.ok(createdSite?.data?.id, "BioStudio was not created through the authenticated API route");
-  assert.ok(skillBridgeSite?.data?.id, "SkillBridge was not created through the authenticated API route");
-  const syntheticSlug = createdSite.data.slug;
+  const createdSite = createdSites.get("tpl_skillbridge_education_v1");
+  assert.equal(createdSites.size, 1);
+  assert.ok(createdSite?.data?.id, "ClassLink creation failed");
+
 
   const crossOriginCreate = await fetch(`${appUrl}/api/sites`, {
     method: "POST",
@@ -291,7 +295,7 @@ async function main() {
   const crossOriginDraft = await fetch(`${appUrl}/api/sites/${createdSite.data.id}/draft`, {
     method: "PUT",
     headers: { cookie: cookieHeader(), origin: "https://attacker.example", "content-type": "application/json" },
-    body: JSON.stringify({ expectedRevision: 0, document: bioStudioDocument }),
+    body: JSON.stringify({ expectedRevision: 0, document: createdSite.data.draft_content }),
   });
   assert.equal(crossOriginDraft.status, 403,
     "Cross-origin cookie-authenticated draft writes must be rejected");
@@ -299,7 +303,7 @@ async function main() {
   const unchangedAfterCrossOrigin = await verifiedClient.from("sites")
     .select("revision").eq("id", createdSite.data.id).single();
   assert.ifError(unchangedAfterCrossOrigin.error);
-  assert.equal(Number(unchangedAfterCrossOrigin.data.revision), 0,
+  assert.equal(Number(unchangedAfterCrossOrigin.data.revision), 1,
     "Cross-origin draft request changed the persisted revision");
 
   const foreignUser = await admin.auth.admin.createUser({
@@ -313,11 +317,11 @@ async function main() {
   const foreignSite = await admin.from("sites").insert({
     user_id: foreignUser.data.user.id,
     name: "Synthetic foreign-owner website",
-    slug: `foreign-${randomUUID().slice(0, 8)}`,
-    template_id: "tpl_biostudio_v1",
-    template_version: bioStudioSchema.packageVersion,
-    content_schema_version: bioStudioSchema.documentSchemaVersion,
-    draft_content: bioStudioDocument,
+    slug: `classlink-foreign-${randomUUID().slice(0, 8)}`,
+    template_id: "tpl_skillbridge_education_v1",
+    template_version: skillBridgeSchema.packageVersion,
+    content_schema_version: skillBridgeSchema.documentSchemaVersion,
+    draft_content: createdSite.data.draft_content,
   }).select("id").single();
   assert.ifError(foreignSite.error);
   cleanupSiteIds.add(foreignSite.data.id);
@@ -328,7 +332,7 @@ async function main() {
   const foreignWrite = await fetch(`${appUrl}/api/sites/${foreignSite.data.id}/draft`, {
     method: "PUT",
     headers: { cookie: cookieHeader(), origin: new URL(appUrl).origin, "content-type": "application/json" },
-    body: JSON.stringify({ expectedRevision: 0, document: bioStudioDocument }),
+    body: JSON.stringify({ expectedRevision: 0, document: createdSite.data.draft_content }),
   });
   assert.equal(foreignWrite.status, 404,
     "User A API request must not access User B's site even with its real siteId");
@@ -339,24 +343,24 @@ async function main() {
   assert.deepEqual(foreignAfter.data.draft_content, foreignBefore.data.draft_content,
     "Foreign site draft changed after an unauthorized API request");
 
-  const firstSnapshot = structuredClone(bioStudioDocument);
+  const firstSnapshot = structuredClone(createdSite.data.draft_content);
   firstSnapshot.site.title = "Synthetic saved draft snapshot";
   const firstSave = await fetch(`${appUrl}/api/sites/${createdSite.data.id}/draft`, {
     method: "PUT",
     headers: { cookie: cookieHeader(), origin: new URL(appUrl).origin, "content-type": "application/json" },
-    body: JSON.stringify({ expectedRevision: 0, document: firstSnapshot }),
+    body: JSON.stringify({ expectedRevision: 1, document: firstSnapshot }),
   });
   assert.equal(firstSave.status, 200, "Authenticated owner could not save a valid versioned draft");
   const firstSaveResult = await firstSave.json();
-  assert.equal(firstSaveResult.revision, 1, "First draft save did not increment revision to one");
+  assert.equal(firstSaveResult.revision, 2, "First edit must advance the seeded draft");
 
   const persistedDraft = await verifiedClient.from("sites")
     .select("revision, template_version, content_schema_version, draft_content")
     .eq("id", createdSite.data.id).single();
   assert.ifError(persistedDraft.error);
-  assert.equal(Number(persistedDraft.data.revision), 1);
-  assert.equal(persistedDraft.data.template_version, bioStudioSchema.packageVersion);
-  assert.equal(persistedDraft.data.content_schema_version, bioStudioSchema.documentSchemaVersion);
+  assert.equal(Number(persistedDraft.data.revision), 2);
+  assert.equal(persistedDraft.data.template_version, skillBridgeSchema.packageVersion);
+  assert.equal(persistedDraft.data.content_schema_version, skillBridgeSchema.documentSchemaVersion);
   assert.equal(persistedDraft.data.draft_content.site.title, "Synthetic saved draft snapshot");
 
   const oversizedSnapshot = structuredClone(firstSnapshot);
@@ -364,7 +368,7 @@ async function main() {
   const oversizedSave = await fetch(`${appUrl}/api/sites/${createdSite.data.id}/draft`, {
     method: "PUT",
     headers: { cookie: cookieHeader(), origin: new URL(appUrl).origin, "content-type": "application/json" },
-    body: JSON.stringify({ expectedRevision: 1, document: oversizedSnapshot }),
+    body: JSON.stringify({ expectedRevision: 2, document: oversizedSnapshot }),
   });
   assert.equal(oversizedSave.status, 413, "Oversized draft snapshot was not rejected with HTTP 413");
 
@@ -404,7 +408,7 @@ async function main() {
   const afterConflict = await verifiedClient.from("sites")
     .select("revision, draft_content").eq("id", createdSite.data.id).single();
   assert.ifError(afterConflict.error);
-  assert.equal(Number(afterConflict.data.revision), 1);
+  assert.equal(Number(afterConflict.data.revision), 2);
   assert.equal(afterConflict.data.draft_content.site.title, "Synthetic saved draft snapshot",
     "A stale writer overwrote the latest saved snapshot");
 
@@ -416,7 +420,7 @@ async function main() {
   const concurrentResults = await Promise.all(concurrentSnapshots.map((snapshot) => fetch(`${appUrl}/api/sites/${createdSite.data.id}/draft`, {
     method: "PUT",
     headers: { cookie: cookieHeader(), origin: new URL(appUrl).origin, "content-type": "application/json" },
-    body: JSON.stringify({ expectedRevision: 1, document: snapshot }),
+    body: JSON.stringify({ expectedRevision: 2, document: snapshot }),
   })));
   assert.deepEqual(concurrentResults.map((response) => response.status).sort(), [200, 409],
     "Two concurrent writers using the same revision must yield one save and one conflict");
@@ -426,7 +430,7 @@ async function main() {
   const concurrentWinner = await verifiedClient.from("sites")
     .select("revision, draft_content").eq("id", createdSite.data.id).single();
   assert.ifError(concurrentWinner.error);
-  assert.equal(Number(concurrentWinner.data.revision), 2);
+  assert.equal(Number(concurrentWinner.data.revision), 3);
   assert.ok(["Concurrent writer A", "Concurrent writer B"].includes(concurrentWinner.data.draft_content.site.title));
 
   await runLocalMediaIntegration({
@@ -442,10 +446,9 @@ async function main() {
   absorbResponseCookies(dashboard);
   assert.equal(dashboard.status, 200, "Authenticated cookie did not unlock the protected dashboard");
   const dashboardHtml = await dashboard.text();
-  assert.match(dashboardHtml, /Workspace ready/);
-  assert.match(dashboardHtml, /Synthetic BioStudio website/, "Dashboard did not list the owner's BioStudio site");
-  assert.match(dashboardHtml, /Synthetic SkillBridge website/, "Dashboard did not list the owner's SkillBridge site");
-  assert.match(dashboardHtml, new RegExp(syntheticSlug), "Dashboard did not render the owner's site slug");
+  assert.match(dashboardHtml, /My Sites/);
+  assert.match(dashboardHtml, /Synthetic ClassLink website/);
+  assert.match(dashboardHtml, new RegExp(createdSite.data.id));
 
   const editPage = await fetch(`${appUrl}/dashboard/sites/${createdSite.data.id}/edit`, {
     headers: { cookie: cookieHeader() },
@@ -453,9 +456,8 @@ async function main() {
   });
   assert.equal(editPage.status, 200, "Owner could not open the authenticated unified editor route");
   const editHtml = await editPage.text();
-  assert.match(editHtml, /Save draft/, "Authenticated editor did not expose draft saving");
-  assert.match(editHtml, /Guided editing/, "Authenticated editor did not render the Easy Editor");
-  assert.match(editHtml, /Storefront editing areas/, "Authenticated editor did not render BioStudio guided navigation");
+  assert.match(editHtml, /ClassLink/);
+  assert.match(editHtml, /Editing tools/);
   assert.doesNotMatch(editHtml, /Simple editing|Advanced visual editing|Professional operations/, "Authenticated editor exposed a retired editing mode");
 
   const rejectedSignOut = await fetch(`${appUrl}/api/auth/signout`, {
@@ -559,8 +561,8 @@ async function main() {
   console.log("PASS: SSR verifier/session cookies persisted and auth.getUser verified the synthetic identity");
   console.log("PASS: cross-origin cookie-authenticated site creation and draft writes were rejected with HTTP 403");
   console.log("PASS: local migrations published all three launch templates with exact starter documents and immutable schema rows");
-  console.log("PASS: authenticated same-origin POST /api/sites created BioStudio and SkillBridge with owner-scoped versioned starter snapshots");
-  console.log("PASS: authenticated owner opened the BioStudio Easy Editor with Save draft");
+  console.log("PASS: authenticated same-origin POST /api/sites created ClassLink and rejected retired designs");
+  console.log("PASS: authenticated owner opened the ClassLink editor");
   console.log("PASS: authenticated draft save persisted a versioned snapshot and incremented its revision");
   console.log("PASS: User A could not write User B site through the authenticated draft API; foreign row remained unchanged");
   console.log("PASS: oversized draft snapshots and streamed requests without Content-Length were rejected with HTTP 413");

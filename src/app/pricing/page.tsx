@@ -39,7 +39,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
     listPublicCommercialPlans(),
     createClient().then((supabase) => supabase.auth.getUser()),
   ]);
-  const plans = plansResult.status === "fulfilled" ? plansResult.value : [];
+  const plans = plansResult.status === "fulfilled" ? plansResult.value.filter(plan => templates.some(template => template.id === plan.templateId)) : [];
   const initialDurationDays = requestedDuration !== null &&
     Number.isSafeInteger(requestedDuration) &&
     requestedDuration > 0 &&
@@ -57,7 +57,8 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
     ? authResult.value.data.user
     : null;
   const signedIn = Boolean(authenticatedUser);
-  const authUnavailable = authResult.status === "rejected" || (authResult.status === "fulfilled" && Boolean(authResult.value.error));
+  const authUnavailable = authResult.status === "rejected" ||
+    (authResult.value.error != null && authResult.value.error.name !== "AuthSessionMissingError");
   // A URL template parameter is a display preference, not proof that a site
   // belongs to the current customer. Resolve existing-site actions from the
   // authenticated owner's server-side site list.

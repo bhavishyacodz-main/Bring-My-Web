@@ -7,7 +7,7 @@ BEGIN
     RAISE EXCEPTION 'A public application table has RLS disabled';
   END IF;
   IF (SELECT count(*) FROM public.site_template_registry WHERE publication_status='published') <> 3 THEN
-    RAISE EXCEPTION 'Expected exactly three published launch templates';
+    RAISE EXCEPTION 'Expected exactly three published registry entries';
   END IF;
   IF public.billing_commercial_schema_status() IS DISTINCT FROM true THEN
     RAISE EXCEPTION 'Commercial runtime contract is not ready';
@@ -39,7 +39,7 @@ DO $$ BEGIN
     RAISE EXCEPTION 'Published catalogue metadata visibility incorrect';
   END IF;
 END $$;
-SELECT id FROM public.create_site_draft_idempotent('Launch A','launch-a','tpl_gym_membership_manager_v1','1.0.2',2,'10000000-0000-4000-8000-000000000021');
+SELECT id FROM public.create_site_draft_idempotent('Launch A','classlink-launch-a','tpl_skillbridge_education_v1','1.1.1',2,'10000000-0000-4000-8000-000000000021');
 DO $$
 BEGIN
   IF (SELECT count(*) FROM public.sites) <> 1 THEN RAISE EXCEPTION 'Owner cannot see own site'; END IF;

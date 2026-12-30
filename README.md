@@ -1,6 +1,6 @@
 # BringMyWeb
 
-BringMyWeb is a template-first website builder built with Next.js, React, TypeScript and Supabase. The active rebuild branch is `work/unified-studio-replacement`; the legacy `main` branch is not the rebuild target.
+BringMyWeb is a template-first website builder built with Next.js, React, TypeScript and Supabase. Production releases use `editing-plus-web-betterment` and the Bmw project. Staging uses `perfection-started-0.1` and BMW-Staging.
 
 ## Technology
 
@@ -83,11 +83,11 @@ Rental browser checks additionally require `BMW_BROWSER_BASE_URL` to point to an
 - `tests/` and `scripts/` — unit, integration, browser and database contract checks.
 - `docs/` — architecture, launch decisions and project reports.
 
-The customer-facing launch editor is the guided Easy Editor. The active launch template set is BioStudio, SkillBridge Education and Gym Membership Manager. Each template has a versioned package and database-backed publication, entitlement and customer-data access controls. The internal `/dev/template-previews` route is development-only and edits an in-memory fixture; it is not the customer editor. RentAnything remains registered but unpublished and is excluded from customer creation, checkout and public access; its rental implementation and regression coverage are retained for a future, separately approved release.
+ClassLink is the only design for new websites. Existing BioStudio, Gym, SkillBridge and rental records still need their original packages. The database blocks new legacy inserts while preserving historical sites. See [Template maintenance](docs/template-maintenance.md) for the release process.
 
 ## Release and security policy
 
-- Keep rebuild work on `work/unified-studio-replacement`; do not modify the legacy `main` branch as part of rebuild work.
+- Confirm the target branch, service and Supabase project before releasing. Keep test credentials and users in staging.
 - Never commit secrets, real customer data, local environment files or generated test credentials.
 - Keep Supabase service-role credentials on the server.
 - Use disposable local infrastructure for integration tests.

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { setup, owner as buyer, other as partner } from "./rentals/database.mjs";
-const db = await setup();
+import { retireLegacyCreation, setup, owner as buyer, other as partner } from "./rentals/database.mjs";
+// Exercise sites created before legacy templates left the gallery.
+const db = await setup(undefined, { beforeRetirement: true });
 const admin = randomUUID();
 const one = async (sql, params = []) => (await db.query(sql, params)).rows[0];
 const action = async (actor, op, id = null, value = "") =>
@@ -31,6 +32,7 @@ try {
   assert.equal(await action(partner,"request",ref,"partner@upi"),"stale");
   await db.exec("reset role;set request.jwt.claim.sub='"+buyer+"';set role authenticated");
   const site=(await one("select id from public.create_site_draft_idempotent('Test gym','test-gym','tpl_gym_membership_manager_v1','1.0.2',2,$1)",[randomUUID()])).id;
+  await retireLegacyCreation(db);
   async function capture(mode, suffix="001") {
     await db.exec("set role authenticated");
     const order=await one("select * from public.create_billing_order($1,90,$2)",[site,randomUUID()]);

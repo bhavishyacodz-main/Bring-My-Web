@@ -8,11 +8,7 @@ import {
   getTemplatePackage,
   validateDocumentForTemplate,
 } from "@/features/templates/template-registry";
-import {
-  createTemplateBase,
-  nextTemplates,
-  launchIds,
-} from "@/features/templates/launch";
+import { launchIds } from "@/features/templates/launch";
 import {
   educationId,
   starter,
@@ -41,25 +37,9 @@ describe("ClassLink launch", () => {
     expect(
       readAcademy(getCustomerTemplate("classlink")!.defaultDocument),
     ).toEqual(example);
-    expect(nextTemplates).toHaveLength(10);
-    expect(new Set(nextTemplates.map((t) => t.templateId)).size).toBe(10);
-    for (const t of nextTemplates) {
-      expect(launchIds).not.toContain(t.templateId);
-      expect(getCustomerTemplate(t.slug)).toBeNull();
-    }
-  });
-  it("builds independent starter forms, guides and dashboard definitions", () => {
-    for (const t of nextTemplates) {
-      const first = createTemplateBase(t.slug, "site-one");
-      const second = createTemplateBase(t.slug, "site-two");
-      first.sections[0].content = "Edited";
-      expect(second.sections[0].content).toBe("");
-      expect(first.scope).not.toEqual(second.scope);
-      expect(first.dashboard.title).toEqual(t.dashboard);
-      expect(first.dashboard.columns).toEqual(
-        first.fields.map((field) => field.id),
-      );
-      expect(first.guide[0].target).toBe(first.sections[0].id);
+    expect(launchIds).toEqual([educationId]);
+    for (const slug of ["bio-studio", "gym-membership-manager", "rent-anything-auto"]) {
+      expect(getCustomerTemplate(slug)).toBeNull();
     }
   });
   it("saves a valid blank starter and reviews real content before launch", () => {

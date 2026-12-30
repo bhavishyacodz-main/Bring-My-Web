@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 const port = Number(process.argv[2] || 3745);
 assert(Number.isInteger(port) && port > 0 && port < 65536);
 const origin = "http://127.0.0.1:" + port;
-const db = await setup();
+// Exercise sites created before legacy templates left the gallery.
+const db = await setup(undefined, { beforeRetirement: true });
 // RentAnything is paused for launch; enable it only inside this disposable
 // browser-test database, matching the PostgreSQL operations contract.
 await db.query("update public.site_template_registry set publication_status='published' where template_id='tpl_rentanything_auto_v1'");

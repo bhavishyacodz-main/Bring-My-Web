@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { setup, owner } from "./rentals/database.mjs";
-const db = await setup();
+import { retireLegacyCreation, setup, owner } from "./rentals/database.mjs";
+const db = await setup(undefined, { beforeRetirement: true });
 try {
   // Match the additional GoTrue columns used by the shared native SQL fixture.
   await db.exec("ALTER TABLE auth.users ADD COLUMN aud text, ADD COLUMN role text, ADD COLUMN email text, ADD COLUMN raw_app_meta_data jsonb, ADD COLUMN raw_user_meta_data jsonb");
@@ -58,6 +58,7 @@ try {
   const legacyId = "10000000-0000-4000-8000-000000000099";
   const current = (await db.query("select default_document from public.site_template_registry where template_id='tpl_biostudio_v1'")).rows[0].default_document;
   await db.query("insert into public.sites(id,user_id,name,slug,template_id,template_version,content_schema_version,draft_content,revision) values($1,$2,'Old draft','old-draft','tpl_biostudio_v1','1.0.0',1,$3,0)", [legacyId, owner, JSON.stringify(current)]);
+  await retireLegacyCreation(db);
   await db.query("select set_config('request.jwt.claim.sub',$1,false)", [owner]);
   await db.exec("set role authenticated");
   const result = await db.query("select * from public.save_site_draft($1,0,$2,2)", [legacyId, JSON.stringify(current)]);

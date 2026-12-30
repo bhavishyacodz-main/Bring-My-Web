@@ -23,10 +23,10 @@ export function classifySupabaseAuthFailure(error: unknown): SupabaseAuthFailure
   }
 
   const value = error && typeof error === "object"
-    ? error as { status?: unknown; code?: unknown }
+    ? error as { status?: unknown; code?: unknown; name?: unknown }
     : null;
   const code = typeof value?.code === "string" ? value.code.toLowerCase() : "";
-  if (value?.status === 401 || SESSION_ERROR_CODES.has(code)) {
+  if (value?.name === "AuthSessionMissingError" || value?.status === 401 || SESSION_ERROR_CODES.has(code)) {
     return {
       status: 401,
       code: "SESSION_EXPIRED",

@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { setup, other } from "./rentals/database.mjs";
 
-const db = await setup();
+// Exercise sites created before legacy templates left the gallery.
+const db = await setup(undefined, { beforeRetirement: true });
 const ownerC = "30000000-0000-4000-8000-000000000003";
 const ownerD = "40000000-0000-4000-8000-000000000004";
 const ownerE = "50000000-0000-4000-8000-000000000005";

@@ -10,6 +10,7 @@ describe("classifySupabaseAuthFailure", () => {
   });
 
   it("recognizes invalid JWT and missing-session errors", () => {
+    expect(classifySupabaseAuthFailure({ name: "AuthSessionMissingError", status: 400 })).toMatchObject({ status: 401, code: "SESSION_EXPIRED" });
     expect(classifySupabaseAuthFailure({ status: 401 })).toMatchObject({ status: 401 });
     expect(classifySupabaseAuthFailure({ code: "session_not_found" })).toMatchObject({ status: 401 });
   });

@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { setup, provision, rpc, owner, other } from "./database.mjs";
-const db = await setup();
+// Exercise sites created before legacy templates left the gallery.
+const db = await setup(undefined, { beforeRetirement: true });
 try {
   const read = (name) =>
     JSON.parse(

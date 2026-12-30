@@ -1,8 +1,9 @@
 // All committed migrations in a disposable PGlite database. Provider IDs below are synthetic.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { setup, owner, other } from "./rentals/database.mjs";
-const db = await setup();
+import { retireLegacyCreation, setup, owner, other } from "./rentals/database.mjs";
+// Exercise sites created before legacy templates left the gallery.
+const db = await setup(undefined, { beforeRetirement: true });
 async function asRole(role, subject, query, args = []) {
   await db.query("select set_config('request.jwt.claim.sub',$1,false)", [subject ?? ""]);
   await db.exec("set role " + role);
@@ -40,6 +41,7 @@ try {
     [randomUUID()],
   ))).id;
 
+  await retireLegacyCreation(db);
   const launchPrices = await db.query(
     "select template_id,duration_days,price_inr from public.commercial_plan_catalog where is_active and template_id in ('tpl_biostudio_v1','tpl_skillbridge_education_v1') order by template_id,duration_days",
   );
