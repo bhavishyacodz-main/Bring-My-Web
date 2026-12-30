@@ -1,3 +1,4 @@
+import { designFor, documentFor } from "@/features/templates/instant/model";
 import "server-only";
 
 import { listPublishedTemplates } from "@/features/templates/template-registry";
@@ -19,7 +20,7 @@ export function launchTemplates() {
     .filter((p) => launchIds.includes(p.manifest.id))
     .map((p) =>
       p.manifest.id !== educationId
-        ? p
+        ? (designFor(p.manifest.id) ? {...p,defaultDocument:documentFor(designFor(p.manifest.id)!,true)} : p)
         : {
             ...p,
             defaultDocument: withAcademy(p.defaultDocument, example),

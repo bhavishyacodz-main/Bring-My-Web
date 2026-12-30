@@ -118,7 +118,7 @@ export function TemplateSearchFilters({
             aria-expanded={suggestionsOpen && matchingSuggestions.length > 0}
             aria-controls={suggestionsId}
             aria-activedescendant={suggestionsOpen && activeSuggestion >= 0 && activeSuggestion < matchingSuggestions.length ? suggestionsId + "-option-" + activeSuggestion : undefined}
-            placeholder="Search by business type or feature"
+            placeholder="Search by purpose, occasion or feature"
             value={search}
             onFocus={() => setSuggestionsOpen(true)}
             onBlur={(event) => {
@@ -172,7 +172,7 @@ export function TemplateSearchFilters({
         <span>Category</span>
         <select name="category" value={category ?? ""} onChange={(event) => updateCategory(event.target.value)}>
           <option value="">All categories</option>
-          {categories.map((item) => <option key={item} value={item}>{item === "education" ? "Education" : item[0].toUpperCase() + item.slice(1)}</option>)}
+          {categories.map((item) => <option key={item} value={item}>{item === "education" ? "Education" : "Occasions, personal & business"}</option>)}
         </select>
       </label>
       {draftName ? <input type="hidden" name="draftName" value={draftName} /> : null}

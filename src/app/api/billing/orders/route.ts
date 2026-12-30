@@ -45,7 +45,7 @@ export async function POST(request: Request) {
   if(Object.keys(payload).some((key)=>!["siteId","durationDays","requestKey"].includes(key))||
     typeof payload.siteId!=="string"||!UUID.test(payload.siteId)||
     typeof payload.requestKey!=="string"||!UUID.test(payload.requestKey)||
-    typeof payload.durationDays!=="number"||![7,30,90,180,365].includes(payload.durationDays)) {
+    typeof payload.durationDays!=="number"||![3, 7, 15, 30, 90, 180, 365].includes(payload.durationDays)) {
     return NextResponse.json({error:"Choose a valid website and publishing duration."},{status:400});
   }
 

@@ -1,4 +1,6 @@
 "use client";
+import { designFor } from "@/features/templates/instant/model";
+import { InstantPage } from "./instant/page";
 import { educationId, readAcademy } from "./classlink/model";
 import { AcademyPage } from "./classlink/academy";
 
@@ -103,6 +105,8 @@ function legacyEditorLayoutCss(document: SiteDocument): string {
 }
 
 export default function TemplatePreviewRenderer({ templateId, document, assetUrls = {}, cataloguePreview = false, includeSampleContent = true, customerTest = false, onCustomerTest, preview = false, membershipPlans, membershipPlansStatus }: TemplatePreviewRendererProps) {
+  const design=designFor(templateId);
+  if(design) return <InstantPage design={design} doc={document} assets={assetUrls} />;
   const academy = templateId === educationId && readAcademy(document);
   if (academy) {
     const imageId = document.sections.find(section => section.type === "hero")?.props.heroImageAssetId;

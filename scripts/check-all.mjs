@@ -96,6 +96,7 @@ const core = [
   ["Google-only signup policy PostgreSQL contract", process.execPath, ["scripts/test-google-only-signup-postgres.mjs"]],
   ["Paused-template public read/write PostgreSQL contract", process.execPath, ["scripts/test-paused-template-public-reads-postgres.mjs"]],
   ["Affiliate lifecycle PostgreSQL contract", process.execPath, ["tests/affiliate.postgres.mjs"]],
+  ["Instant publishing and billing", process.execPath, ["tests/instant.postgres.mjs"]],
   ["Legacy creation and ClassLink PostgreSQL contract", process.execPath, ["tests/legacy-retirement.postgres.mjs"]],
   ["Owner operations PostgreSQL contract", process.execPath, ["tests/owner-operations.postgres.mjs"]],
   ["Site rename PostgreSQL contract", process.execPath, ["scripts/test-site-rename-postgres.mjs"]],

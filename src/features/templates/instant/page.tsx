@@ -1,0 +1,238 @@
+"use client";
+import { useState } from "react";
+import type { SiteDocument } from "../template-types";
+import type { Design } from "./model";
+import "./instant.css";
+
+type Props = {
+  design: Design;
+  doc: SiteDocument;
+  assets?: Record<string, string>;
+  send?: (payload: Record<string, unknown>) => Promise<unknown>;
+};
+
+function Responses({ invite, send }: { invite: boolean; send: Props["send"] }) {
+  const [status, set] = useState("");
+  const done =
+    status === "Response received." ||
+    status === "Preview only. No response was sent.";
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!send) {
+          set("Preview only. No response was sent.");
+          return;
+        }
+        const f = new FormData(e.currentTarget);
+        set("Sending…");
+        try {
+          await send({
+            name: f.get("name"),
+            phone: f.get("phone"),
+            consent: true,
+            message: invite
+              ? "RSVP · " +
+                f.get("reply") +
+                " · Party size " +
+                (f.get("reply") === "Attending" ? f.get("size") : 0)
+              : "Registration · " + (f.get("note") || "Attending"),
+          });
+          set("Response received.");
+        } catch (error) {
+          set(
+            error instanceof Error
+              ? error.message
+              : "Could not submit. Try again.",
+          );
+        }
+      }}
+    >
+      <h2>{invite ? "Will you join us?" : "Reserve your place"}</h2>
+      {!done && (
+        <>
+          <label>
+            Your name
+            <input name="name" autoComplete="name" required maxLength={100} />
+          </label>
+          <label>
+            Phone number
+            <input
+              type="tel"
+              name="phone"
+              autoComplete="tel"
+              required
+              pattern="[0-9]{8,15}"
+              placeholder="8–15 digits"
+            />
+          </label>
+          {invite ? (
+            <>
+              <label>
+                Attendance
+                <select name="reply">
+                  <option>Attending</option>
+                  <option>Unable to attend</option>
+                </select>
+              </label>
+              <label>
+                Party size if attending
+                <input
+                  type="number"
+                  min="1"
+                  max="20"
+                  name="size"
+                  defaultValue="1"
+                  required
+                />
+              </label>
+            </>
+          ) : (
+            <label>
+              Team or organisation (optional)
+              <input name="note" maxLength={120} />
+            </label>
+          )}
+          <label>
+            <input type="checkbox" required /> I agree to share these details
+            with the organiser for this event.
+          </label>
+          <button disabled={status === "Sending…"}>
+            {send ? (invite ? "Send RSVP" : "Register") : "Test response"}
+          </button>
+        </>
+      )}
+      <p role="status">{status}</p>
+    </form>
+  );
+}
+
+export function InstantPage({ design: d, doc, assets, send }: Props) {
+  const [opened, open] = useState(false);
+  const p = doc.sections[0].props as Record<string, string>;
+  const image = assets?.[p.heroImageAssetId];
+  const birthday = d.slug === "birthday-surprise",
+    invite = d.slug === "digital-invitation",
+    shop = d.slug === "product-catalogue",
+    cv = d.slug === "interactive-resume",
+    bio = d.slug === "marriage-biodata";
+  const number = p.contact.replace(/\D/g, "");
+  const lines = (value: string) =>
+    value
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean);
+  return (
+    <article className={"ix ix-" + d.slug}>
+      <div className="ix-paper">
+        {image ? (
+          <div
+            className="ix-photo"
+            role="img"
+            aria-label={p.heading}
+            style={{ backgroundImage: 'url("' + image + '")' }}
+          />
+        ) : (
+          <div aria-hidden className="ix-emblem">
+            {birthday
+              ? "✦ ✧ ✦"
+              : invite
+                ? "❦"
+                : shop
+                  ? "◒"
+                  : cv
+                    ? "↗"
+                    : bio
+                      ? "❋"
+                      : "01 / EVENT"}
+          </div>
+        )}
+        <header>
+          {p.subtitle && <strong>{p.subtitle}</strong>}
+          <h1>{p.heading || d.name}</h1>
+          {birthday && (
+            <button
+              type="button"
+              aria-expanded={opened}
+              onClick={() => open(!opened)}
+            >
+              {opened ? "Fold letter" : "Open your letter ♡"}
+            </button>
+          )}
+        </header>
+        {(!birthday || opened) && (
+          <div className="ix-content">
+            <p>{p.body}</p>
+            {shop ? (
+              <div className="ix-items">
+                {lines(p.details).map((item, i) => (
+                  <div key={i}>
+                    <b>{item}</b>
+                    {send && /^\d{8,15}$/.test(number) ? (
+                      <a
+                        href={
+                          "https://wa.me/" +
+                          number +
+                          "?text=" +
+                          encodeURIComponent("I’m interested in " + item)
+                        }
+                      >
+                        Ask on WhatsApp ↗
+                      </a>
+                    ) : (
+                      <small>WhatsApp enquiry</small>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : cv ? (
+              <>
+                {[p.details, p.extra].map(
+                  (v, i) =>
+                    v && (
+                      <details key={i} open={!i}>
+                        <summary>
+                          {i ? "Selected projects" : "Experience"}
+                        </summary>
+                        {lines(v).map((s, j) => (
+                          <p key={j}>{s}</p>
+                        ))}
+                      </details>
+                    ),
+                )}
+                {send && /^[^\s@?]+@[^\s@?]+\.[^\s@?]+$/.test(p.contact) && (
+                  <a
+                    href={
+                      "mailto:" +
+                      encodeURIComponent(p.contact).replace("%40", "@")
+                    }
+                  >
+                    Get in touch ↗
+                  </a>
+                )}
+              </>
+            ) : (
+              p.details && (
+                <section>
+                  {!birthday && (
+                    <h2>
+                      {invite ? "Venue" : bio ? "Background" : "Location"}
+                    </h2>
+                  )}
+                  <p>{p.details}</p>
+                </section>
+              )
+            )}
+            {!cv && p.extra && (
+              <section>
+                {invite && <h2>Programme</h2>}
+                <p>{p.extra}</p>
+              </section>
+            )}
+          </div>
+        )}
+        {d.inbox && <Responses invite={invite} send={send} />}
+      </div>
+    </article>
+  );
+}

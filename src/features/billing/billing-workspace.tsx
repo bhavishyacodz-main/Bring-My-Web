@@ -1,4 +1,5 @@
 "use client";
+import { instant } from "@/features/templates/instant/model";
 
 import Link from "next/link";
 import Script from "next/script";
@@ -128,6 +129,7 @@ type RazorpayInstance = { open: () => void };
 type RazorpayWindow = Window & { Razorpay?: new (options: RazorpayOptions) => RazorpayInstance };
 
 const templateNames: Record<string, string> = {
+  ...Object.fromEntries(instant.map(d=>[d.id,d.name])),
   tpl_biostudio_v1: "BioStudio",
   tpl_skillbridge_education_v1: "ClassLink · Education",
   tpl_rentanything_auto_v1: "RentAnything",
@@ -739,7 +741,7 @@ export function BillingWorkspace({ sites, publicOrigin, plans, plansError = "", 
   async function resumeExistingCheckout(order: BillingOrder, afterReconciliation = false) {
     const site = sites.find((item) => item.id === order.site_id);
     if (!site || order.status !== "pending" || order.template_id !== site.templateId ||
-        ![7, 30, 90, 180, 365].includes(order.duration_days) || (loading && !afterReconciliation) || checkoutActive || paymentVerifying || publicationBusy || publicationNeedsRetry || pendingCheckout) {
+        ![3, 7, 15, 30, 90, 180, 365].includes(order.duration_days) || (loading && !afterReconciliation) || checkoutActive || paymentVerifying || publicationBusy || publicationNeedsRetry || pendingCheckout) {
       setMessage("This checkout is no longer available to resume. Refresh payment history and check its latest status.");
       await loadHistory();
       return;

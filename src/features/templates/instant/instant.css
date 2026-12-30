@@ -1,0 +1,286 @@
+.ix,
+.ix-editor {
+  box-sizing: border-box;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.ix *,
+.ix-editor * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.ix {
+  --ink: #33254f;
+  --accent: #883675;
+  --paper: #fffaf8;
+  --wash: #f4dbed;
+  container-type: inline-size;
+  min-height: 76vh;
+  padding: 5%;
+  color-scheme: light;
+  background: var(--wash);
+  color: var(--ink);
+  font: 17px/1.6 system-ui;
+  text-align: center;
+}
+.ix .ix-paper {
+  margin: auto;
+  background: var(--paper);
+  padding: clamp(22px, 6cqw, 70px);
+  max-width: 830px;
+  border-radius: 28px;
+  box-shadow: 0 18px 60px #23152c12;
+}
+.ix :is(h1, h2, p, b, summary, label, strong, small) {
+  color: var(--ink);
+  white-space: pre-line;
+  line-height: 1.55;
+  margin: 12px 0;
+  letter-spacing: normal;
+}
+.ix h1 {
+  font:
+    normal clamp(36px, 8cqw, 84px)/1.03 Georgia,
+    serif;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  margin: 20px 0 32px;
+}
+.ix h2,
+.ix summary {
+  font: 600 1.25em system-ui;
+}
+.ix strong {
+  font: 700 0.78em system-ui;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.ix .ix-photo {
+  background: center/cover;
+  width: 100%;
+  aspect-ratio: 2/1;
+  border-radius: 18px;
+  margin: 0 auto 32px;
+}
+.ix-emblem {
+  font: 48px Georgia;
+  color: var(--accent);
+  margin: 10px auto 26px;
+}
+.ix section,
+.ix details,
+.ix form,
+.ix-items > div {
+  padding: 20px 0;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  margin-top: 24px;
+}
+.ix form {
+  max-width: 460px;
+  margin: 32px auto 0;
+  text-align: left;
+}
+.ix summary {
+  cursor: pointer;
+}
+.ix form label,
+.ix-editor aside label {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  margin: 16px 0;
+}
+.ix form :is(input:not([type="checkbox"]), select),
+.ix-editor aside :is(input, textarea) {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  font: 400 16px/1.5 system-ui;
+  background: transparent;
+  color: inherit;
+  border: 1px solid #8889;
+  padding: 11px;
+  border-radius: 10px;
+  margin-top: 6px;
+}
+.ix form select {
+  background: var(--paper);
+}
+.ix button,
+.ix a,
+.ix-editor aside > button {
+  background: var(--accent);
+  color: white;
+  display: inline-block;
+  border: 0;
+  border-radius: 100px;
+  padding: 14px 22px;
+  font: 600 15px system-ui;
+  cursor: pointer;
+  text-decoration: none;
+  margin: 8px 0;
+  transition: transform 0.2s;
+}
+.ix button:hover,
+.ix a:hover {
+  transform: translateY(-2px);
+}
+.ix-birthday-surprise {
+  background:
+    radial-gradient(circle at 10% 15%, #ffe7aa, transparent 28%),
+    radial-gradient(circle at 85% 82%, #c7bcff, transparent 40%), #f6c7de;
+}
+.ix-birthday-surprise .ix-paper {
+  border: 2px dashed #dd95b7;
+  outline: 9px solid var(--paper);
+  margin-block: 18px;
+}
+.ix-birthday-surprise .ix-photo,
+.ix-marriage-biodata .ix-photo {
+  width: min(230px, 70%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.ix-digital-invitation {
+  --wash: #224637;
+  --paper: #f9f6e9;
+  --ink: #264337;
+  --accent: #79542d;
+}
+.ix-digital-invitation .ix-paper {
+  outline: 1px solid #ae956c;
+  outline-offset: -12px;
+  border-radius: 160px 160px 6px 6px;
+  padding-top: 80px;
+}
+.ix-digital-invitation h1 {
+  font-style: italic;
+}
+.ix-smart-registration {
+  --ink: #132037;
+  --accent: #174acc;
+  --wash: #bfd7ff;
+  --paper: #fff;
+  text-align: left;
+}
+.ix-smart-registration .ix-emblem {
+  font: 800 16px monospace;
+  background: #dafa52;
+  display: inline-block;
+  padding: 7px 14px;
+  color: #132037;
+}
+.ix-smart-registration h1,
+.ix-interactive-resume h1 {
+  font-family: system-ui;
+  font-weight: 800;
+}
+.ix-smart-registration form {
+  max-width: none;
+  border-top: 3px dashed #cad7f4;
+}
+.ix-marriage-biodata {
+  --wash: #f5e6d9;
+  --ink: #542938;
+  --accent: #8d423e;
+}
+.ix-marriage-biodata .ix-paper {
+  border-radius: 6px;
+  border: 6px double #bc875d;
+}
+.ix-interactive-resume {
+  --wash: #12141c;
+  --paper: #191e28;
+  --ink: #f2f3fa;
+  --accent: #bafa80;
+  text-align: left;
+}
+.ix-interactive-resume a {
+  color: #101920;
+}
+.ix-interactive-resume .ix-emblem {
+  float: right;
+}
+.ix-product-catalogue {
+  --ink: #412614;
+  --accent: #89452b;
+  --wash: #efe6d4;
+  text-align: left;
+}
+.ix-product-catalogue .ix-items > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ix-editor {
+  display: grid;
+  grid-template-columns: minmax(310px, 380px) minmax(0, 1fr);
+  background: var(--ui-bg, #fafafa);
+  min-height: 100dvh;
+}
+.ix-editor aside {
+  padding: 24px;
+  background: white;
+  color: #172034;
+  max-height: 100dvh;
+  overflow: auto;
+}
+.ix-editor aside h1 {
+  color: inherit;
+  font-size: 28px;
+  line-height: 1.2;
+}
+.ix-editor aside > button {
+  background: #eef0f8;
+  color: #303962;
+}
+.ix-editor aside > .ix-next {
+  background: #4438bd;
+  color: white;
+  width: 100%;
+}
+.ix-editor aside > button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ix-editor .ix {
+  min-height: 100dvh;
+}
+:root[data-theme="dark"] .ix-editor aside {
+  background: #171b28;
+  color: #edf0fa;
+}
+@media (max-width: 760px) {
+  .ix-editor {
+    display: block;
+  }
+  .ix-editor aside {
+    max-height: none;
+    padding: 18px;
+  }
+  .ix-editor .ix {
+    min-height: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ix-content {
+    animation: letter-in 0.45s ease-out;
+  }
+  .ix-birthday-surprise .ix-emblem {
+    animation: letter-in 0.7s ease-out;
+  }
+  @keyframes letter-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}

@@ -10,6 +10,7 @@ const { listSites, registry } = vi.hoisted(() => ({
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({}),
   usePathname: () => "/templates",
 }));
@@ -32,7 +33,7 @@ vi.mock("@/lib/supabase/server", () => ({
 
 async function renderGallery() {
   return renderToStaticMarkup(
-    await Gallery({ searchParams: Promise.resolve({}) }),
+    await Gallery({ searchParams: Promise.resolve({q:"ClassLink"}) }),
   );
 }
 

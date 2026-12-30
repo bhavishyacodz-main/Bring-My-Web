@@ -1,4 +1,5 @@
 "use client";
+import { instant } from "@/features/templates/instant/model";
 
 import { useCallback, useEffect, useState } from "react";
 
@@ -23,6 +24,7 @@ type Version = {
 type Payload = { plans?: Plan[]; versions?: Version[]; error?: string };
 
 const names: Record<string, string> = {
+  ...Object.fromEntries(instant.map(d=>[d.id,d.name])),
   tpl_biostudio_v1: "BioStudio · Essential",
   tpl_skillbridge_education_v1: "ClassLink · Education",
   tpl_rentanything_auto_v1: "RentAnything · Business Pro",

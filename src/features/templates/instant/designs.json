@@ -1,0 +1,152 @@
+[
+  {
+    "slug": "birthday-surprise",
+    "name": "Birthday Surprise",
+    "intent": "Celebrate someone",
+    "description": "Send a photo and a personal letter that opens with a tap.",
+    "trial": false,
+    "multiple": true,
+    "inbox": "",
+    "plans": [
+      [3, 49],
+      [7, 99]
+    ],
+    "labels": [
+      "Birthday greeting",
+      "From",
+      "Your letter",
+      "A favourite memory",
+      "Closing line"
+    ],
+    "sample": [
+      "Happy birthday, Ira!",
+      "With love, Aanya",
+      "Here’s to the friend who makes an ordinary Tuesday feel like a holiday.",
+      "That rainy afternoon in Jaipur, sharing one tiny umbrella and laughing all the way home.",
+      "Make a wish ✦"
+    ]
+  },
+  {
+    "slug": "digital-invitation",
+    "name": "Digital Invitation",
+    "intent": "Invite guests",
+    "description": "Share the date, venue and programme. Collect RSVPs in a private guest list.",
+    "trial": false,
+    "multiple": true,
+    "inbox": "Guest list",
+    "plans": [
+      [3, 79],
+      [15, 149]
+    ],
+    "labels": [
+      "Event or couple",
+      "Date and time",
+      "Invitation",
+      "Venue and directions",
+      "Programme"
+    ],
+    "sample": [
+      "Anya & Kabir",
+      "18 February 2027 · 6 PM IST",
+      "Join us for an evening of music, dinner and dancing under the stars.",
+      "The Garden House, Bhopal",
+      "Welcome drinks · 6 PM\nCeremony · 7 PM\nDinner · 8 PM"
+    ]
+  },
+  {
+    "slug": "smart-registration",
+    "name": "Smart Registration",
+    "intent": "Collect sign-ups",
+    "description": "List event details and export registrations as a spreadsheet. Up to 100 responses per 30 days.",
+    "trial": false,
+    "multiple": true,
+    "inbox": "Registrations",
+    "plans": [[15, 149]],
+    "labels": [
+      "Event name",
+      "Date and time",
+      "About the event",
+      "Location",
+      "What to bring"
+    ],
+    "sample": [
+      "Design Sprint 01",
+      "Saturday · 10 AM to 2 PM",
+      "Build a working prototype in a morning. Beginners welcome.",
+      "Studio 3, City Campus",
+      "A laptop and one problem you want to solve."
+    ]
+  },
+  {
+    "slug": "marriage-biodata",
+    "name": "Marriage Biodata",
+    "intent": "Introduce yourself",
+    "description": "A portrait and personal introduction to share by link. Choose what to disclose.",
+    "trial": false,
+    "multiple": false,
+    "inbox": "",
+    "plans": [[30, 149]],
+    "labels": [
+      "Display name",
+      "City and profession",
+      "About me",
+      "Education and interests",
+      "Contact details (optional)"
+    ],
+    "sample": [
+      "Meera",
+      "Indore · Architect",
+      "I enjoy slow weekends, family dinners and painting old streets.",
+      "Architecture graduate · Travel, pottery and books",
+      "Contact through family"
+    ]
+  },
+  {
+    "slug": "interactive-resume",
+    "name": "Interactive Résumé",
+    "intent": "Apply for work",
+    "description": "Share your experience, selected projects and a direct contact link.",
+    "trial": true,
+    "multiple": false,
+    "inbox": "",
+    "plans": [[30, 199]],
+    "labels": [
+      "Your name",
+      "Role",
+      "Profile",
+      "Experience (one per line)",
+      "Projects (one per line)"
+    ],
+    "sample": [
+      "Dev Shah",
+      "Product designer",
+      "I make useful tools for small teams.",
+      "Orchid Studio · Designer, 2024–26\nMint Labs · Intern, 2023",
+      "A simpler ticketing system\nA visual guide to urban trails"
+    ]
+  },
+  {
+    "slug": "product-catalogue",
+    "name": "Product Catalogue",
+    "intent": "Sell on WhatsApp",
+    "description": "List items and prices. Let buyers ask about a specific item on WhatsApp.",
+    "trial": true,
+    "multiple": false,
+    "inbox": "",
+    "plans": [[30, 299]],
+    "labels": [
+      "Shop name",
+      "Collection",
+      "Shop introduction",
+      "Items and prices (one per line)",
+      "Delivery information"
+    ],
+    "sample": [
+      "Clay & Co.",
+      "The breakfast edit",
+      "Small batches of hand-thrown tableware.",
+      "Speckled cup · ₹350\nHoney bowl · ₹490\nBreakfast plate · ₹650",
+      "Ships across India in 5–7 days."
+    ]
+  }
+]

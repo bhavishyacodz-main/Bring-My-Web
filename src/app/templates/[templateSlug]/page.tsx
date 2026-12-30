@@ -1,3 +1,4 @@
+import { designFor } from "@/features/templates/instant/model";
 import { matchesGalleryDesign } from "@/features/templates/classlink/model";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -94,7 +95,7 @@ export default async function CustomerTemplatePreviewPage({
         <div className="catalogue-edit-actions">
         {siteLookupFailed ? (
           <p role="alert">We couldn’t check your websites. <Link href={returnTo}>Retry in the gallery</Link></p>
-        ) : existingSites.length ? (
+        ) : existingSites.length && !designFor(template.manifest.id)?.multiple ? (
           <div className="customer-template-existing-sites" aria-label="Existing websites using this template">
 
             {existingSites.map((site) => (
@@ -102,7 +103,7 @@ export default async function CustomerTemplatePreviewPage({
                 <strong>{site.name}</strong>
                 {site.deletion ? <Link className="secondary-button" href="/dashboard">Review deletion in My Sites</Link> : <>
                 <Link className="sites-primary-button" href={"/dashboard/sites/" + encodeURIComponent(site.id) + "/edit"}>Edit website</Link>
-                <Link className="sites-secondary-button" href={"/dashboard/enquiries?site=" + encodeURIComponent(site.id)}>Open dashboard</Link>
+                {designFor(template.manifest.id)?.inbox !== "" && <Link className="secondary-button" href={"/dashboard/enquiries?site=" + encodeURIComponent(site.id)}>Open dashboard</Link>}
                 </>}
               </div>
             ))}
@@ -118,7 +119,7 @@ export default async function CustomerTemplatePreviewPage({
       <section className="customer-template-create" aria-labelledby="create-site-title">
         <h2 id="create-site-title">Publishing your website</h2>
         <p>Start with a private, editable website draft. {template.manifest.id === "tpl_gym_membership_manager_v1" ? "Gym Manager access starts at " : "Publishing is optional and starts at "}{startingPlan ? "₹" + startingPlan.priceInr.toLocaleString("en-IN") + " for " + startingPlanDuration : plansUnavailable ? "unavailable while publishing plans are being checked" : "not currently available"}.</p>
-        <p>Eligible accounts can activate one 24-hour free publishing trial for this template on its first successful publication. No payment or owner approval is required. The trial is per template and cannot be activated after a paid or complimentary first publication.</p>
+        {designFor(template.manifest.id)?.trial === false ? <p>Preview privately for free. Choose a paid plan to share your link. No automatic renewal.</p> : <p>Eligible accounts can activate one 24-hour free publishing trial for this template on its first successful publication. No payment or owner approval is required. The trial is per template and cannot be activated after a paid or complimentary first publication.</p>}
         {startingPlan && planBenefits.length ? (
           <div className="customer-template-plan-summary">
             <h3>Included in the starting plan</h3>
@@ -127,7 +128,7 @@ export default async function CustomerTemplatePreviewPage({
         ) : null}
 
       </section>
-      <p className="customer-catalogue-note">Preview submissions stay on this page. Real enquiries go to your dashboard once you publish.</p>
+      <p className="customer-catalogue-note">Private previews never send responses.</p>
         </main>
       </div>
     </div>

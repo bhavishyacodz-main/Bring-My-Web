@@ -37,6 +37,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     ? new URL(imagePath, appOrigin).toString()
     : undefined;
   return {
+    ...(["tpl_birthday_surprise_v1","tpl_digital_invitation_v1","tpl_marriage_biodata_v1","tpl_interactive_resume_v1"].includes(publication.templateId) ? {robots:{index:false,follow:false}} : {}),
     referrer: "no-referrer",
     title: { absolute: publication.document.site.title },
     description: publication.document.site.description,

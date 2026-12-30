@@ -1,3 +1,4 @@
+import { instant } from "@/features/templates/instant/model";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -69,8 +70,8 @@ export async function POST(request: Request) {
   const allowed = ["templateId", "durationDays", "priceInr", "reason"];
   if (Object.keys(payload).some((key) => !allowed.includes(key)) ||
     typeof payload.templateId !== "string" ||
-    !["tpl_biostudio_v1", "tpl_skillbridge_education_v1", "tpl_rentanything_auto_v1"].includes(payload.templateId) ||
-    typeof payload.durationDays !== "number" || ![7, 30, 90, 180, 365].includes(payload.durationDays) ||
+    ![...instant.map(d=>d.id),"tpl_biostudio_v1", "tpl_skillbridge_education_v1", "tpl_rentanything_auto_v1"].includes(payload.templateId) ||
+    typeof payload.durationDays !== "number" || ![3, 7, 15, 30, 90, 180, 365].includes(payload.durationDays) ||
     typeof payload.priceInr !== "number" || !Number.isSafeInteger(payload.priceInr) || payload.priceInr < 1 || payload.priceInr > 10000000 ||
     typeof payload.reason !== "string" || payload.reason.trim().length < 10 || payload.reason.trim().length > 1000) {
     return NextResponse.json({ error: "Provide a valid plan, duration, whole-rupee price and reason (10–1,000 characters)." }, { status: 400 });

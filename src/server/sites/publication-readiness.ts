@@ -1,4 +1,5 @@
 import "server-only";
+import { designFor } from "@/features/templates/instant/model";
 
 import { createClient } from "@/lib/supabase/server";
 import { collectSiteAssetIds } from "@/server/media/asset-references";
@@ -145,7 +146,7 @@ export async function getSitePublicationReadiness(
       ? trialUsed
         ? "Your free trial for this template has already been used. Choose a paid publishing plan to publish this website."
         : publicationSchemaAvailable
-          ? "This template was previously published on this account without activating a free trial. Continue with a paid plan."
+          ? designFor(draft.templateId)?.trial === false ? "Choose a paid plan to publish this website. Private previews are free." : "This template was previously published on this account without activating a free trial. Continue with a paid plan."
           : "Choose a publishing plan or request owner-approved complimentary access before publishing this website."
       : trialUsed
         ? "Your free trial has expired. Your website and data are safe. Choose a paid plan to publish again."

@@ -1,3 +1,4 @@
+import { instant } from "@/features/templates/instant/model";
 import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -30,14 +31,14 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: client }));
 describe("ClassLink launch", () => {
   const template = getTemplatePackage(educationId)!;
   it("offers only the new design while keeping historical documents readable", () => {
-    expect(listCustomerTemplates().map((t) => t.slug)).toEqual(["classlink"]);
+    expect(listCustomerTemplates().map((t) => t.slug)).toEqual([...instant.map(d=>d.slug),"classlink"]);
     expect(getCustomerTemplate("skillbridge-education")).toBeNull();
     expect(getTemplatePackage("bio-studio")).toBeDefined();
     expect(readAcademy(template.defaultDocument)).toBeNull();
     expect(
       readAcademy(getCustomerTemplate("classlink")!.defaultDocument),
     ).toEqual(example);
-    expect(launchIds).toEqual([educationId]);
+    expect(launchIds).toEqual([educationId,...instant.map(d=>d.id)]);
     for (const slug of ["bio-studio", "gym-membership-manager", "rent-anything-auto"]) {
       expect(getCustomerTemplate(slug)).toBeNull();
     }

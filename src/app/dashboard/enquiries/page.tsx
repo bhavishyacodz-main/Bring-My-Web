@@ -1,3 +1,4 @@
+import { designFor } from "@/features/templates/instant/model";
 import { educationId } from "@/features/templates/classlink/model";
 import { redirect } from "next/navigation";
 import { Buffer } from "node:buffer";
@@ -192,12 +193,13 @@ export default async function EnquiriesPage({ searchParams }: {
         <div className="workspace-content workspace-content-light bmw-enquiries-page">
           <div className="sites-page-heading">
             <div>
-              <p className="sites-eyebrow">{selected?.template_id === educationId ? "ADMISSIONS" : "ENQUIRIES"}</p>
+              <p className="sites-eyebrow">{selected?.template_id === educationId ? "ADMISSIONS" : designFor(selected?.template_id ?? "")?.inbox || "ENQUIRIES"}</p>
               <h1>{selected?.name}</h1>
               <p className="sites-subtitle">Private messages for this website · Times in IST</p>
             </div>
             <Link className="sites-secondary-button" href={`/dashboard/sites/${siteParam}/edit`}>Edit website</Link>
             <Link className="sites-secondary-button" href={refreshHref}>Refresh enquiries</Link>
+            {selected && designFor(selected.template_id)?.inbox && <a className="sites-secondary-button" href={"/api/dashboard/enquiries/export?site="+siteParam}>Export all responses (CSV)</a>}
           </div>
           {sitesError ? <section className="bmw-enquiries-empty" role="alert">
             <h2>Website details could not be loaded</h2>

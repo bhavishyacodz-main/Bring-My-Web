@@ -1,4 +1,5 @@
 "use client";
+import { designFor } from "@/features/templates/instant/model";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -61,6 +62,8 @@ function templateFeatures(templateId: string, plan: PublicCommercialPlan): strin
     if (limits.drivers !== null) features.push(`Up to ${limits.drivers} drivers`);
     if (limits.bookingRequestsPer30Days !== null) features.push(`${limits.bookingRequestsPer30Days} booking requests per 30 days`);
   }
+  const d=designFor(templateId);
+  if(d) features.push(d.trial?"24-hour trial for eligible accounts":"Free preview · Paid publishing only",d.inbox?"100 responses per 30 days":"Shareable link");
   return features;
 }
 

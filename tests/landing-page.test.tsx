@@ -5,9 +5,9 @@ import { LandingPage } from "@/features/marketing/landing-page";
 describe("BringMyWeb public landing page", () => {
   it("renders the refreshed hero, product demo, value sections and footer", () => {
     const html = renderToStaticMarkup(<LandingPage />);
-    expect(html).toContain("Build your coaching website.");
+    expect(html).toContain("Make a page.");
     expect(html).toContain("Know who is interested.");
-    expect(html).toContain("Manage new enquiries in your private dashboard.");
+    expect(html).toContain("Send a birthday surprise, invite your guests or collect registrations.");
     expect(html).toContain("One-time publishing payment");
     expect(html).toContain("No automatic renewal");
     expect(html).toContain("Saved drafts retained after expiry");

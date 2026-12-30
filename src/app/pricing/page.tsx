@@ -85,7 +85,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
         <p>Create, customize and preview your website without paying. When it is ready, choose the publishing period that suits you. The displayed amount, duration and review link update together when you change a plan.</p>
         <div className="public-pricing-free-note">
           <strong>Start free</strong>
-          <p>Website creation, editing and preview are free. Eligible customers can activate one 24-hour publishing trial per template and account. No payment method is required, and the trial begins only after successful publication. It does not renew or charge automatically.</p>
+          <p>Website creation, editing and preview are free. Birthday, invitations, registration and biodata require payment to share. Eligible accounts can try other templates for 24 hours. No payment method is required, and the trial begins only after successful publication. It does not renew or charge automatically.</p>
           <p>Free accounts can keep up to six website drafts with 50 MB of shared draft storage.</p>
         </div>
       </section>

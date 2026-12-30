@@ -1,7 +1,9 @@
 "use client";
+import { designFor } from "@/features/templates/instant/model";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ClassLinkStudio } from "./classlink/studio";
+import { InstantStudio } from "./instant/studio";
 import { educationId, readAcademy, starter } from "./classlink/model";
 import { useRouter } from "next/navigation";
 import EasyEditingTemplateEditor from "@/site-studio/editor/EasyEditingTemplateEditor.jsx";
@@ -301,7 +303,7 @@ export default function OriginalEditorWorkspace({ starterName, templateId, initi
     {draftSizeWarning ? <p className="bmw-editor-notice" role="status">{draftSizeWarning}</p> : null}
     {deletionPending ? <p className="bmw-publication-blocker" role="status">Editing is paused while this website has a pending deletion request.</p> : null}
     <fieldset disabled={deletionPending} style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}>
-      {templateId === educationId && (starterName || readAcademy(editorInitialDocument)) ? (
+      {designFor(templateId) ? <InstantStudio key={siteId} design={designFor(templateId)!} initial={editorInitialDocument} assets={assetUrls} save={onSave} upload={onUploadImage} exit={()=>router.replace(returnTo)} publication={<PublicationControls key={publicationRefreshKey} siteId={siteId} draftRevision={revision} hasUnsavedChanges={false} saving={saving} documentValid={true} disabled={deletionPending}/>}/> : templateId === educationId && (starterName || readAcademy(editorInitialDocument)) ? (
         <ClassLinkStudio key={siteId} siteId={siteId}
           initial={starterName ? starter(editorInitialDocument, starterName) : editorInitialDocument}
           seed={!!starterName} disabled={deletionPending}

@@ -1,4 +1,6 @@
 "use client";
+import { designFor } from "@/features/templates/instant/model";
+import { InstantPage } from "./instant/page";
 import { educationId, readAcademy } from "./classlink/model";
 import { AcademyPage } from "./classlink/academy";
 
@@ -82,6 +84,8 @@ export default function PublishedTemplateRenderer({
   membershipPlansStatus?: "loaded" | "unavailable";
 }) {
   const submitEnquiry = usePublishedEnquirySubmitter(siteId);
+  const design=designFor(templateId);
+  if(design) return <InstantPage design={design} doc={document} assets={assetUrls} send={submitEnquiry}/>;
   const academy = templateId === educationId && readAcademy(document);
   if (academy) {
     const imageId = document.sections.find(section => section.type === "hero")?.props.heroImageAssetId;

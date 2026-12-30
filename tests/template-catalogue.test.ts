@@ -1,3 +1,4 @@
+import { instant } from "@/features/templates/instant/model";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { listPublishedTemplates, listTemplatePackages } from "@/features/templates/template-registry";
@@ -5,20 +6,20 @@ import { filterCustomerTemplates, toCustomerTemplateSummary } from "@/features/t
 import { getTemplateGallerySiteLifecycle, getTemplateGallerySiteLifecycleLabel } from "@/features/templates/template-gallery-state";
 
 describe("customer-facing published template catalogue", () => {
-  it("publishes the three approved launch templates", () => {
+  it("registers six instant templates alongside the published legacy packages", () => {
     const packages = listTemplatePackages();
-    expect(packages.map((item) => item.manifest.publicationStatus)).toEqual(["published", "published", "unpublished", "published"]);
-    expect(listPublishedTemplates().map((item) => item.manifest.slug)).toEqual(["bio-studio", "skillbridge-education", "gym-membership-manager"]);
-    expect(filterCustomerTemplates(packages).map((item) => item.slug)).toEqual(["bio-studio", "skillbridge-education", "gym-membership-manager"]);
+    expect(packages.map((item) => item.manifest.publicationStatus)).toEqual([...Array(6).fill("published"),"published", "published", "unpublished", "published"]);
+    expect(listPublishedTemplates().map((item) => item.manifest.slug)).toEqual([...instant.map(d=>d.slug),"bio-studio", "skillbridge-education", "gym-membership-manager"]);
+    expect(filterCustomerTemplates(packages).map((item) => item.slug)).toEqual([...instant.map(d=>d.slug),"bio-studio", "skillbridge-education", "gym-membership-manager"]);
   });
 
   it("projects only safe public catalogue metadata", () => {
     const packages = listPublishedTemplates();
-    expect(packages).toHaveLength(3);
+    expect(packages).toHaveLength(9);
     const summaries = listPublishedTemplates().map(toCustomerTemplateSummary);
-    expect(summaries[0]).toMatchObject({ id: "tpl_biostudio_v1", slug: "bio-studio", version: "1.1.1", category: "business", editorMode: "easy" });
-    expect(summaries[1]).toMatchObject({ id: "tpl_skillbridge_education_v1", slug: "skillbridge-education", version: "1.1.1", category: "education", editorMode: "easy" });
-    expect(summaries[2]).toMatchObject({ id: "tpl_gym_membership_manager_v1", slug: "gym-membership-manager", version: "1.0.2", category: "business", editorMode: "easy" });
+    expect(summaries[6]).toMatchObject({ id: "tpl_biostudio_v1", slug: "bio-studio", version: "1.1.1", category: "business", editorMode: "easy" });
+    expect(summaries[7]).toMatchObject({ id: "tpl_skillbridge_education_v1", slug: "skillbridge-education", version: "1.1.1", category: "education", editorMode: "easy" });
+    expect(summaries[8]).toMatchObject({ id: "tpl_gym_membership_manager_v1", slug: "gym-membership-manager", version: "1.0.2", category: "business", editorMode: "easy" });
     for (const summary of summaries) {
       expect(summary).not.toHaveProperty("source");
       expect(summary).not.toHaveProperty("schema");
@@ -29,7 +30,7 @@ describe("customer-facing published template catalogue", () => {
   it("filters the approved catalogue by category and searchable text", () => {
     const packages = listPublishedTemplates();
     expect(filterCustomerTemplates(packages, { category: "education" }).map((item) => item.slug)).toEqual(["skillbridge-education"]);
-    expect(filterCustomerTemplates(packages, { category: "business" }).map((item) => item.slug)).toEqual(["bio-studio", "gym-membership-manager"]);
+    expect(filterCustomerTemplates(packages, { category: "business" }).map((item) => item.slug)).toEqual([...instant.map(d=>d.slug),"bio-studio", "gym-membership-manager"]);
     expect(filterCustomerTemplates(packages, { query: "jewellery" }).map((item) => item.slug)).toEqual(["bio-studio"]);
     expect(filterCustomerTemplates(packages, { query: "coaching", category: "education" }).map((item) => item.slug)).toEqual(["skillbridge-education"]);
     expect(filterCustomerTemplates(packages, { query: "rental" })).toEqual([]);

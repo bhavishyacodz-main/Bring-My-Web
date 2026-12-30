@@ -1,5 +1,6 @@
 "use client";
 
+import { QRCodeCanvas } from "qrcode.react";
 import { checkPublishedSite } from "./public-availability";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -129,6 +130,17 @@ export function SitePublicLink({
       {!canonicalUrl ? <span>Website address unavailable</span> : null}
       <button className="sites-secondary-button" type="button" onClick={() => void copy()} disabled={!canonicalUrl}>Copy link</button>
       <button className="sites-secondary-button" type="button" onClick={() => void share()} disabled={!canonicalUrl}>Share</button>
+      {canonicalUrl && currentAvailability==="live" && <>
+        <a className="sites-secondary-button" href={"https://wa.me/?text="+encodeURIComponent(canonicalUrl)} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        <details><summary>Share QR code</summary>
+          <QRCodeCanvas value={canonicalUrl} size={220} marginSize={4} title="Website QR code" />
+          <button type="button" className="sites-secondary-button" onClick={e=>{
+            const canvas=e.currentTarget.parentElement?.querySelector("canvas");
+            if(!canvas)return;
+            const a=document.createElement("a");a.href=canvas.toDataURL();a.download="website-qr.png";a.click();
+          }}>Download QR</button>
+        </details>
+      </>}
       {showManualCopy && canonicalUrl ? <label className="workspace-site-manual-url">Website address<input readOnly value={canonicalUrl} onFocus={event => event.currentTarget.select()} aria-label="Select and copy website address" /></label> : null}
       <span className="workspace-site-link-feedback" role="status" aria-live="polite">{feedback}</span>
     </section>

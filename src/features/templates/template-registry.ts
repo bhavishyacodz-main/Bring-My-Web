@@ -1,3 +1,4 @@
+import { instant, instantPackage } from "@/features/templates/instant/model";
 import rentalSchema from "./packages/rent-anything-auto/v1/source-schema.json";
 import rentalDocument from "./packages/rent-anything-auto/v1/default-document.json";
 import bioSchemaJson from "./packages/bio-studio/v1/source-schema.json";
@@ -114,6 +115,7 @@ const rentalManifest: TemplatePackageManifest = {
 };
 
 const packages = [
+  ...instant.map(d=>{const p=instantPackage(d);return makePackage(p.manifest,p.schema,p.defaultDocument);}),
   makePackage(bioManifest, bioSchemaJson, bioDefaultJson),
   makePackage(skillManifest, skillSchemaJson, skillDefaultJson),
   makePackage(rentalManifest, rentalSchema, rentalDocument),

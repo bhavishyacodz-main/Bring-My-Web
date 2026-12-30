@@ -3,9 +3,9 @@ import { getTemplatePackage, listPublishedTemplates, listTemplatePackages, valid
 import { cloneTemplateDefaultDocument, validateTemplateDocument } from "@/features/templates/validate-template-document";
 
 describe("trusted template package registry", () => {
-  it("bundles the approved rental gallery pilot alongside the three launch packages", () => {
-    expect(listTemplatePackages().map((item) => item.manifest.slug)).toEqual(["bio-studio", "skillbridge-education", "rent-anything-auto", "gym-membership-manager"]);
-    expect(listPublishedTemplates().map((item) => item.manifest.slug)).toEqual(["bio-studio", "skillbridge-education", "gym-membership-manager"]);
+  it("registers six instant designs and preserves historical package identities", () => {
+    expect(listTemplatePackages().map((item) => item.manifest.slug)).toEqual(["birthday-surprise","digital-invitation","smart-registration","marriage-biodata","interactive-resume","product-catalogue","bio-studio", "skillbridge-education", "rent-anything-auto", "gym-membership-manager"]);
+    expect(listPublishedTemplates().map((item) => item.manifest.slug)).toEqual(["birthday-surprise","digital-invitation","smart-registration","marriage-biodata","interactive-resume","product-catalogue","bio-studio", "skillbridge-education", "gym-membership-manager"]);
   });
 
   it.each(["bio-studio", "skillbridge-education", "rent-anything-auto", "gym-membership-manager"])("bundled %s document validates against its exact package schema", (slug) => {

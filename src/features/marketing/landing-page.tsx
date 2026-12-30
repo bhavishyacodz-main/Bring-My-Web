@@ -90,9 +90,9 @@ export function LandingPage() {
 
       <section className="lp-hero">
         <div className="lp-hero-copy">
-          <p className="lp-eyebrow"><span aria-hidden="true">✦</span> WEBSITE BUILDER + CUSTOMER DASHBOARD</p>
-          <h1>Build your coaching website.<span> Get admission enquiries.</span></h1>
-          <p className="lp-hero-description">Share course fees and batch times with one link. Manage new enquiries in your private dashboard. Create and edit for free.</p>
+          <p className="lp-eyebrow"><span aria-hidden="true">✦</span> ONE LINK FOR EVERY OCCASION</p>
+          <h1>Make a page.<span> Share the moment.</span></h1>
+          <p className="lp-hero-description">Send a birthday surprise, invite your guests or collect registrations. Preview for free and pay only when you’re ready to share.</p>
           <div className="lp-hero-actions"><Link className="lp-button lp-button-primary" href="/login?next=%2Ftemplates&message=google-only-signup">Create your free website <span aria-hidden="true">→</span></Link><a className="lp-button lp-button-secondary" href="#demo">Try live demo <span aria-hidden="true">↓</span></a></div>
           <div className="lp-trust-row"><span>✓ Free to build and edit</span><span>✓ One free 24-hour trial per eligible template; no payment method required</span><span>✓ One-time publishing payment</span><span>✓ No automatic renewal</span><span>✓ Saved drafts retained after expiry</span></div>
         </div>

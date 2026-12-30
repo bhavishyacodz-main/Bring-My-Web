@@ -1,4 +1,5 @@
 "use client";
+import { designFor } from "@/features/templates/instant/model";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -259,7 +260,7 @@ export function WorkspaceSites({ sites, ownerId, ownerEmail, publicOrigin = "", 
                               ? "Trial not used"
                               : site.status === "expired"
                                 ? "Trial not activated"
-                                : "Free trial available";
+                                : designFor(site.templateId)?.trial === false ? "Paid publishing only" : "Free trial available";
               const classLink = site.templateId === "tpl_skillbridge_education_v1" && site.slug.startsWith("classlink-");
               return <li className="workspace-site-card" key={site.id}>
                 <SiteCoverPreview classLink={classLink} key={String(site.publishedVersion) + String(published)} siteId={site.id} publicSlug={site.publicSlug} templateId={site.templateId} siteName={site.name} published={published} />

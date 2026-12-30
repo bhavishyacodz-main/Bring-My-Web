@@ -1,3 +1,4 @@
+import { designFor } from "@/features/templates/instant/model";
 import { matchesGalleryDesign } from "@/features/templates/classlink/model";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -124,7 +125,7 @@ export default async function TemplatesPage({
             const trialStatus = getTemplateTrialStatus({ trialHistoryAvailable: siteTrialStatusAvailable && trialRedemptions.available, firstPublicationHistoryAvailable: firstPublications.available, hasRedemption: templateTrials.length > 0, hasFirstPublication: firstPublicationExists, activeTrial: hasActiveTrialSite, expiredTrial });
             const paidActive = existingSites.some((site) => site.publishingEntitlementSource === "payment");
             const complimentaryActive = existingSites.some((site) => site.publishingEntitlementSource?.startsWith("complimentary") === true);
-            const trialStateLabel = paidActive ? "Paid plan active" : complimentaryActive ? "Free publishing access active" : trialStatus === "active" ? "Free trial active" : trialStatus === "expired" ? "24-hour trial expired" : trialStatus === "used" ? (templateTrials.length > 0 || firstPublication?.entitlement_source === "trial" ? "Trial already used" : "Trial unavailable after first publication") : trialStatus === "eligible" ? "24-hour trial may be available on first publication" : "Trial availability temporarily unavailable";
+            const trialStateLabel = designFor(template.id)?.trial === false ? "Free private preview · Paid publishing only" : paidActive ? "Paid plan active" : complimentaryActive ? "Free publishing access active" : trialStatus === "active" ? "Free trial active" : trialStatus === "expired" ? "24-hour trial expired" : trialStatus === "used" ? (templateTrials.length > 0 || firstPublication?.entitlement_source === "trial" ? "Trial already used" : "Trial unavailable after first publication") : trialStatus === "eligible" ? "24-hour trial may be available on first publication" : "Trial availability temporarily unavailable";
             return (
               <li className="customer-template-card" key={template.id}>
                 <div className="gallery-showcase">
@@ -140,14 +141,14 @@ export default async function TemplatesPage({
                   <div className="catalogue-edit-actions">
                   {sites === null ? (
                     <div role="alert" className="customer-catalogue-note"><p>We couldn&apos;t check your existing websites. Refresh before creating another website.</p><Link className="secondary-button" href={galleryReturnTo}>Refresh website status</Link></div>
-                  ) : existingSites.length ? (
+                  ) : existingSites.length && !designFor(template.id)?.multiple ? (
                     <div className="customer-template-existing-sites" aria-label="Existing websites using this template" style={{ display: "grid", gap: 10, marginTop: 12 }}>
                       {existingSites.map((site) => <div className="customer-template-existing-site" key={site.id}>
                         <div className="customer-template-existing-site-copy" style={{ display: "grid", gap: 4 }}><strong>{site.name}</strong><span>{getTemplateGallerySiteLifecycleLabel(site)}</span></div>
                         <div className="customer-template-existing-actions">
                           {site.deletion ? <Link className="secondary-button" href="/dashboard">Review in My Sites</Link> : <>
                             <Link className="primary-button" href={"/dashboard/sites/" + encodeURIComponent(site.id) + "/edit"}>Edit website</Link>
-                            <Link className="secondary-button" href={"/dashboard/enquiries?site=" + encodeURIComponent(site.id)}>Open dashboard</Link>
+                            {designFor(template.id)?.inbox !== "" && <Link className="secondary-button" href={"/dashboard/enquiries?site=" + encodeURIComponent(site.id)}>Open dashboard</Link>}
                           </>}
                         </div>
                       </div>)}
@@ -162,7 +163,7 @@ export default async function TemplatesPage({
                   }).toString()}>Preview design</Link>
                   </div>
                   <p className="customer-template-trial-state" aria-live="polite">{existingSites.length ? existingSites.length + (existingSites.length === 1 ? " website already created" : " websites already created") + " · " : ""}{trialStateLabel}</p>
-                  {sites !== null && trialStatus === "unavailable" ? <p className="customer-catalogue-note"><Link href={galleryReturnTo}>Refresh trial eligibility</Link></p> : null}
+                  {designFor(template.id)?.trial !== false && sites !== null && trialStatus === "unavailable" ? <p className="customer-catalogue-note"><Link href={galleryReturnTo}>Refresh trial eligibility</Link></p> : null}
                   {(() => {
                     const templatePlans = plans.filter((plan) => plan.templateId === template.id);
                     const startingPlan = templatePlans.sort((a, b) => a.priceInr - b.priceInr)[0] ?? null;
@@ -192,7 +193,7 @@ export default async function TemplatesPage({
         <div className="customer-catalogue-promise" aria-label="BringMyWeb pricing model">
           <span><strong>1 · Preview</strong><small>Try the contact form</small></span>
           <span><strong>2 · Edit free</strong><small>Add your details</small></span>
-          <span><strong>3 · Publish</strong><small>Check trial or choose a plan</small></span>
+          <span><strong>3 · Publish</strong><small>Choose a plan or eligible trial</small></span>
         </div>
         </main>
       </div>

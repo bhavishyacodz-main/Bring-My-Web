@@ -1,4 +1,5 @@
 "use client";
+import { instant } from "@/features/templates/instant/model";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -85,6 +86,7 @@ const date = (s: string) =>
     timeZone: "Asia/Kolkata",
   }).format(new Date(s)) + " IST";
 const templates: Record<string, string> = {
+  ...Object.fromEntries(instant.map(d => [d.id, d.name])),
   tpl_biostudio_v1: "BioStudio",
   tpl_skillbridge_education_v1: "Education",
   tpl_rentanything_auto_v1: "RentAnything",
