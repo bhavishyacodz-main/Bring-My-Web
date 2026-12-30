@@ -2,6 +2,12 @@
 
 This is the manual playbook for developing templates and other features, testing them, and safely releasing them to customers. It is intended for a phone/Termux workflow as well as a desktop or cloud development environment. Read [template-maintenance.md](template-maintenance.md) for individual template and dashboard implementation.
 
+## Start here — instructions for ChatGPT or any coding assistant
+
+Read this entire guide and [template-maintenance.md](template-maintenance.md) before editing code, SQL, or deployment settings. This is the ongoing project operating manual, not permission to change production. Confirm the current Git branch, intended environment, latest migration records, and exact task using actual repository/hosting state. Ask for missing access or information rather than guessing. Use the testing folder and database for daily development; production writes and releases require explicit approval. Never expose credentials. Check the applicable tests and record what was actually verified.
+
+Copy one of the reusable requests in section 10 into ChatGPT, together with this guide (and the HTML/design or bug details if appropriate).
+
 ## 1. Know which environment you are working on
 
 | Setting | Production | Staging / testing |
@@ -11,6 +17,9 @@ This is the manual playbook for developing templates and other features, testing
 | Supabase URL | `https://noclvtkwkgyxatfjokra.supabase.co` | `https://gybhwscrnbzalhrgvgqi.supabase.co` |
 | Supabase dashboard | [Production](https://supabase.com/dashboard/project/noclvtkwkgyxatfjokra) | [Staging](https://supabase.com/dashboard/project/gybhwscrnbzalhrgvgqi) |
 | Application | [Production Render site](https://bring-my-web.onrender.com) | localhost or a separate Render test service |
+| Termux folder | `~/Bring-My-Web` (existing, production-connected) | `~/Bring-My-Web-Testing` |
+| Local port | 3000 | 3001 |
+| Local configuration | Own ignored `.env.local` | Own ignored `.env.local` |
 | Git | `editing-plus-web-betterment` (release/base branch; confirm Render's current branch before releasing) | One feature branch at a time, e.g. `template/interactive-resume-v2` |
 | Razorpay | Live, with production merchant configuration | Test only |
 | Customer data | Real, private | Synthetic test accounts, sites, uploads, orders and responses |
@@ -46,10 +55,25 @@ The connector-generated timestamps are not the original Git versions. The histor
 
 ## 3. One-time setup and preflight
 
-### 3.1 Get the latest Git code (Termux)
+### 3.1 Separate Termux folders (one-time setup)
+
+Do not keep replacing Supabase or Razorpay variables each time you change branches. A Git branch is code, not an environment: switching branches does not switch your local database credentials.
+
+Keep your existing `~/Bring-My-Web` production-connected copy unchanged. Create a separate clone once (if it already exists, use it rather than cloning over it):
 
 ```sh
-cd ~/Bring-My-Web
+cd ~
+git clone -b editing-plus-web-betterment https://github.com/bhavishyacodz-main/Bring-My-Web.git Bring-My-Web-Testing
+cd ~/Bring-My-Web-Testing
+npm ci
+```
+
+Use the Node version specified in the current package.json. A private repository requires your own authorized GitHub access. A second clone and its dependencies use extra phone storage. Do not copy the production .env.local into the testing clone.
+
+To update your **testing clone** on subsequent days:
+
+```sh
+cd ~/Bring-My-Web-Testing
 git status
 git fetch origin
 git switch editing-plus-web-betterment
@@ -62,27 +86,59 @@ If `git status` shows your own changes, commit them on their intended feature br
 
 ### 3.2 Configure staging application credentials
 
-Make a local `.env.local` (not tracked by Git), based on `.env.example`. Use the staging project's own credentials and the actual application origin:
+Inside the testing clone, create your local configuration once from the current example, without overwriting an existing file:
+
+```sh
+cd ~/Bring-My-Web-Testing
+test -f .env.local || cp .env.example .env.local
+chmod 600 .env.local
+nano .env.local
+git check-ignore .env.local
+git ls-files -- .env.local
+```
+
+The ignore check should report `.env.local`; the tracked-file check should return nothing. Stop if it is tracked. Git pulls and branch switches preserve ignored, untracked environment files in their own clones; never commit them or paste their contents into chat. Replace placeholders using **only BMW-Staging credentials**, including all required settings in the current .env.example. Do not use production exports in the testing shell. Use the actual application origin:
 
 ```dotenv
 NEXT_PUBLIC_SUPABASE_URL=https://gybhwscrnbzalhrgvgqi.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<staging publishable key>
 SUPABASE_SERVICE_ROLE_KEY=<staging server-only service role key>
-NEXT_PUBLIC_APP_URL=http://localhost:3000
-APP_URL=http://localhost:3000
+NEXT_PUBLIC_APP_URL=http://localhost:3001
+APP_URL=http://localhost:3001
 RAZORPAY_MODE=test
 RAZORPAY_KEY_ID=<rzp_test_ key ID>
 RAZORPAY_KEY_SECRET=<test key secret>
 RAZORPAY_WEBHOOK_SECRET=<test endpoint signing secret>
 BILLING_LIVE_COMMERCIAL_APPROVED=false
+CRON_SECRET=<separate random staging secret of at least 32 characters>
 BRINGMYWEB_OWNER_USER_IDS=<your staging Auth user UUID, if owner testing is needed>
 ```
 
-The placeholders are not real keys. Obtain them using the respective dashboards; never paste them into chat, Git, screenshots or a public environment variable. Preserve the other required settings from `.env.example`. In Render staging, use the staging HTTPS URL instead of localhost. Google OAuth and Supabase Auth site/redirect URLs must include the correct staging/local origin and the staging Supabase callback; for example, the Google authorised redirect URI for this project is https://gybhwscrnbzalhrgvgqi.supabase.co/auth/v1/callback and the application redirect is http://localhost:3000/auth/callback (with a permitted next query as used by the app). Register the corresponding actual HTTPS staging application callback when hosting it. The Live production setup remains separate. Sign in to staging and use its own user UUID in the owner allow-list: OAuth account email may be identical, but user IDs are independent. Configure the Razorpay Test webhook against the staging HTTPS origin plus `/api/billing/razorpay/webhook` (the current route); localhost is not directly reachable by Razorpay.
+The placeholders are not real keys. Obtain them using the respective dashboards; never paste them into chat, Git, screenshots or a public environment variable. Preserve the other required settings from `.env.example`. In Render staging, use the staging HTTPS URL instead of localhost. Google OAuth and Supabase Auth site/redirect URLs must include the correct staging/local origin and the staging Supabase callback; for example, the Google authorised redirect URI for this project is https://gybhwscrnbzalhrgvgqi.supabase.co/auth/v1/callback and the application redirect is http://localhost:3001/auth/callback (with a permitted next query as used by the app). Register the corresponding actual HTTPS staging application callback when hosting it. The Live production setup remains separate. Sign in to staging and use its own user UUID in the owner allow-list: OAuth account email may be identical, but user IDs are independent. Configure the Razorpay Test webhook against the staging HTTPS origin plus `/api/billing/razorpay/webhook` (the current route); localhost is not directly reachable by Razorpay.
 
 Production Render must keep its own production variables, `RAZORPAY_MODE=live` only when authorised and configured, matching `rzp_live_` keys, production-specific webhook and approved commercial setting. Never copy the whole environment variable list between services. Do not use a live key to test a feature.
 
-### 3.3 Check both projects before touching SQL
+### 3.3 Start the correct application in Termux
+
+**Daily development — testing only.** Run in the testing folder. The first command checks the effective Next.js development configuration (including inherited shell variables and other local env files) without printing secret values. If it fails, stop and correct the testing configuration. It is a safety check, not a full credential verification.
+
+```sh
+cd ~/Bring-My-Web-Testing
+node -e 'require("@next/env").loadEnvConfig(process.cwd(),true); const e=process.env; if(e.NEXT_PUBLIC_SUPABASE_URL!=="https://gybhwscrnbzalhrgvgqi.supabase.co" || e.RAZORPAY_MODE!=="test" || !e.RAZORPAY_KEY_ID?.startsWith("rzp_test_") || e.BILLING_LIVE_COMMERCIAL_APPROVED!=="false" || e.NEXT_PUBLIC_APP_URL!=="http://localhost:3001" || e.APP_URL!=="http://localhost:3001"){console.error("STOP: testing environment configuration mismatch");process.exit(1)} console.log("Testing environment selected")' && npm run dev -- --hostname 0.0.0.0 --port 3001
+```
+
+Open http://localhost:3001. The repository's dev script already uses Webpack for Termux compatibility. Use Ctrl+C to stop the local server.
+
+**Production-connected maintenance copy — only when explicitly necessary.**
+
+```sh
+cd ~/Bring-My-Web
+npm run dev -- --hostname 127.0.0.1 --port 3000
+```
+
+Open http://localhost:3000 on the phone. This copy accesses the real database; do not use it for experimental edits, automated tests, customer data changes or checkout experiments. Prefer inspecting the deployed production site read-only. Do not expose this local server to a network. Keep its existing credentials/protected configuration separate. Do not run both apps in the same browser profile concurrently if cookies or authentication interfere; use distinct browser profiles or sign out before switching. Hosting configuration is independent of these Termux files.
+
+### 3.4 Check both projects before touching SQL
 
 Open the Supabase SQL Editor in each project, separately. Confirm the project reference shown in the URL before running a query.
 
@@ -200,7 +256,7 @@ Production commands are examples for the future release procedure in section 5, 
 
 ### A4. Verify staging after applying
 
-Repeat the SQL checks from 3.3. For this particular catch-up we expect the six new registry IDs, 10 total registry IDs and 26 plan rows (unless a separately approved change alters the counts), true for the retirement guard and billing readiness. Check the new 3- and 15-day plans, template schema rows, different trial/multiple-site rules, enquiry capability and grant/RLS parity.
+Repeat the SQL checks from 3.4. For this particular catch-up we expect the six new registry IDs, 10 total registry IDs and 26 plan rows (unless a separately approved change alters the counts), true for the retirement guard and billing readiness. Check the new 3- and 15-day plans, template schema rows, different trial/multiple-site rules, enquiry capability and grant/RLS parity.
 
 Do not delete retired template records or legacy sites; this migration blocks new creation, not their historical access.
 
@@ -211,7 +267,7 @@ Update staging application code to the matching base commit (local `git pull --f
 ### B1. Create a fresh feature branch after staging is up to date
 
 ```sh
-cd ~/Bring-My-Web
+cd ~/Bring-My-Web-Testing
 git status
 git switch editing-plus-web-betterment
 git pull --ff-only origin editing-plus-web-betterment
@@ -282,13 +338,9 @@ If you need to test a genuine Live payment, do it as a separate explicitly appro
 
 ## 6. Test checklist (every release)
 
-Local app:
+Local app: use the checked staging startup command in section 3.3, from `~/Bring-My-Web-Testing` (port 3001).
 
-```sh
-npm run dev -- --hostname 0.0.0.0
-```
-
-On the phone open http://localhost:3000. Use staging credentials. The local server cannot receive external Razorpay webhooks without an appropriate reachable test endpoint; use the staging hosted URL for full webhook verification.
+On the phone open http://localhost:3001. Use staging credentials. The local server cannot receive external Razorpay webhooks without an appropriate reachable test endpoint; use the staging hosted URL for full webhook verification.
 
 Automated checks (use the repo's disposable test DB fixtures for database tests; never point destructive test scripts at Bmw or BMW-Staging):
 
@@ -349,5 +401,21 @@ From Termux, inspect a committed migration checksum with `git hash-object supaba
 ## 9. The repeating cycle, in one sentence
 
 **Production hotfix → update Git → reconcile staging; otherwise start from synced staging → develop on a feature branch → test migrations and code → apply compatible approved migrations to production → merge and deploy the exact reviewed commit → verify and record.**
+
+## 10. Reusable ChatGPT requests
+
+Give the assistant this guide and the current repository URL, and choose one request below. A free ChatGPT session may lack connected tools; ask for manual commands if necessary. Never share real secrets.
+
+### Develop or improve a template in testing
+
+> Read docs/staging-production-workflow.md and docs/template-maintenance.md from the latest BringMyWeb repository. Work only in ~/Bring-My-Web-Testing (BMW-Staging gybhwscrnbzalhrgvgqi, Razorpay Test, localhost:3001) on a new or existing appropriate feature branch. I will provide my HTML/design or feature request. Integrate it into the existing template architecture, make customization and content persistent, implement matching preview/published output, site-specific dashboard and enquiries where relevant, gallery cover, responsive and accessible editor, billing plan and trial compatibility. Keep existing customers and older document versions working. Put necessary schema changes into new reviewed migrations; verify the actual migration history before applying to staging. Test all relevant flows and run the repository checks; fix failures. Commit only related changes and explain what remains unverified. Do not modify production or deploy to production. If access is unavailable, give me the precise manual commands and files to edit.
+
+### Testing → production release
+
+> Read both maintenance guides. Identify the exact testing feature branch and current production release branch/deployed commit. Audit the completed changes, resolve conflicts against the latest production base, test code and migrations in BMW-Staging and run all applicable checks. Identify only genuinely pending compatible production migrations, backup/recovery path, hosting auto-deploy settings and exact release commit. Show the release plan and obtain my explicit approval before changing production or deploying. After approval, follow Direction B: apply only reviewed compatible migrations, merge and deploy the approved commit and smoke-test the live application, preserving existing users, sites, payments, affiliate records, flags, prices and production credentials. Never transfer test data, secrets or test entitlements; never initiate a Live payment without explicit authorization. Record migration versions, commit, deployment and actual tests in this guide or release record. Stop on failure. Do not claim unverified success. Provide manual steps if tools are unavailable.
+
+### Production → testing catch-up
+
+> Read both maintenance guides. I made changes directly in production. Treat production as read-only. Inspect the deployed branch, Git commits, migration histories, schema, policies, grants, triggers, storage settings, template registry and plan versions. Identify missing changes while preserving unfinished staging work and legitimate test-only settings, stricter safeguards and test data. Bring the latest production code into the testing workflow and apply only verified missing migrations to BMW-Staging, following Direction A and the recorded grouped-baseline/connector history precautions. Never copy production accounts, customer data, payments, entitlements, assets or secrets. Never reset or blindly push an entire migration history. Verify schema readiness and relevant test flows using synthetic data and Test Razorpay, update the synchronization record in the appropriate testing/documentation branch, and give the next Termux commands. Do not modify or deploy production. State all remaining differences and verification gaps; give manual commands if access is unavailable.
 
 References: [Supabase deployment/migration workflow](https://supabase.com/docs/guides/deployment/database-migrations), [Supabase CLI reference](https://supabase.com/docs/reference/cli), [template maintenance guide](template-maintenance.md).
