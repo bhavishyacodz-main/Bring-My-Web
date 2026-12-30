@@ -21,18 +21,28 @@ The older Testing001 project (`vctyqqzedytovfsayqae`) is not the current staging
 
 Never copy production Auth users, customer records, website documents, transactions, payment identifiers, affiliate commissions, private assets or secrets into staging. Schema definitions, access rules and approved non-customer configuration are what we synchronise.
 
-## 2. Current gap (observed 31 December 2026; recheck before executing)
+## 2. Staging catch-up completed (31 December 2026)
 
-The production database reported 172 migration history entries, 10 registered template IDs and 26 commercial plan rows. BMW-Staging reported 7 history entries, 4 registered template IDs and 18 commercial plan rows. Its six baseline batches cover migrations through 20261229235543, plus a grants-alignment migration. Thus the history counts are **not** a count of missing migrations: earlier SQL was grouped into batches on staging.
+Both missing production migrations were applied to **BMW-Staging only** through the migration connector, in order. Its history now records nine entries (the earlier six consolidated batches and role-grant alignment remain unchanged). Do not rerun the two SQL files or repair their history again.
 
-Two newer production migration files are candidates for staging catch-up, in this order:
+| Repository migration file | Git blob SHA | Recorded staging migration version |
+|---|---|---|
+| [20261230085405_retire_legacy_site_creation.sql](../supabase/migrations/20261230085405_retire_legacy_site_creation.sql) | `f4eacc5ca0d1393356055b6648cd63b3bb0a330d` | `20261230212053` |
+| [20261230095854_instant_sites.sql](../supabase/migrations/20261230095854_instant_sites.sql) | `8b1786fcd4b41a63bcf262616787f6dbfba59d6c` | `20261230212101` |
 
-1. [20261230085405_retire_legacy_site_creation.sql](../supabase/migrations/20261230085405_retire_legacy_site_creation.sql) — protects old websites while preventing new creation of retired designs.
-2. [20261230095854_instant_sites.sql](../supabase/migrations/20261230095854_instant_sites.sql) — six new designs, template schemas, plans including three-day and fifteen-day durations, trial/creation rules and enquiry eligibility.
+The connector-generated timestamps are not the original Git versions. The historical grouped baseline remains; do **not** run automatic `db push` until it is reconciled as described below.
 
-The inspection found both missing from the staging history, the retirement trigger absent, and all six instant design registrations absent. Both databases currently returned true for the commercial readiness RPC. Two ClassLink plan prices differ (production ₹149 / ₹349 for 7 / 30 days, staging ₹12 / ₹300), apparently test-specific configuration; their purpose should be confirmed before changing them. Routine-definition fingerprints also showed a genuine difference in `public.billing_commercial_schema_status_base()` after ignoring whitespace, in addition to the expected differences from the two candidate migrations. The production version does not require an older provider-order replacement function in its readiness predicate; staging's version does. Review and reconcile that difference if appropriate as a separate tracked change, and do not assume the managed RLS event-trigger function `public.rls_auto_enable()` belongs in app migrations.
+### Verification results
 
-These findings are read-only. A complete schema/grants/storage parity review and successful staging checkout are required before declaring staging up to date.
+- 10 registered template IDs (previously 4), 26 plan rows (previously 18). All six new template registrations, validation schemas, eight plans and their initial version snapshots match production.
+- The retirement guard is enabled; the commercial readiness RPC returns true.
+- Existing staging counts stayed at 3 Auth users, 2 websites, 2 billing orders, 0 enquiries and 0 media objects. No production records or credentials were copied.
+- Metadata checks matched 266 constraints, 130 indexes, 37 table RLS settings, 36 policies (including storage), and one bucket's configuration. 149 app routine definitions matched after removing whitespace, excluding the readiness-base routine described below; effective execute grants for anon/authenticated/service_role matched across 150 app routines, and relation ACLs matched. Four routine ACL representations differ but effective role access matches. The 380 columns matched in type, nullability and defaults; three sites columns have different physical ordinal positions, which does not justify rewriting a table.
+- 49 triggers matched; staging has one extra repo-defined metadata deletion guard, `site_assets_guard_metadata_delete`, from migration `20261222001000_complete_site_asset_deletion.sql`. Staging also retains the repo-defined stricter `billing_commercial_schema_status_base()` check for the older replacement RPC from `20261223065516_generic_commercial_entitlement_contract.sql`. Both safeguards were intentionally kept rather than weakened; production drift requires separate review, not automatic production changes. A retired BioStudio v1.0.0 schema row differs, and the managed production RLS event-trigger routine is absent from staging; neither was copied or modified.
+- ClassLink's staging-only 7-day ₹12 and 30-day ₹300 prices and price history were retained (production ₹149 and ₹349). New template price rows match production. These are test settings, not production prices.
+- Disposable database integration tests passed: `node tests/instant.postgres.mjs` (six templates; includes simulated billing and publishing) and `node tests/legacy-retirement.postgres.mjs` (old drafts preserved, new retired creations blocked, ClassLink creation allowed). These tests do not make real Razorpay charges.
+
+**Status:** Database catch-up for current templates is complete. Production was read-only. No hosted backup/restore point was verified in this session; the two reviewed migrations are transactional and non-deleting. Staging is suitable for template development, but full hosted acceptance remains pending: verify its independent Render/local environment settings, real Google sign-in, actual authenticated uploads, and Razorpay Test checkout/webhook/publish. No deployment was initiated. Review the documented historical drift before changing related billing or deletion code.
 
 ## 3. One-time setup and preflight
 
@@ -137,7 +147,7 @@ Repeat section 3.1. Confirm that the production SQL and code changes have corres
 
 Use the current migration history and schema inspection to identify the exact unapplied files. Include dependencies and any configuration-only changes. Exclude earlier baseline SQL that has already been executed.
 
-For the currently observed gap, inspect the two files in section 2. Check their prerequisites (especially the precise function and constraint definitions expected by the instant migration). If the target already has part of a change, stop and reconcile rather than rerunning a non-idempotent migration. Resolve the billing-readiness difference through a reviewed reconciliation, and separately decide whether to preserve the cheaper ClassLink staging test prices or match production. Record that decision.
+For future gaps, inspect the exact unapplied files and their prerequisites. If the target already has part of a change, stop and reconcile rather than rerunning a non-idempotent migration. The two files in section 2 are already applied; their recorded staging timestamps differ from the Git filenames. Keep the documented staging-specific pricing and safeguards unless a separate reviewed change authorizes otherwise.
 
 ### A3. Apply verified pending migrations to staging only
 
@@ -152,14 +162,14 @@ npx --no-install supabase db push --help
 
 The CLI's modern explicit target option is `--remote=<ref>`. It requires an authenticated CLI account with access to that project and may require database connection credentials. Some Android/Termux environments cannot run its native binary. Use a supported computer or cloud dev environment if needed.
 
-**Current staging baseline warning:** do NOT run `db push` or `db push --include-all` on the present remote histories. The seven grouped staging records do not match individual repository filenames; an ordinary push can reject the mismatch or attempt old SQL. A history repair is not a schema migration. Never bulk-mark migration versions as applied based on names alone, never delete old history rows just to make a tool green, and never run `db reset` against a hosted project.
+**Current staging baseline warning:** do NOT run `db push` or `db push --include-all` on the present remote histories. The staging baseline and connector-generated migration records do not match individual repository filenames; an ordinary push can reject the mismatch or attempt old SQL. A history repair is not a schema migration. Never bulk-mark migration versions as applied based on names alone, never delete old history rows just to make a tool green, and never run `db reset` against a hosted project.
 
 For this existing grouped-history situation, use an explicit reviewed migration application, one file at a time, with correct history recording. A qualified developer/agent should do the first catch-up if you are not comfortable reviewing SQL. If you use the Dashboard SQL Editor because Termux cannot use the runner, follow this controlled fallback (remote direct SQL normally bypasses migration history):
 
 1. Open the exact committed SQL file on GitHub. Review it for the target and whether it is transactional. These two candidate files are transaction-compatible and use SET LOCAL. For a *new* migration, check whether it already contains transaction boundaries or operations requiring separate transactions before wrapping it.
-2. Select **BMW-Staging** at [its SQL Editor](https://supabase.com/dashboard/project/gybhwscrnbzalhrgvgqi/sql/new). For each genuinely unapplied, transactional file, paste the complete file between an explicit `BEGIN;` and `COMMIT;` in one execution. Apply the retirement migration first, then verify it; apply the instant migration second, then verify it. Do not submit partial snippets, use production's editor, or click Run a second time to see if it worked.
+2. Select **BMW-Staging** at [its SQL Editor](https://supabase.com/dashboard/project/gybhwscrnbzalhrgvgqi/sql/new). For each genuinely unapplied, transactional file, paste the complete file between an explicit `BEGIN;` and `COMMIT;` in one execution. For future releases, apply each pending file in its dependency order and verify before applying the next. The retirement and instant migrations have already been applied; do not repeat them. Do not submit partial snippets, use production's editor, or click Run a second time to see if it worked.
 3. If an execution errors, roll back the transaction if still open; inspect actual state and the error, and stop. Do not skip failed statements.
-4. After confirming all intended objects and rows exist and the tests pass, record the exact successful file/version, checksum and environment in the release record (section 8). SQL Editor does not automatically record the Git migration version. Use the supported history-repair process to mark **only that verified applied file** in the correct history, if it is not already recorded. For CLI 3.7.0 the verified command shape is:
+4. After confirming all intended objects and rows exist and the tests pass, record the exact successful file/version, checksum and environment in the release record (section 8). SQL Editor does not automatically record the Git migration version. Use the supported history-repair process to mark **only that verified applied file** in the correct history, if it is not already recorded. For CLI 3.7.0 the command shape is (historical examples only; **do not execute these two commands now**):
 
 ```sh
 # These are examples for the two specific files above, ONLY after verifying
@@ -194,7 +204,7 @@ Repeat the SQL checks from 3.3. For this particular catch-up we expect the six n
 
 Do not delete retired template records or legacy sites; this migration blocks new creation, not their historical access.
 
-Update staging application code to the matching base commit (local `git pull --ff-only` or deploy that commit to the separate staging service) and run the tests in section 6. Do not copy production users, trial history, payments or affiliate records. Staging is ready for future development only after these checks pass.
+Update staging application code to the matching base commit (local `git pull --ff-only` or deploy that commit to the separate staging service) and run the tests in section 6. Do not copy production users, trial history, payments or affiliate records. Database catch-up enables development; complete the hosted acceptance checklist before releasing changes to production.
 
 ## 5. Direction B — staging to production after developing a template
 
