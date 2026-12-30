@@ -284,3 +284,13 @@
     }
   }
 }
+
+.ix-editor { background: var(--ui-background); }
+.ix-editor aside { background: var(--ui-surface); color: var(--ui-text); }
+.ix-editor aside :is(input, textarea) {
+  background: var(--ui-input); color: var(--ui-text); border-color: var(--ui-border);
+}
+.ix-editor aside :is(input, textarea)::placeholder { color: var(--ui-muted); opacity: .85; }
+.ix-editor aside :is(input, textarea, button):focus-visible { outline: 2px solid #818cf8; outline-offset: 2px; }
+:root[data-theme="dark"] .ix-editor aside { background: var(--ui-surface); color: var(--ui-text); }
+:root[data-theme="dark"] .ix-editor aside > button:not(.ix-next) { background: var(--ui-surface-raised); color: var(--ui-text); }

@@ -48,5 +48,24 @@
   .login-mobile-brand { display:inline-flex; margin-bottom:30px; }
 }
 @media(prefers-reduced-motion:no-preference) { .login-main .auth-layout { animation:login-enter .32s ease-out both; } }
-@keyframes login-enter { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+@keyframes login-enter { from { opacity:.9; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
 @media(prefers-reduced-motion:reduce) { .login-main *, .login-main *::before { transition:none!important; } }
+
+/* The platform appearance selector is outside the page layout. Keep it visible
+   without requiring users to scroll past the sign-in screen. */
+.login-page + .workspace-appearance-control {
+  position:absolute; top:30px; right:34px; z-index:3;
+  display:flex; align-items:center; gap:7px; font:600 .8rem system-ui;
+  color:var(--ui-muted);
+}
+.login-page + .workspace-appearance-control select {
+  min-height:40px; padding:8px 12px; border:1px solid var(--ui-border);
+  border-radius:10px; color:var(--ui-text); background:var(--ui-surface);
+  font:inherit; cursor:pointer;
+}
+.login-page + .workspace-appearance-control select:focus-visible { outline:2px solid #818cf8; outline-offset:3px; }
+@media(max-width:850px) {
+  .login-page + .workspace-appearance-control { top:14px; right:18px; }
+  .login-page + .workspace-appearance-control > span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .login-main { padding-top:82px; }
+}
