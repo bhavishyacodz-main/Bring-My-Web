@@ -141,3 +141,153 @@ git push -u origin template/project-showcase
 Only stage related files. Review and merge the tested branch into the deployed production branch. Before deploying code, apply the reviewed new migration to production after confirming a backup and the migration history. Then deploy the matching merge commit in Render and verify that login, creation, existing published websites, checkout and the new share link work. If hosting deploys automatically on merge, apply the reviewed compatible migration **before** merging. For rollback, hide the design from new customers without removing its registry or breaking existing published websites.
 
 An entirely custom HTML template with a special calendar, booking system, separate business database, custom fields or different dashboard is a separate development task. Use the package route described above: a typed schema, validators, editor, public renderer, versioned migration and owner-scoped APIs. The shared instant-page route is the simplest safe option for manually adding a design.
+
+## Customise each template's dashboard and enquiry functionality
+
+This section is a developer guide, not a claim that every example feature is already implemented. Keep the shared platform navigation, theme, billing and authentication. Customise the content and actions *inside* each website's private dashboard. Do not create a global enquiries sidebar or combine different websites' responses.
+
+### A. Understand what is already working
+
+| Design | Current functionality | Possible dedicated dashboard (future work) |
+|---|---|---|
+| Birthday Surprise | Edit, preview, publish, share and renew in My Sites; no form | Optional link management only; no unnecessary enquiry dashboard |
+| Digital Invitation | RSVP form; private guest-list inbox and CSV export | Attending / declined counts, total attending party size, guest search and check-in |
+| Smart Registration | Registration form; private registration inbox and CSV export | Registered participants, team/organisation, approval or attendance status, capacity |
+| Marriage Biodata | Personal introduction; no form | Optional link management; keep personal details private until published |
+| Interactive Résumé | Portfolio and contact link; no stored responses | Optional link management; no dashboard unless a new feature requires one |
+| Product Catalogue | Product-specific WhatsApp links; no internal contact records | Product enquiries, stock or orders only if a real intake and storage feature is added |
+| ClassLink | Private admission enquiry inbox | Course/batch interests, follow-up stages and admission status |
+
+The current inbox displays per-site active, unread, replied and archived counts, search, pagination, messages, contact actions and workflow updates. Instant templates with a non-empty `inbox` also have CSV export. A shared screen does **not** mean shared customer data. Its URL is `/dashboard/enquiries?site=<website UUID>`. Even two websites created with the same template must have different site IDs and separate responses.
+
+### B. Find the exact files before customising anything
+
+| File (relative to repo root) | Responsibility |
+|---|---|
+| `src/features/templates/instant/designs.json` | Set `inbox` to a meaningful label, e.g. Guest list; use an empty string when there is no inbox |
+| `src/features/templates/instant/model.ts` | Generates the template ID and enquiry capability from the design |
+| `src/features/templates/template-registry.ts` | `templateSupportsEnquiries()` reads the package capability |
+| `src/features/templates/instant/page.tsx` | `Responses` renders RSVP/registration inputs and prepares the submission |
+| `src/features/templates/template-renderers.tsx` | Draft and catalogue previews; do not submit real data here |
+| `src/features/templates/published-template-renderer.tsx` | Published-site submission callback and retry/idempotency handling |
+| `src/features/templates/public-enquiry-payload.ts` | Normalises the standard public payload |
+| `src/app/api/public/sites/[siteId]/enquiries/route.ts` | Public submission validation and database RPC call |
+| `src/app/dashboard/enquiries/page.tsx` | Server-authenticated per-site inbox, summary, filtered queries and data presentation |
+| `src/app/dashboard/enquiries/enquiries.css` | Shared dashboard appearance |
+| `src/features/sites/enquiry-filters.tsx`, `enquiry-actions.tsx`, `enquiry-message.tsx` | Search, workflow actions and message loading |
+| `src/app/api/dashboard/enquiries/[enquiryId]/route.ts` | Owner/site-scoped message reads and workflow changes |
+| `src/app/api/dashboard/enquiries/export/route.ts` | Owner/site-scoped CSV export; currently for instant designs with an inbox |
+| `src/features/sites/workspace-sites.tsx` | My Sites' Open dashboard button |
+| `src/app/templates/page.tsx` and `src/app/templates/[templateSlug]/page.tsx` | Gallery and preview's existing-site dashboard links |
+| `supabase/migrations/20261221235000_public_skillbridge_enquiries.sql` | Original site_enquiries table and owner access policy |
+| `supabase/migrations/20261225160000_site_enquiry_workflow_and_idempotent_intake.sql` | Workflow timestamps, summary and idempotent submission |
+| `supabase/migrations/20261230095854_instant_sites.sql` | Instant template and public enquiry eligibility changes |
+
+Earlier migrations are references only; inspect later migrations and the actual current database definitions before making a new migration.
+
+### C. Level 1 — give a template its own dashboard presentation (no database change)
+
+Use this if the template only requires the existing name, email, phone, message and generic workflow. For example, change Digital Invitation's heading to Guest list, the empty message to No RSVPs yet, and the action text to Refresh RSVPs. Reuse the existing inbox records, filtering and actions.
+
+1. In the design definition, set `"inbox": "Guest list"` (or the appropriate label for your template). If enabling a form on a template that has no inbox yet, complete section D and the database eligibility work first.
+2. In `src/app/dashboard/enquiries/page.tsx`, find the authenticated owner/site lookup and `selected`. Choose the presentation using `selected.template_id`, never a template ID supplied by the browser. For example, after the lookup, add a configuration derived from the stored ID:
+
+```ts
+const isInvitation = selected?.template_id === "tpl_digital_invitation_v1";
+const isRegistration = selected?.template_id === "tpl_smart_registration_v1";
+const wording = isInvitation
+  ? { title: "Guest list", singular: "RSVP", plural: "RSVPs", empty: "No RSVPs yet" }
+  : isRegistration
+    ? { title: "Registrations", singular: "Registration", plural: "Registrations", empty: "No registrations yet" }
+    : { title: "Enquiries", singular: "Enquiry", plural: "Enquiries", empty: "No enquiries yet" };
+```
+
+3. Use the configured labels in the heading, buttons and relevant empty states. Keep the website name visible. Preserve all loading/error states, pagination, privacy checks, search and accessibility labels.
+4. For different card/table layouts, extract display-only components into template-specific directories, e.g. `src/features/templates/instant/digital-invitation/guest-list.tsx` and `src/features/templates/instant/smart-registration/registration-list.tsx` (proposed new files). Pass them only the already authorised site and response rows. Select the component by the verified template ID on the server. Keep shared action components where the behaviour is identical.
+5. Scope styles to the new component class. Follow platform theme tokens and check mobile/desktop. Do not hardcode background and text colours that break dark mode.
+
+This changes appearance and terminology, not what the database stores. Do not relabel the generic Replied metric as Attending or Approved; those meanings are different. Do not compute total counts from the current 25-row page.
+
+### D. Level 2 — add real template-specific fields and actions (requires code and a migration)
+
+For a meaningful RSVP dashboard, define and store an attendance enum (attending/declined) and integer party size, rather than guessing attendance by searching arbitrary message text. Today the instant form sends those values as a formatted `message`, and registration sends a team/organisation note as text. The shared inbox and CSV do not have dedicated structured columns for them.
+
+Example requirements:
+
+| Template | Visitor submits | Owner dashboard should show/do |
+|---|---|---|
+| Invitation | Name, phone, attendance, party size, consent | Attending and declined response counts, sum of attending party sizes, guest list and optional check-in |
+| Registration | Name, contact, organisation, consent | Total registrations, details, search, optional approval and attendance workflow |
+| Competition registration (new) | Participant/team, contact, event/category, consent | Entries by category, verified registrations, export and attendance |
+
+Implement all the following together, in a separate test branch:
+
+1. **Data design:** write down required fields, max lengths, allowed values, duplicate rules, default states, capacity limits and which actions the owner may perform. Personal data is private. For invitation, distinguish one RSVP from party size; declined means party size 0. For registration, submitted, approved and attended are separate statuses.
+2. **Public form:** adapt `instant/page.tsx` or add a dedicated component under the template's directory. Keep preview submissions simulated. Do not collect real responses on draft/preview pages.
+3. **Payload and API:** if adding new structured keys, update the payload normaliser, published renderer and public API's strict allow-list, type/size limits and server validation together. The current endpoint rejects unknown keys. Validate the template from the database, not from public input, and derive ownership from the site on the server. Never trust a caller-provided owner ID, attendance count or approval status. Keep the existing origin check, consent, spam/rate limits, submission UUID, entitlement, deletion and publication checks.
+4. **Database:** create a new timestamped migration. One option is a template-specific detail table linked to each existing enquiry, with an enquiry/site/owner relationship enforced by foreign keys or validated database constraints. Add dedicated typed fields and indexes; restrict access with RLS and narrow grants. For example, `invitation_rsvp_details` could store `enquiry_id`, `site_id`, `owner_id`, `attendance`, `party_size` and a nullable owner-only `checked_in_at`; these names are a proposed schema, not existing tables. Enforce the attendance/party-size relationship in the database. Keep the shared enquiry contact/message history intact. Use a reviewed migration to update the latest `submit_public_site_enquiry` RPC or add a narrowly scoped template intake RPC that enforces the same controls. Insert the base response and structured detail atomically and maintain idempotency and quotas. Do not allow anonymous direct SELECT/INSERT to private records, and never put a Supabase service-role key into a client component.
+5. **Dashboard reads and summaries:** in the existing authenticated page, fetch the extra data only for the selected, verified template/site and owner. Use a scoped server RPC for aggregate counts across the full dataset, with deterministic pagination for the list. Do not show unavailable statistics as zero. For existing legacy responses without typed data, label them as unclassified unless a validated, reversible backfill determines the values. Do not infer data from unstructured visitor text without validation.
+6. **Owner actions:** implement a separate authenticated, same-origin API for new actions (approval, check-in etc.) or a carefully extended route. Validate action transitions and target record ownership, site ID and template ID in the API and RPC. Use returned confirmed state, handle duplicate clicks/idempotency and errors; avoid optimistic entries that incorrectly look approved or paid.
+7. **CSV:** extend the existing export with template-specific columns, or create a dedicated scoped export. Preserve ownership checks, pagination, private/no-store caching and spreadsheet formula escaping. Never export other sites' data, even when the user owns them.
+8. **Eligibility:** if this design newly accepts public responses, enable its manifest capability and add its exact template ID to the database intake allow-list. Configure its commercial enquiry quota/plan versions using the existing instant-site migration as a reference. Do not grant publishing access or reset a quota to make form submissions work. Keep expired, paused, deleted and draft sites unable to accept live responses.
+
+### E. Level 3 — build a completely separate dashboard when a template needs its own system
+
+For bookings, member management, orders or other workflows that cannot be represented as an inbox, use a dedicated feature. The retained Gym Manager is an example of this architecture: `src/app/dashboard/sites/[siteId]/gym/page.tsx`, `src/features/gym/gym-workspace.tsx`, and `src/app/api/gym/[siteId]/route.ts`. This is an architectural reference, not a template to re-enable or copy blindly.
+
+For a new custom dashboard, use a route like `src/app/dashboard/sites/[siteId]/manage/page.tsx` (proposed; not currently implemented), a feature-specific component, scoped API endpoints, and appropriate tables/migrations. In the server page, first authenticate and verify the owner, site UUID and exact supported template before rendering anything. The following is an illustrative gate for a future invitation manager; it is not a complete dashboard:
+
+```tsx
+import { notFound } from "next/navigation";
+import { requireUser } from "@/server/auth/require-user";
+import { createClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+
+export default async function ManagePage({ params }: {
+  params: Promise<{ siteId: string }>;
+}) {
+  const user = await requireUser();
+  const { siteId } = await params;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(siteId)) notFound();
+  const db = await createClient();
+  const { data: site, error } = await db.from("sites")
+    .select("id,name,template_id")
+    .eq("id", siteId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (error) throw new Error("Could not load this website.");
+  if (!site || site.template_id !== "tpl_digital_invitation_v1") notFound();
+  // Check deletion/access policy for this feature, then fetch only this
+  // site's owner-scoped records and render the real dashboard component.
+  return <h1>{site.name} — Guest list</h1>;
+}
+```
+
+Implement the full server-side access policy and real feature data before exposing the route. Apply the same checks to **every** API, aggregate, export and mutation; the page's check alone is not security. Keep historical customer data and access/retention rules intact. Add the dashboard link in My Sites and any existing-site buttons in gallery/detail; preserve normal editor, billing and legacy routes. The public editor/renderer and dashboard should share the stable template identity, not a display name. Do not place one new dashboard link in the global sidebar.
+
+### F. Verify the template's dashboard before shipping
+
+Use a separate test Supabase project and Razorpay Test credentials. Create two different accounts, and (where the design permits) two sites of the same template under one account. Test:
+
+- Submit a response on published site A, see it in A's dashboard and export, not in site B or another account.
+- Change route UUID, enquiry UUID, template ID and action arguments manually. Unauthorised reads/updates/exports fail; never show an empty successful response as proof of proper access control.
+- Public draft/preview, expired, paused and deleted sites cannot create real responses.
+- Validate malformed inputs, invalid statuses, consent, duplicate/retried submission, rate limits and quotas.
+- Check summaries against the full dataset, including archives, pagination and legacy rows; verify search, filters, export and confirmed workflow changes.
+- Verify desktop/mobile and both themes, keyboard accessibility, loading and error states. Keep existing templates, payments and affiliate flows unchanged.
+
+Run from the repository root:
+
+```sh
+npm run typecheck
+npm run lint
+npx vitest run tests/enquiry-workflow.test.ts tests/enquiry-query.test.ts tests/enquiry-pagination.test.ts tests/public-enquiry-payload.test.ts tests/public-enquiry-route.test.ts tests/theme-and-enquiry-ui.test.tsx
+node scripts/test-site-enquiries-postgres.mjs
+node tests/instant.postgres.mjs
+npm run check:all
+```
+
+Add template-specific tests for new validation, RLS, aggregate calculations, export and mutations. Existing tests cover the baseline, not the hypothetical new features above. Apply reviewed new migrations to the test project, then release compatible migrations and code as described in the preceding release section. Do not copy production personal information into the test project.
+
+**Rule of thumb:** changing words and styling uses the current dashboard; changing actual fields, counts or actions requires backend and database work; an independent business workflow deserves its own site-scoped manager.
