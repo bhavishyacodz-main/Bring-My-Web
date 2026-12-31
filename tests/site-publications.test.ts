@@ -10,6 +10,9 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
 vi.mock("@/server/sites/get-site-draft", () => ({ getSiteDraftForUser: getSiteDraftForUserMock }));
 
 import { listSitePublications, publishSiteSnapshot, rollbackSitePublication } from "@/server/sites/publications";
+import { sdkExample } from "@/features/designs/sdk-prompt";
+import { parsePackage, seed } from "@/features/designs/package";
+import { inspectLayout } from "@/features/designs/layout";
 
 const siteId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const userId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -47,6 +50,17 @@ beforeEach(() => {
 });
 
 describe("immutable site publication application contract", () => {
+  it("rejects missing SDK-required text before publishing", async () => {
+    const { rpc } = makeClient();
+    const spec = parsePackage(structuredClone(sdkExample));
+    inspectLayout(spec.layout!).fields[0].text = "";
+    getSiteDraftForUserMock.mockResolvedValueOnce({
+      id: siteId, templateId: "tpl_smart_registration_v1", revision: 7, document: seed(spec),
+    });
+    expect(await publishSiteSnapshot({ userId, siteId, expectedDraftRevision: 7, expectedPublicationVersion: 1 }))
+      .toMatchObject({ ok: false, reason: "invalid", message: "Complete Main headline before publishing." });
+    expect(rpc).not.toHaveBeenCalled();
+  });
   it("publishes only the exact owner-scoped draft revision and expected publication version", async () => {
     const { rpc, assetQuery } = makeClient();
     const result = await publishSiteSnapshot({

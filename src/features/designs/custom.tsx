@@ -1,6 +1,7 @@
 "use client";
 import { useId, useState, createElement, type ReactNode } from "react";
 import { inspectLayout, type Block } from "./layout";
+import { animationCSS } from "./sdk-motion";
 import { palettes, type Package } from "./package";
 import "./custom.css";
 
@@ -18,6 +19,13 @@ export function LayoutFields({
   const { fields, colors } = inspectLayout(spec.layout);
   const index = Math.min(selected, fields.length - 1);
   const chosen = fields[index];
+  const groups = new Map<string, { field: Block; i: number }[]>();
+  fields.forEach((field, i) => {
+    const key = field.group || "Page content";
+    const items = groups.get(key) || [];
+    items.push({ field, i });
+    groups.set(key, items);
+  });
   function updateStyle(key: string, value: string) {
     const next = structuredClone(spec.layout!);
     const node = inspectLayout(next).fields[index];
@@ -106,31 +114,44 @@ export function LayoutFields({
       )}
       {panel === "all" && <h3>Page content</h3>}
       {panel !== "design" &&
-        fields.map((field, i) => (
-          <label key={i}>
-            {field.label ||
-              (
-                {
-                  h1: "Title",
-                  h2: "Heading",
-                  p: "Paragraph",
-                  small: "Caption",
-                } as Record<string, string>
-              )[field.tag] ||
-              "Text"}{" "}
-            · {i + 1}
-            <textarea
-              data-field-index={i}
-              rows={field.tag === "p" ? 3 : 2}
-              maxLength={1600}
-              value={field.text}
-              onChange={(e) => {
-                const next = structuredClone(spec.layout!);
-                inspectLayout(next).fields[i].text = e.target.value;
-                change({ ...spec, layout: next });
-              }}
-            />
-          </label>
+        [...groups].map(([name, items], g) => (
+          <details
+            key={name}
+            open={g === 0 || undefined}
+            className="bm-text-group"
+          >
+            <summary>
+              {name} ({items.length})
+            </summary>
+            {items.map(({ field, i }) => (
+              <label key={i}>
+                {field.label ||
+                  (
+                    {
+                      h1: "Title",
+                      h2: "Heading",
+                      p: "Paragraph",
+                      small: "Caption",
+                    } as Record<string, string>
+                  )[field.tag] ||
+                  "Text"}{" "}
+                · {i + 1}
+                {field.required ? " (required)" : ""}
+                <textarea
+                  aria-required={field.required || undefined}
+                  data-field-index={i}
+                  rows={field.tag === "p" ? 3 : 2}
+                  maxLength={1600}
+                  value={field.text}
+                  onChange={(e) => {
+                    const next = structuredClone(spec.layout!);
+                    inspectLayout(next).fields[i].text = e.target.value;
+                    change({ ...spec, layout: next });
+                  }}
+                />
+              </label>
+            ))}
+          </details>
         ))}
     </div>
   );
@@ -154,6 +175,7 @@ export function CustomPage({
   const [accent] = palettes[spec.theme as keyof typeof palettes];
   function render(node: Block, i: number): ReactNode {
     const cls = scope + "-" + serial++;
+    if (node.animation) css.push(animationCSS(cls, node.animation));
     for (const rule of [...(node.responsive ?? [])].sort(
       (a, b) => b.maxWidth - a.maxWidth,
     )) {
@@ -201,7 +223,9 @@ export function CustomPage({
         className: cls + (node.motion ? " bm-motion-" + node.motion : ""),
         style: node.style,
         "data-text-index":
-          node.text !== undefined ? fields.indexOf(node) : undefined,
+          node.text !== undefined && node.editable !== false
+            ? fields.indexOf(node)
+            : undefined,
       },
       node.text ?? node.children?.map(render),
     );

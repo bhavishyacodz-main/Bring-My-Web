@@ -52,3 +52,5 @@
 @keyframes bm-safe-fade{from{opacity:0}to{opacity:1}}
 @keyframes bm-safe-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 }
+.bm-fields .bm-text-group { border: 1px solid var(--ui-border, #8885); border-radius: 12px; padding: 10px 12px; margin: 10px 0; }
+.bm-fields .bm-text-group summary { cursor: pointer; font-weight: 650; }

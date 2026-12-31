@@ -23,6 +23,8 @@ import { designFor } from "../templates/instant/model";
 import { birthdayThemes } from "../templates/instant/birthday-model";
 import { palettes, parsePackage, seed, type Package } from "./package";
 import { samples, prompt } from "./examples";
+import { sdkExample, sdkPrompt } from "./sdk-prompt";
+import { MAX_ZIP_BYTES, readSDKZip } from "./sdk-zip";
 import "./library.css";
 const pretty = (value: unknown) => JSON.stringify(value, null, 2);
 export function Library({
@@ -43,10 +45,11 @@ export function Library({
     listed: boolean;
   }>();
   const [tab, setTab] = useState("All");
-  const [mode, setMode] = useState("HTML");
+  const [mode, setMode] = useState("SDK");
   const [mobile, setMobile] = useState(false);
   const router = useRouter();
-  const promptText = mode === "HTML" ? customPrompt : prompt;
+  const promptText =
+    mode === "SDK" ? sdkPrompt : mode === "HTML" ? customPrompt : prompt;
   const visible = rows.filter(
     (r) => tab === "All" || (tab === "Published") === r.listed,
   );
@@ -163,7 +166,10 @@ export function Library({
         <Link href="/templates">View gallery ↗</Link>
       </nav>
       <details>
-        <summary>Convert with ChatGPT · Copy a prompt</summary>
+        <summary>Create with any AI · Copy master prompt</summary>
+        <button aria-pressed={mode === "SDK"} onClick={() => setMode("SDK")}>
+          Template SDK V1
+        </button>
         <button aria-pressed={mode === "HTML"} onClick={() => setMode("HTML")}>
           Custom HTML layout
         </button>
@@ -171,10 +177,10 @@ export function Library({
           Native package
         </button>
         <p>
-          Copy this prompt and attach your HTML in ChatGPT. Remove private data
-          first. Paste the reply below. Use HTML for new layouts with an
-          optional form or menu. Use native packages for birthday interactions
-          and printable profiles.
+          Attach your HTML and copy the master prompt into your preferred AI.
+          Upload its JSON file or paste the reply below. For new designs use
+          Template SDK V1; for existing native experiences choose the native
+          prompt. Remove private data before sharing.
         </p>
         <textarea
           aria-label="Conversion instructions"
@@ -194,6 +200,11 @@ export function Library({
         >
           Copy prompt
         </button>
+        {mode === "SDK" && (
+          <button onClick={() => load(pretty(sdkExample))}>
+            Try SDK example
+          </button>
+        )}
       </details>
       <div className="bm-grid">
         <section>
@@ -203,29 +214,39 @@ export function Library({
             Scripts and external resources are unsupported.
           </p>
           <label>
-            HTML up to 5 MB for adaptation · saved package up to 60 KB
+            SDK JSON or ZIP · HTML up to 5 MB for adaptation · saved package up
+            to 60 KB
             <input
               type="file"
-              accept=".html,.htm,text/html,.json,application/json"
+              accept=".html,.htm,text/html,.json,application/json,.zip,application/zip"
               onChange={async (e) => {
                 const file = e.target.files?.[0];
                 e.target.value = "";
                 if (!file) return;
+                const zip = /\.zip$/i.test(file.name);
                 if (
                   file.size >
-                  (/\.html?$/i.test(file.name)
-                    ? MAX_SOURCE_BYTES
-                    : MAX_PACKAGE_BYTES)
+                  (zip
+                    ? MAX_ZIP_BYTES
+                    : /\.html?$/i.test(file.name)
+                      ? MAX_SOURCE_BYTES
+                      : MAX_PACKAGE_BYTES)
                 ) {
                   load("");
-                  tell("Choose HTML up to 5 MB or JSON up to 60 KB.");
+                  tell(
+                    "Choose HTML up to 5 MB, JSON up to 60 KB or SDK ZIP up to 128 KB.",
+                  );
                   return;
                 }
                 try {
-                  load(await file.text(), true);
-                } catch {
+                  const source = zip
+                    ? await readSDKZip(new Uint8Array(await file.arrayBuffer()))
+                    : await file.text();
+                  if (zip) parsePackage(JSON.parse(source));
+                  load(source, !zip);
+                } catch (e) {
                   load("");
-                  tell("Could not read file.");
+                  tell(e instanceof Error ? e.message : "Could not read file.");
                 }
               }}
             />

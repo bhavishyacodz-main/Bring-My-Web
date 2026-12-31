@@ -5,7 +5,7 @@ import { snapshot, palettes } from "../../designs/package";
 import { keys, type Design } from "./model";
 import { InstantPage } from "./page";
 import { LayoutFields } from "../../designs/custom";
-import { inspectLayout } from "../../designs/layout";
+import { inspectLayout, missingLayoutField } from "../../designs/layout";
 import { Controls } from "../../designs/controls";
 import "./panel.css";
 import { BirthdayFields } from "./birthday-fields";
@@ -56,6 +56,8 @@ export function InstantStudio({
       const target = area.querySelector<HTMLTextAreaElement>(
         'textarea[data-field-index="' + index + '"]',
       );
+      const group = target?.closest("details");
+      if (group) group.open = true;
       target?.focus({ preventScroll: true });
       target?.scrollIntoView({ block: "center" });
     });
@@ -141,7 +143,8 @@ export function InstantStudio({
     return () => clearTimeout(timer);
   }, [dirty, busy, error, doc, save]);
   const issue =
-    spec?.layout &&
+    (spec?.layout ? missingLayoutField(spec.layout) : "") ||
+    (spec?.layout &&
     !inspectLayout(spec.layout).fields.some((f) => f.text?.trim())
       ? "Add page content before publishing."
       : !spec?.layout && (!p.heading.trim() || !p.body.trim())
@@ -159,7 +162,7 @@ export function InstantStudio({
                 p.contact &&
                 !/^[^\s@?]+@[^\s@?]+\.[^\s@?]+$/.test(p.contact)
               ? "Check your contact email."
-              : "";
+              : "");
   function go(next: number) {
     setMobilePreview(false);
     if (next === 1) selectPanel("Content");

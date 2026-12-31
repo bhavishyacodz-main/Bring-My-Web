@@ -1,7 +1,12 @@
+import { validateAnimation, type Animation } from "./sdk-motion";
 export type Block = {
   tag: string;
   style?: Record<string, string>;
   label?: string;
+  group?: string;
+  editable?: boolean;
+  required?: boolean;
+  animation?: Animation;
   motion?: "fade" | "rise";
   responsive?: { maxWidth: number; style: Record<string, string> }[];
   text?: string;
@@ -41,6 +46,10 @@ export function inspectLayout(root: Block) {
             "label",
             "children",
             "motion",
+            "group",
+            "editable",
+            "required",
+            "animation",
             "responsive",
           ].includes(k),
       )
@@ -52,6 +61,34 @@ export function inspectLayout(root: Block) {
       node.motion !== "rise"
     )
       throw Error("Invalid motion effect.");
+    if (node.animation !== undefined) {
+      if (
+        node.motion !== undefined ||
+        ["registration", "rsvp", "menu", "cover", "br", "hr"].includes(node.tag)
+      )
+        throw Error("Use animation on ordinary layout blocks, without motion.");
+      validateAnimation(node.animation);
+    }
+    if (
+      node.group !== undefined &&
+      (typeof node.group !== "string" ||
+        !node.group.trim() ||
+        node.group.length > 40 ||
+        /[<>]/.test(node.group))
+    )
+      throw Error("Editor group must be plain text up to 40 characters.");
+    if (
+      node.editable !== undefined &&
+      (typeof node.editable !== "boolean" || node.text === undefined)
+    )
+      throw Error("Editable flag is only supported on text.");
+    if (
+      node.required !== undefined &&
+      (typeof node.required !== "boolean" ||
+        node.text === undefined ||
+        node.editable === false)
+    )
+      throw Error("Required flag is only supported on editable text.");
     if (node.style !== undefined) {
       if (
         !node.style ||
@@ -152,7 +189,7 @@ export function inspectLayout(root: Block) {
         node.children?.length
       )
         throw Error("Use plain text up to 1600 characters or child elements.");
-      fields.push(node);
+      if (node.editable !== false) fields.push(node);
     }
     node.children?.forEach((child) => walk(child, depth + 1));
   }
@@ -166,4 +203,15 @@ export function includesTag(node: Block, tag: string): boolean {
     node.tag === tag ||
     !!node.children?.some((child) => includesTag(child, tag))
   );
+}
+
+export function missingLayoutField(root: Block) {
+  const field = inspectLayout(root).fields.find(
+    (f) => f.required && !f.text?.trim(),
+  );
+  return field
+    ? "Complete " +
+        (field.label || "the required text field") +
+        " before publishing."
+    : "";
 }

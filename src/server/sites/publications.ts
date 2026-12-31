@@ -3,6 +3,9 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { getSiteDraftForUser } from "./get-site-draft";
 import { collectSiteAssetIds } from "@/server/media/asset-references";
+import { parsePackage } from "@/features/designs/package";
+import { missingLayoutField } from "@/features/designs/layout";
+import { designFor } from "@/features/templates/instant/model";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_HISTORY_LIMIT = 100;
@@ -102,6 +105,18 @@ export async function publishSiteSnapshot(input: {
       currentRevision: draft.revision,
       message: "The draft changed. Reload it before publishing.",
     };
+  }
+
+  // SDK-defined required text is checked again before the publication RPC.
+  if (draft.document.metadata?.studio !== undefined) {
+    try {
+      const spec = parsePackage(draft.document.metadata.studio);
+      if (designFor(spec.base)?.id !== draft.templateId) throw Error("Template mismatch");
+      const issue = spec.layout ? missingLayoutField(spec.layout) : "";
+      if (issue) return { ok: false, reason: "invalid", message: issue };
+    } catch {
+      return { ok: false, reason: "invalid", message: "The custom template could not be validated." };
+    }
   }
 
   let assetIds: string[];
