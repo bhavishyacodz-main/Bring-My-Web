@@ -1,3 +1,4 @@
+import {paletteKeys,type ColorPalette} from "./palette";
 import {isTopic,type Topic} from "./categories";
 import { inspectLayout, includesTag, missingLayoutField, type Block } from "./layout";
 import { designFor, documentFor } from "../templates/instant/model";
@@ -69,6 +70,8 @@ export type Package = {
   version: 1 | 2;
   layout?: Block;
   pages?: StudioPage[];
+  colorPalettes?:ColorPalette[];
+  paletteIndex?:number;
   slug: string;
   name: string;
   description: string;
@@ -138,6 +141,17 @@ export function parsePackage(input: unknown): Package {
       throw Error(
         "Choose Registration, Invitation or Catalogue for custom layouts.",
       );
+    if(p.colorPalettes!==undefined){
+      check(Array.isArray(p.colorPalettes)&&p.colorPalettes.length>=5&&p.colorPalettes.length<=10,"Supply 5–10 complete colour palettes");
+      const names=new Set<string>();
+      for(const palette of p.colorPalettes){
+        record(palette,["name","colors"]);str(palette.name,40,"Palette name");
+        check(!names.has(palette.name.toLowerCase()),"Palette names must be unique");names.add(palette.name.toLowerCase());
+        record(palette.colors,[...paletteKeys]);
+        for(const key of paletteKeys)check(typeof palette.colors[key]==="string"&&/^#[0-9a-f]{6}$/i.test(palette.colors[key]),"Use a six-digit hex colour for "+key);
+      }
+    }
+    check(p.paletteIndex===undefined || (!!p.colorPalettes && Number.isInteger(p.paletteIndex)&&p.paletteIndex>=0&&p.paletteIndex<p.colorPalettes.length),"Invalid selected palette");
     if(p.pages!==undefined){
       check(Array.isArray(p.pages)&&p.pages.length<=5,"Use up to five additional pages");
       const ids=new Set(["home"]);
@@ -171,7 +185,7 @@ export function parsePackage(input: unknown): Package {
     check(menus===(menu?1:0),"Menu slot requires the catalogue base.");
   }
   record(input, [
-    ...(p?.version === 2 ? ["layout","pages"] : []),
+    ...(p?.version === 2 ? ["layout","pages","colorPalettes","paletteIndex"] : []),
     ...(profile ? ["profile"] : menu ? ["menu"] : []),
     "topic",
     "version",

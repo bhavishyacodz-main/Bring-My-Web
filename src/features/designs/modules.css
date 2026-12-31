@@ -239,24 +239,121 @@
   }
 }
 /* Isolated native catalogue styling: no imported CSS or scripts. */
-.bm-menu button,.bm-menu a {color:var(--button-ink,white)}
-.bm-menu header {color:var(--button-ink,white)}
-.bm-menu header button {color:#182231}
-.bm-menu .dish {background:var(--card,#fff);color:var(--card-ink,#182231);border:1px solid #8883;border-radius:var(--dish-radius,16px);padding:14px;margin:0;gap:12px}
-.bm-dish-grid {display:grid;gap:10px}
-.bm-menu .dish .bm-dish-copy {flex:1 1 120px;min-width:0}
-.bm-menu .bm-dish-photo {flex:0 0 90px;width:90px;aspect-ratio:1;background:center/cover;border-radius:calc(var(--dish-radius,16px) * .75)}
-.bm-menu .bm-dish-badge {display:block;font-size:11px;font-weight:700;letter-spacing:.04em;margin:0 0 5px}
-.bm-menu-grid .bm-dish-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
-.bm-menu-grid .dish {display:flex;flex-direction:column;align-items:stretch}
-.bm-menu-grid .dish .bm-dish-photo {width:100%;aspect-ratio:4/3;flex:none}
-.bm-menu-grid .dish .bm-dish-copy {flex:1}
-.bm-menu-compact .dish {padding:8px;gap:8px;border-radius:var(--dish-radius,8px)}
-.bm-menu-compact .bm-dish-photo {width:56px;flex-basis:56px}
-.bm-menu-compact .dish p {font-size:13px;margin:2px 0 4px}
-.bm-menu-embedded {min-height:0}
-.bm-menu-filters {display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
-.bm-menu .bm-menu-filters button {background:white;color:#182231;border:1px solid #aaa;font-size:13px;margin:0;padding:8px 12px}
-.bm-menu .bm-menu-filters button[aria-pressed=true] {background:var(--tone);color:var(--button-ink)}
-.bm-dish-editor-photo > div {width:100%;max-width:120px;aspect-ratio:4/3;background:center/cover;border-radius:10px}
-@container (max-width:440px){.bm-menu-grid .bm-dish-grid{grid-template-columns:1fr}.bm-menu .dish-count button{padding:9px 12px}}
+.bm-menu button,
+.bm-menu a {
+  color: var(--button-ink, white);
+}
+.bm-menu header {
+  color: var(--button-ink, white);
+}
+.bm-menu header button {
+  color: #182231;
+}
+.bm-menu .dish {
+  background: var(--card, #fff);
+  color: var(--card-ink, #182231);
+  border: 1px solid #8883;
+  border-radius: var(--dish-radius, 16px);
+  padding: 14px;
+  margin: 0;
+  gap: 12px;
+}
+.bm-dish-grid {
+  display: grid;
+  gap: 10px;
+}
+.bm-menu .dish .bm-dish-copy {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+.bm-menu .bm-dish-photo {
+  flex: 0 0 90px;
+  width: 90px;
+  aspect-ratio: 1;
+  background: center/cover;
+  border-radius: calc(var(--dish-radius, 16px) * 0.75);
+}
+.bm-menu .bm-dish-badge {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin: 0 0 5px;
+}
+.bm-menu-grid .bm-dish-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.bm-menu-grid .dish {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.bm-menu-grid .dish .bm-dish-photo {
+  width: 100%;
+  aspect-ratio: 4/3;
+  flex: none;
+}
+.bm-menu-grid .dish .bm-dish-copy {
+  flex: 1;
+}
+.bm-menu-compact .dish {
+  padding: 8px;
+  gap: 8px;
+  border-radius: var(--dish-radius, 8px);
+}
+.bm-menu-compact .bm-dish-photo {
+  width: 56px;
+  flex-basis: 56px;
+}
+.bm-menu-compact .dish p {
+  font-size: 13px;
+  margin: 2px 0 4px;
+}
+.bm-menu-embedded {
+  min-height: 0;
+}
+.bm-menu-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+.bm-menu .bm-menu-filters button {
+  background: white;
+  color: #182231;
+  border: 1px solid #aaa;
+  font-size: 13px;
+  margin: 0;
+  padding: 8px 12px;
+}
+.bm-menu .bm-menu-filters button[aria-pressed="true"] {
+  background: var(--tone);
+  color: var(--button-ink);
+}
+.bm-dish-editor-photo > div {
+  width: 100%;
+  max-width: 120px;
+  aspect-ratio: 4/3;
+  background: center/cover;
+  border-radius: 10px;
+}
+@container (max-width:440px) {
+  .bm-menu-grid .bm-dish-grid {
+    grid-template-columns: 1fr;
+  }
+  .bm-menu .dish-count button {
+    padding: 9px 12px;
+  }
+}
+
+.bm-menu.bm-menu-palette .menu-sheet {
+  background: var(--card);
+  color: var(--card-ink);
+}
+.bm-menu.bm-menu-palette h3 {
+  color: var(--card-ink);
+}
+.bm-menu.bm-menu-palette pre {
+  color: var(--card-ink);
+  background: var(--card);
+}

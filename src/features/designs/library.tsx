@@ -8,6 +8,7 @@ import {
   MAX_SOURCE_BYTES,
   MAX_PACKAGE_BYTES,
 } from "./adapt-html";
+import {assertPackageSize} from "./limits";
 import { formatIndiaTimestamp } from "./format-date";
 import { customPrompt, fromHTML, demos } from "./import-html";
 import { LayoutFields, PagePicker } from "./custom";
@@ -99,7 +100,7 @@ export function Library({
         tell(
           "Résumé converted. Photo, phone and email omitted. Review names, links and all remaining text. Use fictional details for shared templates.",
         );
-      } else show(parsePackage(parsed));
+      } else {assertPackageSize(parsed);show(parsePackage(parsed));}
     } catch (e) {
       if (autoAdapt && value.trim().startsWith("<")) {
         adapt(undefined, value);
@@ -173,7 +174,7 @@ export function Library({
       <details>
         <summary>Create with any AI · Copy master prompt</summary>
         <button aria-pressed={mode === "SDK"} onClick={() => setMode("SDK")}>
-          Template SDK V1.3
+          Template SDK V1.4
         </button>
         <button aria-pressed={mode === "HTML"} onClick={() => setMode("HTML")}>
           Custom HTML layout
@@ -184,7 +185,7 @@ export function Library({
         <p>
           Attach your HTML and copy the master prompt into your preferred AI.
           Upload its JSON file or paste the reply below. For new designs use
-          Template SDK V1.3; for existing native experiences choose the native
+          Template SDK V1.4; for existing native experiences choose the native
           prompt. Remove private data before sharing.
         </p>
         <textarea
@@ -220,7 +221,7 @@ export function Library({
           </p>
           <label>
             SDK JSON or ZIP · HTML up to 5 MB for adaptation · saved package up
-            to 60 KB
+            to 256 KB
             <input
               type="file"
               accept=".html,.htm,text/html,.json,application/json,.zip,application/zip"
@@ -239,7 +240,7 @@ export function Library({
                 ) {
                   load("");
                   tell(
-                    "Choose HTML up to 5 MB, JSON up to 60 KB or SDK ZIP up to 128 KB.",
+                    "Choose HTML up to 5 MB, JSON up to 256 KB or SDK ZIP up to 128 KB.",
                   );
                   return;
                 }

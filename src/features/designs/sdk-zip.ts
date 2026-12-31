@@ -1,10 +1,10 @@
 // A deliberately narrow, bounded ZIP envelope. The package itself remains JSON.
 // No extraction to disk, arbitrary paths, code files or unbounded decompression.
-export const MAX_ZIP_BYTES = 128 * 1024;
-const MAX_JSON_BYTES = 60 * 1024;
+import {MAX_ZIP_BYTES,MAX_PACKAGE_BYTES as MAX_JSON_BYTES} from "./limits";
+export {MAX_ZIP_BYTES} from "./limits";
 const fail = () => {
   throw Error(
-    "ZIP must contain exactly one template.bmw.json (or template.json) under 60 KB, without encryption or other files.",
+    "ZIP must contain exactly one template.bmw.json (or template.json) under 256 KB, without encryption or other files.",
   );
 };
 function crc32(bytes: Uint8Array) {

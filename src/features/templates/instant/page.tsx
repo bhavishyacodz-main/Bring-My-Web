@@ -1,6 +1,7 @@
 "use client";
 import {inspectLayout} from "../../designs/layout";
 import {studioMedia,studioMenuMedia} from "../../designs/media";
+import {selectedPalette} from "../../designs/palette";
 import {CustomPage} from "../../designs/custom";
 import {snapshot,palettes,pageLayout,type Package,type Question} from "../../designs/package";
 import { useState } from "react";
@@ -126,7 +127,7 @@ function CustomWebsite({spec,doc,assets,send,page,publicBase,onPageChange,design
   const p=doc.sections[0].props as Record<string,string>;
   const image=assets?.[p.heroImageAssetId];
   const menuPhotos=Object.fromEntries(Object.entries(studioMenuMedia(doc)).map(([slot,id])=>[slot,assets?.[id]??""]));
-  return <CustomPage key={current} spec={spec} page={current} publicBase={publicBase} onPageChange={onPageChange??select} image={image} photos={Object.fromEntries(Object.entries(studioMedia(doc)).map(([slot,id])=>[slot,assets?.[id]??""]))} contact={p.contact} live={!!publicBase} form={spec.menu?<MenuPage embedded key={JSON.stringify(spec.menu)} photos={menuPhotos} m={spec.menu} p={{...p,heading:inspectLayout(spec.layout!).fields.find(f=>f.tag==="h1")?.text||p.heading}} theme={spec.theme} live={!!publicBase}/>:<Responses topic={spec.topic} questions={spec.questions} invite={design.slug==="digital-invitation"} send={send}/>}/>;
+  return <CustomPage key={current} spec={spec} page={current} publicBase={publicBase} onPageChange={onPageChange??select} image={image} photos={Object.fromEntries(Object.entries(studioMedia(doc)).map(([slot,id])=>[slot,assets?.[id]??""]))} contact={p.contact} live={!!publicBase} form={spec.menu?<MenuPage embedded palette={spec.colorPalettes?selectedPalette(spec).colors:undefined} key={JSON.stringify(spec.menu)} photos={menuPhotos} m={spec.menu} p={{...p,heading:inspectLayout(spec.layout!).fields.find(f=>f.tag==="h1")?.text||p.heading}} theme={spec.theme} live={!!publicBase}/>:<Responses topic={spec.topic} questions={spec.questions} invite={design.slug==="digital-invitation"} send={send}/>}/>;
 }
 
 export function InstantPage({ design: d, doc, assets, send, editorPreview,page,publicBase,onPageChange }: Props) {

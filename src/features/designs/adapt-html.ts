@@ -1,8 +1,8 @@
 import { inspectLayout, tags, styles, type Block } from "./layout";
 import { packageForLayout } from "./import-html";
 
-export const MAX_SOURCE_BYTES = 5 * 1024 * 1024;
-export const MAX_PACKAGE_BYTES = 60 * 1024;
+import {MAX_SOURCE_BYTES,MAX_PACKAGE_BYTES} from "./limits";
+export {MAX_SOURCE_BYTES,MAX_PACKAGE_BYTES} from "./limits";
 
 function inertRoot(source: string) {
   if (
@@ -306,7 +306,7 @@ export function adaptHTML(source: string, sectionIndex?: number) {
   const spec = packageForLayout(layout, name);
   if (new TextEncoder().encode(JSON.stringify(spec)).length > MAX_PACKAGE_BYTES)
     throw Error(
-      "Converted design exceeds the 60 KB package limit. Import a smaller page.",
+      "Converted design exceeds the 256 KB package limit. Import a smaller page.",
     );
   return {
     spec,

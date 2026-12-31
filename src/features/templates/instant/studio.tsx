@@ -301,7 +301,7 @@ export function InstantStudio({
                 {panel === "Design" &&
                   accentAvailable &&
                   spec &&
-                  !spec.profile && (
+                  !spec.profile && !spec.layout && (
                     <div className="ix-swatches" aria-label="Colour palette">
                       {Object.entries(palettes).map(([name, [color]]) => (
                         <button

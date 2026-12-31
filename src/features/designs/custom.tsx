@@ -1,14 +1,27 @@
 "use client";
-import { useId, useState, createElement, type ReactNode } from "react";
+import {
+  useId,
+  useState,
+  useEffect,
+  useRef,
+  createElement,
+  type ReactNode,
+} from "react";
 import { inspectLayout, safeHref, type Block } from "./layout";
 import { animationCSS } from "./sdk-motion";
 import {
-  palettes,
   packageLayouts,
   pageLayout,
   replacePageLayout,
   type Package,
 } from "./package";
+import {
+  paletteOptions,
+  selectedPalette,
+  choosePalette,
+  paletteVariables,
+} from "./palette";
+import { GalleryWidget } from "./widgets";
 import "./custom.css";
 
 export function LayoutFields({
@@ -46,9 +59,10 @@ export function LayoutFields({
   }
   return (
     <div className="bm-fields">
+      {panel !== "content" && <PalettePicker spec={spec} change={change} />}
       {panel !== "content" && chosen && (
-        <details className="bm-type" open={panel === "design" || undefined}>
-          <summary>Typography</summary>
+        <details className="bm-type">
+          <summary>Advanced typography</summary>
           <label>
             Text block
             <select
@@ -63,7 +77,14 @@ export function LayoutFields({
             </select>
           </label>
           {Object.entries({
-            fontFamily: ["system-ui", "Georgia", "Arial", "monospace"],
+            fontFamily: [
+              "system-ui",
+              "DM Sans",
+              "Fraunces",
+              "Georgia",
+              "Arial",
+              "monospace",
+            ],
             fontSize: [
               "12px",
               "14px",
@@ -101,8 +122,8 @@ export function LayoutFields({
         </details>
       )}
       {panel !== "content" && colors.length > 0 && (
-        <details open={panel === "design" || undefined}>
-          <summary>Page colours ({colors.length})</summary>
+        <details>
+          <summary>Advanced individual colours ({colors.length})</summary>
           {colors.map(({ node, key }, i) => (
             <label key={i}>
               {node.label || node.tag} · {key}
@@ -215,6 +236,48 @@ export function LayoutFields({
     </div>
   );
 }
+export function PalettePicker({
+  spec,
+  change,
+}: {
+  spec: Package;
+  change: (spec: Package) => void;
+}) {
+  const selected = selectedPalette(spec);
+  return (
+    <section className="bm-palette-picker" aria-label="Website colour palettes">
+      <h3>Colour palette</h3>
+      <div className="bm-palette-grid">
+        {paletteOptions(spec).map((palette, i) => (
+          <button
+            type="button"
+            key={palette.name}
+            aria-pressed={palette.name === selected.name}
+            onClick={() => change(choosePalette(spec, i))}
+          >
+            <span className="bm-palette-sample" aria-hidden="true">
+              {[
+                palette.colors.background,
+                palette.colors.surface,
+                palette.colors.accent,
+                palette.colors.text,
+              ].map((color, j) => (
+                <i key={j} style={{ background: color }} />
+              ))}
+            </span>
+            <span>{palette.name}</span>
+          </button>
+        ))}
+      </div>
+      {!spec.colorPalettes && (
+        <small>
+          Legacy designs may have fixed colours. New SDK designs use palette
+          tokens.
+        </small>
+      )}
+    </section>
+  );
+}
 export function PagePicker({
   spec,
   page,
@@ -317,7 +380,30 @@ export function CustomPage({
   const kebab = (key: string) =>
     key.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
 
-  const [accent] = palettes[spec.theme as keyof typeof palettes];
+  const palette = selectedPalette(spec);
+  const accent = palette.colors.accent;
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (
+      typeof IntersectionObserver === "undefined" ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries)
+          if (e.isIntersecting) {
+            (e.target as HTMLElement).dataset.revealed = "true";
+            observer.unobserve(e.target);
+          }
+      },
+      { threshold: 0.12 },
+    );
+    root.current
+      ?.querySelectorAll("[data-reveal]")
+      .forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [layout]);
   function render(node: Block, i: number): ReactNode {
     const cls = scope + "-" + serial++;
     if (node.animation) css.push(animationCSS(cls, node.animation));
@@ -341,6 +427,51 @@ export function CustomPage({
     }
 
     const id = node.anchor ? scope + "-" + node.anchor : undefined;
+    if (node.tag === "drawer")
+      return (
+        <details
+          key={i}
+          id={id}
+          className={"bm-drawer " + cls}
+          style={node.style}
+        >
+          <summary>{node.label || "Menu"}</summary>
+          <div
+            className="bm-drawer-content"
+            onClick={(e) => {
+              if (e.target instanceof Element && e.target.closest("a"))
+                e.currentTarget.closest("details")?.removeAttribute("open");
+            }}
+          >
+            {node.children?.map(render)}
+          </div>
+        </details>
+      );
+    if (node.tag === "gallery")
+      return (
+        <div key={i} id={id} className={cls} style={node.style}>
+          <GalleryWidget
+            variant={node.presentation ?? "grid"}
+            label={node.label ?? "Photo gallery"}
+            photos={(node.children ?? []).flatMap((child, j) => {
+              const src =
+                child.slot && Object.hasOwn(photos, child.slot)
+                  ? photos[child.slot]
+                  : undefined;
+              return src || !live
+                ? [
+                    {
+                      id: child.slot!,
+                      label: child.label ?? "Photo " + (j + 1),
+                      src,
+                      body: render(child, j),
+                    },
+                  ]
+                : [];
+            })}
+          />
+        </div>
+      );
     if (node.tag === "menu")
       return (
         <div key={i} id={id} className={cls} style={node.style}>
@@ -429,7 +560,11 @@ export function CustomPage({
                 : {}),
             }
           : {}),
-        className: cls + (node.motion ? " bm-motion-" + node.motion : ""),
+        className:
+          cls +
+          (node.motion ? " bm-motion-" + node.motion : "") +
+          (node.hover ? " bm-hover-" + node.hover : ""),
+        "data-reveal": node.reveal,
         style: node.style,
         "data-text-index":
           node.text !== undefined && node.editable !== false
@@ -442,8 +577,9 @@ export function CustomPage({
   const content = render(layout, 0);
   return (
     <div
-      className="bm-custom"
-      style={{ "--accent": accent } as React.CSSProperties}
+      ref={root}
+      className={"bm-custom" + (spec.colorPalettes ? " bm-palette-active" : "")}
+      style={paletteVariables(spec) as React.CSSProperties}
     >
       {css.length > 0 && <style>{css.join("\n")}</style>}
       {content}

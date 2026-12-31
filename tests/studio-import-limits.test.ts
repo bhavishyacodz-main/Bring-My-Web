@@ -18,7 +18,7 @@ describe("owner studio import limits and timestamps", () => {
   });
   it("accepts a 5 MiB source budget separately from the saved package budget", () => {
     expect(MAX_SOURCE_BYTES).toBe(5 * 1024 * 1024);
-    expect(MAX_PACKAGE_BYTES).toBe(60 * 1024);
+    expect(MAX_PACKAGE_BYTES).toBe(256 * 1024);
     expect(() => adaptHTML("x".repeat(MAX_SOURCE_BYTES + 1))).toThrow("5 MB");
     expect(() => adaptHTML("é".repeat(MAX_SOURCE_BYTES / 2 + 1))).toThrow(
       "5 MB",

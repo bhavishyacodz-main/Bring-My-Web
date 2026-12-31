@@ -139,3 +139,18 @@ limit stays 60 KiB, with a maximum of 150 nodes and 50 editable texts per page.
 One native form/menu, one legacy cover and eight named photo slots across all
 pages. No arbitrary relative paths, nested pages, shared dynamic navigation,
 or independent backend per page. Raw HTML import remains single page.
+
+### SDK V1.4 — larger packages and easy colour presets
+
+Current (supersedes earlier limits): 256 KiB compact JSON, 384 KiB single-JSON ZIP,
+5 MiB original HTML source, 300 nodes / 100 text blocks / 16 levels per page.
+Deploy the package-capacity migration before publishing this version. Existing
+packages remain valid. Selected palettes are applied site-wide via seven allowed
+CSS tokens. New AI-generated packages should define 5–10 coordinated presets;
+legacy layouts with literal colours retain those colours. Individual typography
+and literal colour controls stay collapsed under Advanced. Built-in DM Sans and
+Fraunces fonts are self-hosted under their included OFL licenses; no custom
+font-file upload or external font loading. Declarative drawer, gallery, carousel
+and lightbox are supported using platform widgets. Hover and scroll reveals are
+bounded and respect reduced motion. The sitemap migration adds subpage URLs from
+the existing entitlement-gated sitemap; private invitation pages remain excluded.

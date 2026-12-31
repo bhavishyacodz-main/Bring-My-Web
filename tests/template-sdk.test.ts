@@ -171,7 +171,7 @@ describe("Template SDK V1", () => {
       readSDKZip(zip(json, 0, "../template.json")),
     ).rejects.toThrow();
     await expect(readSDKZip(zip(json, 0, "script.js"))).rejects.toThrow();
-    await expect(readSDKZip(zip("x".repeat(61441), 8))).rejects.toThrow();
+    await expect(readSDKZip(zip("x".repeat(262145), 8))).rejects.toThrow();
     const corrupted = zip(json);
     corrupted[50] ^= 1;
     await expect(readSDKZip(corrupted)).rejects.toThrow();

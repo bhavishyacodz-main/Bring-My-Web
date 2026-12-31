@@ -209,24 +209,31 @@ export function Controls({
             ))}
           </select>
         </label>
-        <label>
-          Button colour
-          <input
-            type="color"
-            value={
-              design.accent ?? palettes[spec.theme as keyof typeof palettes][0]
-            }
-            onChange={(e) => style({ accent: e.target.value })}
-          />
-        </label>
-        <label>
-          Card colour
-          <input
-            type="color"
-            value={design.surface ?? "#ffffff"}
-            onChange={(e) => style({ surface: e.target.value })}
-          />
-        </label>
+        {spec.colorPalettes ? (
+          <small>Menu colours follow your website palette.</small>
+        ) : (
+          <>
+            <label>
+              Button colour
+              <input
+                type="color"
+                value={
+                  design.accent ??
+                  palettes[spec.theme as keyof typeof palettes][0]
+                }
+                onChange={(e) => style({ accent: e.target.value })}
+              />
+            </label>
+            <label>
+              Card colour
+              <input
+                type="color"
+                value={design.surface ?? "#ffffff"}
+                onChange={(e) => style({ surface: e.target.value })}
+              />
+            </label>
+          </>
+        )}
         <label>
           Rounded corners
           <input

@@ -1,3 +1,8 @@
+import {
+  MAX_LAYOUT_NODES,
+  MAX_LAYOUT_DEPTH,
+  MAX_LAYOUT_FIELDS,
+} from "./limits";
 import { validateAnimation, type Animation } from "./sdk-motion";
 export type Block = {
   tag: string;
@@ -8,6 +13,9 @@ export type Block = {
   required?: boolean;
   animation?: Animation;
   motion?: "fade" | "rise";
+  hover?: "lift" | "zoom" | "fade";
+  reveal?: "fade" | "rise";
+  presentation?: "grid" | "carousel";
   responsive?: { maxWidth: number; style: Record<string, string> }[];
   anchor?: string;
   href?: string;
@@ -18,7 +26,7 @@ export type Block = {
   children?: Block[];
 };
 export const tags =
-  "div header footer main article section aside h1 h2 h3 h4 p small strong b em span ul ol li blockquote details summary br hr a cover photo registration rsvp menu".split(
+  "div header footer main article section aside h1 h2 h3 h4 p small strong b em span ul ol li blockquote details summary br hr a cover photo registration rsvp menu nav drawer gallery".split(
     " ",
   );
 export const styles =
@@ -65,10 +73,10 @@ export function inspectLayout(root: Block) {
       !node ||
       typeof node !== "object" ||
       Array.isArray(node) ||
-      ++count > 150 ||
-      depth > 12
+      ++count > MAX_LAYOUT_NODES ||
+      depth > MAX_LAYOUT_DEPTH
     )
-      throw Error("Use up to 150 elements, nested at most 12 levels.");
+      throw Error("Use up to 300 elements, nested at most 16 levels.");
     if (
       !tags.includes(node.tag) ||
       Object.keys(node).some(
@@ -80,6 +88,9 @@ export function inspectLayout(root: Block) {
             "label",
             "children",
             "motion",
+            "hover",
+            "reveal",
+            "presentation",
             "group",
             "editable",
             "required",
@@ -127,6 +138,54 @@ export function inspectLayout(root: Block) {
       node.page !== undefined
     )
       throw Error("Links require tag a.");
+    if (
+      node.tag === "drawer" &&
+      (node.text !== undefined || !node.children?.length)
+    )
+      throw Error("Drawer requires navigation children.");
+    if (node.tag === "gallery") {
+      if (
+        node.text !== undefined ||
+        !Array.isArray(node.children) ||
+        node.children.length < 2 ||
+        node.children.length > 8 ||
+        node.children.some((child) => child?.tag !== "photo")
+      )
+        throw Error("Gallery requires 2–8 named photo slots.");
+      if (
+        node.presentation !== undefined &&
+        !["grid", "carousel"].includes(node.presentation)
+      )
+        throw Error("Choose grid or carousel gallery.");
+    } else if (node.presentation !== undefined)
+      throw Error("Presentation is only for gallery.");
+    if (
+      node.hover !== undefined &&
+      !["lift", "zoom", "fade"].includes(node.hover)
+    )
+      throw Error("Unsupported hover effect.");
+    if (
+      node.reveal !== undefined &&
+      (!["fade", "rise"].includes(node.reveal) ||
+        node.motion !== undefined ||
+        node.animation !== undefined)
+    )
+      throw Error("Use one scroll reveal without another entrance animation.");
+    if (
+      (node.hover !== undefined || node.reveal !== undefined) &&
+      [
+        "drawer",
+        "gallery",
+        "registration",
+        "rsvp",
+        "menu",
+        "cover",
+        "photo",
+        "br",
+        "hr",
+      ].includes(node.tag)
+    )
+      throw Error("Effects are for ordinary layout blocks.");
     if (node.tag === "photo") {
       if (
         typeof node.slot !== "string" ||
@@ -140,7 +199,15 @@ export function inspectLayout(root: Block) {
       throw Error("Photo slot requires tag photo.");
     if (
       insideLink &&
-      ["menu", "registration", "rsvp", "details", "summary"].includes(node.tag)
+      [
+        "menu",
+        "registration",
+        "rsvp",
+        "details",
+        "summary",
+        "drawer",
+        "gallery",
+      ].includes(node.tag)
     )
       throw Error("Do not nest interactive elements in a link.");
     if (
@@ -242,8 +309,16 @@ export function inspectLayout(root: Block) {
             ].includes(fn[1].toLowerCase())
           )
             throw Error("Unsupported CSS function: " + fn[1]);
-        if (/var\s*\(/i.test(value) && !/^var\(--accent\)$/.test(value))
-          throw Error("Use only var(--accent).");
+        if (
+          /var\s*\(/i.test(value) &&
+          /var\s*\(/i.test(
+            value.replace(
+              /var\(--(?:accent|accent-text|background|surface|text|muted|border)\)/g,
+              "",
+            ),
+          )
+        )
+          throw Error("Use only the supported palette tokens.");
       }
     }
     if (node.responsive !== undefined) {
@@ -304,8 +379,15 @@ export function inspectLayout(root: Block) {
     );
   }
   walk(root, 0);
-  if (forms > 1 || covers > 1 || fields.length < 1 || fields.length > 50)
-    throw Error("Use 1–50 editable text blocks, up to one form and one cover.");
+  if (
+    forms > 1 ||
+    covers > 1 ||
+    fields.length < 1 ||
+    fields.length > MAX_LAYOUT_FIELDS
+  )
+    throw Error(
+      "Use 1–100 editable text blocks, up to one form and one cover.",
+    );
   if (photos.length > 8 || links.length > 30)
     throw Error("Use up to eight additional photos and 30 links.");
   for (const link of links)

@@ -65,11 +65,13 @@ export function MenuPage({
   m,
   theme,
   photos = {},
+  palette,
 }: Props & {
   m: Menu;
   theme: string;
   embedded?: boolean;
   photos?: Record<string, string>;
+  palette?: import("./palette").ColorPalette["colors"];
 }) {
   const [open, toggle] = useState(!!m.design?.initialOpen),
     [categoryFilter, filterCategory] = useState<string | null>(null),
@@ -80,8 +82,8 @@ export function MenuPage({
   const code = useRef<HTMLCanvasElement>(null);
   const colors = palettes[theme as keyof typeof palettes];
   const design = m.design;
-  const tone = design?.accent ?? colors[0];
-  const surface = design?.surface ?? "#ffffff";
+  const tone = palette?.accent ?? design?.accent ?? colors[0];
+  const surface = palette?.surface ?? design?.surface ?? "#ffffff";
   const ink = (hex: string) => {
     const rgb = [1, 3, 5]
       .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -116,15 +118,18 @@ export function MenuPage({
       className={
         "bm-menu bm-menu-" +
         (design?.layout ?? "list") +
-        (embedded ? " bm-menu-embedded" : "")
+        (embedded ? " bm-menu-embedded" : "") +
+        (palette ? " bm-menu-palette" : "")
       }
       style={
         {
           "--tone": tone,
-          "--wash": colors[1],
+          "--wash": palette?.background ?? colors[1],
+          color: palette?.text,
+          colorScheme: palette && ink(surface) === "#ffffff" ? "dark" : "light",
           "--card": surface,
           "--card-ink": ink(surface),
-          "--button-ink": ink(tone),
+          "--button-ink": palette?.accentText ?? ink(tone),
           "--dish-radius": (design?.radius ?? 16) + "px",
         } as React.CSSProperties
       }

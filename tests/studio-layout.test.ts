@@ -40,12 +40,12 @@ it("rejects incompatible forms or scripts even via direct JSON", () => {
 });
 it("limits depth and editable field count", () => {
   let tree: Block = { tag: "p", text: "OK" };
-  for (let i = 0; i < 15; i++) tree = { tag: "div", children: [tree] };
+  for (let i = 0; i < 19; i++) tree = { tag: "div", children: [tree] };
   expect(() => inspectLayout(tree)).toThrow();
   expect(() =>
     inspectLayout({
       tag: "div",
-      children: Array(51).fill({ tag: "p", text: "x" }),
+      children: Array(101).fill({ tag: "p", text: "x" }),
     }),
   ).toThrow();
 });

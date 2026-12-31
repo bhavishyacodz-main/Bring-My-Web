@@ -4,6 +4,7 @@ import { isOwnerUserId } from "@/server/auth/require-owner";
 import { hasOwnerStepUp } from "@/server/auth/owner-step-up";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
 import { readBoundedRequestText } from "@/lib/security/read-bounded-request-text";
+import {MAX_PACKAGE_REQUEST_BYTES,assertPackageSize} from "@/features/designs/limits";
 import { parsePackage, seed } from "@/features/designs/package";
 import { instantPackage, designFor } from "@/features/templates/instant/model";
 import { validateTemplateDocument } from "@/features/templates/validate-template-document";
@@ -17,12 +18,13 @@ export async function POST(req: Request) {
   } = await client.auth.getUser();
   if (!user || !isOwnerUserId(user.id) || !(await hasOwnerStepUp(client)))
     return fail("Verify your owner account again.", 403);
-  const body = await readBoundedRequestText(req, 65536);
-  if (!body.ok) return fail("Maximum request size is 64 KB.", body.status);
+  const body = await readBoundedRequestText(req, MAX_PACKAGE_REQUEST_BYTES);
+  if (!body.ok) return fail("Maximum request size is 320 KB.", body.status);
   const table = createServiceClient().from("studio_designs");
   try {
     const x = JSON.parse(body.text);
     if (x.action === "save") {
+      assertPackageSize(x.package);
       const p = parsePackage(x.package);
       if (p.menu?.items.some((item) => !item.name.trim() || !item.price))
         return fail("Give each menu item a name and price before saving.");
