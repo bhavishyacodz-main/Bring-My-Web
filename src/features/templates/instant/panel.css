@@ -246,3 +246,7 @@
 .ix-workroom .ix-step-actions .ix-next{flex:1}
 .ix-workroom .bday-editor{padding-bottom:20px}
 @media(max-width:760px){.ix-workroom.bday-studio.ix-show-page .bday-preview-toolbar .bday-mobile-only{display:inline-flex!important}}
+
+.ix-workroom > aside :is(label, summary, small, strong, select, option, input, textarea, button):not(.ix-step-actions button):not(.ix-foot button) { color:var(--ink); }
+.ix-workroom > aside :is(select, option, textarea, input:not([type=checkbox]):not([type=color])) { background:var(--paper-panel); }
+.ix-workroom > aside :is(input,textarea)::placeholder { color:var(--muted-ink); opacity:1; }

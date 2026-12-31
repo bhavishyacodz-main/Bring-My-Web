@@ -95,3 +95,10 @@
 @font-face {font-family:"DM Sans";src:url("/sdk-fonts/DMSans_700Bold.ttf") format("truetype");font-style:normal;font-weight:700;font-display:swap;}
 @font-face {font-family:"Fraunces";src:url("/sdk-fonts/Fraunces_400Regular.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap;}
 @font-face {font-family:"Fraunces";src:url("/sdk-fonts/Fraunces_700Bold.ttf") format("truetype");font-style:normal;font-weight:700;font-display:swap;}
+
+.bm-custom .bm-photo { position: relative; overflow: hidden; }
+.bm-custom .bm-photo > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.bm-lightbox-picture { object-fit:contain; }
+.bm-custom.bm-palette-active .bm-native { --ink:var(--text); --paper:var(--surface); }
+.bm-custom.bm-palette-active .bm-native :is(input:not([type=checkbox]),select) { background:var(--surface); color:var(--text); border-color:var(--border); }
+.bm-custom.bm-palette-active .bm-native :is(label,p,small,strong) { color:var(--text); }

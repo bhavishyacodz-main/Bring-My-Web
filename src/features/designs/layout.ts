@@ -1,3 +1,4 @@
+import { isSafeCustomerUrl } from "../templates/customer-url";
 import {
   MAX_LAYOUT_NODES,
   MAX_LAYOUT_DEPTH,
@@ -22,6 +23,7 @@ export type Block = {
   page?: string;
   whatsappMessage?: string;
   slot?: string;
+  defaultImageUrl?: string;
   text?: string;
   children?: Block[];
 };
@@ -30,10 +32,21 @@ export const tags =
     " ",
   );
 export const styles =
-  "display flex flexDirection flexWrap flexBasis flexGrow justifyContent alignItems alignSelf gap rowGap columnGap gridTemplateColumns gridColumn padding paddingLeft paddingRight paddingTop paddingBottom margin marginTop marginBottom marginLeft marginRight width minWidth maxWidth height minHeight maxHeight color background backgroundColor fontFamily fontSize fontStyle fontWeight letterSpacing lineHeight textAlign textTransform textDecoration border borderBottom borderLeft borderRight borderTop borderRadius boxShadow aspectRatio fontVariant fontStretch whiteSpace columnCount textUnderlineOffset gridTemplateRows flexShrink objectFit objectPosition justifyItems placeItems position top right bottom left zIndex overflow overflowX overflowY backdropFilter textShadow".split(
+  "display flex flexDirection flexWrap flexBasis flexGrow justifyContent alignItems alignSelf gap rowGap columnGap gridTemplateColumns gridColumn padding paddingLeft paddingRight paddingTop paddingBottom margin marginTop marginBottom marginLeft marginRight width minWidth maxWidth height minHeight maxHeight color background backgroundColor fontFamily fontSize fontStyle fontWeight letterSpacing lineHeight textAlign textTransform textDecoration border borderBottom borderLeft borderRight borderTop borderRadius boxShadow aspectRatio fontVariant fontStretch whiteSpace columnCount textUnderlineOffset gridTemplateRows flexShrink objectFit objectPosition justifyItems placeItems position top right bottom left zIndex overflow overflowX overflowY backdropFilter textShadow order gridRow gridAutoFlow alignContent justifySelf borderTopLeftRadius borderTopRightRadius borderBottomLeftRadius borderBottomRightRadius opacity wordBreak textOverflow overflowWrap".split(
     " ",
   );
 const identifier = /^[a-z][a-z0-9-]{0,39}$/;
+export function anchorTarget(href: string) {
+  return href.startsWith("#sec_") ? href.slice(5) : href.slice(1);
+}
+export function safeDefaultImage(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.length <= 500 &&
+    /^https:\/\//i.test(value) &&
+    isSafeCustomerUrl(value)
+  );
+}
 export function safeHref(value: unknown): value is string {
   if (
     typeof value !== "string" ||
@@ -41,22 +54,8 @@ export function safeHref(value: unknown): value is string {
     /[\s\\<>"'\u0000-\u001f]/.test(value)
   )
     return false;
-  if (value.startsWith("#")) return identifier.test(value.slice(1));
-  if (/^tel:\+?[0-9]{8,15}$/.test(value)) return true;
-  if (/^mailto:[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(value))
-    return true;
-  try {
-    const url = new URL(value);
-    return (
-      /^https:\/\//i.test(value) &&
-      url.protocol === "https:" &&
-      !!url.hostname &&
-      !url.username &&
-      !url.password
-    );
-  } catch {
-    return false;
-  }
+  if (value.startsWith("#")) return identifier.test(anchorTarget(value));
+  return !!value && isSafeCustomerUrl(value);
 }
 export function inspectLayout(root: Block) {
   let count = 0,
@@ -101,6 +100,7 @@ export function inspectLayout(root: Block) {
             "page",
             "whatsappMessage",
             "slot",
+            "defaultImageUrl",
           ].includes(k),
       )
     )
@@ -186,6 +186,14 @@ export function inspectLayout(root: Block) {
       ].includes(node.tag)
     )
       throw Error("Effects are for ordinary layout blocks.");
+    if (
+      node.defaultImageUrl !== undefined &&
+      (!["cover", "photo"].includes(node.tag) ||
+        !safeDefaultImage(node.defaultImageUrl))
+    )
+      throw Error(
+        "Default image must be a public HTTPS URL on a photo or cover slot.",
+      );
     if (node.tag === "photo") {
       if (
         typeof node.slot !== "string" ||
@@ -274,6 +282,8 @@ export function inspectLayout(root: Block) {
               key +
               ". Use local colours and layout values.",
           );
+        if (key === "opacity" && (!/^(?:0(?:\.\d+)?|1(?:\.0+)?)$/.test(value) || Number(value)<0 || Number(value)>1)) throw Error("Opacity must be 0–1.");
+        if (key === "order" && (!/^-?\d+$/.test(value) || Math.abs(Number(value))>100)) throw Error("Use order from -100 to 100.");
         if (
           key === "position" &&
           !["static", "relative", "absolute", "sticky"].includes(value)
@@ -391,7 +401,7 @@ export function inspectLayout(root: Block) {
   if (photos.length > 8 || links.length > 30)
     throw Error("Use up to eight additional photos and 30 links.");
   for (const link of links)
-    if (link.href?.startsWith("#") && !anchors.has(link.href.slice(1)))
+    if (link.href?.startsWith("#") && !anchors.has(anchorTarget(link.href)))
       throw Error("Link target does not exist: " + link.href);
   return { fields, covers, forms, colors, photos, links };
 }

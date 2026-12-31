@@ -1,6 +1,6 @@
 import {paletteKeys,type ColorPalette} from "./palette";
 import {isTopic,type Topic} from "./categories";
-import { inspectLayout, includesTag, missingLayoutField, type Block } from "./layout";
+import { inspectLayout, includesTag, missingLayoutField, safeDefaultImage, anchorTarget, type Block } from "./layout";
 import { designFor, documentFor } from "../templates/instant/model";
 import { birthdayThemes } from "../templates/instant/birthday-model";
 import type { SiteDocument } from "../templates/template-types";
@@ -33,6 +33,7 @@ export type Profile = {
 export type Dish = {
   id?: string;
   badge?: string;
+  defaultImageUrl?: string;
   category: string;
   name: string;
   description: string;
@@ -349,11 +350,12 @@ export function parsePackage(input: unknown): Package {
     );
     const dishIds=new Set<string>();
     for (const item of m.items) {
-      record(item, ["category", "name", "description", "price", "available","id","badge"]);
+      record(item, ["category", "name", "description", "price", "available","id","badge","defaultImageUrl"]);
       if(item.id!==undefined){
         check(typeof item.id==="string" && /^[a-z][a-z0-9-]{0,39}$/.test(item.id) && !dishIds.has(item.id),"Use unique item IDs");
         dishIds.add(item.id);
       }
+      if(item.defaultImageUrl!==undefined) check(safeDefaultImage(item.defaultImageUrl),"Default dish image must be a public HTTPS URL.");
       if(item.badge!==undefined)str(item.badge,32,"Item badge",true);
       str(item.category, 48, "Category", true);
       str(item.name, 80, "Item", true);
@@ -367,9 +369,28 @@ export function parsePackage(input: unknown): Package {
       );
     }
   }
-  return p;
+  return normalizePackageLinks(p);
+}
+// Canonical fragments match the existing JS and PostgreSQL document URL contract.
+function normalizePackageLinks(p: Package): Package {
+  if (!p.layout) return p;
+  const normalize = (node: Block): Block => {
+    const href = node.href?.startsWith("#") ? "#sec_" + anchorTarget(node.href) : node.href;
+    const children = node.children?.map(normalize);
+    if (href === node.href && (!children || children.every((child,i)=>child===node.children![i]))) return node;
+    return {...node, ...(href!==undefined?{href}:{}), ...(children?{children}:{})};
+  };
+  const layout=normalize(p.layout);
+  const pages=p.pages?.map(page=>{const next=normalize(page.layout);return next===page.layout?page:{...page,layout:next};});
+  if(layout===p.layout && (!pages || pages.every((page,i)=>page===p.pages![i]))) return p;
+  return {...p,layout,...(pages?{pages}:{})};
+}
+export function defaultImageCount(p: Package): number {
+  const count = (node: Block): number => Number(!!node.defaultImageUrl) + (node.children ?? []).reduce((n, child)=>n+count(child),0);
+  return packageLayouts(p).reduce((n,page)=>n+count(page.layout),0) + (p.menu?.items.filter(item=>item.defaultImageUrl).length??0);
 }
 export function seed(p: Package): SiteDocument {
+  p=normalizePackageLinks(p);
   if(p.menu) p={...p,menu:withDishIds(p.menu)};
   const d = designFor(p.base)!;
   const doc = documentFor({ ...d, sample: p.content }, true);

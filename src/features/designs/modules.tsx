@@ -222,18 +222,10 @@ export function MenuPage({
                   {m.items.map((d, i) =>
                     d.category === category && d.name.trim() && d.price > 0 ? (
                       <div className="dish" key={d.id ?? i}>
-                        {d.id &&
-                          Object.hasOwn(photos, d.id) &&
-                          photos[d.id] && (
-                            <div
-                              role="img"
-                              aria-label={d.name + " photo"}
-                              className="bm-dish-photo"
-                              style={{
-                                backgroundImage: 'url("' + photos[d.id] + '")',
-                              }}
-                            />
-                          )}
+                        {((d.id && Object.hasOwn(photos,d.id) && photos[d.id]) || d.defaultImageUrl) && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={(d.id && Object.hasOwn(photos,d.id) ? photos[d.id] : undefined) || d.defaultImageUrl} alt={d.name + " photo"} referrerPolicy="no-referrer" loading="lazy" className="bm-dish-photo" />
+                        )}
                         <div className="bm-dish-copy">
                           {d.badge && (
                             <small className="bm-dish-badge">{d.badge}</small>

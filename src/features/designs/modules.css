@@ -330,7 +330,8 @@
   background: var(--tone);
   color: var(--button-ink);
 }
-.bm-dish-editor-photo > div {
+.bm-dish-editor-photo > :is(div,img) {
+  object-fit:cover;
   width: 100%;
   max-width: 120px;
   aspect-ratio: 4/3;
@@ -357,3 +358,4 @@
   color: var(--card-ink);
   background: var(--card);
 }
+.bm-menu img.bm-dish-photo { object-fit: cover; }

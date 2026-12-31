@@ -329,14 +329,9 @@ export function Controls({
             )}
             {photos && item.id && (
               <div className="bm-dish-editor-photo">
-                {photos.urls[item.id] && (
-                  <div
-                    role="img"
-                    aria-label={item.name + " photo"}
-                    style={{
-                      backgroundImage: 'url("' + photos.urls[item.id] + '")',
-                    }}
-                  />
+                {(photos.urls[item.id] || item.defaultImageUrl) && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={photos.urls[item.id] || item.defaultImageUrl} alt={item.name + " photo"} referrerPolicy="no-referrer" />
                 )}
                 <label>
                   Product photo (optional)
@@ -357,7 +352,7 @@ export function Controls({
                     disabled={photos.busy}
                     onClick={() => photos.remove(item.id!)}
                   >
-                    Remove product photo
+                    {item.defaultImageUrl ? "Restore default photo" : "Remove product photo"}
                   </button>
                 )}
               </div>

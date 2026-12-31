@@ -7,7 +7,7 @@ import {
   createElement,
   type ReactNode,
 } from "react";
-import { inspectLayout, safeHref, type Block } from "./layout";
+import { inspectLayout, safeHref, anchorTarget, type Block } from "./layout";
 import { animationCSS } from "./sdk-motion";
 import {
   packageLayouts,
@@ -454,10 +454,7 @@ export function CustomPage({
             variant={node.presentation ?? "grid"}
             label={node.label ?? "Photo gallery"}
             photos={(node.children ?? []).flatMap((child, j) => {
-              const src =
-                child.slot && Object.hasOwn(photos, child.slot)
-                  ? photos[child.slot]
-                  : undefined;
+              const src = (child.slot && Object.hasOwn(photos, child.slot) ? photos[child.slot] : undefined) || child.defaultImageUrl;
               return src || !live
                 ? [
                     {
@@ -490,12 +487,7 @@ export function CustomPage({
         </div>
       );
     if (node.tag === "cover" || node.tag === "photo") {
-      const src =
-        node.tag === "cover"
-          ? image
-          : Object.hasOwn(photos, node.slot!)
-            ? photos[node.slot!]
-            : undefined;
+      const src = (node.tag === "cover" ? image : Object.hasOwn(photos, node.slot!) ? photos[node.slot!] : undefined) || node.defaultImageUrl;
       return src ? (
         <div
           role="img"
@@ -503,8 +495,11 @@ export function CustomPage({
           key={i}
           id={id}
           className={"bm-photo " + cls}
-          style={{ ...node.style, backgroundImage: 'url("' + src + '")' }}
-        />
+          style={node.style}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} alt="" referrerPolicy="no-referrer" loading="lazy" style={{objectFit: (node.style?.objectFit as React.CSSProperties["objectFit"]) || "cover",objectPosition:node.style?.objectPosition}} />
+        </div>
       ) : !live && node.tag === "photo" ? (
         <div
           key={i}
@@ -524,7 +519,7 @@ export function CustomPage({
               (node.page === "home" ? "" : "/" + encodeURIComponent(node.page))
             : "#page-" + node.page
           : node.href?.startsWith("#")
-            ? "#" + scope + "-" + node.href.slice(1)
+            ? "#" + scope + "-" + anchorTarget(node.href)
             : node.whatsappMessage !== undefined
               ? /^[1-9]\d{7,14}$/.test(contact)
                 ? "https://wa.me/" +

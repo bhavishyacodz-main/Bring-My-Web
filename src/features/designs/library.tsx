@@ -22,10 +22,11 @@ import type { PublicCommercialPlan } from "@/server/billing/list-commercial-plan
 import { InstantPage } from "../templates/instant/page";
 import { designFor } from "../templates/instant/model";
 import { birthdayThemes } from "../templates/instant/birthday-model";
-import { palettes, packageLayouts, parsePackage, seed, type Package } from "./package";
+import { palettes, packageLayouts, parsePackage, seed, defaultImageCount, type Package } from "./package";
 import { samples, prompt } from "./examples";
 import { sdkExample, sdkPrompt } from "./sdk-prompt";
 import { MAX_ZIP_BYTES, readSDKZip } from "./sdk-zip";
+import { validatedStudioPackage } from "./validate-draft";
 import "./library.css";
 const pretty = (value: unknown) => JSON.stringify(value, null, 2);
 export function Library({
@@ -45,6 +46,7 @@ export function Library({
     raw: string;
     listed: boolean;
   }>();
+  const [imageRightsConfirmed, setImageRightsConfirmed] = useState(false);
   const [tab, setTab] = useState("All");
   const [mode, setMode] = useState("SDK");
   const [mobile, setMobile] = useState(false);
@@ -73,6 +75,7 @@ export function Library({
   }
   function load(value: string, autoAdapt = false) {
     remember(undefined);
+    setImageRightsConfirmed(false);
     choosePage("home");
     setSections([]);
     selectSection("");
@@ -88,7 +91,7 @@ export function Library({
         .replace(/^```(?:html|json)?\s*/i, "")
         .replace(/\s*```$/, "");
       if (clean.startsWith("<")) {
-        modify(fromHTML(clean));
+        modify(validatedStudioPackage(fromHTML(clean)));
         tell("HTML converted. Check your layout and fields before saving.");
         return;
       }
@@ -100,7 +103,7 @@ export function Library({
         tell(
           "Résumé converted. Photo, phone and email omitted. Review names, links and all remaining text. Use fictional details for shared templates.",
         );
-      } else {assertPackageSize(parsed);show(parsePackage(parsed));}
+      } else {assertPackageSize(parsed);show(validatedStudioPackage(parsed));}
     } catch (e) {
       if (autoAdapt && value.trim().startsWith("<")) {
         adapt(undefined, value);
@@ -115,7 +118,7 @@ export function Library({
       setSections([]);
       selectSection("");
       remember(undefined);
-      modify(result.spec);
+      modify(validatedStudioPackage(result.spec));
       setResponses([]);
       setWarnings(result.notices);
       acknowledge(!result.notices.length);
@@ -136,13 +139,15 @@ export function Library({
       tell("Review and accept the conversion report first.");
       return;
     }
+    if(action === "save" && spec && defaultImageCount(spec) && !imageRightsConfirmed) {tell("Confirm you have permission to use the default images.");return;}
     wait(true);
     tell("");
     try {
+      if (action === "save") validatedStudioPackage(spec);
       const res = await fetch("/api/owner/designs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(id ? { action, id } : { action, package: spec }),
+        body: JSON.stringify(id ? { action, id } : { action, package: spec, imageRightsConfirmed }),
       });
       const result = await res.json();
       if (!res.ok) throw Error(result.error);
@@ -174,7 +179,7 @@ export function Library({
       <details>
         <summary>Create with any AI · Copy master prompt</summary>
         <button aria-pressed={mode === "SDK"} onClick={() => setMode("SDK")}>
-          Template SDK V1.4
+          Template SDK V1.5
         </button>
         <button aria-pressed={mode === "HTML"} onClick={() => setMode("HTML")}>
           Custom HTML layout
@@ -185,7 +190,7 @@ export function Library({
         <p>
           Attach your HTML and copy the master prompt into your preferred AI.
           Upload its JSON file or paste the reply below. For new designs use
-          Template SDK V1.4; for existing native experiences choose the native
+          Template SDK V1.5; for existing native experiences choose the native
           prompt. Remove private data before sharing.
         </p>
         <textarea
@@ -351,6 +356,7 @@ export function Library({
               </small>
             </section>
           )}
+          {spec && defaultImageCount(spec)>0 && <section className="bm-report" aria-label="Default images"><h3>Default images ({defaultImageCount(spec)})</h3><p>These images load from their original public hosts until the customer replaces them. External hosts may receive visitor IP addresses, and images can disappear if removed by the host.</p><label><input type="checkbox" checked={imageRightsConfirmed} onChange={e=>setImageRightsConfirmed(e.target.checked)}/> I have permission to reuse and serve these images to customers.</label></section>}
           {warnings.length > 0 && (
             <section className="bm-report" aria-label="Conversion report">
               <h3>Review conversion changes</h3>

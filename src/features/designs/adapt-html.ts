@@ -1,4 +1,4 @@
-import { inspectLayout, tags, styles, type Block } from "./layout";
+import { inspectLayout, tags, styles, safeDefaultImage, type Block } from "./layout";
 import { packageForLayout } from "./import-html";
 
 import {MAX_SOURCE_BYTES,MAX_PACKAGE_BYTES} from "./limits";
@@ -163,6 +163,7 @@ export function adaptHTML(source: string, sectionIndex?: number) {
     }
   }
   rules.sort((a, b) => a.priority - b.priority || a.order - b.order);
+  let photoCount = 0;
   let seenCover = false,
     seenForm = false,
     count = 0;
@@ -211,13 +212,18 @@ export function adaptHTML(source: string, sectionIndex?: number) {
       warn("Event handlers removed");
     const slot = node.getAttribute("data-bmw");
     if (slot === "cover" || tag === "img" || tag === "picture") {
-      if (seenCover) {
-        warn("Additional images omitted");
-        return [];
+      const img = tag === "img" ? node : node.querySelector("img");
+      const url = img?.getAttribute("src");
+      const label = (img?.getAttribute("alt") || (seenCover ? "Photo " + (photoCount+1) : "Cover photo")).slice(0,60);
+      const defaults = safeDefaultImage(url) ? {defaultImageUrl:url} : {};
+      if (url && !safeDefaultImage(url)) warn("Non-HTTPS or embedded image replaced with an editable slot");
+      if (safeDefaultImage(url)) warn("External default image retained; confirm reuse rights before saving");
+      if (!seenCover) {
+        seenCover = true;
+        return [{tag:"cover",label,...defaults}];
       }
-      seenCover = true;
-      warn("Image converted to an editable cover; upload your own photo");
-      return [{ tag: "cover", label: "Cover photo" }];
+      if (photoCount >= 8) {warn("Additional images beyond eight photo slots omitted");return [];}
+      return [{tag:"photo",slot:"photo-"+(++photoCount),label,...defaults}];
     }
     if (slot && ["registration", "rsvp", "menu"].includes(slot)) {
       if (seenForm) throw Error("Use only one supported interactive slot.");

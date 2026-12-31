@@ -154,3 +154,8 @@ font-file upload or external font loading. Declarative drawer, gallery, carousel
 and lightbox are supported using platform widgets. Hover and scroll reveals are
 bounded and respect reduced motion. The sitemap migration adds subpage URLs from
 the existing entitlement-gated sitemap; private invitation pages remain excluded.
+
+### SDK V1.5 (draft and media)
+Use the SDK master prompt for the updated contract. A section link such as `#menu` is normalized to `#sec_menu` internally to match the shared draft validator. The anchor still uses `menu`. Validation now checks the seeded draft before saving and reports the affected paths. Existing canonical links are unchanged.
+
+A cover, named photo, or native menu item may specify `defaultImageUrl` with an approved existing public HTTPS image. Do not embed images or use private/signed URLs. The owner must confirm reuse permission on upload. The browser loads remote defaults with no referrer; no server-side image fetching or Supabase storage copy is performed. Remote hosts can receive visitor IPs, restrict use, or remove images; upload a customer-owned replacement to avoid this dependency. Customer uploads take priority and removing the replacement restores the default. The original HTML adapter can keep the cover plus up to eight named photos. Arbitrary media files, script execution and durable owner-managed template image storage are not included.

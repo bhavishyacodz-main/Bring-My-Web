@@ -4,10 +4,12 @@ import { isOwnerUserId } from "@/server/auth/require-owner";
 import { hasOwnerStepUp } from "@/server/auth/owner-step-up";
 import { isSameOriginRequest } from "@/lib/security/request-origin";
 import { readBoundedRequestText } from "@/lib/security/read-bounded-request-text";
-import {MAX_PACKAGE_REQUEST_BYTES,assertPackageSize} from "@/features/designs/limits";
-import { parsePackage, seed } from "@/features/designs/package";
-import { instantPackage, designFor } from "@/features/templates/instant/model";
-import { validateTemplateDocument } from "@/features/templates/validate-template-document";
+import {
+  MAX_PACKAGE_REQUEST_BYTES,
+  assertPackageSize,
+} from "@/features/designs/limits";
+import { defaultImageCount } from "@/features/designs/package";
+import { validatedStudioPackage } from "@/features/designs/validate-draft";
 const fail = (error: string, status = 400) =>
   Response.json({ error }, { status });
 export async function POST(req: Request) {
@@ -25,14 +27,12 @@ export async function POST(req: Request) {
     const x = JSON.parse(body.text);
     if (x.action === "save") {
       assertPackageSize(x.package);
-      const p = parsePackage(x.package);
+      const p = validatedStudioPackage(x.package);
+      assertPackageSize(p);
+      if (defaultImageCount(p) && x.imageRightsConfirmed !== true)
+        return fail("Confirm permission to reuse the external default images.");
       if (p.menu?.items.some((item) => !item.name.trim() || !item.price))
         return fail("Give each menu item a name and price before saving.");
-      if (
-        !validateTemplateDocument(seed(p), instantPackage(designFor(p.base)!))
-          .valid
-      )
-        return fail("This package cannot create a valid draft.");
       const { data, error } = await table
         .insert({
           slug: p.slug,
@@ -41,6 +41,11 @@ export async function POST(req: Request) {
         })
         .select("id")
         .single();
+      if (error?.code === "23514")
+        return fail(
+          "Database rejected the package size or structure. Make sure the latest template SDK migration is applied.",
+          409,
+        );
       if (error || !data)
         return fail(
           "Could not save the design. Check the package size and connection.",
@@ -51,6 +56,15 @@ export async function POST(req: Request) {
       (x.action === "list" || x.action === "hide") &&
       typeof x.id === "string"
     ) {
+      if (x.action === "list") {
+        const { data: existing, error: lookupError } = await table
+          .select("package")
+          .eq("id", x.id)
+          .single();
+        if (lookupError || !existing)
+          return fail("Design unavailable. Refresh saved versions.", 404);
+        validatedStudioPackage(existing.package);
+      }
       const { error } = await table
         .update({ listed: x.action === "list" })
         .eq("id", x.id)

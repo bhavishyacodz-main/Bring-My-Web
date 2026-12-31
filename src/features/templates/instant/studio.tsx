@@ -453,7 +453,8 @@ export function InstantStudio({
                         if(file) void uploadPhoto(file,id=>{update(prev=>withStudioPhoto(prev,photo.slot!,id));report("");});
                       }}/>
                     </label>
-                    {photoRefs[photo.slot!] && <button type="button" disabled={busy} onClick={()=>{update(prev=>withStudioPhoto(prev,photo.slot!,""));report("");}}>Remove {photo.label || "photo"}</button>}
+                    {photo.defaultImageUrl && !photoRefs[photo.slot!] && <small>Default image included. Upload another to replace it.</small>}
+                    {photoRefs[photo.slot!] && <button type="button" disabled={busy} onClick={()=>{update(prev=>withStudioPhoto(prev,photo.slot!,""));report("");}}>{photo.defaultImageUrl ? "Restore default photo" : "Remove " + (photo.label || "photo")}</button>}
                   </div>
                 ))}
               </>

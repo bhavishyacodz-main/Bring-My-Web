@@ -150,3 +150,8 @@
 .bm-report{padding:12px;margin:12px 0;border:1px solid #c58e34;border-radius:12px}
 .bm-report ul{padding-left:22px;font-size:13px}
 .bm-report label{font-size:13px}
+
+.bm-library :is(label,summary,small,h2,h3,p):not(.bm-window *) { color: var(--ui-text); }
+.bm-library :is(select,textarea,input):not(.bm-window *) { color:var(--ui-text); background:var(--ui-surface); }
+.bm-library input[type=checkbox]:not(.bm-window *) { display:inline-block; width:18px; height:18px; vertical-align:middle; accent-color:#536cdb; }
+.bm-library .bm-demo small { color:inherit; }

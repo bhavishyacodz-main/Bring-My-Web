@@ -71,11 +71,12 @@ export function GalleryWidget({
           Close ×
         </button>
         {zoom?.src && (
-          <div
-            role="img"
-            aria-label={zoom.label}
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={zoom.src}
+            alt={zoom.label}
+            referrerPolicy="no-referrer"
             className="bm-lightbox-picture"
-            style={{ backgroundImage: 'url("' + zoom.src + '")' }}
           />
         )}
       </dialog>
