@@ -1,0 +1,265 @@
+import { inspectLayout, tags, styles, type Block } from "./layout";
+import { packageForLayout } from "./import-html";
+
+// Inert conversion. Never attach an imported stylesheet or markup to the live document.
+export function adaptHTML(source: string) {
+  if (new TextEncoder().encode(source).length > 1024 * 1024)
+    throw Error("Choose HTML under 1 MB.");
+  const template = document.createElement("template");
+  template.innerHTML = source;
+  const root = template.content;
+  const name =
+    root.querySelector("title")?.textContent?.trim() ||
+    root.querySelector("h1")?.textContent?.trim() ||
+    "Imported design";
+  const notices: Record<string, number> = {};
+  const warn = (key: string) => {
+    notices[key] = (notices[key] || 0) + 1;
+  };
+  const rules: {
+    selector: string;
+    values: Record<string, string>;
+    priority: number;
+    order: number;
+    maxWidth?: number;
+  }[] = [];
+  const cssKey = (k: string) =>
+    k.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
+  const safe = (key: string, value: string) => {
+    if (!styles.includes(key)) return false;
+    try {
+      inspectLayout({ tag: "p", text: "test", style: { [key]: value } });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  function declarations(d: CSSStyleDeclaration) {
+    const result: Record<string, string> = {};
+    for (let i = 0; i < d.length; i++) {
+      const prop = d.item(i),
+        key = cssKey(prop),
+        value = d
+          .getPropertyValue(prop)
+          .trim()
+          .replace(
+            /^rgb\(\s*(\d+),\s*(\d+),\s*(\d+)\s*\)$/i,
+            (_, r, g, b) =>
+              "#" +
+              [r, g, b]
+                .map((x) => Number(x).toString(16).padStart(2, "0"))
+                .join(""),
+          );
+      if (safe(key, value)) result[key] = value;
+      else warn("Unsupported CSS declarations removed");
+      if (d.getPropertyPriority(prop)) warn("CSS priority simplified");
+    }
+    return result;
+  }
+  for (const el of root.querySelectorAll("style")) {
+    // No remote requests: constructed stylesheets never adopted, imports removed.
+    const input = el.textContent || "";
+    const stripped = input.replace(/@import[^;]*;/gi, "");
+    if (stripped !== input) warn("External CSS imports omitted");
+    try {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(stripped);
+      function ruleList(list: CSSRule[], maxWidth?: number) {
+        for (const rule of list) {
+          if (rule instanceof CSSMediaRule && !maxWidth) {
+            const m = /^\(max-width:\s*(\d+)px\)$/.exec(rule.conditionText);
+            if (m && Number(m[1]) >= 280 && Number(m[1]) <= 1600) {
+              ruleList(Array.from(rule.cssRules), Number(m[1]));
+              continue;
+            }
+          }
+          if (!(rule instanceof CSSStyleRule)) {
+            warn("Unsupported media queries, fonts and nested CSS omitted");
+            continue;
+          }
+          const values = declarations(rule.style);
+          for (const selector of rule.selectorText
+            .split(",")
+            .map((s) => s.trim())) {
+            if (
+              rules.length >= 500 ||
+              selector.length > 180 ||
+              !/^[a-zA-Z0-9_*.#\s>+~-]+$/.test(selector)
+            ) {
+              warn("Advanced CSS selectors omitted");
+              continue;
+            }
+            const priority =
+              (selector.match(/#/g)?.length || 0) * 10000 +
+              (selector.match(/\./g)?.length || 0) * 100 +
+              selector.split(/[\s>+~]+/).length;
+            rules.push({
+              selector,
+              values,
+              priority,
+              order: rules.length,
+              maxWidth,
+            });
+          }
+        }
+      }
+      ruleList(Array.from(sheet.cssRules));
+    } catch {
+      warn("Stylesheet could not be read");
+    }
+  }
+  rules.sort((a, b) => a.priority - b.priority || a.order - b.order);
+  let seenCover = false,
+    seenForm = false,
+    count = 0;
+  function read(node: Node, depth: number): Block[] {
+    if (depth > 28 || ++count > 12000)
+      throw Error(
+        "Imported HTML is too deeply nested or large. Upload a smaller page section.",
+      );
+    if (node.nodeType === 3) {
+      const value = node.textContent?.replace(/\s+/g, " ").trim();
+      return value ? [{ tag: "span", text: value }] : [];
+    }
+    if (node.nodeType === 8) return [];
+    if (!(node instanceof HTMLElement)) {
+      warn("SVG or unsupported graphic omitted");
+      return [];
+    }
+    const tag = node.localName;
+    if (["style", "title", "meta"].includes(tag)) return [];
+    if (
+      [
+        "script",
+        "link",
+        "iframe",
+        "object",
+        "embed",
+        "template",
+        "noscript",
+        "video",
+        "audio",
+        "canvas",
+      ].includes(tag)
+    ) {
+      warn("Scripts, external assets and embeds omitted");
+      return [];
+    }
+    if (node.hidden || node.style.display === "none") {
+      warn("Hidden elements omitted");
+      return [];
+    }
+    if (tag === "form" || ["input", "select", "textarea"].includes(tag)) {
+      warn("Custom form controls omitted; add a native registration slot");
+      return [];
+    }
+    if (node.getAttributeNames().some((k) => k.startsWith("on")))
+      warn("Event handlers removed");
+    const slot = node.getAttribute("data-bmw");
+    if (slot === "cover" || tag === "img" || tag === "picture") {
+      if (seenCover) {
+        warn("Additional images omitted");
+        return [];
+      }
+      seenCover = true;
+      warn("Image converted to an editable cover; upload your own photo");
+      return [{ tag: "cover", label: "Cover photo" }];
+    }
+    if (slot && ["registration", "rsvp", "menu"].includes(slot)) {
+      if (seenForm) throw Error("Use only one supported interactive slot.");
+      seenForm = true;
+      return [{ tag: slot }];
+    }
+    if (tag === "a" || tag === "button")
+      warn("Links and buttons converted to text; original actions omitted");
+    const matches = rules.filter((rule) => {
+      try {
+        return node.matches(rule.selector);
+      } catch {
+        warn("Invalid selector omitted");
+        return false;
+      }
+    });
+    const inline = declarations(node.style);
+    function cascade(width?: number) {
+      const style: Record<string, string> = {};
+      for (const rule of matches)
+        if (
+          rule.maxWidth === undefined ||
+          (width !== undefined && width <= rule.maxWidth)
+        )
+          Object.assign(style, rule.values);
+      return Object.assign(style, inline);
+    }
+    const style = cascade();
+    const widths = [
+      ...new Set(
+        matches.flatMap((r) => (r.maxWidth === undefined ? [] : [r.maxWidth])),
+      ),
+    ].sort((a, b) => b - a);
+    if (widths.length > 4) warn("Additional responsive widths omitted");
+    let previous = style;
+    const responsive = widths.slice(0, 4).map((maxWidth) => {
+      const current = cascade(maxWidth);
+      const changed = Object.fromEntries(
+        Object.entries(current).filter(([k, v]) => previous[k] !== v),
+      );
+      previous = current;
+      return { maxWidth, style: changed };
+    });
+    if (style.display === "none") {
+      warn("Hidden elements omitted");
+      return [];
+    }
+    const mapped = tags.includes(tag)
+      ? tag
+      : tag === "a" || tag === "button"
+        ? "span"
+        : "div";
+    if (mapped !== tag && !["a", "button"].includes(tag))
+      warn("Unsupported wrappers replaced");
+    const children = Array.from(node.childNodes).flatMap((n) =>
+      read(n, depth + 1),
+    );
+    if (
+      !children.length &&
+      !["br", "hr"].includes(mapped) &&
+      !Object.keys(style).length
+    )
+      return [];
+    const block: Block = { tag: mapped };
+    if (Object.keys(style).length) block.style = style;
+    if (responsive.length) block.responsive = responsive;
+    const label = node.getAttribute("data-label");
+    if (label) block.label = label.slice(0, 60);
+    const motion = node.getAttribute("data-motion");
+    if (motion === "fade" || motion === "rise") block.motion = motion;
+    if (
+      children.length === 1 &&
+      children[0].tag === "span" &&
+      children[0].text !== undefined &&
+      !children[0].style &&
+      !children[0].responsive &&
+      !children[0].motion &&
+      !children[0].label
+    )
+      block.text = children[0].text;
+    else if (children.length) block.children = children;
+    return [block];
+  }
+  const layout: Block = {
+    tag: "div",
+    children: Array.from(root.childNodes).flatMap((n) => read(n, 1)),
+  };
+  const spec = packageForLayout(layout, name);
+  if (new TextEncoder().encode(JSON.stringify(spec)).length > 61440)
+    throw Error(
+      "Converted design exceeds the 60 KB package limit. Import a smaller page.",
+    );
+  return {
+    spec,
+    notices: Object.entries(notices).map(
+      ([label, n]) => label + " (" + n + ")",
+    ),
+  };
+}

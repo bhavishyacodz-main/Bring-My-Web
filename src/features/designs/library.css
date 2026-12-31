@@ -145,3 +145,8 @@
 .bm-library .bm-grid>section:first-child select{max-width:100%;width:100%;min-height:42px;color:var(--ui-text);background:var(--ui-surface);border:1px solid var(--ui-border);border-radius:9px;padding:8px}
 .bm-library .bm-grid>section:first-child details{padding:12px 0;border-top:1px solid var(--ui-border)}
 .bm-library .bm-type label{display:block}
+.bm-adapt{margin:10px 0 20px;background:var(--ui-surface-raised,var(--ui-surface));padding:12px;border:1px solid var(--ui-border);border-radius:12px}
+.bm-adapt small{display:block}
+.bm-report{padding:12px;margin:12px 0;border:1px solid #c58e34;border-radius:12px}
+.bm-report ul{padding-left:22px;font-size:13px}
+.bm-report label{font-size:13px}

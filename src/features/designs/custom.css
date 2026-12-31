@@ -46,3 +46,9 @@
     flex-wrap: wrap !important;
   }
 }
+@media(prefers-reduced-motion:no-preference){
+.bm-custom .bm-motion-fade{animation:bm-safe-fade .6s ease-out both}
+.bm-custom .bm-motion-rise{animation:bm-safe-rise .65s ease-out both}
+@keyframes bm-safe-fade{from{opacity:0}to{opacity:1}}
+@keyframes bm-safe-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+}

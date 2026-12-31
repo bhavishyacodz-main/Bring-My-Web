@@ -1,5 +1,5 @@
 "use client";
-import { useState, createElement, type ReactNode } from "react";
+import { useId, useState, createElement, type ReactNode } from "react";
 import { inspectLayout, type Block } from "./layout";
 import { palettes, type Package } from "./package";
 import "./custom.css";
@@ -144,9 +144,35 @@ export function CustomPage({
   image?: string;
   form: ReactNode;
 }) {
+  const scope = "bm-r" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const fields = inspectLayout(spec.layout!).fields;
+  const css: string[] = [];
+  let serial = 0;
+  const kebab = (key: string) =>
+    key.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
+
   const [accent] = palettes[spec.theme as keyof typeof palettes];
   function render(node: Block, i: number): ReactNode {
+    const cls = scope + "-" + serial++;
+    for (const rule of [...(node.responsive ?? [])].sort(
+      (a, b) => b.maxWidth - a.maxWidth,
+    )) {
+      const declarations = Object.entries(rule.style)
+        .map(([k, v]) => kebab(k) + ":" + v + "!important")
+        .join(";");
+      css.push(
+        "@container (max-width:" +
+          rule.maxWidth +
+          "px){.bm-custom ." +
+          cls +
+          "." +
+          cls +
+          "{" +
+          declarations +
+          "}}",
+      );
+    }
+
     if (node.tag === "menu") return <div key={i}>{form}</div>;
     if (node.tag === "registration" || node.tag === "rsvp")
       return (
@@ -172,6 +198,7 @@ export function CustomPage({
       node.tag === "main" ? "div" : node.tag,
       {
         key: i,
+        className: cls + (node.motion ? " bm-motion-" + node.motion : ""),
         style: node.style,
         "data-text-index":
           node.text !== undefined ? fields.indexOf(node) : undefined,
@@ -179,12 +206,14 @@ export function CustomPage({
       node.text ?? node.children?.map(render),
     );
   }
+  const content = render(spec.layout!, 0);
   return (
     <div
       className="bm-custom"
       style={{ "--accent": accent } as React.CSSProperties}
     >
-      {render(spec.layout!, 0)}
+      {css.length > 0 && <style>{css.join("\n")}</style>}
+      {content}
     </div>
   );
 }

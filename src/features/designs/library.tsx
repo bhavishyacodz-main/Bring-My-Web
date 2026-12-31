@@ -2,6 +2,7 @@
 import { topics, groups, topicFor, isTopic } from "./categories";
 import { starters } from "./starters";
 import Link from "next/link";
+import { adaptHTML } from "./adapt-html";
 import { customPrompt, fromHTML, demos } from "./import-html";
 import { LayoutFields } from "./custom";
 import { includesTag } from "./layout";
@@ -43,6 +44,8 @@ export function Library({
   const visible = rows.filter(
     (r) => tab === "All" || (tab === "Published") === r.listed,
   );
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const [ack, acknowledge] = useState(false);
   const current = saved?.raw === raw ? saved : undefined;
   function modify(next: Package) {
     show(next);
@@ -51,6 +54,8 @@ export function Library({
   }
   function load(value: string) {
     remember(undefined);
+    setWarnings([]);
+    acknowledge(false);
     write(value);
     show(undefined);
     setResponses([]);
@@ -78,7 +83,24 @@ export function Library({
       tell(e instanceof Error ? e.message : "Invalid JSON");
     }
   }
+  function adapt() {
+    try {
+      const result = adaptHTML(raw);
+      remember(undefined);
+      modify(result.spec);
+      setResponses([]);
+      setWarnings(result.notices);
+      acknowledge(!result.notices.length);
+      tell("Adapted HTML. Review the conversion report and preview.");
+    } catch (e) {
+      tell(e instanceof Error ? e.message : "Could not adapt HTML.");
+    }
+  }
   async function send(action: string, id?: string) {
+    if (action === "save" && warnings.length && !ack) {
+      tell("Review and accept the conversion report first.");
+      return;
+    }
     wait(true);
     tell("");
     try {
@@ -155,7 +177,7 @@ export function Library({
             Scripts and external resources are unsupported.
           </p>
           <label>
-            HTML or JSON · up to 60 KB
+            HTML up to 1 MB for adaptation · JSON up to 60 KB
             <input
               type="file"
               accept=".html,.htm,text/html,.json,application/json"
@@ -163,9 +185,11 @@ export function Library({
                 const file = e.target.files?.[0];
                 e.target.value = "";
                 if (!file) return;
-                if (file.size > 61440) {
+                if (
+                  file.size > (/\.html?$/i.test(file.name) ? 1048576 : 61440)
+                ) {
                   load("");
-                  tell("Choose a file smaller than 60 KB.");
+                  tell("Choose HTML under 1 MB or JSON under 60 KB.");
                   return;
                 }
                 try {
@@ -183,6 +207,8 @@ export function Library({
             aria-label="HTML or template JSON"
             onChange={(e) => {
               write(e.target.value);
+              setWarnings([]);
+              acknowledge(false);
               show(undefined);
               tell("");
               setResponses([]);
@@ -191,6 +217,34 @@ export function Library({
           <button className="bm-primary" onClick={() => load(raw)}>
             Validate & preview
           </button>
+          {!spec && raw.trim().startsWith("<") && (
+            <div className="bm-adapt">
+              <button onClick={adapt}>Adapt incompatible HTML</button>
+              <small>
+                Converts supported styles and text. Scripts, external assets and
+                unsupported actions are removed and reported. Original HTML
+                stays on your device.
+              </small>
+            </div>
+          )}
+          {warnings.length > 0 && (
+            <section className="bm-report" aria-label="Conversion report">
+              <h3>Review conversion changes</h3>
+              <ul>
+                {warnings.map((w) => (
+                  <li key={w}>{w}</li>
+                ))}
+              </ul>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={ack}
+                  onChange={(e) => acknowledge(e.target.checked)}
+                />{" "}
+                I checked the preview and accept these changes.
+              </label>
+            </section>
+          )}
           {!spec && (
             <>
               <h3>Or try a starter</h3>{" "}
@@ -234,6 +288,8 @@ export function Library({
                 if (!current && !confirm("Discard this unsaved design?"))
                   return;
                 remember(undefined);
+                setWarnings([]);
+                acknowledge(false);
                 show(undefined);
                 tell("");
                 write("");
@@ -511,7 +567,7 @@ export function Library({
               </p>
               <button
                 className="bm-primary"
-                disabled={busy}
+                disabled={busy || (warnings.length > 0 && !ack)}
                 onClick={() => send("save")}
               >
                 Save private version

@@ -38,9 +38,11 @@ export function InstantStudio({
     [previewRevision, setPreviewRevision] = useState(0),
     [images, setImages] = useState<Record<string, string>>({});
   const [panel, pick] = useState("Content");
+  const [step, setStep] = useState(1);
   const rail = useRef<HTMLElement>(null);
   const [narrow, resize] = useState(false);
   function selectPanel(name: string, index?: string) {
+    setStep(name === "Content" ? 1 : 2);
     pick(name);
     setMobilePreview(false);
     reviewing(false);
@@ -78,6 +80,9 @@ export function InstantStudio({
     ...(spec?.menu ? ["Menu"] : []),
     ...(!spec?.layout || inspectLayout(spec.layout).covers ? ["Photo"] : []),
   ];
+  const stepTabs = birthday
+    ? ["Design", "Photo", "Notes"]
+    : tabs.filter((t) => t !== "Content");
   const fields = [
     ...(spec?.labels ?? d.labels),
     ...(shop
@@ -155,74 +160,82 @@ export function InstantStudio({
                 !/^[^\s@?]+@[^\s@?]+\.[^\s@?]+$/.test(p.contact)
               ? "Check your contact email."
               : "";
+  function go(next: number) {
+    setMobilePreview(false);
+    if (next === 1) selectPanel("Content");
+    else if (next === 2) {
+      if (stepTabs.length)
+        selectPanel(stepTabs.includes(panel) ? panel : stepTabs[0]);
+      else {
+        setStep(2);
+        reviewing(false);
+      }
+    } else {
+      setStep(3);
+      reviewing(true);
+      if (rail.current) rail.current.scrollTop = 0;
+    }
+  }
   return (
     <div
       className={
         "ix-editor" +
-        (birthday
-          ? " bday-studio" + (mobilePreview ? " bday-mobile-preview" : "")
-          : " ix-workroom" + (mobilePreview ? " ix-show-page" : ""))
+        (" ix-workroom" +
+          (birthday ? " bday-studio" : "") +
+          (mobilePreview ? " ix-show-page bday-mobile-preview" : ""))
       }
     >
       <aside ref={rail}>
-        {!birthday && (
-          <div className="ix-top">
-            <div>
-              <button type="button" disabled={dirty || busy} onClick={exit}>
-                ← My sites
-              </button>
-              <span role="status">
-                {error
-                  ? "Save needs attention"
-                  : busy || dirty
-                    ? "Saving…"
-                    : "✓ Saved"}
-              </span>
-              <button
-                type="button"
-                className="ix-mobile"
-                onClick={() => setMobilePreview(true)}
-              >
-                Preview →
-              </button>
-            </div>
-            <h1>{spec?.name ?? d.name}</h1>
-            {!review && (
-              <nav aria-label="Editing tools">
-                {tabs.map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    aria-pressed={t === panel}
-                    onClick={() => selectPanel(t)}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </nav>
-            )}
-          </div>
-        )}
-        {birthday && (
-          <>
+        <div className="ix-top">
+          <div>
             <button type="button" disabled={dirty || busy} onClick={exit}>
               ← My sites
             </button>
-            <h1>{spec?.name ?? d.name}</h1>
-            {birthday && (
+            <span role="status">
+              {error
+                ? "Save needs attention"
+                : dirty || busy
+                  ? "Saving…"
+                  : "✓ Saved"}
+            </span>
+            <button
+              type="button"
+              className="ix-mobile"
+              onClick={() => setMobilePreview(true)}
+            >
+              Preview →
+            </button>
+          </div>
+          <h1>{spec?.name ?? d.name}</h1>
+          <nav className="ix-steps" aria-label="Editing progress">
+            {["Content", "Customize", "Review"].map((label, i) => (
               <button
                 type="button"
-                className="bday-mobile-only"
-                onClick={() => setMobilePreview(true)}
+                key={label}
+                aria-current={step === i + 1 ? "step" : undefined}
+                disabled={i + 1 > step + 1}
+                onClick={() => go(i + 1)}
               >
-                View live preview →
+                <b>{i + 1}</b>
+                {label}
               </button>
-            )}
-            <p role="status">
-              {busy || dirty ? "Saving changes…" : "Saved privately"}
-            </p>
-          </>
-        )}
+            ))}
+          </nav>
+          {step === 2 && stepTabs.length > 1 && (
+            <nav aria-label="Customization tools">
+              {stepTabs.map((t) => (
+                <button
+                  type="button"
+                  key={t}
+                  aria-pressed={panel === t}
+                  onClick={() => selectPanel(t)}
+                >
+                  {t}
+                </button>
+              ))}
+            </nav>
+          )}
+        </div>
         {error && (
           <p role="alert">
             {error} <button onClick={() => report("")}>Retry</button>
@@ -230,18 +243,32 @@ export function InstantStudio({
         )}
         {review ? (
           <>
-            <button onClick={() => selectPanel(panel)}>← Edit details</button>
+            <button onClick={() => go(2)}>← Edit details</button>
             <p>
               Anyone with your link can see these details. Remove private
               information before sharing.
             </p>
             {!d.trial && <p>Paid publishing only · No auto-renewal</p>}
-            {!dirty && !busy && !issue && publication}
+            {issue && <p role="alert">{issue}</p>}
+            {(dirty || busy) && (
+              <p role="status">
+                Wait until changes are saved before publishing.
+              </p>
+            )}
+            {!dirty && !busy && !issue && !error && publication}
           </>
         ) : (
           <>
-            {birthday ? (
+            {step === 2 && !stepTabs.length ? (
+              <p className="ix-help">
+                This template has no additional settings. Check the preview and
+                continue.
+              </p>
+            ) : birthday ? (
               <BirthdayFields
+                tab={
+                  step === 1 ? "Details" : panel === "Photo" ? "Photos" : panel
+                }
                 doc={doc}
                 edit={edit}
                 assets={{ ...assets, ...images }}
@@ -415,18 +442,21 @@ export function InstantStudio({
                 )}
               </>
             )}
-            <div className={birthday ? "ix-bday-foot" : "ix-foot"}>
-              {issue && <p>{issue}</p>}
-              <button
-                className="ix-next"
-                disabled={!!issue || dirty || busy}
-                onClick={() => {
-                  reviewing(true);
-                  if (rail.current) rail.current.scrollTop = 0;
-                }}
-              >
-                Review &amp; publish →
-              </button>
+            <div className="ix-foot">
+              <div className="ix-step-actions">
+                {step > 1 && (
+                  <button
+                    type="button"
+                    className="ix-back"
+                    onClick={() => go(step - 1)}
+                  >
+                    Back
+                  </button>
+                )}
+                <button className="ix-next" onClick={() => go(step + 1)}>
+                  {step === 1 ? "Next: Customize →" : "Review & publish →"}
+                </button>
+              </div>
             </div>
           </>
         )}

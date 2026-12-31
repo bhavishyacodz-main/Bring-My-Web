@@ -49,3 +49,32 @@ it("limits depth and editable field count", () => {
     }),
   ).toThrow();
 });
+
+it("validates responsive styles and motion on the server", () => {
+  const layout = {
+    tag: "p",
+    text: "Hello",
+    motion: "rise",
+    responsive: [{ maxWidth: 600, style: { fontSize: "20px" } }],
+  };
+  expect(parsePackage({ ...samples[2], version: 2, layout }).layout).toEqual(
+    layout,
+  );
+  for (const bad of [
+    { ...layout, motion: "url(evil)" },
+    {
+      ...layout,
+      responsive: [{ maxWidth: 600, style: { color: "red;}body{color:red" } }],
+    },
+    { ...layout, responsive: [{ maxWidth: "600px", style: { color: "red" } }] },
+    {
+      ...layout,
+      responsive: [
+        { maxWidth: 600, style: { background: "url(https://example.org)" } },
+      ],
+    },
+  ])
+    expect(() =>
+      parsePackage({ ...samples[2], version: 2, layout: bad }),
+    ).toThrow();
+});

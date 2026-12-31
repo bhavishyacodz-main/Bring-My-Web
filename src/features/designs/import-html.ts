@@ -77,6 +77,7 @@ export function fromHTML(source: string) {
           "style",
           "data-label",
           "data-bmw",
+          "data-motion",
           "lang",
           "dir",
         ].includes(key)
@@ -102,6 +103,9 @@ export function fromHTML(source: string) {
     if (Object.keys(style).length) block.style = style;
     const label = node.getAttribute("data-label");
     if (label) block.label = label;
+    const motion = node.getAttribute("data-motion");
+    if (motion === "fade" || motion === "rise") block.motion = motion;
+    else if (motion) throw Error("Unknown motion effect.");
     const children = Array.from(node.childNodes).flatMap((n) =>
       read(n, depth + 1),
     );
@@ -120,6 +124,9 @@ export function fromHTML(source: string) {
     tag: "div",
     children: Array.from(root.childNodes).flatMap((n) => read(n, 1)),
   };
+  return packageForLayout(layout, name);
+}
+export function packageForLayout(layout: Block, name: string) {
   const { fields } = inspectLayout(layout);
   const shop = includesTag(layout, "menu");
   const invite = includesTag(layout, "rsvp");

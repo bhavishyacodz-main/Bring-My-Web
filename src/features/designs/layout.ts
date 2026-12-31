@@ -2,15 +2,17 @@ export type Block = {
   tag: string;
   style?: Record<string, string>;
   label?: string;
+  motion?: "fade" | "rise";
+  responsive?: { maxWidth: number; style: Record<string, string> }[];
   text?: string;
   children?: Block[];
 };
-const tags =
+export const tags =
   "div header footer main article section aside h1 h2 h3 h4 p small strong b em span ul ol li blockquote details summary br hr cover registration rsvp menu".split(
     " ",
   );
-const styles =
-  "display flex flexDirection flexWrap flexBasis flexGrow justifyContent alignItems alignSelf gap rowGap columnGap gridTemplateColumns gridColumn padding paddingLeft paddingRight paddingTop paddingBottom margin marginTop marginBottom marginLeft marginRight width maxWidth minHeight color background backgroundColor fontFamily fontSize fontStyle fontWeight letterSpacing lineHeight textAlign textTransform textDecoration border borderBottom borderLeft borderRight borderTop borderRadius boxShadow".split(
+export const styles =
+  "display flex flexDirection flexWrap flexBasis flexGrow justifyContent alignItems alignSelf gap rowGap columnGap gridTemplateColumns gridColumn padding paddingLeft paddingRight paddingTop paddingBottom margin marginTop marginBottom marginLeft marginRight width maxWidth minHeight color background backgroundColor fontFamily fontSize fontStyle fontWeight letterSpacing lineHeight textAlign textTransform textDecoration border borderBottom borderLeft borderRight borderTop borderRadius boxShadow aspectRatio fontVariant fontStretch whiteSpace columnCount textUnderlineOffset gridTemplateRows flexShrink objectFit justifyItems placeItems".split(
     " ",
   );
 export function inspectLayout(root: Block) {
@@ -31,10 +33,25 @@ export function inspectLayout(root: Block) {
     if (
       !tags.includes(node.tag) ||
       Object.keys(node).some(
-        (k) => !["tag", "style", "text", "label", "children"].includes(k),
+        (k) =>
+          ![
+            "tag",
+            "style",
+            "text",
+            "label",
+            "children",
+            "motion",
+            "responsive",
+          ].includes(k),
       )
     )
       throw Error("Unsupported layout element or attribute: " + node.tag);
+    if (
+      node.motion !== undefined &&
+      node.motion !== "fade" &&
+      node.motion !== "rise"
+    )
+      throw Error("Invalid motion effect.");
     if (node.style !== undefined) {
       if (
         !node.style ||
@@ -84,6 +101,28 @@ export function inspectLayout(root: Block) {
             throw Error("Unsupported CSS function: " + fn[1]);
         if (/var\s*\(/i.test(value) && !/^var\(--accent\)$/.test(value))
           throw Error("Use only var(--accent).");
+      }
+    }
+    if (node.responsive !== undefined) {
+      if (!Array.isArray(node.responsive) || node.responsive.length > 4)
+        throw Error("Use up to four responsive widths.");
+      const widths = new Set<number>();
+      for (const rule of node.responsive) {
+        if (
+          !rule ||
+          typeof rule !== "object" ||
+          Object.keys(rule).some((k) => !["maxWidth", "style"].includes(k)) ||
+          !Number.isInteger(rule.maxWidth) ||
+          rule.maxWidth < 280 ||
+          rule.maxWidth > 1600 ||
+          widths.has(rule.maxWidth) ||
+          !rule.style ||
+          typeof rule.style !== "object" ||
+          Array.isArray(rule.style)
+        )
+          throw Error("Invalid responsive rule.");
+        widths.add(rule.maxWidth);
+        inspectLayout({ tag: "p", text: "validation", style: rule.style });
       }
     }
     if (
