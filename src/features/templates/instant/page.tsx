@@ -109,8 +109,8 @@ function Responses({ invite, send }: { invite: boolean; send: Props["send"] }) {
 }
 
 export function InstantPage({ design: d, doc, assets, send }: Props) {
-  if (d.slug === "birthday-surprise") return <BirthdayExperience doc={doc} assets={assets ?? {}} />;
   const [opened, open] = useState(false);
+  if (d.slug === "birthday-surprise") return <BirthdayExperience doc={doc} assets={assets ?? {}} />;
   const p = doc.sections[0].props as Record<string, string>;
   const image = assets?.[p.heroImageAssetId];
   const birthday = d.slug === "birthday-surprise",
